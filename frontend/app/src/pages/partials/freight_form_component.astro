@@ -2,12 +2,12 @@
 /**
  * The freight calculator (pages/market/freight/calculator.astro): the form
  * and the quote panel. The page's ErrorRefetch reloads it from here.
- * Query: to (a location id to deliver to), delay.
+ * Query: to (a location id to deliver to), m3, collateral, delay.
  */
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
 
-import { fetch_freight_calculator, type FreightCalculatorData } from '@helpers/fetching/freights'
+import { fetch_freight_calculator, read_freight_cargo, type FreightCalculatorData } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
 
@@ -15,6 +15,7 @@ const { auth_token } = get_request_user(Astro)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
 const params = Astro.url.searchParams
+const cargo = read_freight_cargo(params)
 const to = parseInt(params.get('to') ?? '') || null
 let data: FreightCalculatorData | null = null
 let fetch_error: Error | false = false
@@ -24,7 +25,11 @@ try {
     fetch_error = error as Error
 }
 
-const SELF_URL = translatePath(`/partials/freight_form_component?${query_string(to ? { to: String(to) } : {})}`)
+const SELF_URL = translatePath(`/partials/freight_form_component?${query_string({
+    ...(to ? { to } : {}),
+    ...(cargo.m3 ? { m3: cargo.m3 } : {}),
+    ...(cargo.collateral ? { collateral: cargo.collateral } : {}),
+})}`)
 const delay = parseInt(params.get('delay') ?? '0') || 0
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -33,5 +38,5 @@ import FreightCalculatorPanels from '@components/blocks/freight/FreightCalculato
 
 {fetch_error || !data
     ? <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error || new Error(''), delay }} />
-    : <FreightCalculatorPanels data={data} signed_in={!!auth_token} />
+    : <FreightCalculatorPanels data={data} signed_in={!!auth_token} cargo={cargo} />
 }

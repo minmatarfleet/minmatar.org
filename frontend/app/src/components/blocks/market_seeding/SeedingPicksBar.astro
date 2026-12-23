@@ -1,0 +1,82 @@
+---
+/** What is ticked on both tabs, at the foot of the window: clear it, or set the amounts (`picks` in SeedingPage). */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const count_of = (letter: 'i' | 'f', key: 'items' | 'fits') => {
+    const one = JSON.stringify(t(`seeding.picked.${key}_one`))
+    const many = JSON.stringify(t(`seeding.picked.${key}`))
+    return `((count) => count ? (count === 1 ? ${one} : ${many}).replace('{count}', count) : '')(picks.filter((pick) => pick[0] === '${letter}').length)`
+}
+const picked = `[${count_of('i', 'items')}, ${count_of('f', 'fits')}].filter(Boolean).join(', ')`
+---
+
+<div
+    class="[ seeding-picks ]"
+    role="region"
+    aria-label={t('seeding.picked.label')}
+    x-show="picks.length > 0"
+    x-cloak
+    style="display: none"
+>
+    <span class="[ seeding-picks__count ]" role="status" x-text={picked}></span>
+    <StylessButton type="button" class="[ seeding-picks__clear ]" x-on:click="set_picks([])">{t('seeding.picked.clear')}</StylessButton>
+    <Button type="button" variant="primary" size="sm" x-on:click="set_amounts()">
+        <span>{t('seeding.picked.set_amounts')}<span class="[ seeding-picks__for ]" x-text={`${JSON.stringify(t('seeding.picked.for'))}.replace('{picked}', ${picked})`}></span></span>
+    </Button>
+</div>
+
+<style lang="scss">
+    .seeding-picks {
+        position: sticky;
+        // Above the page's fixed bottom bar, as SaveBar.
+        inset-block-end: var(--bottom-bar-height, var(--subheader-bar-height, 0px));
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        margin-block-start: var(--space-m);
+        padding: var(--space-2xs) var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--component-background);
+        color: var(--highlight);
+    }
+
+    .seeding-picks__count {
+        margin-inline-end: auto;
+        font-weight: 600;
+    }
+
+    :global(.seeding-picks__clear) {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .seeding-picks__for {
+        display: none;
+        white-space: pre;
+    }
+
+    /* Phones: one full width button that says it all. */
+    @media (max-width: 48rem) {
+        .seeding-picks {
+            padding: var(--space-2xs);
+
+            > :global(.button) {
+                flex: 1;
+            }
+        }
+
+        .seeding-picks__count,
+        :global(.seeding-picks__clear) {
+            display: none;
+        }
+
+        .seeding-picks__for {
+            display: inline;
+        }
+    }
+</style>

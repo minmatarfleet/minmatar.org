@@ -957,6 +957,19 @@
         ]
     },
     {
+        "slug": "staging_supply.ops.report",
+        "path": "/market/ops/report/",
+        "publish": true,
+        "description": "page_finder.staging_supply.ops.report.description",
+        "keywords": [
+            "market",
+            "sales",
+            "sold",
+            "report",
+            "volume"
+        ]
+    },
+    {
         "slug": "market_ops.history",
         "path": "/market/ops/history/",
         "publish": true,

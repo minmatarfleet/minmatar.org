@@ -302,7 +302,7 @@ class Command(BaseCommand):
         seed_industry_product()
         seed_freight(user_primary_character(admin).character_id)
         seed_lp_store()
-        seed_market_restock()
+        seed_market_restock(fc)
         seed_industry_structure()
         seed_build_planner()
         seed_refiners(member, fc)
@@ -745,12 +745,13 @@ def seed_lp_store():
         )
 
 
-def seed_market_restock():
-    """Market ops at Amamake Freeport, with production amounts of Dec 2026.
+def seed_market_restock(pilot: User):
+    """Market seeding at Amamake Freeport, with production amounts of Dec 2026.
 
     Eleven modules sell every week and run out within one: ten show, the last
     is folded. A twelfth is well stocked. Of the fits wanted on contract, one
-    is up, two sold this month, and one didn't sell.
+    is up, two sold this month, and one didn't sell. The given pilot has a
+    seeding order on its way: an item and a fit.
     """
     # pylint: disable=import-outside-toplevel
     from eveonline.models import EveLocation
@@ -762,6 +763,8 @@ def seed_market_restock():
         EveMarketItemHistory,
         EveMarketItemOrder,
         EveMarketOrderBookSync,
+        MarketSeedingOrder,
+        MarketSeedingOrderLine,
     )
 
     now = timezone.now()
@@ -796,7 +799,7 @@ def seed_market_restock():
                 location=location,
                 item_id=type_id,
                 quantity=quantity,
-                price=jita,
+                price=cheapest or jita,
                 inferred_at=now - timedelta(days=7 * number + 1),
                 reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
             )
@@ -833,13 +836,14 @@ def seed_market_restock():
         fitting=fit("Archon", 23757, [item[1] for item in items]),
     )
     number = 9_000_000
+    fits = {}
     for name, ship_id, sold, listed in (
         ("Pointrunner Vexor", 626, 22, 0),
         ("AC Wolf", 11371, 12, 0),
         ("Bhaalgorn", 17920, 0, 0),
         ("Tackle Slasher", 585, 9, 1),
     ):
-        wanted = fit(name, ship_id)
+        wanted = fits[name] = fit(name, ship_id)
         EveMarketContractExpectation.objects.create(
             location=location, fitting=wanted, quantity=1
         )
@@ -850,7 +854,7 @@ def seed_market_restock():
                     id=number,
                     status=status,
                     title=wanted.name,
-                    price=1,
+                    price=32_000_000,
                     issuer_external_id=1,
                     location=location,
                     fitting=wanted,
@@ -861,6 +865,20 @@ def seed_market_restock():
                         else None
                     ),
                 )
+
+    order = MarketSeedingOrder.objects.create(
+        owner=pilot,
+        location=location,
+        expires_at=now + timedelta(days=2),
+    )
+    MarketSeedingOrderLine.objects.create(
+        order=order, item_id=9944, quantity=25
+    )
+    MarketSeedingOrderLine.objects.create(
+        order=order,
+        fitting=fits["Pointrunner Vexor"],
+        quantity=1,
+    )
 
 
 def seed_eve_type(type_id: int, name: str):

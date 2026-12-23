@@ -1,0 +1,237 @@
+---
+/**
+ * The Advanced filters over SeedingList's state: one row on a desktop; on a
+ * phone the search and a Filters button that opens the rest in a dialog.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Dropdown from '@components/blocks/Dropdown.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import SeedingTick from '@components/blocks/market_seeding/SeedingTick.astro'
+
+interface Option {
+    value:  string
+    label:  string
+    count?: number
+}
+
+interface Props {
+    kind:       'items' | 'fits'
+    states:     Option[]
+    types:      Option[]
+    /** Tech for items, doctrines for fits. */
+    groups:     Option[]
+    columns:    { sort: string, label: string }[]
+}
+
+const { kind, states, types, groups, columns } = Astro.props
+
+const all_groups = t(`seeding.${kind}.all_groups`)
+const one_type = JSON.stringify(Object.fromEntries(types.map(({ value, label }) => [value, label])))
+const type_text = `types.length === 0 ? ${JSON.stringify(t('seeding.all_types'))} : types.length === 1 ? ${one_type}[types[0]] : ${JSON.stringify(t('seeding.many_types'))}.replace('{count}', types.length)`
+const active = '(stock ? 1 : 0) + types.length + (group ? 1 : 0)'
+---
+
+<div class="[ seeding-filters ]">
+    <div class="[ seeding-filters__wide seeding-filters__stock ]">
+        <ChipGroup variant="segmented" aria_label={t('seeding.stock_label')}>
+            {states.map(({ value, label }) => (
+                <FilterChip type="radio" name="seeding-stock" value={value} input_attributes={{ 'x-model': 'stock' }}>
+                    {label} <span class="[ seeding-filters__count ]" x-text={`counts['${value}'] ?? 0`}></span>
+                </FilterChip>
+            ))}
+        </ChipGroup>
+    </div>
+
+    <div class="[ seeding-filters__wide seeding-filters__pickers ]">
+        {types.length > 0 &&
+            <Dropdown variant="button" color="transparent" size="sm" trigger_label={t('seeding.type_label')}>
+                <span slot="button" class="[ seeding-filters__trigger ]" x-text={type_text}>{t('seeding.all_types')}</span>
+                <div class="[ seeding-filters__menu ]" role="group" aria-label={t('seeding.type_label')}>
+                    {types.map(({ value, label, count }) => (
+                        <SeedingTick value={value} x-model="types">
+                            <span class="[ seeding-filters__option ]">{label}<small>{count}</small></span>
+                        </SeedingTick>
+                    ))}
+                </div>
+            </Dropdown>
+        }
+        {groups.length > 0 &&
+            <Select size="sm" width="9rem" aria-label={t(`seeding.${kind}.group_label`)} x-model="group">
+                <option value="">{all_groups}</option>
+                {groups.map(({ value, label }) => <option value={value}>{label}</option>)}
+            </Select>
+        }
+    </div>
+
+    <Input
+        type="search"
+        size="sm"
+        width="9rem"
+        placeholder={t('search')}
+        aria-label={t(`seeding.${kind}.search`)}
+        x-model="search"
+    />
+
+    <div class="[ seeding-filters__phone ]">
+        <DialogButton size="sm" variant="secondary" narrow={true} max_width="30rem" non_centered={false}>
+            {t('seeding.filters')} <b x-show={active} x-text={active} style="display: none"></b>
+            <div slot="dialog" class="[ seeding-sheet ]">
+                <div class="[ seeding-sheet__head ]">
+                    <h2>{t('seeding.filters')}</h2>
+                    <StylessButton type="button" class="[ seeding-link ]" x-on:click="stock = ''; types = []; group = ''">{t('seeding.picked.clear')}</StylessButton>
+                </div>
+                <ChipGroup variant="segmented" aria_label={t('seeding.stock_label')}>
+                    {states.map(({ value, label }) => (
+                        <FilterChip type="radio" name="seeding-stock-phone" value={value} input_attributes={{ 'x-model': 'stock' }}>{label}</FilterChip>
+                    ))}
+                </ChipGroup>
+                <Select size="sm" aria-label={t('seeding.sort_label')} x-model="sort" x-on:change="descending = sort !== 'days'; sort_rows()">
+                    {columns.map(({ sort, label }) => <option value={sort}>{t('seeding.sort_by').replace('{column}', label)}</option>)}
+                </Select>
+                {types.length > 0 &&
+                    <fieldset>
+                        <legend>{t('seeding.type_label')}</legend>
+                        {types.map(({ value, label, count }) => (
+                            <SeedingTick value={value} x-model="types">
+                                <span class="[ seeding-filters__option ]">{label}<small>{count}</small></span>
+                            </SeedingTick>
+                        ))}
+                    </fieldset>
+                }
+                {groups.length > 0 &&
+                    <Select size="sm" aria-label={t(`seeding.${kind}.group_label`)} x-model="group">
+                        <option value="">{all_groups}</option>
+                        {groups.map(({ value, label }) => <option value={value}>{label}</option>)}
+                    </Select>
+                }
+                <Button type="button" variant="primary" size="sm" x-on:click="close_dialog()">
+                    <span x-text={`(matching === 1 ? ${JSON.stringify(t(`seeding.${kind}.show_one`))} : ${JSON.stringify(t(`seeding.${kind}.show`))}).replace('{count}', matching)`}></span>
+                </Button>
+            </div>
+        </DialogButton>
+    </div>
+</div>
+
+<style lang="scss" is:global>
+    .seeding-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .seeding-filters__stock {
+        margin-inline-end: auto;
+
+        .chip-group .filter-chip {
+            min-height: 0;
+            padding: var(--space-2xs) var(--space-xs);
+        }
+    }
+
+    .seeding-filters__trigger {
+        font-size: var(--step--1);
+        font-weight: 400;
+        white-space: nowrap;
+        color: var(--fleet-yellow);
+    }
+
+    .seeding-filters__pickers {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .seeding-filters__count {
+        margin-inline-start: 0.35em;
+        color: var(--faded);
+    }
+
+    .seeding-filters__menu {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 13rem;
+        padding: var(--space-2xs);
+    }
+
+    .seeding-filters__option {
+        display: flex;
+        flex: 1;
+        justify-content: space-between;
+        gap: var(--space-s);
+        font-size: var(--step--1);
+        color: var(--highlight);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .seeding-filters__phone {
+        display: none;
+    }
+
+    .seeding-sheet {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-1);
+        }
+
+        fieldset {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        legend {
+            margin-bottom: var(--space-2xs);
+            color: var(--faded);
+        }
+    }
+
+    .seeding-sheet__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-inline-end: var(--space-l);
+    }
+
+    @media (max-width: 48rem) {
+        .seeding-filters {
+            flex-wrap: nowrap;
+
+            > .input-group {
+                flex: 1;
+                max-width: none;
+
+                input {
+                    max-width: none;
+                }
+            }
+        }
+
+        .seeding-filters__wide {
+            display: none;
+        }
+
+        .seeding-filters__phone {
+            display: block;
+        }
+    }
+</style>

@@ -1,0 +1,331 @@
+---
+/**
+ * Who is bringing what. Everyone sees the items and the amounts; the pilot's
+ * own order also has its ISK, how it gets there, and the buttons that close it.
+ */
+import type { SeedingOrder } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+import { line_key, seeding_isk, time_left } from '@helpers/seeding'
+import { query_string } from '@helpers/string'
+import { fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import SeedingTotals from '@components/blocks/market_seeding/SeedingTotals.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+interface Props {
+    orders:         SeedingOrder[]
+    /** The list's own partial: it re-renders after an order is listed or cancelled. */
+    partial:        string
+    /** The freight calculator opens on Jita to Amamake, so the link is for home only. */
+    freight_link:   boolean
+    error?:         string
+}
+
+const { orders, partial, freight_link, error } = Astro.props
+const ICONS_SHOWN = 6
+
+const own = orders.find(({ is_mine }) => is_mine)
+const action = (order: SeedingOrder, name: string) => `${partial}${partial.includes('?') ? '&' : '?'}${query_string({ action: name, order: String(order.id) })}`
+const cancel_confirm = {
+    action_label: t('seeding.orders.cancel'),
+    target: t('seeding.orders.cancel_target'),
+    consequence: t('seeding.orders.cancel_consequence'),
+}
+---
+
+<section class="[ seeding-box seeding-orders ]" aria-label={t('seeding.orders.title')} x-data={`{ open_order: ${own?.id ?? 0} }`}>
+    <div class="[ seeding-orders__head ]" aria-hidden="true">
+        <span>{t('seeding.orders.title')}</span>
+        <span>{t('seeding.orders.bringing')}</span>
+    </div>
+    {error && <p role="alert" class="[ seeding-orders__error ]">{error}</p>}
+    {orders.map((order) => {
+        const is_open = `open_order === ${order.id}`
+        const toggle = `open_order = ${is_open} ? 0 : ${order.id}`
+        const left = time_left(t, order.expires_at)
+        const quote = order.quote
+        const priced = new Map((quote?.lines ?? []).map((line) => [line_key(line), line]))
+        const haul = quote?.freight == null ? 'self' : order.haul ?? 'freight'
+        return (
+            <div class="[ seeding-orders__order ]" x-bind:class={`{ 'is-open': ${is_open} }`}>
+                <div class="[ seeding-orders__line ]" x-on:click={toggle}>
+                    <div class="[ seeding-orders__pilot ]">
+                        {order.character_id > 0 && <img src={get_player_icon(order.character_id, 64)} width="64" height="64" alt="" loading="lazy" />}
+                        <div>
+                            <StylessButton
+                                type="button"
+                                aria-controls={`seeding-order-${order.id}`}
+                                x-bind:aria-expanded={`(${is_open}).toString()`}
+                                x-on:click.stop={toggle}
+                            >{order.is_mine ? t('seeding.orders.you') : order.character_name || t('seeding.orders.unnamed')}</StylessButton>
+                            <small class="[ seeding-orders__phone ]">{left}</small>
+                        </div>
+                    </div>
+                    <div class="[ seeding-orders__icons ]" x-show={`!(${is_open})`}>
+                        {order.lines.slice(0, ICONS_SHOWN).map((line) => (
+                            <img src={get_item_icon(line.icon_type_id, 64)} width="64" height="64" alt={line.name} title={line.name} loading="lazy" />
+                        ))}
+                        {order.lines.length === 1 && <span class="[ seeding-orders__wide ]">{order.lines[0].name}</span>}
+                        {order.lines.length > ICONS_SHOWN && <small>+{order.lines.length - ICONS_SHOWN}</small>}
+                    </div>
+                    <span class="[ seeding-orders__left seeding-orders__wide ]">{left}</span>
+                    <CaretIcon aria-hidden="true" class="[ seeding-orders__caret ]" />
+                </div>
+
+                <div
+                    id={`seeding-order-${order.id}`}
+                    class:list={['[ seeding-orders__detail ]', { 'seeding-orders__detail--own': order.is_mine }]}
+                    x-show={is_open}
+                    style={order.is_mine ? undefined : 'display: none'}
+                >
+                    <ul role="list">
+                        {order.is_mine &&
+                            <li class="[ seeding-orders__cols ]" aria-hidden="true">
+                                <span>{t('seeding.items.col')}</span>
+                                <span>{t('seeding.order.bring')}</span>
+                                <span>{t('seeding.order.sell_at')}</span>
+                            </li>
+                        }
+                        {order.lines.map((line) => {
+                            const sell_at = priced.get(line_key(line))?.sell_at
+                            return (
+                                <li>
+                                    <span class="[ seeding-orders__item ]">
+                                        <img src={get_item_icon(line.icon_type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                                        {line.name}
+                                    </span>
+                                    <b>{number_thousand_separator(line.quantity)}</b>
+                                    {order.is_mine && <span>{sell_at == null ? t('seeding.not_known') : seeding_isk(sell_at)}</span>}
+                                </li>
+                            )
+                        })}
+                    </ul>
+                    {order.is_mine && quote &&
+                        <div class="[ seeding-orders__own ]" x-data={`{ haul: '${haul}', copied: false }`}>
+                            <SeedingTotals
+                                quote={quote}
+                                haul={haul}
+                                stacked={true}
+                                haul_attributes={{ 'hx-post': action(order, 'haul'), 'hx-trigger': 'change', 'hx-swap': 'none' }}
+                            >
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    data-list={quote.jita_list}
+                                    x-on:click="navigator.clipboard.writeText($el.dataset.list).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                >
+                                    <span x-show="!copied">{t('seeding.orders.copy_list')}</span>
+                                    <span x-show="copied" style="display: none" role="status">{t('seeding.orders.copied')}</span>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    size="sm"
+                                    hx-post={action(order, 'listed')}
+                                    hx-target="#seeding-slot"
+                                    hx-swap="innerHTML"
+                                    hx-indicator=".loader"
+                                >{t('seeding.orders.listed')}</Button>
+                                <div class="[ seeding-orders__quiet ]">
+                                    <StylessButton type="button" x-on:click="set_amounts()">{t('seeding.orders.edit')}</StylessButton>
+                                    <StylessButton
+                                        type="button"
+                                        hx-post={action(order, 'cancelled')}
+                                        hx-target="#seeding-slot"
+                                        hx-swap="innerHTML"
+                                        hx-trigger="confirmed"
+                                        x-on:click={`show_destructive_confirm(${JSON.stringify(cancel_confirm)}).then((yes) => { if (yes) htmx.trigger($el, 'confirmed') })`}
+                                    >{t('seeding.orders.cancel')}</StylessButton>
+                                    {freight_link && quote.freight != null && quote.buy != null &&
+                                        <a
+                                            href={`${translatePath('/market/freight/calculator/')}?${query_string({ m3: String(Math.ceil(quote.volume_m3)), collateral: String(Math.ceil(quote.buy)) })}`}
+                                            x-show="haul === 'freight'"
+                                        >{t('seeding.orders.freight')}</a>
+                                    }
+                                </div>
+                            </SeedingTotals>
+                        </div>
+                    }
+                </div>
+            </div>
+        )
+    })}
+</section>
+
+<style lang="scss" is:global>
+    .seeding-orders {
+        font-size: var(--step--1);
+        color: var(--highlight);
+    }
+
+    .seeding-orders__head,
+    .seeding-orders__line {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 7rem var(--space-s);
+        align-items: center;
+        gap: var(--space-s);
+        min-height: var(--space-xl);
+        padding: var(--space-3xs) var(--space-s);
+    }
+
+    .seeding-orders__head {
+        color: var(--faded);
+    }
+
+    .seeding-orders__error {
+        margin: 0;
+        padding: var(--space-2xs) var(--space-s);
+        color: var(--fleet-red);
+    }
+
+    .seeding-orders__order {
+        border-top: 1px solid var(--border-color);
+    }
+
+    .seeding-orders__line {
+        min-height: 3.5rem;
+        cursor: pointer;
+    }
+
+    .seeding-orders__pilot,
+    .seeding-orders__icons,
+    .seeding-orders__item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+
+        img {
+            flex: none;
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+    }
+
+    .seeding-orders__pilot {
+        button {
+            font-weight: 600;
+            text-align: start;
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .seeding-orders__left {
+        grid-column: 3;
+        text-align: end;
+        color: var(--faded);
+    }
+
+    .seeding-orders__caret {
+        grid-column: 4;
+        width: var(--space-2xs);
+        justify-self: end;
+        transition: transform var(--fast-transition);
+
+        .is-open > .seeding-orders__line & {
+            transform: rotate(180deg);
+        }
+    }
+
+    .seeding-orders__phone {
+        display: none;
+    }
+
+    .seeding-orders__detail {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-l);
+        padding: 0 var(--space-s) var(--space-m) calc(var(--space-s) + var(--space-l));
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 5rem;
+            align-items: center;
+            gap: var(--space-s);
+            max-width: 36rem;
+            padding-block: var(--space-3xs);
+            font-variant-numeric: tabular-nums;
+
+            > :nth-child(n + 2) {
+                text-align: end;
+            }
+        }
+    }
+
+    .seeding-orders__detail--own {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+
+        li {
+            grid-template-columns: minmax(0, 1fr) 5rem 5rem;
+            max-width: none;
+        }
+    }
+
+    .seeding-orders__cols {
+        color: var(--faded);
+    }
+
+    .seeding-orders__item {
+        font-weight: 600;
+    }
+
+    .seeding-orders__quiet {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--space-2xs) var(--space-s);
+
+        button,
+        a {
+            color: var(--faded);
+            text-decoration: none;
+
+            &:hover {
+                color: var(--highlight);
+                text-decoration: underline;
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .seeding-orders__head,
+        .seeding-orders__line {
+            grid-template-columns: minmax(0, 1fr) auto var(--space-s);
+            gap: var(--space-2xs);
+            padding-inline: var(--space-2xs);
+        }
+
+        .seeding-orders__caret {
+            grid-column: 3;
+        }
+
+        .seeding-orders__wide {
+            display: none;
+        }
+
+        .seeding-orders__phone {
+            display: block;
+        }
+
+        .seeding-orders__detail {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+            padding-inline: var(--space-2xs);
+        }
+    }
+</style>

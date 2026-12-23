@@ -1,0 +1,143 @@
+---
+/** What a fit's row opens to: what it sells for, and what is in it or who sells it. */
+import type { SeedingFitDetail } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+import { seeding_isk, type SeedingView } from '@helpers/seeding'
+import { fitting_path } from '@helpers/ship_paths'
+import { counted, fill } from '@helpers/text'
+
+import SeedingFacts from '@components/blocks/market_seeding/SeedingFacts.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    fit:    SeedingFitDetail
+    view:   SeedingView
+    /** "Amamake". */
+    market: string
+}
+
+const { fit, view, market } = Astro.props
+const PARTS_SHOWN = 12
+
+const advanced = view === 'advanced'
+const isk = (value: number | null | undefined) => value == null ? null : seeding_isk(value)
+const chance = { label: t('seeding.detail.chance'), chance: fit.chance, tip: t('seeding.tip.chance_fit') }
+const usual = { label: t('seeding.detail.usual_price'), value: isk(fit.usual_price) }
+const jita = { label: t('seeding.detail.buy_in_jita'), value: isk(fit.jita_price) }
+const basic_facts = [
+    { label: t('seeding.detail.sold_a_month'), value: number_thousand_separator(fit.sold_30d) },
+    jita,
+    usual,
+    chance,
+]
+const sold = ([7, 30, 90, 365] as const).map((days) => ({
+    label: counted(t, 'seeding.days', days),
+    value: number_thousand_separator(fit[`sold_${days}d`]),
+}))
+const this_fit = [
+    { label: t('seeding.detail.on_contract'), value: number_thousand_separator(fit.listed) },
+    { label: t('seeding.detail.cheapest_contract'), value: fit.listed ? isk(fit.cheapest) : t('seeding.sold_out') },
+    usual,
+    jita,
+    chance,
+    ...(fit.doctrines.length ? [{ label: t('seeding.detail.doctrine'), value: fit.doctrines.join(', '), minor: true }] : []),
+]
+---
+
+<div class:list={['[ seeding-detail ]', advanced ? 'seeding-detail--advanced' : 'seeding-detail--fit']}>
+    {advanced && <SeedingFacts title={t('seeding.detail.sold')} facts={sold} />}
+    <SeedingFacts title={advanced ? t('seeding.detail.this_fit') : market} facts={advanced ? this_fit : basic_facts}>
+        <a class="[ seeding-link ]" href={translatePath(fitting_path(fit.fitting_id, fit.fitting_name))}>{t('seeding.detail.see_fit')}</a>
+    </SeedingFacts>
+    {advanced ?
+        <section class="[ seeding-detail__sellers ]">
+            <h3>{t('seeding.detail.sellers')}</h3>
+            {fit.sellers.length === 0 && <p>{t('seeding.detail.no_sellers')}</p>}
+            <ul role="list">
+                {fit.sellers.map((seller) => (
+                    <li>
+                        <img
+                            src={seller.entity_type === 'corporation' ? get_corporation_logo(seller.entity_id, 32) : get_player_icon(seller.entity_id, 32)}
+                            width="32"
+                            height="32"
+                            alt=""
+                            loading="lazy"
+                        />
+                        <span>{seller.name || t('seeding.orders.unnamed')}</span>
+                        <b>{number_thousand_separator(seller.contracts)}</b>
+                    </li>
+                ))}
+            </ul>
+        </section> :
+        <section x-data="{ every_part: false }">
+            <h3>{t('seeding.detail.in_fit')}</h3>
+            <ul role="list" class="[ seeding-detail__parts ]">
+                {fit.parts.map((part, index) => (
+                    <li hidden={index >= PARTS_SHOWN} x-bind:hidden={index >= PARTS_SHOWN ? '!every_part' : undefined}>
+                        <span>{part.item_name}</span>
+                        <b>{number_thousand_separator(part.quantity)}</b>
+                    </li>
+                ))}
+            </ul>
+            {fit.parts.length > PARTS_SHOWN &&
+                <StylessButton type="button" class="[ seeding-link ]" x-show="!every_part" x-on:click="every_part = true">
+                    {fill(t('seeding.show_more'), { count: fit.parts.length - PARTS_SHOWN })}
+                </StylessButton>
+            }
+        </section>
+    }
+</div>
+
+<style lang="scss" is:global>
+    .seeding-detail--fit {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+
+        @media (max-width: 48rem) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .seeding-detail__parts {
+        columns: 2;
+        column-gap: var(--space-m);
+
+        @media (max-width: 48rem) {
+            columns: 1;
+        }
+    }
+
+    .seeding-detail__parts li,
+    .seeding-detail__sellers li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block: var(--space-3xs);
+        break-inside: avoid;
+        color: var(--faded);
+
+        &[hidden] {
+            display: none;
+        }
+
+        span {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        b {
+            font-weight: 400;
+            font-variant-numeric: tabular-nums;
+            color: var(--highlight);
+        }
+
+        img {
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+</style>

@@ -1,0 +1,32 @@
+---
+/** Market seeding, Market Report tab (pages/market/ops/report.astro). Query: market. */
+import type { SeedingReport as Report } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { get_seeding_report } from '@helpers/api.minmatar.org/seeding'
+import { SEEDING_PARTIALS, SEEDING_SLOT, read_seeding_params, seeding_url } from '@helpers/seeding'
+
+const { market } = read_seeding_params(Astro.url.searchParams)
+
+let report: Report | null = null
+let fetching_error: Error | false = false
+try {
+    report = await get_seeding_report(market)
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SeedingReport from '@components/blocks/market_seeding/SeedingReport.astro'
+---
+
+{report ?
+    <SeedingReport report={report} monthly={market === 'home'} /> :
+    <ErrorRefetch args={{
+        partial: translatePath(seeding_url(SEEDING_PARTIALS.report, { market })),
+        error: fetching_error || new Error(''),
+        delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0,
+        target: `#${SEEDING_SLOT}`,
+    }} />
+}

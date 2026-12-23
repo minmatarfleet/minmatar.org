@@ -1,0 +1,214 @@
+---
+/** What an item's row opens to: the market now, sales each week, and the fits it is used on. */
+import type { SeedingItemDetail } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { short_fit_name } from '@helpers/doctrine_groups'
+import { get_item_icon } from '@helpers/eve_image'
+import { seeding_number, type SeedingView } from '@helpers/seeding'
+import { fitting_path } from '@helpers/ship_paths'
+import { counted, fill } from '@helpers/text'
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import SeedingBars from '@components/blocks/market_seeding/SeedingBars.astro'
+import SeedingFacts from '@components/blocks/market_seeding/SeedingFacts.astro'
+
+interface Props {
+    item:   SeedingItemDetail
+    view:   SeedingView
+    /** "Amamake". */
+    market: string
+}
+
+const { item, view, market } = Astro.props
+const FITS_SHOWN = 4
+
+const advanced = view === 'advanced'
+const number = (value: number | null | undefined) => seeding_number(value, view)
+const now = [
+    { label: t('seeding.detail.in_stock'), value: number(item.listed) },
+    ...(advanced ? [] : [{ label: t('seeding.detail.sells_a_day'), value: number(Math.round(item.sold_30d / 30)) }]),
+    { label: t('seeding.detail.cheapest'), value: item.listed ? number(item.cheapest) : t('seeding.sold_out') },
+    { label: t('seeding.detail.jita_price'), value: number(item.jita_price) },
+    { label: t('seeding.detail.chance'), chance: item.chance, tip: t('seeding.tip.chance') },
+]
+const sold = ([3, 7, 30, 90] as const).map((days) => ({
+    label: counted(t, 'seeding.days', days),
+    value: number(item[`sold_${days}d`]),
+}))
+// The API lists the last 7 days first; the chart ends with them.
+const weeks = [...item.weeks].reverse()
+const bars = weeks.map((value, index) => ({
+    value,
+    label: number(value) ?? '',
+    title: `${index === weeks.length - 1 ? t('seeding.detail.last_week') : counted(t, 'seeding.detail.weeks_ago', weeks.length - 1 - index)}: ${number(value)}`,
+}))
+const summary = fill(t('seeding.detail.weeks_summary'), {
+    busiest: number(Math.max(...weeks, 0)) ?? '',
+    last: number(weeks.at(-1) ?? 0) ?? '',
+})
+---
+
+<div class:list={['[ seeding-detail ]', { 'seeding-detail--advanced': advanced }]}>
+    {advanced && <div class="[ seeding-detail__sold ]"><SeedingFacts title={t('seeding.detail.sold')} facts={sold} /></div>}
+    <SeedingFacts title={advanced ? t('seeding.detail.now') : fill(t('seeding.detail.market_now'), { market })} facts={now} />
+    {advanced &&
+        <section class="[ seeding-detail__on-sale ]">
+            {item.on_sale.length > 0 ?
+                <SeedingFacts
+                    title={t('seeding.detail.on_sale')}
+                    facts={item.on_sale.map(({ price, units }) => ({ label: number(price) ?? '', value: number(units) }))}
+                /> :
+                <SeedingFacts title={t('seeding.detail.on_sale')} facts={[]}><p>{t('seeding.sold_out')}</p></SeedingFacts>
+            }
+        </section>
+    }
+    <section class="[ seeding-detail__weeks ]">
+        <h3>{t('seeding.detail.sold_each_week')}</h3>
+        <SeedingBars
+            bars={bars}
+            start={counted(t, 'seeding.detail.weeks_ago', weeks.length)}
+            end={t('seeding.detail.last_week')}
+            summary={summary}
+        />
+    </section>
+    {item.used_on.length > 0 &&
+        <section class="[ seeding-detail__fits ]" x-data="{ every_fit: false }">
+            <h3>{t('seeding.detail.used_on')}</h3>
+            <ul role="list">
+                {item.used_on.map((fit, index) => (
+                    <li
+                        class:list={{ 'is-first': index < FITS_SHOWN }}
+                        x-bind:class="{ 'is-shown': every_fit }"
+                    >
+                        <a href={translatePath(fitting_path(fit.fitting_id, fit.fitting_name))}>
+                            <img src={get_item_icon(fit.ship_id, 32)} width="32" height="32" alt="" loading="lazy" />
+                            {short_fit_name(fit.fitting_name)}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+            <StylessButton
+                type="button"
+                class:list={['[ seeding-link seeding-detail__all ]', { 'is-phone-only': item.used_on.length <= FITS_SHOWN }]}
+                x-show="!every_fit"
+                x-on:click="every_fit = true"
+            >
+                <span class="[ seeding-detail__wide ]">{counted(t, 'seeding.detail.all_fits', item.used_on.length)}</span>
+                <span class="[ seeding-detail__phone ]">{counted(t, 'seeding.detail.used_on_fits', item.used_on.length)}</span>
+            </StylessButton>
+        </section>
+    }
+</div>
+
+<style lang="scss" is:global>
+    .seeding-detail {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 4fr);
+        gap: var(--space-m);
+        font-size: var(--step--1);
+
+        h3 {
+            margin: 0 0 var(--space-3xs);
+            font-family: inherit;
+            font-size: inherit;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: normal;
+            color: var(--highlight);
+        }
+
+        p {
+            margin: 0;
+            color: var(--foreground);
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        @media (max-width: 48rem) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+        }
+    }
+
+    .seeding-detail--advanced {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        .seeding-detail__weeks {
+            grid-column: span 2;
+        }
+
+        @media (max-width: 48rem) {
+            grid-template-columns: minmax(0, 1fr);
+
+            .seeding-detail__weeks {
+                grid-column: auto;
+            }
+
+            // The market now, the weeks and the fits are enough on a phone.
+            .seeding-detail__sold,
+            .seeding-detail__on-sale {
+                display: none;
+            }
+        }
+    }
+
+    .seeding-detail__fits {
+        li:not(.is-first, .is-shown) {
+            display: none;
+        }
+
+        a {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-block: var(--space-3xs);
+            color: var(--highlight);
+            text-decoration: none;
+
+            &:hover {
+                color: var(--highlight);
+                text-decoration: underline;
+            }
+        }
+
+        img {
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+
+    .seeding-detail__phone,
+    .seeding-detail__all.is-phone-only {
+        display: none;
+    }
+
+    // Phones: only how many, until it is asked for.
+    @media (max-width: 48rem) {
+        .seeding-detail__fits {
+            h3,
+            li:not(.is-shown) {
+                display: none;
+            }
+        }
+
+        .seeding-detail__wide {
+            display: none;
+        }
+
+        .seeding-detail__phone {
+            display: inline;
+        }
+
+        .seeding-detail__all,
+        .seeding-detail__all.is-phone-only {
+            display: block;
+            margin-inline: auto;
+        }
+    }
+</style>
