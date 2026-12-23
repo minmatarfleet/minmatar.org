@@ -1,0 +1,39 @@
+---
+/** The pilots building one ship of an order: red for what they owe, green for what they delivered. */
+import type { RootSingleItem } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    item: RootSingleItem;
+}
+
+const { item } = Astro.props
+const price = item.target_unit_price ? parseInt(item.target_unit_price) : null
+const profit = item.estimated_profit_per_unit
+
+const parts = item.assignments.flatMap((assignment) => [
+    { assignment, quantity: assignment.quantity - assignment.delivered_quantity, delivered: false },
+    { assignment, quantity: assignment.delivered_quantity, delivered: true },
+]).filter(({ quantity }) => quantity > 0)
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import TippyDelivery from '@components/blocks/TippyDelivery.astro'
+---
+
+{parts.map(({ assignment, quantity, delivered }) =>
+    <TippyDelivery
+        producer_name={assignment.character_name}
+        delivery={delivered ? assignment.delivered_at : null}
+        contract_value={price ? price * quantity : undefined}
+        earnings={profit ? profit * quantity : undefined}
+        has_blueprints={assignment.has_blueprints}
+    >
+        <CharacterPicture
+            character_id={assignment.character_id}
+            character_name={assignment.character_name}
+            quantity={quantity}
+            tag_color={delivered ? 'green' : 'fleet-red'}
+            size={32}
+        />
+        <div class="[ sr-only ]">{assignment.character_name}</div>
+    </TippyDelivery>
+)}

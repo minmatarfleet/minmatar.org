@@ -52164,14 +52164,6 @@
               }
             ]
           },
-          "lp_stockpiles": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/OrderLpStockpileResponse"
-            },
-            "title": "Lp Stockpiles",
-            "type": "array"
-          },
           "mineral_coordinators": {
             "default": [],
             "items": {
@@ -52713,103 +52705,153 @@
         "title": "OrderLocationResponse",
         "type": "object"
       },
-      "OrderLpStockpileContactResponse": {
-        "description": "Contact person for an LP stockpile shown on an order.",
+      "OrderLpNeedResponse": {
+        "description": "One LP currency an order's navy blueprints cost, and its offers.",
         "properties": {
-          "character_name": {
-            "title": "Character Name",
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
             "type": "string"
           },
-          "discord_user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Discord User Id"
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
           },
-          "discord_username": {
-            "default": "",
-            "title": "Discord Username",
-            "type": "string"
+          "offered": {
+            "title": "Offered",
+            "type": "integer"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLpOfferResponse"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLpShipResponse"
+            },
+            "title": "Ships",
+            "type": "array"
           }
         },
         "required": [
-          "character_name"
+          "corporation_id",
+          "corporation_name",
+          "needed",
+          "offered",
+          "ships",
+          "offers"
         ],
-        "title": "OrderLpStockpileContactResponse",
+        "title": "OrderLpNeedResponse",
         "type": "object"
       },
-      "OrderLpStockpileResponse": {
-        "description": "Active LP stockpile matching navy BPCs on this order.",
+      "OrderLpOfferRequest": {
         "properties": {
-          "account_corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account Corporation Id"
-          },
-          "account_id": {
-            "title": "Account Id",
-            "type": "integer"
-          },
-          "account_name": {
-            "title": "Account Name",
-            "type": "string"
-          },
-          "balance": {
-            "title": "Balance",
-            "type": "integer"
-          },
           "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "contacts": {
-            "items": {
-              "$ref": "#/components/schemas/OrderLpStockpileContactResponse"
-            },
-            "title": "Contacts",
-            "type": "array"
+            "title": "Character Id",
+            "type": "integer"
           },
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
           },
-          "loyalty_point_id": {
-            "title": "Loyalty Point Id",
+          "quantity": {
+            "title": "Quantity",
             "type": "integer"
-          },
-          "loyalty_point_name": {
-            "title": "Loyalty Point Name",
-            "type": "string"
           }
         },
         "required": [
-          "account_id",
-          "account_name",
-          "loyalty_point_id",
-          "loyalty_point_name",
+          "character_id",
           "corporation_id",
-          "balance",
-          "contacts"
+          "quantity"
         ],
-        "title": "OrderLpStockpileResponse",
+        "title": "OrderLpOfferRequest",
+        "type": "object"
+      },
+      "OrderLpOfferResponse": {
+        "description": "LP a pilot says they can put in. The pilots settle the rest.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "character_id",
+          "character_name",
+          "quantity"
+        ],
+        "title": "OrderLpOfferResponse",
+        "type": "object"
+      },
+      "OrderLpShipResponse": {
+        "properties": {
+          "eve_type_id": {
+            "title": "Eve Type Id",
+            "type": "integer"
+          },
+          "eve_type_name": {
+            "title": "Eve Type Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eve_type_id",
+          "eve_type_name",
+          "quantity"
+        ],
+        "title": "OrderLpShipResponse",
+        "type": "object"
+      },
+      "OrderMaterialNeedResponse": {
+        "description": "A mineral or PI material: what the order needs, what buyback has.",
+        "properties": {
+          "eve_type_id": {
+            "title": "Eve Type Id",
+            "type": "integer"
+          },
+          "eve_type_name": {
+            "title": "Eve Type Name",
+            "type": "string"
+          },
+          "in_buyback": {
+            "title": "In Buyback",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eve_type_id",
+          "eve_type_name",
+          "needed",
+          "in_buyback"
+        ],
+        "title": "OrderMaterialNeedResponse",
         "type": "object"
       },
       "OrderMaterialOptionsResponse": {
@@ -52929,6 +52971,39 @@
           "compressed"
         ],
         "title": "OrderProfitBreakdownResponse",
+        "type": "object"
+      },
+      "OrderSupplyResponse": {
+        "description": "Minerals and PI to build every ship on an order.",
+        "properties": {
+          "minerals": {
+            "items": {
+              "$ref": "#/components/schemas/OrderMaterialNeedResponse"
+            },
+            "title": "Minerals",
+            "type": "array"
+          },
+          "missing": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "pi": {
+            "items": {
+              "$ref": "#/components/schemas/OrderMaterialNeedResponse"
+            },
+            "title": "Pi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "minerals",
+          "pi"
+        ],
+        "title": "OrderSupplyResponse",
         "type": "object"
       },
       "OrdersProfitSummaryResponse": {
@@ -108617,6 +108692,192 @@
         ]
       }
     },
+    "/api/industry/orders/{order_id}/lp-needs": {
+      "get": {
+        "operationId": "industry_endpoints_orders_get_order_lp_needs_get_order_lp_needs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderLpNeedResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Loyalty points an order needs, and who offered how much",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/lp-offers": {
+      "post": {
+        "description": "Informal: nothing is sold or paid here. The pilot and the contractor agree the price between themselves.",
+        "operationId": "industry_endpoints_orders_post_order_lp_offer_post_order_lp_offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLpOfferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLpOfferResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Offer LP for an order, or change the amount you offered",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/lp-offers/{offer_id}": {
+      "delete": {
+        "operationId": "industry_endpoints_orders_delete_order_lp_offer_delete_order_lp_offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove an LP offer from an order",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
     "/api/industry/orders/{order_id}/material-options": {
       "get": {
         "operationId": "industry_endpoints_orders_get_order_material_options_get_order_material_options",
@@ -109563,6 +109824,49 @@
           }
         ],
         "summary": "Refresh the stored profit/price breakdown for an order (open orders, or when no snapshot exists yet)",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/supply": {
+      "get": {
+        "operationId": "industry_endpoints_orders_get_order_supply_get_order_supply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSupplyResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Minerals and PI an order needs, and what buyback has of each",
         "tags": [
           "Industry",
           "Industry - Orders"

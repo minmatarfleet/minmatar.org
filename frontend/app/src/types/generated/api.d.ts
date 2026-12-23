@@ -8283,6 +8283,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/orders/{order_id}/lp-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loyalty points an order needs, and who offered how much */
+        get: operations["industry_endpoints_orders_get_order_lp_needs_get_order_lp_needs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/lp-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer LP for an order, or change the amount you offered
+         * @description Informal: nothing is sold or paid here. The pilot and the contractor agree the price between themselves.
+         */
+        post: operations["industry_endpoints_orders_post_order_lp_offer_post_order_lp_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/lp-offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an LP offer from an order */
+        delete: operations["industry_endpoints_orders_delete_order_lp_offer_delete_order_lp_offer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/orders/{order_id}/material-options": {
         parameters: {
             query?: never;
@@ -8483,6 +8537,23 @@ export interface paths {
         put?: never;
         /** Refresh the stored profit/price breakdown for an order (open orders, or when no snapshot exists yet) */
         post: operations["industry_endpoints_orders_post_order_profit_breakdown_refresh_post_order_profit_breakdown_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Minerals and PI an order needs, and what buyback has of each */
+        get: operations["industry_endpoints_orders_get_order_supply_get_order_supply"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -36603,11 +36674,6 @@ export interface components {
             items: components["schemas"]["OrderItemResponse"][];
             location: components["schemas"]["OrderLocationResponse"] | null;
             /**
-             * Lp Stockpiles
-             * @default []
-             */
-            lp_stockpiles?: components["schemas"]["OrderLpStockpileResponse"][];
-            /**
              * Mineral Coordinators
              * @default []
              */
@@ -36825,43 +36891,68 @@ export interface components {
             staging?: boolean;
         };
         /**
-         * OrderLpStockpileContactResponse
-         * @description Contact person for an LP stockpile shown on an order.
+         * OrderLpNeedResponse
+         * @description One LP currency an order's navy blueprints cost, and its offers.
          */
-        OrderLpStockpileContactResponse: {
-            /** Character Name */
-            character_name: string;
-            /** Discord User Id */
-            discord_user_id?: number | null;
-            /**
-             * Discord Username
-             * @default
-             */
-            discord_username?: string;
-        };
-        /**
-         * OrderLpStockpileResponse
-         * @description Active LP stockpile matching navy BPCs on this order.
-         */
-        OrderLpStockpileResponse: {
-            /** Account Corporation Id */
-            account_corporation_id?: number | null;
-            /** Account Id */
-            account_id: number;
-            /** Account Name */
-            account_name: string;
-            /** Balance */
-            balance: number;
-            /** Character Id */
-            character_id?: number | null;
-            /** Contacts */
-            contacts: components["schemas"]["OrderLpStockpileContactResponse"][];
+        OrderLpNeedResponse: {
             /** Corporation Id */
             corporation_id: number;
-            /** Loyalty Point Id */
-            loyalty_point_id: number;
-            /** Loyalty Point Name */
-            loyalty_point_name: string;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Needed */
+            needed: number;
+            /** Offered */
+            offered: number;
+            /** Offers */
+            offers: components["schemas"]["OrderLpOfferResponse"][];
+            /** Ships */
+            ships: components["schemas"]["OrderLpShipResponse"][];
+        };
+        /** OrderLpOfferRequest */
+        OrderLpOfferRequest: {
+            /** Character Id */
+            character_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * OrderLpOfferResponse
+         * @description LP a pilot says they can put in. The pilots settle the rest.
+         */
+        OrderLpOfferResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Id */
+            id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /** OrderLpShipResponse */
+        OrderLpShipResponse: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * OrderMaterialNeedResponse
+         * @description A mineral or PI material: what the order needs, what buyback has.
+         */
+        OrderMaterialNeedResponse: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** In Buyback */
+            in_buyback: number;
+            /** Needed */
+            needed: number;
         };
         /**
          * OrderMaterialOptionsResponse
@@ -36920,6 +37011,21 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ProfitSummaryRowResponse"][];
             totals: components["schemas"]["ProfitSummaryTotalsResponse"];
+        };
+        /**
+         * OrderSupplyResponse
+         * @description Minerals and PI to build every ship on an order.
+         */
+        OrderSupplyResponse: {
+            /** Minerals */
+            minerals: components["schemas"]["OrderMaterialNeedResponse"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing?: string[];
+            /** Pi */
+            pi: components["schemas"]["OrderMaterialNeedResponse"][];
         };
         /**
          * OrdersProfitSummaryResponse
@@ -67330,6 +67436,129 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_orders_get_order_lp_needs_get_order_lp_needs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLpNeedResponse"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_post_order_lp_offer_post_order_lp_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderLpOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLpOfferResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_delete_order_lp_offer_delete_order_lp_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_orders_get_order_material_options_get_order_material_options: {
         parameters: {
             query?: never;
@@ -67925,6 +68154,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_get_order_supply_get_order_supply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSupplyResponse"];
                 };
             };
             /** @description Not Found */

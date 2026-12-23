@@ -8,15 +8,10 @@ from industry.endpoints.orders.schemas import (
     BlueprintCoordinatorResponse,
     OrderFittingResponse,
     OrderItemResponse,
-    OrderLpStockpileContactResponse,
-    OrderLpStockpileResponse,
+    OrderLpOfferResponse,
 )
 from industry.helpers.order_assignments import self_assign_window_ends_at
 from industry.helpers.order_fits import line_fitting
-from industry.helpers.order_lp_stockpiles import (
-    OrderLpStockpile,
-    resolve_order_lp_stockpiles,
-)
 
 
 def order_line_target_unit_price(item) -> Decimal | None:
@@ -86,28 +81,12 @@ def order_fitting_response(item) -> OrderFittingResponse | None:
     )
 
 
-def lp_stockpile_to_response(
-    row: OrderLpStockpile,
-) -> OrderLpStockpileResponse:
-    return OrderLpStockpileResponse(
-        account_id=row.account_id,
-        account_name=row.account_name,
-        loyalty_point_id=row.loyalty_point_id,
-        loyalty_point_name=row.loyalty_point_name,
-        corporation_id=row.corporation_id,
-        balance=row.balance,
-        contacts=[
-            OrderLpStockpileContactResponse(
-                character_name=c.character_name,
-                # The order page is public: contacts are named, never
-                # identified by Discord account.
-                discord_user_id=None,
-                discord_username="",
-            )
-            for c in row.contacts
-        ],
-        character_id=row.character_id,
-        account_corporation_id=row.account_corporation_id,
+def lp_offer_to_response(offer) -> OrderLpOfferResponse:
+    return OrderLpOfferResponse(
+        id=offer.pk,
+        character_id=offer.character.character_id,
+        character_name=offer.character.character_name,
+        quantity=offer.quantity,
     )
 
 
@@ -127,13 +106,6 @@ def blueprint_coordinator_to_response(
             for t in eve_types
         ],
     )
-
-
-def order_lp_stockpiles_response(order) -> list[OrderLpStockpileResponse]:
-    return [
-        lp_stockpile_to_response(row)
-        for row in resolve_order_lp_stockpiles(order)
-    ]
 
 
 def order_blueprint_coordinators_response(

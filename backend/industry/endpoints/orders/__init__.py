@@ -164,6 +164,30 @@ from industry.endpoints.orders.post_order_profit_breakdown_refresh import (
     post_order_profit_breakdown_refresh,
     METHOD as post_order_profit_breakdown_refresh_method,
 )
+from industry.endpoints.orders.delete_order_lp_offer import (
+    METHOD as delete_order_lp_offer_method,
+    PATH as delete_order_lp_offer_path,
+    ROUTE_SPEC as delete_order_lp_offer_spec,
+    delete_order_lp_offer,
+)
+from industry.endpoints.orders.get_order_lp_needs import (
+    METHOD as get_order_lp_needs_method,
+    PATH as get_order_lp_needs_path,
+    ROUTE_SPEC as get_order_lp_needs_spec,
+    get_order_lp_needs,
+)
+from industry.endpoints.orders.get_order_supply import (
+    METHOD as get_order_supply_method,
+    PATH as get_order_supply_path,
+    ROUTE_SPEC as get_order_supply_spec,
+    get_order_supply,
+)
+from industry.endpoints.orders.post_order_lp_offer import (
+    METHOD as post_order_lp_offer_method,
+    PATH as post_order_lp_offer_path,
+    ROUTE_SPEC as post_order_lp_offer_spec,
+    post_order_lp_offer,
+)
 
 router = Router(tags=["Industry - Orders"])
 
@@ -304,6 +328,30 @@ _ROUTES = (
         delete_order_pi_coordinator_path,
         delete_order_pi_coordinator_spec,
         delete_order_pi_coordinator,
+    ),
+    (
+        delete_order_lp_offer_method,
+        delete_order_lp_offer_path,
+        delete_order_lp_offer_spec,
+        delete_order_lp_offer,
+    ),
+    (
+        get_order_lp_needs_method,
+        get_order_lp_needs_path,
+        get_order_lp_needs_spec,
+        get_order_lp_needs,
+    ),
+    (
+        get_order_supply_method,
+        get_order_supply_path,
+        get_order_supply_spec,
+        get_order_supply,
+    ),
+    (
+        post_order_lp_offer_method,
+        post_order_lp_offer_path,
+        post_order_lp_offer_spec,
+        post_order_lp_offer,
     ),
 )
 for method, path, spec, view in _ROUTES:

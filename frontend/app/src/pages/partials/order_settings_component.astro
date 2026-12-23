@@ -1,0 +1,54 @@
+---
+/** The Order settings tab: the form for an order's managers. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_campaigns } from '@helpers/api.minmatar.org/campaigns'
+import { get_order_by_id } from '@helpers/api.minmatar.org/industry'
+import { get_locations } from '@helpers/api.minmatar.org/locations'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || !can(await get_gates(Astro), 'industry.order.manage')) return HTTP_403_Forbidden()
+
+const order_id = Number(Astro.url.searchParams.get('order_id')) || 0
+if (order_id <= 0) return HTTP_400_Bad_Request()
+
+const load = async () => {
+    const [order, locations, campaigns] = await Promise.all([
+        get_order_by_id(auth_token, order_id),
+        get_locations(auth_token),
+        get_campaigns(auth_token),
+    ])
+    return {
+        order,
+        locations,
+        campaigns: campaigns.filter(({ id, status }) => status === 'active' || status === 'scheduled' || id === order.campaign_id),
+    }
+}
+
+let data: Awaited<ReturnType<typeof load>> | null = null
+let fetch_error: Error | null = null
+try {
+    data = await load()
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import OrderSettings from '@components/blocks/OrderSettings.astro'
+---
+
+{data ?
+    <OrderSettings {...data} />
+    :
+    <ErrorRefetch
+        args={{
+            partial: translatePath(`/partials/order_settings_component?order_id=${order_id}`),
+            error: fetch_error ?? new Error(t('invalid_order_id')),
+            delay: 0,
+        }}
+    />
+}

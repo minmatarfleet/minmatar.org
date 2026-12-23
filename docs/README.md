@@ -28,7 +28,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/doctrines/README.md](design/doctrines/README.md) | current | The approved doctrines list and doctrine page, not built yet (#3806): each small change and why, structure, phone layout and what it builds on |
 | [design/share-the-fight/README.md](design/share-the-fight/README.md) | current | The approved call on every fleet for a video, combat logs and screenshots, built in #3809: what changed while designing it, structure, phone layout, style and what it builds on |
 | [design/corporation-page/README.md](design/corporation-page/README.md) | current | The approved corporation page and application flow, not built yet (#3815): what changes and why, structure, phone layout, style and what it builds on |
-| [design/buyback-and-orders/README.md](design/buyback-and-orders/README.md) | current | The approved Buyback and industry order pages, not built yet (#3817): what changed while designing them, structure, phone layout, the spacing, and what they build on |
+| [design/buyback-and-orders/README.md](design/buyback-and-orders/README.md) | current | The approved Buyback and industry order pages (#3817): what changed while designing them, structure, phone layout, the spacing, and what they build on |
 | [design/freight-minimum-fee/README.md](design/freight-minimum-fee/README.md) | current | The approved note for hauls under the freight minimum fee, not built yet (#3833): what changed while designing it, structure, style and what it builds on |
 | [design/corporation-quiz/README.md](design/corporation-quiz/README.md) | current | The approved quiz that picks a corporation, and the bot's reply to "apply", not built yet (#3838): what changed while designing it, structure, the matching rule, style and what it builds on |
 | [design/admin/README.md](design/admin/README.md) | current | The approved Admin page, not built yet (#3844): one place for every setting, asking Claude, approving what it asks for, and undoing changes: what changed while designing it, structure, phone layout, style and what it builds on |
@@ -56,6 +56,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [market-pricing.md](market-pricing.md) | current | Which market price source to use where |
 | [freight/pricing.md](freight/pricing.md) | current | Freight quotes: freeform formula, core routes, system bank, blocked stations, discount codes, PushX check |
 | [industry/lp-buyback.md](industry/lp-buyback.md) | current | LP buyback orders: tiers, states, timers, Discord threads |
+| [industry/orders.md](industry/orders.md) | current | An industry order's page: its tabs, informal LP offers, and how what it needs is worked out |
 | [industry/lp-sales.md](industry/lp-sales.md) | current | Pilots buying LP or blueprints from us: prices, settings, states, tickets |
 | [industry/invention-planner.md](industry/invention-planner.md) | current | T2/T3 in the build planner: invention data, maths, root copy, costs, API and UI |
 | [industry/build-profit.md](industry/build-profit.md) | current | The build planner: profit of one or several items at every location, what is built or bought, invention, settings, ships worth building, and saved plans with their steps |

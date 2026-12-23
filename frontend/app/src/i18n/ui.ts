@@ -3132,17 +3132,45 @@ export const ui = {
             'Order summary with build cost, ask revenue, and filters for dates and included orders.',
 
         'industry.orders.detail.page_title': 'Order #{code}',
-        'industry.orders.detail.leading_text':
-            'Assignment breakdown for this manufacturing order — who claimed each line, delivery progress, and claim actions.',
         'industry.orders.detail.meta_title': 'Order #{code} | {site}',
         'industry.orders.detail.meta_description':
             'Assignment breakdown for Minmatar Fleet industry order {code}: producers, claim status, and delivery progress.',
         'industry.orders.detail.profit_chart_description':
             'Profit for each product on this order, sorted from highest to lowest (shown in millions of ISK).',
-        'industry.orders.manage.view': 'Manage order',
-        'industry.orders.manage.title': 'Manage order',
-        'industry.orders.manage.description':
-            'Change the deadline, delivery location, contract recipient, campaign or fulfilled state.',
+        'industry.orders.coordinators.none_selected': 'Tick at least one.',
+        'industry.orders.coordinators.missing': 'Not counted, we have no recipe: {ships}',
+        'industry.orders.coordinators.blueprints': 'Blueprints',
+        'industry.orders.coordinators.blueprints_description': 'Who has the blueprint',
+        'industry.orders.coordinators.volunteer': 'Volunteer',
+        'industry.orders.coordinators.pick_ships': 'Tick the ships you have a blueprint for.',
+        'industry.orders.coordinators.minerals': 'Minerals',
+        'industry.orders.coordinators.pi': 'PI',
+        'industry.orders.coordinators.materials_description': 'In buyback, of what this order needs',
+        'industry.orders.coordinators.offer_minerals': 'Offer minerals',
+        'industry.orders.coordinators.offer_pi': 'Offer PI',
+        'industry.orders.coordinators.pick_materials': 'Tick what you can bring.',
+        'industry.orders.coordinators.no_minerals': 'This order needs no minerals.',
+        'industry.orders.coordinators.no_pi': 'This order needs no PI.',
+        'industry.orders.coordinators.nobody_yet': 'Nobody yet',
+        'industry.orders.coordinators.coordinator': 'Coordinator',
+        'industry.orders.coordinators.change': 'Change my offer',
+        'industry.orders.coordinators.stop': 'Take back my offer',
+        'industry.orders.coordinators.exact': '{have} in buyback, {needed} needed',
+        'industry.orders.amount_of': '{have} of {needed}',
+        'industry.orders.row_toggle': '{ship}, claimed {claimed} of {total}',
+        'industry.orders.lp.offered': '{have} of {needed} LP',
+        'industry.orders.lp.for': '{corporation}, for {ships}',
+        'industry.orders.lp.none': 'This order needs no LP',
+        'industry.orders.lp.none_hint': 'Only navy ships have blueprints from an LP store.',
+        'industry.orders.lp.no_offers': 'Nobody has offered yet.',
+        'industry.orders.lp.fulfilled': 'This order is fulfilled.',
+        'industry.orders.lp.login': 'Log in to offer LP.',
+        'industry.orders.lp.yours': 'Your LP',
+        'industry.orders.lp.agree': 'Agree the price and how to hand it over with {name}.',
+        'industry.orders.lp.offer': 'Offer {lp}',
+        'industry.orders.lp.change': 'Change to {lp}',
+        'industry.orders.lp.take_back': 'Take back my offer',
+        'industry.orders.manage.title': 'Order settings',
         'industry.orders.no_location': 'Undisclosed location',
         'industry.orders.manage.no_location': 'No location',
         'industry.orders.manage.fulfilled': 'Order is fulfilled',
@@ -3192,15 +3220,6 @@ export const ui = {
         'industry.manage.strategy_supplied': 'Supplied',
         'industry.manage.strategy_produced': 'Produced',
         // industry-manage:end
-        'industry.orders.lp_stockpiles.title': 'LP stockpiles',
-        'industry.orders.lp_stockpiles.view': 'View loyalty point stockpiles',
-        'industry.orders.lp_stockpiles.description':
-            'Active loyalty-point stockpiles for navy blueprints on this order.',
-        'industry.orders.lp_stockpiles.empty':
-            'No matching LP stockpiles for this order.',
-        'industry.orders.lp_stockpiles.balance': '{balance} LP',
-        'industry.orders.lp_stockpiles.contacts': 'Contacts',
-        'industry.orders.lp_stockpiles.no_contacts': 'No contacts listed',
         'industry.loyalty.page_title': 'Loyalty Points',
         'industry.loyalty.meta_description': 'Sell your Tribal Liberation Force LP to the Minmatar Fleet for ISK.',
         'industry.loyalty.today': 'Today',
@@ -3585,78 +3604,15 @@ export const ui = {
         'industry.loyalty.desk.team.col.share': 'Share of LP',
         'industry.loyalty.desk.team.col.isk': 'ISK paid',
         'industry.loyalty.desk.team.col.settle': 'Claim to paid',
-        'industry.orders.blueprint_coordinators.title': 'Blueprint coordinators',
-        'industry.orders.blueprint_coordinators.description':
-            'Volunteers who can supply blueprints for ships on this order. Select the ships you can cover — no quantity commitment.',
-        'industry.orders.blueprint_coordinators.empty':
-            'No blueprint coordinators yet.',
-        'industry.orders.blueprint_coordinators.empty_hint':
-            'Volunteering helps producers find and coordinate blueprints for ships on this order.',
-        'industry.orders.blueprint_coordinators.volunteer': 'Volunteer',
-        'industry.orders.blueprint_coordinators.edit': 'Update ships',
-        'industry.orders.blueprint_coordinators.remove': 'Remove',
-        'industry.orders.blueprint_coordinators.submit': 'Save',
-        'industry.orders.blueprint_coordinators.select_ships':
-            'Select ships you can supply blueprints for',
         'industry.orders.coordinators.select_all': 'Select all',
         'industry.orders.coordinators.select_none': 'Select none',
-        'industry.orders.blueprint_coordinators.none_selected':
-            'Select at least one ship.',
-        'industry.orders.blueprint_coordinators.error':
-            'Could not update blueprint coordinator.',
-        'industry.orders.blueprint_coordinators.no_options':
-            'No ships on this order yet.',
-        'industry.orders.blueprint_coordinators.no_options_hint':
-            'Add hulls to the order before volunteering as a blueprint coordinator.',
         'industry.orders.coordinators.title': 'Coordinators',
-        'industry.orders.coordinators.view': 'View coordinators',
-        'industry.orders.coordinators.description':
-            'Volunteers who can supply blueprints, minerals, or PI for this order. Select what you can cover — no quantity commitment.',
-        'industry.orders.coordinators.calculating_build_requirements':
-            'Loading coordinator options…',
         'industry.orders.coordinators.login_required':
             'Log in to volunteer as a coordinator.',
         'industry.orders.coordinators.session_required':
             'Your session expired. Log in again to volunteer.',
         'industry.orders.coordinators.main_pilot_required':
             'Set a main pilot on your account to volunteer.',
-        'industry.orders.coordinators.tab_blueprints': 'Blueprints',
-        'industry.orders.coordinators.tab_minerals': 'Minerals',
-        'industry.orders.coordinators.tab_pi': 'PI',
-        'industry.orders.mineral_coordinators.title': 'Mineral coordinators',
-        'industry.orders.mineral_coordinators.description':
-            'Volunteers who can supply basic minerals for navy hulls. Select what you can cover — no quantity commitment.',
-        'industry.orders.mineral_coordinators.empty':
-            'No mineral coordinators yet.',
-        'industry.orders.mineral_coordinators.empty_hint':
-            'Volunteering helps producers coordinate mineral supply for this order.',
-        'industry.orders.mineral_coordinators.volunteer': 'Volunteer',
-        'industry.orders.mineral_coordinators.edit': 'Update minerals',
-        'industry.orders.mineral_coordinators.remove': 'Remove',
-        'industry.orders.mineral_coordinators.submit': 'Save',
-        'industry.orders.mineral_coordinators.select_types':
-            'Select basic minerals you can supply',
-        'industry.orders.mineral_coordinators.none_selected':
-            'Select at least one mineral.',
-        'industry.orders.mineral_coordinators.no_options':
-            'No mineral options available.',
-        'industry.orders.pi_coordinators.title': 'PI coordinators',
-        'industry.orders.pi_coordinators.description':
-            'Volunteers who can supply key PI used on navy hulls. Select what you can cover — no quantity commitment.',
-        'industry.orders.pi_coordinators.empty':
-            'No PI coordinators yet.',
-        'industry.orders.pi_coordinators.empty_hint':
-            'Volunteering helps producers coordinate PI supply for this order.',
-        'industry.orders.pi_coordinators.volunteer': 'Volunteer',
-        'industry.orders.pi_coordinators.edit': 'Update PI',
-        'industry.orders.pi_coordinators.remove': 'Remove',
-        'industry.orders.pi_coordinators.submit': 'Save',
-        'industry.orders.pi_coordinators.select_types':
-            'Select navy-hull PI you can supply',
-        'industry.orders.pi_coordinators.none_selected':
-            'Select at least one PI material.',
-        'industry.orders.pi_coordinators.no_options':
-            'No PI options available.',
         'industry.planner.title': 'Build planner',
         'industry.planner.meta_description': 'See what building a ship or module earns at each location, after freight, taxes and fees.',
         'industry.planner.search_label': 'What do you want to build?',
@@ -9038,6 +8994,8 @@ export const ui = {
         'page_tabs.loyalty_label': 'Loyalty Points pages',
         'page_tabs.freight_label': 'Freight pages',
         'page_tabs.orders_label': 'Orders pages',
+        'page_tabs.order_label': 'Order pages',
+        'page_tabs.items': 'Items',
         'page_tabs.records': 'Records',
         'page_tabs.applications_label': 'Applications pages',
         'page_foot.chief_tools': 'Chief tools',

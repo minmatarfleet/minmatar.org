@@ -11,7 +11,6 @@ from django.utils import timezone
 from app.test import TestCase as AppTestCase
 from app.testing import make_community_member, make_token
 from eveonline.models import EveCharacter, EveLocation
-from industry.endpoints.orders.serialization import lp_stockpile_to_response
 from industry.helpers.order_submit import delivery_locations
 from industry.models import IndustryOrderItem
 from industry.test_utils import create_industry_order
@@ -102,30 +101,6 @@ class OrderClaimNeedsCommunityTestCase(AppTestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertFalse(self.item.assignments.exists())
-
-
-class OrderPageContactsTestCase(AppTestCase):
-    def test_lp_contacts_carry_no_discord_identity(self):
-        class Contact:
-            character_name = "Contact Main"
-            discord_user_id = 123456789
-            discord_username = "someone"
-
-        class Row:
-            account_id = 1
-            account_name = "pot"
-            loyalty_point_id = 1
-            loyalty_point_name = "TLF"
-            corporation_id = 2
-            balance = 5
-            contacts = [Contact()]
-            character_id = None
-            account_corporation_id = None
-
-        contact = lp_stockpile_to_response(Row()).contacts[0]
-        self.assertEqual(contact.character_name, "Contact Main")
-        self.assertIsNone(contact.discord_user_id)
-        self.assertEqual(contact.discord_username, "")
 
 
 class LpLedgerGateTestCase(AppTestCase):

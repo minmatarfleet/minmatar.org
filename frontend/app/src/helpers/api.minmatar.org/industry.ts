@@ -9,6 +9,8 @@ import type {
     OrdersProfitSummary,
     OrderBlueprintCoordinator,
     OrderBlueprintCoordinatorEveType,
+    OrderLpNeed,
+    OrderSupply,
     RootSingleItem,
     BuildPack,
     IndustryOrderCharacterStatistics,
@@ -428,6 +430,39 @@ export async function delete_order_pi_coordinator(
     const ENDPOINT = `${API_ENDPOINT}/orders/${order_id}/pi-coordinators/${coordinator_id}`
 
     await api_response(ENDPOINT, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** Minerals and PI the order's ships need, and what buyback has of each. */
+export async function get_order_supply(order_id: number) {
+    return await api_request<OrderSupply>(`${API_ENDPOINT}/orders/${order_id}/supply`, {
+        error: 'Error fetching order materials',
+    })
+}
+
+/** The LP its navy blueprints cost, by currency, and who offered how much. */
+export async function get_order_lp_needs(order_id: number) {
+    return await api_request<OrderLpNeed[]>(`${API_ENDPOINT}/orders/${order_id}/lp-needs`, {
+        error: 'Error fetching order loyalty points',
+    })
+}
+
+export async function post_order_lp_offer(
+    access_token: string,
+    order_id: number,
+    body: { character_id: number, corporation_id: number, quantity: number },
+): Promise<void> {
+    await api_response(`${API_ENDPOINT}/orders/${order_id}/lp-offers`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function delete_order_lp_offer(access_token: string, order_id: number, offer_id: number): Promise<void> {
+    await api_response(`${API_ENDPOINT}/orders/${order_id}/lp-offers/${offer_id}`, {
         method: 'DELETE',
         token: access_token,
     })

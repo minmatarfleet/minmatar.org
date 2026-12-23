@@ -1,0 +1,84 @@
+---
+/** An order's deadline, delivery, recipient, campaign and state, and cancelling it (#3817). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CampaignListItem, IndustrySingleOrder, Location } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    order:      IndustrySingleOrder;
+    locations:  Location[];
+    campaigns:  CampaignListItem[];
+}
+
+const { order, locations, campaigns } = Astro.props
+const location_id = order.location?.location_id ?? null
+const partial = (name: string) => translatePath(`/partials/${name}?order_id=${order.id}`)
+
+import Button from '@components/blocks/Button.astro'
+import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
+import Input from '@components/blocks/Input.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import Select from '@components/blocks/Select.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<div class="[ order-settings ]">
+    <form
+        id="order-settings"
+        class="[ order-settings__form ]"
+        hx-post={partial('order_manage_component')}
+        hx-target="find .order-settings__status"
+        hx-swap="innerHTML"
+        hx-disabled-elt="find button[type='submit']"
+    >
+        <div class="[ order-settings__field ]">
+            <label for="order-needed-by">{t('needed_by')}</label>
+            <Input id="order-needed-by" type="date" name="needed_by" value={String(order.needed_by).slice(0, 10)} required />
+        </div>
+        <div class="[ order-settings__field ]">
+            <label for="order-location">{t('industry.orders.deliver_to')}</label>
+            <Select id="order-location" name="location_id">
+                <option value="" selected={location_id === null}>{t('industry.orders.manage.no_location')}</option>
+                {/* An order can point at a place the list leaves out: saving must not move it. */}
+                {order.location && !locations.some((location) => location.location_id === location_id) &&
+                    <option value={order.location.location_id} selected>{order.location.location_name}</option>
+                }
+                {locations.map((location) =>
+                    <option value={location.location_id} selected={location.location_id === location_id}>{location.location_name}</option>
+                )}
+            </Select>
+        </div>
+        <div class="[ order-settings__field ]">
+            <label for="order-contract-to">{t('contract_to')}</label>
+            <Input id="order-contract-to" type="text" name="contract_to" value={order.contract_to} maxlength="255" />
+        </div>
+        <div class="[ order-settings__field ]">
+            <label for="order-campaign">{t('campaign')}</label>
+            <Select id="order-campaign" name="campaign_id">
+                <option value="" selected={!order.campaign_id}>{t('no_campaign')}</option>
+                {campaigns.map((campaign) =>
+                    <option value={campaign.id} selected={campaign.id === order.campaign_id}>{campaign.name}</option>
+                )}
+            </Select>
+        </div>
+        <RadioCheckInput type="checkbox" name="fulfilled" checked={order.fulfilled_at !== null} label={t('industry.orders.manage.fulfilled')} />
+        <Button variant="primary" type="submit" size="sm">{t('save')}</Button>
+        <div class="[ order-settings__status ]" aria-live="polite"></div>
+    </form>
+
+    <ConfirmAction
+        label={t('industry.orders.cancel.view')}
+        title={t('industry.orders.cancel.title').replace('{id}', String(order.id))}
+        consequence={t('industry.orders.cancel.consequence').replace('{name}', () => order.character_name).replace('{id}', String(order.id))}
+        confirm_label={t('industry.orders.cancel.confirm')}
+        url={partial('order_cancel_component')}
+        target="#order-settings"
+        swap="none"
+    >
+        <Fragment slot="fields">
+            <label for="order-cancel-reason">{t('industry.orders.cancel.reason')}</label>
+            <Textarea id="order-cancel-reason" name="reason" rows="3" minlength="10" maxlength="500" required />
+        </Fragment>
+    </ConfirmAction>
+</div>

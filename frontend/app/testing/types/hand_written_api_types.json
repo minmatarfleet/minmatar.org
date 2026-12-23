@@ -144,8 +144,6 @@
       "InferredSalesMonthlyVolumeRow": "closest backend schema InferredSalesMonthlyVolumeRow, no field or null drift found; alias it when its domain is next changed",
       "InferredSalesMonthlyVolumePage": "closest backend schema InferredSalesMonthlyVolumeResponse, no field or null drift found; alias it when its domain is next changed",
       "BuildPack": "closest backend schema BuildPackResponse, no field or null drift found; alias it when its domain is next changed",
-      "OrderLpStockpileContact": "closest backend schema OrderLpStockpileContactResponse, no field or null drift found; alias it when its domain is next changed",
-      "OrderLpStockpile": "closest backend schema OrderLpStockpileResponse, no field or null drift found; alias it when its domain is next changed",
       "LoyaltyCurrency": "closest backend schema LoyaltyCurrencyResponse, no field or null drift found; alias it when its domain is next changed",
       "LoyaltyMarketOrderClaim": "closest backend schema LoyaltyMarketOrderClaimResponse, no field or null drift found; alias it when its domain is next changed",
       "LoyaltyMarketOrder": "closest backend schema LoyaltyMarketOrderResponse, no field or null drift found; alias it when its domain is next changed",

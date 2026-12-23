@@ -1,0 +1,20 @@
+---
+interface Props {
+    cards: 2 | 3;
+}
+
+const { cards } = Astro.props
+---
+
+<div class:list={['[ order-cards ]', { 'order-cards--lp': cards === 2 }]} aria-busy="true" aria-live="polite">
+    {Array.from({ length: cards }).map(() => <div class="[ order-cards-skeleton__card ]"></div>)}
+</div>
+
+<style lang="scss">
+    @use '../../../styles/mixins/skeleton';
+
+    .order-cards-skeleton__card {
+        min-height: 22rem;
+        @include skeleton.shimmer;
+    }
+</style>

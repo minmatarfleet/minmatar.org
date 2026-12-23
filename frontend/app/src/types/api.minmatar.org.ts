@@ -1868,23 +1868,9 @@ export type OrderDeliveryLocation = ApiResponse<'OrderLocationResponse'>
 export type OrderClaimCharacters = ApiResponse<'OrderClaimCharactersResponse'>
 export type OrderPatch = ApiRequest<'PatchOrderRequest'>
 
-export interface OrderLpStockpileContact {
-    character_name:     string;
-    discord_user_id:    number | null;
-    discord_username:   string;
-}
-
-export interface OrderLpStockpile {
-    account_id:             number;
-    account_name:           string;
-    loyalty_point_id:       number;
-    loyalty_point_name:     string;
-    corporation_id:         number;
-    balance:                number;
-    contacts:               OrderLpStockpileContact[];
-    character_id?:          number | null;
-    account_corporation_id?: number | null;
-}
+export type OrderSupply = ApiResponse<'OrderSupplyResponse'>
+export type OrderMaterialNeed = ApiResponse<'OrderMaterialNeedResponse'>
+export type OrderLpNeed = ApiResponse<'OrderLpNeedResponse'>
 
 export interface LoyaltyCurrency {
     id:                 number;

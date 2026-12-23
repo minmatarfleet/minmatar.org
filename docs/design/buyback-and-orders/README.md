@@ -1,7 +1,7 @@
 # Buyback and industry orders: what changed, and how they are built up
 
-Status: approved ([#3817](https://github.com/minmatarfleet/minmatar.org/issues/3817)). Buyback is built; the industry order is not yet. The screens are
-the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number. The pilots,
+Status: approved ([#3817](https://github.com/minmatarfleet/minmatar.org/issues/3817)). Both are built, with one change: an order
+shows no ISK for an LP offer, because an offer is an informal promise ([how it works](../../industry/orders.md)). The screens are the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number. The pilots,
 portraits, stock and orders are made up.
 
 ## What changed between the first boards and the approved ones
