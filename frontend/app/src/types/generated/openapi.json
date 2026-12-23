@@ -14090,14 +14090,6 @@
               }
             ]
           },
-          "tribe_groups": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/CorporationTribeGroupCount"
-            },
-            "title": "Tribe Groups",
-            "type": "array"
-          },
           "typical_month": {
             "anyOf": [
               {
@@ -14618,6 +14610,11 @@
             "default": false,
             "title": "Override Requirements",
             "type": "boolean"
+          },
+          "via": {
+            "default": "",
+            "title": "Via",
+            "type": "string"
           }
         },
         "required": [
@@ -16626,6 +16623,14 @@
             "title": "Introduction Max",
             "type": "integer"
           },
+          "new_pilots_line": {
+            "title": "New Pilots Line",
+            "type": "string"
+          },
+          "new_pilots_line_max": {
+            "title": "New Pilots Line Max",
+            "type": "integer"
+          },
           "tagline": {
             "title": "Tagline",
             "type": "string"
@@ -16642,11 +16647,13 @@
         "required": [
           "corporation_id",
           "tagline",
+          "new_pilots_line",
           "introduction",
           "biography",
           "highlights",
           "activity_summary",
           "tagline_max",
+          "new_pilots_line_max",
           "introduction_max",
           "text_max"
         ],
@@ -16730,6 +16737,17 @@
               }
             ],
             "title": "Introduction"
+          },
+          "new_pilots_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Pilots Line"
           },
           "tagline": {
             "anyOf": [
@@ -17835,24 +17853,6 @@
           "count"
         ],
         "title": "CorporationTenureBand",
-        "type": "object"
-      },
-      "CorporationTribeGroupCount": {
-        "properties": {
-          "members": {
-            "title": "Members",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "members"
-        ],
-        "title": "CorporationTribeGroupCount",
         "type": "object"
       },
       "CorporationType": {
@@ -60388,6 +60388,280 @@
         "title": "QueueStatsSchema",
         "type": "object"
       },
+      "QuizCorporation": {
+        "description": "What the result page says about the matched corporation, answer by\nanswer. An answer that rules nothing out has no line on the page.",
+        "properties": {
+          "activity_measure": {
+            "title": "Activity Measure",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "fits_activity": {
+            "title": "Fits Activity",
+            "type": "boolean"
+          },
+          "fits_experience": {
+            "title": "Fits Experience",
+            "type": "boolean"
+          },
+          "fits_region": {
+            "title": "Fits Region",
+            "type": "boolean"
+          },
+          "fits_size": {
+            "title": "Fits Size",
+            "type": "boolean"
+          },
+          "need": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuizNeed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_pilots_line": {
+            "title": "New Pilots Line",
+            "type": "string"
+          },
+          "pilots": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pilots"
+          },
+          "region_pilots": {
+            "title": "Region Pilots",
+            "type": "integer"
+          },
+          "regions": {
+            "items": {
+              "enum": [
+                "US",
+                "EU",
+                "AU"
+              ],
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name",
+          "fits_activity",
+          "activity_measure",
+          "fits_region",
+          "regions",
+          "region_pilots",
+          "fits_experience",
+          "new_pilots_line",
+          "fits_size"
+        ],
+        "title": "QuizCorporation",
+        "type": "object"
+      },
+      "QuizMatch": {
+        "properties": {
+          "corporation": {
+            "$ref": "#/components/schemas/QuizCorporation"
+          },
+          "fits": {
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/QuizOther"
+            },
+            "title": "Others",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fits",
+          "corporation",
+          "others"
+        ],
+        "title": "QuizMatch",
+        "type": "object"
+      },
+      "QuizNeed": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "kind": {
+            "enum": [
+              "kills",
+              "skill_points",
+              "ships"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "QuizNeed",
+        "type": "object"
+      },
+      "QuizOther": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "need": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuizNeed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "enum": [
+              "need",
+              "after_academy",
+              "region",
+              "also_fits"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "region_pilots": {
+            "title": "Region Pilots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name",
+          "reason",
+          "region_pilots"
+        ],
+        "title": "QuizOther",
+        "type": "object"
+      },
+      "QuizResultRequest": {
+        "properties": {
+          "activity": {
+            "enum": [
+              "small_gangs",
+              "big_fleets",
+              "black_ops",
+              "capitals",
+              "mining",
+              "everything"
+            ],
+            "title": "Activity",
+            "type": "string"
+          },
+          "client_ip": {
+            "default": "",
+            "title": "Client Ip",
+            "type": "string"
+          },
+          "code": {
+            "default": "",
+            "title": "Code",
+            "type": "string"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "experience": {
+            "enum": [
+              "new_to_eve",
+              "new_to_pvp",
+              "experienced"
+            ],
+            "title": "Experience",
+            "type": "string"
+          },
+          "region": {
+            "enum": [
+              "US",
+              "EU",
+              "AU"
+            ],
+            "title": "Region",
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "small",
+              "big",
+              "either"
+            ],
+            "title": "Size",
+            "type": "string"
+          },
+          "user_agent": {
+            "default": "",
+            "title": "User Agent",
+            "type": "string"
+          },
+          "when": {
+            "enum": [
+              "daytime",
+              "evenings",
+              "late_nights",
+              "weekends"
+            ],
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity",
+          "when",
+          "region",
+          "experience",
+          "size"
+        ],
+        "title": "QuizResultRequest",
+        "type": "object"
+      },
       "RankIn": {
         "properties": {
           "code": {
@@ -65782,6 +66056,16 @@
       },
       "ScoutOutreachResponse": {
         "properties": {
+          "accepted": {
+            "default": 0,
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "applied": {
+            "default": 0,
+            "title": "Applied",
+            "type": "integer"
+          },
           "clicks": {
             "additionalProperties": {
               "type": "integer"
@@ -65815,9 +66099,32 @@
             "title": "Link Base",
             "type": "string"
           },
+          "matches": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Matches",
+            "type": "object"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
           "prospect": {
             "title": "Prospect",
             "type": "string"
+          },
+          "quiz_finished": {
+            "default": 0,
+            "title": "Quiz Finished",
+            "type": "integer"
+          },
+          "quiz_opened": {
+            "default": 0,
+            "title": "Quiz Opened",
+            "type": "integer"
           },
           "seat": {
             "title": "Seat",
@@ -122583,6 +122890,141 @@
           }
         ],
         "summary": "Link, change or (with an empty url) remove the corporation's EVE forums recruitment thread (CEO and directors)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/recruitment/quiz/match": {
+      "get": {
+        "operationId": "recruitment_router_get_quiz_match",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "activity",
+            "required": true,
+            "schema": {
+              "enum": [
+                "small_gangs",
+                "big_fleets",
+                "black_ops",
+                "capitals",
+                "mining",
+                "everything"
+              ],
+              "title": "Activity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "enum": [
+                "US",
+                "EU",
+                "AU"
+              ],
+              "title": "Region",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "experience",
+            "required": true,
+            "schema": {
+              "enum": [
+                "new_to_eve",
+                "new_to_pvp",
+                "experienced"
+              ],
+              "title": "Experience",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": true,
+            "schema": {
+              "enum": [
+                "small",
+                "big",
+                "either"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizMatch"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The corporation that fits four answers best, a line for each answer, and up to two others (public)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/recruitment/quiz/results": {
+      "post": {
+        "operationId": "recruitment_router_post_quiz_result",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Record a finished quiz. Called by the my.minmatar.org result page (frontend server only).",
         "tags": [
           "Recruitment"
         ]

@@ -38,7 +38,8 @@ try {
         error = t('invalid_corporation_application')
     }
     if (!error) {
-        await create_corporation_application(auth_token, corporation_id, description, data.get('override_requirements') === '1')
+        const override = data.get('override_requirements') === '1'
+        await create_corporation_application(auth_token, corporation_id, description, override, String(data.get('via') ?? ''))
         sent_to = translatePath(corporation_path(corporation_id, corporation.corporation_name))
     }
 } catch (reason) {

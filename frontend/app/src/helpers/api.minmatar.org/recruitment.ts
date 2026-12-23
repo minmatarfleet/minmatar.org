@@ -1,6 +1,7 @@
-import type { CorporationForumPost, CorporationForumPostUpdate } from '@dtypes/api.minmatar.org'
+import type { CorporationForumPost, CorporationForumPostUpdate, QuizMatch, QuizResultRequest } from '@dtypes/api.minmatar.org'
 import { api_request, api_response } from '@helpers/api.minmatar.org/client'
 import { get_shared_secret } from '@helpers/env'
+import { query_string } from '@helpers/string'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/recruitment`
 
@@ -34,23 +35,35 @@ export async function update_corporation_forum_post(
     return await response.json() as CorporationForumPost
 }
 
+/** The corporation that fits the quiz's answers, or null when none is recruiting. */
+export async function get_quiz_match(answers: Pick<QuizResultRequest, 'activity' | 'region' | 'experience' | 'size'>) {
+    return await api_request<QuizMatch>(`${API_ENDPOINT}/quiz/match?${query_string(answers)}`, { allow: [404] })
+}
+
 /**
- * Record a visit through a recruitment scout reply's tracked link. Never
- * throws: the visitor is redirected whether or not the click was saved.
- *
- * Server-side only: the API accepts clicks from the frontend server, which
+ * Tell the API about a visitor. Never throws: they get their page whether or
+ * not it was saved. The API accepts these from the frontend server only, which
  * proves itself with the shared secret.
  */
-export async function record_scout_click(code: string, target: string, client_ip: string, user_agent: string) {
-    const endpoint = `${API_ENDPOINT}/scout/clicks`
+async function record_visit(endpoint: string, body: object) {
     try {
         await api_response(endpoint, {
             method: 'POST',
             headers: { 'X-Shared-Secret': get_shared_secret() ?? '' },
-            body: { code, target, client_ip, user_agent },
+            body,
             signal: AbortSignal.timeout(1500),
         })
     } catch (error) {
         console.log(`POST ${endpoint} failed: ${error.message}`)
     }
+}
+
+/** Record a visit through a tracked recruitment link. Server-side only. */
+export async function record_scout_click(code: string, target: string, client_ip: string, user_agent: string) {
+    await record_visit(`${API_ENDPOINT}/scout/clicks`, { code, target, client_ip, user_agent })
+}
+
+/** Record a finished corporation quiz. Server-side only. */
+export async function record_quiz_result(result: QuizResultRequest) {
+    await record_visit(`${API_ENDPOINT}/quiz/results`, result)
 }

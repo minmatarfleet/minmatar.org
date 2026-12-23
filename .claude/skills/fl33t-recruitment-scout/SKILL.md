@@ -616,6 +616,7 @@ any other link stay exactly as they are.
    | Discord | `[discord.gg/minmatar](https://my.minmatar.org/go/<code>/discord)` |
    | Learning | `[https://my.minmatar.org/learning/](https://my.minmatar.org/go/<code>/learning)` |
    | Corp directory | `[https://my.minmatar.org/alliance/corporations/](https://my.minmatar.org/go/<code>/corporations)` |
+   | Corporation quiz | `[https://my.minmatar.org/alliance/corporations/quiz/](https://my.minmatar.org/go/<code>/quiz)` (for a pilot who hasn't said enough to route; finished quizzes and applications count for the code too) |
    | Warzone report | `[https://my.minmatar.org/warzone/](https://my.minmatar.org/go/<code>/warzone)` |
    | Amamake market report | `[https://my.minmatar.org/amamake-market/](https://my.minmatar.org/go/<code>/amamake)` |
    | Freight history | `[https://my.minmatar.org/market/freight/contracts/history/](https://my.minmatar.org/go/<code>/freight)` |

@@ -1,0 +1,50 @@
+---
+/** The corporation quiz's result, for the four answers in the address. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import type { QuizMatch } from '@dtypes/api.minmatar.org'
+import { get_quiz_match, record_quiz_result } from '@helpers/api.minmatar.org/recruitment'
+import { link_code, QUIZ_PATH, quiz_answers, quiz_region, with_link_code } from '@helpers/corporations/quiz'
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import CorporationQuizResult from '@components/blocks/CorporationQuizResult.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const via = link_code(Astro.url.searchParams)
+const answers = quiz_answers(Astro.url.searchParams)
+if (!answers) return Astro.redirect(with_link_code(translatePath(QUIZ_PATH), via))
+
+const { activity, when, experience, size, offset } = answers
+const region = quiz_region(when, offset)
+
+let match: QuizMatch | null = null
+let failed: Error | null = null
+try {
+    match = await get_quiz_match({ activity, region, experience, size })
+} catch (error) {
+    failed = error
+}
+
+if (match)
+    await record_quiz_result({
+        activity, when, region, experience, size,
+        corporation_id: match.corporation.corporation_id,
+        code: via,
+        client_ip: (Astro.locals as any)?.clientIP ?? '',
+        user_agent: Astro.request.headers.get('user-agent') ?? '',
+    })
+---
+
+<Viewport
+    title={t('corporations.quiz.result_title')}
+    meta_description={t('corporations.quiz.meta_description')}
+>
+    <PageLanding wide={true} lang={lang} fullscreen={true}>
+        {match && <CorporationQuizResult match={match} answers={answers} via={via} />}
+        {!match && !failed && <EmptyState title={t('corporations.quiz.nobody_recruiting')} />}
+        {failed && <ErrorRefetch args={{ error: failed, partial: Astro.url.pathname + Astro.url.search, delay: 0 }} />}
+    </PageLanding>
+</Viewport>

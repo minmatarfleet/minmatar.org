@@ -72,6 +72,7 @@ if (!data) return HTTP_403_Forbidden()
 const value = (field: PageTextField) => draft?.[field] ?? data[field]
 const help: Record<PageTextField, string> = {
     tagline: t('corporations.page_text.tagline_help'),
+    new_pilots_line: t('corporations.page_text.new_pilots_line_help'),
     introduction: t('corporations.page_text.introduction_help'),
     biography: t('corporations.page_text.biography_help'),
     highlights: t('corporations.page_text.highlights_help'),
@@ -80,6 +81,7 @@ const help: Record<PageTextField, string> = {
 // The one-line fields and their limits; the others are Markdown sections.
 const max_length: Partial<Record<PageTextField, number>> = {
     tagline: data.tagline_max,
+    new_pilots_line: data.new_pilots_line_max,
     introduction: data.introduction_max,
 }
 

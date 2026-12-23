@@ -1,6 +1,7 @@
 # Corporation quiz: what changed, and what it builds on
 
-Status: approved design, not built yet ([#3838](https://github.com/minmatarfleet/minmatar.org/issues/3838)). The screens are
+Status: approved design, built in [#3838](https://github.com/minmatarfleet/minmatar.org/issues/3838). How it works now is in
+[corporation-quiz.md](../../applications/corporation-quiz.md). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 The pilots in the Discord screens are made up. The corporation names and numbers are on the public corporation pages, as they
