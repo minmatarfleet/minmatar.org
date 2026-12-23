@@ -96,9 +96,7 @@ class StructureOrdersPageRetryTest(SimpleTestCase):
 
         self.assertEqual(market.call_count, 2)
 
-    def test_no_retry_while_the_error_budget_is_low(
-        self, esi_provider, sleep
-    ):
+    def test_no_retry_while_the_error_budget_is_low(self, esi_provider, sleep):
         self.esi_budget.error_budget.return_value = 5
         market = self._market(
             esi_provider,
