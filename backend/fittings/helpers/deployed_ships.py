@@ -5,6 +5,7 @@ doctrine hulls at a deployment, for ``fittings.helpers.restock``."""
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 
 from eveonline.helpers.db_sync import replace_with_bulk_create
@@ -13,6 +14,15 @@ from fittings.models import DeployedShip, EveDoctrineFitting
 
 # Hold whole ships: what is in those isn't the carrying ship's.
 SHIP_BAYS = frozenset({"ShipHangar", "FrigateEscapeBay"})
+# "LoSlot3" -> low. The names are those of ``fittings.eft.SLOT_EFFECTS``.
+_SLOT_FLAG = re.compile(r"^(Lo|Med|Hi|Rig|SubSystem)Slot\d+$")
+_SLOTS = {
+    "Lo": "low",
+    "Med": "mid",
+    "Hi": "high",
+    "Rig": "rig",
+    "SubSystem": "subsystem",
+}
 
 
 def _hulls_by_location() -> dict[int, set[int]]:
@@ -44,6 +54,14 @@ def _aboard(ship_item_id: int, inside: dict[int, list[dict]]) -> Counter:
     return totals
 
 
+def _filled_slots(ship_item_id: int, inside: dict[int, list[dict]]) -> dict:
+    """{slot: how many of them hold a module}. A loaded charge has the flag
+    of its module, so flags are counted, not items."""
+    flags = {asset["location_flag"] for asset in inside.get(ship_item_id, ())}
+    found = (_SLOT_FLAG.match(flag) for flag in flags)
+    return dict(Counter(_SLOTS[match.group(1)] for match in found if match))
+
+
 def store_deployed_ships(character: EveCharacter, assets: list[dict]) -> int:
     """Keeps what is inside the character's assembled doctrine ships at a
     deployment. Writes only when something changed. Returns the ships."""
@@ -60,6 +78,7 @@ def store_deployed_ships(character: EveCharacter, assets: list[dict]) -> int:
                 str(type_id): units
                 for type_id, units in _aboard(asset["item_id"], inside).items()
             },
+            _filled_slots(asset["item_id"], inside),
         )
         for location_id, ship_ids in hulls.items()
         for asset in inside.get(location_id, ())
@@ -68,9 +87,9 @@ def store_deployed_ships(character: EveCharacter, assets: list[dict]) -> int:
     }
     rows = DeployedShip.objects.filter(character=character)
     old = {
-        item_id: (ship_id, location_id, contents)
-        for item_id, ship_id, location_id, contents in rows.values_list(
-            "item_id", "ship_id", "location_id", "contents"
+        item_id: tuple(row)
+        for item_id, *row in rows.values_list(
+            "item_id", "ship_id", "location_id", "contents", "slots"
         )
     }
     if new != old:
@@ -83,8 +102,14 @@ def store_deployed_ships(character: EveCharacter, assets: list[dict]) -> int:
                     ship_id=ship_id,
                     location_id=location_id,
                     contents=contents,
+                    slots=slots,
                 )
-                for item_id, (ship_id, location_id, contents) in new.items()
+                for item_id, (
+                    ship_id,
+                    location_id,
+                    contents,
+                    slots,
+                ) in new.items()
             ],
         )
     return len(new)

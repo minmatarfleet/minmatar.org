@@ -18,7 +18,7 @@ The design aims to be useful without being overbearing. The rules below come fro
 | `tribe_invitation` | the pilot | needs you |
 | `accept_associate` | the people the BUILD help category names | needs you: one per corporation waiting to join Associates; its Accept opens a dialog on `/tasks/` ([Associates](../applications/associates.md)) |
 | `set_timezone` | the pilot | suggestion (stops asking after 30 days) |
-| `restock_ships` | the pilot | suggestion (stops asking after 30 days): one per deployment where a doctrine ship of theirs is short of something ([Restocking deployed ships](../fittings.md#restocking-deployed-ships)) |
+| `restock_ships` | the pilot | suggestion (stops asking after 30 days): one per deployment where a doctrine ship of theirs has an empty slot or is running low on supplies ([Restocking deployed ships](../fittings.md#restocking-deployed-ships)) |
 | `review_join_requests` | the group's chiefs | needs you, up for grabs |
 | `external_guild_cleanup` | the group's chiefs | needs you, up for grabs: one per pilot the bot can't kick from the group's own Discord server; closes once they're removed |
 | `review_applications` | the corporation's CEO and recruiters | needs you, up for grabs |

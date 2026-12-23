@@ -63695,6 +63695,24 @@
         "title": "RestockItem",
         "type": "object"
       },
+      "RestockItemResponse": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "units"
+        ],
+        "title": "RestockItemResponse",
+        "type": "object"
+      },
       "RestockItemsResponse": {
         "properties": {
           "items": {
@@ -63730,6 +63748,105 @@
           "items"
         ],
         "title": "RestockItemsResponse",
+        "type": "object"
+      },
+      "RestockNeedResponse": {
+        "properties": {
+          "add": {
+            "title": "Add",
+            "type": "integer"
+          },
+          "empty_slot": {
+            "title": "Empty Slot",
+            "type": "boolean"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "wanted": {
+            "title": "Wanted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "add",
+          "empty_slot",
+          "left",
+          "wanted"
+        ],
+        "title": "RestockNeedResponse",
+        "type": "object"
+      },
+      "RestockResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RestockItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "read_at": {
+            "format": "date-time",
+            "title": "Read At",
+            "type": "string"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/RestockShipResponse"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "place",
+          "read_at",
+          "items",
+          "ships"
+        ],
+        "title": "RestockResponse",
+        "type": "object"
+      },
+      "RestockShipResponse": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "hull": {
+            "title": "Hull",
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/RestockNeedResponse"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "pilot": {
+            "title": "Pilot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hull",
+          "pilot",
+          "count",
+          "needs"
+        ],
+        "title": "RestockShipResponse",
         "type": "object"
       },
       "RestoreBody": {
@@ -73086,6 +73203,16 @@
           "recurrence": {
             "title": "Recurrence",
             "type": "string"
+          },
+          "restock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RestockResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "rule": {
             "title": "Rule",

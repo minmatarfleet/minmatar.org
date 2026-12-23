@@ -136,6 +136,11 @@
     text-align: end;
 }
 
+// It opens the row, so an open row has no use for it.
+.task-row.is-open .task-row__action:has(.task-row__opener) {
+    display: none;
+}
+
 .task-row__detail {
     padding: 0 var(--space-m) var(--space-m) calc(var(--space-m) + var(--space-l) + var(--space-s));
 
@@ -169,6 +174,87 @@
 
 .task-detail__note {
     color: var(--faded);
+}
+
+// A restock task: what to buy, then which ship gets what.
+.task-restock {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+
+    h3 {
+        margin: 0;
+        font: 600 var(--step--1) var(--default-font);
+        color: var(--highlight);
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    // Nested, so it wins over the page's own paragraph size.
+    .task-restock__lead {
+        font-size: var(--step--1);
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+}
+
+.task-restock__buy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-m);
+}
+
+.task-restock__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 4fr);
+    gap: 0 var(--space-s);
+    padding-block: var(--space-2xs);
+    border-top: 1px solid var(--border-color-hover);
+
+    &.is-head {
+        border-top: 0;
+        color: var(--faded);
+    }
+}
+
+.task-restock__need {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem 7rem;
+    gap: 0 var(--space-s);
+    font-variant-numeric: tabular-nums;
+
+    > :nth-child(n + 2) {
+        text-align: end;
+    }
+}
+
+.task-restock__ship,
+.task-restock__add {
+    font-weight: 600;
+    color: var(--highlight);
+}
+
+.task-restock__faded {
+    color: var(--faded);
+}
+
+// "Add" and "left" are the headings' words: seen only where those are hidden.
+.task-restock__word {
+    position: absolute;
+    clip-path: inset(50%);
+    white-space: pre;
 }
 
 .task-comments {
@@ -417,6 +503,37 @@
 
     .task-row__detail {
         padding-inline: var(--space-s);
+    }
+
+    // The words of the hidden headings go beside the numbers.
+    .task-restock__row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-3xs);
+
+        &.is-head {
+            display: none;
+        }
+    }
+
+    .task-restock__need {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        + .task-restock__need {
+            margin-top: var(--space-2xs);
+        }
+
+        > :first-child {
+            grid-row: 1 / 3;
+        }
+
+        > .task-restock__faded {
+            grid-area: 2 / 2;
+        }
+
+        .task-restock__word {
+            position: static;
+            clip-path: none;
+        }
     }
 
     .task-stage {
