@@ -27,7 +27,7 @@ if (!(fleet_id > 0))
 
 import type { Alert } from '@dtypes/layout_components'
 import type { SRP } from '@dtypes/api.minmatar.org'
-import { get_fleet_srp_review, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
+import { decision_mail_error, get_fleet_srp_review, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
 import { SRP_DECIDED } from '@helpers/srp_claim'
 
 // GET with a claim shows it in the modal; without one, the fleet's list.
@@ -51,11 +51,11 @@ if (Astro.request.method === 'PATCH') {
         const result = await update_fleet_srp(auth_token as string, status, reimbursement_id, status === 'rejected' ? reason : undefined)
         Astro.response.headers.set('HX-Trigger', SRP_DECIDED)
         // The decision saved but the pilot's mail didn't go: say so, or the reviewer thinks they were told.
-        const mail_status = result?.evemail_status
-        if (mail_status && mail_status !== 'Success' && mail_status !== 'N/A') {
+        const mail_error = decision_mail_error(result)
+        if (mail_error) {
             alert = {
                 title: t('srp.decision_mail_failed_title'),
-                content: t('srp.decision_mail_failed').replace('{error}', mail_status),
+                content: t('srp.decision_mail_failed').replace('{error}', mail_error),
             }
         }
     } catch (error) {

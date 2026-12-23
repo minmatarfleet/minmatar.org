@@ -1242,7 +1242,7 @@ export type SRPStatus = typeof srp_status[number]
 
 export type SRP = ApiResponse<'SrpRequestResponse'>
 export type SRPList = ApiResponse<'SrpRequestListSchema'>
-/** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
+/** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "Queued" (EVE's spam limit blocked it, sent later), "N/A" or why the pilot's mail failed. */
 export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
 /** One of the pilot's ships lost in a fleet, and where its SRP claim stands. */

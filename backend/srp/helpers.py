@@ -423,8 +423,20 @@ def is_valid_for_reimbursement(
     return True, None
 
 
+# ESI's name for EVE refusing a sender who mails too much, too fast.
+MAIL_SPAM_ERROR = "MailStopSpamming"
+
+
 class DecisionMailFailed(Exception):
-    """ESI refused the SRP decision mail. The message is ESI's error text."""
+    """ESI refused the SRP decision mail. The message is ESI's error text.
+
+    ``spam``: EVE's limit on mails per sender held it back, so nothing was
+    sent and the same mail goes through a few minutes later.
+    """
+
+    def __init__(self, message: str, *, spam: bool = False):
+        super().__init__(message)
+        self.spam = spam
 
 
 def send_decision_notification(
@@ -439,7 +451,8 @@ def send_decision_notification(
     if not response.success():
         # results() would raise "Cannot return data for failed ESI call
         # (906)", which hides what ESI said (MINMATAR-REST-API-P5).
-        raise DecisionMailFailed(response.error_text())
+        error = response.error_text()
+        raise DecisionMailFailed(error, spam=MAIL_SPAM_ERROR in error)
     result = response.data
 
     logger.info(

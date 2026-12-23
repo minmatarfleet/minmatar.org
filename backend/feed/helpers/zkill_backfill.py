@@ -73,7 +73,13 @@ def fetch_system_kills_past_seconds(
     response = zkill_get(url)
     response.raise_for_status()
     kills = response.json()
-    return kills if isinstance(kills, list) else []
+    return _mails(kills) if isinstance(kills, list) else []
+
+
+def _mails(entries: list) -> list[dict]:
+    """The page's mails. zKill sometimes lists a null in place of one, which
+    must not end the whole walk (MINMATAR-CELERY-PR)."""
+    return [entry for entry in entries if isinstance(entry, dict)]
 
 
 def _process_backfill_entry(
@@ -326,8 +332,8 @@ class _MonthPages:
         # zKill answers a refusal or throttle with an object, not a list.
         if not isinstance(entries, list):
             raise ZkillUnavailable(url)
-        self.pages[page] = entries
-        return entries
+        self.pages[page] = _mails(entries)
+        return self.pages[page]
 
 
 def _oldest(entries: list[dict]) -> datetime | None:

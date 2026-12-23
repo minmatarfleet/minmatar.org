@@ -32,6 +32,12 @@ export const EXTENSION_URL = /^(?:chrome|moz|safari|safari-web|ms-browser)-exten
 /** Crawlers, link previewers and headless browsers. They run our scripts in odd environments. */
 export const CRAWLER_USER_AGENT = /(?:bot|crawler|spider|crawling)\b|HeadlessChrome|Lighthouse|PhantomJS|facebookexternalhit|Slurp|BingPreview|Prerender/i
 
+/**
+ * "Obscura", a headless browser with an ordinary user agent: its own page
+ * script shows in the stack (MINMATAR-FRONTEND-MS, 600 events in two weeks).
+ */
+export const HEADLESS_SCRIPT = /^<obscura:/i
+
 interface StackFrame { filename?: string }
 interface SentryEventLike {
     message?:   string;
@@ -61,12 +67,19 @@ export function is_crawler(user_agent: string | undefined | null): boolean {
     return Boolean(user_agent && CRAWLER_USER_AGENT.test(user_agent))
 }
 
+/** True when a headless browser's own script is anywhere in the stack. */
+export function is_headless_browser(event: SentryEventLike): boolean {
+    return (event.exception?.values ?? []).some((value) =>
+        value.stacktrace?.frames?.some((frame) => HEADLESS_SCRIPT.test(frame.filename ?? '')))
+}
+
 /** `beforeSend`: drop extension and crawler noise, keep the rest unchanged. */
 export function before_send<E extends SentryEventLike>(
     event: E,
     user_agent: string | undefined = typeof navigator === 'undefined' ? undefined : navigator.userAgent,
 ): E | null {
     if (is_extension_error(event)) return null
+    if (is_headless_browser(event)) return null
     if (is_crawler(event.request?.headers?.['User-Agent'] ?? user_agent)) return null
     return event
 }

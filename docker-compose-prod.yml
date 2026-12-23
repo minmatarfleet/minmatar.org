@@ -11,6 +11,11 @@ x-celery-worker: &celery-worker
     # --concurrency 4 stays under about 2 GB; past this the kernel kills a
     # child and the parent replaces it.
     mem_limit: 3g
+    # On SIGTERM a worker finishes its tasks, then hands the messages it
+    # holds (countdowns, rate-limited tasks) back to Redis. Killed before
+    # that, they only come back after the visibility timeout, an hour later.
+    # Docker's default is 10 seconds.
+    stop_grace_period: 60s
     # The host's SDE snapshot (docs/frontend-sde.md), read-only, where
     # campaigns/services/areas.py looks for it: campaign areas expand into
     # systems from it for kill scope and feed monitoring.

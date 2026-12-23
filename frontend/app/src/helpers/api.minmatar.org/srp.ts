@@ -65,8 +65,14 @@ export async function create_fleet_srp(access_token:string, srp_request:SRPReque
     })
 }
 
+/** Why the pilot's decision mail won't arrive, or null when it was sent, is queued to go out later, or isn't needed. */
+export function decision_mail_error(result:SRPPatchResult | null | undefined): string | null {
+    const status = result?.evemail_status
+    return status && !['Success', 'Queued', 'N/A'].includes(status) ? status : null
+}
+
 /**
- * Saves the decision; `evemail_status` says whether the pilot's EVE mail went out ("Success", "N/A" or the error).
+ * Saves the decision; `evemail_status` says whether the pilot's EVE mail went out (`decision_mail_error`).
  * A rejection needs `reason` (the API answers 400 without one); it goes in the pilot's mail.
  */
 export async function update_fleet_srp(access_token:string, status:SRPStatus, reimbursement_id:number, reason?:string) {
