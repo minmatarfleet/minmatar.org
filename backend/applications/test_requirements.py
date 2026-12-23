@@ -334,6 +334,7 @@ class EvaluateTest(RequirementsTestCase):
             start_date=timezone.now() - timedelta(days=400),
         )
         self.assertEqual(self._status(age).status, MET)
+        self.assertEqual(self._status(age).detail, "1 year")
 
     def test_member_pass_rates(self):
         member = User.objects.create(username="member")

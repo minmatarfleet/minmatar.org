@@ -4,7 +4,8 @@
  * (`controls`) each logo is a button that calls the `go(index)` of the Alpine
  * scope around it and follows its `active` index, with an arrow at either end
  * and the timezones underneath; corporations on trial say so there, and thin
- * lines set them apart. On a corporation's page each is a link.
+ * lines set them apart. On a corporation's page each is a link, and so are the
+ * arrows: they go to the corporation before and after this one.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -34,6 +35,13 @@ import CaretIcon from '@components/icons/CaretIcon.astro';
 const starts_group = (index: number) =>
     controls && index > 0 && items[index].trial !== items[index - 1].trial
 
+// The corporation an arrow goes to on a corporation's page. The row goes round,
+// and from a page that isn't in it (an associate) the arrows open its ends.
+const neighbour = (step: -1 | 1) => selected < 0
+    ? items[step > 0 ? 0 : items.length - 1]
+    : items[(selected + step + items.length) % items.length]
+const has_arrows = items.length > 1
+
 // Keeps the selected logo in the middle of a row that scrolls sideways.
 const row_state = `{
     center(index, behavior) {
@@ -52,12 +60,19 @@ const row_state = `{
         ? `$nextTick(() => center(active, 'instant')); $watch('active', (index) => center(index, 'smooth'))`
         : `$nextTick(() => center(${selected}, 'instant'))`}
 >
-    {controls &&
+    {has_arrows &&
         <StylessButton
-            type="button"
             class="[ arrow ]"
-            aria-label={t('carousel.previous')}
-            x-on:click={`go((active + ${items.length - 1}) % ${items.length})`}
+            {...(controls
+                ? {
+                    type: 'button',
+                    'aria-label': t('carousel.previous'),
+                    'x-on:click': `go((active + ${items.length - 1}) % ${items.length})`,
+                }
+                : {
+                    href: neighbour(-1).href,
+                    'aria-label': `${t('carousel.previous')}: ${neighbour(-1).name}`,
+                })}
         >
             <CaretIcon class="[ rotate-90 ]" />
         </StylessButton>
@@ -93,12 +108,19 @@ const row_state = `{
             )}
         </ul>
     </XFadeScroll>
-    {controls &&
+    {has_arrows &&
         <StylessButton
-            type="button"
             class="[ arrow ]"
-            aria-label={t('carousel.next')}
-            x-on:click={`go((active + 1) % ${items.length})`}
+            {...(controls
+                ? {
+                    type: 'button',
+                    'aria-label': t('carousel.next'),
+                    'x-on:click': `go((active + 1) % ${items.length})`,
+                }
+                : {
+                    href: neighbour(1).href,
+                    'aria-label': `${t('carousel.next')}: ${neighbour(1).name}`,
+                })}
         >
             <CaretIcon class="[ -rotate-90 ]" />
         </StylessButton>
@@ -239,6 +261,10 @@ const row_state = `{
             }
         }
 
+        .arrow {
+            height: calc(var(--frame_size) + 2 * var(--space-2xs) + 3px);
+        }
+
         .corporation-logo {
             padding-block: var(--space-2xs);
             border-block-start: 3px solid transparent;
@@ -263,7 +289,7 @@ const row_state = `{
         }
 
         // Pilots swipe between slides.
-        .arrow {
+        .has-controls .arrow {
             display: none;
         }
     }

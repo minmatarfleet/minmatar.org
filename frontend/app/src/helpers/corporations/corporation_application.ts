@@ -12,7 +12,6 @@ import {
     isL3arnApplicationRole,
     isL3arnApplicationTimezone,
     isL3arnCorporation,
-    normalizeL3arnApplicationRoles,
     withResolvedL3arnApplicationTimezone,
     type L3arnApplicationAnswers,
 } from '@helpers/corporations/l3arn_application';
@@ -91,17 +90,6 @@ function withResolvedTimezone(
         ...answers,
         timezone: resolved.timezone || answers.timezone,
     };
-}
-
-export function isCorporationApplicationPayload(
-    value: unknown,
-): value is CorporationApplicationAnswers & { corp_application: true } {
-    return (
-        typeof value === 'object'
-        && value !== null
-        && 'corp_application' in value
-        && (value as { corp_application?: boolean }).corp_application === true
-    );
 }
 
 export function formatCorporationApplicationRequirements(
@@ -239,28 +227,6 @@ export function formatCorporationApplicationWebDescription(
     return lines.join('\n');
 }
 
-function normalizeDisclosureFields(value: {
-    is_existing_player_alt?: unknown;
-    is_other_alliance_member?: unknown;
-    main_character_name?: unknown;
-    other_alliance_affiliation?: unknown;
-}): Pick<
-    CorporationApplicationAnswers,
-    | 'is_existing_player_alt'
-    | 'is_other_alliance_member'
-    | 'main_character_name'
-    | 'other_alliance_affiliation'
-> {
-    return {
-        is_existing_player_alt: Boolean(value.is_existing_player_alt),
-        is_other_alliance_member: Boolean(value.is_other_alliance_member),
-        main_character_name: String(value.main_character_name ?? ''),
-        other_alliance_affiliation: String(
-            value.other_alliance_affiliation ?? '',
-        ),
-    };
-}
-
 export function corporationAnswersFromFormData(
     formData: FormData,
 ): CorporationApplicationAnswers {
@@ -335,31 +301,6 @@ export function corporationAnswersFromFormData(
     return withResolvedTimezone(answers);
 }
 
-export function corporationAnswersFromPayload(
-    value: unknown,
-): CorporationApplicationAnswers {
-    if (!isCorporationApplicationPayload(value)) {
-        throw new Error('Invalid corporation application payload.');
-    }
-
-    const answers: CorporationApplicationAnswers = {
-        introduction: String(value.introduction ?? ''),
-        activity_region: String(value.activity_region ?? ''),
-        activity_period: String(value.activity_period ?? ''),
-        timezone: String(value.timezone ?? ''),
-        user_timezone: String(value.user_timezone ?? ''),
-        roles: normalizeL3arnApplicationRoles(value.roles),
-        doctrines: String(value.doctrines ?? ''),
-        how_found: String(value.how_found ?? ''),
-        how_found_other: String(value.how_found_other ?? ''),
-        ...normalizeDisclosureFields(value),
-        agree_tenets: Boolean(value.agree_tenets),
-        confirm_auth_chars: Boolean(value.confirm_auth_chars),
-    };
-
-    return withResolvedTimezone(answers);
-}
-
 export function descriptionFromCorporationFormData(
     formData: FormData,
     doctrine_readiness: string | null = '',
@@ -387,29 +328,3 @@ export function descriptionFromCorporationFormData(
     return formatCorporationApplicationWebDescription(answers);
 }
 
-export function descriptionFromCorporationPayload(
-    value: unknown,
-    doctrine_readiness: string | null = '',
-): string {
-    const answers = { ...corporationAnswersFromPayload(value), doctrine_readiness };
-
-    if (!areCorporationApplicationFieldsWithinLimits(answers)) {
-        throw new Error(
-            'Corporation application text exceeds the maximum length for one or more fields.',
-        );
-    }
-
-    if (!isCorporationApplicationDescriptionWithinLimit(answers)) {
-        throw new Error(
-            'Corporation application text exceeds the maximum length for Discord.',
-        );
-    }
-
-    if (!isCorporationApplicationComplete(answers)) {
-        throw new Error(
-            'Please complete all required corporation application fields.',
-        );
-    }
-
-    return formatCorporationApplicationWebDescription(answers);
-}

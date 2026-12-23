@@ -308,10 +308,6 @@ export interface CorporationObject {
     prime_timezones?:       string[];
     requirements?:          string[] | null;
     open_application_corporation_name?: string;
-    /** The viewer fails a required recruitment rule (they can still apply anyway). */
-    requirements_blocked?: boolean;
-    /** The required rules the viewer doesn't meet, as shown on the Apply tab. */
-    requirements_unmet?: string[];
     /** Pilots in the corporation, from ESI; null until it has been fetched. */
     member_count?:          number | null;
     /** When the site first saw it. */

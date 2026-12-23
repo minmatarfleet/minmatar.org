@@ -295,6 +295,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/corporations/{corporation_id}/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's application, for a corporation's page */
+        get: operations["applications_endpoints_get_my_application_get_my_application"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications/corporations/{corporation_id}/requirements": {
         parameters: {
             query?: never;
@@ -363,6 +380,23 @@ export interface paths {
         head?: never;
         /** Change a recruitment requirement (CEO) */
         patch: operations["applications_requirements_router_update_corporation_requirement"];
+        trace?: never;
+    };
+    "/api/applications/me/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move the caller's open application to another corporation */
+        post: operations["applications_endpoints_post_move_application_post_move_application"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/applications/me/open": {
@@ -21642,11 +21676,7 @@ export interface components {
              */
             prime_windows?: components["schemas"]["CorporationPrimeWindow"][];
             tenure?: components["schemas"]["CorporationTenure"] | null;
-            /**
-             * Tribe Groups
-             * @default []
-             */
-            tribe_groups?: components["schemas"]["CorporationTribeGroupCount"][];
+            typical_month?: components["schemas"]["CorporationTypicalMonth"] | null;
         };
         /** CorporationActivityFocus */
         CorporationActivityFocus: {
@@ -22570,6 +22600,15 @@ export interface components {
             /** Metric */
             metric: string;
         };
+        /** CorporationMonth */
+        CorporationMonth: {
+            /** Fleets */
+            fleets: number;
+            /** Kills */
+            kills: number;
+            /** Month */
+            month: string;
+        };
         /** CorporationOpenApplication */
         CorporationOpenApplication: {
             /** Application Id */
@@ -23040,18 +23079,23 @@ export interface components {
             /** Key */
             key: string;
         };
-        /** CorporationTribeGroupCount */
-        CorporationTribeGroupCount: {
-            /** Members */
-            members: number;
-            /** Name */
-            name: string;
-        };
         /**
          * CorporationType
          * @enum {string}
          */
         CorporationType: "alliance" | "associate" | "militia" | "public";
+        /**
+         * CorporationTypicalMonth
+         * @description The median active pilot, averaged over the last full months.
+         */
+        CorporationTypicalMonth: {
+            /** Fleets */
+            fleets: number;
+            /** Kills */
+            kills: number;
+            /** Months */
+            months: components["schemas"]["CorporationMonth"][];
+        };
         /** CostIndicesSchema */
         CostIndicesSchema: {
             /** Copying */
@@ -35615,6 +35659,48 @@ export interface components {
             /** System */
             system: string;
         };
+        /** MoveApplicationRequest */
+        MoveApplicationRequest: {
+            /** Corporation Id */
+            corporation_id: number;
+        };
+        /** MoveApplicationResponse */
+        MoveApplicationResponse: {
+            /** Application Id */
+            application_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+        };
+        /** MyCorporationApplicationResponse */
+        MyCorporationApplicationResponse: {
+            /** Application Id */
+            application_id?: number | null;
+            /**
+             * Can Move
+             * @default false
+             */
+            can_move?: boolean;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /** Discord Thread Url */
+            discord_thread_url?: string | null;
+            /** Reminded At */
+            reminded_at?: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "open" | "open_elsewhere" | "accepted" | "rejected";
+            /**
+             * Suggestions
+             * @default []
+             */
+            suggestions?: components["schemas"]["SuggestedCorporation"][];
+        };
         /** MyCorporationRequirements */
         MyCorporationRequirements: {
             /** Accounts */
@@ -43370,6 +43456,23 @@ export interface components {
             /** Substitute Module Name */
             substitute_module_name: string;
         };
+        /** SuggestedCorporation */
+        SuggestedCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
+            /**
+             * Timezones
+             * @default []
+             */
+            timezones?: string[];
+        };
         /** SuggestedTargetLine */
         SuggestedTargetLine: {
             /** Name */
@@ -47264,6 +47367,37 @@ export interface operations {
             };
         };
     };
+    applications_endpoints_get_my_application_get_my_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCorporationApplicationResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     applications_requirements_router_get_corporation_requirements: {
         parameters: {
             query?: never;
@@ -47494,6 +47628,48 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_post_move_application_post_move_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveApplicationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveApplicationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

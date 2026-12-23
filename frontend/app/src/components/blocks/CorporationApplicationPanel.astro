@@ -1,0 +1,615 @@
+---
+/**
+ * Where the pilot's application stands, above the tabs of a corporation's
+ * page: sent, taking longer than usual, accepted, refused, or with another
+ * corporation. Each has one thing to do.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
+import { days_since, shown_days, takes_longer, waits_for_chat } from '@helpers/corporations/application_panel'
+import { application_draft_members } from '@helpers/corporations/application_drafts'
+import { corporation_apply_path, corporation_path } from '@helpers/corporations/detail'
+import { people_by_role } from '@helpers/corporations/people'
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { eve_clock, eve_day_short } from '@helpers/date'
+import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
+import { safe_href } from '@helpers/safe_html'
+import { escape_html } from '@helpers/string'
+
+import Button from '@components/blocks/Button.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+interface Props {
+    corporation:    CorporationInfo
+    application:    MyCorporationApplication
+    user_id:        number
+    trial_days?:    number | null
+}
+
+const { corporation, application, user_id, trial_days = null } = Astro.props
+
+const PANEL_ID = 'corporation-application'
+const RECRUITERS_SHOWN = 3
+
+const name = corporation.corporation_name
+const { state } = application
+const usual_days = shown_days(corporation.application_process?.acceptance_days)
+const late = state === 'open' && takes_longer(application, corporation.application_process?.acceptance_days)
+const days_waited = days_since(application.sent_at)
+const chat_url = safe_href(application.discord_thread_url)
+
+const recruiters = people_by_role(corporation.leadership ?? []).recruiter
+    .filter((recruiter) => !recruiter.on_leave)
+    .slice(0, RECRUITERS_SHOWN)
+
+const count_text = (count: number, one: string, many: string) => (count === 1 ? one : many).replace('~COUNT', String(count))
+
+const chat_time = () => {
+    if (late)
+        return usual_days === null
+            ? count_text(days_waited, t('corporations.application.waited_one'), t('corporations.application.waited'))
+            : count_text(days_waited, t('corporations.application.waited_usual_one'), t('corporations.application.waited_usual')).replace('~DAYS', String(usual_days))
+    return usual_days === null
+        ? t('corporations.application.chat_time_unknown')
+        : count_text(usual_days, t('corporations.application.chat_time_one'), t('corporations.application.chat_time'))
+}
+
+const steps = [
+    {
+        title: t('corporations.application.step_sent'),
+        detail: application.sent_at ? `${eve_day_short(lang, application.sent_at)}, ${eve_clock(application.sent_at)}` : '',
+        state: 'done',
+    },
+    { title: t('corporations.application.step_chat'), detail: chat_time(), state: 'now' },
+    { title: t('corporations.application.step_join'), detail: t('corporations.application.step_join_when'), state: 'todo' },
+    {
+        title: t('corporations.application.step_trial'),
+        detail: trial_days
+            ? t('corporations.application.trial_time').replace('~COUNT', String(Math.round(trial_days)))
+            : t('corporations.application.trial_time_unknown'),
+        state: 'todo',
+    },
+]
+
+const join_steps = [
+    { title: t('corporations.application.join_search'), text: t('corporations.application.join_search_text').replace('~NAME', name) },
+    { title: t('corporations.application.join_apply'), text: t('corporations.application.join_apply_text') },
+    { title: t('corporations.application.join_accept'), text: t('corporations.application.join_accept_text') },
+]
+
+const title = state === 'accepted'
+    ? t('corporations.application.accepted_title')
+    : state === 'rejected'
+        ? t('corporations.application.rejected_title').replace('~NAME', name)
+        : late ? t('corporations.application.late_title') : t('corporations.application.sent_title')
+
+const elsewhere = state === 'open_elsewhere' && application.corporation_id
+    ? {
+        id: application.corporation_id,
+        name: application.corporation_name ?? '',
+        href: translatePath(corporation_path(application.corporation_id, application.corporation_name)),
+        sent: days_waited === 0
+            ? t('corporations.application.sent_today')
+            : count_text(days_waited, t('corporations.application.sent_day_ago'), t('corporations.application.sent_days_ago')),
+    }
+    : null
+
+// The chat isn't there yet: this block is read again until it is.
+const refresh = state === 'open' && waits_for_chat(application)
+    ? {
+        'hx-get': Astro.url.pathname,
+        'hx-trigger': 'load delay:10s',
+        'hx-select': `#${PANEL_ID}`,
+        'hx-swap': 'outerHTML',
+    }
+    : {}
+---
+
+{state !== 'none' &&
+    <section id={PANEL_ID} class="[ application-panel ]" aria-labelledby={`${PANEL_ID}-title`} {...refresh}>
+        {elsewhere ?
+            <div class="[ elsewhere ]">
+                <img src={get_corporation_logo(elsewhere.id, 128)} alt="" width="128" height="128" />
+                <div class="[ words ]">
+                    <h2 id={`${PANEL_ID}-title`}>{t('corporations.application.elsewhere_title').replace('~NAME', elsewhere.name)}</h2>
+                    <p>{elsewhere.sent}</p>
+                </div>
+                <div class="[ action ]">
+                    <span class="[ phone-only ]">
+                        <Button variant="primary" href={elsewhere.href}>{t('corporations.application.see_yours')}</Button>
+                    </span>
+                    {application.can_move &&
+                        <Button
+                            type="button"
+                            hx-post={translatePath(`/partials/corporation_application_move_component/?corporation_id=${corporation.corporation_id}`)}
+                            hx-target={`#${PANEL_ID} .move-error`}
+                            hx-swap="innerHTML"
+                            {...confirm_attributes({
+                                title: t('corporations.application.move_title').replace('~NAME', name),
+                                content: t('corporations.application.move_text')
+                                    .replace('~FROM', escape_html(elsewhere.name))
+                                    .replace('~TO', escape_html(name)),
+                                accept_label: t('corporations.application.move_accept'),
+                                cancel_label: t('corporations.application.move_cancel').replace('~NAME', elsewhere.name),
+                            })}
+                        >
+                            {t('corporations.application.move')}
+                        </Button>
+                    }
+                </div>
+                <p class="[ move-error ]" role="alert"></p>
+            </div>
+        :
+            <>
+                <div class="[ words ]">
+                    <h2 id={`${PANEL_ID}-title`}>{title}</h2>
+                    {late && application.reminded_at &&
+                        <p>{t('corporations.application.reminded').replace('~DATE', eve_day_short(lang, application.reminded_at))}</p>
+                    }
+                    {state === 'rejected' &&
+                        <p x-data={`{ ${application_draft_members(user_id)} }`}>
+                            {t('corporations.application.rejected_text')}
+                            {(application.suggestions ?? []).length > 0 &&
+                                <span x-show="drafts_read().last" x-cloak>{' '}{t('corporations.application.answers_go')}</span>
+                            }
+                        </p>
+                    }
+                </div>
+
+                {state === 'open' &&
+                    <ol class="[ steps ]" role="list">
+                        {steps.map((step, index) =>
+                            <li class="[ step ]" data-state={step.state} aria-current={step.state === 'now' ? 'step' : undefined}>
+                                <span class="[ step-mark ]">
+                                    {step.state === 'done'
+                                        ? <svg viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1" stroke="currentColor" stroke-width="1.8" /></svg>
+                                        : index + 1
+                                    }
+                                </span>
+                                <span class="[ step-text ]">
+                                    <strong>{step.title}</strong>
+                                    <span>{step.detail}</span>
+                                </span>
+                            </li>
+                        )}
+                    </ol>
+                }
+
+                {state === 'accepted' &&
+                    <ol class="[ join ]" role="list">
+                        {join_steps.map((step) =>
+                            <li>
+                                <h3>{step.title}</h3>
+                                <p>{step.text}</p>
+                            </li>
+                        )}
+                    </ol>
+                }
+
+                {state !== 'rejected' && recruiters.length > 0 &&
+                    <div class="[ recruiters ]">
+                        <span>{t('corporations.application.your_recruiters')}</span>
+                        <ul role="list">
+                            {recruiters.map((recruiter) =>
+                                <li>
+                                    <img src={get_player_icon(recruiter.character_id, 64)} alt="" width="64" height="64" loading="lazy" />
+                                    {recruiter.character_name}
+                                </li>
+                            )}
+                        </ul>
+                    </div>
+                }
+
+                {state === 'open' && chat_url &&
+                    <div class="[ action ]">
+                        <Button variant="primary" href={chat_url} external={true} new_tab={true}>{t('corporations.application.open_chat')}</Button>
+                    </div>
+                }
+                {state === 'accepted' &&
+                    <div class="[ action ]" x-data="{ copied: false }">
+                        <Button
+                            type="button"
+                            variant="primary"
+                            data-name={name}
+                            x-on:click="navigator.clipboard.writeText($el.closest('[data-name]').dataset.name); copied = true; setTimeout(() => copied = false, 2000)"
+                        >
+                            <span x-show="!copied">{t('corporations.application.copy_name').replace('~NAME', name)}</span>
+                            <span x-show="copied" x-cloak>{t('copied')}</span>
+                        </Button>
+                        <span class="[ visually-hidden ]" aria-live="polite" x-text={`copied ? ${JSON.stringify(t('copied'))} : ''`}></span>
+                    </div>
+                }
+
+                {state === 'rejected' && (application.suggestions ?? []).length > 0 &&
+                    <ul class="[ suggestions ]" role="list">
+                        {(application.suggestions ?? []).map((suggestion) => {
+                            const href = translatePath(corporation_apply_path(suggestion.corporation_id, suggestion.corporation_name))
+                            return (
+                                <li>
+                                    <img src={get_corporation_logo(suggestion.corporation_id, 128)} alt="" width="128" height="128" />
+                                    <h3><a class="[ suggestion-link ]" href={href}>{suggestion.corporation_name}</a></h3>
+                                    {(suggestion.tagline || (suggestion.timezones ?? []).length > 0) &&
+                                        <p>{[suggestion.tagline, (suggestion.timezones ?? []).join(' ')].filter(Boolean).join(' · ')}</p>
+                                    }
+                                    <span class="[ suggestion-apply ]" aria-hidden="true">{t('corporations.detail.application_process')}</span>
+                                    <span class="[ suggestion-caret ]" aria-hidden="true"><CaretIcon class="[ -rotate-90 ]" /></span>
+                                </li>
+                            )
+                        })}
+                    </ul>
+                }
+            </>
+        }
+    </section>
+}
+
+<style lang="scss">
+    .application-panel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-s) var(--space-m);
+        padding: var(--space-m);
+        background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+
+        > * {
+            grid-column: 1 / -1;
+        }
+
+        // The button sits beside the title, and last on a phone.
+        > .words {
+            grid-area: 1 / 1;
+        }
+
+        > .action {
+            grid-area: 1 / 2;
+        }
+    }
+
+    ol,
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .words {
+        min-width: 0;
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-2);
+            line-height: 1.1;
+        }
+
+        p {
+            margin: var(--space-3xs) 0 0;
+            color: var(--highlight);
+        }
+    }
+
+    .steps {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .step {
+        --line: var(--border-color-hover);
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        color: var(--faded);
+
+        // The line to the next step.
+        &:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            inset-inline: calc(var(--space-m) + var(--space-2xs)) var(--space-2xs);
+            inset-block-start: calc(var(--space-m) / 2);
+            height: 1px;
+            background: var(--line);
+        }
+
+        &[data-state='done'] {
+            --line: var(--fleet-yellow);
+        }
+
+        &[data-state='done'],
+        &[data-state='now'] {
+            color: var(--fleet-yellow);
+
+            strong {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .step-mark {
+        display: grid;
+        place-items: center;
+        width: var(--space-m);
+        height: var(--space-m);
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        font-size: var(--step--2);
+        font-weight: 600;
+
+        svg {
+            width: 50%;
+        }
+
+        [data-state='done'] & {
+            background: var(--fleet-yellow);
+            color: var(--background);
+        }
+    }
+
+    .step-text {
+        display: flex;
+        flex-direction: column;
+        padding-inline-end: var(--space-2xs);
+        font-size: var(--step--1);
+
+        strong {
+            font-weight: 600;
+        }
+    }
+
+    .join {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-m);
+
+        li + li {
+            padding-inline-start: var(--space-m);
+            border-inline-start: 1px solid var(--border-color-hover);
+        }
+
+        h3 {
+            margin: 0;
+            font-size: var(--step-0);
+            color: var(--fleet-yellow);
+        }
+
+        p {
+            margin: 0;
+            color: var(--highlight);
+        }
+    }
+
+    .recruiters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color-hover);
+        font-size: var(--step--1);
+        color: var(--fleet-yellow);
+
+        ul {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2xs) var(--space-s);
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        img {
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+    }
+
+    .elsewhere {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-s);
+
+        img {
+            width: var(--space-xl);
+            height: var(--space-xl);
+        }
+    }
+
+    .move-error {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: #ff8070;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .phone-only {
+        display: none;
+    }
+
+    .suggestions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-xs);
+
+        li {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-2xs);
+            padding: var(--space-s);
+            background: var(--background);
+            border: 1px solid var(--border-color-hover);
+            transition: border-color var(--fast-transition);
+
+            @media (hover: hover) {
+                &:hover {
+                    border-color: var(--fleet-yellow);
+                }
+            }
+
+            &:focus-within {
+                border-color: var(--fleet-yellow);
+            }
+        }
+
+        img {
+            width: calc(var(--space-2xl) + var(--space-3xs));
+            height: auto;
+        }
+
+        h3 {
+            margin: 0;
+            font-size: var(--step-0);
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+    }
+
+    // The whole card is the link.
+    .suggestion-link {
+        color: var(--highlight);
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: none;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+    }
+
+    .suggestion-apply {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-block-start: auto;
+        border: 1px solid var(--border-color-hover);
+        background: color-mix(in srgb, var(--highlight) var(--tint-soft), var(--background));
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .suggestion-caret {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .application-panel {
+            display: flex;
+            flex-direction: column;
+            padding: var(--space-s) var(--space-xs);
+        }
+
+        .action {
+            order: 1;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+
+            :global(> *),
+            .phone-only :global(> *) {
+                width: 100%;
+            }
+        }
+
+        .phone-only {
+            display: block;
+        }
+
+        .steps {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .step {
+            flex-direction: row;
+            gap: var(--space-xs);
+            padding-block-end: var(--space-xs);
+
+            &:not(:last-child)::after {
+                inset-inline: calc(var(--space-m) / 2) auto;
+                inset-block: var(--space-m) 0;
+                width: 1px;
+                height: auto;
+            }
+        }
+
+        .step-mark {
+            flex: none;
+        }
+
+        .join {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-xs);
+
+            li + li {
+                padding-inline-start: 0;
+                border-inline-start: 0;
+            }
+        }
+
+        .elsewhere {
+            grid-template-columns: auto minmax(0, 1fr);
+
+            .action {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .suggestions {
+            grid-template-columns: minmax(0, 1fr);
+
+            li {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 0 var(--space-xs);
+                padding: var(--space-2xs) var(--space-xs);
+            }
+
+            img {
+                grid-row: span 2;
+                width: var(--space-l);
+            }
+
+            h3:not(:has(+ p)) {
+                grid-row: span 2;
+            }
+
+            p {
+                grid-area: 2 / 2;
+            }
+        }
+
+        .suggestion-apply {
+            display: none;
+        }
+
+        .suggestion-caret {
+            grid-area: 1 / 3 / span 2;
+            display: grid;
+            place-items: center;
+            width: var(--space-s);
+        }
+    }
+</style>

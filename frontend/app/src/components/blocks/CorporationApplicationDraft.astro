@@ -1,0 +1,81 @@
+---
+/**
+ * "Application not sent", for a pilot who left the form with answers in it.
+ * The answers are only in their browser, so this shows once the script has
+ * looked; the page then hides its other ways to apply.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { application_draft_members } from '@helpers/corporations/application_drafts'
+import Button from '@components/blocks/Button.astro'
+
+interface Props {
+    corporation_id: number
+    user_id:        number
+    /** The form itself, past the requirements. */
+    href:           string
+}
+
+const { corporation_id, user_id, href } = Astro.props
+
+const draft_state = `{
+    ${application_draft_members(user_id)}
+    left: null,
+    init() {
+        this.left = this.drafts_read().drafts[${corporation_id}]?.left ?? null
+    },
+    left_text() {
+        if (this.left === null) return ''
+        if (this.left === 0) return ${JSON.stringify(t('corporations.application.kept_ready'))}
+        if (this.left === 1) return ${JSON.stringify(t('corporations.application.kept_one'))}
+        return ${JSON.stringify(t('corporations.application.kept_many'))}.replace('~COUNT', this.left)
+    },
+}`
+---
+
+<section
+    class="[ application-draft ]"
+    aria-labelledby="application-draft-title"
+    x-data={draft_state}
+    x-show="left !== null"
+    x-bind:data-kept="left !== null ? 'true' : 'false'"
+    x-cloak
+>
+    <div>
+        <h2 id="application-draft-title">{t('corporations.application.not_sent_title')}</h2>
+        <p x-text="left_text()"></p>
+    </div>
+    <Button variant="primary" href={href}>{t('corporations.application.finish')}</Button>
+</section>
+
+<style lang="scss">
+    .application-draft {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s) var(--space-m);
+        padding: var(--space-m);
+        background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    h2 {
+        margin: 0;
+        font-size: var(--step-2);
+        line-height: 1.1;
+    }
+
+    p {
+        margin: var(--space-3xs) 0 0;
+        color: var(--highlight);
+    }
+
+    @media (max-width: 48rem) {
+        .application-draft {
+            flex-direction: column;
+            align-items: stretch;
+            padding: var(--space-s) var(--space-xs);
+        }
+    }
+</style>

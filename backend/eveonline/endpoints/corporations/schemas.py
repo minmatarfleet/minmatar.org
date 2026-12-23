@@ -175,9 +175,19 @@ class CorporationLeaderboards(Schema):
     fleets_led: List[CorporationLeader] = []
 
 
-class CorporationTribeGroupCount(Schema):
-    name: str
-    members: int
+class CorporationMonth(Schema):
+    # "2026-11", an EVE month.
+    month: str
+    fleets: int
+    kills: int
+
+
+class CorporationTypicalMonth(Schema):
+    """The median active pilot, averaged over the last full months."""
+
+    fleets: int
+    kills: int
+    months: List[CorporationMonth]
 
 
 class CorporationAbout(Schema):
@@ -185,13 +195,14 @@ class CorporationAbout(Schema):
 
     founded: Optional[str] = None
     home_system: Optional[CorporationHomeSystem] = None
-    # 7 rows (Monday first) x 24 EVE-time hours of people on fleets.
+    # 7 rows (Monday first) x 24 EVE-time hours of kills in 90 days.
     heatmap: List[List[int]] = []
     prime_windows: List[CorporationPrimeWindow] = []
     tenure: Optional[CorporationTenure] = None
     hulls: List[CorporationHull] = []
+    # None with too few pilots to say.
+    typical_month: Optional[CorporationTypicalMonth] = None
     leaderboards: Optional[CorporationLeaderboards] = None
-    tribe_groups: List[CorporationTribeGroupCount] = []
 
 
 class CorporationSlugResponse(Schema):

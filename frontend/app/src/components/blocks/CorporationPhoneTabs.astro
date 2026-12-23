@@ -1,0 +1,65 @@
+---
+/**
+ * Two or three panels that share one place on a phone, with buttons to switch
+ * between them; wider screens show every panel, and no buttons. The scope
+ * around it holds `shown` (an index). Each panel binds `data-shown` to it.
+ */
+interface Props {
+    labels:     string[];
+    aria_label: string;
+}
+
+const { labels, aria_label } = Astro.props
+---
+
+<div class="[ phone-tabs ]" role="group" aria-label={aria_label}>
+    {labels.map((label, index) =>
+        <button
+            type="button"
+            aria-pressed={index === 0 ? 'true' : 'false'}
+            x-bind:aria-pressed={`shown === ${index} ? 'true' : 'false'`}
+            x-on:click={`shown = ${index}`}
+        >
+            {label}
+        </button>
+    )}
+</div>
+
+<style lang="scss">
+    .phone-tabs {
+        display: none;
+
+        @media (max-width: 48rem) {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+        }
+    }
+
+    button {
+        min-height: 2.75rem;
+        padding: var(--space-3xs);
+        border: 0;
+        border-block-end: 1px solid var(--border-color-hover);
+        background: var(--component-background);
+        font: inherit;
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--fleet-yellow);
+        cursor: pointer;
+
+        & + & {
+            border-inline-start: 1px solid var(--border-color-hover);
+        }
+
+        &[aria-pressed='true'] {
+            background: color-mix(in srgb, var(--highlight) var(--tint-soft), var(--component-background));
+            color: var(--highlight);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+</style>

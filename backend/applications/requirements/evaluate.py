@@ -412,7 +412,13 @@ class _Data:
         cutoff = timezone.now() - timedelta(
             days=round(params["months"] * DAYS_PER_MONTH)
         )
-        return _Outcome(MET if min(dates) <= cutoff else UNMET)
+        born = min(dates)
+        months = int((timezone.now() - born).days / DAYS_PER_MONTH)
+        return _Outcome(
+            MET if born <= cutoff else UNMET,
+            # Whole years once there is one: "3 years", not "41 months".
+            R.format_age(months - months % 12 if months > 12 else months),
+        )
 
 
 def character_skill_points(pks) -> dict[int, int]:

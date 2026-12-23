@@ -1,9 +1,11 @@
 ---
+/** What the corporation says about itself, then its size, how long pilots stay and their kills. */
 import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import type { CorporationInfo } from '@dtypes/api.minmatar.org'
 import { number_thousand_separator } from '@helpers/numbers'
+import { tenure_parts } from '@helpers/corporations/about'
 
 import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
@@ -11,7 +13,6 @@ import Markdown from '@components/blocks/Markdown.astro'
 interface Props {
     corporation: CorporationInfo
     biography?: string
-    [propName: string]: any
 }
 
 const { corporation, biography = '' } = Astro.props
@@ -22,134 +23,106 @@ const words = biography || corporation.introduction || ''
 
 const summary = corporation.public_summary
 const pilots = corporation.human_count ?? summary?.community?.humans ?? null
+const tenure = tenure_parts(corporation.about?.tenure?.average_days)
 
-interface Vital {
-    value: string
-    label: string
-    detail: string
+const tenure_label = (unit: 'years' | 'months' | 'weeks') => {
+    switch (unit) {
+        case 'years': return t('corporations.about.tenure_years')
+        case 'months': return t('corporations.about.tenure_months')
+        case 'weeks': return t('corporations.about.tenure_weeks')
+    }
 }
 
-const vitals: Vital[] = [
-    pilots != null && {
-        value: number_thousand_separator(pilots, lang),
-        label: t('corporations.about.pilots'),
-        detail: corporation.member_count != null
-            ? t('corporations.about.characters').replace('~COUNT', number_thousand_separator(corporation.member_count, lang))
-            : '',
-    },
-    summary && {
-        value: number_thousand_separator(summary.fleet_participation.fleet_instances, lang),
-        label: t('corporations.about.fleets'),
-        detail: t('corporations.about.last_90_days'),
-    },
-    summary && {
-        value: number_thousand_separator(summary.kills.killmails, lang),
-        label: t('corporations.about.kills'),
-        detail: t('corporations.about.last_90_days'),
-    },
-].filter(Boolean) as Vital[]
+const facts = [
+    !!pilots && { value: number_thousand_separator(pilots, lang), label: t('corporations.about.pilots') },
+    tenure && { value: tenure.value, label: tenure_label(tenure.unit) },
+    !!summary?.kills.killmails && { value: number_thousand_separator(summary.kills.killmails, lang), label: t('corporations.about.kills_90_days') },
+].filter((fact) => !!fact)
 ---
 
-{(words || vitals.length > 0) &&
-    <section class="intro">
-        <div class="words">
-            {words &&
+{(words || facts.length > 0) &&
+    <section class="[ intro ]">
+        {words &&
+            <div class="[ words ]">
                 <TextBox max_width="100%">
                     <Markdown markdown={words} />
                 </TextBox>
-            }
-        </div>
-        {vitals.length > 0 &&
-            <dl class="vitals">
-                {vitals.map((vital) => (
-                    <div class="vital">
-                        <dt class="vital-label">{vital.label}</dt>
-                        <dd class="vital-value">
-                            {vital.value}
-                        </dd>
-                        {vital.detail && <dd class="vital-detail">{vital.detail}</dd>}
-                    </div>
-                ))}
-            </dl>
+            </div>
+        }
+        {facts.length > 0 &&
+            <ul class="[ facts ]" role="list">
+                {facts.map((fact) =>
+                    <li>
+                        <strong>{fact.value}</strong>
+                        <span>{fact.label}</span>
+                    </li>
+                )}
+            </ul>
         }
     </section>
 }
 
 <style lang="scss">
     .intro {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
-        gap: var(--space-m) var(--space-xl);
-        align-items: start;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
     }
 
-    .words {
-        min-width: 0;
-
-        :global(p) {
-            font-size: var(--step--1);
-        }
+    .words :global(p) {
+        font-size: var(--step-0);
     }
 
-    // The same cards as By the numbers: eyebrow, big number, quiet detail line.
-    .vitals {
-        margin: 0;
+    .facts {
         display: grid;
         grid-auto-flow: column;
         grid-auto-columns: minmax(0, 1fr);
-        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
 
-        @media (max-width: 48rem) {
-            grid-auto-flow: row;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        li {
+            display: flex;
+            align-items: baseline;
+            gap: var(--space-xs);
+            padding: var(--space-s) var(--space-m);
+        }
+
+        li + li {
+            border-inline-start: 1px solid var(--border-color-hover);
+        }
+
+        strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-3);
+            font-weight: 500;
+            line-height: 1.1;
+            color: var(--highlight);
+        }
+
+        span {
+            color: var(--fleet-yellow);
         }
     }
 
-    .vital {
-        container-type: inline-size;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        padding: var(--space-m);
-        background: var(--component-background);
-        min-width: 0;
+    @media (max-width: 48rem) {
+        .facts {
+            li {
+                flex-direction: column;
+                gap: 0;
+                padding: var(--space-xs);
+            }
 
-        dd {
-            margin: 0;
-        }
+            strong {
+                font-size: var(--step-2);
+            }
 
-        @media (max-width: 30rem) {
-            padding: var(--space-s);
-        }
-
-        // An odd card out leads the phone's grid full width, so no cell sits empty.
-        @media (max-width: 48rem) {
-            &:first-child:nth-last-child(odd) {
-                grid-column: 1 / -1;
+            span {
+                font-size: var(--step--1);
+                line-height: 1.3;
             }
         }
-    }
-
-    .vital-label {
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--faded);
-    }
-
-    // Scales with the card, so four digits or a unit never clip on a phone.
-    .vital-value {
-        font-family: var(--heading-font);
-        font-size: min(var(--step-4), 28cqi);
-        line-height: 1;
-        white-space: nowrap;
-        color: var(--highlight);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .vital-detail {
-        font-size: var(--step--1);
-        color: var(--faded);
     }
 </style>
