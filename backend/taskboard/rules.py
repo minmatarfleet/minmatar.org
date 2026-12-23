@@ -988,7 +988,7 @@ RULES: dict[str, Rule] = {
             "restock_ships",
             "Restock deployed ships",
             "Opens when a doctrine ship in a pilot's hangar at a deployment "
-            "is missing modules, or most of its ammo, drones or other cargo",
+            "has an empty slot, or a quarter or less of its supplies left",
             AUDIENCE_PILOT,
             Weight.SUGGESTION,
             collect_restock_ships,

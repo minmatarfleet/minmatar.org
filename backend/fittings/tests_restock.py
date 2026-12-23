@@ -300,18 +300,21 @@ class RestockTestCase(TestCase):
         self.assertEqual(
             task.detail, "It has an empty slot. Bring 1 Sensor Booster II."
         )
-        # One of the two lows holds something else, so one module is enough.
+
+    def test_no_module_is_named_when_it_may_have_been_swapped(self):
         self.fitting.eft_format = EFT.replace(
             "Pump II\n\n", "Pump II\nMedium Trimark Armor Pump II\n\n"
         )
         self.fitting.save()
+        # Two lows missing, one of the two slots holds something else.
         rows = self.ship(1, {DCU: 0, PLATE: 0, WEB: 1, TRIMARK: 3})
-        next(r for r in rows if r["type_id"] == WEB)[
-            "location_flag"
-        ] = "LoSlot5"
+        web = next(row for row in rows if row["type_id"] == WEB)
+        web["location_flag"] = "LoSlot5"
+        self.assertIsNone(self.task(rows))
+        # Both empty: both are missing.
         self.assertEqual(
-            self.task(rows).detail,
-            "It has an empty slot. Bring 1 Damage Control II.",
+            self.bring({DCU: 0, PLATE: 0, TRIMARK: 3}),
+            "1 Damage Control II and 1 1600mm Steel Plates II.",
         )
 
     def test_a_loaded_charge_does_not_fill_a_slot(self):
@@ -334,7 +337,8 @@ class RestockTestCase(TestCase):
         self.assertIsNone(self.task(self.ship(1, {DRONE: 0, OTHER_DRONE: 2})))
         self.assertEqual(
             self.bring({DRONE: 0, OTHER_DRONE: 1}),
-            "5 Medium Armor Maintenance Bot I.",
+            # Five fit, and one other drone is aboard.
+            "4 Medium Armor Maintenance Bot I.",
         )
 
     def test_boosters_are_never_asked_for(self):

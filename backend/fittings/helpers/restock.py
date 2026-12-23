@@ -49,8 +49,8 @@ STALE_AFTER = timedelta(days=7)
 RUNNING_LOW = 0.25
 MODULE_CATEGORY = 7
 DRONE_CATEGORY = 18
-# Never asked for: modules, boosters (implants) and deployables.
-_NOT_SUPPLIES = frozenset({MODULE_CATEGORY, 20, 22})
+# Never asked for: modules, boosters (implants), deployables and subsystems.
+_NOT_SUPPLIES = frozenset({MODULE_CATEGORY, 20, 22, 32})
 # "EMP S" isn't "EMP M", and a Cap Booster 400 isn't an 800.
 _SIZE_OR_NUMBER = re.compile(r"\b(?:XL|[SML]|\d+)\b")
 
@@ -256,19 +256,24 @@ def _closest(
 def _for_empty_slots(
     fit: _Fit, short: Counter, filled: dict[str, int], slot_of: dict[str, str]
 ) -> list[Need]:
-    """The missing modules there is an empty slot for."""
+    """The missing modules there is an empty slot for. With several missing
+    and fewer slots empty, nobody can say which ones the pilot swapped out,
+    so none is named."""
     empty: Counter = Counter()
     for name, units in fit.fitted.items():
         empty[slot_of.get(name)] += units
     empty.subtract(filled)
-    needs = []
+    missing: dict[str, dict[str, int]] = defaultdict(dict)
     for name in fit.fitted:
-        slot = slot_of.get(name)
-        add = min(short[name], empty[slot]) if slot else 0
-        if add > 0:
-            empty[slot] -= add
-            needs.append(Need(name=name, add=add, empty_slot=True))
-    return needs
+        if short[name] and name in slot_of:
+            missing[slot_of[name]][name] = short[name]
+    return [
+        Need(name=name, add=min(units, empty[slot]), empty_slot=True)
+        for slot, modules in missing.items()
+        if empty[slot] > 0
+        and (len(modules) == 1 or sum(modules.values()) <= empty[slot])
+        for name, units in modules.items()
+    ]
 
 
 def _supplies(
@@ -290,16 +295,19 @@ def _supplies(
         if _is_drone(by_id.get(type_id))
     )
     enough_drones = drones > drones_wanted * RUNNING_LOW
+    # Others aboard take the room of the ones the fit names.
+    drone_room = drones_wanted - drones
     needs = []
     for name, wanted in fit.carried.items():
         left = wanted - short[name]
         if left > wanted * RUNNING_LOW:
             continue
-        if enough_drones and _is_drone(by_name[name]):
-            continue
-        needs.append(
-            Need(name=name, add=short[name], left=left, wanted=wanted)
-        )
+        add = short[name]
+        if _is_drone(by_name[name]):
+            add = 0 if enough_drones else min(add, drone_room)
+            drone_room -= add
+        if add:
+            needs.append(Need(name=name, add=add, left=left, wanted=wanted))
     return needs
 
 
