@@ -1,6 +1,7 @@
 // The build planner (#3783): what sells, and what a ship earns at each
 // location. backend/app/management/commands/_build_planner.py seeds three ships,
-// one to invent and two shipyards; the numbers themselves are covered by
+// one to invent, two shipyards and
+// someone who refines for others; the numbers themselves are covered by
 // backend/industry/tests/test_build_profit.py.
 
 import { assert, test } from '../harness.mjs'
@@ -8,6 +9,7 @@ import { assert, test } from '../harness.mjs'
 const HURRICANE = 24702
 const TYPHOON = 644
 const SABRE = 22456
+const STABBER = 622
 const REGULATOR = 57478
 const SDE = { needs_sde: true }
 
@@ -123,6 +125,63 @@ for (const width of ['desktop', 'phone']) {
         await page.goto(new URL(`/industry/planner/?type_id=${TYPHOON}`, page.url()).href)
         await page.getByRole('button', { name: 'Settings (1)' }).waitFor()
         assert.match(await page.locator('.page-actions-slot a').first().getAttribute('href'), /freight=0/)
+    })
+
+    test(`someone with better skills refines @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}`, { width, expect_status: 200 })
+        const profit = page.locator('.build-totals dd').first()
+        const alone = await profit.textContent()
+        const hint = page.locator('a.build-hint')
+        await hint.waitFor()
+        assert.match(await hint.textContent(), /Get help refining/)
+        await fits(page)
+        await hint.click()
+
+        await page.getByRole('heading', { name: 'People who can help' }).waitFor()
+        assert.equal(await page.getByRole('radio', { name: /Member Pilot/ }).isChecked(), true)
+        await page.getByRole('button', { name: 'Skills of Member Pilot' }).click()
+        await page.getByText('Refine for others').waitFor()
+        await fits(page)
+        const saved = () => page.waitForResponse((response) => response.url().includes('refining_help_component'))
+        for (const on of [true, false]) {
+            await Promise.all([saved(), page.getByText('Refine for others').click()])
+            await page.waitForFunction((is_on) => document.querySelector('[name=helps_others]')?.checked === is_on, on)
+        }
+
+        await page.getByRole('button', { name: 'Ask Fleet Commander' }).click()
+        const message = page.getByRole('textbox', { name: 'Your message' })
+        await message.waitFor()
+        assert.match(await message.inputValue(), /10 Hurricane for me in Amamake\? All compressed: .*Veldspar/)
+        await fits(page)
+        // Nothing to send: it says so and keeps the dialog.
+        const send = page.getByRole('button', { name: 'Send on Discord' })
+        const words = await message.inputValue()
+        await message.fill(' ')
+        await send.click()
+        await page.getByText('Write a message first').waitFor()
+        await page.getByRole('button', { name: 'OK' }).click()
+        await message.fill(words)
+        await send.click()
+        await page.getByText('Sent to Fleet Commander').waitFor()
+        await page.getByRole('link', { name: /Plan with \d+% yield/ }).click()
+        await page.waitForURL(/refiner=123460/)
+        await page.waitForFunction((was) => document.querySelector('.build-totals dd')?.textContent !== was, alone)
+        assert.match(await page.locator('.page-actions-slot a').first().getAttribute('href'), /refine=0\.\d+/)
+    })
+
+    test(`a batch that wastes less @${width}`, async ({ visit }) => {
+        const { page } = await visit('anonymous', `/industry/planner/?type_id=${STABBER}&quantity=10&location=amamake`, { width, expect_status: 200 })
+        await page.getByRole('button', { name: /12 wastes less/ }).click()
+        const sizes = page.locator('.build-sizes')
+        await sizes.getByRole('radio', { name: '12', exact: true }).waitFor()
+        assert.equal(await sizes.getByRole('radio', { name: '12', exact: true }).isChecked(), true)
+        await fits(page)
+        await sizes.locator('tr').filter({ has: page.locator('#build-size-10') }).locator('label').click()
+        await sizes.getByRole('button', { name: 'Make 10' }).waitFor()
+        await sizes.locator('tr').filter({ has: page.locator('#build-size-12') }).locator('label').click()
+        await sizes.getByRole('button', { name: 'Make 12' }).click()
+        await page.waitForURL(/location=amamake&quantity=12/)
+        assert.equal(await page.getByLabel('Amount', { exact: true }).inputValue(), '12')
     })
 
     test(`a pasted list, cut to what the market takes @${width}`, async ({ visit }) => {

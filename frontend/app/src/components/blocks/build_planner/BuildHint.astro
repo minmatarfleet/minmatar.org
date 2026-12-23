@@ -1,0 +1,160 @@
+---
+/**
+ * One way to earn more, beside the profit: a batch size that wastes less, with
+ * the sizes to compare, or someone with better refining skills. Whichever adds
+ * more; nothing when neither is worth it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildImprovements } from '@dtypes/api.minmatar.org'
+import { BUILD_PLANNER_PATH, best_hint, build_page_url, choice_query, short_isk, size_gain, type BuildChoice } from '@helpers/build_profit'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    /** With the amount the sizes are compared to. */
+    choice:         BuildChoice;
+    improvements:   BuildImprovements;
+}
+
+const { choice, improvements } = Astro.props
+const { sizes, suggested, help_isk } = improvements
+const quantity = choice.items[0].quantity ?? 0
+const hint = best_hint(improvements, quantity)
+const more_each = size_gain(improvements, quantity)
+const fixed = [...new URLSearchParams(choice_query(choice))].filter(([name]) => name !== 'quantity')
+
+import Button from '@components/blocks/Button.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+{hint === 'size' &&
+    <DialogButton styless={true} non_centered={false} transparent={true} max_width="36rem" class="[ build-hint ]">
+        <span>{t('industry.planner.wastes_less').replace('{count}', number_thousand_separator(suggested!))}</span>
+        <strong>{t('industry.planner.more_each').replace('{isk}', short_isk(more_each))}</strong>
+        <CaretIcon />
+        <form slot="dialog" class="[ build-sizes ]" action={translatePath(BUILD_PLANNER_PATH)} x-data={`{ units: '${suggested}' }`}>
+            <h2>{t('industry.planner.how_many')}</h2>
+            {fixed.map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+            <DataTable
+                columns={[
+                    { key: 'units', label: t('industry.planner.quantity') },
+                    { key: 'wasted', label: t('industry.planner.wasted'), numeric: true },
+                    { key: 'each', label: t('industry.planner.profit_each'), numeric: true },
+                    { key: 'profit', label: t('industry.planner.profit'), numeric: true },
+                ]}
+                caption={t('industry.planner.how_many')}
+                borders="none"
+            >
+                {sizes.map((size) =>
+                    <tr x-bind:data-picked={`units === '${size.quantity}' ? '' : null`}>
+                        <th scope="row">
+                            <RadioCheckInput
+                                type="radio"
+                                id={`build-size-${size.quantity}`}
+                                name="quantity"
+                                value={size.quantity}
+                                checked={size.quantity === suggested}
+                                x-model="units"
+                                label={number_thousand_separator(size.quantity)}
+                            />
+                        </th>
+                        <td class="data-table__numeric">{short_isk(size.wasted_isk)}</td>
+                        <td class="data-table__numeric">{short_isk(size.each_isk)}</td>
+                        <td class="data-table__numeric"><ProfitAmount chip={true} margin_percent={size.margin_percent}>{short_isk(size.profit_isk)}</ProfitAmount></td>
+                    </tr>
+                )}
+            </DataTable>
+            <Button type="submit" variant="primary" size="sm">
+                <span x-text={`${JSON.stringify(t('industry.planner.make_count'))}.replace('{count}', Number(units).toLocaleString('en-US'))`}>{t('industry.planner.make_count').replace('{count}', number_thousand_separator(suggested!))}</span>
+            </Button>
+        </form>
+    </DialogButton>
+}
+{hint === 'help' && choice.tab !== 'refining' &&
+    <a class="[ build-hint ]" href={build_page_url(translatePath, { ...choice, tab: 'refining' })}>
+        <span>{t('industry.planner.get_help')}</span>
+        <strong>+{short_isk(help_isk)}</strong>
+        <CaretIcon />
+    </a>
+}
+
+<style lang="scss">
+    :global(.build-hint) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        width: 100%;
+        min-height: var(--space-l-xl);
+        padding-inline: var(--space-s);
+        border: 1px solid color-mix(in srgb, var(--green-300) 50%, transparent);
+        background-color: color-mix(in srgb, var(--green-300) var(--tint-soft), transparent);
+        color: var(--highlight);
+        text-decoration: none;
+    }
+
+    :global(.build-hint strong) {
+        margin-inline-start: auto;
+        color: var(--green-300);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    :global(.build-hint svg) {
+        flex-shrink: 0;
+        transform: rotate(-90deg);
+    }
+
+    .build-sizes {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+
+        > :global(*) {
+            max-width: 100%;
+        }
+
+        > :global(.data-table-wrap),
+        :global(.data-table) {
+            width: 100%;
+        }
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        :global(.data-table) {
+            border-spacing: 0;
+        }
+
+        :global(.data-table th),
+        :global(.data-table td) {
+            padding: var(--space-3xs) var(--space-2xs);
+            color: var(--highlight);
+            vertical-align: middle;
+        }
+
+        :global(.data-table thead th) {
+            color: var(--foreground);
+        }
+
+        :global(.data-table label) {
+            align-items: center;
+            min-height: var(--space-l);
+        }
+
+        :global(.data-table label small) {
+            color: var(--highlight);
+            font-size: inherit;
+        }
+
+        [data-picked] > :global(*) {
+            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+        }
+    }
+</style>

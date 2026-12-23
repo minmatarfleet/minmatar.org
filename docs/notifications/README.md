@@ -81,6 +81,7 @@ instead.
 | Key | Who gets it | Channels (default) |
 |-----|-------------|--------------------|
 | `industry.*` | Industry order participants | see [Industry orders](industry-orders.md) |
+| `industry.refining.asked` | A member with "Refine for others" on, when another member asks them from the [build planner](../industry/build-profit.md): the pilot's own words, at most ten an hour each | Discord (on) |
 | `fleets.closed` | The FC, when tracking stops | Web (on), Eve mail (on) |
 | `fleets.cancelled` | Each pilot who signed up for a fleet on the site, once, when the FC cancels it (`fleets/helpers/cancel_notice.py`, Fleet page button). Never sent before a fleet | Discord (on) |
 | `fleets.ships_picked` | Each pilot who said I'm coming before the fleet had ships, once, when the FC picks them (`fleets/helpers/coming.py`, Pick your ship button) | Discord (on) |

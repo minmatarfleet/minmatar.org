@@ -22,6 +22,7 @@ import type {
     PlannerInvention,
     PlannerInventionInfo,
     BuildIdea,
+    BuildImprovements,
     BuildList,
     BuildProfit,
     BuildProfitRequest,
@@ -198,14 +199,44 @@ export async function get_planner_invention_quote(type_id: number, params: Plann
     })
 }
 
-/** What the items earn at every location that makes them all; null when nothing makes one of them. */
-export async function get_build_profit(body: BuildProfitRequest, headers?: Record<string, string>) {
+/** What the items earn at every location that makes them all; null when nothing makes one of them. With a token, the pilot's own refining skills count. */
+export async function get_build_profit(body: BuildProfitRequest, headers?: Record<string, string>, token?: ApiToken) {
     return await api_request<BuildProfit | null>(`${API_ENDPOINT}/planner/profit`, {
         method: 'POST',
         body,
         headers,
+        token,
         error: 'Error fetching build profit',
         allow: [404],
+    })
+}
+
+/** How the same request could earn more: a batch size that wastes less, and someone with better refining skills. */
+export async function get_build_improvements(body: BuildProfitRequest, headers?: Record<string, string>, token?: ApiToken) {
+    return await api_request<BuildImprovements>(`${API_ENDPOINT}/planner/improvements`, {
+        method: 'POST',
+        body,
+        headers,
+        token,
+        error: 'Error fetching build improvements',
+    })
+}
+
+/** Shows the pilot's character to members who need ore refined, or stops showing it. */
+export async function set_refining_help(access_token: string, character_id: number, helps_others: boolean) {
+    await api_response(`${API_ENDPOINT}/planner/refiners/${character_id}`, {
+        method: 'PUT',
+        token: access_token,
+        body: { helps_others },
+    })
+}
+
+/** Sends a member who refines for others the pilot's message on Discord. */
+export async function ask_refiner(access_token: string, character_id: number, message: string) {
+    await api_response(`${API_ENDPOINT}/planner/refiners/${character_id}/ask`, {
+        method: 'POST',
+        token: access_token,
+        body: { message },
     })
 }
 

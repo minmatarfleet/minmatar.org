@@ -1438,6 +1438,9 @@ export type PlannerInventionOption = ApiResponse<'PlanInventionOptionSchema'>
 
 /** What building one or several items earns at each location, best first (build planner). */
 export type BuildProfit = ApiResponse<'BuildProfitSchema'>
+export type BuildRefiners = ApiResponse<'BuildRefinersSchema'>
+export type BuildPickedRefiner = ApiResponse<'BuildPickedRefinerSchema'>
+export type BuildImprovements = ApiResponse<'BuildImprovementsSchema'>
 export type BuildProfitRequest = ApiRequest<'BuildProfitRequestSchema'>
 export type BuildSettingsBody = ApiRequest<'BuildSettingsSchema'>
 export type BuildLocation = ApiResponse<'BuildLocationSchema'>

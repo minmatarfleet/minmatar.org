@@ -8,7 +8,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildProfit } from '@dtypes/api.minmatar.org'
-import { BUILD_HEADER_ID, build_page_url, picked_location, type BuildChoice } from '@helpers/build_profit'
+import { BUILD_HEADER_ID, build_page_url, improvements_url, picked_location, type BuildChoice } from '@helpers/build_profit'
 import type { BuildSettings } from '@helpers/build_settings'
 import { get_type_icon, get_type_render } from '@helpers/eve_image'
 import { number_thousand_separator } from '@helpers/numbers'
@@ -36,6 +36,7 @@ import BuildActions from '@components/blocks/build_planner/BuildActions.astro'
 import BuildForm from '@components/blocks/build_planner/BuildForm.astro'
 import BuildItems from '@components/blocks/build_planner/BuildItems.astro'
 import BuildTotals from '@components/blocks/build_planner/BuildTotals.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 ---
 
@@ -75,8 +76,14 @@ import PageTitle from '@components/page/PageTitle.astro'
     }
     {profit && location &&
         <>
-            <BuildTotals items={items} location={location} />
-            <BuildActions choice={choice} items={items} location={location} settings={settings} />
+            <div class="[ build-header__totals ]">
+                <BuildTotals items={items} location={location} refiner={profit.refiner} />
+                {/* Several items have no one better amount, so only someone better at refining is left to find. */}
+                {(items.length === 1 || profit.refiner) && location.profit_isk !== null &&
+                    <LazyPartial url={improvements_url(translatePath, { ...choice, location: location.key })} indicator={false} class="[ build-header__hint ]" />
+                }
+            </div>
+            <BuildActions choice={choice} items={items} location={location} settings={settings} refiner={profit.refiner} />
         </>
     }
 </div>
@@ -94,9 +101,15 @@ import PageTitle from '@components/page/PageTitle.astro'
             grid-area: plan;
         }
 
-        :global(.build-totals) {
-            grid-area: totals;
-        }
+    }
+
+    .build-header__totals {
+        grid-area: totals;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs) var(--space-s);
     }
 
     .build-header__art {
@@ -141,9 +154,12 @@ import PageTitle from '@components/page/PageTitle.astro'
     }
 
     @media (max-width: 48rem) {
+        .build-header__totals > :global(*) {
+            width: 100%;
+        }
+
         .build-header:not(.build-header--list) {
-            grid-template-columns: auto minmax(0, 1fr);
-            grid-template-areas: 'art item' 'totals totals';
+            grid-template-areas: 'art item plan' 'totals totals totals';
         }
 
         .build-header__art {

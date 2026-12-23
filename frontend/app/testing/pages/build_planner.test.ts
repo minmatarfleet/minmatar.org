@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { build_list, build_ideas, build_invention, build_loss, build_profit } from '../../rust/fixtures/features/industry'
+import * as jose from 'jose'
+import {
+    build_help, build_ideas, build_invention, build_list, build_loss, build_profit, build_refining, build_sizes,
+} from '../../rust/fixtures/features/industry'
 
 const mocks = vi.hoisted(() => ({
     profit: vi.fn(),
@@ -9,12 +12,18 @@ const mocks = vi.hoisted(() => ({
     search: vi.fn(),
     name: vi.fn(),
     list: vi.fn(),
+    improvements: vi.fn(),
+    help: vi.fn(),
+    ask: vi.fn(),
 }))
 vi.mock('@helpers/api.minmatar.org/industry', async (original) => ({
     ...(await original<any>()),
     get_build_profit: mocks.profit,
     get_build_ideas: mocks.ideas,
     read_build_list: mocks.list,
+    get_build_improvements: mocks.improvements,
+    set_refining_help: mocks.help,
+    ask_refiner: mocks.ask,
 }))
 vi.mock('@helpers/sde/items', async (original) => ({
     ...(await original<any>()),
@@ -24,8 +33,11 @@ vi.mock('@helpers/sde/items', async (original) => ({
 
 import OldPlanner from '@/pages/industry/orders/planner.astro'
 import PlannerPage from '@/pages/industry/planner/index.astro'
+import AskPartial from '@/pages/partials/ask_refiner_component.astro'
+import ImprovementsPartial from '@/pages/partials/build_improvements_component.astro'
 import ListPartial from '@/pages/partials/build_list_component.astro'
 import ProfitPartial from '@/pages/partials/build_profit_component.astro'
+import HelpPartial from '@/pages/partials/refining_help_component.astro'
 import SettingsPartial from '@/pages/partials/build_settings_component.astro'
 import SearchPartial from '@/pages/partials/planner_product_search_component.astro'
 
@@ -33,10 +45,12 @@ async function render(component: any, path: string, init?: RequestInit) {
     const container = await AstroContainer.create()
     return await container.renderToResponse(component, { request: new Request(`http://localhost${path}`, init) })
 }
-const post = (component: any, path: string, values: Record<string, string>) => {
+const TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: 'pilot' }).encode()
+const signed_in = { headers: { cookie: `auth_token=${TOKEN}`, 'HX-Request': 'true' } }
+const post = (component: any, path: string, values: Record<string, string>, headers: Record<string, string> = { 'HX-Request': 'true' }) => {
     const body = new FormData()
     Object.entries(values).forEach(([name, value]) => body.set(name, value))
-    return render(component, path, { method: 'POST', body, headers: { 'HX-Request': 'true' } })
+    return render(component, path, { method: 'POST', body, headers })
 }
 /** The tag with an id. */
 const tag = (page: string, id: string) => page.match(new RegExp(`<[^>]*id="${id}"[^>]*>`))?.[0] ?? ''
@@ -309,5 +323,144 @@ describe('the settings', () => {
             mocks.profit.mockResolvedValue(other)
             expect(await page()).not.toContain('name="was"')
         }
+    })
+})
+
+describe('who refines', () => {
+    const PATH = '/industry/planner/?type_id=24694&quantity=10&tab=refining'
+    beforeEach(() => mocks.profit.mockResolvedValue(build_refining))
+
+    test('the pilot is asked for with their token, and the others only on the tab', async () => {
+        await render(PlannerPage, PATH, signed_in)
+        expect(asked()).toMatchObject({ refiner: null, with_refiners: true })
+        expect(mocks.profit.mock.calls.at(-1)![2]).toBe(TOKEN)
+        await render(PlannerPage, '/industry/planner/?type_id=24694&refiner=7', signed_in)
+        expect(asked()).toMatchObject({ refiner: 7, with_refiners: false })
+    })
+
+    test('characters to pick and members to ask, with the message filled in', async () => {
+        const page = (await (await render(PlannerPage, PATH, signed_in)).text()).replace(/&#38;|&amp;/g, '&')
+        const { characters, helpers } = build_refining.refiners!
+        expect(tag(page, `refiner-${characters[0].character_id}`)).toContain('checked')
+        expect(tag(page, `refiner-${characters[1].character_id}`)).toContain(`value="${characters[1].character_id}"`)
+        expect(page).toContain(`Ask ${helpers[0].character_name}`)
+        expect(page).toContain('Could you refine ore for 10 Maelstrom for me in Amamake? All compressed: 11M Veldspar, 3.7M Plagioclase, 325K Zeolites.')
+        // The plan refines with the picked character.
+        expect(page).toContain(`character=${characters[0].character_id}`)
+    })
+
+    test('a helper picked shows, and the plan takes only their yield', async () => {
+        const helper = build_refining.refiners!.helpers[0]
+        mocks.profit.mockResolvedValue({
+            ...build_refining,
+            locations: [{ ...build_refining.locations[0], refine_rate: 0.86 }],
+            refiner: { character_id: helper.character_id, character_name: helper.character_name, is_own: false, implant_bonus: 0.04 },
+        })
+        const page = (await (await render(PlannerPage, `${PATH}&refiner=${helper.character_id}`, signed_in)).text()).replace(/&#38;|&amp;/g, '&')
+        expect(page).toContain('Refines for you')
+        const plan = page.match(/orders\/planner\/\?[^"]*/)![0]
+        expect(plan).toContain('refine=0.86')
+        expect(plan).not.toContain(`character=${helper.character_id}`)
+    })
+
+    test('signed out it says the best skills are assumed, and shows nobody', async () => {
+        mocks.profit.mockResolvedValue({ ...build_refining, refiner: null, refiners: { characters: [], helpers: [], can_ask: false } })
+        const page = await html(PlannerPage, PATH)
+        expect(page).toContain('This profit assumes the best refining skills.')
+        expect(page).toContain('Sign in to use yours')
+        expect(page).not.toContain('People who can help')
+        expect(await (await render(PlannerPage, PATH, signed_in)).text()).toContain('Add a character')
+    })
+
+    test('nothing to refine has no tab', async () => {
+        mocks.profit.mockResolvedValue(build_profit)
+        expect(await html(PlannerPage, '/industry/planner/?type_id=22456')).not.toContain('tab=refining')
+    })
+})
+
+describe('the hint beside the profit', () => {
+    const PATH = '/partials/build_improvements_component/?type_id=22456&quantity=20&location=huola'
+
+    test('compares the sizes and keeps the rest of the choice', async () => {
+        mocks.improvements.mockResolvedValue(build_sizes)
+        const response = await render(ImprovementsPartial, PATH, signed_in)
+        const hint = await response.text()
+        expect(hint).toContain('25 wastes less')
+        expect(hint).toContain('+1M each')
+        expect(tag(hint, 'build-size-25')).toContain('checked')
+        expect(hint).toMatch(/type="hidden" name="location" value="huola"/)
+        expect(hint).not.toMatch(/type="hidden" name="quantity"/)
+        expect(mocks.improvements.mock.calls.at(-1)![2]).toBe(TOKEN)
+    })
+
+    test('or leads to who can help', async () => {
+        mocks.improvements.mockResolvedValue(build_help)
+        const hint = await html(ImprovementsPartial, PATH)
+        expect(hint).toContain('Get help refining')
+        expect(hint).toContain('location=huola&tab=refining')
+        expect(await html(ImprovementsPartial, `${PATH}&tab=refining`)).not.toContain('build-hint')
+    })
+
+    test('is left out without either, and when it fails', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        mocks.improvements.mockResolvedValue({ sizes: [], suggested: null, help_isk: null })
+        expect(await html(ImprovementsPartial, PATH)).not.toContain('build-hint')
+        mocks.improvements.mockRejectedValue(new Error('down'))
+        const response = await render(ImprovementsPartial, PATH)
+        expect(response.status).toBe(200)
+        expect(await response.text()).not.toContain('build-hint')
+        expect((await render(ImprovementsPartial, '/partials/build_improvements_component/')).status).toBe(404)
+    })
+})
+
+describe('refining for others', () => {
+    const PATH = '/partials/refining_help_component/'
+
+    test('switches on, off, and back when it fails', async () => {
+        const send = async (values: Record<string, string>) => await (await post(HelpPartial, PATH, { character_id: '7', ...values }, signed_in.headers)).text()
+        expect(tag(await send({ helps_others: 'on' }), 'helps-others-7')).toContain('checked')
+        expect(mocks.help).toHaveBeenLastCalledWith(TOKEN, 7, true)
+        expect(tag(await send({}), 'helps-others-7')).not.toContain('checked')
+        expect(mocks.help).toHaveBeenLastCalledWith(TOKEN, 7, false)
+        mocks.help.mockRejectedValueOnce(new Error('Link Discord first'))
+        const failed = await send({ helps_others: 'on' })
+        expect(tag(failed, 'helps-others-7')).not.toContain('checked')
+        expect(failed).toContain('Link Discord first')
+    })
+
+    test('is for pilots who are signed in', async () => {
+        expect((await post(HelpPartial, PATH, { character_id: '7' })).status).toBe(403)
+        expect((await post(HelpPartial, PATH, {}, signed_in.headers)).status).toBe(404)
+        expect((await render(HelpPartial, PATH, signed_in)).status).toBe(404)
+    })
+})
+
+describe('asking someone to refine', () => {
+    const PATH = '/partials/ask_refiner_component/'
+    const FORM = { character_id: '7', name: 'Mirsa', yield: '86%', query: 'type_id=24694&quantity=10&refiner=7', message: 'Could you?' }
+
+    test('sends the message and offers the plan with their yield', async () => {
+        const response = await post(AskPartial, PATH, FORM, signed_in.headers)
+        const answer = (await response.text()).replace(/&#38;|&amp;/g, '&')
+        expect(mocks.ask).toHaveBeenLastCalledWith(TOKEN, 7, 'Could you?')
+        expect(answer).toContain('Sent to Mirsa')
+        expect(answer).toContain('Plan with 86% yield')
+        expect(answer).toContain('/industry/planner/?type_id=24694&quantity=10&refiner=7')
+    })
+
+    test('a failure says why and keeps the message', async () => {
+        mocks.ask.mockRejectedValueOnce(new Error('They no longer help'))
+        const response = await post(AskPartial, PATH, FORM, signed_in.headers)
+        expect(response.headers.get('HX-Reswap')).toBe('beforeend')
+        const answer = await response.text()
+        expect(answer).toContain('They no longer help')
+        expect(answer).not.toContain('Sent to')
+    })
+
+    test('needs a pilot, someone to ask and a build', async () => {
+        expect((await post(AskPartial, PATH, FORM)).status).toBe(403)
+        expect((await post(AskPartial, PATH, { ...FORM, character_id: '' }, signed_in.headers)).status).toBe(404)
+        expect((await post(AskPartial, PATH, { ...FORM, query: '' }, signed_in.headers)).status).toBe(404)
+        expect((await render(AskPartial, PATH, signed_in)).status).toBe(404)
     })
 })

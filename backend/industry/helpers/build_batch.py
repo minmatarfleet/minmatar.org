@@ -13,25 +13,34 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from buyback.helpers.paste import parse_eve_paste
 from eveonline.helpers.universe import resolve_types_by_name
-from industry.helpers.build_options import BuildOptions, ItemChoice
+from industry.helpers.build_options import BuildOptions, ItemChoice, Refiner
 from industry.helpers.build_planner import get_recipe
 from industry.helpers.build_profit import (
     MAX_QUANTITY,
     Shipment,
     build_profit,
     compare_inventions,
+    compare_refiners,
+    compare_sizes,
     freight_in_isk,
     freight_out_isk,
     is_cached,
     margin_percent,
 )
-from industry.helpers.reported_facilities import Facility, list_facilities
+from industry.helpers.reported_facilities import (
+    Facility,
+    get_facility,
+    list_facilities,
+)
 from industry.helpers.stored_data import stored_data
 
 # Each item costs a few dozen plans the first time it is looked at.
 MAX_ITEMS = 10
 # Lines of a pasted list that are looked up.
 MAX_PASTE_ITEMS = 100
+
+# What a helper has to add to the profit before we suggest one, as a share.
+WORTH_ASKING = 0.05
 
 COSTS = ("materials_isk", "jobs_and_tax_isk", "blueprint_isk")
 
@@ -88,6 +97,10 @@ def _location(rows: List[dict]) -> dict:
         for row in rows
         for structure in row["structures"]
     }
+    ore: Dict[str, int] = {}
+    for row in rows:
+        for name, units in row["ore"].items():
+            ore[name] = ore.get(name, 0) + units
     return {
         "key": rows[0]["key"],
         "system_name": rows[0]["system_name"],
@@ -101,6 +114,11 @@ def _location(rows: List[dict]) -> dict:
         "structures": list(structures.values()),
         "unpriced": list(
             dict.fromkeys(name for row in rows for name in row["unpriced"])
+        ),
+        "ore": ore,
+        # One refiner for everything, so the items that need ore agree.
+        "refine_rate": next(
+            (row["refine_rate"] for row in rows if row["refine_rate"]), None
         ),
     }
 
@@ -263,6 +281,59 @@ def build_batch(request: BatchRequest) -> dict:
         "parts": _parts(rows),
         "inventions": inventions,
     }
+
+
+def with_refiners(
+    request: BatchRequest, location: str, refiners: Iterable[Refiner]
+) -> Dict[Refiner, dict]:
+    """The batch at one location with each refiner."""
+    wanted = tuple(dict.fromkeys(refiners))
+    if not wanted:
+        return {}
+    with stored_data():
+        facility = get_facility(location)
+        by_item = [
+            compare_refiners(
+                choice,
+                _own_options(choice, request.options),
+                facility,
+                wanted,
+            )
+            for choice in request.items
+        ]
+        return {
+            refiner: _location(
+                _share_freight(facility, [rows[index] for rows in by_item])
+            )
+            for index, refiner in enumerate(wanted)
+        }
+
+
+def better_sizes(request: BatchRequest, location: str) -> dict:
+    """`compare_sizes` for a batch of one item. With several there is no one
+    amount to change."""
+    if len(request.items) != 1:
+        return {"sizes": [], "suggested": None}
+    [choice] = request.items
+    with stored_data():
+        return compare_sizes(
+            choice,
+            _own_options(choice, request.options),
+            get_facility(location),
+        )
+
+
+def help_worth_asking(
+    request: BatchRequest, here: dict, refiner: Refiner
+) -> Optional[int]:
+    """What a better refiner adds to the profit at a location, or None when
+    it is too little to ask someone for."""
+    if here["profit_isk"] is None:
+        return None
+    with_help = with_refiners(request, here["key"], [refiner])[refiner]
+    more = with_help["profit_isk"] - here["profit_isk"]
+    worth = more > 0 and more >= WORTH_ASKING * abs(here["profit_isk"])
+    return more if worth else None
 
 
 def read_build_list(paste: str) -> dict:

@@ -504,6 +504,10 @@ class BuildLocationSchema(Schema):
     structures: List[BuildStructureSchema]
     # Things the plan needs that have no price, so they count as free.
     unpriced: List[str]
+    # Compressed ore to refine there, by name, and the yield counted with.
+    ore: Dict[str, int] = {}
+    # Null when nothing is refined.
+    refine_rate: Optional[float] = None
 
 
 class BuildCopySchema(Schema):
@@ -578,6 +582,67 @@ class BuildInventionSchema(Schema):
     decryptors: List[BuildDecryptorSchema]
 
 
+class BuildRefinerSchema(Schema):
+    """What the batch earns when a character refines its ore."""
+
+    character_id: int
+    character_name: str
+    refine_rate: float
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+
+
+class BuildOwnRefinerSchema(BuildRefinerSchema):
+    """One of the pilot's own characters, with what its yield comes from."""
+
+    reprocessing_level: int
+    reprocessing_efficiency_level: int
+    simple_ore_processing_level: int
+    ubiquitous_moon_ore_processing_level: int
+    # 0.04 for an RX-804. 0 without a reprocessing implant.
+    implant_bonus: float
+    # Members see its name and yield, and can ask it to refine for them.
+    helps_others: bool
+
+
+class BuildRefinersSchema(Schema):
+    # Best yield first. A character whose skills we don't have isn't there.
+    characters: List[BuildOwnRefinerSchema]
+    # Members who offered, the best ten. Empty for anyone but a member.
+    helpers: List[BuildRefinerSchema]
+    # Whether the pilot can offer and ask: members only.
+    can_ask: bool
+
+
+class BuildPickedRefinerSchema(Schema):
+    character_id: int
+    character_name: str
+    # False for a member who offered to help.
+    is_own: bool
+    implant_bonus: float
+
+
+class BuildSizeSchema(Schema):
+    """The one item, made in another amount."""
+
+    quantity: int
+    # Left-over parts and reactions, at their Jita price.
+    wasted_isk: int
+    each_isk: int
+    profit_isk: int
+    margin_percent: Optional[float] = None
+
+
+class BuildImprovementsSchema(Schema):
+    # The amount asked for, the suggested one and a few around them, smallest
+    # first. Empty without a better one.
+    sizes: List[BuildSizeSchema]
+    suggested: Optional[int] = None
+    # What the batch earns more when a member with better skills refines.
+    # Null when that isn't worth asking for.
+    help_isk: Optional[int] = None
+
+
 class BuildProfitSchema(Schema):
     items: List[BuildItemSchema]
     # The picked location's key. Null when none makes all the items.
@@ -588,6 +653,10 @@ class BuildProfitSchema(Schema):
     parts: List[BuildPartSchema]
     # Only when asked for.
     inventions: List[BuildInventionSchema]
+    # Who refines the ore. Null counts with the best skills.
+    refiner: Optional[BuildPickedRefinerSchema] = None
+    # Only when asked for, and when there is ore to refine.
+    refiners: Optional[BuildRefinersSchema] = None
 
 
 class BuildItemChoiceSchema(Schema):
@@ -624,7 +693,24 @@ class BuildProfitRequestSchema(Schema):
     buy: List[int] = Field(default=[], max_length=500)
     # A facility key; the best location when it can't make the items.
     location: str = Field(default="", max_length=64)
+    # The character that refines the ore: the caller's own, or a member who
+    # refines for others. Omit for the caller's best one.
+    refiner: Optional[int] = None
     with_inventions: bool = False
+    with_refiners: bool = False
+
+
+class RefiningHelpRequestSchema(Schema):
+    helps_others: bool
+
+
+class RefiningHelpSchema(Schema):
+    character_id: int
+    helps_others: bool
+
+
+class AskRefinerRequestSchema(Schema):
+    message: str = Field(min_length=1, max_length=1000)
 
 
 class BuildListRequestSchema(Schema):

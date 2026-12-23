@@ -3,11 +3,14 @@
 A Hurricane, a Typhoon and a Stabber sell in Amamake. Amamake and Huola can
 build them: Huola's jobs are cheaper, but nothing is delivered there on a
 route, so it pays for a whole trip. A Sabre has to be invented and sells in
-Jita. Recipes and prices are invented.
+Jita. Tritanium comes as ore: the member refines badly, the fleet commander
+well and for others. Twelve Stabbers waste less than ten. Recipes and prices
+are invented.
 """
 
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
@@ -20,11 +23,14 @@ from eveuniverse.models import (
     EveType,
 )
 
-from eveonline.models import EveLocation
+from eveonline.helpers.characters import user_primary_character
+from eveonline.models import EveCharacterSkill, EveLocation
+from industry.helpers.refiners import SKILL_IDS
 from industry.models import (
     IndustrySystemCostIndex,
     InventionDecryptor,
     InventionOutcome,
+    RefiningHelper,
 )
 from market.models import (
     EveMarketInferredSale,
@@ -39,6 +45,8 @@ TRITANIUM = 34
 PYERITE = 35
 REGULATOR = 57478
 DATACORE = 20418
+VELDSPAR = 62516
+TOOL = 11478
 DECRYPTOR = 34201
 SABRE = 22456
 # Material or part: name, category, group, Jita price, volume.
@@ -48,6 +56,8 @@ PARTS = {
     REGULATOR: ("Core Temperature Regulator", 17, 334, 1_400_000, 1),
     DATACORE: ("Datacore - Electronic Engineering", 17, 333, 100_000, 0.1),
     DECRYPTOR: ("Accelerant Decryptor", 35, 1304, 500_000, 0.1),
+    VELDSPAR: ("Compressed Veldspar", 25, 462, 12, 0.001),
+    TOOL: ("R.A.M.- Starship Tech", 17, 332, 200_000, 0.04),
     SABRE: ("Sabre", 6, 541, 60_000_000, 5_000),
 }
 # Ship: name, cheapest listing, sold in 4 weeks, Tritanium, Pyerite, regulators.
@@ -84,7 +94,7 @@ def _type(type_id, name, category_id, group_id, volume) -> EveType:
     return eve_type
 
 
-def _recipe(product: EveType, materials: dict) -> None:
+def _recipe(product: EveType, materials: dict, quantity: int = 1) -> None:
     blueprint = _type(
         product.id + 2_000_000, f"{product.name} Blueprint", 9, 105, 0.01
     )
@@ -92,7 +102,7 @@ def _recipe(product: EveType, materials: dict) -> None:
         eve_type=blueprint,
         activity_id=MANUFACTURING,
         product_eve_type=product,
-        quantity=1,
+        quantity=quantity,
     )
     EveIndustryActivityDuration.objects.create(
         eve_type=blueprint, activity_id=MANUFACTURING, time=3600
@@ -102,9 +112,9 @@ def _recipe(product: EveType, materials: dict) -> None:
             eve_type=blueprint,
             activity_id=MANUFACTURING,
             material_eve_type_id=type_id,
-            quantity=quantity,
+            quantity=needed,
         )
-        for type_id, quantity in materials.items()
+        for type_id, needed in materials.items()
     )
 
 
@@ -158,10 +168,15 @@ def seed_build_planner() -> None:
             },
         )
     _recipe(EveType.objects.get(id=REGULATOR), {TRITANIUM: 100_000})
+    # A run makes 100, more than ten Stabbers need.
+    _recipe(EveType.objects.get(id=TOOL), {TRITANIUM: 1_250_000}, 100)
 
     for type_id, (name, price, sold, *materials) in SHIPS.items():
         ship = _type(type_id, name, 6, 419, 15_000)
-        _recipe(ship, dict(zip((TRITANIUM, PYERITE, REGULATOR), materials)))
+        recipe = dict(zip((TRITANIUM, PYERITE, REGULATOR), materials))
+        if name == "Stabber":
+            recipe[TOOL] = 35
+        _recipe(ship, recipe)
         EveMarketItemOrder.objects.create(
             location=market, item=ship, quantity=5, price=price
         )
@@ -195,4 +210,22 @@ def seed_build_planner() -> None:
         runs_modifier=1,
         me_modifier=2,
         te_modifier=10,
+    )
+
+
+def seed_refiners(member: User, helper: User) -> None:
+    """The member's skills cost them; the helper has the best and offers."""
+    for user, levels in ((member, (3, 1, 0, 0)), (helper, (5, 5, 5, 5))):
+        character = user_primary_character(user)
+        EveCharacterSkill.objects.bulk_create(
+            EveCharacterSkill(
+                character=character,
+                skill_id=skill_id,
+                skill_level=level,
+                skill_points=1,
+            )
+            for skill_id, level in zip(SKILL_IDS, levels)
+        )
+    RefiningHelper.objects.create(
+        character=user_primary_character(helper), user=helper
     )

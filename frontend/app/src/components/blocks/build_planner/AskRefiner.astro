@@ -1,0 +1,91 @@
+---
+/** Asks a member to refine the ore: a Discord message, filled in, that the pilot can change. `ask_refiner_component` sends it. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildItem, BuildLocation, BuildRefiners } from '@dtypes/api.minmatar.org'
+import { ore_text, short_isk, yield_text } from '@helpers/build_profit'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    helper:     BuildRefiners['helpers'][number];
+    items:      BuildItem[];
+    /** Its ore is what the message asks for. */
+    location:   BuildLocation;
+    /** The planner with this helper picked. */
+    query:      string;
+}
+
+const { helper, items, location, query } = Astro.props
+const { character_id, character_name: name } = helper
+const more = helper.profit_isk != null && location.profit_isk != null ? helper.profit_isk - location.profit_isk : 0
+const text = t('industry.planner.ask_text')
+    .replace('{items}', items.map((item) => `${number_thousand_separator(item.quantity)} ${item.name}`).join(', '))
+    .replace('{place}', location.system_name)
+    .replace('{ore}', ore_text(location))
+
+import Button from '@components/blocks/Button.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<DialogButton size="sm" variant="secondary" narrow={true} non_centered={false} transparent={true} max_width="32rem" aria-label={t('industry.planner.ask_name').replace('{name}', name)}>
+    {t('industry.planner.ask')}
+    <form
+        slot="dialog"
+        class="[ ask-refiner ]"
+        hx-post={translatePath('/partials/ask_refiner_component/')}
+        hx-swap="innerHTML"
+        hx-target="this"
+        hx-disabled-elt="find button[type=submit]"
+    >
+        <h2>{t('industry.planner.ask_name').replace('{name}', name)}</h2>
+        <input type="hidden" name="character_id" value={character_id} />
+        <input type="hidden" name="name" value={name} />
+        <input type="hidden" name="yield" value={yield_text(helper.refine_rate)} />
+        <input type="hidden" name="query" value={query} />
+        <div class="[ ask-refiner__who ]">
+            <CharacterPicture character_id={character_id} character_name={name} size={64} inert={true} />
+            <span>
+                <strong>{t('industry.planner.yield_amount').replace('{yield}', yield_text(helper.refine_rate))}</strong>
+                {more > 0 && <span class="[ ask-refiner__more ]">{t('industry.planner.ask_profit').replace('{isk}', short_isk(more))}</span>}
+            </span>
+        </div>
+        <Textarea name="message" rows="5" maxlength="1000" required aria-label={t('industry.planner.ask_message')}>{text.slice(0, 1000)}</Textarea>
+        <Button type="submit" variant="primary" size="sm">{t('industry.planner.ask_send')}</Button>
+    </form>
+</DialogButton>
+
+<style lang="scss">
+    .ask-refiner {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        :global(textarea) {
+            width: 100%;
+        }
+    }
+
+    .ask-refiner__who {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+
+        > span:last-child {
+            display: flex;
+            flex-direction: column;
+        }
+    }
+
+    .ask-refiner__more {
+        color: var(--green-300);
+    }
+</style>

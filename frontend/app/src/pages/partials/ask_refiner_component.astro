@@ -1,0 +1,43 @@
+---
+/** Sends a member the pilot's message (POST, from AskRefiner) and answers with where to go from there. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Alert } from '@dtypes/layout_components'
+import { ask_refiner } from '@helpers/api.minmatar.org/industry'
+import { build_page_url, parse_build_choice } from '@helpers/build_profit'
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+if (Astro.request.method !== 'POST') return HTTP_404_Not_Found()
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+const text = (name: string) => String(form.get(name) ?? '')
+const character_id = parseInt(text('character_id')) || 0
+const choice = parse_build_choice(new URLSearchParams(text('query')))
+if (!character_id || !choice) return HTTP_404_Not_Found()
+
+let alert: Alert | null = null
+try {
+    await ask_refiner(auth_token, character_id, text('message'))
+} catch (error) {
+    alert = { title: t('industry.planner.ask_failed'), content: (error as Error).message }
+    // The message stays in the dialog, to send again.
+    Astro.response.headers.set('HX-Reswap', 'beforeend')
+}
+
+import Button from '@components/blocks/Button.astro'
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+---
+
+{alert ? <ShowAlert alert={alert} /> :
+    <>
+    <div role="status">
+        <h2>{t('industry.planner.ask_sent').replace('{name}', text('name'))}</h2>
+        <p>{t('industry.planner.ask_sent_text')}</p>
+    </div>
+    <Button size="sm" variant="primary" href={build_page_url(translatePath, choice)}>{t('industry.planner.plan_with_help').replace('{yield}', text('yield'))}</Button>
+    </>
+}

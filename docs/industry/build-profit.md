@@ -1,6 +1,6 @@
 # Build planner: profit and locations
 
-`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, and several items at once. "Plan it" opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job and refining tax. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
+`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, several items at once, who refines the ore, and batch sizes that waste less. "Plan it" opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job, refining tax and refining character. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
 
 ## How the profit is worked out
 
@@ -10,7 +10,7 @@
 |---|---|
 | Price | Lowest sell order at the market we restock (`market.helpers.restock.restock_location`), else its average sale in the last 28 days, less 5% (`SELLING_FEES_PERCENT`: sales tax and broker fees). Reactions, and items nobody trades there, sell in Jita. |
 | What is built | Only the parts that are cheaper to build there than to buy delivered (`_best_plan`). It drops the parts that lose money and plans again, at most four times. |
-| Materials | Jita sell. Minerals are bought as compressed ore where a refinery refines it, at the best refining skills; if an ore has no price, the minerals are bought. |
+| Materials | Jita sell. Minerals are bought as compressed ore where a refinery refines it, at the yield of whoever refines (below); if an ore has no price, the minerals are bought. |
 | Blueprint | The pilot's own ME and TE when they gave them. Otherwise the site's defaults (`default_blueprint_me_te_percent`), the invention that earns most for T2 and T3, and the LP and ISK of the copies for navy hulls. |
 | Freight | The route from Jita, else what the freight calculator charges for whole trips. An item that sells in Jita also pays for the way back. Moving a finished item from another system to the staging market is not counted. |
 | Sells in | The batch over the last four weeks of sales at the market. |
@@ -26,6 +26,20 @@ The planner builds a part when that is cheaper than buying it delivered. A pilot
 ### Invention
 
 Decryptors are compared at the picked location with the real cost of the parts there, best profit first; one without a price is left out. The comparison is only worked out when asked for (`with_inventions`, the Invention tab) and has its own cache. "Use my copies" builds from the pilot's copies at their ME and TE and counts no invention.
+
+### Who refines
+
+The yield of the ore depends on who refines it (`refiners.py`), so the profit does too. In this order: the character picked on the Refining tab (`refiner`), the signed-in pilot's best refining character, and the best skills for everyone else. Only skills and implants we have from ESI count: a character without skill data is left out, and one without a known implant has none.
+
+The Refining tab (`with_refiners`) compares the pilot's characters at the picked location, and up to ten members who can help, best yield first. A member is only listed after switching "Refine for others" on for a character (`RefiningHelper`), and only alliance members see the list or can ask. "Ask" sends the pilot's message as a Discord DM ([notification](../notifications/README.md) `industry.refining.asked`), at most ten an hour; the same words to the same character go once a day. The location's `refine_rate` is null, and the tab hidden, when nothing is refined.
+
+"Plan it" sends the pilot's own character to the step-by-step planner. For a helper it sends only their yield (`refine`).
+
+### Batch sizes that waste less
+
+A run of a part or reaction makes a fixed amount, so some batches leave a lot over. For one item, `compare_sizes` works out up to eight sizes above the pilot's, at most a quarter more and never over a month of sales. It suggests the one that earns the most each, when it wastes less, makes a profit and earns at least 2% more each. The table adds a smaller and a larger batch to compare. `wasted_isk` is what is left over of parts and reactions at the Jita price; blueprint copies with runs left are not counted.
+
+The header shows one hint: the better size, or "Get help refining" when a helper adds at least 5% to the profit, whichever adds more ISK. It loads after the page (`build_improvements_component`), because it costs more plans.
 
 ### Settings
 
@@ -43,6 +57,9 @@ A batch that takes over 30 days to sell shows orange, over 60 red. Over 60 the m
 |---|---|
 | `POST /api/industry/planner/profit` | Profit of one to ten items at every location, best first, with the parts and each item's share at the picked `location`. 404 when nothing makes an item. |
 | `POST /api/industry/planner/build-list` | Reads a pasted list: what can be built with amounts, and the names left out |
+| `POST /api/industry/planner/improvements` | The same request as `profit`: batch sizes and the suggested one, and what the best helper adds. 30 a minute. |
+| `PUT /api/industry/planner/refiners/{character_id}` | Switches "Refine for others" for the pilot's own character |
+| `POST /api/industry/planner/refiners/{character_id}/ask` | Sends the pilot's message to a member who helps |
 | `GET /api/industry/planner/ideas` | Up to three ships to start from |
 | `POST /api/industry/planner/plans` with `exclude_strictly: true` | Buys every excluded part, even when something under it is built for another part. "Plan it" sends it, so both pages count the same parts. `max_job_hours` and `refining_tax_percent` are the settings of the same name. |
 
@@ -50,12 +67,13 @@ The ideas are the ships that sold for the most in the last four weeks, kept when
 
 ## Page
 
-- `src/pages/industry/planner/index.astro`: `?type_id=&quantity=&blueprint=` for one item or `?items=<id>:<amount>:<blueprint>,…` for several, with `location`, `tab`, `build` and `buy`. A blueprint is a decryptor's type id, `none`, or `me8-16`. Without an item it shows the search and the ideas.
+- `src/pages/industry/planner/index.astro`: `?type_id=&quantity=&blueprint=` for one item or `?items=<id>:<amount>:<blueprint>,…` for several, with `location`, `tab`, `build`, `buy` and `refiner` (a character id). A blueprint is a decryptor's type id, `none`, or `me8-16`. Without an item it shows the search and the ideas.
 - `src/pages/partials/build_profit_component.astro` answers any change with the tabs, and the header out of band.
 - `build_list_component.astro` reads a pasted list, `build_settings_component.astro` saves the settings.
+- `build_improvements_component.astro` is the header's hint, `refining_help_component.astro` the "Refine for others" switch, and `ask_refiner_component.astro` sends the message.
 - Blocks in `src/components/blocks/build_planner/`, helpers in `src/helpers/build_profit.ts`.
 - A profit is green from 20% of the sale, yellow from 10%, orange below that and red for a loss (`profit_tone`).
 
 ## Not built yet
 
-From the same design: a Refining tab and better batch sizes; saved plans with their steps; and using your own stock, blueprints and skills.
+From the same design: saved plans with their steps; and using your own stock, blueprints and skills.

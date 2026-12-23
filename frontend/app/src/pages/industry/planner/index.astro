@@ -15,9 +15,11 @@ import { read_build_settings } from '@helpers/build_settings'
 import { forwarded_for } from '@helpers/forwarded_for'
 import { get_item_name } from '@helpers/sde/items'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
 
 const params = Astro.url.searchParams
 const choice = parse_build_choice(params)
+const { auth_token } = get_request_user(Astro)
 const settings = read_build_settings(Astro.cookies)
 if (!choice && (params.has('type_id') || params.has('items'))) return HTTP_404_Not_Found()
 
@@ -28,7 +30,7 @@ let name = ''
 
 if (choice) {
     try {
-        profit = await get_build_profit(build_request(choice, settings), forwarded_for(Astro.request))
+        profit = await get_build_profit(build_request(choice, settings), forwarded_for(Astro.request), auth_token)
     } catch (error) {
         fetch_error = error as Error
     }
@@ -58,7 +60,11 @@ import PageHeading from '@components/page/PageHeading.astro'
 import PageWide from '@components/page/PageWide.astro'
 ---
 
-<Viewport title={name ? `${name} | ${planner}` : planner} meta_description={t('industry.planner.meta_description')}>
+<Viewport
+    title={name ? `${name} | ${planner}` : planner}
+    meta_description={t('industry.planner.meta_description')}
+    components={{ alert_dialog: true }}
+>
     <PageWide
         cover={{ image: '/images/industry-cover.jpg', image_990: '/images/industry-cover.jpg', overlay: true, scrollable: true }}
         breadcrumbs={[
@@ -80,7 +86,7 @@ import PageWide from '@components/page/PageWide.astro'
                 {fetch_error ?
                     <ErrorRefetch args={{ partial: build_partial_url(translatePath, choice), error: fetch_error, delay: 0, target: `#${BUILD_PROFIT_ID}` }} />
                     : profit?.location ?
-                    <BuildTabs choice={choice} profit={profit} settings={settings} />
+                    <BuildTabs choice={choice} profit={profit} settings={settings} signed_in={!!auth_token} />
                     :
                     <EmptyState title={t(is_list ? 'industry.planner.nowhere_all' : 'industry.planner.nowhere')}>
                         <Button slot="action" href={translatePath('/industry/planner/')}>{t('industry.planner.pick_another')}</Button>

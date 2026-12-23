@@ -172,6 +172,8 @@ const viewport_title = product
     ? `${page_title} · ${t('industry.orders.planner.page_title')}`
     : t('industry.orders.planner.page_title')
 const initial_facility = facilities.find(f => f.key === facility_param) ?? facilities[0]
+// A character of someone else's in the address is no one here.
+const plan_character = characters.find(({ character_id }) => character_id === plan_settings.character)
 const default_facility = initial_facility?.key ?? 'amamake'
 const default_refine = initial_facility?.reprocessing?.refine_rate ?? 0
 
@@ -311,8 +313,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             blueprint_te: ${is_invented ? default_blueprint_te : plan_settings.te ?? default_blueprint_te},
                             facility_key: '${default_facility}',
                             compressed: ${plan_settings.buy_ore},
-                            character_id: '',
-                            use_reprocessing_implants: false,
+                            character_id: '${plan_character?.character_id ?? ''}',
+                            use_reprocessing_implants: ${!!plan_character && plan_settings.implant},
+                            helper_refine_rate: ${plan_settings.refine_rate},
                             is_navy_hull: ${is_navy_hull ? 'true' : 'false'},
                             is_invented: ${is_invented ? 'true' : 'false'},
                             blueprint_source: '${is_invented && plan_settings.me !== null ? 'supplied_bpc' : 'invent'}',
@@ -839,6 +842,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     this.facility_loading = false
                                 }
                             },
+                            /* Someone else refines, at the location their yield was read for. */
+                            helperRefines() {
+                                return !!this.helper_refine_rate && !this.character_id && this.facility_key === '${default_facility}'
+                            },
                             async refreshRefineRate() {
                                 this.rate_loading = true
                                 try {
@@ -848,6 +855,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     }
                                     if (this.character_id)
                                         body.character_id = parseInt(this.character_id)
+                                    if (this.helperRefines())
+                                        body.refine_rate = this.helper_refine_rate
                                     const response = await fetch('/api/industry/planner/refine-rate', {
                                         method: 'POST',
                                         credentials: 'same-origin',
@@ -992,6 +1001,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         body.price_adjust_percent = Math.min(Math.max(price_adjust, -100), 1000)
                                     if (this.character_id)
                                         body.character_id = parseInt(this.character_id)
+                                    if (this.helperRefines())
+                                        body.refine_rate = this.helper_refine_rate
                                     if (this.is_navy_hull) {
                                         const rate = parseFloat(this.isk_per_lp)
                                         if (rate > 0)

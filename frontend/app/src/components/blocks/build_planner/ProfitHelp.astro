@@ -7,15 +7,17 @@ import type { BuildItem } from '@dtypes/api.minmatar.org'
 
 interface Props {
     market:     BuildItem['market'];
+    /** Who refines the ore; the best skills without a name. */
+    refiner?:   string;
 }
 
-const { market } = Astro.props
+const { market, refiner } = Astro.props
 const place = market.system_name ?? 'Jita'
 const local = market.system_name !== null && market.system_name !== undefined
 
 const rows = [
     [t('industry.planner.help.price'), t('industry.planner.help.price_text').replace('{place}', place).replace('{fees}', String(market.fees_percent))],
-    [t('industry.planner.help.cost'), t('industry.planner.help.cost_text')],
+    [t('industry.planner.help.cost'), refiner ? t('industry.planner.help.cost_refiner_text').replace('{name}', refiner) : t('industry.planner.help.cost_text')],
     [t('industry.planner.help.freight'), t(local ? 'industry.planner.help.freight_text' : 'industry.planner.help.freight_jita_text')],
     ...(local ? [[t('industry.planner.sells_in'), t('industry.planner.help.sells_text')]] : []),
 ]

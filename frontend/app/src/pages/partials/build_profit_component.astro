@@ -13,15 +13,17 @@ import { BUILD_PROFIT_ID, build_page_url, build_partial_url, build_request, pars
 import { read_build_settings } from '@helpers/build_settings'
 import { forwarded_for } from '@helpers/forwarded_for'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
 
 const choice = parse_build_choice(Astro.url.searchParams)
 if (!choice) return HTTP_404_Not_Found()
+const { auth_token } = get_request_user(Astro)
 const settings = read_build_settings(Astro.cookies)
 
 let profit: BuildProfit | null = null
 let fetch_error: Error | null = null
 try {
-    profit = await get_build_profit(build_request(choice, settings), forwarded_for(Astro.request))
+    profit = await get_build_profit(build_request(choice, settings), forwarded_for(Astro.request), auth_token)
 } catch (error) {
     fetch_error = error as Error
 }
@@ -39,7 +41,7 @@ import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
     : profit ?
     <>
         {profit.location ?
-            <BuildTabs choice={choice} profit={profit} settings={settings} /> :
+            <BuildTabs choice={choice} profit={profit} settings={settings} signed_in={!!auth_token} /> :
             <EmptyState title={t(profit.items.length > 1 ? 'industry.planner.nowhere_all' : 'industry.planner.nowhere')} />
         }
         <BuildHeader choice={choice} name={profit.items[0].name} profit={profit} settings={settings} oob={true} />

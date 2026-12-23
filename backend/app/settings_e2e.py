@@ -30,4 +30,7 @@ CORS_ALLOWED_ORIGINS = [
     *CORS_ALLOWED_ORIGINS,
     *filter(None, [os.environ.get("E2E_FRONTEND_URL")]),
 ]
+# A task that fails (a Discord message, refused here) fails on its own, as it
+# does behind the queue, not in the request that started it.
+CELERY_TASK_EAGER_PROPAGATES = False
 DEBUG = False

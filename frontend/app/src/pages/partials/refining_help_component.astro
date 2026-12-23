@@ -1,0 +1,33 @@
+---
+/** Switches "Refine for others" for one of the pilot's characters (POST) and answers with the switch as it is now. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { Alert } from '@dtypes/layout_components'
+import { set_refining_help } from '@helpers/api.minmatar.org/industry'
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+if (Astro.request.method !== 'POST') return HTTP_404_Not_Found()
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+const character_id = parseInt(String(form.get('character_id') ?? '')) || 0
+if (!character_id) return HTTP_404_Not_Found()
+
+let helps_others = form.has('helps_others')
+let alert: Alert | null = null
+try {
+    await set_refining_help(auth_token, character_id, helps_others)
+} catch (error) {
+    helps_others = !helps_others
+    alert = { title: t('industry.planner.refine_for_others_failed'), content: (error as Error).message }
+}
+
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+import RefineForOthers from '@components/blocks/build_planner/RefineForOthers.astro'
+---
+
+<RefineForOthers character_id={character_id} helps_others={helps_others} />
+{alert && <ShowAlert alert={alert} />}
