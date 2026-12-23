@@ -1,0 +1,61 @@
+---
+import type { ScoutRequest } from '@helpers/api.minmatar.org/fleets'
+import { get_player_icon } from '@helpers/eve_image'
+
+/** Who is scouting, or who reported and when. Phones keep the portrait and the time. */
+interface Props {
+    pilot:              NonNullable<ScoutRequest['scout']>;
+    when?:              string;
+}
+
+const { pilot, when } = Astro.props
+---
+
+<span class:list={['[ scout-pilot ]', { 'scout-pilot--dated': when }]}>
+    <img src={get_player_icon(pilot.character_id, 64)} alt="" width="32" height="32" loading="lazy" />
+    <span class="[ scout-pilot__words ]">
+        <b>{pilot.character_name}</b>
+        {when && <small>{when}</small>}
+    </span>
+</span>
+
+<style lang="scss">
+    .scout-pilot {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-2xs);
+        max-width: 50%;
+
+        img {
+            width: 1.75rem;
+            height: 1.75rem;
+        }
+    }
+
+    .scout-pilot__words {
+        display: flex;
+        flex-direction: column;
+        font-size: var(--step--1);
+        line-height: 1.25;
+
+        b {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .scout-pilot--dated {
+            flex-direction: row-reverse;
+        }
+
+        .scout-pilot b {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+</style>

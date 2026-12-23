@@ -61,6 +61,11 @@ def fleet_share_url(fleet_id: int, form: str) -> str:
     return f"{fleet_url(fleet_id, ended=True)}/?share={form}"
 
 
+def fleet_scouting_url(fleet_id: int) -> str:
+    """A fleet's page with its Scouting tab open."""
+    return f"{fleet_url(fleet_id)}/#scouting"
+
+
 def account_url() -> str:
     """The pilot's account page: sign in, characters, Discord."""
     return site_url("/account/")

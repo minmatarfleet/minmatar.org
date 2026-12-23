@@ -237,6 +237,31 @@ class ApplyOrderBookSnapshotTestCase(TestCase):
         sync = EveMarketOrderBookSync.objects.get(location=self.location)
         self.assertEqual(sync.last_synced_at, self.now)
 
+    def test_apply_keeps_one_row_for_a_repeated_order(self):
+        order = {
+            "order_id": 7,
+            "type_id": 34,
+            "price": 5.0,
+            "volume_remain": 70,
+            "is_buy_order": False,
+            "issued": (self.now - timedelta(days=1)).isoformat(),
+            "duration": 90,
+        }
+
+        with patch(
+            "market.helpers.order_book_sync.get_prices_by_type_id",
+            return_value={34: 5},
+        ):
+            apply_order_book_snapshot(
+                self.location,
+                [order, dict(order, volume_remain=60)],
+                now=self.now,
+                baseline_by_type={34: 5},
+            )
+
+        saved = EveMarketItemOrder.objects.get(order_id=7)
+        self.assertEqual(saved.quantity, 60)
+
     def test_apply_gap_writes_orders_without_sales(self):
         EveMarketItemOrder.objects.create(
             order_id=1,

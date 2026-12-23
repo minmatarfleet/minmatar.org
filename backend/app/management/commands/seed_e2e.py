@@ -91,6 +91,7 @@ from ._lp_purchases import seed_lp_purchases
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
+from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
 
@@ -321,6 +322,7 @@ class Command(BaseCommand):
         seed_srp_losses(admin, member, others=[fc, coordinator])
         seed_fleet_aars([admin, member, fc])
         seed_fleet_media([admin, member, fc])
+        scout = seed_scouting(fc, corp)
         seed_associates(admin, [member, coordinator])
         seed_lp_purchases(admin, member, fc)
         joiner = seed_corporation_applying(
@@ -347,6 +349,7 @@ class Command(BaseCommand):
                 ("applicant", review_personas["applicant"]),
                 ("joiner", joiner),
                 ("fitter", fitter),
+                ("scout", scout),
             )
         }
 

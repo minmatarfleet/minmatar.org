@@ -105,12 +105,6 @@ import FleetSrpReview from '@components/blocks/FleetSrpReview.astro';
 
 // No Fights tab before the first kill or loss; a finished fleet has its fights on Overview.
 const show_fights = Boolean(fights && (fights.status === 'building' || fights.live || fights.rounds.length > 0))
-const fighting_round = fights?.live ? [...(fights.rounds ?? [])].reverse().find(round => round.fighting && round.number) : undefined
-const fights_meta = fighting_round ?
-    { meta: t('fleets.fights.badge_live').replace('{number}', String(fighting_round.number)), flag: 'live' as const } :
-    fights && fights.round_count > 0 ?
-        { meta: fights.round_count === 1 ? t('fleets.fights.badge_round') : t('fleets.fights.badge_rounds').replace('{count}', fights.round_count.toString()) } :
-        {}
 
 const cancelled = fleet.status === 'cancelled'
 const share = history && media ? share_tiles(t, translatePath, media) : []
@@ -118,6 +112,8 @@ const has_ships = composition.length > 0
 const live = Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
 
 import { get_gates, can } from '@helpers/gates'
+const gates = await get_gates(Astro)
+import { scouting_url } from '@helpers/fleet_scouting'
 import { command_steps, next_command_step } from '@helpers/fleet_command'
 const steps = command_steps({
     start_time: fleet.start_time,
@@ -141,10 +137,13 @@ const show_invite_banner = Boolean(!fleet.invite_only && fleet.my_invite_answer 
 const invites_tab = show_invites ? [{ id: 'invites', label: t('fleets.tabs.invites') }] : []
 // The FC mails their pilots from their own character (docs/fleets/fc-mail.md).
 // The API still checks it is this fleet's FC; others see a short note.
-const show_mail = Boolean(fleet.can_manage && !cancelled && can(await get_gates(Astro), 'fleets.mail'))
+const show_mail = Boolean(fleet.can_manage && !cancelled && can(gates, 'fleets.mail'))
 const MAIL_URL = `${translatePath('/partials/fleet_mail_component')}?${new URLSearchParams({ fleet_id: String(fleet.id), back: Astro.url.pathname })}`
 const INVITES_URL = `${translatePath('/partials/fleet_invites_component')}?fleet_id=${fleet.id}`
 const VOICE_SETTINGS_URL = translatePath(`/partials/voice_fleet_settings_component/?fleet_id=${fleet.id}`)
+// What Recon watches for this fleet, for its FC, Strategic FCs and Recon
+// (docs/fleets/scouting.md).
+const show_scouting = !cancelled && (is_fleet_commander || can(gates, 'fleets.manage_any') || can(gates, 'intel.tasks'))
 // Mining results (docs/fleets/mining-tracking.md): once the fleet is running.
 const show_mining = Boolean(fleet.track_mining)
 const mining_tab = show_mining ? [{ id: 'mining', label: t('fleets.tabs.mining') }] : []
@@ -156,12 +155,9 @@ const fleet_tabs = [
     { id: 'overview', label: t('fleets.tabs.overview') },
     { id: 'participants', label: t('fleets.tabs.participants') },
     ...(live ? mining_tab : []),
-    ...(show_fights ? [{ id: 'fights', label: t('fleets.tabs.fights'), ...fights_meta }] : []),
-    ...(show_command ? [{
-        id: 'command',
-        label: t('fleets.tabs.command'),
-        ...(!cancelled && next_step ? { meta: next_step.short_label, flag: 'attention' as const } : {}),
-    }] : []),
+    ...(show_fights ? [{ id: 'fights', label: t('fleets.tabs.fights') }] : []),
+    ...(show_scouting ? [{ id: 'scouting', label: t('fleets.tabs.scouting') }] : []),
+    ...(show_command ? [{ id: 'command', label: t('fleets.tabs.command') }] : []),
     ...invites_tab,
     // Edit, who sees names, MOTD, cancel, voice and mail: a gear at the end of the row.
     ...(show_command ? [{ id: 'settings', label: t('fleets.tabs.settings'), icon: 'cog' as const }] : []),
@@ -199,7 +195,7 @@ const history_tabs = [
 const tab_aliases = {
     'participants-': 'participants',
     // Overview says what to bring, and what a finished fleet did.
-    ...(history ? { 'ships': 'participants', 'fights': 'overview', 'kills': 'overview', 'aar': 'overview' } : { 'ships': 'overview', 'fleet-ship-targets': 'invites' }),
+    ...(history ? { 'ships': 'participants', 'fights': 'overview', 'scouting': 'overview', 'kills': 'overview', 'aar': 'overview' } : { 'ships': 'overview', 'fleet-ship-targets': 'invites' }),
     'your-pilots': 'overview',
     // Mail moved under the gear (Settings, ?section=mail).
     'mail': 'settings',
@@ -452,6 +448,14 @@ const staging_id = !history && system_name ?
                     >
                         <FleetFights fights={fights} fleet_id={fleet.id} />
                     </Wrapper>
+                </SectionTabPanel>
+            }
+
+            {show_scouting &&
+                <SectionTabPanel id="scouting" id_prefix="fleet">
+                    <LazyPartial url={scouting_url(translatePath, fleet.id)} trigger="reveal">
+                        <p class="[ loading ]">{t('fleets.tabs.scouting')}</p>
+                    </LazyPartial>
                 </SectionTabPanel>
             }
 

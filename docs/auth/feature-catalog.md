@@ -104,8 +104,8 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
-| `intel.tasks` | `tribe_membership` | `intel.view_inteltask` | Recon (`intel.scouts`): see, take and deliver intel tasks |
-| `intel.tasks.manage` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): post and cancel intel tasks and mark hitlist targets; `fleets.manage_any` holders (Strategic FCs) may too |
+| `intel.tasks` | `tribe_membership` | `intel.view_inteltask` | Recon (`intel.scouts`): scout for fleets ([scouting](../fleets/scouting.md)), record a structure's condition |
+| `intel.tasks.manage` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): mark hitlist targets; `fleets.manage_any` holders (Strategic FCs) may too |
 | `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`), Recon (`intel.scouts`) |
 
 ## Staff / administration
@@ -115,7 +115,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `applications.view` | `staff` | `applications.view_evecorporationapplication` | staff permission |
 | `recruitment.scout` | `staff` | `recruitment.add_scoutoutreach` | staff permission (register scout replies, read click stats) |
 | `applications.manage` | `staff` | `applications.change_evecorporationapplication` | staff permission (the all-corporations queue; a single application's page follows the API, which also admits the corp's CEO, directors and recruiters) |
-| `characters.view_staff` | `staff` | `eveonline.view_evecharacter` | staff permission |
+| `characters.view_staff` | `staff` | `eveonline.view_evecharacter` | staff permission; a pilot's ships also need to be in a corporation the viewer is CEO or director of (superusers see all) |
 | `characters.delete_staff` | `staff` | `eveonline.delete_evecharacter` | staff permission |
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |
 | `fittings.doctrine.propose` | `tribe_membership` | — | Readiness tribe group (`pulse.readiness`); the tier change permissions still grant it in the API |

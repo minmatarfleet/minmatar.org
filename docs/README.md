@@ -25,6 +25,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/design-process-learnings.md](design/design-process-learnings.md) | current | The checklist to run before sharing a design, and lessons from design reviews: running a round, answers over tools, layout, content, colour, messages to pilots, and flows between a pilot and the alliance |
 | [design/fittings-page/README.md](design/fittings-page/README.md) | current | The approved fittings page, not built yet (#3802): what changed while designing it, structure, phone layout, style and what it builds on |
 | [design/learning-center/README.md](design/learning-center/README.md) | current | The Learning Center design (#3804): what it changed, the structure and sizes, and what it builds on |
+| [design/jump-planner/README.md](design/jump-planner/README.md) | current | The approved jump planner for capital ships, not built yet (#3877): what changed while designing it, structure, phone layout, style, the timer rules and what it builds on |
 | [design/doctrines/README.md](design/doctrines/README.md) | current | The approved doctrines list and doctrine page, not built yet (#3806): each small change and why, structure, phone layout and what it builds on |
 | [design/market-seeding/README.md](design/market-seeding/README.md) | current | The approved Market seeding page, not built yet (#3886), which replaces Market ops: Basic and Advanced views, seeding orders and the live Market Report: what changed while designing it, structure, phone layout, style, how the numbers work and what it builds on |
 | [design/share-the-fight/README.md](design/share-the-fight/README.md) | current | The approved call on every fleet for a video, combat logs and screenshots, built in #3809: what changed while designing it, structure, phone layout, style and what it builds on |
@@ -48,7 +49,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |
-| [intel/tasks.md](intel/tasks.md) | current | Intel scouting tasks: flow, access, claim and task limits, Discord posts, structure hitlist and condition, admin setup |
+| [intel/tasks.md](intel/tasks.md) | current | Structure hitlist and condition, and what is left of the old intel tasks |
 | [intel/capital-intel.md](intel/capital-intel.md) | current | Capital intel for FCs: tracked alliances' capital pilots, the zKill job that gathers them, who may see it |
 | [learning/mentors.md](learning/mentors.md) | current | Learning Center tabs and one-to-one mentor classes: matching, request life, Discord DMs, classes, metrics |
 | [learning/skill-plans.md](learning/skill-plans.md) | current | Skill plans owned by Readiness: import from EVE, retire, delete, links to doctrines and fittings, and the pilot's readiness view |
@@ -76,6 +77,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [fittings.md](fittings.md) | current | Change history of fittings and doctrines: what is recorded, who and why, the hash chain, the hourly check, restoring, its limits |
 | [fleet-ships-and-refits.md](fleet-ships-and-refits.md) | current | Fleet ship lists, refits and in-game fittings |
 | [fleets/after-action-reports.md](fleets/after-action-reports.md) | current | After action reports: writing one on the fleet, the #aars thread the bot keeps, screenshots, drafts |
+| [fleets/scouting.md](fleets/scouting.md) | current | Scouting a fleet's FC asks Recon for: the Scouting tab, who counts as hostile, the Discord post and DM, setup |
 | [fleets/share-the-fight.md](fleets/share-the-fight.md) | current | Asking every fleet for a video, combat logs and screenshots: the cards, the Media tab, the Discord post, who may share, see and remove |
 | [fleets/battle-reports.md](fleets/battle-reports.md) | current | Battle reports at /brs: sources, limits, the build, named sides, API |
 | [fleets/fc-mail.md](fleets/fc-mail.md) | current | FC mail: an FC mails their fleet's pilots from their own character: who, recipients, batches of 50, ESI limits, retries, CSPA refusals |

@@ -5,10 +5,10 @@ class TribeChiefVolunteer(models.Model):
     """
     A pilot offering to lead a tribe, or a group in it, that has no chief.
 
-    ``tribe_group`` empty means the tribe chief seat; a group seat also
-    names its timezone ``region``. The alliance executor
-    decides: appointing makes the pilot chief and closes every other open
-    offer for that seat. A pilot has at most one pending offer per seat.
+    ``tribe_group`` empty means the tribe chief seat. The alliance executor
+    decides: appointing makes the pilot chief, and the other open offers
+    close once no seat is open. A pilot has at most one pending offer per
+    tribe or group.
     """
 
     STATUS_PENDING = "pending"
@@ -37,12 +37,9 @@ class TribeChiefVolunteer(models.Model):
         related_name="chief_volunteers",
         help_text="Empty for the tribe chief seat.",
     )
+    # Unused since migration 0066, like TribeGroupChief.region.
     region = models.CharField(
-        max_length=2,
-        blank=True,
-        default="",
-        help_text="A group seat's timezone region (US, EU). Empty for "
-        "the tribe chief seat.",
+        max_length=2, blank=True, default="", db_default="", editable=False
     )
     user = models.ForeignKey(
         "auth.User",
@@ -73,8 +70,7 @@ class TribeChiefVolunteer(models.Model):
 
     def __str__(self):
         seat = self.tribe_group or self.tribe
-        region = f" {self.region}" if self.region else ""
-        return f"{self.user} for {seat}{region} ({self.status})"
+        return f"{self.user} for {seat} ({self.status})"
 
     class Meta:
         ordering = ["-created_at"]

@@ -671,20 +671,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
     ),
     "intel.tasks": FeatureDefinition(
         code="intel.tasks",
-        label="Work on intel tasks",
+        label="Scout for fleets",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
-        description="See, take and deliver intel scouting tasks.",
+        description="Take what FCs ask Recon to watch, and record a structure's condition.",
         legacy_permission="intel.view_inteltask",
         default_tribe_group_codes=_tribe_codes("intel.scouts"),
     ),
     "intel.tasks.manage": FeatureDefinition(
         code="intel.tasks.manage",
-        label="Post intel tasks",
+        label="Mark target structures",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
-        description=(
-            "Post and cancel intel scouting tasks, and mark structures for "
-            "the hitlist."
-        ),
+        description=("Mark structures as targets on the hitlist."),
         default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
     ),
     "intel.capitals": FeatureDefinition(

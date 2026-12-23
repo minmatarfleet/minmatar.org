@@ -27,7 +27,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    shows that number, yours must match it.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
    ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work?
-7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. For each
+7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
+   counts the same thing in every row, and doesn't repeat what a map or chart beside it already shows. For each
    amount in ISK, can you say who should see it?
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
    first, and never full names mixed with tickers.
@@ -168,14 +169,18 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a redrawn application had only its buttons and lists. Both text boxes were gone without a word, and one question
   that takes a single answer said "pick at least one".
 - **Show the whole page.** Capture and draw the full height, not the first screen. Put production today in one row of the canvas
-  and the proposals in the row under it.
-  *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too.
+  and the proposals in the row under it. When the feature is new and replaces nothing, leave that row out: don't show the nearest
+  page instead.
+  *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too. The freight calculator
+  sat on the jump planner's canvas as "today", and only raised the question of why it was there.
 - **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
   earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
   redrawn when the second comment in its thread asked for it to go.
-- **Read the comments again just before you share or ask for sign-off.** New ones arrive while you draw.
-  *Why:* a page was sent for sign-off with four unread comments on it. One of them chose a different layout.
+- **Read the comments again just before you share, ask for sign-off or write the issue.** New ones arrive while you draw. List every
+  open thread on the canvas, not only the one you were told about. "Good after those changes" means all of them.
+  *Why:* a page was sent for sign-off with four unread comments on it. One of them chose a different layout. Another time the issue
+  was written with two comments still unanswered, and had to be changed.
 - **Compare each change with the last version they liked.** Put the two side by side before you share it.
   *Why:* ship cards that had been praised came back "significantly worse" after three small fixes. Each fix was right alone.
 - **"I liked the old one" means bring the old one back.** Find it in git, draw it as it was, and only then add what is new. Say
@@ -438,6 +443,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   other cards have theirs, not on a line of its own.
   That line says when, not a second figure.
   *Why:* it was moved from under the title to above the table before it landed there, and later a total had to come out of it.
+- **A table of a trip reads in the order it happens.** Join the stops with a line, and put the columns in the pilot's order:
+  arrive, wait, leave, then what is there. Draw the time they compare as a bar on one scale, beside the figure.
+  *Why:* the jump planner's stops had the right facts as loose text, and the table was the one part sent back.
 - **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
   No button on a closed row: a tap opens the details and the actions.
   *Why:* a grid of labels and values, one per column, was "rough" to read. A button on every row was too much as well.
@@ -524,6 +532,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
   they were shared.
+- **Work out every choice with a script before you draw it.** When a page offers plans to compare, calculate all of them with the
+  real formula, the awkward cases as well, and check that the advice still holds.
+  *Why:* a plan to rest on the way was drawn for a pilot who already had jump fatigue. The sums showed that waiting before the
+  first jump is what helps, and the whole screen had to change.
+- **When the site picks for the pilot, let them see every other choice.** Show the best few, a link to all of them with the same
+  facts side by side, and what the page looks like after they switch.
+  *Why:* the jump planner offered two or three other stops, and pilots need any system in range.
 - **Say what a number counts, in its label.** If the label can't say it in a few words, the number is probably the wrong one.
   *Why:* "123 fleets" on a corporation's page read as its own fleets. It was alliance fleets that any member had joined.
 - **An award's name says what was won.** "Top solo pilot" and "Plexer" need no explaining. If a name needs a second line, it is the

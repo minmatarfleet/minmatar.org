@@ -56,6 +56,18 @@ esi_provider = ESIClientProvider(
   ).result()
   ```
 
+## Exception: structure market orders
+
+`EsiClient.get_structure_market_orders_pages` walks pages with `result(page=n, return_response=True)` and reads `X-Pages`, through `_structure_orders_page`, instead of calling `results()`. django-esi retries httpx errors, but not the aiopenapi3 `HTTPServerError` (502/503/504) or `RequestError` (a timeout or connection error before any response) that its client raises, so with `results()` one bad page failed the whole book (Amamake failed 37 to 69 runs a day in Dec 2026). The walk:
+
+- retries one page at most 3 times, waiting 2s then 5s, only on 502/503/504 or `RequestError`
+- reports each 5xx and timeout to `esi_budget` and makes no retry while it is paused or below `ERROR_BUDGET_FLOOR`
+- follows `X-Pages` up to `esi_http.MAX_PAGES`, like `esi_request`
+- stops retrying 300s after page 1 (`STRUCTURE_ORDERS_RETRY_WINDOW_SECONDS`), inside the order-book sync's 600s lock
+- raises instead of returning a partial book
+
+Don't copy this for other operations without the same reasons; use `results()`.
+
 ## Summary
 
 - **`results()`** = “give me everything” (all pages). Use when you need the full list.
