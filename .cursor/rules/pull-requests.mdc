@@ -58,8 +58,10 @@ and `gh pr edit --body` (a second or two). When it blocks a command, fix what it
 and fix what CI reports until it is green.
 
 **In a cloud thread the hooks don't run and `gh pr` is refused.** Open and edit pull requests with
-`scripts/open_pull_request.py`, never with a bare `gh api`: it lints the changed files, checks the description, and
-sends nothing until both pass.
+`scripts/open_pull_request.py`, never with a bare `gh api`: it lints the changed files, checks the description, runs
+the website checks when the branch changes `frontend/app/` (unit tests, types, the affected stories in Chromium), and
+sends nothing until all pass. Give the command its longest timeout (10 minutes); if it is cut off, run it again and it
+carries on. Don't run those checks separately first.
 
 ```bash
 python3 scripts/open_pull_request.py --title "Fix it" --body-file body.md

@@ -16,7 +16,7 @@ It compares the working tree (committed, uncommitted and untracked files) with `
 | `voice` | `voice/` changed | flake8 and the voice service's unittest suite (the real-Murmur lab runs in CI only) |
 | `frontend-tests`, `frontend-types` | `frontend/app/` changed | `npm run test -- --run` with v8 coverage, then `scripts/check_diff_coverage.py`, and `npm run check`; the type check is skipped when the changes are only Markdown, `public/` files or translation edits that remove no key |
 | `desktop` | `desktop/` changed | `npm test` and the version check |
-| `rust-browser` | `frontend/app/rust/`, `.storybook/` or `src/components/` changed, or `--rust` | builds Rust and plays every story in Chromium |
+| `rust-browser` | `frontend/app/rust/`, `.storybook/` or `src/components/` changed, or `--rust` | builds Rust and plays the stories the change can affect in Chromium (`frontend/app/rust/related.mjs`); every story with `--rust` or `--all`, as CI does |
 | `e2e` | only with `--e2e` | the end-to-end tests (`docs/testing/e2e.md`) against a seeded backend |
 | `test-plan` | the branch has a pull request description (`--pr-body <file>`, or the open pull request's from `gh pr view`) and changes code | `scripts/verify_test_plan.py`: every test the plan names passes, and one of the new ones fails on the base branch (`docs/testing/verification.md`); runs after `backend-tests` |
 
@@ -84,7 +84,7 @@ Cursor documents hooks for cloud agents too, from the repo's `.cursor/hooks.json
 
 ### Where the hooks don't run
 
-A cloud thread in a Claude project runs none of the hooks in `.claude/settings.json`, and neither does a cloud session with several repositories ([Claude Code docs](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions)). Cloud threads also can't use `gh pr`, only `gh api`. There, open and edit pull requests with `scripts/open_pull_request.py`. It lints the files the branch changed (black, flake8, the frontend conventions) and runs `scripts/check_pull_request.py` on the description, and sends nothing to GitHub until both pass:
+A cloud thread in a Claude project runs none of the hooks in `.claude/settings.json`, and neither does a cloud session with several repositories ([Claude Code docs](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions)). Cloud threads also can't use `gh pr`, only `gh api`. There, open and edit pull requests with `scripts/open_pull_request.py`. It lints the files the branch changed (black, flake8, the frontend conventions) and runs `scripts/check_pull_request.py` on the description. When the branch changes the website it then runs `frontend-tests`, `frontend-types` and `rust-browser` from `ci_local.py`, which takes 5 to 9 minutes in a cloud container (each pass is remembered for the same files, so a run that was cut off carries on; `--no-tests` skips them, and drafts and `--edit` don't run them). It sends nothing to GitHub until everything passes:
 
 ```bash
 python3 scripts/open_pull_request.py --title "Fix it" --body-file body.md
