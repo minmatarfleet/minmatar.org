@@ -3,7 +3,7 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.utils import timezone
 
 from eveonline.models import EveCharacter
@@ -21,8 +21,16 @@ REJECTED = Q(status="rejected")
 
 
 def _periods() -> dict:
-    """The claims of each period, by when they were submitted."""
-    claims = EveFleetShipReimbursement.objects.all()
+    """The decided claims of each period, by when they were submitted.
+
+    A loss that was rejected, submitted again and approved is an approved one.
+    """
+    approved_later = EveFleetShipReimbursement.objects.filter(
+        APPROVED, killmail_id=OuterRef("killmail_id")
+    )
+    claims = EveFleetShipReimbursement.objects.filter(
+        APPROVED | (REJECTED & ~Exists(approved_later))
+    )
     return {
         "recent": claims.filter(created_at__gte=timezone.now() - RECENT),
         "all_time": claims,
@@ -35,8 +43,7 @@ def _by_ship(claims) -> dict[int, dict]:
             "approved": row["approved"] or 0,
             "rejected": row["rejected"] or 0,
         }
-        for row in claims.filter(APPROVED | REJECTED)
-        .values("ship_type_id")
+        for row in claims.values("ship_type_id")
         .annotate(
             approved=Sum("amount", filter=APPROVED),
             rejected=Sum("amount", filter=REJECTED),
@@ -108,8 +115,7 @@ def _by_pilot(claims) -> dict:
     """Decided claims per pilot, whichever character flew. Claims from before
     accounts were kept on them are matched by main character."""
     rows = list(
-        claims.filter(APPROVED | REJECTED)
-        .values("user_id", "primary_character_id")
+        claims.values("user_id", "primary_character_id")
         .annotate(
             paid=Sum("amount", filter=APPROVED),
             approved=Count("id", filter=APPROVED),
@@ -155,11 +161,7 @@ def pilot_totals(user) -> dict[str, dict]:
                 sum(everyone) // len(everyone) if enough else None
             ),
             "more_than_percent": (
-                round(
-                    100
-                    * sum(other < mine["paid"] for other in paid)
-                    / len(paid)
-                )
+                100 * sum(other < mine["paid"] for other in paid) // len(paid)
                 if enough and mine["paid"]
                 else None
             ),

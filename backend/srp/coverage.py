@@ -31,6 +31,8 @@ LOSS_WINDOW = timedelta(days=180)
 # Under this many losses one odd fit moves the average too far.
 MIN_LOSSES = 3
 REFRESH_AFTER = timedelta(days=7)
+# zKillboard is down, not the ship odd: the next run tries again.
+MAX_UNAVAILABLE_IN_A_ROW = 3
 
 
 def covered_percent(amount: int, typical_value: int | None) -> int | None:
@@ -81,7 +83,7 @@ def _eft_price(eft_format: str) -> int | None:
     return total or None
 
 
-def typical_value(eve_type_id: int) -> int | None:
+def value_of(eve_type_id: int) -> int | None:
     """What a fitted ship is worth when we lose one."""
     values = loss_values(eve_type_id)
     average = int(sum(values) / len(values)) if values else None
@@ -100,10 +102,10 @@ def refresh_typical_values() -> int:
         Q(typical_value_at__isnull=True)
         | Q(typical_value_at__lt=timezone.now() - REFRESH_AFTER)
     ).order_by("id")
-    updated = 0
+    updated = unavailable = 0
     for program in due:
         try:
-            value = typical_value(program.eve_type_id)
+            value = value_of(program.eve_type_id)
         except ZkillThrottled:
             logger.warning("zKillboard is limiting us; SRP values wait")
             break
@@ -113,9 +115,21 @@ def refresh_typical_values() -> int:
                 program.eve_type_id,
                 error,
             )
+            unavailable += 1
+            if unavailable >= MAX_UNAVAILABLE_IN_A_ROW:
+                break
             continue
+        except Exception:  # pylint: disable=broad-exception-caught
+            # One ship's fit or price must not keep the others waiting.
+            logger.exception(
+                "Could not value type %s for SRP", program.eve_type_id
+            )
+            continue
+        unavailable = 0
         ShipReimbursementProgram.objects.filter(pk=program.pk).update(
-            typical_value=value, typical_value_at=timezone.now()
+            # With nothing to go on now, the last value is the best one.
+            typical_value=value or program.typical_value,
+            typical_value_at=timezone.now(),
         )
         updated += 1
     return updated

@@ -107,7 +107,7 @@ class SrpOverviewTestCase(TestCase):
             **{
                 "external_killmail_link": "x",
                 "status": status,
-                "killmail_id": 1,
+                "killmail_id": EveFleetShipReimbursement.objects.count() + 1,
                 "character_id": 1,
                 "character_name": "Pilot",
                 "primary_character_id": 1,
@@ -281,6 +281,15 @@ class SrpOverviewTestCase(TestCase):
         self._claim(900, user=None, primary_character_id=78)
         self.assertEqual(500, self._get("mine")["recent"]["paid"])
 
+    def test_a_rejected_claim_approved_later_is_only_an_approved_one(self):
+        self._claim(300, status="rejected", killmail_id=900)
+        self._claim(300, killmail_id=900)
+        mine = self._get("mine")["recent"]
+        self.assertEqual((1, 0), (mine["approved"], mine["rejected"]))
+        self.assertEqual(
+            {"approved": 300, "rejected": 0}, self._get("roles")[0]["recent"]
+        )
+
     # What a ship is worth
 
     def _losses(self, *values, days_ago=1):
@@ -373,6 +382,35 @@ class SrpOverviewTestCase(TestCase):
     def test_a_limit_ends_the_run(self):
         updated, fetch = self._refresh({GUARDIAN: ZkillThrottled("429")})
         self.assertEqual((0, 1), (updated, fetch.call_count))
+
+    def test_an_outage_ends_the_run_after_three_ships(self):
+        for type_id, name in ((9001, "One"), (9002, "Two")):
+            self._program(type_id, name, "Logistics", 100)
+        _, fetch = self._refresh(
+            {
+                type_id: ZkillUnavailable("down")
+                for type_id in (GUARDIAN, ONEIROS, 9001, 9002)
+            }
+        )
+        self.assertEqual(3, fetch.call_count)
+
+    def test_a_ship_that_breaks_leaves_the_others(self):
+        updated, _ = self._refresh(
+            {
+                GUARDIAN: ValueError("odd"),
+                ONEIROS: self._losses(200, 200, 200),
+            }
+        )
+        self.assertEqual(1, updated)
+        self.assertEqual(200, self.oneiros.typical_value)
+
+    def test_a_value_stays_when_nothing_new_is_known(self):
+        ShipReimbursementProgram.objects.filter(pk=self.guardian.pk).update(
+            typical_value=330
+        )
+        self._refresh({})
+        self.assertEqual(330, self.guardian.typical_value)
+        self.assertIsNotNone(self.guardian.typical_value_at)
 
     def test_the_task_refreshes(self):
         with patch(
