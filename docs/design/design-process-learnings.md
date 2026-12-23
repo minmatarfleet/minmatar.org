@@ -45,7 +45,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
     number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
-    after moving or resizing anything.
+    after moving or resizing anything. Measure the gaps too, on both sizes, before the first share: the page edge, tabs to
+    content, between sections, inside cards. The site's defaults are too loose, so use the ones under "Style" in
+    `docs/design/buyback-and-orders/README.md`.
 
 ## How we run a design round
 
@@ -57,6 +59,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   think of them, small to large, including any that is empty today. Then check that the site has the data to sort by.
   *Why:* the order of the fittings tabs and a missing one (structures) took three comments, and the site turned out to
   have no tag for the most asked-for area.
+- **Check for work already on the page.** Search the open issues, the approved designs in `docs/design/` and what merged this
+  month before you draw it, and look for a list someone has just cleaned up that you can reuse.
+  *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
+  the old table when the page beside it had a newer, better one.
+- **Keep the canvas to what needs a review.** Take off anything shipped, approved or unchanged, and production screens the
+  person has already seen.
+  *Why:* the screens waiting for an answer were hard to find among the rest.
 - **Agree which flows to draw.** When asked to find what needs work, show the ranked list with the evidence and ask
   which ones to draw. While you wait, finish the first one only, on desktop and phone. Don't draw the rest until the
   person has picked.
@@ -151,11 +160,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
 - **Check each picture as someone outside the alliance before it goes on GitHub.** The repository is public. Replace pilot
-  names, deployment stations and anything else the site only shows to members, and look at the signed-out board for the
+  names, portraits, deployment stations and anything else the site only shows to members, and look at the signed-out board for the
   same things.
   *Why:* a fitting page showed the deployment station in every state, signed out too. It was found while exporting the
   screens, after the design was approved. Figures you worked out from the database for the boards, such as what a typical
-  member does in a month, aren't public either: use made-up ones in the exported screens and say so.
+  member does in a month, aren't public either: use made-up ones in the exported screens and say so. Sample data counts too,
+  because it is often copied from production: compare it, and use round numbers. One set had made-up pilots beside the real
+  stock levels and an order's real prices.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
   what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
@@ -271,6 +282,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Search belongs on the list.** A page short enough to look over doesn't need its own.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
 - **An action in a row looks like a button.** Give it a fill or a border. Coloured text at the end of a row reads as a label.
+- **A card's action goes at its foot, after what it acts on.** The button names the action ("Offer minerals"), and side by side
+  cards keep their buttons on one line.
+  *Why:* grey buttons beside the card titles were in the wrong place, didn't stand out, and didn't line up.
 
 - **New information wears the page's own style.** On a page with a strong look, set additions in the type, sizes and
   spacing it already has, with no panels or label-and-value rows from elsewhere.
@@ -284,9 +298,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   design and check several other pages before building it.
 - **A small fact goes inside the card it describes.** "Last updated" belongs in the small line of the stat card, where the
   other cards have theirs, not on a line of its own.
-  *Why:* it was moved from under the title to above the table before it landed there.
+  That line says when, not a second figure.
+  *Why:* it was moved from under the title to above the table before it landed there, and later a total had to come out of it.
 - **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
-  *Why:* a grid of labels and values, one per column, was "rough" to read.
+  No button on a closed row: the arrow is on the left, and a tap opens the details and the actions.
+  *Why:* a grid of labels and values, one per column, was "rough" to read. A button on every row was too much as well.
 - **On a phone, side panels become tabs.** Stacked under the main content, they make a page that never ends. One strip of tabs
   at a time: a second strip becomes a dropdown, and search becomes an icon.
   *Why:* the phone screens repeated the desktop cards and panels and came back as "excessively busy".
@@ -320,6 +336,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the picture for the page it is on.** Pick the prop by what is missing (a clock for timers, a wrench for
   orders), in the same style as the original. One pose may cover one meaning, such as every search with no match.
   *Why:* the first round reused three poses on eighteen pages, and new ones that fit were asked for.
+- **Say which place a location is.** Pick up, deliver to and refine in are three different places. Name the job in the label, and
+  put the place the pilot has to go to first.
+  *Why:* a form opened with "Location: Amamake", where the ore is refined, while the stock was in Amo.
+- **A merged list says which kind each row is.** When two lists become one, add a Type column and a filter.
+  *Why:* buys and sells looked the same once they shared a table.
+- **Let people offer what goes out of date.** When a page depends on balances someone has to keep up, show what is needed and let
+  pilots offer what they have.
+  *Why:* an order listed Loyalty Point stockpiles that were no longer kept up to date.
 - **Drop a number nobody acts on.** "Share of weekly sales" was correct and helped no one. If a limit matters, apply it
   and show the result.
 - **Use the in-game icon.** Take ship class and role icons from the current EVE set (the npm package
