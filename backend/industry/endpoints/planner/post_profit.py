@@ -84,7 +84,10 @@ def _refiners(user, wanted: PlannerRequest, location: str) -> dict:
             }
             for row in wanted.own
         ],
-        "helpers": [summary(row) for row in helpers],
+        "helpers": [
+            {**summary(row), "ore": earned[row.refiner]["ore"]}
+            for row in helpers
+        ],
         "can_ask": is_community_member(user),
     }
 
@@ -111,11 +114,12 @@ def post_profit(request, payload: BuildProfitRequestSchema):
         return 200, result
     picked = wanted.picked
     if picked is not None:
+        is_own = picked.character.user_id == user.pk
         result["refiner"] = {
             "character_id": picked.character.character_id,
             "character_name": picked.character.character_name,
-            "is_own": picked.character.user_id == user.pk,
-            "implant_bonus": picked.implant,
+            "is_own": is_own,
+            "implant_bonus": picked.implant if is_own else 0,
         }
     if payload.with_refiners:
         result["refiners"] = _refiners(user, wanted, here["key"])

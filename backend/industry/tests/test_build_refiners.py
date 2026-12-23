@@ -212,6 +212,28 @@ class HelpersTestCase(RefinerFixtures):
             "profit", self.pilot, refiner=201, with_refiners=True
         )
         self.assertFalse(data["refiner"]["is_own"])
+        [helper] = data["refiners"]["helpers"]
+        # What asking them says: the ore at their yield.
+        self.assertEqual(helper["ore"], data["locations"][0]["ore"])
+        alone = self._best(self.pilot)
+        self.assertLess(
+            helper["ore"]["Compressed Veldspar"],
+            alone["ore"]["Compressed Veldspar"],
+        )
+
+    def test_a_helpers_implant_stays_private(self):
+        self._character(
+            self.member,
+            "Mirsa",
+            201,
+            helps=True,
+            active_implants=[{"type_id": RX_804}],
+        )
+        data = self._send(
+            "profit", self.pilot, refiner=201, with_refiners=True
+        )
+        self.assertEqual(data["refiner"]["implant_bonus"], 0)
+        self.assertNotIn("implant_bonus", data["refiners"]["helpers"][0])
         self.assertEqual(
             data["refiners"]["helpers"][0]["profit_isk"],
             data["locations"][0]["profit_isk"],
@@ -407,6 +429,21 @@ class BatchSizeTestCase(RefinerFixtures):
         ]
         data = self._send("improvements", items=items)
         self.assertIsNone(data["suggested"])
+
+    def test_a_quarter_more_counts_from_the_amount_asked_for(self):
+        """A run makes 100, and the runs for 301 make 400: 500 would be two
+        thirds more."""
+        pack = self._type(900322, "Gear Pack", "Battleship", volume=1)
+        self._recipe(pack, [(self.gear, 53)], makes=100)
+        self._list_for_sale(pack, 200_000, order_id=89)
+        self._sold(pack, 10_000, 200_000)
+
+        def suggested(quantity):
+            items = [{"type_id": pack.id, "quantity": quantity}]
+            return self._send("improvements", items=items)["suggested"]
+
+        self.assertEqual(suggested(400), 500)
+        self.assertIsNone(suggested(301))
 
     def test_nothing_makes_it(self):
         self._send(

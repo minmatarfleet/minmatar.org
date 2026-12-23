@@ -170,7 +170,7 @@ for (const width of ['desktop', 'phone']) {
     })
 
     test(`a batch that wastes less @${width}`, async ({ visit }) => {
-        const { page } = await visit('anonymous', `/industry/planner/?type_id=${STABBER}&quantity=10&location=amamake`, { width, expect_status: 200 })
+        const { page } = await visit('anonymous', `/industry/planner/?type_id=${STABBER}&location=amamake`, { width, expect_status: 200 })
         await page.getByRole('button', { name: /12 wastes less/ }).click()
         const sizes = page.locator('.build-sizes')
         await sizes.getByRole('radio', { name: '12', exact: true }).waitFor()

@@ -29,6 +29,8 @@ const is_list = choice.items.length > 1 || choice.adding
 const items = profit?.items ?? []
 const location = profit ? picked_location(profit) : undefined
 const [pick] = choice.items
+/** The items in the amounts on the page, also where the address leaves the usual batch out. */
+const shown = choice.items.map((item) => ({ ...item, quantity: items.find(({ type_id }) => type_id === item.type_id)?.quantity ?? item.quantity }))
 const is_ship = !!items[0]?.is_ship
 
 import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
@@ -80,7 +82,7 @@ import PageTitle from '@components/page/PageTitle.astro'
                 <BuildTotals items={items} location={location} refiner={profit.refiner} />
                 {/* Several items have no one better amount, so only someone better at refining is left to find. */}
                 {(items.length === 1 || profit.refiner) && location.profit_isk !== null &&
-                    <LazyPartial url={improvements_url(translatePath, { ...choice, location: location.key })} indicator={false} class="[ build-header__hint ]" />
+                    <LazyPartial url={improvements_url(translatePath, { ...choice, items: shown, location: location.key })} indicator={false} class="[ build-header__hint ]" />
                 }
             </div>
             <BuildActions choice={choice} items={items} location={location} settings={settings} refiner={profit.refiner} />

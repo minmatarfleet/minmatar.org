@@ -10,7 +10,7 @@ import { number_thousand_separator } from '@helpers/numbers'
 interface Props {
     helper:     BuildRefiners['helpers'][number];
     items:      BuildItem[];
-    /** Its ore is what the message asks for. */
+    /** Where the ore is refined. The message asks for what it takes at the helper's yield. */
     location:   BuildLocation;
     /** The planner with this helper picked. */
     query:      string;
@@ -22,7 +22,7 @@ const more = helper.profit_isk != null && location.profit_isk != null ? helper.p
 const text = t('industry.planner.ask_text')
     .replace('{items}', items.map((item) => `${number_thousand_separator(item.quantity)} ${item.name}`).join(', '))
     .replace('{place}', location.system_name)
-    .replace('{ore}', ore_text(location))
+    .replace('{ore}', ore_text(helper))
 
 import Button from '@components/blocks/Button.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'

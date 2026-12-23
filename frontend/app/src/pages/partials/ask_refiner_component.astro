@@ -1,5 +1,5 @@
 ---
-/** Sends a member the pilot's message (POST, from AskRefiner) and answers with where to go from there. */
+/** Sends a member the pilot's message (POST, from AskRefiner) and answers with where to go from there. no-error-refetch: the message stays in the dialog, under an alert. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -21,7 +21,7 @@ if (!character_id || !choice) return HTTP_404_Not_Found()
 
 let alert: Alert | null = null
 try {
-    await ask_refiner(auth_token, character_id, text('message'))
+    await ask_refiner(auth_token, character_id, text('message').replace(/\r\n/g, '\n'))
 } catch (error) {
     alert = { title: t('industry.planner.ask_failed'), content: (error as Error).message }
     // The message stays in the dialog, to send again.

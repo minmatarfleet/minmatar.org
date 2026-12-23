@@ -4845,6 +4845,59 @@
         "title": "BuildDecryptorSchema",
         "type": "object"
       },
+      "BuildHelperSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "ore": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Ore",
+            "type": "object"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "refine_rate": {
+            "title": "Refine Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "refine_rate",
+          "ore"
+        ],
+        "title": "BuildHelperSchema",
+        "type": "object"
+      },
       "BuildIdeaSchema": {
         "properties": {
           "margin_percent": {
@@ -5721,52 +5774,6 @@
         "title": "BuildProfitSchema",
         "type": "object"
       },
-      "BuildRefinerSchema": {
-        "description": "What the batch earns when a character refines its ore.",
-        "properties": {
-          "character_id": {
-            "title": "Character Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "title": "Character Name",
-            "type": "string"
-          },
-          "margin_percent": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Margin Percent"
-          },
-          "profit_isk": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Profit Isk"
-          },
-          "refine_rate": {
-            "title": "Refine Rate",
-            "type": "number"
-          }
-        },
-        "required": [
-          "character_id",
-          "character_name",
-          "refine_rate"
-        ],
-        "title": "BuildRefinerSchema",
-        "type": "object"
-      },
       "BuildRefinersSchema": {
         "properties": {
           "can_ask": {
@@ -5782,7 +5789,7 @@
           },
           "helpers": {
             "items": {
-              "$ref": "#/components/schemas/BuildRefinerSchema"
+              "$ref": "#/components/schemas/BuildHelperSchema"
             },
             "title": "Helpers",
             "type": "array"

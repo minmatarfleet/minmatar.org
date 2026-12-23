@@ -307,7 +307,7 @@ export function build_cost_rows(location: BuildLocation, best: BuildLocation): B
 export const yield_text = (rate: number): string => `${Math.round(rate * 100)}%`
 
 /** 11.4M Veldspar, 325K Zeolites: what is refined, without the "Compressed" each name starts with. */
-export const ore_text = (location: BuildLocation): string =>
+export const ore_text = (location: Pick<BuildLocation, 'ore'>): string =>
     Object.entries(location.ore ?? {})
         .sort(([, one], [, other]) => other - one)
         .map(([name, units]) => `${short_isk(units)} ${name.replace(/^Compressed /, '')}`)

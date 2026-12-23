@@ -1,4 +1,4 @@
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import BuildHint from '@components/blocks/build_planner/BuildHint.astro'
 import { build_choice, build_help, build_refining_choice, build_sizes } from '../../../fixtures/features/industry'
 
@@ -21,13 +21,10 @@ export default {
     args: { choice: build_choice, improvements: build_sizes },
 }
 
-/** Opens the sizes, the suggested one picked. */
+/** Opens the sizes, the suggested one picked (the dialog needs the page's layout, so the e2e spec opens it). */
 export const BatchSize = {
     play: async ({ canvasElement }: Ctx) => {
-        await userEvent.click(within(canvasElement).getByRole('button', { name: /25 wastes less/ }))
-        await waitFor(() => expect(screen.getByRole('radio', { name: '25' })).toBeChecked())
-        await userEvent.click(screen.getByRole('radio', { name: '32' }))
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Make 32' })).toBeVisible())
+        await expect(within(canvasElement).getByRole('button', { name: /25 wastes less/ })).toHaveTextContent('+1M each')
     },
 }
 

@@ -1111,8 +1111,8 @@ export const build_refining: BuildProfit = {
             own_refiner(rattini.id, rattini.name, 0.61, 156, [2, 0, 0, 0]),
         ],
         helpers: [
-            { character_id: hek.id, character_name: hek.name, refine_rate: 0.86, profit_isk: 451 * M, margin_percent: 24 },
-            { character_id: amamake.id, character_name: amamake.name, refine_rate: 0.81, profit_isk: 408 * M, margin_percent: 22 },
+            { character_id: hek.id, character_name: hek.name, refine_rate: 0.86, profit_isk: 451 * M, margin_percent: 24, ore: { ...ore, 'Compressed Veldspar': 8_700_000 } },
+            { character_id: amamake.id, character_name: amamake.name, refine_rate: 0.81, profit_isk: 408 * M, margin_percent: 22, ore },
         ],
         can_ask: true,
     },

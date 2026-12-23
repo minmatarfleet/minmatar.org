@@ -96,6 +96,8 @@ describe('with an item', () => {
         expect(page).toContain('3 weeks')
         expect(page).toMatch(/facility=amamake&build=16670%2C11532/)
         expect(page).toMatch(/id="build-at-amamake"[^>]*checked/)
+        // The hint compares with the usual batch, which the address doesn't name.
+        expect(page).toMatch(/build_improvements_component\/\?type_id=22456&quantity=20&location=amamake/)
     })
 
     test('a loss makes the plan a secondary button', async () => {
@@ -344,7 +346,7 @@ describe('who refines', () => {
         expect(tag(page, `refiner-${characters[0].character_id}`)).toContain('checked')
         expect(tag(page, `refiner-${characters[1].character_id}`)).toContain(`value="${characters[1].character_id}"`)
         expect(page).toContain(`Ask ${helpers[0].character_name}`)
-        expect(page).toContain('Could you refine ore for 10 Maelstrom for me in Amamake? All compressed: 11M Veldspar, 3.7M Plagioclase, 325K Zeolites.')
+        expect(page).toContain('Could you refine ore for 10 Maelstrom for me in Amamake? All compressed: 8.7M Veldspar, 3.7M Plagioclase, 325K Zeolites.')
         // The plan refines with the picked character.
         expect(page).toContain(`character=${characters[0].character_id}`)
     })
@@ -437,12 +439,12 @@ describe('refining for others', () => {
 
 describe('asking someone to refine', () => {
     const PATH = '/partials/ask_refiner_component/'
-    const FORM = { character_id: '7', name: 'Mirsa', yield: '86%', query: 'type_id=24694&quantity=10&refiner=7', message: 'Could you?' }
+    const FORM = { character_id: '7', name: 'Mirsa', yield: '86%', query: 'type_id=24694&quantity=10&refiner=7', message: 'Could\r\nyou?' }
 
     test('sends the message and offers the plan with their yield', async () => {
         const response = await post(AskPartial, PATH, FORM, signed_in.headers)
         const answer = (await response.text()).replace(/&#38;|&amp;/g, '&')
-        expect(mocks.ask).toHaveBeenLastCalledWith(TOKEN, 7, 'Could you?')
+        expect(mocks.ask).toHaveBeenLastCalledWith(TOKEN, 7, 'Could\nyou?')
         expect(answer).toContain('Sent to Mirsa')
         expect(answer).toContain('Plan with 86% yield')
         expect(answer).toContain('/industry/planner/?type_id=24694&quantity=10&refiner=7')

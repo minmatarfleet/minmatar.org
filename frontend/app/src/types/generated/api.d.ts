@@ -17418,6 +17418,23 @@ export interface components {
             /** Source Type Id */
             source_type_id: number;
         };
+        /** BuildHelperSchema */
+        BuildHelperSchema: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Ore */
+            ore: {
+                [key: string]: number;
+            };
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Refine Rate */
+            refine_rate: number;
+        };
         /** BuildIdeaSchema */
         BuildIdeaSchema: {
             /** Margin Percent */
@@ -17719,22 +17736,6 @@ export interface components {
             refiner?: components["schemas"]["BuildPickedRefinerSchema"] | null;
             refiners?: components["schemas"]["BuildRefinersSchema"] | null;
         };
-        /**
-         * BuildRefinerSchema
-         * @description What the batch earns when a character refines its ore.
-         */
-        BuildRefinerSchema: {
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-            /** Margin Percent */
-            margin_percent?: number | null;
-            /** Profit Isk */
-            profit_isk?: number | null;
-            /** Refine Rate */
-            refine_rate: number;
-        };
         /** BuildRefinersSchema */
         BuildRefinersSchema: {
             /** Can Ask */
@@ -17742,7 +17743,7 @@ export interface components {
             /** Characters */
             characters: components["schemas"]["BuildOwnRefinerSchema"][];
             /** Helpers */
-            helpers: components["schemas"]["BuildRefinerSchema"][];
+            helpers: components["schemas"]["BuildHelperSchema"][];
         };
         /** BuildSettingsSchema */
         BuildSettingsSchema: {

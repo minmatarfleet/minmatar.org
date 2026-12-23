@@ -605,11 +605,16 @@ class BuildOwnRefinerSchema(BuildRefinerSchema):
     helps_others: bool
 
 
+class BuildHelperSchema(BuildRefinerSchema):
+    # Compressed ore they would refine, by name: a better yield needs less.
+    ore: Dict[str, int]
+
+
 class BuildRefinersSchema(Schema):
     # Best yield first. A character whose skills we don't have isn't there.
     characters: List[BuildOwnRefinerSchema]
     # Members who offered, the best ten. Empty for anyone but a member.
-    helpers: List[BuildRefinerSchema]
+    helpers: List[BuildHelperSchema]
     # Whether the pilot can offer and ask: members only.
     can_ask: bool
 
@@ -619,6 +624,7 @@ class BuildPickedRefinerSchema(Schema):
     character_name: str
     # False for a member who offered to help.
     is_own: bool
+    # 0 for a helper: members see their yield, not what it comes from.
     implant_bonus: float
 
 

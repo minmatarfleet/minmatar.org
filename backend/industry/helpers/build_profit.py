@@ -1074,7 +1074,8 @@ WORTH_CHANGING = 0.02
 
 
 def _near_runs(runs: int, limit: int) -> List[int]:
-    """The run counts over ``runs`` to try, spread evenly up to ``limit``."""
+    """The run counts over ``runs`` to try, spread evenly up to ``limit``.
+    ``runs`` are full ones: filling the last run comes first."""
     count = min(MAX_NEAR_SIZES, limit - runs)
     return [
         runs + round((limit - runs) * step / count)
@@ -1088,13 +1089,14 @@ def _compute_sizes(
     item = _load_item(choice, options)
     step = item.recipe.product_quantity
     runs = math.ceil(item.choice.quantity / step)
-    limit = int(runs * SIZE_REACH)
+    limit = int(item.choice.quantity * SIZE_REACH / step)
     if item.market.system_name is not None:
         # Never more than a month of sales.
         month = int((item.market.sold or 0) * MONTH_DAYS / SALES_DAYS / step)
         limit = min(limit, month)
     limit = min(limit, MAX_QUANTITY // step)
-    near = _near_runs(runs, limit) if limit > runs else []
+    full = item.choice.quantity // step
+    near = _near_runs(full, limit) if limit > full else []
     if not near or not item.market.unit_price_isk:
         return {"sizes": [], "suggested": None}
 
