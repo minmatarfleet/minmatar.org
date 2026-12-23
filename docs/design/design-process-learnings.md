@@ -41,7 +41,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
     Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
-14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
+14. **Pictures stay behind the words:** one brightness across a set, one head size across a row of people, with every name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
     number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
@@ -154,6 +154,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   them, and the reviewer had to ask what happened to those.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
+- **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies
+  tell them. Then draw that step on the same canvas, and plan how each place's link is told apart.
+  *Why:* a quiz was drawn from the website's button. The reply people get in Discord, and links that show where someone came
+  from, both came up after the first share. That reply was still giving old instructions.
 - **Search the boards for what a cut version left behind.** After a decision removes a part of the design, search every board
   for its words and numbers, on phones and behind dialogs too.
   *Why:* a reward's amount stayed on later boards after the reward was gone.
@@ -208,6 +212,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   It opens the comparison, and the pilot still decides. Show one suggestion at a time, and none when nothing is better.
 - **Work the example out before you draw it.** Run the real numbers for the case the person gave.
   *Why:* the example was 24 instead of 20. The numbers showed 24 still wasted nearly as much, and 25 was better.
+- **Run a matching rule on every set of answers.** Before you draw a result, count how often each option comes first, and list
+  the ones that never do and what they are missing. Show a miss on the result as plainly as a match.
+  *Why:* in a quiz that picks a corporation, three could never win because their profiles were empty. No board would have shown it.
 - **Use the pilot's own numbers, and never flatter them.** Where we hold their skills or stock, use those. A default that
   assumes the best case shows a profit they won't make.
   *Why:* the live planner assumes maximum refining skills, and nearly half of our builders are well below that.
@@ -356,6 +363,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* an order listed Loyalty Point stockpiles that were no longer kept up to date.
 - **Drop a number nobody acts on.** "Share of weekly sales" was correct and helped no one. If a limit matters, apply it
   and show the result.
+- **Line up group portraits by the head, not the picture.** Give each row one head size, crop at the shoulders, cover no
+  face, and fade the foot into the card. Look at the phone size first.
+  *Why:* portraits scaled to one height had heads of different sizes, hidden faces and people cut off at the edges.
 - **Use the in-game icon.** Take ship class and role icons from the current EVE set (the npm package
   `@eve-online-tools/eve-ship-tree`), and check each is the right class.
   *Why:* a FAX drawn with the armor icon, and a carrier with the supercarrier's, were noticed at once.
