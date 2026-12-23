@@ -24,6 +24,9 @@ const { fleet_id, request, can_scout = false } = Astro.props
 const report = request.report as ScoutReport
 const { systems, history } = request
 const is_group = Boolean(request.alliance_id)
+// EVE didn't answer: only how many were there, for a group too.
+const unresolved = report.pilots > 0 && !report.resolved
+const lists_systems = is_group && !(unresolved && systems.length === 0)
 const ago = (at: string) => scouted_ago(t, lang, at)
 
 const reason = scout_reason(t, request)
@@ -60,7 +63,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
     <div class:list={['[ scout-card__body ]', { 'scout-card__body--beside': beside }]}>
         <div class="[ scout-card__found ]">
-            {is_group ?
+            {lists_systems ?
                 (systems.length === 0 ?
                     <p class="[ scout-card__count ]">{t('fleets.scouting.no_sign')}</p> :
                     <ul class="[ scout-card__systems ]" role="list">
@@ -86,7 +89,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </span>
                 </> :
                 <>
-                    <p class="[ scout-card__count ]"><b>{report.pilots}</b> <span>{t('fleets.scouting.in_local')}</span></p>
+                    <p class="[ scout-card__count ]"><b>{report.pilots}</b> <span>{t('fleets.scouting.in_local')}</span>{is_group && <small>{report.system_name}</small>}</p>
                     <small>{t('fleets.scouting.unresolved')}</small>
                 </>
             }
@@ -121,7 +124,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </div>
 
     <footer>
-        {report.pilots > 0 && !is_group &&
+        {report.pilots > 0 && (!is_group || unresolved) &&
             <StylessButton type="button" class="[ scout-card__everyone ]" {...opens_modal(scouted_pilots_url(translatePath, fleet_id, request.id))}>{everyone}</StylessButton>
         }
         {can_scout && request.mine &&

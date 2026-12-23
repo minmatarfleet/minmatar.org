@@ -488,7 +488,8 @@ def _scout_report_title(ctx: dict) -> str:
     if not ctx["pilots"]:
         return f"{target}: nobody there"
     if not ctx["resolved"]:
-        return f"{target}: {ctx['pilots']} in Local"
+        where = "Local" if system == target else f"{system}'s Local"
+        return f"{target}: {ctx['pilots']} in {where}, sides unknown"
     return f"{target}: {ctx['hostile']} hostile"
 
 

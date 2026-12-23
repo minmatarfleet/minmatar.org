@@ -330,6 +330,15 @@ class AskTests(ScoutingTestCase):
             self.ask(other="slide on contact")
         self.assertEqual(["Slide On Contact"], self.names())
 
+    def test_esi_down_is_not_called_a_typo(self):
+        with patch(
+            "fleets.helpers.scouting_options.esi_available", lambda: False
+        ):
+            answer = self.ask(other="Slide On Contact")
+            self.assertEqual(400, answer.status_code)
+            self.assertIn("didn't answer", answer.json()["detail"])
+            self.assertEqual(200, self.ask(other="Auga, Dal").status_code)
+
     def test_nothing_picked_and_the_same_twice(self):
         self.assertEqual(400, self.ask().status_code)
         self.asked()
@@ -493,6 +502,40 @@ class ScoutTests(ScoutingTestCase):
         answer = self.send(pk, ("Passing By", STRANGERS, "neutral"))
         self.assertEqual(1, answer.json()["requests"][1]["report"]["hostile"])
 
+    def test_a_bloc_led_from_our_militia_is_not_hostile(self):
+        self.entity(SEDITION, "Sedition.", 3, faction_id=MINMATAR)
+        pk = self.asked()
+        self.take(pk)
+        row = self.send(pk, ("Not Enlisted", SEDITION, "neutral")).json()
+        report = row["requests"][0]["report"]
+        self.assertEqual((0, 1), (report["hostile"], report["neutral"]))
+
+    def test_mostly_unknown_pilots_give_no_sides(self):
+        pk = self.asked()
+        self.take(pk)
+        row = self.send(
+            pk,
+            ("A Foe", FRAT, "hostile"),
+            ("Ann Lee", None, None),
+            ("Rurik", None, None),
+        ).json()["requests"][0]
+        self.assertFalse(row["report"]["resolved"])
+        self.assertEqual(3, row["report"]["pilots"])
+
+    def test_a_group_the_summary_left_out_still_has_its_name(self):
+        self.entity(SEDITION, "Sedition.", 3)
+        summary = local(("A Foe", SEDITION, "hostile"))
+        summary["alliances"] = []
+        pk = self.asked()
+        self.take(pk)
+        with patch(
+            "fleets.helpers.scouting.summarize_local", lambda names: summary
+        ):
+            row = self.call(
+                "scout", "post", f"/{pk}/reports", {"local": "A Foe"}
+            ).json()["requests"][0]
+        self.assertEqual("Sedition.", row["report"]["groups"][0]["name"])
+
     def test_esi_down_keeps_the_head_count(self):
         pk = self.asked()
         self.take(pk)
@@ -520,10 +563,17 @@ class ScoutTests(ScoutingTestCase):
         path = f"/{pk}/pilots"
         self.assertEqual(404, self.call("fc", "get", path).status_code)
         self.take(pk)
-        self.send(pk, ("Ann Lee", OURS, "friendly"))
+        self.send(
+            pk,
+            ("Ann Lee", OURS, "friendly"),
+            ("Bo", STRANGERS, "neutral"),
+            ("Cy", None, "hostile"),
+        )
         answer = self.call("fc", "get", path).json()
         self.assertEqual("Siseide", answer["name"])
-        self.assertEqual("Ann Lee", answer["pilots"][0]["name"])
+        self.assertEqual(
+            ["Cy", "Bo", "Ann Lee"], [row["name"] for row in answer["pilots"]]
+        )
         self.assertEqual(403, self.call("member", "get", path).status_code)
 
 
@@ -568,6 +618,19 @@ class GroupTests(ScoutingTestCase):
         self.assertEqual([], row["systems"])
         self.assertEqual("", row["report"]["system_name"])
 
+    def test_no_sign_takes_back_what_that_scout_saw(self):
+        self.send(self.group_pk, *self.frat, system="Auga")
+        row = self.send(self.group_pk, nobody=True).json()["requests"][0]
+        self.assertEqual([], row["systems"])
+        # Someone else still sees them.
+        pk = self.asked()
+        self.take(pk, "other_scout")
+        self.send(pk, *self.frat[:2], who="other_scout")
+        row = self.send(self.group_pk, nobody=True).json()["requests"][0]
+        self.assertEqual(
+            ["Siseide"], [s["system_name"] for s in row["systems"]]
+        )
+
 
 class FcMessageTests(ScoutingTestCase):
     def payload(self):
@@ -597,6 +660,25 @@ class FcMessageTests(ScoutingTestCase):
         self.send(pk, nobody=True)
         self.assertEqual(
             "Fraternity.: no sign of them", self.payload()["title"]
+        )
+
+    def test_esi_down_says_the_sides_are_unknown(self):
+        self.entity(FRAT, "Fraternity.", 5)
+        pk = self.asked("Fraternity.")
+        self.take(pk)
+        with patch(
+            "fleets.helpers.scouting.summarize_local",
+            lambda names: {"resolved": False},
+        ):
+            self.call(
+                "scout",
+                "post",
+                f"/{pk}/reports",
+                {"local": "Ann Lee\nRurik", "system": "Auga"},
+            )
+        self.assertEqual(
+            "Fraternity.: 2 in Auga's Local, sides unknown",
+            self.payload()["title"],
         )
 
     def test_an_fc_scouting_for_themselves_gets_none(self):

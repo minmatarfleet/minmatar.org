@@ -6,7 +6,7 @@ An FC asks Recon to watch locations and groups for a fleet, a scout pastes the L
 
 - **The FC asks.** "What should Recon watch?" offers up to six locations (structure timers from 2 hours before to 6 hours after the start, structures marked as targets, all within 10 jumps of the form-up, and the form-up itself) and the four groups intel saw most, plus a box for any other system or alliance. Requests can be added any time; the cross takes one back until something was reported on it.
 - **Recon takes one**, pastes Local, adds a line for the FC if they want, and sends it. For a group they also say where. **Nobody there** (for a group **No sign of them**) sends an empty report. **Hand back** gives it to someone else. They can send an update as often as they like.
-- **The FC reads** a card per location: hostiles of everyone in Local, whose they are, and the last three counts. A watched group's card says how many of them are in which system, counted from every report of the fleet. New reports show within a minute, unless a form is open.
+- **The FC reads** a card per location: hostiles of everyone in Local, whose they are, and the last three counts. A watched group's card says how many of them are in which system, counted from every report of the fleet. "No sign of them" takes back what that scout saw before, not what others report. New reports show within a minute, unless a form is open.
 
 ## The rules
 
@@ -17,12 +17,12 @@ An FC asks Recon to watch locations and groups for a fleet, a scout pastes the L
 | Who reads | Both. Nobody else has the tab |
 | Until when | The fleet is complete, cancelled, or started more than 24 hours ago |
 | A claim | One scout holds a request. It lapses 24 hours after they took it or last reported |
-| Hostile | Amarr militia, any alliance this fleet asked Recon to watch, and any group in a bloc that intel tracks ([affiliations](../intel/affiliations.md)), except our own bloc and Minmatar militia |
+| Hostile | Amarr militia, any alliance this fleet asked Recon to watch, and any group in a bloc that intel tracks ([affiliations](../intel/affiliations.md), also a group that is only likely in it), except our own bloc, blocs led from the Minmatar militia and pilots enlisted in it |
 | Friendly | Our alliance and Minmatar militia. Everyone else is neutral |
 | A timer or target | Named only to pilots who may see it. Others see the system |
 | Limits | 50 requests a fleet, 500 characters a note. Local only: a d-scan is refused |
 
-When ESI doesn't answer, the report is saved with the number of pilots and no sides.
+When ESI doesn't answer, or knows less than half of the pilots, the report is saved with the number of pilots and no sides.
 
 ## Discord
 

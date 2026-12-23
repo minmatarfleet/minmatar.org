@@ -6,7 +6,6 @@ export type CommandStepState = 'done' | 'next' | 'todo'
 export interface CommandStep {
     key: 'scheduled' | 'ships' | 'start' | 'advert' | 'free_move' | 'motd'
     label: string
-    /** A word or two for the Checklist tab, which names the next step. */
     detail: string
     state: CommandStepState
 }

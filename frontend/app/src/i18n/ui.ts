@@ -10230,7 +10230,7 @@ export const ui = {
         'fleets.scouting.take_name': 'Take {name}',
         'fleets.scouting.empty': 'Nothing to scout yet.',
         'fleets.scouting.silent.no_channel': 'Recon has no Discord channel. Tell them yourself.',
-        'fleets.scouting.silent.hidden': 'Private fleet: only invited Recon pilots see this.',
+        'fleets.scouting.silent.hidden': "Not posted in Discord: this fleet isn't open to the alliance.",
         'fleets.scouting.timer': '{type}, {state} timer {time}',
         'fleets.scouting.target': '{type}, target',
         'fleets.scouting.form_up': 'Where you form up',

@@ -14,15 +14,21 @@ from django.db import transaction
 from django.utils import timezone
 
 from discord.outbox import queue_channel_message
-from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
+from eveonline.constants import MINMATAR_FACTION_ID, MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.helpers.characters.identity import primary_refs_for_users
-from fleets.helpers.scouting_options import Option, find, option_for_key
+from fleets.helpers.scouting_options import (
+    NoAnswer,
+    Option,
+    find,
+    option_for_key,
+)
 from fleets.helpers.visibility import alliance_fleets_q
 from fleets.models import EveFleet, EveFleetScoutReport, EveFleetScoutRequest
 from fleets.notifications import get_scouting_notification
 from groups.helpers.feature_access import can_use_feature
 from intel.affiliations.resolve import bloc_for, bloc_map
 from intel.constants import INTEL_SCOUTS_CODE
+from intel.models import IntelBloc, IntelEntity
 from intel.services.local import FRIENDLY, HOSTILE, NEUTRAL, summarize_local
 from intel.services.paste import DSCAN, PasteError, detect_kind, parse_local
 from intel.services.systems import resolve_system
@@ -167,13 +173,21 @@ def ask(
 def _typed(text: str) -> list[Option]:
     """One name, or several with commas (an alliance may have one in its
     own name)."""
-    whole = find(text)
+    names = [name for name in text.split(",") if name.strip()]
+    try:
+        whole = find(text)
+    except NoAnswer as error:
+        if len(names) < 2:
+            raise _not_looked_up(text) from error
+        whole = None
     if whole is not None:
         return [whole]
-    names = [name for name in text.split(",") if name.strip()]
     found = []
     for name in names:
-        option = find(name) if len(names) > 1 else None
+        try:
+            option = find(name) if len(names) > 1 else None
+        except NoAnswer as error:
+            raise _not_looked_up(name) from error
         if option is None:
             raise ScoutError(
                 400,
@@ -181,6 +195,12 @@ def _typed(text: str) -> list[Option]:
             )
         found.append(option)
     return found
+
+
+def _not_looked_up(name: str) -> ScoutError:
+    return ScoutError(
+        400, f'EVE didn\'t answer about "{name.strip()}". Try again.'
+    )
 
 
 @transaction.atomic
@@ -308,7 +328,12 @@ def _count(fleet: EveFleet, local: str) -> dict:
     except PasteError as error:
         raise ScoutError(400, str(error)) from error
     summary = summarize_local(names)
-    if not summary["resolved"]:
+    unknown = sum(
+        pilot["standing"] is None for pilot in summary.get("characters", [])
+    )
+    # Mostly strangers means ESI answered in part: a low hostile count would
+    # be good news that isn't true.
+    if not summary["resolved"] or unknown * 2 > len(names):
         return {
             "pilots": len(names),
             "resolved": False,
@@ -323,17 +348,14 @@ def _count(fleet: EveFleet, local: str) -> dict:
         )
     )
     blocs = bloc_map()
-    group_names = {
-        row["id"]: row["name"]
-        for row in summary["alliances"] + summary["all_corporations"]
-        if row["id"]
-    }
+    friends = _friendly_blocs(blocs)
+    group_names = _group_names(summary)
     sides: Counter = Counter()
     alliances: Counter = Counter()
     hostile_groups: Counter = Counter()
     characters = []
     for pilot in summary["characters"]:
-        side = _side(pilot, watched, blocs)
+        side = _side(pilot, watched, blocs, friends)
         alliance_id = pilot["alliance_id"]
         group_id = alliance_id or pilot["corporation_id"]
         # Someone ESI doesn't know is nobody's enemy yet.
@@ -369,13 +391,52 @@ def _count(fleet: EveFleet, local: str) -> dict:
             )
         ],
         "alliances": {str(pk): count for pk, count in alliances.items()},
-        "characters": characters,
+        # Hostiles first; the list came sorted by name.
+        "characters": sorted(
+            characters,
+            key=lambda row: (row["standing"] != HOSTILE)
+            + (row["standing"] == FRIENDLY),
+        ),
     }
 
 
-def _side(pilot: dict, watched: set[int], blocs: dict) -> str | None:
+def _group_names(summary: dict) -> dict[int, str]:
+    """The summary names only its biggest groups; intel knows most others."""
+    names = {
+        row["id"]: row["name"]
+        for row in summary["alliances"] + summary["all_corporations"]
+        if row["id"]
+    }
+    missing = {
+        pilot["alliance_id"] or pilot["corporation_id"]
+        for pilot in summary["characters"]
+    } - {None, *names}
+    if missing:
+        names |= dict(
+            IntelEntity.objects.filter(eve_id__in=missing)
+            .exclude(kind=IntelEntity.Kind.CHARACTER)
+            .exclude(name="")
+            .values_list("eve_id", "name")
+        )
+    return names
+
+
+def _friendly_blocs(blocs: dict) -> set[int]:
+    """Our own bloc and those led from the Minmatar militia."""
+    friends = set(
+        IntelBloc.objects.filter(
+            anchor__faction_id=MINMATAR_FACTION_ID
+        ).values_list("pk", flat=True)
+    )
+    ours = bloc_for(alliance_id=MINMATAR_FLEET_ALLIANCE_ID, blocs=blocs)
+    return friends | ({ours["id"]} if ours else set())
+
+
+def _side(
+    pilot: dict, watched: set[int], blocs: dict, friends: set[int]
+) -> str | None:
     """Hostile: the Amarr militia, an alliance this fleet watches, and every
-    group in a bloc intel tracks, except ours and the Minmatar militia."""
+    group in a bloc intel tracks, except friendly blocs."""
     side = pilot["standing"]
     if side in (None, FRIENDLY, HOSTILE):
         return side
@@ -387,8 +448,7 @@ def _side(pilot: dict, watched: set[int], blocs: dict) -> str | None:
         alliance_id=pilot["alliance_id"],
         blocs=blocs,
     )
-    ours = bloc_for(alliance_id=MINMATAR_FLEET_ALLIANCE_ID, blocs=blocs)
-    if bloc is None or (ours and ours["id"] == bloc["id"]):
+    if bloc is None or bloc["id"] in friends:
         return side
     return HOSTILE
 

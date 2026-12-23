@@ -87,7 +87,9 @@ export const NobodyThere = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Nobody there')).toBeVisible()
         await expect(canvas.getByText('No sign of them')).toBeVisible()
-        await expect(canvas.getByText("EVE didn't answer, so sides aren't known.")).toBeVisible()
+        await expect(canvas.getAllByText("EVE didn't answer, so sides aren't known.")).toHaveLength(2)
+        // Nobody knows whether the group is among them, so it isn't "no sign".
+        await expect(within(canvas.getByRole('article', { name: 'Pandemic Horde' })).getByText('40')).toBeVisible()
     },
 }
 

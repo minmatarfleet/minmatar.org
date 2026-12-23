@@ -78,7 +78,8 @@ export const nobody_there: FleetScouting = {
     requests: [
         request(1, 'Siseide', { ...FORTIZAR, scout: RURIK, taken: true, report: report(1, {}) }),
         request(2, 'Auga', { scout: ILKA, taken: true, report: report(2, { pilots: 43, resolved: false }) }),
-        request(3, 'Fraternity.', { alliance_id: GROUPS[0].id, report: report(3, { scout: null }) }),
+        request(3, 'Fraternity.', { alliance_id: GROUPS[0].id, report: report(3, { scout: null, system_name: '' }) }),
+        request(4, 'Pandemic Horde', { alliance_id: GROUPS[2].id, report: report(4, { pilots: 40, resolved: false }) }),
     ],
 }
 const SYSTEMS = ['Siseide', 'Auga', 'Amamake', 'Dal', 'Huola', 'Kourmonen', 'Kamela', 'Sosala', 'Vard', 'Lantorn', 'Ezzara', 'Bosena']

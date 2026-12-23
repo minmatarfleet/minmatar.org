@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from fleets.helpers import scouting, scouting_options
-from fleets.models import EveFleet, EveFleetScoutReport
+from fleets.models import EveFleet, EveFleetScoutReport, EveFleetScoutRequest
 
 # Reports the "how it changed" bars show.
 HISTORY = 3
@@ -67,16 +67,28 @@ def _location_history(own: list[EveFleetScoutReport]) -> list[dict]:
 
 
 def _sightings(
-    alliance_id: int, reports: list[EveFleetScoutReport]
+    request: EveFleetScoutRequest, reports: list[EveFleetScoutReport]
 ) -> tuple[list[dict], list[dict]]:
     """Where a watched alliance is, from every report on the fleet: the
-    newest count of each system, most first, and how the first changed."""
+    newest count of each system, most first, and how the first changed.
+    "No sign of them" takes back what its own scout saw before."""
+    alliance_id = request.alliance_id
+    gone = max(
+        (
+            report.pk
+            for report in reports
+            if report.request_id == request.pk and not report.solar_system_id
+        ),
+        default=0,
+    )
 
     def count(report) -> int:
         return report.alliances.get(str(alliance_id), 0)
 
     by_system: dict[int, list[EveFleetScoutReport]] = {}
     for report in reports:
+        if report.request_id == request.pk and report.pk < gone:
+            continue
         if report.solar_system_id and report.resolved:
             by_system.setdefault(report.solar_system_id, []).append(report)
     seen = sorted(
@@ -120,7 +132,7 @@ def view(user, fleet: EveFleet) -> dict:
     for request in requests:
         own = [row for row in reports if row.request_id == request.pk]
         if request.alliance_id and own:
-            systems, history = _sightings(request.alliance_id, reports)
+            systems, history = _sightings(request, reports)
         else:
             systems, history = [], _location_history(own)
         holder = holders[request.pk]

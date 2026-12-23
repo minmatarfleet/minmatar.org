@@ -229,8 +229,13 @@ def option_for_key(user, fleet: EveFleet, key: str) -> Option | None:
     return None
 
 
+class NoAnswer(Exception):
+    """ESI couldn't say whether there is an alliance with that name."""
+
+
 def find(name: str) -> Option | None:
-    """The system or alliance with this exact name, in any case."""
+    """The system or alliance with this exact name, in any case. Raises
+    ``NoAnswer`` when only ESI could tell and it didn't."""
     name = " ".join(name.split())
     if not name:
         return None
@@ -246,9 +251,11 @@ def find(name: str) -> Option | None:
     if alliance:
         return _alliance(alliance.alliance_id, alliance.name)
     if not esi_available():
-        return None
+        raise NoAnswer
     response = EsiClient(None).resolve_universe_ids([name])
-    rows = (response.results() or {}) if response.success() else {}
+    if not response.success():
+        raise NoAnswer
+    rows = response.results() or {}
     for row in rows.get("alliances") or []:
         return _alliance(int(row["id"]), row["name"])
     return None
