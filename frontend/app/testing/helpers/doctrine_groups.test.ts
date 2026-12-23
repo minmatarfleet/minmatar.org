@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
 import type { DoctrineType, FittingItem } from '@dtypes/layout_components'
 import type { FleetCompositionEntry } from '@helpers/api.minmatar.org/fleets'
-import { best_state, doctrine_groups, doctrine_viewer, ship_look, ship_titles, short_fit_name, viewer_fit } from '@helpers/doctrine_groups'
+import { best_state, doctrine_groups, ship_look, ship_titles, short_fit_name } from '@helpers/doctrine_groups'
 import { composition_groups, entry_look, listed_once, ship_mark } from '@helpers/fleet_ships'
 import { useTranslations } from '@i18n/utils'
 
@@ -72,25 +72,6 @@ describe('the viewer', () => {
         expect(best_state([pilot('A', 'not_yet'), pilot('B', 'unrated')])).toBe('not_yet')
         expect(best_state([pilot('A', 'unrated')])).toBeNull()
         expect(best_state([])).toBeNull()
-    })
-
-    test('signed out, or when the check failed, is a member nothing is known about', () => {
-        expect(doctrine_viewer(null)).toEqual({ academy: false, states: {}, srp: {} })
-    })
-
-    test('members leave Academy ships, and never lose one of their own to its skills', () => {
-        const viewer = { academy: false, states: { 1: 'not_yet' as const }, srp: {} }
-        expect(viewer_fit(fit(1), viewer)).toBe('open')
-        expect(viewer_fit(fit(2, { academy: true, academy_only: true }), viewer)).toBe('academy_only')
-        expect(viewer_fit(fit(2, { academy: true }), viewer)).toBe('open')
-    })
-
-    test("academy pilots leave what they can't fly yet, never their own ships or unchecked ones", () => {
-        const viewer = { academy: true, states: { 1: 'not_yet' as const, 2: 'not_yet' as const, 3: 'can_fly' as const }, srp: {} }
-        expect(viewer_fit(fit(1), viewer)).toBe('cant_fly_yet')
-        expect(viewer_fit(fit(2, { academy: true }), viewer)).toBe('open')
-        expect(viewer_fit(fit(3), viewer)).toBe('open')
-        expect(viewer_fit(fit(4), viewer)).toBe('open')
     })
 })
 

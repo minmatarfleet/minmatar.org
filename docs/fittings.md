@@ -42,11 +42,28 @@ of the capitals loses its place.
 
 `academy` in `GET /api/learning/skill-plans/doctrines/{id}` says whether the viewer flies with the academy.
 
-The doctrine page and a fleet's ships look the same to everyone, with the ships that aren't the viewer's to bring faded:
-the Academy's fits for members, and for academy pilots the ships none of their characters can fly yet. A ship nobody has
-been rated for stays open. The website works it out from the skill plan endpoint above (`viewer_fit` in
-`frontend/app/src/helpers/doctrine_groups.ts`); a fleet's composition carries it (`viewer_fit`, from
-`backend/fleets/helpers/viewer_fit.py`).
+The doctrine page looks the same to everyone; the Academy's ships are grey for pilots outside it, and only the ships a pilot
+is ready for are marked. A fleet's ships are faded when they aren't the viewer's to bring: the Academy's fits for members,
+and for academy pilots the ships none of their characters can fly yet. A ship nobody has been rated for stays open
+(`viewer_fit` in the fleet's composition, from `backend/fleets/helpers/viewer_fit.py`).
+
+## Where a doctrine is flown, and who is ready
+
+`GET /api/doctrines/board` groups the doctrines by place for the list and the row at the foot of a doctrine's page:
+deployments first, then the home staging, then elsewhere, each doctrine once (`backend/fittings/helpers/doctrine_places.py`).
+A deployment the viewer may not know about has no name; the rules are those of `GET /api/structures/stagings`
+(`backend/structures/stagings.py`). Signed in, it also says whether the pilot is ready.
+
+`GET /api/doctrines/{id}/readiness` has the detail for the signed-in pilot: which ships are ready, and the one thing to
+fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
+
+- **Ready** is one ship of the doctrine that one of their characters can fly (`doctrine_ready` in the
+  [capability engine](capability-engine.md)) and that any of them has at one of the doctrine's locations. The Academy's
+  ships count only for its pilots; capitals and alts don't count.
+- **Not ready** gives the first of these that is true: a ship they can fly is somewhere else, they have no such ship, or
+  their skills are short.
+- **Unknown** (no state on the page) is when the site hasn't read the main character's assets and skills in the last
+  seven days.
 
 ## Change history
 

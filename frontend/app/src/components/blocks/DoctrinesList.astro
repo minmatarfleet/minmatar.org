@@ -1,79 +1,193 @@
 ---
+/**
+ * Every doctrine on one page: the deployed ones first and larger, inside one
+ * red outline, then the rest. DoctrineSearch filters it by doctrine or ship.
+ */
 import { i18n } from '@helpers/i18n'
-import { doctrine_path } from '@helpers/ship_paths'
-const { lang, t, translatePath } = i18n(Astro.url)
+const { lang, t } = i18n(Astro.url)
 
-import type { DoctrineLocationUI } from '@dtypes/layout_components'
-import { sort_doctrines } from '@helpers/doctrine_order'
+import { semantic_list } from '@helpers/array'
+import { search_entry, type DoctrinePlace } from '@helpers/doctrine_board'
+import { get_type_render } from '@helpers/eve_image'
 
 interface Props {
-    active_doctrine_location_ui:        DoctrineLocationUI;
-    non_active_doctrine_location_ui:    DoctrineLocationUI[];
+    places: DoctrinePlace[];
 }
 
-const {
-    active_doctrine_location_ui,
-    non_active_doctrine_location_ui,
-} = Astro.props
+const { places } = Astro.props
 
-const sorted_doctrines = sort_doctrines(active_doctrine_location_ui.doctrines)
+const deployed = places.filter(({ kind }) => kind === 'deployed')
+const deployed_items = deployed.flatMap(({ items }) => items)
+const other_items = places.filter(({ kind }) => kind !== 'deployed').flatMap(({ items }) => items)
+const all_items = [...deployed_items, ...other_items]
 
-import { semantic_list } from '@helpers/array';
-import { query_string } from '@helpers/string';
+const names = deployed.flatMap(({ name }) => name ?? [])
+const deployed_label = names.length > 0
+    ? t('doctrines.deployed_to').replace('{place}', semantic_list(lang, names))
+    : t('doctrines.place.deployed')
 
-const REEL_GAP = 80
+const entries = Object.fromEntries(all_items.map(({ doctrine }) => [doctrine.id, search_entry(doctrine)]))
+const ids = (items: typeof all_items) => JSON.stringify(items.map(({ doctrine }) => doctrine.id))
+const RENDER_URL = get_type_render(0)
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-import Grid from '@components/compositions/Grid.astro';
+// A doctrine's own name keeps its picture; otherwise the ship that matched is shown.
+const search_state = `{
+    entries: ${JSON.stringify(entries)},
+    words: [],
+    search(text) {
+        this.words = text.toLowerCase().split(/\\s+/).filter(Boolean)
+    },
+    match(id) {
+        const has = (name) => this.words.every((word) => name.includes(word))
+        const entry = this.entries[id]
+        if (has(entry.name)) return { ship_id: null }
+        const ship = entry.ships.find(([, name]) => has(name))
+        return ship ? { ship_id: ship[0] } : false
+    },
+    shown(ids) {
+        return ids.filter((id) => this.match(id)).length
+    },
+    render_url(ship_id) {
+        return ${JSON.stringify(RENDER_URL)}.replace('/0/', '/' + ship_id + '/')
+    },
+}`
 
-import DoctrineCard from '@components/blocks/DoctrineCard.astro';
-import LocationsReel from '@components/blocks/LocationsReel.astro';
-import LocationsReelSlide from '@components/blocks/LocationsReelSlide.astro';
+import DoctrineTile from '@components/blocks/DoctrineTile.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 ---
 
-<Flexblock class="[ order-table ]" gap='var(--space-xl)'>
-    {non_active_doctrine_location_ui.length > 0 &&
-        <LocationsReel gap={REEL_GAP}>
-            <LocationsReelSlide
-                title={active_doctrine_location_ui.name}
-                href={translatePath(active_doctrine_location_ui.id > 0 ? `/ships/doctrines?${query_string({
-                    location_id: active_doctrine_location_ui.id
-                })}` : '/ships/doctrines/')}
-                subtitle={t(active_doctrine_location_ui.doctrines.length != 1 ? 'doctrines_plural' : 'doctrines_singular').replace('{count}', String(active_doctrine_location_ui.doctrines.length))}
-                gap={REEL_GAP}
-                active={true}
-            />
+{all_items.length === 0 ?
+    <EmptyState title={t('doctrines.empty')} />
+    :
+    <div
+        class="[ doctrines ]"
+        style={`--shown: ${deployed_items.length}`}
+        x-data={search_state}
+        x-bind:style={`{ '--shown': shown(${ids(deployed_items)}) }`}
+        x-on:doctrine-search.window="search($event.detail)"
+    >
+        {deployed_items.length > 0 &&
+            <section
+                class="[ doctrines__deployed ]"
+                aria-labelledby="doctrines-deployed"
+                x-show={`shown(${ids(deployed_items)}) > 0`}
+            >
+                <p class="[ doctrines__label ]" id="doctrines-deployed">{deployed_label}</p>
+                <ul role="list">
+                    {deployed_items.map((item) => <DoctrineTile item={item} />)}
+                </ul>
+            </section>
+        }
+        {other_items.length > 0 &&
+            <ul class="[ doctrines__others ]" role="list">
+                {other_items.map((item) => <DoctrineTile item={item} />)}
+            </ul>
+        }
+        <div role="status">
+            <div x-show={`shown(${ids(all_items)}) === 0`} x-cloak>
+                <EmptyState title={t('doctrines.search_empty')} />
+            </div>
+        </div>
+    </div>
+}
 
-            {non_active_doctrine_location_ui.map(location =>
-                <LocationsReelSlide
-                    title={location.name}
-                    href={translatePath(location.id > 0 ? `/ships/doctrines?${query_string({
-                        location_id: location.id
-                    })}` : '/ships/doctrines/')}
-                    subtitle={t(location.doctrines.length != 1 ? 'doctrines_plural' : 'doctrines_singular').replace('{count}', String(location.doctrines.length))}
-                    gap={REEL_GAP}
-                />
-            )}
-        </LocationsReel>
+<style lang="scss">
+    .doctrines {
+        --gap: var(--space-2xs);
+        --columns: 4;
+        // The room between the outline and the pictures; both groups line up.
+        --inset: var(--space-2xs);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        container-type: inline-size;
     }
 
-    <Grid
-        role="list"
-        class="[ w-full grid-fill ]"
-        min_item_width='240px'
-        row_gap='var(--space-3xs)'
-        column_gap='var(--space-3xs)'
-    >
-        {sorted_doctrines.map((doctrine) =>
-            <a
-                class="[ doctrine-card-container ]"
-                href={`${translatePath(doctrine_path(doctrine.id, doctrine.name))}${active_doctrine_location_ui.id ? `?location_id=${active_doctrine_location_ui.id}` : ''}`}
-            >
-                <DoctrineCard
-                    doctrine={doctrine}
-                    subtitle={semantic_list(lang, doctrine.primary_fittings.map((primary_fitting) => primary_fitting.ship_name))}
-                />
-            </a>
-        )}
-    </Grid>
-</Flexblock>
+    ul {
+        padding: 0;
+        list-style: none;
+    }
+
+    .doctrines__deployed {
+        --doctrine-tile-name: var(--step-1);
+        --doctrine-tile-icon: var(--space-xl);
+        --across: min(var(--shown), var(--columns));
+        --tile: calc((100cqi - (var(--columns) - 1) * var(--gap)) / var(--columns));
+        position: relative;
+        // As wide as the doctrines a search leaves in it.
+        width: calc(var(--across) * (var(--tile) + var(--gap)) - var(--gap) + 2 * var(--inset));
+        margin-inline: calc(-1 * var(--inset));
+        padding: calc(var(--inset) + var(--space-3xs)) calc(var(--inset) - 1px) calc(var(--inset) - 1px);
+        border: 1px solid var(--fleet-red);
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(calc(var(--tile) - 1px), 1fr));
+            gap: var(--gap);
+        }
+
+        :global(.doctrine-tile) {
+            aspect-ratio: 1.18;
+        }
+    }
+
+    // Set into the outline: the line stops behind it.
+    .doctrines__label {
+        position: absolute;
+        top: 0;
+        left: var(--space-2xs);
+        transform: translateY(-50%);
+        padding-inline: var(--space-3xs);
+        background: var(--background);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        line-height: 1.4;
+        white-space: nowrap;
+    }
+
+    .doctrines__others {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--gap);
+
+        :global(.doctrine-tile) {
+            aspect-ratio: 1.38;
+        }
+    }
+
+    @media (max-width: 64rem) {
+        .doctrines {
+            --columns: 3;
+        }
+
+        .doctrines__others {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .doctrines {
+            --columns: 2;
+            --inset: var(--space-3xs);
+        }
+
+        .doctrines__deployed {
+            --doctrine-tile-name: var(--step-0);
+            --doctrine-tile-icon: var(--space-l);
+            padding-block-start: var(--space-2xs);
+
+            :global(.doctrine-tile) {
+                aspect-ratio: 1.43;
+            }
+        }
+
+        .doctrines__others {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            :global(.doctrine-tile) {
+                aspect-ratio: 1.95;
+            }
+        }
+    }
+</style>

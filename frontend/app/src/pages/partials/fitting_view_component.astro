@@ -6,13 +6,16 @@ const { t, translatePath } = i18n(Astro.url)
  * FittingView's body: one fitting's slots (Fitting tab) and its Minimum /
  * Optimal skill plans (Skill plan tab), with Copy and Share over them and,
  * signed in, whether one of the pilot's characters can fly it. Asked for by a FittingViewLink as
- * `?fitting_id=<id>&view=fitting|skills`; `view` picks the open tab. Public,
- * like the fitting pages.
+ * `?fitting_id=<id>&view=fitting|skills`; `view` picks the open tab. Opened
+ * from a doctrine (`&doctrine_id=<id>`), it says when the pilot's ship isn't
+ * where the doctrine is flown. Public, like the fitting pages.
  */
-import type { Fitting, FittingSkillPlan, SkillPlanFittingStatus } from '@dtypes/api.minmatar.org'
+import type { DoctrineReadiness, Fitting, FittingSkillPlan, SkillPlanFittingStatus } from '@dtypes/api.minmatar.org'
 import type { FittingGroup } from '@dtypes/layout_components'
 import { get_fitting_by_id, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
 import { get_my_fitting_skill_plan } from '@helpers/api.minmatar.org/skill_plans'
+import { get_doctrine_readiness } from '@helpers/api.minmatar.org/doctrines'
+import { freight_path } from '@helpers/doctrine_gap'
 import { best_state } from '@helpers/doctrine_groups'
 import { get_item_icon } from '@helpers/eve_image'
 import { fitting_render_groups } from '@helpers/fitting_render_groups'
@@ -24,24 +27,29 @@ import { query_string } from '@helpers/string'
 const { auth_token } = get_request_user(Astro)
 
 const fitting_id = parseInt(Astro.url.searchParams.get('fitting_id') ?? '0') || 0
+const doctrine_id = parseInt(Astro.url.searchParams.get('doctrine_id') ?? '0') || 0
 const view = Astro.url.searchParams.get('view') === 'skills' ? 'skills' : 'fitting'
-const PARTIAL = `${translatePath('/partials/fitting_view_component/')}?${query_string({ fitting_id, view })}`
+const PARTIAL = `${translatePath('/partials/fitting_view_component/')}?${query_string({ fitting_id, view, ...(doctrine_id ? { doctrine_id } : {}) })}`
 
 let fitting: Fitting | null = null
 let plan: FittingSkillPlan | null = null
 let mine: SkillPlanFittingStatus | null = null
+let at_doctrine: DoctrineReadiness | null = null
+let ship_name = ''
 let fetch_error: Error | null = null
 let fitting_groups: FittingGroup[] = []
 let is_structure = false
 
 if (fitting_id > 0) {
-    const [fitting_result, plan_result, mine_result] = await Promise.allSettled([
+    const [fitting_result, plan_result, mine_result, doctrine_result] = await Promise.allSettled([
         get_fitting_by_id(fitting_id),
         get_fitting_skill_plan(fitting_id),
         auth_token ? get_my_fitting_skill_plan(auth_token, fitting_id) : null,
+        auth_token && doctrine_id ? get_doctrine_readiness(auth_token, doctrine_id, AbortSignal.timeout(3000)) : null,
     ])
     // The fit reads fine without it.
     if (mine_result.status === 'fulfilled') mine = mine_result.value
+    if (doctrine_result.status === 'fulfilled') at_doctrine = doctrine_result.value
     if (fitting_result.status === 'fulfilled') {
         fitting = fitting_result.value
         fitting_groups = await fitting_render_groups(fitting, t)
@@ -60,6 +68,16 @@ if (fitting_id > 0) {
     }
 }
 
+// Their ship, parked somewhere the doctrine isn't flown from.
+const away = at_doctrine?.to_name ? at_doctrine.away.find((ship) => ship.fitting_id === fitting_id) : undefined
+if (away && fitting) {
+    try {
+        ship_name = (await get_ship_info(fitting.ship_id))?.name ?? ''
+    } catch (error) {
+        console.log(`Hull lookup failed for fitting ${fitting_id}: ${error.message}`)
+    }
+}
+
 const mine_state = best_state(mine?.characters ?? [])
 const srp_amount = mine?.srp_amount ?? 0
 
@@ -73,6 +91,7 @@ const plan_tabs = [
     { id: 'optimal', label: t('fitting_view.optimal') },
 ]
 
+import Button from '@components/blocks/Button.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import FittingSlots from '@components/blocks/FittingSlots.astro'
@@ -107,6 +126,16 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                 </div>
             </div>
         </div>
+        {away && at_doctrine?.to_name && at_doctrine.to_location_id &&
+            <section class="[ fitting-view-content__away ]">
+                <h3>{t('doctrine.not_in').replace('{place}', at_doctrine.to_name)}</h3>
+                {ship_name && <p>{away.from_name
+                    ? t('doctrine.is_in').replace('{ship}', ship_name).replace('{place}', away.from_name)
+                    : t('doctrine.is_elsewhere').replace('{ship}', ship_name)
+                }</p>}
+                <Button href={translatePath(freight_path(at_doctrine.to_location_id))} size="sm">{t('doctrine.gap.freight')}</Button>
+            </section>
+        }
         <SectionTabs tabs={tabs} aria_label={t('fitting_view.tabs')} id_prefix={id_prefix} default_tab={view} sync_hash={false}>
             <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
                 <FittingSlots fitting_groups={fitting_groups} />
@@ -142,6 +171,27 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         img {
             flex: none;
             display: block;
+        }
+    }
+
+    .fitting-view-content__away {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs) var(--space-s);
+        margin-bottom: var(--space-s);
+        padding: var(--space-xs) var(--space-s);
+        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
+
+        h3 {
+            width: 100%;
+            font-size: var(--step-0);
+        }
+
+        p {
+            flex: 1 1 auto;
+            color: var(--highlight);
+            font-size: var(--step--1);
         }
     }
 

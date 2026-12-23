@@ -2,11 +2,11 @@
  * A doctrine's ships by what they do: the Fleet Roles guides' roles, then
  * dreads, carriers, FAX and alts. The backend says each fit's role, class and
  * order (backend/fittings/helpers/fleet_roles.py, capital_order.py); this
- * arranges them and says how each looks to the viewer. The doctrine page and
- * a fleet's ships share it.
+ * arranges them, and says how a fleet's ships look to the viewer. The doctrine
+ * page and a fleet's ships share it.
  */
 import type { DoctrineType, FittingItem } from '@dtypes/layout_components'
-import type { DoctrineSkillPlans, SkillPlanFlyCharacter } from '@dtypes/api.minmatar.org'
+import type { SkillPlanFlyCharacter } from '@dtypes/api.minmatar.org'
 import { FLEET_ROLE_SLUGS, fleet_role_guides } from '@/data/fleet-roles'
 import type { FleetRoleSlug } from '@/data/fleet-roles/types'
 
@@ -120,34 +120,8 @@ export function best_state(characters:SkillPlanFlyCharacter[]):FlyState | null {
     return STATE_ORDER.find((state) => states.includes(state)) ?? null
 }
 
-/** What the page knows about its viewer. */
-export interface DoctrineViewer {
-    /** Their main flies with the Academy. */
-    academy:    boolean
-    /** Their closest pilot, by fitting id. */
-    states:     Record<number, FlyState>
-    /** The hulls' SRP, by fitting id; only for viewers who may see SRP. */
-    srp:        Record<number, number>
-}
-
-export function doctrine_viewer(view:DoctrineSkillPlans | null):DoctrineViewer {
-    const states:Record<number, FlyState> = {}
-    const srp:Record<number, number> = {}
-    for (const fitting of view?.fittings ?? []) {
-        const state = best_state(fitting.characters)
-        if (state) states[fitting.fitting_id] = state
-        if (fitting.srp_amount) srp[fitting.fitting_id] = fitting.srp_amount
-    }
-    return { academy: view?.academy ?? false, states, srp }
-}
-
 /** Whether a ship is one for the viewer to bring (backend/fleets/helpers/viewer_fit.py says it for a fleet). */
 export type ViewerFit = 'open' | 'cant_fly_yet' | 'academy_only'
-
-export function viewer_fit(fitting:FittingItem, { academy, states }:DoctrineViewer):ViewerFit {
-    if (!academy) return fitting.academy_only ? 'academy_only' : 'open'
-    return !fitting.academy && states[fitting.id] === 'not_yet' ? 'cant_fly_yet' : 'open'
-}
 
 /** A ship's outline and the words set into it. Color is only for what the FC wants first and for the viewer's own Academy ships. */
 export interface ShipLook {

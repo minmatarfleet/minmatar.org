@@ -1,108 +1,153 @@
 ---
 /**
- * A ship of a doctrine: its picture, name, whether the viewer can fly it and
- * whether SRP covers it, with View fit (the page's FittingView) and Copy. On
- * phones it is a row, and the row itself opens the fit.
+ * A ship of a doctrine: a clean picture with its name under it, which opens
+ * the fit in the page's FittingView. "Ready" is the only mark, on the ships
+ * the pilot is ready for. An Academy ship has the Academy's logo; for pilots
+ * outside it, it is grey and says so before it opens. Hovering offers Copy;
+ * on a phone, Copy is in the opened fit.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { FittingItem } from '@dtypes/layout_components'
-import { ship_look, viewer_fit, type DoctrineViewer } from '@helpers/doctrine_groups'
+import { ACADEMY_CORPORATION_ID } from '@helpers/doctrine_groups'
+import { get_corporation_logo, get_type_render } from '@helpers/eve_image'
 import { fitting_view_attributes } from '@helpers/fitting_view'
-import { get_item_icon } from '@helpers/eve_image'
 
 interface Props {
-    fitting:    FittingItem;
+    fitting:        FittingItem;
     /** The hull, or the fit's name where the hull is there twice. */
-    title:      string;
-    viewer:     DoctrineViewer;
+    title:          string;
+    doctrine_id:    number;
+    ready?:         boolean;
+    /** The viewer flies with the Academy: its ships are theirs. */
+    academy_pilot?: boolean;
 }
 
-const { fitting, title, viewer } = Astro.props
+const { fitting, title, doctrine_id, ready = false, academy_pilot = false } = Astro.props
 
-const fit = viewer_fit(fitting, viewer)
-const look = ship_look(viewer.academy ? fitting.academy ?? false : fitting.academy_only ?? false, fitting.capital_order, fit)
-const view = fitting_view_attributes({ fitting_id: fitting.id, fitting_name: fitting.fitting_name, translatePath })
+const academy = fitting.academy_only ?? false
+const not_theirs = academy && !academy_pilot
+const view = fitting_view_attributes({
+    fitting_id: fitting.id,
+    fitting_name: fitting.fitting_name,
+    doctrine_id,
+    ask_first: not_theirs ? {
+        title: t('doctrine.academy_question').replace('{ship}', title),
+        accept_label: t('doctrine.academy_open'),
+        cancel_label: t('cancel'),
+    } : undefined,
+    translatePath,
+})
 const eft_id = `doctrine-ship-${fitting.id}-eft`
 
 import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro'
-import CaretIcon from '@components/icons/CaretIcon.astro'
-import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
-import ShipState from '@components/blocks/ShipState.astro'
+import DoctrineState from '@components/blocks/DoctrineState.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
-import Tag from '@components/blocks/Tag.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 ---
 
-<li class:list={['[ doctrine-ship ]', `doctrine-ship--${look.tone}`, { 'doctrine-ship--faded': look.faded }]}>
-    <ShipOutlineLabel look={look} />
+<li class:list={['[ doctrine-ship ]', { 'doctrine-ship--faded': not_theirs }]}>
     <a class="[ doctrine-ship__link ]" {...view}>
-        <img src={get_item_icon(fitting.ship_id, 512)} alt="" width="512" height="512" loading="lazy" />
-        <span class="[ doctrine-ship__text ]">
-            <h3>{title}</h3>
-            <span class="[ doctrine-ship__line ]">
-                <ShipState state={viewer.states[fitting.id] ?? null} fit={fit} />
-                {viewer.srp[fitting.id] && <Tag class="[ doctrine-ship__srp ]" text={t('doctrine.srp')} title={t('doctrine.srp_title')} variant="outline" narrow={true} />}
-            </span>
+        <span class="[ doctrine-ship__picture ]">
+            <img class="[ doctrine-ship__render ]" src={get_type_render(fitting.ship_id)} alt="" width="512" height="512" loading="lazy" />
+            {academy &&
+                <span class="[ doctrine-ship__academy ]">
+                    <img src={get_corporation_logo(ACADEMY_CORPORATION_ID, 64)} alt="" width="20" height="20" loading="lazy" />
+                    <span class="[ doctrine-ship__academy-name ]">{t('doctrine.academy_pilots')}</span>
+                </span>
+            }
+            {ready && <span class="[ doctrine-ship__ready ]"><DoctrineState ready={true} /></span>}
         </span>
-        <span class="[ doctrine-ship__chevron ]" aria-hidden="true"><CaretIcon /></span>
+        <h3 title={title}>{title}</h3>
     </a>
-    <div class="[ doctrine-ship__actions ]">
-        {/* The same link as the picture and name, for the mouse: one stop on the keyboard. */}
-        <a class="[ doctrine-ship__view ]" tabindex="-1" aria-hidden="true" {...view}>{t('doctrine.view_fit')}</a>
-        <StylessButton
-            type="button"
-            class="[ doctrine-ship__copy ]"
-            aria-label={t('doctrine.copy_named').replace('{name}', title)}
-            x-data="{ copied: false }"
-            x-on:click={`copyFitToClipboard('${eft_id}', null, 'fitting'); copied = true; setTimeout(() => copied = false, 2000)`}
-        >
-            <ClipboardIcon />
-            <span x-text={`copied ? '${t('copied')}' : '${t('copy')}'`}>{t('copy')}</span>
-        </StylessButton>
-        <Textarea class="[ hidden ]" id={eft_id} readonly>{fitting.eft_format}</Textarea>
-    </div>
+    <StylessButton
+        type="button"
+        class="[ doctrine-ship__copy ]"
+        aria-label={t('doctrine.copy_named').replace('{name}', title)}
+        x-data="{ copied: false }"
+        x-on:click={`copyFitToClipboard('${eft_id}', null, 'fitting'); copied = true; setTimeout(() => copied = false, 2000)`}
+    >
+        <ClipboardIcon />
+        <span x-text={`copied ? '${t('copied')}' : '${t('copy')}'`}>{t('copy')}</span>
+    </StylessButton>
+    <Textarea class="[ hidden ]" id={eft_id} readonly>{fitting.eft_format}</Textarea>
 </li>
 
 <style lang="scss">
     .doctrine-ship {
+        --picture-ratio: 1.84;
         position: relative;
-        display: flex;
-        flex-direction: column;
         min-width: 0;
-        border: 2px solid var(--neutral-800);
-        background: var(--background);
     }
-
-    .doctrine-ship--primary { border-color: var(--fleet-red); }
-    .doctrine-ship--academy { border-color: var(--green); }
-    .doctrine-ship--academy-faded { border-color: var(--neutral-600); }
 
     .doctrine-ship__link {
         display: flex;
-        flex: 1 1 auto;
         flex-direction: column;
-        gap: var(--space-2xs);
-        padding: var(--space-xs) var(--space-2xs) var(--space-2xs);
-
-        img {
-            display: block;
-            width: 100%;
-            height: auto;
-            aspect-ratio: 1;
-            object-fit: cover;
-        }
+        gap: var(--space-3xs);
 
         h3 {
-            font-size: var(--step-0);
-            line-height: 1.25;
+            overflow: hidden;
+            color: var(--highlight);
+            font-family: var(--default-font);
+            font-size: var(--step--2);
+            font-weight: 600;
+            line-height: 1.4;
+            text-overflow: ellipsis;
+            text-transform: none;
+            white-space: nowrap;
         }
     }
 
-    .doctrine-ship--faded .doctrine-ship__link {
-        img {
-            filter: grayscale(0.8);
+    .doctrine-ship__picture {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        aspect-ratio: var(--picture-ratio);
+        outline: 1px solid var(--border-color);
+        outline-offset: -1px;
+        background: var(--background);
+    }
+
+    .doctrine-ship__render {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: opacity var(--fast-transition);
+    }
+
+    .doctrine-ship__academy,
+    .doctrine-ship__ready {
+        position: absolute;
+        top: var(--space-3xs);
+        display: flex;
+        align-items: center;
+    }
+
+    .doctrine-ship__academy {
+        left: var(--space-3xs);
+        background: color-mix(in srgb, var(--background) 70%, transparent);
+    }
+
+    // Said to a screen reader always, shown on hover.
+    .doctrine-ship__academy-name {
+        padding-inline: var(--space-3xs);
+        color: var(--highlight);
+        font-size: var(--step--2);
+        line-height: 20px;
+        opacity: 0;
+    }
+
+    .doctrine-ship__ready {
+        right: var(--space-3xs);
+        padding-inline: var(--space-3xs);
+        background: color-mix(in srgb, var(--background) 80%, transparent);
+    }
+
+    .doctrine-ship--faded {
+        .doctrine-ship__render {
+            filter: grayscale(1);
             opacity: 0.4;
         }
 
@@ -110,56 +155,29 @@ import Textarea from '@components/blocks/Textarea.astro'
             color: var(--neutral-400);
         }
 
-        :global(.doctrine-ship__srp) {
-            opacity: 0.6;
+        .doctrine-ship__academy {
+            background: none;
         }
     }
 
-    .doctrine-ship__text {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: var(--space-3xs);
-        min-width: 0;
-    }
-
-    .doctrine-ship__line {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2xs);
-        // The same height with nothing to say, so names line up.
-        min-height: 1.5rem;
-
-        :global(.doctrine-ship__srp) {
-            margin-inline-start: auto;
-            font-weight: 600;
-        }
-    }
-
-    .doctrine-ship__chevron {
-        display: none;
-        color: var(--faded);
-        transform: rotate(-90deg);
-    }
-
-    .doctrine-ship__actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        border-top: 1px solid var(--neutral-800);
-    }
-
-    .doctrine-ship__view,
-    .doctrine-ship__actions :global(.doctrine-ship__copy) {
+    // Over the middle of the picture; the rest of the card opens the fit.
+    .doctrine-ship :global(.doctrine-ship__copy) {
+        position: absolute;
+        inset: 0 0 auto;
         display: flex;
         align-items: center;
         justify-content: center;
         gap: var(--space-3xs);
-        min-width: 0;
-        min-height: 2.75rem;
+        width: max-content;
+        min-height: 2.25rem;
+        margin: calc((100cqi / 1.84 - 2.25rem) / 2) auto 0;
+        padding-inline: var(--space-2xs);
+        background: color-mix(in srgb, var(--background) 85%, transparent);
         color: var(--highlight);
         font-size: var(--step--1);
         font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
 
         :global(svg) {
             flex: none;
@@ -167,60 +185,45 @@ import Textarea from '@components/blocks/Textarea.astro'
             height: 1rem;
         }
 
-        @media (hover: hover) {
-            &:hover {
-                background: var(--border-color);
-            }
+        &:focus-visible {
+            opacity: 1;
         }
     }
 
-    .doctrine-ship__actions :global(.doctrine-ship__copy) {
-        border-inline-start: 1px solid var(--neutral-800);
+    .doctrine-ship {
+        container-type: inline-size;
     }
 
-    // Phones: a row. The picture and name open the fit, Copy stays beside them.
     @media (max-width: 48rem) {
-        .doctrine-ship {
-            flex-direction: row;
-            padding-block: var(--space-2xs);
+        .doctrine-ship__link h3 {
+            font-size: var(--step--1);
         }
+    }
 
-        .doctrine-ship__link {
-            flex-direction: row;
-            align-items: center;
-            min-width: 0;
-            padding: 0 var(--space-2xs);
+    @media (hover: hover) {
+        .doctrine-ship:hover {
+            .doctrine-ship__picture {
+                outline-color: var(--fleet-yellow);
+            }
 
-            img {
-                flex: none;
-                width: 4.5rem;
+            .doctrine-ship__render {
+                opacity: 0.4;
+            }
+
+            .doctrine-ship__academy-name {
+                opacity: 1;
+            }
+
+            :global(.doctrine-ship__copy) {
+                opacity: 1;
+                pointer-events: auto;
             }
         }
+    }
 
-        .doctrine-ship__text {
-            justify-content: center;
-        }
-
-        .doctrine-ship__chevron {
-            display: flex;
-            flex: none;
-        }
-
-        .doctrine-ship__view {
+    @media (hover: none) {
+        .doctrine-ship :global(.doctrine-ship__copy) {
             display: none;
-        }
-
-        .doctrine-ship__actions {
-            display: flex;
-            flex: none;
-            width: 4rem;
-            border-top: 0;
-        }
-
-        .doctrine-ship__actions :global(.doctrine-ship__copy) {
-            flex: 1;
-            flex-direction: column;
-            font-size: var(--step--2);
         }
     }
 </style>

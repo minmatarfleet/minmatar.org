@@ -1,16 +1,23 @@
 ---
+/**
+ * A doctrine: what the pilot is missing, then its ships, one role per line
+ * (the Fleet Roles guides' roles, dreads, carriers, FAX and alts). On phones
+ * one role is open at a time, the capitals share one, and the description is
+ * the last.
+ */
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
-import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
+import type { DoctrineReadiness } from '@dtypes/api.minmatar.org'
 import type { DoctrineType } from '@dtypes/layout_components'
-import { doctrine_groups, doctrine_viewer } from '@helpers/doctrine_groups'
+import { doctrine_gap_notice } from '@helpers/doctrine_gap'
+import { doctrine_groups, ship_titles } from '@helpers/doctrine_groups'
 import { guidePath } from '@/data/guides/urls'
 
 interface Props {
-    doctrine:           DoctrineType;
-    /** The signed-in pilot's characters against each fit, and whether they fly with the academy. */
-    readiness?:         DoctrineSkillPlans | null;
+    doctrine:       DoctrineType;
+    /** Null when signed out, or when the site can't see the pilot's skills and ships. */
+    readiness?:     DoctrineReadiness | null;
 }
 
 const {
@@ -18,76 +25,242 @@ const {
     readiness = null,
 } = Astro.props
 
-const viewer = doctrine_viewer(readiness)
-const groups = doctrine_groups(doctrine).map((group) => ({
+const CAPITAL_KEYS = ['dread', 'carrier', 'fax', 'capitals']
+
+const rows = doctrine_groups(doctrine).map((group) => ({
     ...group,
     title: group.name ?? t(t_key('doctrine.group_', group.key)),
     hint: group.key === 'dread' || group.key === 'alts' ? t(t_key('doctrine.group_hint_', group.key)) : null,
+    titles: ship_titles(group.fittings),
 }))
+const is_capital = ({ key }: typeof rows[number]) => CAPITAL_KEYS.includes(key)
+const capitals = rows.filter(is_capital)
+const first_capital = rows.findIndex(is_capital)
 
-import Flexblock from '@components/compositions/Flexblock.astro';
+// What a phone opens and closes: a role, or every capital together.
+const sections = rows.flatMap((row, index) => {
+    if (!is_capital(row)) return [{ key: row.key as string, title: row.title, rows: [row] }]
+    return index === first_capital ? [{ key: 'capitals', title: t('doctrine.group_capitals'), rows: capitals }] : []
+})
+const first_key = sections[0]?.key ?? 'about'
 
-import DoctrineTier from '@components/blocks/DoctrineTier.astro';
-import FittingView from '@components/blocks/FittingView.astro';
-import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro';
+const ready = new Set(readiness?.ready_fitting_ids ?? [])
+const notice = doctrine_gap_notice(doctrine, readiness, { lang, t, translatePath })
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import DoctrineGap from '@components/blocks/DoctrineGap.astro'
+import DoctrineShipCard from '@components/blocks/DoctrineShipCard.astro'
+import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
+import FittingView from '@components/blocks/FittingView.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 ---
-<Flexblock gap="var(--space-l)">
-    {groups.map(({ key, title, hint, guide_slug, fittings }) =>
-        <section aria-labelledby={`doctrine-group-${key}`}>
-            <Flexblock gap="var(--space-s)">
-                <div class="[ doctrine-group__head ]">
-                    <h2 id={`doctrine-group-${key}`}>{title}</h2>
-                    {guide_slug &&
-                        <a
-                            class="[ doctrine-group__guide ]"
-                            href={translatePath(guidePath(guide_slug))}
-                            aria-label={t('doctrine.role_guide').replace('{role}', title)}
-                            title={t('doctrine.role_guide').replace('{role}', title)}
-                        >
-                            <ExternalPageIcon />
-                        </a>
-                    }
-                    {hint && <small>{hint}</small>}
+
+<div class="[ doctrine-details ]" x-data={`{ open: '${first_key}' }`}>
+    {notice && <DoctrineGap notice={notice} />}
+    <div class="[ doctrine-roles ]">
+        {sections.map(({ key, title, rows }) =>
+            <section class="[ doctrine-section ]">
+                <h2 class="[ doctrine-section__toggle ]">
+                    <StylessButton
+                        type="button"
+                        aria-controls={`doctrine-section-${key}`}
+                        x-bind:aria-expanded={`open === '${key}' ? 'true' : 'false'`}
+                        x-on:click={`open = open === '${key}' ? '' : '${key}'`}
+                    >
+                        {title}
+                        <CaretIcon />
+                    </StylessButton>
+                </h2>
+                <div
+                    class:list={['[ doctrine-section__body ]', { 'is-open': key === first_key }]}
+                    id={`doctrine-section-${key}`}
+                    x-bind:class={`{ 'is-open': open === '${key}' }`}
+                >
+                    {rows.map((row) =>
+                        <div class="[ doctrine-role ]">
+                            <div class="[ doctrine-role__head ]">
+                                <h2>
+                                    {row.title}
+                                    {row.guide_slug &&
+                                        <a
+                                            href={translatePath(guidePath(row.guide_slug))}
+                                            aria-label={t('doctrine.role_guide').replace('{role}', row.title)}
+                                            title={t('doctrine.role_guide').replace('{role}', row.title)}
+                                        >
+                                            <ExternalPageIcon />
+                                        </a>
+                                    }
+                                </h2>
+                                {row.hint && <small>{row.hint}</small>}
+                            </div>
+                            <ul class="[ doctrine-role__ships ]" role="list">
+                                {row.fittings.map((fitting) =>
+                                    <DoctrineShipCard
+                                        fitting={fitting}
+                                        title={row.titles.get(fitting.id) ?? fitting.ship_name}
+                                        doctrine_id={doctrine.id}
+                                        ready={ready.has(fitting.id)}
+                                        academy_pilot={readiness?.academy ?? false}
+                                    />
+                                )}
+                            </ul>
+                        </div>
+                    )}
                 </div>
-                <DoctrineTier fittings={fittings} viewer={viewer} />
-            </Flexblock>
-        </section>
-    )}
-</Flexblock>
+            </section>
+        )}
+        {doctrine.description &&
+            <section class="[ doctrine-section doctrine-section--about ]">
+                <h2 class="[ doctrine-section__toggle ]">
+                    <StylessButton
+                        type="button"
+                        aria-controls="doctrine-section-about"
+                        x-bind:aria-expanded="open === 'about' ? 'true' : 'false'"
+                        x-on:click="open = open === 'about' ? '' : 'about'"
+                    >
+                        {t('doctrine.about').replace('{name}', doctrine.name)}
+                        <CaretIcon />
+                    </StylessButton>
+                </h2>
+                <div
+                    class:list={['[ doctrine-section__body ]', { 'is-open': first_key === 'about' }]}
+                    id="doctrine-section-about"
+                    x-bind:class="{ 'is-open': open === 'about' }"
+                >
+                    <p>{doctrine.description}</p>
+                </div>
+            </section>
+        }
+    </div>
+</div>
 
 <FittingView />
 
 <style lang="scss">
-    .doctrine-group__head {
+    .doctrine-details {
         display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0 var(--space-2xs);
+        flex-direction: column;
+        gap: var(--space-s);
+    }
 
+    .doctrine-role {
+        display: grid;
+        grid-template-columns: 8rem minmax(0, 1fr);
+        gap: var(--space-2xs);
+        padding-block: var(--space-xs);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .doctrine-role__head {
         h2 {
-            font-size: var(--step-1);
+            font-size: var(--step-0);
+            line-height: 1.4;
         }
 
         small {
+            display: block;
             color: var(--faded);
+            font-size: var(--step--2);
+        }
+
+        // A small icon with room for a finger.
+        a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.75rem;
+            height: 2.75rem;
+            margin: calc(-1 * var(--space-s)) calc(-1 * var(--space-2xs));
+            color: var(--neutral-300);
+            vertical-align: middle;
+
+            :global(svg) {
+                width: 0.8rem;
+                height: 0.8rem;
+            }
+
+            @media (hover: hover) {
+                &:hover {
+                    color: var(--fleet-yellow);
+                }
+            }
         }
     }
 
-    // A small icon with room for a finger.
-    .doctrine-group__guide {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 2.75rem;
-        height: 2.75rem;
-        // Only the icon counts for the gap.
-        margin: calc(-1 * var(--space-s)) calc(-1 * var(--space-2xs) - 2px);
-        color: var(--neutral-300);
+    .doctrine-role__ships {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        padding: 0;
+        list-style: none;
 
-        @media (hover: hover) {
-            &:hover {
+        @media (max-width: 64rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    // Phones only: the line that opens a role.
+    .doctrine-section__toggle,
+    .doctrine-section--about {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .doctrine-section,
+        .doctrine-section--about {
+            display: block;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .doctrine-section__toggle {
+            display: block;
+            font-size: var(--step-0);
+
+            :global(button) {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                min-height: 2.875rem;
+                text-align: start;
+                text-transform: inherit;
+            }
+
+            :global(svg) {
+                flex: none;
+                width: 0.8rem;
+                transition: rotate var(--fast-transition);
+            }
+
+            :global([aria-expanded='true'] svg) {
+                rotate: 180deg;
+            }
+        }
+
+        // The rows of an open section share one grid: every capital together.
+        .doctrine-section__body {
+            display: none;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-xs) var(--space-2xs);
+            padding-block-end: var(--space-s);
+
+            &.is-open {
+                display: grid;
+            }
+
+            > p {
+                grid-column: 1 / -1;
                 color: var(--fleet-yellow);
             }
+        }
+
+        .doctrine-role,
+        .doctrine-role__ships {
+            display: contents;
+        }
+
+        .doctrine-role__head {
+            display: none;
         }
     }
 </style>

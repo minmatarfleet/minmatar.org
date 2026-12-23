@@ -950,13 +950,6 @@ export interface CharacterErrorUI {
     error:              CharacterErrors;
 }
 
-export interface DoctrineLocationUI {
-    id:                 number;
-    name:               string;
-    doctrine_count:     number;
-    doctrines:          DoctrineType[];
-}
-
 export const fleet_roles = ['logi_anchor', 'cyno', 'links'] as const
 export type FleetRoles = typeof fleet_roles[number]
 

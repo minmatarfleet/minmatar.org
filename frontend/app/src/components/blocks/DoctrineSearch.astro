@@ -1,0 +1,33 @@
+---
+/** The search over DoctrinesList, which listens for its `doctrine-search` event. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Input from '@components/blocks/Input.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+---
+
+<div class="[ doctrine-search ]" role="search" x-data>
+    <Input
+        type="search"
+        autocomplete="off"
+        enterkeyhint="search"
+        aria-label={t('doctrines.search')}
+        placeholder={t('doctrines.search')}
+        x-on:input="$dispatch('doctrine-search', $el.value)"
+        x-on:keydown.enter="$el.blur()"
+    >
+        <MagnifierIcon slot="icon" />
+    </Input>
+</div>
+
+<style lang="scss">
+    .doctrine-search {
+        width: 19rem;
+        max-width: 100%;
+
+        @media (max-width: 48rem) {
+            width: 100%;
+        }
+    }
+</style>

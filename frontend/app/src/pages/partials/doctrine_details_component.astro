@@ -1,60 +1,36 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { translatePath } = i18n(Astro.url)
+
+import { fetch_doctrine_page } from '@helpers/fetching/doctrine_pages'
+import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 
-import { get_request_user } from '@helpers/request_user'
+const doctrine_id = parseInt(Astro.url.searchParams.get('doctrine_id') ?? '') || 0
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
-const doctrine_id = Astro.url.searchParams.get('doctrine_id') as string
-const active_location_id = parseInt(Astro.url.searchParams.get('location_id') ?? '0')
-
-import type { DoctrineType } from '@dtypes/layout_components'
-import { fetch_doctrine_by_id } from '@helpers/fetching/doctrines'
-import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
-import { get_my_doctrine_skill_plans } from '@helpers/api.minmatar.org/skill_plans'
-let doctrine:DoctrineType | null = null
-let readiness:DoctrineSkillPlans | null = null
-let fetch_doctrine_error: Error | false = false
-
-/** The viewer's own characters; the page reads fine without them, and doesn't wait long. */
-const load_readiness = async ():Promise<DoctrineSkillPlans | null> => {
-    if (!auth_token) return null
-    try {
-        return await get_my_doctrine_skill_plans(auth_token, parseInt(doctrine_id), AbortSignal.timeout(3000))
-    } catch {
-        return null
-    }
-}
+let page:Awaited<ReturnType<typeof fetch_doctrine_page>> | null = null
+let fetch_doctrine_error = new Error()
 
 try {
-    [doctrine, readiness] = await Promise.all([
-        fetch_doctrine_by_id(parseInt(doctrine_id)),
-        load_readiness(),
-    ])
+    page = await fetch_doctrine_page(doctrine_id, auth_token)
 } catch (error) {
     fetch_doctrine_error = error
 }
-
-const DOCTRINE_DETAILS_PARTIAL_URL = translatePath('/partials/doctrine_details_component')
-
-const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 import DoctrineDetails from '@components/blocks/DoctrineDetails.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 ---
 
-{fetch_doctrine_error ?
+{page ?
+    <DoctrineDetails doctrine={page.doctrine} readiness={page.readiness} />
+    :
     <ErrorRefetch
         args={{
-            partial: `${DOCTRINE_DETAILS_PARTIAL_URL}?doctrine_id=${doctrine_id}${active_location_id ? `&location_id=${active_location_id}` : ''}`,
+            partial: `${translatePath('/partials/doctrine_details_component')}?doctrine_id=${doctrine_id}`,
             error: fetch_doctrine_error,
             delay: delay,
         }}
-    />
-    :
-    <DoctrineDetails 
-        doctrine={doctrine as DoctrineType} 
-        readiness={readiness}
     />
 }

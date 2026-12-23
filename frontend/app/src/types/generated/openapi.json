@@ -4624,6 +4624,30 @@
         "title": "BlueprintOwnerResponse",
         "type": "object"
       },
+      "BoardDoctrineResponse": {
+        "properties": {
+          "doctrine_id": {
+            "title": "Doctrine Id",
+            "type": "integer"
+          },
+          "ready": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready"
+          }
+        },
+        "required": [
+          "doctrine_id"
+        ],
+        "title": "BoardDoctrineResponse",
+        "type": "object"
+      },
       "BringCellResponse": {
         "properties": {
           "column": {
@@ -22199,6 +22223,22 @@
         "title": "DoctrineAdminBody",
         "type": "object"
       },
+      "DoctrineBoardResponse": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/DoctrinePlaceResponse"
+            },
+            "title": "Places",
+            "type": "array"
+          }
+        },
+        "required": [
+          "places"
+        ],
+        "title": "DoctrineBoardResponse",
+        "type": "object"
+      },
       "DoctrineCellResponse": {
         "properties": {
           "column": {
@@ -22401,6 +22441,65 @@
         "title": "DoctrineFittingResponse",
         "type": "object"
       },
+      "DoctrineGapResponse": {
+        "description": "The one thing that keeps a pilot from being ready.",
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "fitting_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fitting Ids",
+            "type": "array"
+          },
+          "from_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Name"
+          },
+          "kind": {
+            "enum": [
+              "elsewhere",
+              "no_ship",
+              "skills"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "on_contract": {
+            "default": false,
+            "title": "On Contract",
+            "type": "boolean"
+          },
+          "owns_other": {
+            "default": false,
+            "title": "Owns Other",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "fitting_ids"
+        ],
+        "title": "DoctrineGapResponse",
+        "type": "object"
+      },
       "DoctrineOption": {
         "properties": {
           "id": {
@@ -22417,6 +22516,44 @@
           "name"
         ],
         "title": "DoctrineOption",
+        "type": "object"
+      },
+      "DoctrinePlaceResponse": {
+        "description": "Doctrines flown from one place.",
+        "properties": {
+          "doctrines": {
+            "items": {
+              "$ref": "#/components/schemas/BoardDoctrineResponse"
+            },
+            "title": "Doctrines",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "deployed",
+              "home",
+              "elsewhere"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "kind",
+          "doctrines"
+        ],
+        "title": "DoctrinePlaceResponse",
         "type": "object"
       },
       "DoctrineProposalBody": {
@@ -22497,6 +22634,83 @@
           "type"
         ],
         "title": "DoctrineProposalBody",
+        "type": "object"
+      },
+      "DoctrineReadinessResponse": {
+        "properties": {
+          "academy": {
+            "title": "Academy",
+            "type": "boolean"
+          },
+          "away": {
+            "items": {
+              "$ref": "#/components/schemas/ShipAwayResponse"
+            },
+            "title": "Away",
+            "type": "array"
+          },
+          "doctrine_id": {
+            "title": "Doctrine Id",
+            "type": "integer"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineGapResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ready": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready"
+          },
+          "ready_fitting_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Ready Fitting Ids",
+            "type": "array"
+          },
+          "to_location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Location Id"
+          },
+          "to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Name"
+          }
+        },
+        "required": [
+          "doctrine_id",
+          "academy",
+          "ready_fitting_ids",
+          "away"
+        ],
+        "title": "DoctrineReadinessResponse",
         "type": "object"
       },
       "DoctrineResponse": {
@@ -66174,6 +66388,31 @@
         "title": "ShipAsset",
         "type": "object"
       },
+      "ShipAwayResponse": {
+        "description": "A ship of the doctrine the pilot owns, parked somewhere else.",
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "from_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Name"
+          }
+        },
+        "required": [
+          "fitting_id"
+        ],
+        "title": "ShipAwayResponse",
+        "type": "object"
+      },
       "ShipLine": {
         "properties": {
           "ship_type_id": {
@@ -88752,6 +88991,34 @@
         ]
       }
     },
+    "/api/doctrines/board": {
+      "get": {
+        "description": "Each deployment, then the home staging, then the rest, with every doctrine once. A deployment this viewer may not see has no name. Signed in, each doctrine says whether the pilot is ready for it.",
+        "operationId": "fittings_endpoints_doctrines_get_doctrine_board_get_doctrine_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineBoardResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "The doctrines by where they are flown from.",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/doctrines/market/locations": {
       "get": {
         "description": "Get all fittings from doctrines assigned to market-active locations",
@@ -89505,6 +89772,53 @@
           }
         ],
         "summary": "Post Doctrine History Restore",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/readiness": {
+      "get": {
+        "operationId": "fittings_endpoints_doctrines_get_doctrine_readiness_get_doctrine_readiness",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineReadinessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whether you are ready for a doctrine, and what is missing.",
         "tags": [
           "Ships"
         ]

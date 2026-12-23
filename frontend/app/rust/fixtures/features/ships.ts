@@ -3,7 +3,6 @@
 import type {
     CargoItem,
     Damage,
-    DoctrineLocationUI,
     DoctrineType,
     FittingGroup,
     FittingItem,
@@ -13,7 +12,8 @@ import type {
     CharacterBasic,
     SkillsetMissingSkillUI,
 } from '@dtypes/layout_components'
-import type { DoctrineSkillPlans, SkillPlanSkill, SkillPlanTier as SkillPlanTierData, SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
+import type { DoctrinePlace } from '@helpers/doctrine_board'
+import type { DoctrineReadiness, SkillPlanSkill, SkillPlanTier as SkillPlanTierData, SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fittings
@@ -309,35 +309,43 @@ export const doctrine_full: DoctrineType = {
 
 const PILOT = 'Hek Roamer'
 
-type Fly = DoctrineSkillPlans['fittings'][number]['characters'][number]
-
-const fly = (fitting: FittingItem, state: Partial<Fly>): DoctrineSkillPlans['fittings'][number] => ({
-    fitting_id: fitting.id,
-    name: fitting.fitting_name,
-    ship_id: fitting.ship_id,
-    plan: null,
-    srp_amount: 0,
-    characters: [{ character_id: 2112000001, name: PILOT, rated: true, ready: false, unlocked: false, missing: [], ...state }],
-})
-
-/** A full member's pilots against `doctrine_full`: ready, can fly and not yet. */
-export const doctrine_readiness: DoctrineSkillPlans = {
+/** A full member with one of `doctrine_full`'s ships ready. */
+export const doctrine_readiness: DoctrineReadiness = {
+    doctrine_id: doctrine_full.id,
     academy: false,
-    doctrine_id: 31,
-    name: 'Hurricane Autocannon Fleet',
-    plans: [],
-    fittings: [
-        { ...fly(hurricane_fitting, { ready: true, unlocked: true }), srp_amount: 90_000_000 },
-        fly(hurricane_fleet_issue_fitting, { unlocked: true }),
-        fly(stabber_fitting, { ready: true, unlocked: true }),
-        fly(cynabal_fitting, { unlocked: true }),
-        fly(scimitar_fitting, {}),
-        fly(svipul_fitting, { unlocked: true }),
-    ],
+    ready: true,
+    ready_fitting_ids: [hurricane_fitting.id],
+    gap: null,
+    away: [],
+    to_name: 'Amamake',
+    to_location_id: AMAMAKE_LOCATION_ID,
 }
 
-/** The same pilot flying with the academy. */
-export const doctrine_readiness_academy: DoctrineSkillPlans = { ...doctrine_readiness, academy: true }
+/** The same pilot flying with the academy, ready in one of its ships. */
+export const doctrine_readiness_academy: DoctrineReadiness = {
+    ...doctrine_readiness, academy: true, ready_fitting_ids: [stabber_fitting.id],
+}
+
+const not_ready: DoctrineReadiness = { ...doctrine_readiness, ready: false, ready_fitting_ids: [] }
+
+/** Their ships are in another system. */
+export const doctrine_gap_elsewhere: DoctrineReadiness = {
+    ...not_ready,
+    gap: { kind: 'elsewhere', fitting_ids: [hurricane_fitting.id, scimitar_fitting.id], from_name: 'Huola', on_contract: false, owns_other: false, days: null },
+    away: [{ fitting_id: hurricane_fitting.id, from_name: 'Huola' }, { fitting_id: scimitar_fitting.id, from_name: 'Huola' }],
+}
+
+/** They own none of its ships; contracts have some. */
+export const doctrine_gap_no_ship: DoctrineReadiness = {
+    ...not_ready,
+    gap: { kind: 'no_ship', fitting_ids: [hurricane_fitting.id], from_name: null, on_contract: true, owns_other: false, days: null },
+}
+
+/** They have the ship and can't fly it yet. */
+export const doctrine_gap_skills: DoctrineReadiness = {
+    ...not_ready,
+    gap: { kind: 'skills', fitting_ids: [hurricane_fitting.id], from_name: null, on_contract: false, owns_other: false, days: 12 },
+}
 
 /** A doctrine whose lone primary ship is long-named, single-location. */
 export const doctrine_long_name: DoctrineType = doctrine({
@@ -348,47 +356,25 @@ export const doctrine_long_name: DoctrineType = doctrine({
     primary_fittings: [long_name_fitting],
 })
 
-export const amamake_doctrines: DoctrineType[] = [
-    doctrine_hurricane_strategic,
-    doctrine_rifter_nonstrategic,
-    doctrine_stabber_nonstrategic,
-    doctrine_svipul_experimental,
+const listed = (ready: boolean | null, ...doctrines: DoctrineType[]) => doctrines.map((doctrine) => ({ doctrine, ready }))
+
+/** A deployment and the home staging, as a signed-in pilot sees them. */
+export const doctrine_places_deployed: DoctrinePlace[] = [
+    { kind: 'deployed', name: 'Providence', items: [...listed(true, doctrine_hurricane_strategic), ...listed(false, doctrine_vargur_capital)] },
+    { kind: 'home', name: 'Amamake', items: [...listed(true, doctrine_rifter_nonstrategic), ...listed(false, doctrine_stabber_nonstrategic, doctrine_svipul_experimental, doctrine_long_name)] },
 ]
 
-export const doctrine_location_amamake: DoctrineLocationUI = {
-    id: AMAMAKE_LOCATION_ID,
-    name: 'Amamake - 5 times nearly AT winners',
-    doctrine_count: amamake_doctrines.length,
-    doctrines: amamake_doctrines,
-}
+/** The same signed out: no names of deployments and no readiness. */
+export const doctrine_places_signed_out: DoctrinePlace[] = doctrine_places_deployed.map((place) => ({
+    ...place,
+    name: place.kind === 'deployed' ? null : place.name,
+    items: place.items.map(({ doctrine }) => ({ doctrine, ready: null })),
+}))
 
-export const doctrine_location_rens: DoctrineLocationUI = {
-    id: 60004588,
-    name: 'Rens VI - Moon 8 - Brutor Tribe Treasury',
-    doctrine_count: 2,
-    doctrines: [doctrine_vargur_capital, doctrine_svipul_experimental],
-}
-
-export const doctrine_location_auga: DoctrineLocationUI = {
-    id: 60008494,
-    name: 'Auga VI - Moon 1 - Republic Fleet Assembly Plant',
-    doctrine_count: 1,
-    doctrines: [doctrine_svipul_experimental],
-}
-
-export const doctrine_location_all: DoctrineLocationUI = {
-    id: 0,
-    name: 'All locations',
-    doctrine_count: 6,
-    doctrines: [...amamake_doctrines, doctrine_vargur_capital, doctrine_long_name],
-}
-
-export const doctrine_location_empty: DoctrineLocationUI = {
-    id: 60008494,
-    name: 'Auga VI - Moon 1 - Republic Fleet Assembly Plant',
-    doctrine_count: 0,
-    doctrines: [],
-}
+/** Nothing deployed. */
+export const doctrine_places_home: DoctrinePlace[] = [
+    { kind: 'home', name: 'Amamake', items: listed(null, doctrine_hurricane_strategic, doctrine_rifter_nonstrategic) },
+]
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fit view: slots, modules and cargo
