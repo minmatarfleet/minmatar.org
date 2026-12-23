@@ -128,7 +128,7 @@ const BOT_AVATAR = '/images/fleet-logo.png'
             {buttons.length > 0 &&
                 <div class="[ discord-preview__buttons ]">
                     {buttons.map((button) =>
-                        <span class:list={['[ discord-preview__button ]', { 'is-disabled': button.disabled }]}>{button.label} ↗</span>
+                        <span class:list={['[ discord-preview__button ]', { 'is-disabled': button.disabled }]}>{button.label}{button.url ? ' ↗' : ''}</span>
                     )}
                 </div>
             }

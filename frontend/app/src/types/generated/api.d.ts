@@ -5650,6 +5650,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/discord-coming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Discord Coming
+         * @description I'm coming from the fleet's Discord ping (bot): signs up the Discord user who pressed it as POST /{fleet_id}/coming does, and returns the private reply to show them.
+         */
+        post: operations["fleets_endpoints_fleet_fleet_coming_discord_post_fleet_discord_coming"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/fights": {
         parameters: {
             query?: never;
@@ -28285,6 +28305,23 @@ export interface components {
             ship_id?: number | null;
             /** Ship Name */
             ship_name?: string | null;
+        };
+        /**
+         * FleetComingDiscordReply
+         * @description What the bot answers, privately, to a press on the fleet's ping.
+         */
+        FleetComingDiscordReply: {
+            /** Link Label */
+            link_label?: string | null;
+            /** Link Url */
+            link_url?: string | null;
+            /** Message */
+            message: string;
+        };
+        /** FleetComingDiscordRequest */
+        FleetComingDiscordRequest: {
+            /** Discord User Id */
+            discord_user_id: number;
         };
         /**
          * FleetComingPick
@@ -60835,6 +60872,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_fleet_coming_discord_post_fleet_discord_coming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetComingDiscordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetComingDiscordReply"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

@@ -54,6 +54,10 @@ from fleets.helpers.private_fleet_discord import (
     sit_out_custom_id,
     stop_invites_custom_id,
 )
+from fleets.notifications import (
+    FLEET_COMING_CUSTOM_ID_PREFIX,
+    fleet_coming_custom_id,
+)
 from industry.helpers.lp_purchase_discord import (
     custom_id as lp_purchase_custom_id,
 )
@@ -172,6 +176,7 @@ class BotCustomIdParityTestCase(SimpleTestCase):
                 STOP_INVITES_CUSTOM_ID_PREFIX,
                 self.bot.FLEET_INVITE_STOP_PREFIX,
             ),
+            (FLEET_COMING_CUSTOM_ID_PREFIX, self.bot.FLEET_COMING_PREFIX),
             (FEEDBACK_ANSWER_PREFIX, self.bot.INVITE_FEEDBACK_ANSWER_PREFIX),
             (MENTOR_PASS_PREFIX, self.bot.MENTOR_PASS_PREFIX),
             (MENTOR_CANCEL_PREFIX, self.bot.MENTOR_CANCEL_PREFIX),
@@ -224,6 +229,7 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (chief_decline_custom_id, self.bot.TRIBE_CHIEF_DECLINE_TEMPLATE),
             (available_custom_id, self.bot.FLEET_INVITE_IN_TEMPLATE),
             (sit_out_custom_id, self.bot.FLEET_INVITE_OUT_TEMPLATE),
+            (fleet_coming_custom_id, self.bot.FLEET_COMING_TEMPLATE),
             (stop_invites_custom_id, self.bot.FLEET_INVITE_STOP_TEMPLATE),
             (
                 feedback_answer_custom_id,

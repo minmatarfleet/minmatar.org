@@ -55,6 +55,11 @@ def fleet_url(fleet_id: int, ended: bool = False) -> str:
     return site_url(f"/fleets/{section}/{int(fleet_id)}")
 
 
+def account_url() -> str:
+    """The pilot's account page: sign in, characters, Discord."""
+    return site_url("/account/")
+
+
 def fleet_edit_url(fleet_id: int) -> str:
     return site_url(f"/fleets/upcoming/edit/{int(fleet_id)}")
 

@@ -45,7 +45,7 @@ PATH = "/{fleet_id}/coming"
 CLOSED = ("complete", "cancelled")
 
 
-def _my_volunteers(fleet, user):
+def my_volunteers(fleet, user):
     return EveFleetShipVolunteer.objects.filter(
         eve_fleet=fleet,
         character_id__in=[c.character_id for c in user_characters(user)],
@@ -143,10 +143,10 @@ def _come_without_ship(user, fleet) -> None:
             pass  # The fleet is running: there is no answer left to give.
 
 
-def post_fleet_coming(request, fleet_id: int):
-    fleet, refused = _fleet_for(request, fleet_id)
-    if refused:
-        return refused
+def sign_up(request, fleet):
+    """One press of "I'm coming" by ``request.user``, who may see the fleet:
+    None, or the refusal to answer with. The fleet's Discord ping signs up
+    here too (fleet_coming_discord)."""
     if fleet.status in CLOSED:
         return 400, ErrorResponse(detail="This fleet is over")
     if not user_characters(request.user):
@@ -154,12 +154,12 @@ def post_fleet_coming(request, fleet_id: int):
     with transaction.atomic():
         # A double press waits here, then finds the ships of the first.
         User.objects.select_for_update().get(id=request.user.id)
-        if not _my_volunteers(fleet, request.user).exists():
+        if not my_volunteers(fleet, request.user).exists():
             plan = coming_plan(fleet, request.user)
             if plan.picks:
                 status, body = set_my_ship_volunteers(
                     request,
-                    fleet_id,
+                    fleet.id,
                     SetMyShipVolunteersRequest(
                         selections=[
                             ShipSelection(
@@ -179,6 +179,16 @@ def post_fleet_coming(request, fleet_id: int):
                     return status, body
             else:
                 _come_without_ship(request.user, fleet)
+    return None
+
+
+def post_fleet_coming(request, fleet_id: int):
+    fleet, refused = _fleet_for(request, fleet_id)
+    if refused:
+        return refused
+    refused = sign_up(request, fleet)
+    if refused:
+        return refused
     return 200, _response(request.user, fleet)
 
 
@@ -196,7 +206,7 @@ def delete_fleet_coming(request, fleet_id: int):
     except PrivateFleetError:
         invite = None  # Already running: only the ships go.
     if not invite:
-        _my_volunteers(fleet, request.user).delete()
+        my_volunteers(fleet, request.user).delete()
         sync_answer_from_ships(fleet, request.user.pk)
     forget_fleet_window(fleet.id)
     # Cynos in the MOTD come from ship volunteers.
