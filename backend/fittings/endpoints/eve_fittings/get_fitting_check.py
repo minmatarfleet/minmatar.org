@@ -37,7 +37,7 @@ class FitCheckSwap(BaseModel):
     power: float
 
 
-class FitCheckResponse(BaseModel):
+class PilotFitCheckResponse(BaseModel):
     # False when it can't be checked, such as a structure's fit.
     checked: bool
     # Whose skills. None: every skill at V.
@@ -62,7 +62,7 @@ class FitCheckResponse(BaseModel):
 
 ROUTE_SPEC = {
     "auth": AuthLenient(),
-    "response": {200: FitCheckResponse, 404: ErrorResponse},
+    "response": {200: PilotFitCheckResponse, 404: ErrorResponse},
     "summary": "Whether a fitting fits with your skills",
     "description": (
         "CPU, power grid and module skills with one of your characters' "

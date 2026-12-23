@@ -37682,6 +37682,67 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PilotFitCheckResponse */
+        PilotFitCheckResponse: {
+            /**
+             * Can Use
+             * @default false
+             */
+            can_use?: boolean;
+            /** Character Id */
+            character_id?: number | null;
+            /** Characters */
+            characters: components["schemas"]["FitCheckCharacter"][];
+            /** Checked */
+            checked: boolean;
+            /**
+             * Cpu Output
+             * @default 0
+             */
+            cpu_output?: number;
+            /**
+             * Cpu Used
+             * @default 0
+             */
+            cpu_used?: number;
+            /** Eft With Swaps */
+            eft_with_swaps?: string | null;
+            /**
+             * Fits
+             * @default false
+             */
+            fits?: boolean;
+            /**
+             * Missing Skills
+             * @default []
+             */
+            missing_skills?: components["schemas"]["FitCheckSkill"][];
+            /**
+             * Power Output
+             * @default 0
+             */
+            power_output?: number;
+            /**
+             * Power Used
+             * @default 0
+             */
+            power_used?: number;
+            /**
+             * Swaps
+             * @default []
+             */
+            swaps?: components["schemas"]["FitCheckSwap"][];
+            /**
+             * Trainable
+             * @default true
+             */
+            trainable?: boolean;
+            /**
+             * Training Days
+             * @default 0
+             */
+            training_days?: number;
+        };
         /** PilotHealthResponse */
         PilotHealthResponse: {
             /** Characters */
@@ -59124,7 +59185,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FitCheckResponse"];
+                    "application/json": components["schemas"]["PilotFitCheckResponse"];
                 };
             };
             /** @description Not Found */

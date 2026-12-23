@@ -54637,6 +54637,105 @@
         "title": "PickCount",
         "type": "object"
       },
+      "PilotFitCheckResponse": {
+        "properties": {
+          "can_use": {
+            "default": false,
+            "title": "Can Use",
+            "type": "boolean"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/FitCheckCharacter"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "cpu_output": {
+            "default": 0,
+            "title": "Cpu Output",
+            "type": "number"
+          },
+          "cpu_used": {
+            "default": 0,
+            "title": "Cpu Used",
+            "type": "number"
+          },
+          "eft_with_swaps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eft With Swaps"
+          },
+          "fits": {
+            "default": false,
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "missing_skills": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FitCheckSkill"
+            },
+            "title": "Missing Skills",
+            "type": "array"
+          },
+          "power_output": {
+            "default": 0,
+            "title": "Power Output",
+            "type": "number"
+          },
+          "power_used": {
+            "default": 0,
+            "title": "Power Used",
+            "type": "number"
+          },
+          "swaps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FitCheckSwap"
+            },
+            "title": "Swaps",
+            "type": "array"
+          },
+          "trainable": {
+            "default": true,
+            "title": "Trainable",
+            "type": "boolean"
+          },
+          "training_days": {
+            "default": 0,
+            "title": "Training Days",
+            "type": "number"
+          }
+        },
+        "required": [
+          "checked",
+          "characters"
+        ],
+        "title": "PilotFitCheckResponse",
+        "type": "object"
+      },
       "PilotHealthResponse": {
         "properties": {
           "characters": {
@@ -96524,7 +96623,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FitCheckResponse"
+                  "$ref": "#/components/schemas/PilotFitCheckResponse"
                 }
               }
             },
