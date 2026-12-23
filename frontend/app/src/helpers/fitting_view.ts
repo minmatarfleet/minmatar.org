@@ -1,4 +1,5 @@
 import { query_string } from '@helpers/string'
+import { short_fit_name } from '@helpers/doctrine_groups'
 import { fitting_path } from '@helpers/ship_paths'
 
 interface FittingViewParams {
@@ -18,7 +19,7 @@ interface FittingViewParams {
  */
 export function fitting_view_attributes({ fitting_id, fitting_name, doctrine_id, ask_first, translatePath }:FittingViewParams):Record<string, string | boolean> {
     const href = translatePath(fitting_path(fitting_id, fitting_name))
-    const detail = JSON.stringify({ title: fitting_name, subtitle: '', href })
+    const detail = JSON.stringify({ title: short_fit_name(fitting_name), subtitle: '' })
     const open = `$dispatch('fitting-view-open', ${detail}); htmx.trigger($el, 'fitting-view-load')`
     const plain = '!$event.ctrlKey && !$event.metaKey && !$event.shiftKey && !$event.altKey'
     return {

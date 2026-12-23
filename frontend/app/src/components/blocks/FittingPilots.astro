@@ -1,0 +1,91 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** The alliance's top five in the fit's hull, with their kills and losses. */
+import type { HullPilot } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+
+interface Props {
+    pilots: HullPilot[];
+}
+
+const { pilots } = Astro.props
+---
+
+<section class="[ fitting-panel fitting-pilots ]" aria-label={t('fitting_view.who')}>
+    <h3>{t('fitting_view.who')}</h3>
+    {pilots.length > 0 ? (
+        <>
+        <div class="[ fitting-pilots__labels ]" aria-hidden="true">
+            <span>{t('fitting_view.last_90_days')}</span>
+            <span>{t('fitting_view.kills')}</span>
+            <span>{t('fitting_view.losses')}</span>
+        </div>
+        <ul role="list">
+            {pilots.map((pilot) =>
+                <li>
+                    <img src={get_player_icon(pilot.character_id, 64)} alt="" width="28" height="28" loading="lazy" />
+                    <b>{pilot.name}</b>
+                    <span><span class="visually-hidden">{t('fitting_view.kills')} </span>{pilot.kills}</span>
+                    <span><span class="visually-hidden">{t('fitting_view.losses')} </span>{pilot.losses}</span>
+                </li>
+            )}
+        </ul>
+        </>
+    ) : <p>{t('fitting_view.nobody')}</p>}
+</section>
+
+<style lang="scss">
+    p {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li,
+    .fitting-pilots__labels {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block: var(--space-3xs);
+        font-size: var(--step--1);
+
+        > span {
+            flex: none;
+            width: 4em;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .fitting-pilots__labels {
+        color: var(--fleet-yellow);
+
+        > :first-child {
+            flex: 1;
+            text-align: left;
+        }
+    }
+
+    li {
+        border-top: 1px solid var(--border-color);
+        color: var(--highlight);
+    }
+
+    b {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+    }
+
+    img {
+        flex: none;
+        border-radius: 50%;
+    }
+</style>

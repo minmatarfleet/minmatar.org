@@ -1,0 +1,298 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/**
+ * "It fits" or "It doesn't fit" with one of the viewer's characters: a bar
+ * each for CPU and power grid, only the overage in numbers, what to train and
+ * the module swaps that make it fit now. Signed out it is every skill at V.
+ */
+import type { FittingCheck } from '@dtypes/api.minmatar.org'
+import { fitting_resource, fitting_verdict } from '@helpers/fitting_details'
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { login_url } from '@helpers/http_responses'
+import { SKILL_LEVEL_ROMAN } from '@helpers/skill_plan'
+import { query_string } from '@helpers/string'
+
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import Button from '@components/blocks/Button.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+
+interface Props {
+    fitting_id:     number;
+    check:          FittingCheck;
+    signed_in:      boolean;
+    /** Where to come back to after signing in. */
+    page_url:       string;
+}
+
+const { fitting_id, check, signed_in, page_url } = Astro.props
+
+const verdict = fitting_verdict(check)
+const TITLES = { fits: t('fitting_view.fits'), over: t('fitting_view.does_not_fit'), skills: t('fitting_view.skills_missing') }
+const bars = [
+    { name: t('fitting_view.cpu'), ...fitting_resource(check.cpu_used, check.cpu_output) },
+    { name: t('fitting_view.powergrid'), ...fitting_resource(check.power_used, check.power_output) },
+]
+const [cpu, power] = bars
+const pilot = check.characters.find((character) => character.character_id === check.character_id)
+const others = check.characters.filter((character) => character !== pilot)
+const check_url = (character_id:number) => `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id, character_id })}`
+
+const days = check.training_days < 1 ? t('fitting_view.under_a_day') : t('fitting_view.days').replace('{days}', String(Math.ceil(check.training_days)))
+const days_text = Math.ceil(check.training_days) === 1 && check.training_days >= 1 ? t('fitting_view.one_day') : days
+
+const swap_count = check.swaps.reduce((sum, swap) => sum + swap.count, 0)
+const amount = (value:number, unit:string) => value > 0 ? `−${Math.round(value * 10) / 10} ${unit}` : ''
+// Only what the ship is short of: the rest changed no decision.
+const saved = (swap:FittingCheck['swaps'][number]) =>
+    [cpu.over > 0 && amount(swap.cpu, t('fitting_view.cpu')), power.over > 0 && amount(swap.power, t('fitting_view.pg'))].filter(Boolean).join(', ')
+---
+
+<section class="[ fitting-panel fitting-check ]" data-verdict={verdict} aria-label={t('fitting_view.check')}>
+    <header class="[ fitting-panel__head ]">
+        <h3>{TITLES[verdict]}</h3>
+        {pilot ? (
+            <div class="[ fitting-check__pilot ]">
+                <img src={get_player_icon(pilot.character_id, 64)} alt="" width="24" height="24" />
+                {others.length > 0 ? (
+                    <ActionMenu label={pilot.name} trigger_label={t('fitting_view.pick_character').replace('{name}', pilot.name)} class="[ fitting-check__menu ]">
+                        {others.map((character) =>
+                            <ActionMenuItem
+                                hx-get={check_url(character.character_id)}
+                                hx-target="#fitting-check"
+                                hx-swap="innerHTML"
+                                hx-indicator="#fitting-check"
+                                x-on:click="close()"
+                            >{character.name}</ActionMenuItem>
+                        )}
+                    </ActionMenu>
+                ) : <span>{pilot.name}</span>}
+            </div>
+        ) : <span class="[ fitting-panel__note ]">{t('fitting_view.every_skill')}</span>}
+    </header>
+
+    {bars.map(({ name, fill, over }) =>
+        <div class="[ fitting-check__resource ]">
+            <span>{name}</span>
+            {over > 0 && <strong>{t('fitting_view.over').replace('{amount}', String(over))}</strong>}
+            <span class:list={['[ fitting-check__bar ]', { 'is-over': over > 0 }]} style={`--fill: ${fill.toFixed(1)}%`} aria-hidden="true"></span>
+        </div>
+    )}
+
+    {check.missing_skills.length > 0 &&
+        <details class="[ fitting-check__more fitting-check__skills ]">
+            <summary><span>{t('fitting_view.missing_skills')}</span><small>{days_text}</small></summary>
+            <ul role="list">
+                {check.missing_skills.map((skill) =>
+                    <li><span>{skill.name}</span><span>{skill.have > 0 ? `${SKILL_LEVEL_ROMAN[skill.have]} → ` : ''}{SKILL_LEVEL_ROMAN[skill.need]}</span></li>
+                )}
+            </ul>
+            {!check.trainable && <p>{t('fitting_view.not_trainable')}</p>}
+        </details>
+    }
+    {!check.fits && check.missing_skills.length === 0 && !check.trainable && <p>{t('fitting_view.not_trainable')}</p>}
+
+    {check.swaps.length > 0 &&
+        <details class="[ fitting-check__more fitting-check__swaps ]" open x-data x-init="if (window.matchMedia('(max-width: 60rem)').matches) $el.open = false">
+            <summary>{swap_count === 1 ? t('fitting_view.swap_one') : t('fitting_view.swap_many').replace('{count}', String(swap_count))}</summary>
+            <ul role="list">
+                {check.swaps.map((swap) =>
+                    <li>
+                        <img src={get_item_icon(swap.substitute_id, 64)} alt="" width="32" height="32" loading="lazy" />
+                        <span><b>{swap.count > 1 && `${swap.count} × `}{swap.substitute_name}</b><small>{t('fitting_view.swap_for').replace('{module}', swap.name)}</small></span>
+                        <span>{saved(swap)}</span>
+                    </li>
+                )}
+            </ul>
+        </details>
+    }
+    {check.eft_with_swaps &&
+        <div class="[ fitting-check__copy ]">
+            <ClipboardButton id="fitting-swaps-eft" text={t('fitting_view.copy_swaps')} source="fitting-view-swaps" variant="primary">{check.eft_with_swaps}</ClipboardButton>
+        </div>
+    }
+    {!signed_in &&
+        <Button href={login_url(Astro, page_url)} variant="secondary" size="sm">{t('fitting_view.sign_in')}</Button>
+    }
+</section>
+
+<style lang="scss" is:global>
+    .fitting-check {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .fitting-check__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+
+        > img {
+            flex: none;
+            border-radius: 50%;
+        }
+    }
+
+    .fitting-check__resource {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: var(--space-3xs) var(--space-s);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+
+        strong {
+            color: var(--fleet-red-text);
+        }
+    }
+
+    .fitting-check__bar {
+        grid-column: 1 / -1;
+        block-size: 6px;
+        background: linear-gradient(to right, var(--fleet-yellow) var(--fill), var(--neutral-700) var(--fill));
+
+        &.is-over {
+            background: linear-gradient(to right, var(--fleet-yellow) var(--fill), var(--fleet-red) var(--fill));
+        }
+    }
+
+    .fitting-check__more {
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--border-color);
+
+        summary {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: 2.75rem;
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+            list-style: none;
+            cursor: pointer;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            &::before {
+                content: '';
+                flex: none;
+                inline-size: 0.45em;
+                block-size: 0.45em;
+                margin-inline: 0.15em 0.3em;
+                border: solid var(--fleet-yellow);
+                border-width: 2px 2px 0 0;
+                transform: rotate(45deg);
+            }
+
+            small {
+                margin-inline-start: auto;
+                color: var(--fleet-yellow);
+                font-weight: 400;
+            }
+        }
+
+        &[open] > summary::before {
+            transform: rotate(135deg);
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-2xs);
+            padding-block: var(--space-3xs);
+            font-size: var(--step--1);
+
+            > span:last-child {
+                flex: none;
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .fitting-check__swaps li {
+        border-top: 1px solid var(--border-color);
+
+        > span:nth-of-type(1) {
+            flex: 1;
+            min-width: 0;
+        }
+
+        img {
+            flex: none;
+        }
+
+        b {
+            display: block;
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .fitting-check__copy > button {
+        width: 100%;
+    }
+
+    .fitting-check .hidden {
+        display: none;
+    }
+
+    #fitting-check.htmx-request {
+        opacity: 0.5;
+    }
+
+    @media (min-width: 60.01rem) {
+        // Open and in plain sight: the heading of a list, not a control.
+        .fitting-check__swaps > summary {
+            pointer-events: none;
+
+            &::before {
+                display: none;
+            }
+        }
+    }
+
+    @media (max-width: 60rem) {
+        .fitting-check__swaps {
+            order: 1;
+        }
+
+        .fitting-check__skills {
+            order: 2;
+        }
+
+        // The viewer's bottom bar has it.
+        .fitting-view .fitting-check__copy {
+            display: none;
+        }
+
+        .fitting-check__copy {
+            order: 1;
+        }
+    }
+</style>

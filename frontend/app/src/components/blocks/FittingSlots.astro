@@ -1,109 +1,204 @@
 ---
 /**
- * A fitting's slots side by side: high, mid and rigs, then low and the rest,
- * with the cargo and pods across both. Phones stack them.
+ * A fit's modules by slot, the slot's name in its own column, then closed
+ * rows with a count for what few pilots need: cargo, pods and refits.
  */
 import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import type { Fitting } from '@dtypes/api.minmatar.org'
 import type { FittingGroup } from '@dtypes/layout_components'
 import { get_item_icon } from '@helpers/eve_image'
+import { short_fit_name } from '@helpers/doctrine_groups'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import CopyPodButton from '@components/blocks/CopyPodButton.astro'
 
 interface Props {
     fitting_groups: FittingGroup[];
+    refits?:        Fitting['refits'];
 }
 
-const { fitting_groups } = Astro.props
+const { fitting_groups, refits = [] } = Astro.props
 
-const FIRST = ['high', 'mid', 'rigs']
 const SHORT = ['high', 'mid', 'low', 'rigs']
-const ACROSS = ['cargo', 'minimum_pod', 'recommended_pod']
+const CLOSED = ['cargo', 'minimum_pod', 'recommended_pod']
 
 const filled = fitting_groups.filter(({ modules }) => modules.length > 0)
-const columns = [
-    { place: 'column', groups: filled.filter(({ key = '' }) => FIRST.includes(key)) },
-    { place: 'column', groups: filled.filter(({ key = '' }) => !FIRST.includes(key) && !ACROSS.includes(key)) },
-    { place: 'across', groups: filled.filter(({ key = '' }) => ACROSS.includes(key)) },
-].filter(({ groups }) => groups.length > 0)
+const slots = filled.filter(({ key = '' }) => !CLOSED.includes(key))
+const closed = filled.filter(({ key = '' }) => CLOSED.includes(key))
 ---
 
 <div class="[ fitting-slots ]">
-    {columns.map(({ place, groups }) =>
-        <div class={`fitting-slots__${place}`}>
-            {groups.map(({ key = '', name, modules }) =>
-                <section class="[ fitting-slots__group ]">
-                    <h3>{SHORT.includes(key) ? t(t_key('fitting_view.slots_', key)) : name}</h3>
-                    <ul role="list">
-                        {modules.map((module) =>
-                            <li>
-                                <img src={get_item_icon(module.id, 64)} alt="" width="36" height="36" loading="lazy" />
-                                <span>{(module.amount ?? 1) > 1 && <b>{module.amount} x </b>}{module.name}</span>
-                            </li>
-                        )}
-                    </ul>
-                </section>
-            )}
-        </div>
+    {slots.map(({ key = '', name, modules }) =>
+        <section class="[ fitting-slots__group ]">
+            <h3>{SHORT.includes(key) ? t(t_key('fitting_view.slots_', key)) : name}</h3>
+            <ul role="list">
+                {modules.map((module) =>
+                    <li>
+                        <img src={get_item_icon(module.id, 64)} alt="" width="40" height="40" loading="lazy" />
+                        <span>{module.name}</span>
+                        {(module.amount ?? 1) > 1 && <small>×{module.amount}</small>}
+                    </li>
+                )}
+            </ul>
+        </section>
     )}
+    {closed.map(({ key = '', name, modules }) =>
+        <details>
+            <summary><h3>{name}</h3><small>{modules.length}</small></summary>
+            <ul role="list">
+                {modules.map((module) =>
+                    <li><span>{module.name}</span>{(module.amount ?? 1) > 1 && <small>×{module.amount}</small>}</li>
+                )}
+            </ul>
+            {key !== 'cargo' && <CopyPodButton pod={modules} id={`fitting-${key}`} text={t('fitting_view.copy_pod')} />}
+        </details>
+    )}
+    {refits.length > 0 &&
+        <details>
+            <summary><h3>{t('refits')}</h3><small>{refits.length}</small></summary>
+            <ul role="list">
+                {refits.map((refit) =>
+                    <li class="[ fitting-slots__refit ]">
+                        <span><b>{short_fit_name(refit.name)}</b>{refit.description && <span>{refit.description}</span>}</span>
+                        <ClipboardButton id={`fitting-refit-${refit.id}`} text={t('fitting_view.copy')} source="fitting">{refit.eft_format}</ClipboardButton>
+                    </li>
+                )}
+            </ul>
+        </details>
+    }
 </div>
 
 <style lang="scss">
-    .fitting-slots {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-xs);
-
-        @media (max-width: 48rem) {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
-    .fitting-slots__column,
-    .fitting-slots__across {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-        min-width: 0;
-    }
-
-    .fitting-slots__across {
-        grid-column: 1 / -1;
-
-        ul {
-            grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-        }
-    }
-
     .fitting-slots__group {
-        padding: var(--space-xs);
-        border: 2px solid var(--neutral-800);
+        display: grid;
+        grid-template-columns: 5.25rem minmax(0, 1fr);
+        padding-block: var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+
+        &:first-child {
+            padding-top: 0;
+        }
 
         h3 {
-            margin-bottom: var(--space-2xs);
-            font-size: var(--step-0);
+            line-height: 40px;
+        }
+    }
+
+    h3 {
+        margin: 0;
+        color: var(--fleet-yellow);
+        font-size: var(--step-0);
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        padding-block: 2px;
+        color: var(--highlight);
+        font-size: var(--step--1);
+
+        > span {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    img {
+        flex: none;
+    }
+
+    small {
+        color: var(--fleet-yellow);
+    }
+
+    details {
+        padding-bottom: 0;
+        border-bottom: 1px solid var(--border-color);
+
+        &[open] {
+            padding-bottom: var(--space-xs);
         }
 
         ul {
-            display: grid;
-            gap: var(--space-3xs) var(--space-s);
-            margin: 0;
-            padding: 0;
-            list-style: none;
+            padding-inline-start: var(--space-s);
         }
 
         li {
-            display: flex;
-            align-items: center;
-            gap: var(--space-2xs);
-            color: var(--highlight);
+            padding-block: var(--space-3xs);
         }
 
-        img {
-            flex: none;
+        &:last-child {
+            border-bottom: 0;
         }
+    }
+
+    summary {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: 2.75rem;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content: '';
+            flex: none;
+            inline-size: 0.45em;
+            block-size: 0.45em;
+            margin-inline: 0.15em 0.3em;
+            border: solid var(--fleet-yellow);
+            border-width: 2px 2px 0 0;
+            transform: rotate(45deg);
+        }
+
+        small {
+            margin-inline-start: auto;
+        }
+    }
+
+    details[open] > summary::before {
+        transform: rotate(135deg);
+    }
+
+    .fitting-slots__refit > span {
+        display: flex;
+        flex-direction: column;
+        color: var(--foreground);
 
         b {
-            color: var(--fleet-yellow);
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    @media (max-width: 60rem) {
+        .fitting-slots__group {
+            grid-template-columns: minmax(0, 1fr);
+
+            h3 {
+                line-height: 1.6;
+            }
+        }
+
+        .fitting-slots__group img {
+            inline-size: 32px;
+            block-size: 32px;
+        }
+
+        .fitting-slots__group li {
+            padding-block: var(--space-3xs);
         }
     }
 </style>
