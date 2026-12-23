@@ -1,0 +1,109 @@
+# What an assistant may change, and who approves it
+
+**Status:** decided on Dec 23, 2026, and not built yet ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)
+for the approval and its screens, [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850) for the tools).
+Today the only writes an assistant has as a pilot are doctrine and fitting proposals and the Readiness chief's review
+([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
+this page. The screens are in [design/admin](../design/admin/README.md).
+
+A pilot's assistant gets things wrong, and it reads text that strangers wrote. So a change that affects many pilots waits for the
+person who runs that area. A decision that is the pilot's own to make goes straight through.
+
+@bearthatcares decided both halves: "I think there should just be a human approval phase for the AI flows- they ask the chief or
+something and the chief approves. Ideally actions are batched", then "not everything needs a review, but some things kind of do need
+a review, like the freight route changes" and "have a permission mode that needs approval from a certain party or doesn't".
+
+## Two modes
+
+Every action has one mode. The mode belongs to the action, not to the area, the tool or the pilot.
+
+| Mode | What happens | Which actions start here |
+| --- | --- | --- |
+| **Right away** | It is done when the pilot asks, and the change log says it was done with an assistant | The pilot's own decision about one person or one item, which can be put back: accepting a tribe member, a page's text, a guide |
+| **Needs approval** | Nothing changes until the right person approves it on the site | It changes a price, reaches many pilots, or gives someone access |
+
+To choose where a new action starts, look it up in [reversibility.md](../operations/reversibility.md). Tier 4 (can't be undone) starts
+as **Needs approval**. So does anything the page doesn't list, and an action whose old value isn't kept, because Undo needs it.
+Judge the change itself, not the message that tells the one pilot it is about: accepting a tribe member sends a DM, and is still right away.
+
+- Superusers change a mode on the site, under Admin, Site, Assistants. No tool changes one.
+- The code holds each action's starting mode, and the site stores only what a superuser changed. An action the settings don't know
+  counts as Needs approval.
+- A new mode applies to new requests. A request that is already waiting still waits.
+
+## Who may ask, and who approves
+
+- **Right away** needs the same right as the button on the website, checked by the same function. An assistant never lets a pilot do
+  more than the site does.
+- **Needs approval** goes to the chiefs of the group that runs the area: every pilot in one of its timezone seats. For a corporation,
+  the CEO and directors act as the chiefs.
+- **With no chief in any seat, it goes to superusers.** The site's stand-in rule, where the executor acts for a missing chief
+  ([interim-chiefs.md](../tribes/interim-chiefs.md)), doesn't apply to approvals.
+- A chief approves their own request, on the same page as any other.
+- **The approver isn't everyone who holds the area's feature.** Several, such as `buyback.manage` and `market.manage`, belong to every
+  member of the group ([feature-catalog.md](../auth/feature-catalog.md)). Look up the chiefs; don't reuse the feature check.
+
+Not decided yet: whether pilots approve their own claims, orders and pings that an assistant filled in, and whether actions that spend
+ISK or message people are locked on Needs approval ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)). Until then, those need approval.
+
+## A request
+
+One ask makes one request for each area, with all its changes in it. Seven freight rates are one request. Freight rates and a buyback
+share are two, because different chiefs decide.
+
+1. The assistant collects the changes and reads them back. Nothing is sent until the pilot agrees.
+2. Each approver gets one Discord message through `notify_user`, and the request waits under To approve.
+3. The page lists every change, from and to, with who asked. The approver can leave some out.
+4. The ticked changes are saved together, or none are. The pilot is told what was approved and what was left out.
+5. After seven days with no answer, the request expires and the pilot is told.
+
+Rules for the code:
+
+- **Save through the website's own function**, with its checks, its transaction and its log. Don't write a second way to save the same
+  setting.
+- **Check everything again when it is approved:** that the request still waits (under a row lock, so two clicks apply it once), that
+  this person may still approve it, and that each value is still the one the page showed. If a value has moved, refuse and show
+  the new one.
+- **No tool can approve what an assistant filed.** The approval endpoint takes the website's sign-in and refuses agent tokens.
+  `review_change_request` already refuses doctrine and fitting changes that an assistant proposed.
+- **Name both people** in the change log: who asked, and who approved. Say that an assistant was used.
+- **Don't claim to know what the pilot said.** The server sees tool calls, not the chat. It can't check that the pilot agreed, only that
+  their sign-in made the call.
+
+## What has to be true of a setting first
+
+An assistant can only be given a setting that has all of these. They are good for people too, so every new settings screen should
+have them:
+
+1. One function saves it, and the website uses that function.
+2. A save writes who, when, the old value and the new one, in the same transaction. `record_change` in `backend/audit/helpers.py` keeps
+   one line of text, which isn't enough to undo. `FreightChangeLog` and `TribeConfigChange` keep both values.
+3. Its screen is in `backend/manage_hub/screens.py` and `frontend/app/src/json/manage_screens.json`, so Admin can find it.
+
+## What stays on the site
+
+**Nothing that needs someone to act in game is an assistant's action, in either mode.** @bearthatcares: "There shouldn't be site
+actions for things like SRP approval which require someone to do something in-game" (corrected to "MCP actions"). The site would
+say it is done when nobody has done it. That rules out approving SRP, settling LP or buyback, accepting a corporation applicant,
+marking a job delivered, starting a fleet and sending in-game mail. Accepting a tribe member is fine, because it happens on the
+site.
+
+No tool changes these, in either mode: the modes, what assistants may do, permissions and pilot features, and credentials. The full
+list is in [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850).
+
+## Guardrails
+
+The rules and their limits are in [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850), and the limits there are proposed starting points. Two things are settled by how the server works:
+
+- They are checked in our code, on every call, never by asking a model.
+- A refusal names the rule and how to fix the call, so the pilot's own assistant does the work of correcting it. It is a tool error. It
+  doesn't count toward ending the sign-in, which only calls to tools the pilot may not use do.
+
+## Adding a write tool
+
+1. Check the setting against the list above, and fix what is missing first.
+2. Choose its starting mode and its approver, and write both in the pull request.
+3. Give the tool its gate, and add it to the permission matrix (`backend/agent_access/tests/test_pilot_permissions.py`).
+4. Test the refused pilot, the action in each mode, no chief in any seat, a chief who has stepped down, a value that moved, and two
+   approvals at once.
+5. Update the public `/mcp/` page.

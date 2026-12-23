@@ -246,6 +246,8 @@ built on it; a new settings surface starts from it rather than a stack of collap
 - **One save rule per form.** Text fields wait for Save: end the form with a `SaveBar`, which appears once a field
   changes and sticks above the page's bottom bar (`--bottom-bar-height`). A switch that posts on `change` applies at
   once and is marked `data-save-bar-ignore`. Errors show in the section and keep the bar up (`shown`).
+- **Every settings screen is in Admin's list:** `backend/manage_hub/screens.py` and `src/json/manage_screens.json`. A save keeps the old
+  value, so it can be undone ([assistant-actions.md](architecture/assistant-actions.md#what-has-to-be-true-of-a-setting-first)).
 - No captions explaining the UI: a row's description is for what the setting does, not how to use the page.
 
 ### Pages the ContentViewer can show
