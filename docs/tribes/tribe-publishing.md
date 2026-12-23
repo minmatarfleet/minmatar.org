@@ -75,7 +75,10 @@ which ping the group's Discord role:
   Only a Fleet Commander's URGENT contract is Urgent. A contract is Express
   when its reward reaches the Express quote, with or without the EXPRESS
   tag (`docs/freight/pricing.md`). Urgent and Express contracts ping the
-  role, once. `freight.FreightContractAnnouncement`
+  role, once. A contract on an alliance-only (shadow) route isn't posted,
+  because the channel may be read from outside the alliance; an Urgent or
+  Express one still pings, in a post that names no route, pilot or amount
+  and links to the freight board. `freight.FreightContractAnnouncement`
   records each one so it is posted once; a post that fails is retried at the
   next sync.
 - **Daily contract summary**: `freight.tasks.post_daily_freight_summary`

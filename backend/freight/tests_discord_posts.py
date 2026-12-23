@@ -362,6 +362,58 @@ class FreightUrgentPingTests(FreightPostsBase):
         )
         self.assertIn("Express", sent["embeds"][0]["author"]["name"])
 
+    def make_route_alliance_only(self):
+        EveFreightRoute.objects.create(
+            origin_location_id=1001,
+            destination_location_id=1002,
+            shadow_contracts=True,
+        )
+
+    @patch(CLIENT)
+    def test_express_on_an_alliance_route_pings_without_details(self, client):
+        self.make_route_alliance_only()
+        self.contract(239316725, title="EXPRESS", reward=200_000_000)
+        self.assertEqual(announce_new_contracts(self.now), 1)
+        sent = self.sent_payload(client)
+        self.assertEqual(sent["content"], f"<@&{ROLE_ID}> express haul")
+        self.assertEqual(
+            sent["allowed_mentions"], {"parse": [], "roles": [str(ROLE_ID)]}
+        )
+        self.assertIn("Express", sent["embeds"][0]["author"]["name"])
+        for secret in (
+            "Jita",
+            "Amamake",
+            "Issuer Pilot",
+            "777",
+            "200M",
+            "1.25B",
+            "120,000",
+            "239316725",
+        ):
+            self.assertNotIn(secret, str(sent))
+        # Announced once, like any other contract.
+        self.assertEqual(announce_new_contracts(self.now), 0)
+
+    @patch(CLIENT)
+    def test_urgent_on_an_alliance_route_pings_without_details(self, client):
+        self.make_fleet_commander()
+        self.make_route_alliance_only()
+        self.urgent()
+        announce_new_contracts(self.now)
+        sent = self.sent_payload(client)
+        self.assertIn(f"<@&{ROLE_ID}>", sent["content"])
+        self.assertEqual(sent["embeds"][0]["color"], URGENT_COLOR)
+        self.assertNotIn("Jita", str(sent))
+
+    @patch(CLIENT)
+    def test_unpaid_express_on_an_alliance_route_stays_off_discord(
+        self, client
+    ):
+        self.make_route_alliance_only()
+        self.contract(1, title="EXPRESS", reward=10_000_000)
+        self.assertEqual(announce_new_contracts(self.now), 0)
+        client.return_value.create_message.assert_not_called()
+
     @patch(CLIENT)
     def test_express_by_price_pings_without_the_tag(self, client):
         # No EXPRESS in the description, issued for a listed corporation:
