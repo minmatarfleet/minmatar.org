@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import jwt
+from celery.exceptions import Retry
 from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
@@ -1580,18 +1581,31 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
         self.assertEqual("decision changed", result)
         esi_mock.return_value.send_evemail.assert_not_called()
 
+    @patch("srp.tasks.send_blocked_decision_mail.retry", side_effect=Retry)
     @patch("srp.helpers.EsiClient")
-    def test_a_block_that_never_lifts_ends_in_an_error(self, esi_mock):
-        send = esi_mock.return_value.send_evemail
-        send.return_value = SPAM_BLOCKED
+    def test_a_block_that_never_lifts_ends_in_an_error(
+        self, esi_mock, retry_mock
+    ):
+        """Waits longer each time, then gives up with one error."""
+        esi_mock.return_value.send_evemail.return_value = SPAM_BLOCKED
         reimbursement = self._reimbursement("approved")
+        waits = []
+        for retries in range(3):
+            send_blocked_decision_mail.push_request(retries=retries)
+            self.addCleanup(send_blocked_decision_mail.pop_request)
+            with self.assertRaises(Retry):
+                send_blocked_decision_mail.run(reimbursement.id, "approved", 0)
+            waits.append(retry_mock.call_args.kwargs["countdown"] // 60)
+        self.assertTrue(15 <= waits[0] <= 20, waits)
+        self.assertTrue(30 <= waits[1] <= 35, waits)
 
+        send_blocked_decision_mail.push_request(retries=3)
+        self.addCleanup(send_blocked_decision_mail.pop_request)
         with self.assertLogs("srp.tasks", "ERROR") as logs:
-            send_blocked_decision_mail.apply(
-                args=[reimbursement.id, "approved", 0], throw=False
+            result = send_blocked_decision_mail.run(
+                reimbursement.id, "approved", 0
             )
-
-        self.assertEqual(4, send.call_count)
+        self.assertEqual("failed", result)
         self.assertEqual(1, len(logs.records))
 
     @patch("srp.helpers.EsiClient")
