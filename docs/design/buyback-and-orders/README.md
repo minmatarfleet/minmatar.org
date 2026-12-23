@@ -1,6 +1,6 @@
 # Buyback and industry orders: what changed, and how they are built up
 
-Status: approved design, not built yet ([#3817](https://github.com/minmatarfleet/minmatar.org/issues/3817)). The screens are
+Status: approved ([#3817](https://github.com/minmatarfleet/minmatar.org/issues/3817)). Buyback is built; the industry order is not yet. The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number. The pilots,
 portraits, stock and orders are made up.
 
