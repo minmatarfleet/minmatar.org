@@ -36,6 +36,27 @@ ROUTE_SPEC = {
 }
 
 
+def _price(
+    payload: CreateLoyaltyMarketOrderRequest,
+    currency: IndustryLoyaltyPoint,
+    side: str,
+    tier: str,
+) -> int:
+    """Sell orders and express orders always post at the published tier rate:
+    the seller names the quantity, never the price. Only a buy order
+    (Conversion Team only) may name its own rate."""
+    selling = side == IndustryLoyaltyPointMarketOrder.Side.SELL
+    asked = int(payload.isk_per_lp or 0)
+    if not selling and tier != EXPRESS and asked > 0:
+        return asked
+    isk_per_lp = tier_isk_per_lp(currency, tier)
+    if payload.expected_isk_per_lp not in (None, isk_per_lp):
+        raise LpMarketOrderError("The price changed. Check it and sell again.")
+    if selling and not isk_per_lp:
+        raise LpMarketOrderError("We aren't buying this LP right now.")
+    return isk_per_lp
+
+
 def post_orders(request, payload: CreateLoyaltyMarketOrderRequest):
     side = (payload.side or "").strip().lower()
     if side not in (
@@ -73,19 +94,7 @@ def post_orders(request, payload: CreateLoyaltyMarketOrderRequest):
 
     tier = (payload.tier or "").strip().lower() or "standard"
     try:
-        # Sell orders and express orders always post at the published tier
-        # rate: the seller names the quantity, never the price. Only a buy
-        # order (Conversion Team only, checked above) may name its own rate.
-        isk_per_lp = payload.isk_per_lp
-        if (
-            side == IndustryLoyaltyPointMarketOrder.Side.SELL
-            or tier == EXPRESS
-            or isk_per_lp is None
-            or int(isk_per_lp) <= 0
-        ):
-            isk_per_lp = tier_isk_per_lp(currency, tier)
-        else:
-            isk_per_lp = int(isk_per_lp)
+        isk_per_lp = _price(payload, currency, side, tier)
         order = create_order(
             currency=currency,
             side=side,

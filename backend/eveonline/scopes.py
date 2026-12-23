@@ -171,7 +171,7 @@ CAMPAIGN_SCOPES = [
 # granted before still satisfies Basic and the groups built on it.
 FACTION_WARFARE_SCOPES = [
     "esi-characters.read_fw_stats.v1",
-    # Moved from Basic (2026-12); nothing reads it yet.
+    # Moved from Basic (2026-12). Sell LP fills in the pilot's LP with it.
     "esi-characters.read_loyalty.v1",
     *CAMPAIGN_SCOPES,
 ]

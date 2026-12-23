@@ -78,29 +78,31 @@ import EmptyState from '@components/blocks/EmptyState.astro'
                             <small>{step.note}</small>
                             <span>
                                 {purchase.ticket_url && <Button size="sm" color="transparent" href={purchase.ticket_url} external>{t('industry.loyalty.buy.open_ticket')}</Button>}
-                                {!sending &&
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        color="transparent"
-                                        {...presses(purchase, 'cant_fill')}
-                                        {...destructive_confirm_attributes({
-                                            action_label: t('industry.loyalty.desk.purchase.close'),
-                                            target: `${purchase.reference}, ${purchase.buyer_character_name}`,
-                                            consequence: t('industry.loyalty.desk.purchase.cant_fill_text'),
-                                            cancel_label: t('industry.loyalty.keep'),
-                                        })}
-                                    >
-                                        {t('industry.loyalty.desk.purchase.cant_fill')}
-                                    </Button>
-                                }
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    color="transparent"
+                                    {...presses(purchase, sending ? 'refund' : 'cant_fill')}
+                                    {...destructive_confirm_attributes({
+                                        action_label: t('industry.loyalty.desk.purchase.close'),
+                                        target: `${purchase.reference}, ${purchase.buyer_character_name}`,
+                                        consequence: sending
+                                            ? t('industry.loyalty.desk.purchase.refund_text').replace('{isk}', isk_text(t, purchase.total_isk))
+                                            : t('industry.loyalty.desk.purchase.cant_fill_text'),
+                                        cancel_label: t('industry.loyalty.keep'),
+                                    })}
+                                >
+                                    {t(sending ? 'industry.loyalty.desk.purchase.refund' : 'industry.loyalty.desk.purchase.cant_fill')}
+                                </Button>
                                 <Button
                                     type="button"
                                     size="sm"
                                     {...presses(purchase, step.action)}
-                                    {...(sending && confirm_attributes({
+                                    {...(step.action !== 'take' && confirm_attributes({
                                         title: step.label,
-                                        content: step.note,
+                                        content: sending
+                                            ? step.note
+                                            : t('industry.loyalty.desk.purchase.isk_text').replace('{isk}', isk_text(t, purchase.total_isk)),
                                         accept_label: step.label,
                                         cancel_label: t('cancel'),
                                     }))}

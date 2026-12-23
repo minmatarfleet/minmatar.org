@@ -87,6 +87,7 @@ const change_text = change && change_age
             <ManageField label={t('manage.lp.for_sale')} for={`lp-for-sale-${id}`} hint={t('manage.lp.for_sale_hint')}>
                 <div class="[ market-unit-field ]">
                     <Input id={`lp-for-sale-${id}`} type="number" min="0" name="lp_for_sale" size="sm" value={corp.lp_for_sale ?? ''} />
+                    <input type="hidden" name="lp_for_sale_was" value={corp.lp_for_sale ?? ''} />
                     <span class="[ market-unit ]" aria-hidden="true">LP</span>
                 </div>
             </ManageField>

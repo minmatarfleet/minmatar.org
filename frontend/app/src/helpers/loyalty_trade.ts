@@ -79,7 +79,7 @@ export function current_purchase(purchases: LoyaltyPurchase[], start_over: boole
 }
 
 export function was_turned_down(purchases: LoyaltyPurchase[], now: Date = new Date()): boolean {
-    return purchases[0]?.status === 'cant_fill' && recent(purchases[0].status_changed_at, now)
+    return ['cant_fill', 'refunded'].includes(purchases[0]?.status) && recent(purchases[0].status_changed_at, now)
 }
 
 export const sell_url = (translatePath: TranslatePath, params: Record<string, string | number> = {}): string =>
@@ -115,16 +115,17 @@ export interface SaleDestination {
     amount:         number
 }
 
+/** Where the seller sends the LP. With one buyer the order's own destination wins: the team corrects it there. */
 export function sale_destinations(order: LoyaltyMarketOrder): SaleDestination[] {
     const claims = (order.claims ?? []).filter((claim) => claim.destination_corporation_name)
-    if (claims.length > 0)
+    if (claims.length > 1 || (claims.length === 1 && !order.destination_character_name))
         return claims.map((claim) => ({
             name: claim.destination_corporation_name,
             corporation_id: claim.destination_corporation_id ?? null,
             amount: claim.amount,
         }))
     return order.destination_character_name
-        ? [{ name: order.destination_character_name, corporation_id: order.destination_corporation_id ?? null, amount: order.quantity }]
+        ? [{ name: order.destination_character_name, corporation_id: order.destination_corporation_id ?? null, amount: claims[0]?.amount ?? order.quantity }]
         : []
 }
 

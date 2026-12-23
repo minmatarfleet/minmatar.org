@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.db.models import signals
-from django.test import Client
+from django.test import Client, override_settings
 from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
@@ -44,6 +44,7 @@ from industry.models import (
     IndustryLpStoreOffer,
     IndustryLpStoreOfferRequiredItem,
 )
+from notifications.models import NotificationDelivery
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from users.test_service_account import grant_service_account
 
@@ -277,6 +278,8 @@ class BuyOptionsTestCase(LpPurchaseTestCase):
         self.currency.lp_for_sale = 5
         self.currency.save()
         self.assertEqual(0, self.options().json()["lp_today"])
+        # What we are short of comes in for the open orders first.
+        self.assertGreater(self.options().json()["lp_owed"], 0)
 
     def test_pace_is_what_pilots_sold_us_in_a_month(self):
         for days, status in ((1, "completed"), (40, "completed"), (1, "open")):
@@ -406,6 +409,19 @@ class CreatePurchaseTestCase(LpPurchaseTestCase):
                 self.assertIn(says, response.json()["detail"])
         self.assertFalse(IndustryLoyaltyPointPurchase.objects.exists())
 
+    def test_nothing_is_sold_at_no_price(self):
+        self.currency.default_isk_per_lp = 0
+        self.currency.save()
+        self.assertEqual(404, self.options().status_code)
+        response = self.order(total_isk=0)
+        self.assertEqual(409, response.status_code)
+        self.assertIn("aren't selling", response.json()["detail"])
+
+    @override_settings(API_THROTTLE_DISABLED=False)
+    def test_ordering_over_and_over_is_stopped(self):
+        codes = [self.order(quantity=0).status_code for _ in range(21)]
+        self.assertEqual([409] * 20 + [429], codes)
+
     def test_one_order_at_a_time(self):
         first = self.order().json()["id"]
         self.assertEqual(409, self.order().status_code)
@@ -453,6 +469,49 @@ class PurchaseStepsTestCase(LpPurchaseTestCase):
         self.currency.refresh_from_db()
         self.assertEqual(90_000, self.currency.lp_for_sale)
         self.assertEqual(190_000, account_balance(stockpile))
+
+    def test_the_isk_can_be_sent_back(self):
+        self.currency.lp_for_sale = 900_000
+        self.currency.save()
+        pk = self.order().json()["id"]
+        self.assertEqual(409, self.act(pk, "refund").status_code)
+        self.act(pk, "isk_received")
+        self.assertEqual(409, self.act(pk, "cant_fill").status_code)
+        refused = self.act(pk, "refund", self.token)
+        self.assertEqual(403, refused.status_code)
+        self.assertEqual("refunded", self.act(pk, "refund").json()["status"])
+        self.currency.refresh_from_db()
+        self.assertEqual(900_000, self.currency.lp_for_sale)
+        # Nothing is open any more, so they can order again.
+        self.assertEqual(201, self.order().status_code)
+
+    def test_without_a_ticket_both_sides_hear_each_step(self):
+        pk = self.order().json()["id"]
+        self.act(pk, "isk_received")
+        self.act(pk, "sent")
+        sent = NotificationDelivery.objects.filter(
+            user=self.user, channel="discord"
+        ).order_by("id")
+        self.assertEqual(
+            [f"We have your ISK for LP {pk}", f"LP {pk} is done"],
+            [delivery.payload["title"] for delivery in sent],
+        )
+        for action, says in (
+            ("cant_fill", "Don't send the ISK"),
+            ("refund", "on its way back"),
+        ):
+            pk = self.order().json()["id"]
+            if action == "refund":
+                self.act(pk, "isk_received")
+            self.act(pk, action)
+            self.assertIn(says, sent.last().payload["body"])
+        self.tell_team.reset_mock()
+        pk = self.order().json()["id"]
+        self.act(pk, "withdraw", self.token)
+        self.assertEqual(
+            ["placed", "withdrawn"],
+            [call.args[1] for call in self.tell_team.call_args_list],
+        )
 
     def test_a_short_ledger_never_blocks_an_order(self):
         IndustryLoyaltyPointAccount.objects.create(
@@ -592,6 +651,45 @@ class PurchaseTicketTestCase(LpPurchaseTestCase):
             )
         self.assertEqual("closed", HelpTicket.objects.get().status)
 
+    def test_the_sweep_repairs_tickets(self):
+        order = IndustryLoyaltyPointPurchase.objects.filter(pk=self.pk)
+        later = timezone.now() + timedelta(minutes=11)
+        with patch("industry.tasks.open_lp_purchase_ticket_task") as opens:
+            lp_purchase_discord.sweep_tickets(timezone.now())
+            opens.delay.assert_not_called()
+            stats = lp_purchase_discord.sweep_tickets(later)
+            opens.delay.assert_called_once_with(self.pk)
+        self.assertEqual({"tickets_opened": 1, "tickets_closed": 0}, stats)
+
+        # The thread was made, the message never came, the buyer withdrew.
+        self.discord.create_message.side_effect = RuntimeError("down")
+        with self.assertRaises(RuntimeError):
+            lp_purchase_discord.open_ticket(self.pk)
+        self.act(self.pk, "withdraw", self.token)
+        self.assertIsNone(order.get().ticket_message_id)
+        stats = lp_purchase_discord.sweep_tickets(later)
+        self.assertEqual({"tickets_opened": 0, "tickets_closed": 1}, stats)
+        self.discord.close_thread.assert_called_once_with(88)
+        self.assertEqual("closed", HelpTicket.objects.get().status)
+
+    def test_the_isk_sent_back_is_said_in_the_ticket(self):
+        lp_purchase_discord.open_ticket(self.pk)
+        for action in ("take", "isk_received"):
+            self.act(self.pk, action)
+        lp_purchase_discord.post_update(self.pk, "isk_received")
+        payload = self.discord.create_message.call_args.kwargs["payload"]
+        self.assertEqual(
+            [
+                f"lp_purchase:sent:{self.pk}",
+                f"lp_purchase:refund:{self.pk}",
+            ],
+            [b["custom_id"] for b in payload["components"][0]["components"]],
+        )
+        self.act(self.pk, "refund")
+        lp_purchase_discord.post_update(self.pk, "refunded")
+        payload = self.discord.create_message.call_args.kwargs["payload"]
+        self.assertIn("on its way back", payload["content"])
+
     def test_withdrawn_before_the_ticket_opened(self):
         self.act(self.pk, "withdraw", self.token)
         lp_purchase_discord.open_ticket(self.pk)
@@ -617,6 +715,14 @@ class TellTeamTestCase(LpPurchaseTestCase):
         text = queue.call_args.kwargs["payload"]["content"]
         self.assertIn("810,000 LP for 567,000,000 ISK", text)
         self.assertIn(purchase.reference, text)
+        with patch.object(
+            lp_purchase_discord,
+            "lp_conversion_alert_channel_id",
+            return_value=12,
+        ), patch.object(lp_purchase_discord, "queue_channel_message") as queue:
+            lp_purchase_discord.tell_team(purchase, "withdrawn")
+        text = queue.call_args.kwargs["payload"]["content"]
+        self.assertIn(f"withdrew {purchase.reference}", text)
 
 
 class SettingsTestCase(LpPurchaseTestCase):
@@ -647,6 +753,23 @@ class SettingsTestCase(LpPurchaseTestCase):
         )
         cleared = self.patch_currency(clear_lp_for_sale=True)
         self.assertIsNone(cleared.json()["lp_for_sale"])
+
+    def test_a_saved_setting_leaves_the_lp_sent_meanwhile_alone(self):
+        self.currency.lp_for_sale = 900_000
+        self.currency.save()
+        stale = IndustryLoyaltyPoint.objects.get(pk=self.currency.pk)
+        with patch(
+            "industry.endpoints.loyalty.patch_settings_currency"
+            ".IndustryLoyaltyPoint.objects.select_for_update"
+        ) as locked:
+            locked.return_value.filter.return_value.first.return_value = stale
+            IndustryLoyaltyPoint.objects.filter(pk=stale.pk).update(
+                lp_for_sale=90_000
+            )
+            self.patch_currency(conversion_fee_percent=12)
+        self.currency.refresh_from_db()
+        self.assertEqual(12, self.currency.conversion_fee_percent)
+        self.assertEqual(90_000, self.currency.lp_for_sale)
 
     def test_a_fee_is_a_percent(self):
         for fee in (-1, 101):
@@ -684,9 +807,63 @@ class MyLpTestCase(LpPurchaseTestCase):
             ],
             [(r["character_name"], r["lp"], r["needs_access"]) for r in rows],
         )
-        self.my_lp()
-        # The known one came from the cache the second time.
-        self.assertEqual(5, client.call_count)
+        self.assertEqual(rows, self.my_lp())
+        # The second time everything came from the cache.
+        self.assertEqual(3, client.call_count)
+
+    @patch("industry.helpers.character_lp.live_esi_allowed", lambda: True)
+    @patch("industry.helpers.character_lp.EsiClient")
+    def test_reading_stops_when_eve_says_stop(self, client):
+        EveCharacter.objects.create(
+            character_id=ALT, character_name="Alt A", user=self.user
+        )
+        read = client.return_value.get_character_loyalty_points
+        for code in (420, 429, 502):
+            with self.subTest(code):
+                cache.clear()
+                read.reset_mock()
+                read.return_value = EsiResponse(code)
+                rows = self.my_lp()
+                self.assertEqual([None, None], [r["lp"] for r in rows])
+                read.assert_called_once()
+        cache.clear()
+        read.reset_mock()
+        with patch(
+            "industry.helpers.character_lp.pause_remaining", return_value=30
+        ):
+            self.assertEqual(2, len(self.my_lp()))
+        with patch("industry.helpers.character_lp.DEADLINE_SECONDS", -1):
+            self.assertEqual(2, len(self.my_lp()))
+        read.assert_not_called()
+
+    def sell(self, **changes):
+        PilotFeature.objects.get(
+            code="industry.loyalty.trade"
+        ).affiliations.set([self.alliance])
+        clear_feature_cache()
+        with patch(
+            "industry.tasks.notify_lp_buyback_order_created_task.delay"
+        ):
+            return self.post(
+                "/orders",
+                {
+                    "loyalty_point_id": self.currency.pk,
+                    "side": "sell",
+                    "quantity": 100_000,
+                    "seller_character_id": MAIN,
+                    **changes,
+                },
+            )
+
+    def test_selling_at_another_price_than_the_page_said_is_refused(self):
+        refused = self.sell(expected_isk_per_lp=701)
+        self.assertEqual(400, refused.status_code)
+        self.assertIn("price changed", refused.json()["detail"])
+        self.assertEqual(201, self.sell(expected_isk_per_lp=700).status_code)
+        self.currency.default_isk_per_lp = 0
+        self.currency.save()
+        refused = self.sell(expected_isk_per_lp=0)
+        self.assertIn("aren't buying", refused.json()["detail"])
 
     def test_selling_from_a_character_must_be_yours(self):
         PilotFeature.objects.get(

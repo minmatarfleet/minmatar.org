@@ -85,6 +85,8 @@ class CreateLoyaltyMarketOrderRequest(Schema):
     destination_character_name: str = ""
     notes: str = ""
     seller_character_id: Optional[int] = None
+    # The price the seller saw; refused when it changed since.
+    expected_isk_per_lp: Optional[int] = None
 
 
 class ClaimLoyaltyMarketOrderRequest(Schema):
@@ -236,6 +238,8 @@ class LoyaltyBuyOptionsResponse(Schema):
     ships: list[LoyaltyShipOffer]
     # LP we can send now; null when the team hasn't said.
     lp_today: Optional[int] = None
+    # LP open orders need beyond what we have: it comes in for them first.
+    lp_owed: int = 0
     # LP pilots sold us per day lately.
     lp_per_day: int
     # Where LP (corporations) and blueprints (characters) can go, main first.
@@ -291,6 +295,7 @@ class LoyaltyPurchaseResponse(Schema):
         "isk_received",
         "completed",
         "cant_fill",
+        "refunded",
         "withdrawn",
     ]
     delivery: Literal["lp", "blueprints"]

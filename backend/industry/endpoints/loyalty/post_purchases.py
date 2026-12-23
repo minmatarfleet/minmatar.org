@@ -3,6 +3,7 @@
 from collections import Counter
 
 from app.errors import ErrorResponse
+from app.throttles import CallerRateThrottle
 from authentication import AuthBearer
 from industry.endpoints.loyalty.purchase_common import (
     purchase_response,
@@ -19,6 +20,8 @@ METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Order LP or blueprints",
     "auth": AuthBearer(),
+    # An order can open a Discord thread and ping the LP team.
+    "throttle": [CallerRateThrottle("20/h", scope="lp-purchase")],
     "response": {201: LoyaltyPurchaseResponse, 409: ErrorResponse},
 }
 

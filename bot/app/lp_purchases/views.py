@@ -17,6 +17,8 @@ from app.custom_ids import (
     LP_PURCHASE_CANT_FILL_TEMPLATE,
     LP_PURCHASE_ISK_PREFIX,
     LP_PURCHASE_ISK_TEMPLATE,
+    LP_PURCHASE_REFUND_PREFIX,
+    LP_PURCHASE_REFUND_TEMPLATE,
     LP_PURCHASE_SENT_PREFIX,
     LP_PURCHASE_SENT_TEMPLATE,
     LP_PURCHASE_TAKE_PREFIX,
@@ -30,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 class _StepButton:
-    """What the four buttons share: pass the press on, say what came back."""
+    """What the buttons share: pass the press on, say what came back."""
 
     prefix: str
     label: str
@@ -121,7 +123,24 @@ class SentButton(
     done = "Done. The ticket closes itself."
 
 
-BUTTONS = (TakeButton, CantFillButton, IskReceivedButton, SentButton)
+class RefundButton(
+    _StepButton,
+    discord.ui.DynamicItem[discord.ui.Button],
+    template=LP_PURCHASE_REFUND_TEMPLATE,
+):
+    prefix = LP_PURCHASE_REFUND_PREFIX
+    label = "ISK sent back"
+    action = "refund"
+    done = "The buyer has been told. The ticket closes itself."
+
+
+BUTTONS = (
+    TakeButton,
+    CantFillButton,
+    IskReceivedButton,
+    SentButton,
+    RefundButton,
+)
 
 
 def register_lp_purchase_buttons(client: discord.Client) -> None:

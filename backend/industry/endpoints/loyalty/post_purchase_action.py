@@ -24,7 +24,9 @@ ROUTE_SPEC = {
 
 
 class LoyaltyPurchaseActionRequest(Schema):
-    action: Literal["take", "isk_received", "sent", "cant_fill", "withdraw"]
+    action: Literal[
+        "take", "isk_received", "sent", "cant_fill", "refund", "withdraw"
+    ]
 
 
 def post_purchase_action(

@@ -22,7 +22,7 @@ const blueprints = {
 export default {
     title: 'Features/Industry/DeskPurchases',
     component: DeskPurchases,
-    parameters: { docs: { description: { component: 'The LP desk\'s orders from buyers (`/industry/loyalty/desk/`), each with the LP team\'s next step. Sending LP or blueprints asks first; "Can\'t fill it" is offered until the ISK arrives.' } } },
+    parameters: { docs: { description: { component: 'The LP desk\'s orders from buyers (`/industry/loyalty/desk/`), each with the LP team\'s next step. Each step past taking the order asks first. "Can\'t fill it" is offered until the ISK arrives, "ISK sent back" after.' } } },
     argTypes: {
         purchases: { control: 'object', description: 'Open orders, oldest first.' },
         error: { control: 'text', description: 'Why the last press didn\'t work.' },
@@ -37,6 +37,7 @@ export const Orders = {
         await expect(canvas.getByRole('button', { name: 'ISK received' })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Blueprints sent' })).toBeVisible()
         await expect(canvas.getAllByRole('button', { name: "Can't fill it" })).toHaveLength(2)
+        await expect(canvas.getByRole('button', { name: 'ISK sent back' })).toBeVisible()
     },
 }
 

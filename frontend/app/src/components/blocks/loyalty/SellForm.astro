@@ -53,6 +53,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
 >
     <input type="hidden" name="loyalty_point_id" value={page.currency.id} />
     <input type="hidden" name="quantity" x-bind:value="amount" />
+    <input type="hidden" name="isk_per_lp" value={rate} />
     <FluidFixed width="min(100%, 20rem)" breakpoint="55%" gap="var(--space-2xs)">
         <LazyPartial url={translatePath(`/partials/loyalty_characters_component/?currency=${page.currency.id}`)} indicator={false}>
             <SellCharacters characters={page.characters} />

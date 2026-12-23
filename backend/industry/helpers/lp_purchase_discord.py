@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import timedelta
 
 import requests
 
@@ -40,10 +41,13 @@ CUSTOM_ID_PREFIXES = {
     "cant_fill": "lp_purchase:cant_fill:",
     "isk_received": "lp_purchase:isk:",
     "sent": "lp_purchase:sent:",
+    "refund": "lp_purchase:refund:",
 }
 FLEET_RED = 0xBA3920
 BLUE, GREY = 1, 2
 DESK_PATH = "/industry/loyalty/desk/"
+# Leave the ticket tasks time to run, and retry, before the sweep steps in.
+TICKET_GRACE = timedelta(minutes=10)
 
 
 def custom_id(action: str, purchase_id: int) -> str:
@@ -77,6 +81,7 @@ def _buttons(purchase: Purchase, *actions: str) -> list[dict]:
             if purchase.delivery == Purchase.Delivery.LP
             else "Blueprints sent"
         ),
+        "refund": "ISK sent back",
     }
     return [
         {
@@ -84,7 +89,9 @@ def _buttons(purchase: Purchase, *actions: str) -> list[dict]:
             "components": [
                 {
                     "type": 2,
-                    "style": GREY if action == "cant_fill" else BLUE,
+                    "style": (
+                        GREY if action in ("cant_fill", "refund") else BLUE
+                    ),
                     "label": labels[action],
                     "custom_id": custom_id(action, purchase.pk),
                 }
@@ -127,20 +134,31 @@ def order_lines(purchase: Purchase) -> list[str]:
     return lines
 
 
-def tell_team(purchase: Purchase) -> None:
-    """One post to the LP team: a pilot of ours is sending a contract."""
+def tell_team(purchase: Purchase, event: str = "placed") -> None:
+    """One post to the LP team: a pilot of ours is sending a contract, or
+    changed their mind."""
     channel_id = lp_conversion_alert_channel_id()
     if not channel_id:
         logger.warning("No LP alert channel: %s not posted", purchase)
         return
+    buyer = _plain(purchase.buyer_character_name)
+    if event == Status.WITHDRAWN:
+        text = (
+            f"{buyer} withdrew {purchase.reference} ({_goods(purchase)}). "
+            "Turn their contract down if there is one."
+        )
+    else:
+        text = (
+            f"{buyer} is buying {_goods(purchase)} for "
+            f"{purchase.total_isk:,} ISK. Their contract says "
+            f'"{purchase.reference}".'
+        )
     queue_channel_message(
         channel_id,
         payload={
             "content": (
                 f"{' '.join(conversion_team_mentions())} "
-                f"{_plain(purchase.buyer_character_name)} is buying "
-                f"{_goods(purchase)} for {purchase.total_isk:,} ISK. Their "
-                f'contract says "{purchase.reference}".\n{site_url(DESK_PATH)}'
+                f"{text}\n{site_url(DESK_PATH)}"
             ).strip(),
             "allowed_mentions": {
                 "parse": [],
@@ -278,10 +296,15 @@ def _event_payload(purchase: Purchase, event: str) -> dict:
             f"{ping} We have your ISK. {goods} on the way to "
             f"{_plain(purchase.send_to_name)}."
         )
-        components = _buttons(purchase, "sent")
+        components = _buttons(purchase, "sent", "refund")
     elif event == Status.COMPLETED:
         text = (
             f"{ping} {goods} sent to {_plain(purchase.send_to_name)}. "
+            "Ticket closed."
+        )
+    elif event == Status.REFUNDED:
+        text = (
+            f"{ping} We can't fill this order. Your ISK is on its way back. "
             "Ticket closed."
         )
     elif event == Status.CANT_FILL:
@@ -322,16 +345,62 @@ def finish_ticket(purchase_id: int) -> None:
     purchase = _with_open_ticket(purchase_id)
     if purchase is None or purchase.is_open:
         return
-    ticket = purchase.ticket
     # The buttons have nothing left to do.
     discord.update_message(
-        ticket.thread_id,
+        purchase.ticket.thread_id,
         purchase.ticket_message_id,
         payload={"components": []},
     )
+    _close(purchase)
+
+
+def _close(purchase: Purchase) -> None:
+    ticket = purchase.ticket
     discord.close_thread(ticket.thread_id)
     ticket.mark_closed(
         closed_by_discord_id=None,
         closed_by=purchase.handled_by,
         close_reason=purchase.get_status_display(),
     )
+
+
+def sweep_tickets(now) -> dict:
+    """Hourly: open the tickets that never opened, and close the ones whose
+    order is over but that stayed open."""
+    # pylint: disable=import-outside-toplevel
+    from industry.tasks import open_lp_purchase_ticket_task
+
+    before = now - TICKET_GRACE
+    stats = {"tickets_opened": 0, "tickets_closed": 0}
+    missing = Purchase.objects.filter(
+        uses_ticket=True,
+        ticket_message_id__isnull=True,
+        status__in=Purchase.OPEN_STATUSES,
+        created_at__lte=before,
+    )
+    for pk in missing.values_list("pk", flat=True):
+        open_lp_purchase_ticket_task.delay(pk)
+        stats["tickets_opened"] += 1
+    over = (
+        Purchase.objects.filter(
+            ticket__status=HelpTicket.STATUS_OPEN,
+            status_changed_at__lte=before,
+        )
+        .exclude(status__in=Purchase.OPEN_STATUSES)
+        .select_related("ticket", "handled_by")
+    )
+    for purchase in over:
+        try:
+            if purchase.ticket_message_id:
+                finish_ticket(purchase.pk)
+            else:
+                # Its thread was made, then Discord stopped answering.
+                _close(purchase)
+            stats["tickets_closed"] += 1
+        except requests.RequestException:
+            logger.warning(
+                "Could not close the ticket of %s",
+                purchase.reference,
+                exc_info=True,
+            )
+    return stats

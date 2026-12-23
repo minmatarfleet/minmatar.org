@@ -22791,6 +22791,8 @@ export interface components {
              * @default
              */
             destination_character_name?: string;
+            /** Expected Isk Per Lp */
+            expected_isk_per_lp?: number | null;
             /** Isk Per Lp */
             isk_per_lp?: number | null;
             /** Loyalty Point Id */
@@ -32421,6 +32423,11 @@ export interface components {
             corporations: components["schemas"]["LoyaltyPurchaseDestination"][];
             /** Has Discord */
             has_discord: boolean;
+            /**
+             * Lp Owed
+             * @default 0
+             */
+            lp_owed?: number;
             /** Lp Per Day */
             lp_per_day: number;
             /** Lp Today */
@@ -32882,7 +32889,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "take" | "isk_received" | "sent" | "cant_fill" | "withdraw";
+            action: "take" | "isk_received" | "sent" | "cant_fill" | "refund" | "withdraw";
         };
         /** LoyaltyPurchaseDestination */
         LoyaltyPurchaseDestination: {
@@ -32897,7 +32904,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "take" | "isk_received" | "sent" | "cant_fill";
+            action: "take" | "isk_received" | "sent" | "cant_fill" | "refund";
             /** Discord User Id */
             discord_user_id: number;
         };
@@ -32965,7 +32972,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "answering" | "awaiting_isk" | "isk_received" | "completed" | "cant_fill" | "withdrawn";
+            status: "answering" | "awaiting_isk" | "isk_received" | "completed" | "cant_fill" | "refunded" | "withdrawn";
             /**
              * Status Changed At
              * Format: date-time

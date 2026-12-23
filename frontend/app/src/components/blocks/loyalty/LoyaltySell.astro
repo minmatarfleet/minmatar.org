@@ -24,7 +24,7 @@ const taken = order?.status === 'open' ? order.quantity_claimed : 0
 // Someone else's page can't sell; an order they already have still shows.
 const closed =
     !page.signed_in || order ? null :
-    !currency.allow_sell ? t('industry.loyalty.sell.paused') :
+    !currency.allow_sell || !currency.default_isk_per_lp ? t('industry.loyalty.sell.paused') :
     !page.can_trade ? t('industry.loyalty.sell.members_only') :
     null
 

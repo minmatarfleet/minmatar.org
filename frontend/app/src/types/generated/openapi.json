@@ -17297,6 +17297,17 @@
             "title": "Destination Character Name",
             "type": "string"
           },
+          "expected_isk_per_lp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Isk Per Lp"
+          },
           "isk_per_lp": {
             "anyOf": [
               {
@@ -41940,6 +41951,11 @@
             "title": "Has Discord",
             "type": "boolean"
           },
+          "lp_owed": {
+            "default": 0,
+            "title": "Lp Owed",
+            "type": "integer"
+          },
           "lp_per_day": {
             "title": "Lp Per Day",
             "type": "integer"
@@ -43153,6 +43169,7 @@
               "isk_received",
               "sent",
               "cant_fill",
+              "refund",
               "withdraw"
             ],
             "title": "Action",
@@ -43190,7 +43207,8 @@
               "take",
               "isk_received",
               "sent",
-              "cant_fill"
+              "cant_fill",
+              "refund"
             ],
             "title": "Action",
             "type": "string"
@@ -43338,6 +43356,7 @@
               "isk_received",
               "completed",
               "cant_fill",
+              "refunded",
               "withdrawn"
             ],
             "title": "Status",

@@ -2048,7 +2048,7 @@ export type LoyaltyShipOffer = ApiResponse<'LoyaltyShipOffer'>
 export type LoyaltyCharacterLp = ApiResponse<'LoyaltyCharacterLpResponse'>
 export type LoyaltyPurchase = ApiResponse<'LoyaltyPurchaseResponse'>
 /** A sell order from the Sell LP form; the rest of the request has defaults. */
-export type LoyaltySell = Pick<Schemas['CreateLoyaltyMarketOrderRequest'], 'loyalty_point_id' | 'quantity' | 'seller_character_id'>
+export type LoyaltySell = Pick<Schemas['CreateLoyaltyMarketOrderRequest'], 'loyalty_point_id' | 'quantity' | 'seller_character_id' | 'expected_isk_per_lp'>
 export type LoyaltyPurchaseCreate = ApiRequest<'CreateLoyaltyPurchaseRequest'>
 export type LoyaltyPurchaseAction = ApiRequest<'LoyaltyPurchaseActionRequest'>['action']
 

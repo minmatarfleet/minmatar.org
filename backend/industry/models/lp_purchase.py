@@ -24,6 +24,7 @@ class IndustryLoyaltyPointPurchase(models.Model):
         ISK_RECEIVED = "isk_received", "ISK received"
         COMPLETED = "completed", "Completed"
         CANT_FILL = "cant_fill", "We can't fill it"
+        REFUNDED = "refunded", "ISK sent back"
         WITHDRAWN = "withdrawn", "Withdrawn"
 
     OPEN_STATUSES = (

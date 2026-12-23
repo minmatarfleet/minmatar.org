@@ -26,7 +26,7 @@ ROUTE_SPEC = {
 
 class LoyaltyPurchaseDiscordActionRequest(Schema):
     discord_user_id: int
-    action: Literal["take", "isk_received", "sent", "cant_fill"]
+    action: Literal["take", "isk_received", "sent", "cant_fill", "refund"]
 
 
 def post_purchase_discord_action(

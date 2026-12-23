@@ -8,6 +8,7 @@ from industry.endpoints.loyalty.schemas import (
     LoyaltyShipOffer,
 )
 from industry.helpers.lp_purchases import (
+    currencies_for_sale,
     destinations,
     has_discord,
     lp_available,
@@ -15,7 +16,6 @@ from industry.helpers.lp_purchases import (
     needs_ticket,
     ship_offers,
 )
-from industry.models import IndustryLoyaltyPoint
 
 PATH = "/buy-options"
 METHOD = "get"
@@ -27,12 +27,11 @@ ROUTE_SPEC = {
 
 
 def get_buy_options(request, loyalty_point_id: int):
-    currency = IndustryLoyaltyPoint.objects.filter(
-        pk=loyalty_point_id, is_active=True, allow_buy=True
-    ).first()
+    currency = currencies_for_sale().filter(pk=loyalty_point_id).first()
     if currency is None:
         return 404, ErrorResponse(detail="We aren't selling this LP.")
     corporations, characters = destinations(request.user)
+    available = lp_available(currency)
     return 200, LoyaltyBuyOptionsResponse(
         ships=[
             LoyaltyShipOffer(
@@ -43,7 +42,8 @@ def get_buy_options(request, loyalty_point_id: int):
             )
             for ship in ship_offers(currency)
         ],
-        lp_today=lp_available(currency),
+        lp_today=None if available is None else max(0, available),
+        lp_owed=max(0, -(available or 0)),
         lp_per_day=lp_per_day(currency),
         corporations=[
             LoyaltyPurchaseDestination(id=pk, name=name)

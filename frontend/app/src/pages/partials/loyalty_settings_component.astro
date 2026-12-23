@@ -77,13 +77,14 @@ if (is_post) {
         } else if (part === 'row' && id) {
             const express = optional_int('express_isk_per_lp')
             const for_sale = optional_int('lp_for_sale')
+            // Sending an order lowers it meanwhile: only a number the team typed replaces it.
+            const typed_for_sale = for_sale !== optional_int('lp_for_sale_was')
             await patch_loyalty_currency(auth_token, id, {
                 default_isk_per_lp: form_int(form, 'default_isk_per_lp') ?? undefined,
                 express_isk_per_lp: express,
                 clear_express: express === null,
                 conversion_fee_percent: form_int(form, 'conversion_fee_percent') ?? undefined,
-                lp_for_sale: for_sale,
-                clear_lp_for_sale: for_sale === null,
+                ...(typed_for_sale && { lp_for_sale: for_sale, clear_lp_for_sale: for_sale === null }),
                 purchase_contract_to: form_text(form, 'purchase_contract_to'),
                 allow_buy: form_flag(form, 'allow_buy'),
                 allow_sell: form_flag(form, 'allow_sell'),

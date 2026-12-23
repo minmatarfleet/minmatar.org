@@ -44,6 +44,7 @@ describe('current_sale and current_purchase', () => {
         expect(current_purchase([refused], false, NOW)).toBeNull()
         expect(was_turned_down([refused], NOW)).toBe(true)
         expect(was_turned_down([bought({ status: 'withdrawn', status_changed_at: '2026-12-23T11:00:00Z' })], NOW)).toBe(false)
+        expect(was_turned_down([bought({ status: 'refunded', status_changed_at: '2026-12-23T11:00:00Z' })], NOW)).toBe(true)
         expect(was_turned_down([], NOW)).toBe(false)
     })
 })
@@ -73,6 +74,13 @@ describe('sale_tracker', () => {
             { name: 'Boreal Foundry', corporation_id: null, amount: 1_000_000 },
         ])
         expect(sale_tracker(t, 'en', split).steps[1].note).toBe('Quiet Harbour Holdings, Boreal Foundry')
+    })
+
+    it('sends the LP where the team corrected it to', () => {
+        const corrected = { ...sold, destination_character_name: 'Boreal Foundry', destination_corporation_id: 98700002 }
+        expect(sale_destinations(corrected)).toEqual([{ name: 'Boreal Foundry', corporation_id: 98700002, amount: 1_800_000 }])
+        const only_claim = { ...sold, destination_character_name: '' }
+        expect(sale_destinations(only_claim)[0].name).toBe('Quiet Harbour Holdings')
     })
 })
 

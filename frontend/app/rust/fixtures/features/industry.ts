@@ -868,6 +868,7 @@ export const loyalty_sale_with_buyer: LoyaltyMarketOrder = {
 }
 export const loyalty_buy_options: LoyaltyBuyOptions = {
     lp_today: 2_400_000,
+    lp_owed: 0,
     lp_per_day: 90_000,
     needs_ticket: false,
     has_discord: true,

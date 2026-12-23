@@ -81,6 +81,7 @@ LP_PURCHASE_TAKE_PREFIX = "lp_purchase:take:"
 LP_PURCHASE_CANT_FILL_PREFIX = "lp_purchase:cant_fill:"
 LP_PURCHASE_ISK_PREFIX = "lp_purchase:isk:"
 LP_PURCHASE_SENT_PREFIX = "lp_purchase:sent:"
+LP_PURCHASE_REFUND_PREFIX = "lp_purchase:refund:"
 
 # Help tickets (bot-only: the bot posts these itself)
 HELP_TICKET_CLOSE_PREFIX = "help_ticket_close:"
@@ -149,6 +150,9 @@ LP_PURCHASE_CANT_FILL_TEMPLATE = template(
 )
 LP_PURCHASE_ISK_TEMPLATE = template(LP_PURCHASE_ISK_PREFIX, "purchase_id")
 LP_PURCHASE_SENT_TEMPLATE = template(LP_PURCHASE_SENT_PREFIX, "purchase_id")
+LP_PURCHASE_REFUND_TEMPLATE = template(
+    LP_PURCHASE_REFUND_PREFIX, "purchase_id"
+)
 HELP_TICKET_CLOSE_TEMPLATE = template(HELP_TICKET_CLOSE_PREFIX, "ticket_id")
 HELP_TICKET_CLOSE_REASON_TEMPLATE = template(
     HELP_TICKET_CLOSE_REASON_PREFIX, "ticket_id"

@@ -122,6 +122,8 @@ test('a builder picks ships, sees LP and blueprint prices, and orders; the LP te
     const row = desk.getByRole('listitem').filter({ has: desk.getByText(reference, { exact: true }) })
     await shot(desk, 'desk-desktop')
     await row.getByRole('button', { name: 'ISK received' }).click()
+    await confirm(desk, 'ISK received')
+    await row.getByRole('button', { name: 'ISK sent back' }).waitFor()
     await row.getByRole('button', { name: 'LP sent' }).click()
     await confirm(desk, 'LP sent')
     await row.waitFor({ state: 'detached' })

@@ -28,6 +28,7 @@ class LpPurchaseButtonsTestCase(unittest.IsolatedAsyncioTestCase):
             (views.CantFillButton, "cant_fill"),
             (views.IskReceivedButton, "isk_received"),
             (views.SentButton, "sent"),
+            (views.RefundButton, "refund"),
         ):
             with self.subTest(action):
                 press = interaction()

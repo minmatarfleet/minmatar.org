@@ -64,6 +64,8 @@ TEAM_ACTIONS = {
         (Status.ANSWERING, Status.AWAITING_ISK),
         Status.CANT_FILL,
     ),
+    # The way out once we have the ISK.
+    "refund": ((Status.ISK_RECEIVED,), Status.REFUNDED),
 }
 BUYER_ACTIONS = {
     "withdraw": (
@@ -156,9 +158,17 @@ def quote(
     )
 
 
+def currencies_for_sale():
+    """The LP we sell right now. A price of 0 means nobody set one."""
+    return IndustryLoyaltyPoint.objects.filter(
+        is_active=True, allow_buy=True, default_isk_per_lp__gt=0
+    )
+
+
 def lp_available(currency: IndustryLoyaltyPoint) -> int | None:
-    """LP we can send now, less what open orders already need. None when
-    the team hasn't said how much there is."""
+    """LP we can send now, less what open orders already need: below zero
+    when they need more than we have. None when the team hasn't said how much
+    there is."""
     if currency.lp_for_sale is None:
         return None
     promised = (
@@ -167,7 +177,7 @@ def lp_available(currency: IndustryLoyaltyPoint) -> int | None:
         )["total"]
         or 0
     )
-    return max(0, currency.lp_for_sale - promised)
+    return currency.lp_for_sale - promised
 
 
 def lp_per_day(currency: IndustryLoyaltyPoint) -> int:
@@ -296,10 +306,16 @@ def _queue_discord(purchase: Purchase, event: str) -> None:
     )
 
     if not purchase.uses_ticket:
-        if event == "placed":
+        # No ticket to say it in: the team hears what the buyer does, and the
+        # buyer what the team does.
+        if event in ("placed", Status.WITHDRAWN):
             from industry.helpers.lp_purchase_discord import tell_team
 
-            tell_team(purchase)
+            tell_team(purchase, event)
+        else:
+            from industry.helpers.notifications import emit_lp_purchase
+
+            emit_lp_purchase(purchase)
         return
     if event == "placed":
         on_commit_enqueue(open_lp_purchase_ticket_task, (purchase.pk,), event)
@@ -331,9 +347,7 @@ def create_purchase(
         buyer=user, status__in=Purchase.OPEN_STATUSES
     ).exists():
         raise LpPurchaseError("You already have an order in progress.")
-    currency = IndustryLoyaltyPoint.objects.filter(
-        pk=currency_id, is_active=True, allow_buy=True
-    ).first()
+    currency = currencies_for_sale().filter(pk=currency_id).first()
     if currency is None:
         raise LpPurchaseError("We aren't selling this LP right now.")
     primary = user_primary_character(user)

@@ -111,6 +111,7 @@ class Migration(migrations.Migration):
                             ("isk_received", "ISK received"),
                             ("completed", "Completed"),
                             ("cant_fill", "We can't fill it"),
+                            ("refunded", "ISK sent back"),
                             ("withdrawn", "Withdrawn"),
                         ],
                         db_index=True,

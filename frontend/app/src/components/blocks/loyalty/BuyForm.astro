@@ -58,6 +58,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
         corporation: ${JSON.stringify(kept(picked?.send_to_id ?? 0, options.corporations))},
         character: ${JSON.stringify(kept(picked?.send_to_id ?? 0, options.characters))},
         lp_today: ${JSON.stringify(options.lp_today)},
+        lp_owed: ${options.lp_owed ?? 0},
         lp_per_day: ${options.lp_per_day},
         fmt(n) { return Number(n).toLocaleString('en-US') },
         get blueprints() { return this.delivery === 'blueprints' },
@@ -75,7 +76,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
         get wait() {
             if (this.lp_today === null || this.lp <= this.lp_today) return ''
             const today = Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1, roundingMode: 'floor' }).format(this.lp_today)
-            const days = this.lp_per_day ? Math.ceil((this.lp - this.lp_today) / this.lp_per_day) : Infinity
+            const days = this.lp_per_day ? Math.ceil((this.lp - this.lp_today + this.lp_owed) / this.lp_per_day) : Infinity
             if (days > 365) return ${text('industry.loyalty.buy.today')}.replace('{lp}', today)
             const by = new Date(Date.now() + days * 86400000).toLocaleDateString(${JSON.stringify(lang)}, { month: 'short', day: 'numeric', timeZone: 'UTC' })
             return ${text('industry.loyalty.buy.today_rest_by')}.replace('{lp}', today).replace('{date}', by)
