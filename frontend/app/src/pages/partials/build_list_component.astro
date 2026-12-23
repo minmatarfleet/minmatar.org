@@ -23,6 +23,7 @@ let list: BuildList | null = null
 try {
     list = await read_build_list(paste, forwarded_for(Astro.request))
 } catch (error) {
+    // no-error-refetch: a retry can't send the pasted list again, so it says to paste it again later.
     console.error('reading a build list failed', error)
 }
 
