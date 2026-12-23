@@ -12,7 +12,7 @@ for (const width of ['desktop', 'phone']) {
         const nav = page.getByRole('navigation', { name: 'Group settings' })
         await nav.waitFor()
         const text = await nav.innerText()
-        for (const label of ['Profile', 'About page', 'Chiefs', 'Requirements', 'Ranks', 'Discord', 'Second server', 'Members', 'Superuser', 'Join rules', 'Change log'])
+        for (const label of ['Profile', 'About page', 'Chiefs', 'Requirements', 'Ranks', 'Discord', 'Second server', 'Members', 'Superuser', 'Rules and switches', 'Change log'])
             assert.match(text, new RegExp(label, 'i'), `the list has ${label}`)
         assert.ok(text.toLowerCase().lastIndexOf('superuser') > text.toLowerCase().lastIndexOf('publishing'), 'Superuser comes last')
         // The first section loads when it comes into view (below the list on a phone).
@@ -27,11 +27,33 @@ for (const width of ['desktop', 'phone']) {
 test('picking a section loads it in place and puts it in the address bar', async ({ visit }) => {
     const { page } = await visit('admin', `${GROUP}#chiefs`, { expect_status: 200 })
     const nav = page.getByRole('navigation', { name: 'Group settings' })
-    await nav.getByRole('link', { name: 'Join rules' }).click()
+    await nav.getByRole('link', { name: 'Rules and switches' }).click()
     await page.locator('#tribe-group-rules').waitFor()
     assert.match(page.url(), /section=rules/)
-    assert.equal(await nav.getByRole('link', { name: 'Join rules' }).getAttribute('aria-current'), 'page')
+    assert.equal(await nav.getByRole('link', { name: 'Rules and switches' }).getAttribute('aria-current'), 'page')
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`a superuser hides a group's members with the Hide members switch @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', `${GROUP}?section=rules#chiefs`, { width, expect_status: 200 })
+        // The section loads when it comes into view (below the list on a phone).
+        await page.locator('#tribe-group-settings-content').scrollIntoViewIfNeeded()
+        const form = page.locator('#tribe-group-rules')
+        const set_hidden = async (hidden) => {
+            const toggle = form.getByRole('checkbox', { name: 'Hide members' })
+            await toggle.waitFor()
+            assert.equal(await toggle.isChecked(), !hidden)
+            await toggle.setChecked(hidden, { force: true })
+            await form.getByRole('button', { name: 'Save' }).first().click()
+            await form.getByText('Saved.').waitFor()
+            assert.equal(await form.getByRole('checkbox', { name: 'Hide members' }).isChecked(), hidden)
+        }
+        await set_hidden(true)
+        await page.screenshot({ path: `${process.env.E2E_SHOTS ?? '/tmp'}/tribe-hide-members-${width}.png`, fullPage: true })
+        // Put it back: other specs read this group's roster.
+        await set_hidden(false)
+    })
+}
 
 test('?section= opens that section, with a save bar instead of a Save button', async ({ visit }) => {
     const { page } = await visit('admin', `${GROUP}?section=about#chiefs`, { expect_status: 200 })
