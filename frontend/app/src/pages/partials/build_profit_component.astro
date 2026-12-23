@@ -1,44 +1,48 @@
 ---
 /**
- * What building an item earns at each location (pages/industry/planner). GET
- * with `type_id`, `quantity`, `location` and `open` answers with the table and,
- * out of band, the header; the page's address follows the choice.
+ * What the items earn (pages/industry/planner). GET with the header's form
+ * (`parse_build_choice` reads it) answers with the tabs and, out of band, the
+ * header; the page's address follows the choice.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildProfit } from '@dtypes/api.minmatar.org'
 import { get_build_profit } from '@helpers/api.minmatar.org/industry'
-import { BUILD_PROFIT_ID, build_page_url, build_partial_url, parse_build_choice, picked_location } from '@helpers/build_profit'
+import { BUILD_PROFIT_ID, build_page_url, build_partial_url, build_request, parse_build_choice } from '@helpers/build_profit'
+import { read_build_settings } from '@helpers/build_settings'
 import { forwarded_for } from '@helpers/forwarded_for'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 
 const choice = parse_build_choice(Astro.url.searchParams)
 if (!choice) return HTTP_404_Not_Found()
+const settings = read_build_settings(Astro.cookies)
 
 let profit: BuildProfit | null = null
 let fetch_error: Error | null = null
 try {
-    profit = await get_build_profit(choice.type_id, choice.quantity, forwarded_for(Astro.request))
+    profit = await get_build_profit(build_request(choice, settings), forwarded_for(Astro.request))
 } catch (error) {
     fetch_error = error as Error
 }
 
-const location = profit ? picked_location(profit, choice.location) : undefined
 Astro.response.headers.set('HX-Replace-Url', build_page_url(translatePath, choice))
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import BuildHeader from '@components/blocks/build_planner/BuildHeader.astro'
-import BuildLocations from '@components/blocks/build_planner/BuildLocations.astro'
+import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
 ---
 
 {fetch_error ?
     <ErrorRefetch args={{ partial: build_partial_url(translatePath, choice), error: fetch_error, delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0, target: `#${BUILD_PROFIT_ID}` }} />
-    : profit && location ?
+    : profit ?
     <>
-        <BuildLocations profit={profit} location={location} open={choice.open} />
-        <BuildHeader choice={choice} name={profit.name} profit={profit} location={location} oob={true} />
+        {profit.location ?
+            <BuildTabs choice={choice} profit={profit} settings={settings} /> :
+            <EmptyState title={t(profit.items.length > 1 ? 'industry.planner.nowhere_all' : 'industry.planner.nowhere')} />
+        }
+        <BuildHeader choice={choice} name={profit.items[0].name} profit={profit} settings={settings} oob={true} />
     </>
     :
     <EmptyState title={t('industry.planner.nowhere')} />

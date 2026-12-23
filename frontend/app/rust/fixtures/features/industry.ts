@@ -2,7 +2,9 @@
 // Typed with the blocks' own prop types so `npm run check` fails when the API or the props change.
 import type {
     BuildIdea,
+    BuildItem,
     BuildLocation,
+    BuildPart,
     BuildProfit,
     BuybackContract,
     FreightContract,
@@ -19,6 +21,7 @@ import type {
     ProductOrderLine,
     ProductRunningJob,
 } from '@dtypes/api.minmatar.org'
+import type { BuildChoice } from '@helpers/build_profit'
 import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
 
@@ -911,7 +914,7 @@ export const loyalty_purchase: LoyaltyPurchase = {
 }
 
 // ---------------------------------------------------------------------------
-// Build planner: 20 Sabres, as the design has them
+// Build planner: 20 Sabres, as the design has them, and lists
 // ---------------------------------------------------------------------------
 const M = 1_000_000
 const build_location = (key: string, system_name: string, [materials, jobs, freight]: number[], sale: number): BuildLocation => {
@@ -926,7 +929,6 @@ const build_location = (key: string, system_name: string, [materials, jobs, frei
         freight_isk: freight * M,
         profit_isk: (sale - cost) * M,
         margin_percent: Math.round((sale - cost) / sale * 1000) / 10,
-        build_type_ids: [16670, 11532],
         structures: [
             { name: `${system_name} Freeport`, type_id: 35827, location_id: 1035000000004 },
             { name: `${system_name} Reactions`, type_id: 35836, location_id: 1035000000005 },
@@ -935,45 +937,138 @@ const build_location = (key: string, system_name: string, [materials, jobs, frei
     }
 }
 
-export const build_profit: BuildProfit = {
+const build_item: BuildItem = {
     type_id: 22456,
     name: 'Sabre',
     is_ship: true,
+    is_reaction: false,
+    is_invented: true,
     quantity: 20,
     quantity_step: 1,
+    month_quantity: null,
     market: { system_name: 'Amamake', unit_price_isk: 48.1 * M, sold: 27, days_to_sell: 21, fees_percent: 5 },
+    here: {
+        cost_isk: 647 * M,
+        profit_isk: 267 * M,
+        margin_percent: 29.2,
+        blueprint_me: 2,
+        blueprint_te: 4,
+        invention: { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2 },
+        build_type_ids: [16670, 11532],
+    },
+}
+
+const build_part = (type_id: number, name: string, is_reaction: boolean, saving: number, margin_percent: number): BuildPart => ({
+    type_id, name, is_reaction, margin_percent,
+    quantity: 1200,
+    build: saving > 0,
+    can_build: true,
+    can_buy: true,
+    saving_isk: saving * M,
+})
+
+/** 20 Sabres, 3 weeks of sales. */
+export const build_profit: BuildProfit = {
+    items: [build_item],
+    location: 'amamake',
     locations: [
         build_location('amamake', 'Amamake', [471, 149, 27], 914),
         build_location('resbroko', 'Resbroko', [497, 105, 47], 914),
         build_location('auner', 'Auner', [580, 142, 47], 914),
         build_location('gukarla', 'Gukarla', [520, 163, 176], 914),
     ],
+    parts: [
+        build_part(16670, 'Crystalline Carbonide', true, 9.5, 18),
+        build_part(16673, 'Fernite Carbide', true, 4.1, 11),
+        build_part(16683, 'Ferrogel', true, -2.3, -4),
+        build_part(11532, 'Ion Thruster', false, 21, 24),
+        build_part(11542, 'Fernite Carbide Composite Armor Plate', false, 12, 17),
+        build_part(11549, 'Nanoelectrical Microprocessor', false, -1.2, -3),
+    ],
+    inventions: [],
+}
+/** What the address asks for: 20 Sabres, everything else as the planner picks. */
+export const build_choice: BuildChoice = {
+    items: [{ type_id: 22456, quantity: 20, blueprint: '' }],
+    location: '',
+    open: '',
+    tab: 'where',
+    build: [],
+    buy: [],
+    adding: false,
+}
+
+/** Answered on the Invention tab: the decryptors, best profit first. */
+export const build_invention: BuildProfit = {
+    ...build_profit,
+    inventions: [{
+        type_id: 22456,
+        name: 'Sabre',
+        decryptors: [
+            { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2, profit_isk: 267 * M, margin_percent: 29.2 },
+            { source_type_id: 16241, decryptor_type_id: 34202, decryptor_name: 'Attainment Decryptor', chance: 0.61, runs_per_copy: 5, profit_isk: 251 * M, margin_percent: 27.5 },
+            { source_type_id: 16241, decryptor_type_id: null, decryptor_name: 'No decryptor', chance: 0.34, runs_per_copy: 1, profit_isk: 128 * M, margin_percent: 14 },
+        ],
+    }],
+}
+
+/** Three items, one of them more than the market takes. */
+export const build_list: BuildProfit = {
+    ...build_profit,
+    items: [
+        build_item,
+        {
+            ...build_item, type_id: 24702, name: 'Hurricane', is_invented: false, quantity: 10, month_quantity: 6,
+            market: { ...build_item.market, sold: 6, days_to_sell: 47 },
+            here: { ...build_item.here!, profit_isk: 120 * M, margin_percent: 15, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [] },
+        },
+        {
+            ...build_item, type_id: 644, name: 'Typhoon', is_invented: false, quantity: 260, month_quantity: 32,
+            market: { ...build_item.market, sold: 32, days_to_sell: 228 },
+            here: { ...build_item.here!, profit_isk: -40 * M, margin_percent: -2, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [57478] },
+        },
+    ],
+}
+export const build_list_choice: BuildChoice = {
+    ...build_choice,
+    items: build_list.items.map(({ type_id, quantity }) => ({ type_id, quantity, blueprint: '' })),
 }
 
 /** Too dear to make anywhere, and one material without a price. */
 export const build_loss: BuildProfit = {
-    ...build_profit,
-    type_id: 28668,
-    name: 'Nanite Repair Paste',
-    is_ship: false,
-    quantity: 10_000,
-    quantity_step: 10,
-    market: { ...build_profit.market, sold: 280_000, days_to_sell: 1 },
+    items: [{
+        ...build_item,
+        type_id: 28668,
+        name: 'Nanite Repair Paste',
+        is_ship: false,
+        is_invented: false,
+        quantity: 10_000,
+        quantity_step: 10,
+        market: { ...build_item.market, sold: 280_000, days_to_sell: 1 },
+        here: { cost_isk: 289 * M, profit_isk: -18 * M, margin_percent: -6.6, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [] },
+    }],
+    location: 'amamake',
     locations: [
         { ...build_location('amamake', 'Amamake', [245, 20, 24], 271), unpriced: ['Gel-Matrix Biopaste'] },
         build_location('gukarla', 'Gukarla', [240, 20, 171], 271),
     ],
+    parts: [],
+    inventions: [],
 }
 
 /** A reaction: it sells in Jita. */
 export const build_reaction: BuildProfit = {
-    ...build_profit,
-    type_id: 33362,
-    name: 'Plasmonic Metamaterials',
-    is_ship: false,
-    quantity: 100_000,
-    quantity_step: 200,
-    market: { system_name: null, unit_price_isk: 14_500, sold: null, days_to_sell: null, fees_percent: 5 },
+    ...build_loss,
+    items: [{
+        ...build_loss.items[0],
+        type_id: 33362,
+        name: 'Plasmonic Metamaterials',
+        is_reaction: true,
+        quantity: 100_000,
+        quantity_step: 200,
+        market: { system_name: null, unit_price_isk: 14_500, sold: null, days_to_sell: null, fees_percent: 5 },
+        here: { cost_isk: 1210 * M, profit_isk: 168 * M, margin_percent: 12.2, blueprint_me: 0, blueprint_te: 0, invention: null, build_type_ids: [] },
+    }],
     locations: [build_location('amamake', 'Amamake', [1100, 60, 50], 1378)],
 }
 

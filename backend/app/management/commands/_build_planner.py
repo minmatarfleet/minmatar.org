@@ -2,7 +2,8 @@
 
 A Hurricane, a Typhoon and a Stabber sell in Amamake. Amamake and Huola can
 build them: Huola's jobs are cheaper, but nothing is delivered there on a
-route, so it pays for a whole trip. Recipes and prices are invented.
+route, so it pays for a whole trip. A Sabre has to be invented and sells in
+Jita. Recipes and prices are invented.
 """
 
 from datetime import timedelta
@@ -20,7 +21,11 @@ from eveuniverse.models import (
 )
 
 from eveonline.models import EveLocation
-from industry.models import IndustrySystemCostIndex
+from industry.models import (
+    IndustrySystemCostIndex,
+    InventionDecryptor,
+    InventionOutcome,
+)
 from market.models import (
     EveMarketInferredSale,
     EveMarketItemHistory,
@@ -33,11 +38,17 @@ SOTIYO = 35827
 TRITANIUM = 34
 PYERITE = 35
 REGULATOR = 57478
+DATACORE = 20418
+DECRYPTOR = 34201
+SABRE = 22456
 # Material or part: name, category, group, Jita price, volume.
 PARTS = {
     TRITANIUM: ("Tritanium", 4, 18, 4, 0.01),
     PYERITE: ("Pyerite", 4, 18, 17, 0.01),
     REGULATOR: ("Core Temperature Regulator", 17, 334, 1_400_000, 1),
+    DATACORE: ("Datacore - Electronic Engineering", 17, 333, 100_000, 0.1),
+    DECRYPTOR: ("Accelerant Decryptor", 35, 1304, 500_000, 0.1),
+    SABRE: ("Sabre", 6, 541, 60_000_000, 5_000),
 }
 # Ship: name, cheapest listing, sold in 4 weeks, Tritanium, Pyerite, regulators.
 SHIPS = {
@@ -118,7 +129,10 @@ def seed_build_planner() -> None:
             industry_facility_tax=0.01,
         )
         IndustrySystemCostIndex.objects.create(
-            solar_system_id=system_id, manufacturing=index
+            solar_system_id=system_id,
+            manufacturing=index,
+            invention=index,
+            copying=index,
         )
 
     EveIndustryActivity.objects.get_or_create(
@@ -159,3 +173,26 @@ def seed_build_planner() -> None:
             inferred_at=now - timedelta(days=3),
             reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
         )
+
+    _recipe(
+        EveType.objects.get(id=SABRE), {TRITANIUM: 1_000_000, REGULATOR: 20}
+    )
+    InventionOutcome.objects.create(
+        source_type_id=16241,
+        source_name="Thrasher Blueprint",
+        source_kind=InventionOutcome.SOURCE_T1_BLUEPRINT,
+        blueprint_type_id=SABRE + 2_000_000,
+        product_type_id=SABRE,
+        probability=0.3,
+        runs=1,
+        time_seconds=3600,
+        materials=[[DATACORE, 8]],
+    )
+    InventionDecryptor.objects.create(
+        type_id=DECRYPTOR,
+        name="Accelerant Decryptor",
+        probability_multiplier=1.2,
+        runs_modifier=1,
+        me_modifier=2,
+        te_modifier=10,
+    )

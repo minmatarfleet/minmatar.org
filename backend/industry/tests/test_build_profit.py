@@ -23,6 +23,7 @@ from eveonline.models import EveLocation
 from freight.models import EveFreightRoute, FreightPricingSettings
 from industry.helpers.build_ideas import build_ideas, refresh_build_ideas
 from industry.helpers.build_planner import plan_build
+from industry.helpers.build_options import ItemChoice
 from industry.helpers.build_profit import build_profit
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
@@ -197,10 +198,26 @@ class BuildProfitFixtures(TestCase):
             reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
         )
 
-    def _get(self, type_id, status=200, **params):
-        response = self.client.get(f"{BASE}/profit/{type_id}", params)
+    def _post(self, items, status=200, **fields):
+        response = self.client.post(
+            f"{BASE}/profit",
+            {"items": items, **fields},
+            content_type="application/json",
+        )
         self.assertEqual(response.status_code, status, response.content)
         return response.json()
+
+    def _get(self, type_id, status=200, **item):
+        """One item with the usual settings: its own fields, and the
+        locations with what is built at the best one."""
+        data = self._post([{"type_id": type_id, **item}], status)
+        if status != 200:
+            return data
+        item = data["items"][0]
+        for place in data["locations"]:
+            if place["key"] == data["location"]:
+                place["build_type_ids"] = item["here"]["build_type_ids"]
+        return {**data, **item}
 
 
 class PartsToBuyTestCase(BuildProfitFixtures):
@@ -426,7 +443,7 @@ class LocationsTestCase(BuildProfitFixtures):
         def queries():
             cache.clear()
             with CaptureQueriesContext(connection) as captured:
-                build_profit(self.hull.id, 3)
+                build_profit(ItemChoice(self.hull.id, 3))
             return len(captured)
 
         with patch(
@@ -477,12 +494,12 @@ class ReactionTestCase(BuildProfitFixtures):
 
     def _inbound(self, quantity):
         with patch(
-            "industry.helpers.build_profit._freight_out", return_value=0
+            "industry.helpers.build_profit.freight_out_isk", return_value=0
         ):
             cache.clear()
-            return build_profit(self.fiber.id, quantity)["locations"][0][
-                "freight_isk"
-            ]
+            return build_profit(ItemChoice(self.fiber.id, quantity))[
+                "locations"
+            ][0]["freight_isk"]
 
     def test_big_loads_without_a_route_take_more_trips(self):
         capacity = FreightPricingSettings.load().capacity_m3
@@ -494,9 +511,11 @@ class ReactionTestCase(BuildProfitFixtures):
     def _out(self, quantity):
         cache.clear()
         with patch(
-            "industry.helpers.build_profit._freight_in", return_value=0
+            "industry.helpers.build_profit.freight_in_isk", return_value=0
         ):
-            total = build_profit(self.fiber.id, quantity)["locations"][0]
+            total = build_profit(ItemChoice(self.fiber.id, quantity))[
+                "locations"
+            ][0]
         return total["freight_isk"] - self._inbound(quantity)
 
 

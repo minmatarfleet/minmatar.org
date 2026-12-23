@@ -35,8 +35,8 @@ from industry.helpers.industry_formulas import (
     batched_material_quantity,
     estimated_item_value,
     job_duration_seconds,
-    job_run_batches,
     material_efficiency_total,
+    split_runs,
     time_efficiency_multiplier,
 )
 from industry.helpers.stored_data import read_once
@@ -458,11 +458,14 @@ def _stabilize_demand(
     root_id: int,
     quantity: int,
     blueprint_me: float,
+    blueprint_te: float,
     job_bonuses: Callable[[Recipe], Tuple[JobClass, FacilityBonuses]],
     is_buildable,
     recipe_for,
     max_runs_per_job: Optional[int] = None,
     root_blueprint: Optional[RootBlueprint] = None,
+    max_job_seconds: Optional[float] = None,
+    skills: Optional[SkillSettings] = None,
 ) -> Tuple[Dict[int, int], Dict[int, Tuple[Recipe, int, JobClass]]]:
     """Iterate until run counts stabilize (ME can change upstream demand)."""
     demand: Dict[int, int] = defaultdict(int)
@@ -482,14 +485,22 @@ def _stabilize_demand(
                 continue
             runs = ceil(needed / recipe.product_quantity)
             job_class, bonuses = job_bonuses(recipe)
-            bp_me, _, job_runs_cap = _job_blueprint(
+            bp_me, bp_te, job_runs_cap = _job_blueprint(
                 type_id=type_id,
                 recipe=recipe,
                 root_id=root_id,
                 blueprint_me=blueprint_me,
-                blueprint_te=0.0,
+                blueprint_te=blueprint_te,
                 max_runs_per_job=max_runs_per_job,
                 root_blueprint=root_blueprint,
+            )
+            job_runs_cap = _cap_job_time(
+                job_runs_cap,
+                recipe,
+                _te_multiplier(
+                    recipe, bp_te, bonuses, skills or SkillSettings()
+                ),
+                max_job_seconds,
             )
             me_total = material_efficiency_total(
                 bp_me, bonuses.role_me, bonuses.rig_me
@@ -533,6 +544,39 @@ def _job_blueprint(
     return blueprint_me, blueprint_te, max_runs_per_job
 
 
+def _te_multiplier(
+    recipe: Recipe,
+    blueprint_te: float,
+    bonuses: FacilityBonuses,
+    skills: SkillSettings,
+) -> float:
+    return time_efficiency_multiplier(
+        blueprint_te,
+        bonuses.role_te,
+        bonuses.rig_te,
+        industry_level=skills.industry_level,
+        advanced_industry_level=skills.advanced_industry_level,
+        reaction_skill_level=skills.reaction_skill_level,
+        implant_te=skills.implant_te,
+        is_reaction=recipe.activity_id == ACTIVITY_REACTION,
+    )
+
+
+def _cap_job_time(
+    runs_cap: Optional[int],
+    recipe: Recipe,
+    te_multiplier: float,
+    max_job_seconds: Optional[float],
+) -> Optional[int]:
+    """The runs cap, lowered so no job runs longer than ``max_job_seconds``.
+    One run is never split, however long it takes."""
+    per_run = recipe.base_time * te_multiplier
+    if not max_job_seconds or per_run <= 0:
+        return runs_cap
+    in_time = max(1, int(max_job_seconds // per_run))
+    return min(runs_cap, in_time) if runs_cap else in_time
+
+
 def _build_job_plan(
     *,
     type_id: int,
@@ -550,6 +594,7 @@ def _build_job_plan(
     max_runs_per_job: Optional[int] = None,
     root_id: int = 0,
     root_blueprint: Optional[RootBlueprint] = None,
+    max_job_seconds: Optional[float] = None,
 ) -> JobPlan:
     is_reaction = recipe.activity_id == ACTIVITY_REACTION
     bp_me, bp_te, max_runs_per_job = _job_blueprint(
@@ -564,15 +609,9 @@ def _build_job_plan(
     me_total = material_efficiency_total(
         bp_me, bonuses.role_me, bonuses.rig_me
     )
-    te_mult = time_efficiency_multiplier(
-        bp_te,
-        bonuses.role_te,
-        bonuses.rig_te,
-        industry_level=skills.industry_level,
-        advanced_industry_level=skills.advanced_industry_level,
-        reaction_skill_level=skills.reaction_skill_level,
-        implant_te=skills.implant_te,
-        is_reaction=is_reaction,
+    te_mult = _te_multiplier(recipe, bp_te, bonuses, skills)
+    max_runs_per_job = _cap_job_time(
+        max_runs_per_job, recipe, te_mult, max_job_seconds
     )
     materials = [
         MaterialLine(
@@ -603,10 +642,7 @@ def _build_job_plan(
         scc_surcharge=bonuses.scc_surcharge,
         system_cost_bonus=bonuses.system_cost_bonus,
     )
-    batches = job_run_batches(runs, max_runs_per_job)
-    remainder_runs = (
-        batches[-1] if len(batches) > 1 and batches[-1] != batches[0] else 0
-    )
+    split = split_runs(runs, max_runs_per_job)
     return JobPlan(
         product_type_id=type_id,
         product_name=recipe.product_name,
@@ -623,9 +659,9 @@ def _build_job_plan(
         duration_seconds=job_duration_seconds(recipe.base_time, runs, te_mult),
         job_cost=cost,
         eiv=eiv,
-        job_count=len(batches),
-        runs_per_job=batches[0] if batches else 0,
-        remainder_runs=remainder_runs,
+        job_count=split.job_count,
+        runs_per_job=split.runs_per_job,
+        remainder_runs=split.remainder,
     )
 
 
@@ -762,6 +798,7 @@ def plan_build(
     max_runs_per_job: Optional[int] = None,
     root_blueprint: Optional[RootBlueprint] = None,
     buy_type_ids: Optional[Iterable[int]] = None,
+    max_job_seconds: Optional[float] = None,
 ) -> BuildPlan:
     """
     Expand `product` into a full job tree at the given facility profile.
@@ -789,6 +826,8 @@ def plan_build(
 
     ``buy_type_ids`` are always bought, even when something below them is
     built for another part. ``exclude_type_ids`` gives way there instead.
+
+    ``max_job_seconds`` splits jobs that would run longer than that.
     """
     if quantity <= 0:
         raise ValueError("quantity must be positive")
@@ -862,11 +901,14 @@ def plan_build(
         root_id=root.id,
         quantity=quantity,
         blueprint_me=blueprint_me,
+        blueprint_te=blueprint_te,
         job_bonuses=job_bonuses,
         is_buildable=is_buildable,
         recipe_for=recipe_for,
         max_runs_per_job=max_runs_per_job,
         root_blueprint=root_blueprint,
+        max_job_seconds=max_job_seconds,
+        skills=skills,
     )
     buckets = _assign_buckets(jobs_meta, root.id)
 
@@ -892,6 +934,7 @@ def plan_build(
             max_runs_per_job=max_runs_per_job,
             root_id=root_id,
             root_blueprint=root_blueprint,
+            max_job_seconds=max_job_seconds,
         )
         for type_id, (recipe, runs, job_class) in sorted(
             jobs_meta.items(), key=lambda item: item[1][0].product_name

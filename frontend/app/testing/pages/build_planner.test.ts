@@ -1,18 +1,20 @@
 // @vitest-environment node
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { build_ideas, build_loss, build_profit } from '../../rust/fixtures/features/industry'
+import { build_list, build_ideas, build_invention, build_loss, build_profit } from '../../rust/fixtures/features/industry'
 
 const mocks = vi.hoisted(() => ({
     profit: vi.fn(),
     ideas: vi.fn(),
     search: vi.fn(),
     name: vi.fn(),
+    list: vi.fn(),
 }))
 vi.mock('@helpers/api.minmatar.org/industry', async (original) => ({
     ...(await original<any>()),
     get_build_profit: mocks.profit,
     get_build_ideas: mocks.ideas,
+    read_build_list: mocks.list,
 }))
 vi.mock('@helpers/sde/items', async (original) => ({
     ...(await original<any>()),
@@ -22,13 +24,24 @@ vi.mock('@helpers/sde/items', async (original) => ({
 
 import OldPlanner from '@/pages/industry/orders/planner.astro'
 import PlannerPage from '@/pages/industry/planner/index.astro'
+import ListPartial from '@/pages/partials/build_list_component.astro'
 import ProfitPartial from '@/pages/partials/build_profit_component.astro'
+import SettingsPartial from '@/pages/partials/build_settings_component.astro'
 import SearchPartial from '@/pages/partials/planner_product_search_component.astro'
 
-async function render(component: any, path: string) {
+async function render(component: any, path: string, init?: RequestInit) {
     const container = await AstroContainer.create()
-    return await container.renderToResponse(component, { request: new Request(`http://localhost${path}`) })
+    return await container.renderToResponse(component, { request: new Request(`http://localhost${path}`, init) })
 }
+const post = (component: any, path: string, values: Record<string, string>) => {
+    const body = new FormData()
+    Object.entries(values).forEach(([name, value]) => body.set(name, value))
+    return render(component, path, { method: 'POST', body, headers: { 'HX-Request': 'true' } })
+}
+/** The tag with an id. */
+const tag = (page: string, id: string) => page.match(new RegExp(`<[^>]*id="${id}"[^>]*>`))?.[0] ?? ''
+/** What the API was asked for last. */
+const asked = () => mocks.profit.mock.calls.at(-1)![0]
 const html = async (component: any, path: string) => (await (await render(component, path)).text()).replace(/&#38;|&amp;/g, '&')
 
 beforeEach(() => {
@@ -64,7 +77,7 @@ describe('without an item', () => {
 describe('with an item', () => {
     test('it shows the best location and a plan with the same parts', async () => {
         const page = await html(PlannerPage, '/industry/planner/?type_id=22456')
-        expect(mocks.profit).toHaveBeenCalledWith(22456, null, expect.anything())
+        expect(asked()).toMatchObject({ items: [{ type_id: 22456, quantity: null }], location: '', with_inventions: false })
         expect(page).toContain('267M')
         expect(page).toContain('3 weeks')
         expect(page).toMatch(/facility=amamake&build=16670%2C11532/)
@@ -105,6 +118,7 @@ describe('with an item', () => {
 
 describe('changing the amount or the location', () => {
     test('answers with the table and the header, and moves the address', async () => {
+        mocks.profit.mockResolvedValue({ ...build_profit, location: 'resbroko' })
         const response = await render(ProfitPartial, '/partials/build_profit_component/?type_id=22456&quantity=20&location=resbroko&open=resbroko')
         const partial = await response.text()
         expect(response.headers.get('HX-Replace-Url')).toBe('/industry/planner/?type_id=22456&quantity=20&location=resbroko')
@@ -144,4 +158,156 @@ test('the old planner without an item redirects here and keeps the location', as
     const response = await render(OldPlanner, '/industry/orders/planner/?facility=huola')
     expect(response.status).toBe(302)
     expect(response.headers.get('Location')).toBe('/industry/planner/?location=huola')
+})
+
+describe('the tabs', () => {
+    const page_on = (query: string) => html(PlannerPage, `/industry/planner/?type_id=22456${query}`)
+
+    test('each is a link that keeps what was chosen', async () => {
+        const page = await page_on('&quantity=20&buy=11532')
+        expect(page).toContain('href="/industry/planner/?type_id=22456&quantity=20&tab=parts&buy=11532"')
+        expect(page).toContain('tab=invention')
+    })
+
+    test('an item without parts to decide on or copies to invent has only its locations', async () => {
+        mocks.profit.mockResolvedValue(build_loss)
+        const page = await page_on('&tab=invention')
+        expect(page).not.toContain('tab=parts')
+        expect(page).toContain('id="build-at-amamake"')
+    })
+
+    test('a part the planner decides on sends nothing, one the pilot picked sends itself', async () => {
+        const page = await page_on('&tab=parts&build=16670')
+        expect(tag(page, 'part-11532-build')).not.toContain('value="build"')
+        expect(tag(page, 'part-11532-buy')).toContain('value="buy"')
+        expect(tag(page, 'part-16670-build')).toContain('value="build"')
+        expect(page).toContain('+21M')
+        expect(page).toContain('−2.3M')
+    })
+
+    test('a part that can only be bought is not listed', async () => {
+        mocks.profit.mockResolvedValue({ ...build_profit, parts: [build_profit.parts[0], { ...build_profit.parts[3], can_build: false }] })
+        expect(await page_on('&tab=parts')).not.toContain('Ion Thruster')
+    })
+
+    test('more than eight parts wait behind All', async () => {
+        const parts = Array.from({ length: 9 }, (_, index) => ({ ...build_profit.parts[3], type_id: 100 + index }))
+        mocks.profit.mockResolvedValue({ ...build_profit, parts })
+        expect(await page_on('&tab=parts')).toContain('All 9')
+    })
+
+    test('the decryptors, with the planner\'s pick marked and not forced', async () => {
+        mocks.profit.mockResolvedValue(build_invention)
+        const page = await page_on('&tab=invention')
+        expect(asked().with_inventions).toBe(true)
+        expect(page).toContain('Accelerant')
+        expect(page).not.toContain('Accelerant Decryptor')
+        expect(page).toContain('No decryptor')
+        expect(tag(page, 'blueprint-22456-34201')).toMatch(/value(=""| ).*checked/)
+        expect(tag(page, 'blueprint-22456-none')).toContain('value="none"')
+    })
+
+    test('own copies ask for their ME and TE instead', async () => {
+        mocks.profit.mockResolvedValue(build_invention)
+        const page = await page_on('&tab=invention&blueprint=me3-6')
+        expect(asked().items[0]).toMatchObject({ me: 3, te: 6 })
+        expect(page).toMatch(/id="me-22456"[^>]*value="3"/)
+        expect(page).not.toContain('Accelerant')
+    })
+})
+
+describe('several items', () => {
+    const LIST = '/industry/planner/?items=22456:20,24702:10,644:260'
+    beforeEach(() => { mocks.profit.mockResolvedValue(build_list) })
+
+    test('each has its amount, its profit and a way out of the list', async () => {
+        const page = await html(PlannerPage, LIST)
+        expect(page).toContain('Typhoon amount')
+        expect(page).toContain('120M')
+        expect(page).toMatch(/href="\/industry\/planner\/\?items=22456%3A20%2C24702%3A10"[^>]*aria-label="Remove Typhoon"/)
+        expect(page).toContain('Sells in 7 weeks')
+    })
+
+    test('more than two months of sales: cutting it is the main action', async () => {
+        const page = await html(PlannerPage, LIST)
+        expect(page).toMatch(/<a[^>]*href="\/industry\/planner\/\?items=22456%3A20%2C24702%3A10%2C644%3A32"[^>]*primary|<a[^>]*primary[^>]*href="\/industry\/planner\/\?items=22456%3A20%2C24702%3A10%2C644%3A32"/)
+        expect(page).toContain('Plan it anyway')
+        expect(page).toMatch(/orders\/planner\/\?type_id=644/)
+    })
+
+    test('another is added from the search, up to ten', async () => {
+        expect(await html(PlannerPage, LIST)).toMatch(/planner_product_search_component\/"[^>]*hx-include="#build-form"/)
+        const full = Array.from({ length: 10 }, (_, index) => index + 1).join(',')
+        expect(await html(PlannerPage, `/industry/planner/?items=${full}`)).not.toContain('planner_product_search_component')
+        const found = await html(SearchPartial, '/partials/planner_product_search_component/?type_id=24702&quantity=10&add=1&q=sab')
+        expect(found).toContain('/industry/planner/?items=24702%3A10%2C22456')
+    })
+
+    test('no location for all of them says so', async () => {
+        mocks.profit.mockResolvedValue({ ...build_list, location: null, locations: [], parts: [] })
+        expect(await html(PlannerPage, LIST)).toContain('No location can build all of these.')
+        expect(await html(ProfitPartial, '/partials/build_profit_component/?items=1,2')).toContain('No location can build all of these.')
+    })
+})
+
+describe('a pasted list', () => {
+    const PASTE = { paste: '20 Sabre\n10 Hurricane' }
+    const items = [{ type_id: 22456, name: 'Sabre', quantity: 20 }, { type_id: 24702, name: 'Hurricane', quantity: 10 }]
+
+    test('all found: on to the list, with what was there', async () => {
+        mocks.list.mockResolvedValue({ items, left_out: [] })
+        const response = await post(ListPartial, '/partials/build_list_component/?type_id=644&quantity=3', PASTE)
+        expect(mocks.list.mock.calls[0][0].split(/\r?\n/)).toEqual(['20 Sabre', '10 Hurricane'])
+        expect(response.headers.get('HX-Redirect')).toBe('/industry/planner/?items=644%3A3%2C22456%3A20%2C24702%3A10')
+    })
+
+    test('an item that is there already takes the pasted amount', async () => {
+        mocks.list.mockResolvedValue({ items, left_out: [] })
+        const response = await post(ListPartial, '/partials/build_list_component/?items=22456:5:34201,644:3', PASTE)
+        expect(response.headers.get('HX-Redirect')).toBe('/industry/planner/?items=22456%3A20%3A34201%2C644%3A3%2C24702%3A10')
+    })
+
+    test('something left out is named before going on', async () => {
+        mocks.list.mockResolvedValue({ items, left_out: ['Tritanium'] })
+        const response = await post(ListPartial, '/partials/build_list_component/', PASTE)
+        const text = await response.text()
+        expect(response.headers.get('HX-Redirect')).toBeNull()
+        expect(text).toContain('Left out: Tritanium.')
+        expect(text).toContain('items=22456%3A20%2C24702%3A10')
+    })
+
+    test('nothing to build, a failure and a plain GET', async () => {
+        mocks.list.mockResolvedValue({ items: [], left_out: ['Tritanium'] })
+        expect(await (await post(ListPartial, '/partials/build_list_component/', PASTE)).text()).toContain('Nothing in that list can be built.')
+        mocks.list.mockRejectedValue(new Error('down'))
+        expect(await (await post(ListPartial, '/partials/build_list_component/', PASTE)).text()).toContain('Search is unavailable')
+        expect((await render(ListPartial, '/partials/build_list_component/')).status).toBe(404)
+    })
+})
+
+describe('the settings', () => {
+    const FORM = { query: 'type_id=644&quantity=3', sell_in: '', freight: 'none', buy_ore: 'on', max_job_hours: '', jita_percent: '0', refining_tax_percent: '' }
+
+    test('are kept and reload the same choice', async () => {
+        const response = await post(SettingsPartial, '/partials/build_settings_component/', FORM)
+        expect(response.headers.get('HX-Redirect')).toBe('/industry/planner/?type_id=644&quantity=3')
+        expect((await render(SettingsPartial, '/partials/build_settings_component/')).status).toBe(404)
+    })
+
+    test('only a changed ME or TE sets the blueprint', async () => {
+        const to = async (values: Record<string, string>) =>
+            (await post(SettingsPartial, '/partials/build_settings_component/', { ...FORM, ...values })).headers.get('HX-Redirect')
+        expect(await to({ was: '10-20', me: '10', te: '20' })).not.toContain('blueprint')
+        expect(await to({ was: '10-20', me: '8', te: '20' })).toContain('blueprint=me8-20')
+    })
+
+    test('ME and TE are asked for one blueprint only', async () => {
+        const page = () => html(PlannerPage, '/industry/planner/?type_id=28668')
+        mocks.profit.mockResolvedValue(build_loss)
+        expect(await page()).toContain('name="was"')
+        for (const other of [build_profit, build_list]) {
+            mocks.profit.mockResolvedValue(other)
+            expect(await page()).not.toContain('name="was"')
+        }
+    })
 })

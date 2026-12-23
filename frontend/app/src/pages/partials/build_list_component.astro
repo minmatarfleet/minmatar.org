@@ -1,0 +1,54 @@
+---
+/**
+ * A pasted list of things to build (POST `paste`). Everything found: htmx goes
+ * to the planner with the list. Otherwise it answers with what was left out and
+ * a link to go on. A choice in the query is what the list is added to.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildList } from '@dtypes/api.minmatar.org'
+import { read_build_list } from '@helpers/api.minmatar.org/industry'
+import { MAX_BUILD_ITEMS, build_page_url, one_item, parse_build_choice } from '@helpers/build_profit'
+import { forwarded_for } from '@helpers/forwarded_for'
+import { HTTP_404_Not_Found, partial_redirect } from '@helpers/http_responses'
+
+if (Astro.request.method !== 'POST') return HTTP_404_Not_Found()
+
+const paste = String((await Astro.request.formData()).get('paste') ?? '')
+const choice = parse_build_choice(Astro.url.searchParams)
+const location = (Astro.url.searchParams.get('location') ?? '').trim().toLowerCase().slice(0, 32)
+
+let list: BuildList | null = null
+try {
+    list = await read_build_list(paste, forwarded_for(Astro.request))
+} catch (error) {
+    // no-error-refetch: a retry can't send the pasted list again, so it says to paste it again later.
+    console.error('reading a build list failed', error)
+}
+
+const had = choice?.items ?? []
+// What is listed already takes the pasted amount.
+const amounts = new Map((list?.items ?? []).map((item) => [item.type_id, item.quantity]))
+const found = (list?.items ?? []).filter((item) => !had.some(({ type_id }) => type_id === item.type_id))
+const room = MAX_BUILD_ITEMS - had.length
+const left_out = [...(list?.left_out ?? []), ...found.slice(room).map(({ name }) => name)]
+const items = [
+    ...had.map((item) => ({ ...item, quantity: amounts.get(item.type_id) ?? item.quantity })),
+    ...found.slice(0, room).map((item) => one_item(item.type_id, item.quantity)),
+]
+const url = build_page_url(translatePath, { ...choice, location, items })
+
+if (list && list.items.length > 0 && left_out.length === 0)
+    return partial_redirect(Astro.request, url)
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+---
+
+{!list ? <EmptyState title={t('industry.planner.search_failed')} /> :
+    list.items.length === 0 ? <EmptyState title={t('industry.planner.list_empty')} /> :
+    <EmptyState title={t('industry.planner.left_out').replace('{items}', left_out.join(', '))}>
+        <Button slot="action" size="sm" href={url}>{t('industry.planner.list_go_on')}</Button>
+    </EmptyState>
+}

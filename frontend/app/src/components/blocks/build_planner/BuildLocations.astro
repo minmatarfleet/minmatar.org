@@ -8,17 +8,17 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildLocation, BuildProfit } from '@dtypes/api.minmatar.org'
-import { BUILD_FORM_ID, build_cost_rows, margin_text, short_isk } from '@helpers/build_profit'
+import { BUILD_FORM_ID, build_cost_rows, margin_text, picked_location, short_isk } from '@helpers/build_profit'
 
 interface Props {
+    /** With at least one location. */
     profit:     BuildProfit;
-    /** The picked location. */
-    location:   BuildLocation;
     /** The location whose costs are open. */
     open?:      string;
 }
 
-const { profit, location, open = '' } = Astro.props
+const { profit, open = '' } = Astro.props
+const location = picked_location(profit) ?? profit.locations[0]
 const best = profit.locations[0]
 const opened = profit.locations.some(({ key }) => key === open) ? open : ''
 

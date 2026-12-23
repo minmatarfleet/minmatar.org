@@ -8460,6 +8460,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/planner/build-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The items of an EVE paste that can be built, ten at most, and the names left out. Saves nothing */
+        post: operations["industry_endpoints_planner_post_build_list_post_build_list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/planner/facilities": {
         parameters: {
             query?: never;
@@ -8562,17 +8579,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/industry/planner/profit/{type_id}": {
+    "/api/industry/planner/profit": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Profit of building an item at every planner facility, best first: cheaper parts bought, freight and selling fees taken off. Omit quantity for a usual batch */
-        get: operations["industry_endpoints_planner_get_profit_get_profit"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Profit of building up to ten items at every planner facility that makes them all, best first, with what to build or buy at the picked one. Saves nothing. Omit a quantity for a usual batch */
+        post: operations["industry_endpoints_planner_post_profit_post_profit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17312,6 +17329,39 @@ export interface components {
             /** Seats */
             seats: number;
         };
+        /**
+         * BuildCopySchema
+         * @description One way to invent the item's blueprint copies.
+         */
+        BuildCopySchema: {
+            /** Chance */
+            chance: number;
+            /** Decryptor Name */
+            decryptor_name: string;
+            /** Decryptor Type Id */
+            decryptor_type_id?: number | null;
+            /** Runs Per Copy */
+            runs_per_copy: number;
+            /** Source Type Id */
+            source_type_id: number;
+        };
+        /** BuildDecryptorSchema */
+        BuildDecryptorSchema: {
+            /** Chance */
+            chance: number;
+            /** Decryptor Name */
+            decryptor_name: string;
+            /** Decryptor Type Id */
+            decryptor_type_id?: number | null;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Runs Per Copy */
+            runs_per_copy: number;
+            /** Source Type Id */
+            source_type_id: number;
+        };
         /** BuildIdeaSchema */
         BuildIdeaSchema: {
             /** Margin Percent */
@@ -17327,9 +17377,95 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /** BuildInventionSchema */
+        BuildInventionSchema: {
+            /** Decryptors */
+            decryptors: components["schemas"]["BuildDecryptorSchema"][];
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+        };
+        /** BuildItemChoiceSchema */
+        BuildItemChoiceSchema: {
+            /**
+             * Decryptor
+             * @default auto
+             */
+            decryptor?: string;
+            /** Me */
+            me?: number | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Te */
+            te?: number | null;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * BuildItemHereSchema
+         * @description One item's share at the picked location.
+         */
+        BuildItemHereSchema: {
+            /** Blueprint Me */
+            blueprint_me: number;
+            /** Blueprint Te */
+            blueprint_te: number;
+            /** Build Type Ids */
+            build_type_ids: number[];
+            /** Cost Isk */
+            cost_isk: number;
+            invention?: components["schemas"]["BuildCopySchema"] | null;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Profit Isk */
+            profit_isk?: number | null;
+        };
+        /** BuildItemSchema */
+        BuildItemSchema: {
+            here?: components["schemas"]["BuildItemHereSchema"] | null;
+            /** Is Invented */
+            is_invented: boolean;
+            /** Is Reaction */
+            is_reaction: boolean;
+            /** Is Ship */
+            is_ship: boolean;
+            market: components["schemas"]["BuildMarketSchema"];
+            /** Month Quantity */
+            month_quantity?: number | null;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Quantity Step */
+            quantity_step: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /** BuildListItemSchema */
+        BuildListItemSchema: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /** BuildListRequestSchema */
+        BuildListRequestSchema: {
+            /** Paste */
+            paste: string;
+        };
+        /** BuildListSchema */
+        BuildListSchema: {
+            /** Items */
+            items: components["schemas"]["BuildListItemSchema"][];
+            /** Left Out */
+            left_out: string[];
+        };
         /**
          * BuildLocationSchema
-         * @description Profit of the batch when it is built in one system.
+         * @description Profit of everything together when it is built in one system.
          */
         BuildLocationSchema: {
             /**
@@ -17337,8 +17473,6 @@ export interface components {
              * @default 0
              */
             blueprint_isk?: number;
-            /** Build Type Ids */
-            build_type_ids: number[];
             /** Cost Isk */
             cost_isk: number;
             /** Freight Isk */
@@ -17390,21 +17524,106 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** BuildProfitSchema */
-        BuildProfitSchema: {
-            /** Is Ship */
-            is_ship: boolean;
-            /** Locations */
-            locations: components["schemas"]["BuildLocationSchema"][];
-            market: components["schemas"]["BuildMarketSchema"];
+        /**
+         * BuildPartSchema
+         * @description A part of the plan at the picked location.
+         */
+        BuildPartSchema: {
+            /** Build */
+            build: boolean;
+            /** Can Build */
+            can_build: boolean;
+            /** Can Buy */
+            can_buy: boolean;
+            /** Is Reaction */
+            is_reaction: boolean;
+            /** Margin Percent */
+            margin_percent?: number | null;
             /** Name */
             name: string;
             /** Quantity */
             quantity: number;
-            /** Quantity Step */
-            quantity_step: number;
+            /** Saving Isk */
+            saving_isk?: number | null;
             /** Type Id */
             type_id: number;
+        };
+        /** BuildProfitRequestSchema */
+        BuildProfitRequestSchema: {
+            /**
+             * Build
+             * @default []
+             */
+            build?: number[];
+            /**
+             * Buy
+             * @default []
+             */
+            buy?: number[];
+            /** Items */
+            items: components["schemas"]["BuildItemChoiceSchema"][];
+            /**
+             * Location
+             * @default
+             */
+            location?: string;
+            /**
+             * @default {
+             *       "buy_ore": true,
+             *       "freight": true,
+             *       "jita_percent": 0,
+             *       "max_job_hours": null,
+             *       "refining_tax_percent": null,
+             *       "sell_in": ""
+             *     }
+             */
+            settings?: components["schemas"]["BuildSettingsSchema"];
+            /**
+             * With Inventions
+             * @default false
+             */
+            with_inventions?: boolean;
+        };
+        /** BuildProfitSchema */
+        BuildProfitSchema: {
+            /** Inventions */
+            inventions: components["schemas"]["BuildInventionSchema"][];
+            /** Items */
+            items: components["schemas"]["BuildItemSchema"][];
+            /** Location */
+            location?: string | null;
+            /** Locations */
+            locations: components["schemas"]["BuildLocationSchema"][];
+            /** Parts */
+            parts: components["schemas"]["BuildPartSchema"][];
+        };
+        /** BuildSettingsSchema */
+        BuildSettingsSchema: {
+            /**
+             * Buy Ore
+             * @default true
+             */
+            buy_ore?: boolean;
+            /**
+             * Freight
+             * @default true
+             */
+            freight?: boolean;
+            /**
+             * Jita Percent
+             * @default 0
+             */
+            jita_percent?: number;
+            /** Max Job Hours */
+            max_job_hours?: number | null;
+            /** Refining Tax Percent */
+            refining_tax_percent?: number | null;
+            /**
+             * Sell In
+             * @default
+             * @enum {string}
+             */
+            sell_in?: "" | "jita";
         };
         /** BuildStructureSchema */
         BuildStructureSchema: {
@@ -37083,6 +37302,8 @@ export interface components {
             invention_source_type_id?: number | null;
             /** Isk Per Lp */
             isk_per_lp?: number | null;
+            /** Max Job Hours */
+            max_job_hours?: number | null;
             /** Max Runs Per Job */
             max_runs_per_job?: number | null;
             /**
@@ -37099,6 +37320,8 @@ export interface components {
             quantity?: number;
             /** Refine Rate */
             refine_rate?: number | null;
+            /** Refining Tax Percent */
+            refining_tax_percent?: number | null;
             /** Stock Paste */
             stock_paste?: string | null;
             /**
@@ -66767,6 +66990,30 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_planner_post_build_list_post_build_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildListRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildListSchema"];
+                };
+            };
+        };
+    };
     industry_endpoints_planner_get_facilities_get_facilities: {
         parameters: {
             query?: never;
@@ -66986,18 +67233,18 @@ export interface operations {
             };
         };
     };
-    industry_endpoints_planner_get_profit_get_profit: {
+    industry_endpoints_planner_post_profit_post_profit: {
         parameters: {
-            query?: {
-                quantity?: number | null;
-            };
+            query?: never;
             header?: never;
-            path: {
-                type_id: number;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildProfitRequestSchema"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

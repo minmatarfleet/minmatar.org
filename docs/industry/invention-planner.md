@@ -68,7 +68,8 @@ Costs are expected values and amortise copy runs. One unit from a 10-run copy is
 
 ## UI
 
-- **Planner page** (`/industry/orders/planner`, opened from [the build planner's profit page](build-profit.md)): for invented products it adds the controls *T2/T3 copy* (Invent / I have the copy), *Decryptor*, *Invent from* (when there's more than one source), and Copy ME/TE for a supplied copy. The cost summary gains an *Invention* cell. The invention card is the htmx partial `planner_invention_component`, reloaded after each plan from hidden inputs that Alpine binds. It shows one headline line, with the buy list, the P90 attempts and the decryptor comparison behind a disclosure.
+- **Build planner** ([build-profit.md](build-profit.md)): its Invention tab compares the decryptors by profit, through `compare_inventions`.
+- **Planner page** (`/industry/orders/planner`, opened from the build planner): for invented products it adds the controls *T2/T3 copy* (Invent / I have the copy), *Decryptor*, *Invent from* (when there's more than one source), and Copy ME/TE for a supplied copy. The cost summary gains an *Invention* cell. The invention card is the htmx partial `planner_invention_component`, reloaded after each plan from hidden inputs that Alpine binds. It shows one headline line, with the buy list, the P90 attempts and the decryptor comparison behind a disclosure.
 - **Product Build tab**: `ProductBuildInvention` shows the sources, datacores and invention cost per unit. The margin hint says invention was taken off.
 
 ## Not covered yet

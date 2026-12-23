@@ -1,0 +1,178 @@
+---
+/**
+ * What to react and build, and what to buy: each part with what building it
+ * saves. Until the pilot picks, the cheaper way is taken; the radio in effect
+ * then sends nothing, so it stays the planner's choice.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuildPart } from '@dtypes/api.minmatar.org'
+import { BUILD_FORM_ID, margin_text, short_isk, type BuildChoice } from '@helpers/build_profit'
+
+interface Props {
+    choice:     BuildChoice;
+    /** Largest saving first. */
+    parts:      BuildPart[];
+}
+
+const { choice, parts } = Astro.props
+
+const SHOWN = 8
+const open = choice.open === 'all'
+const groups = [
+    { key: 'reactions', make: t('industry.planner.react'), rows: parts.filter((part) => part.is_reaction) },
+    { key: 'parts', make: t('industry.planner.build'), rows: parts.filter((part) => !part.is_reaction) },
+].filter(({ rows }) => rows.length > 0)
+const more = groups.some(({ rows }) => rows.length > SHOWN)
+
+const picked = (part: BuildPart) => choice.build.includes(part.type_id) || choice.buy.includes(part.type_id)
+const signed = (isk: number | null | undefined) => `${(isk ?? 0) > 0 ? '+' : ''}${short_isk(isk)}`
+const ways = (part: BuildPart, make: string) => [
+    { way: 'build', label: make, checked: part.build },
+    { way: 'buy', label: t('industry.planner.buy'), checked: !part.build },
+].map((option) => ({ ...option, value: option.checked && !picked(part) ? '' : option.way }))
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div class="[ build-parts ]" x-data={`{ all: ${open} }`}>
+    <input type="hidden" name="open" form={BUILD_FORM_ID} value={open ? 'all' : ''} x-bind:value="all ? 'all' : ''" />
+    <div class="[ build-parts__groups ]">
+        {groups.map(({ key, make, rows }) =>
+            <section aria-labelledby={`build-${key}`}>
+                <h2 id={`build-${key}`}>{t(`industry.planner.${key as 'reactions' | 'parts'}`)}</h2>
+                <DataTable
+                    columns={[
+                        { key: 'name', label: t('industry.planner.part') },
+                        { key: 'saves', label: t('industry.planner.saves'), numeric: true, class: 'build-parts__wide' },
+                        { key: 'margin', label: t('industry.planner.margin'), numeric: true, class: 'build-parts__wide' },
+                        { key: 'way', label: t('industry.planner.build_or_buy'), hidden_label: true },
+                    ]}
+                    caption={t(`industry.planner.${key as 'reactions' | 'parts'}`)}
+                    borders="none"
+                >
+                    {rows.map((part, index) => {
+                        const tone = (part.saving_isk ?? 0) < 0 ? 'loss' : 'good'
+                        return (
+                            <tr x-show={index >= SHOWN ? 'all' : undefined} style={index >= SHOWN && !open ? 'display: none' : undefined}>
+                                <th scope="row">
+                                    <span class="[ build-part ]">
+                                        <ItemPicture item_id={part.type_id} item_name="" size={32} />
+                                        <span class="[ build-part__name ]">
+                                            {part.name}
+                                            <small data-tone={tone}>{signed(part.saving_isk)} {margin_text(part.margin_percent)}</small>
+                                        </span>
+                                    </span>
+                                </th>
+                                <td class="data-table__numeric build-parts__wide" data-tone={tone}>{signed(part.saving_isk)}</td>
+                                <td class="data-table__numeric build-parts__wide" data-tone={tone}>{margin_text(part.margin_percent)}</td>
+                                <td class="data-table__actions">
+                                    <ChipGroup variant="segmented" aria_label={part.name}>
+                                        {ways(part, make).map(({ way, label, value, checked }) =>
+                                            <FilterChip
+                                                type="radio"
+                                                name={`part-${part.type_id}`}
+                                                value={value}
+                                                checked={checked}
+                                                input_attributes={{ id: `part-${part.type_id}-${way}`, form: BUILD_FORM_ID }}
+                                            >{label}</FilterChip>
+                                        )}
+                                    </ChipGroup>
+                                </td>
+                            </tr>
+                        )
+                    })}
+                </DataTable>
+            </section>
+        )}
+    </div>
+    {more &&
+        <StylessButton type="button" class="[ build-parts__all ]" x-show="!all" x-on:click="all = true" style={open ? 'display: none' : undefined}>
+            {t('industry.planner.all_parts').replace('{count}', String(parts.length))}
+        </StylessButton>
+    }
+</div>
+
+<style lang="scss">
+    .build-parts {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+
+        h2 {
+            margin-bottom: var(--space-2xs);
+            font-size: var(--step-1);
+        }
+
+        :global(.data-table) {
+            border-spacing: 0;
+        }
+
+        :global(.data-table th),
+        :global(.data-table td) {
+            padding: var(--space-3xs) var(--space-2xs);
+            vertical-align: middle;
+        }
+
+        :global(.build-parts__all) {
+            min-height: var(--space-l);
+            color: var(--foreground);
+            text-decoration: underline;
+        }
+
+        :global(.chip-group--segmented) {
+            flex-wrap: nowrap;
+        }
+
+        [data-tone='good'] {
+            color: var(--green-300);
+        }
+
+        [data-tone='loss'] {
+            color: var(--fleet-red-text);
+        }
+    }
+
+    .build-parts__groups {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+        align-items: start;
+        gap: var(--space-m) var(--space-s);
+        width: 100%;
+    }
+
+    .build-part {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+        font-weight: 400;
+    }
+
+    .build-part__name {
+        display: flex;
+        flex-direction: column;
+        overflow-wrap: anywhere;
+
+        small {
+            display: none;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-part__name small {
+            display: block;
+        }
+
+        .build-parts :global(.build-parts__wide) {
+            display: none;
+        }
+    }
+</style>

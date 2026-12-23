@@ -4,7 +4,7 @@ Answers "is this worth making, and where?" before anyone makes a plan. For
 every planner facility it works out which parts are cheaper to build than to
 buy, costs that plan with freight, and compares it with what the item sells
 for: the lowest price at our staging market, or Jita for reactions and for
-items our market doesn't trade.
+items our market doesn't trade. `build_batch` adds several items up.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import math
 from collections import defaultdict
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
@@ -36,12 +36,19 @@ from industry.helpers.blueprint_efficiency import (
     default_blueprint_me_te_percent,
     is_faction_navy_hull,
 )
+from industry.helpers.build_options import (
+    JITA,
+    BuildOptions,
+    ItemChoice,
+    choice_key,
+)
 from industry.helpers.build_planner import (
     CAPITAL_SHIP_GROUPS,
     CATEGORY_SHIP,
     BuildPlan,
     JobPlan,
     Recipe,
+    RootBlueprint,
     get_recipe,
     plan_build,
 )
@@ -52,9 +59,12 @@ from industry.helpers.freight_costs import (
     eve_type_volume_m3,
     find_inbound_freight_route,
 )
+from industry.helpers.invention import AUTO, NONE, InventionChoice
 from industry.helpers.invention_planner import (
+    InventionRequest,
     is_invented_product,
     plan_invented_build,
+    quote_invention,
 )
 from industry.helpers.plan_costing import (
     cost_build_plan,
@@ -64,6 +74,7 @@ from industry.helpers.reported_facilities import Facility, list_facilities
 from industry.helpers.reprocessing_skills import resolve_refine_rate
 from industry.helpers.stored_data import read_once, stored_data
 from industry.helpers.type_breakdown import ACTIVITY_REACTION
+from industry.models import InventionDecryptor
 from market.helpers.pricing import baseline_location
 from market.helpers.restock import restock_location
 from market.models import EveMarketInferredSale
@@ -74,6 +85,7 @@ logger = logging.getLogger(__name__)
 # Sales tax and broker fees, taken off what the item sells for.
 SELLING_FEES_PERCENT = 5.0
 SALES_DAYS = 28
+MONTH_DAYS = 30
 # A bought part can leave another part's job too small to be worth it, so the
 # choice is made again on the smaller plan, a few times at most.
 MAX_BUY_PASSES = 4
@@ -84,9 +96,15 @@ DEFAULT_REACTION_RUNS = 100
 
 CACHE_SECONDS = 5 * 60
 PROFIT = CachedRollup(
-    key="industry:build_profit:v1:{type_id}:{quantity}",
+    key="industry:build_profit:v2:{choice}",
     ttl=CACHE_SECONDS,
-    lock_key="industry:build_profit:computing:{type_id}:{quantity}",
+    lock_key="industry:build_profit:computing:{choice}",
+    lock_ttl=60,
+)
+INVENTIONS = CachedRollup(
+    key="industry:build_inventions:v1:{choice}",
+    ttl=CACHE_SECONDS,
+    lock_key="industry:build_inventions:computing:{choice}",
     lock_ttl=60,
 )
 
@@ -110,6 +128,46 @@ class BuildStructure:
 
 
 @dataclass(frozen=True)
+class PartChoice:
+    """A part of the plan, built or bought."""
+
+    type_id: int
+    name: str
+    is_reaction: bool
+    # Units the rest of the plan uses.
+    quantity: int
+    build: bool
+    # False when nothing at the location makes it.
+    can_build: bool
+    # What building all of them saves over buying them delivered; below zero,
+    # buying is cheaper. None when the part has no price.
+    saving_isk: Optional[int]
+    buy_isk: Optional[int]
+
+
+@dataclass(frozen=True)
+class CopyInvention:
+    """How the item's blueprint copies are invented."""
+
+    # The tech 1 blueprint or relic it is invented from.
+    source_type_id: int
+    # None: no decryptor.
+    decryptor_type_id: Optional[int]
+    decryptor_name: str
+    chance: float
+    runs_per_copy: int
+
+
+@dataclass(frozen=True)
+class Shipment:
+    m3: float = 0.0
+    value_isk: int = 0
+
+    def __add__(self, other: "Shipment") -> "Shipment":
+        return Shipment(self.m3 + other.m3, self.value_isk + other.value_isk)
+
+
+@dataclass(frozen=True)
 class LocationProfit:
     key: str
     system_name: str
@@ -119,11 +177,21 @@ class LocationProfit:
     jobs_and_tax_isk: int
     blueprint_isk: int
     freight_isk: int
-    # None when the item has no price.
+    # What it sells for, less fees. None when the item has no price.
+    revenue_isk: Optional[int]
     profit_isk: Optional[int]
     margin_percent: Optional[float]
-    # The parts that are cheaper to build here than to buy.
+    # The blueprint or copy the item is built from, in percent.
+    blueprint_me: int
+    blueprint_te: int
+    # What is hauled there, and back to Jita when it sells there.
+    freight_in: Shipment
+    freight_out: Shipment
+    # None when nothing is invented.
+    invention: Optional[CopyInvention] = None
+    # The parts that are built; the rest is bought.
     build_type_ids: List[int] = field(default_factory=list)
+    parts: List[PartChoice] = field(default_factory=list)
     structures: List[BuildStructure] = field(default_factory=list)
     # Things the plan needs that have no price, so they count as free.
     unpriced: List[str] = field(default_factory=list)
@@ -181,26 +249,29 @@ def _trip_isk(
     return int(parts["volume_cost"] * trips + parts["collateral"])
 
 
-def _freight_in(facility: Facility, volume_m3: float, value_isk: int) -> int:
-    """Jita to the facility, for a lane without a freight route."""
+def freight_in_isk(facility: Facility, load: Shipment) -> int:
+    """Jita to the facility: its freight route, else whole trips."""
     baseline = baseline_location()
-    if baseline is None or volume_m3 <= 0:
+    if baseline is None or load.m3 <= 0:
         return 0
+    route = find_inbound_freight_route(facility.key)
+    if route is not None:
+        return route_cost_isk(route, math.ceil(load.m3), load.value_isk)
     return _trip_isk(
-        baseline.solar_system_id, facility.system_id, volume_m3, value_isk
+        baseline.solar_system_id, facility.system_id, load.m3, load.value_isk
     )
 
 
-def _freight_out(facility: Facility, volume_m3: float, value_isk: int) -> int:
+def freight_out_isk(facility: Facility, load: Shipment) -> int:
     """The finished goods, from the facility back to Jita to sell."""
     baseline = baseline_location()
-    if baseline is None or volume_m3 <= 0:
+    if baseline is None or load.m3 <= 0:
         return 0
     route = _route_from(facility.system_id)
     if route is not None:
-        return route_cost_isk(route, math.ceil(volume_m3), value_isk)
+        return route_cost_isk(route, math.ceil(load.m3), load.value_isk)
     return _trip_isk(
-        facility.system_id, baseline.solar_system_id, volume_m3, value_isk
+        facility.system_id, baseline.solar_system_id, load.m3, load.value_isk
     )
 
 
@@ -210,10 +281,15 @@ def _freight_out(facility: Facility, volume_m3: float, value_isk: int) -> int:
 class _Delivered:
     """What one more unit costs delivered: Jita sell plus its own freight."""
 
-    def __init__(self, facility_key: str, type_ids: Iterable[int]):
+    def __init__(
+        self,
+        facility_key: str,
+        type_ids: Iterable[int],
+        options: BuildOptions,
+    ):
         ids = sorted({int(tid) for tid in type_ids})
         self.prices = {
-            tid: float(price)
+            tid: float(price) * options.material_factor
             for tid, price in jita_sell_unit_prices_by_type_id(ids).items()
             if price
         }
@@ -221,7 +297,11 @@ class _Delivered:
             tid: eve_type_volume_m3(eve_type)
             for tid, eve_type in EveType.objects.in_bulk(ids).items()
         }
-        route = find_inbound_freight_route(facility_key)
+        route = (
+            find_inbound_freight_route(facility_key)
+            if options.freight
+            else None
+        )
         self.per_m3 = 0.0
         self.collateral = 0.0
         if route is not None:
@@ -244,21 +324,45 @@ def _install_isk(job: JobPlan) -> float:
     return cost.gross_cost + cost.facility_tax_isk + cost.scc_tax_isk
 
 
-def parts_to_buy(plan: BuildPlan) -> Set[int]:
-    """The plan's parts that cost less bought than built.
+@dataclass(frozen=True)
+class _PartCost:
+    """A part's price each, both ways."""
 
-    Works up from the raw materials, so a part made from parts that are
-    better bought is judged with those bought. A part no structure in the
-    system can make is bought whenever it has a price.
-    """
-    jobs = {int(job.product_type_id): job for job in plan.jobs}
+    job: JobPlan
+    buy_isk: Optional[float]
+    build_isk: float
+    buy: bool
+
+    @property
+    def unit_isk(self) -> float:
+        return self.buy_isk if self.buy else self.build_isk
+
+
+def _needed(plan: BuildPlan) -> Dict[int, int]:
+    """Units of everything the plan's jobs use."""
     needed: Dict[int, int] = defaultdict(int)
     for job in plan.jobs:
         for line in job.materials:
             needed[int(line.type_id)] += int(line.quantity)
-    delivered = _Delivered(plan.facility_key, needed)
+    return needed
+
+
+def _part_costs(
+    plan: BuildPlan, options: BuildOptions
+) -> Tuple[Dict[int, _PartCost], Dict[int, float]]:
+    """The plan's parts, each built or bought, and what one of every thing
+    the plan uses costs.
+
+    Works up from the raw materials, so a part made from parts that are
+    better bought is judged with those bought. The pilot's own choice wins
+    over the cheaper one. A part no structure in the system can make is
+    bought whenever it has a price.
+    """
+    jobs = {int(job.product_type_id): job for job in plan.jobs}
+    needed = _needed(plan)
+    delivered = _Delivered(plan.facility_key, needed, options)
     unit_costs: Dict[int, float] = {}
-    bought: Set[int] = set()
+    parts: Dict[int, _PartCost] = {}
 
     def unit_cost(type_id: int) -> float:
         if type_id in unit_costs:
@@ -273,46 +377,106 @@ def parts_to_buy(plan: BuildPlan) -> Set[int]:
             for line in job.materials
         )
         build = (inputs + _install_isk(job)) / max(needed[type_id], 1)
-        if buy is not None and (buy <= build or not job.facility_name):
-            bought.add(type_id)
-            build = buy
-        unit_costs[type_id] = build
-        return build
+        if type_id in options.buy:
+            cheaper = True
+        elif type_id in options.build:
+            cheaper = False
+        else:
+            cheaper = buy is not None and buy <= build
+        parts[type_id] = _PartCost(
+            job=job,
+            buy_isk=buy,
+            build_isk=build,
+            buy=buy is not None and (cheaper or not job.facility_name),
+        )
+        unit_costs[type_id] = parts[type_id].unit_isk
+        return unit_costs[type_id]
 
     for type_id in needed:
         unit_cost(type_id)
-    return bought
+    return parts, unit_costs
+
+
+def _part_choices(
+    plan: BuildPlan, parts: Dict[int, _PartCost]
+) -> List[PartChoice]:
+    """The parts this plan still needs, the largest saving first."""
+    needed = _needed(plan)
+    built = {int(job.product_type_id) for job in plan.jobs}
+    rows = [
+        PartChoice(
+            type_id=type_id,
+            name=part.job.product_name,
+            is_reaction=part.job.activity_id == ACTIVITY_REACTION,
+            quantity=needed[type_id],
+            build=type_id in built,
+            can_build=bool(part.job.facility_name),
+            saving_isk=(
+                round((part.buy_isk - part.build_isk) * needed[type_id])
+                if part.buy_isk is not None
+                else None
+            ),
+            buy_isk=(
+                round(part.buy_isk * needed[type_id])
+                if part.buy_isk is not None
+                else None
+            ),
+        )
+        for type_id, part in parts.items()
+        if needed.get(type_id)
+    ]
+    rows.sort(key=lambda row: (-(row.saving_isk or 0), row.name))
+    return rows
 
 
 # One location ---------------------------------------------------------------
 
 
+def _buy_the_rest(
+    plan: BuildPlan, options: BuildOptions, replan
+) -> Tuple[BuildPlan, Dict[int, _PartCost], Dict[int, float]]:
+    """Buys what costs less bought, judged again on each smaller plan."""
+    parts: Dict[int, _PartCost] = {}
+    unit_costs: Dict[int, float] = {}
+    bought: Set[int] = set()
+    for _ in range(MAX_BUY_PASSES):
+        judged, costs = _part_costs(plan, options)
+        parts.update(judged)
+        unit_costs.update(costs)
+        more = {type_id for type_id, part in judged.items() if part.buy}
+        if not more:
+            break
+        bought |= more
+        plan = replan(plan, bought)
+    return plan, parts, unit_costs
+
+
+def _same_copy(one: InventionChoice, other: InventionChoice) -> bool:
+    return (
+        one.best.source.source_type_id == other.best.source.source_type_id
+        and one.best.decryptor.type_id == other.best.decryptor.type_id
+    )
+
+
 def _best_plan(
     eve_type: EveType,
-    quantity: int,
+    choice: ItemChoice,
     facility: Facility,
-) -> BuildPlan:
+    options: BuildOptions,
+) -> Tuple[BuildPlan, Dict[int, _PartCost]]:
     """The cheapest plan here: only the parts worth building are built."""
     me, te = default_blueprint_me_te_percent(eve_type)
     kwargs = {
-        "quantity": quantity,
+        "quantity": choice.quantity,
         "blueprint_me": me / 100.0,
         "blueprint_te": te / 100.0,
         "facility": facility.key,
         "build_fuel_blocks": False,
+        "max_job_seconds": options.max_job_seconds,
     }
-    if is_invented_product(eve_type.id) and not is_faction_navy_hull(eve_type):
-        plan = plan_invented_build(eve_type, **kwargs)
-    else:
-        plan = plan_build(eve_type, **kwargs)
-    invention = plan.invention
-    bought: Set[int] = set()
-    for _ in range(MAX_BUY_PASSES):
-        more = parts_to_buy(plan)
-        if not more:
-            break
-        bought |= more
-        plan = plan_build(
+
+    def replan(plan: BuildPlan, bought: Set[int]) -> BuildPlan:
+        smaller = plan_build(
             eve_type,
             root_blueprint=plan.root_blueprint,
             manufacturing_index=plan.manufacturing_index,
@@ -320,8 +484,46 @@ def _best_plan(
             buy_type_ids=bought,
             **kwargs,
         )
-    plan.invention = invention
-    return plan
+        smaller.invention = plan.invention
+        return smaller
+
+    if choice.own_blueprint:
+        blueprint = RootBlueprint(
+            me=(choice.me or 0) / 100.0, te=(choice.te or 0) / 100.0
+        )
+        plan = plan_build(eve_type, root_blueprint=blueprint, **kwargs)
+    elif is_invented_product(eve_type.id) and not is_faction_navy_hull(
+        eve_type
+    ):
+        plan = plan_invented_build(
+            eve_type,
+            request=InventionRequest(decryptor=choice.decryptor),
+            **kwargs,
+        )
+    else:
+        plan = plan_build(eve_type, **kwargs)
+    plan, parts, unit_costs = _buy_the_rest(plan, options, replan)
+
+    if plan.invention is not None and choice.decryptor == AUTO:
+        # The first quote took every part at its Jita price. Building them
+        # can change which copy is the cheapest.
+        quoted = quote_invention(
+            eve_type,
+            choice.quantity,
+            facility.key,
+            material_isk=unit_costs,
+        )
+        if not _same_copy(quoted, plan.invention):
+            plan = plan_invented_build(
+                eve_type,
+                request=InventionRequest(
+                    decryptor=str(quoted.best.decryptor.type_id or NONE),
+                    source_type_id=quoted.best.source.source_type_id,
+                ),
+                **kwargs,
+            )
+            plan, parts, _ = _buy_the_rest(plan, options, replan)
+    return plan, parts
 
 
 def _root_job(plan: BuildPlan) -> JobPlan:
@@ -348,10 +550,15 @@ def _structures(plan: BuildPlan, facility: Facility) -> List[BuildStructure]:
     ]
 
 
-def _ore_plan(plan: BuildPlan, facility: Facility):
+def _ore_plan(plan: BuildPlan, facility: Facility, options: BuildOptions):
     """Minerals bought as compressed ore, where something here refines it."""
-    if not facility.reprocessing.structure_name:
+    if not options.buy_ore or not facility.reprocessing.structure_name:
         return None
+    tax = (
+        get_facility_reprocessing_tax(facility.key)
+        if options.refining_tax_percent is None
+        else options.refining_tax_percent / 100
+    )
     rate, _, _ = resolve_refine_rate(
         facility.key, character=None, use_reprocessing_implants=False
     )
@@ -359,7 +566,7 @@ def _ore_plan(plan: BuildPlan, facility: Facility):
     ore = build_compressed_ore_plan(
         needs,
         refine_rate=rate,
-        reprocessing_tax=get_facility_reprocessing_tax(facility.key),
+        reprocessing_tax=tax,
     )
     # Ore without a price would count as free, so buy the minerals then.
     ore_names = {name for name, _ in ore.import_lines()} - set(needs)
@@ -385,40 +592,70 @@ def _navy_blueprint(eve_type: EveType, quantity: int) -> Tuple[int, bool]:
     return cost, cost > 0
 
 
-def _location_profit(
+def _unpriced_invention(plan: BuildPlan) -> List[str]:
+    if plan.invention is None:
+        return []
+    best = plan.invention.best
+    names = [row.name for row in best.source.inputs if not row.unit_price]
+    if best.decryptor.type_id and not best.decryptor.unit_price:
+        names.append(best.decryptor.name)
+    return names
+
+
+def _copy_invention(plan: BuildPlan) -> Optional[CopyInvention]:
+    if plan.invention is None:
+        return None
+    best = plan.invention.best
+    return CopyInvention(
+        source_type_id=best.source.source_type_id,
+        decryptor_type_id=best.decryptor.type_id,
+        decryptor_name=best.decryptor.name,
+        chance=best.chance,
+        runs_per_copy=best.runs_per_copy,
+    )
+
+
+def location_profit(
     eve_type: EveType,
-    quantity: int,
+    choice: ItemChoice,
     facility: Facility,
     market: SellMarket,
+    options: BuildOptions,
 ) -> Optional[LocationProfit]:
     """Profit at one location, or None when nothing there can make it."""
-    plan = _best_plan(eve_type, quantity, facility)
-    if not _root_job(plan).facility_name:
+    quantity = choice.quantity
+    plan, part_costs = _best_plan(eve_type, choice, facility, options)
+    root = _root_job(plan)
+    if not root.facility_name:
         return None
     blueprint_isk, blueprint_known = _navy_blueprint(eve_type, quantity)
     cost = cost_build_plan(
         plan,
-        compressed_ore=_ore_plan(plan, facility),
+        compressed_ore=_ore_plan(plan, facility, options),
         navy_bpc_isk=blueprint_isk,
         include_line_items=False,
     )
-    freight = cost.input_freight.isk
-    if not cost.input_freight.has_route:
-        freight = _freight_in(
-            facility,
-            cost.input_freight.volume_m3,
-            cost.materials_jita_sell_isk,
+    freight_in = freight_out = Shipment()
+    if options.freight:
+        freight_in = Shipment(
+            cost.input_freight.volume_m3, cost.materials_jita_sell_isk
         )
     revenue = None
     if market.unit_price_isk:
         gross = market.unit_price_isk * quantity
         revenue = int(gross * (1 - SELLING_FEES_PERCENT / 100))
-        if market.system_name is None:
-            freight += _freight_out(
-                facility, eve_type_volume_m3(eve_type) * quantity, int(gross)
+        if market.system_name is None and options.freight:
+            freight_out = Shipment(
+                eve_type_volume_m3(eve_type) * quantity, int(gross)
             )
+    freight = freight_in_isk(facility, freight_in) + freight_out_isk(
+        facility, freight_out
+    )
 
-    materials = cost.materials_jita_sell_isk + cost.invention_materials_isk
+    materials = round(
+        (cost.materials_jita_sell_isk + cost.invention_materials_isk)
+        * options.material_factor
+    )
     jobs_and_tax = (
         cost.total_job_costs_isk
         + cost.taxes_isk
@@ -433,6 +670,7 @@ def _location_profit(
         for type_id, (name, _) in plan.leaf_materials.items()
         if not priced.get(type_id)
     )
+    unpriced += _unpriced_invention(plan)
     if not blueprint_known:
         unpriced.insert(0, f"{eve_type.name} Blueprint")
     return LocationProfit(
@@ -443,20 +681,31 @@ def _location_profit(
         jobs_and_tax_isk=jobs_and_tax,
         blueprint_isk=blueprint_isk,
         freight_isk=freight,
+        revenue_isk=revenue,
         profit_isk=profit,
-        margin_percent=(
-            round(100 * profit / revenue, 1)
-            if profit is not None and revenue
-            else None
-        ),
+        margin_percent=margin_percent(profit, revenue),
+        blueprint_me=round(root.blueprint_me * 100),
+        blueprint_te=round(root.blueprint_te * 100),
+        freight_in=freight_in,
+        freight_out=freight_out,
+        invention=_copy_invention(plan),
         build_type_ids=sorted(
             int(job.product_type_id)
             for job in plan.jobs
             if int(job.product_type_id) != int(eve_type.id)
         ),
+        parts=_part_choices(plan, part_costs),
         structures=_structures(plan, facility),
         unpriced=unpriced,
     )
+
+
+def margin_percent(
+    profit: Optional[int], revenue: Optional[int]
+) -> Optional[float]:
+    if profit is None or not revenue:
+        return None
+    return round(100 * profit / revenue, 1)
 
 
 # Where it sells -------------------------------------------------------------
@@ -469,10 +718,10 @@ def _recent_sales(location: EveLocation):
     )
 
 
-def sell_market(eve_type: EveType, *, is_reaction: bool) -> SellMarket:
+def sell_market(eve_type: EveType, *, in_jita: bool) -> SellMarket:
     """The staging market's lowest price, else what it sold for lately.
-    Reactions, and items that market doesn't trade, sell in Jita."""
-    location = None if is_reaction else restock_location()
+    Items that market doesn't trade sell in Jita."""
+    location = None if in_jita else restock_location()
     if location is not None:
         sales = _recent_sales(location).filter(item=eve_type)
         totals = sales.aggregate(
@@ -513,21 +762,61 @@ def _default_quantity(eve_type: EveType, recipe: Recipe) -> int:
     return runs * recipe.product_quantity
 
 
-def _compute(type_id: int, quantity: Optional[int]) -> dict:
+@dataclass(frozen=True)
+class _Item:
+    eve_type: EveType
+    recipe: Recipe
+    # With the quantity filled in.
+    choice: ItemChoice
+    market: SellMarket
+
+
+def _load_item(choice: ItemChoice, options: BuildOptions) -> _Item:
+    """Raises LookupError when nothing makes the type."""
     eve_type = (
-        EveType.objects.select_related("eve_group").filter(id=type_id).first()
+        EveType.objects.select_related("eve_group")
+        .filter(id=choice.type_id)
+        .first()
     )
-    recipe = get_recipe(type_id) if eve_type is not None else None
+    recipe = get_recipe(choice.type_id) if eve_type is not None else None
     if recipe is None:
-        raise LookupError(f"Nothing makes type {type_id}")
-    if quantity is None:
-        quantity = _default_quantity(eve_type, recipe)
+        raise LookupError(f"Nothing makes type {choice.type_id}")
+    if (
+        choice.decryptor not in (AUTO, NONE)
+        and not InventionDecryptor.objects.filter(
+            type_id=int(choice.decryptor)
+        ).exists()
+    ):
+        raise ValueError(f"Unknown decryptor {choice.decryptor}")
+    if choice.quantity is None:
+        choice = replace(choice, quantity=_default_quantity(eve_type, recipe))
     is_reaction = recipe.activity_id == ACTIVITY_REACTION
-    market = sell_market(eve_type, is_reaction=is_reaction)
+    return _Item(
+        eve_type,
+        recipe,
+        choice,
+        sell_market(eve_type, in_jita=is_reaction or options.sell_in == JITA),
+    )
+
+
+def _month_quantity(quantity: int, step: int, market: SellMarket):
+    """What sells in a month, in whole runs, when the batch is more."""
+    if not market.sold:
+        return None
+    runs = max(1, int(market.sold * MONTH_DAYS / SALES_DAYS / step))
+    return runs * step if runs * step < quantity else None
+
+
+def _compute(choice: ItemChoice, options: BuildOptions) -> dict:
+    item = _load_item(choice, options)
+    eve_type, recipe, market = item.eve_type, item.recipe, item.market
+    quantity = item.choice.quantity
     locations = []
     for facility in list_facilities():
         try:
-            row = _location_profit(eve_type, quantity, facility, market)
+            row = location_profit(
+                eve_type, item.choice, facility, market, options
+            )
         except ValueError:
             # No cost index for the system yet: leave the location out.
             logger.warning(
@@ -549,8 +838,16 @@ def _compute(type_id: int, quantity: Optional[int]) -> dict:
         "type_id": eve_type.id,
         "name": eve_type.name,
         "is_ship": eve_type.eve_group.eve_category_id == CATEGORY_SHIP,
+        "is_reaction": recipe.activity_id == ACTIVITY_REACTION,
+        "is_invented": (
+            is_invented_product(eve_type.id)
+            and not is_faction_navy_hull(eve_type)
+        ),
         "quantity": quantity,
         "quantity_step": recipe.product_quantity,
+        "month_quantity": _month_quantity(
+            quantity, recipe.product_quantity, market
+        ),
         "market": {
             **asdict(market),
             "fees_percent": SELLING_FEES_PERCENT,
@@ -564,20 +861,84 @@ def _compute(type_id: int, quantity: Optional[int]) -> dict:
     }
 
 
-def build_profit(type_id: int, quantity: Optional[int] = None) -> dict:
-    """Profit of building ``quantity`` at every location, the best first.
+def build_profit(
+    choice: ItemChoice, options: BuildOptions = BuildOptions()
+) -> dict:
+    """Profit of building one item at every location, the best first.
 
     Raises LookupError when nothing makes the type, ValueError for a
     quantity out of range.
     """
-    if quantity is not None and not 1 <= quantity <= MAX_QUANTITY:
+    if choice.quantity is not None and not (
+        1 <= choice.quantity <= MAX_QUANTITY
+    ):
         raise ValueError(f"quantity must be 1 to {MAX_QUANTITY}")
 
     def compute() -> dict:
         with stored_data():
-            return _compute(type_id, quantity)
+            return _compute(choice, options)
 
-    # Quantity 0 in the key is the usual batch.
-    return PROFIT.get_or_compute(
-        compute, type_id=type_id, quantity=quantity or 0
+    return PROFIT.get_or_compute(compute, choice=choice_key(choice, options))
+
+
+def is_cached(choice: ItemChoice, options: BuildOptions) -> bool:
+    return PROFIT.get(choice=choice_key(choice, options)) is not None
+
+
+# Ways to invent -------------------------------------------------------------
+
+
+def _decryptor_ids() -> List[int]:
+    """The decryptors with a price; one without would count as free."""
+    ids = list(InventionDecryptor.objects.values_list("type_id", flat=True))
+    prices = jita_sell_unit_prices_by_type_id(ids)
+    return [type_id for type_id in ids if prices.get(type_id)]
+
+
+def _compute_inventions(
+    choice: ItemChoice, options: BuildOptions, facility: Facility
+) -> List[dict]:
+    item = _load_item(choice, options)
+    rows = []
+    for decryptor in (NONE, *_decryptor_ids()):
+        row = location_profit(
+            item.eve_type,
+            replace(item.choice, decryptor=str(decryptor), me=None, te=None),
+            facility,
+            item.market,
+            options,
+        )
+        if row is not None and row.invention is not None:
+            rows.append(row)
+    rows.sort(
+        key=lambda row: (
+            -(row.profit_isk if row.profit_isk is not None else -row.cost_isk)
+        )
+    )
+    return [
+        {
+            **asdict(row.invention),
+            "profit_isk": row.profit_isk,
+            "margin_percent": row.margin_percent,
+        }
+        for row in rows
+    ]
+
+
+def compare_inventions(
+    choice: ItemChoice, options: BuildOptions, facility: Facility
+) -> List[dict]:
+    """The profit at one location with each decryptor, the best first."""
+
+    def compute() -> List[dict]:
+        with stored_data():
+            return _compute_inventions(choice, options, facility)
+
+    return INVENTIONS.get_or_compute(
+        compute,
+        choice=choice_key(
+            replace(choice, decryptor=AUTO, me=None, te=None),
+            options,
+            facility.key,
+        ),
     )
