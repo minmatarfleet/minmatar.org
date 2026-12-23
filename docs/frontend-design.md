@@ -226,6 +226,7 @@ Every page header follows one rule (#3619; design in `docs/design/page-header/`)
 - **Search, filters, sort, view toggles and copy utilities** go right of the tabs (`toolbar` slot; inputs `size="sm"`).
 - **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`. A group's own
   settings page is instead the gear at the end of the tabs (`icon: 'cog'` in its `tabs`), shown only to those who can use it.
+  A landing page without tabs (Our tribes) puts the gear beside its title.
 
 A bare `PageActions` row is for pages not yet moved over; new pages use `PageHeading`. (`PageSubheader` is retired.)
 
