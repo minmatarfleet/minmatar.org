@@ -54,7 +54,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         <div class="[ build-stock ]" role="status">
             <h2>{t('industry.planner.your_stock')}</h2>
             <p>{t('industry.planner.left_out').replace('{items}', left_out.join(', '))}</p>
-            <Button size="sm" variant="primary" href={url}>{t('industry.planner.stock_go_on')}</Button>
+            <Button size="sm" href={url}>{t('industry.planner.stock_go_on')}</Button>
         </div>
         :
         <form

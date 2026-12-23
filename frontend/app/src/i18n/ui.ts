@@ -3797,7 +3797,7 @@ export const ui = {
         'industry.planner.buy_ore': 'Buy ore',
         'industry.planner.use_stock': 'Use my stock',
         'industry.planner.paste_stock': 'Paste stock',
-        'industry.planner.paste_stock_text': 'Counts at every location, instead of your characters\u2019 items. Empty it to undo.',
+        'industry.planner.paste_stock_text': 'Counts everywhere, instead of your characters\u2019 items. Empty it to undo.',
         'industry.planner.paste_stock_placeholder': 'Tritanium 1000',
         'industry.planner.stock_unread': 'None of these are items in EVE.',
         'industry.planner.stock_unavailable': 'Your stock isn\u2019t available',
