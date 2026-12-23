@@ -106,12 +106,14 @@ asks `fitting_check_component` again, which sends the Copy buttons back with it.
 The asset sync reads what is inside every ship. For assembled doctrine hulls at a deployment (a location with `deployment_active`, listed on the doctrine) it is kept in `DeployedShip` (`backend/fittings/helpers/deployed_ships.py`), at no extra ESI call. `backend/fittings/helpers/restock.py` compares each ship with the closest doctrine fit for its hull, and the `restock_ships` rule makes one suggestion per pilot and deployment on `/tasks/` ([Tasks](tasks/README.md)). It never messages anyone.
 
 - **Counted as the same:** a sibling (another meta level or faction; ammo, drones and rigs must also be the same kind), and a fitted module that sits in the hold, as after a refit.
-- **Short:** any fitted module that isn't aboard; paste, ammo, drones, fighters and boosters when less than half of what the fit carries is left.
-- **Not asked for:** spare modules, scripts and mobile depots the fit carries for refits.
+- **Missing module:** only when a slot of its kind is empty (`DeployedShip.slots`, from the ESI slot flags). A slot holding another module is the pilot's choice, and when more modules are missing than slots are empty, none is named.
+- **Running low:** paste, ammo and fighters at a quarter or less of what the fit carries. Drones count together, whatever the mix.
+- **Not asked for:** boosters, and the spare modules, scripts and mobile depots the fit carries for refits.
 - **Left alone:** packaged ships, ships holding less than 70% of a doctrine fit's modules (somebody's own fit), assets not read for 7 days, and deployments the pilot may not be told about.
 - A hull with several fits is compared with the one it shares most modules with, then most exact modules, then least missing.
 - After "Not now", or 30 days, the pilot isn't asked again until the place has a new campaign.
 - The list is as old as the last asset sync, normally up to 4 hours. A ship out in space isn't in a hangar, so it is off the list until it docks.
+- The opened task shows what to buy, to copy for multibuy, then which ship gets what (`TaskRestockList.astro`). It is worked out when opened (`restock` on `GET /api/tasks/{task_id}`), so it can be newer than the row. Design: [Restock task](design/restock-task/README.md).
 
 ## Change history
 

@@ -1236,6 +1236,9 @@ class DeployedShip(models.Model):
     # {type id: units} of everything aboard: fitted, loaded, in its holds
     # and drone bay. JSON keys, so the ids are strings.
     contents = models.JSONField(default=dict)
+    # {"low": 7, "mid": 4, ...}: slots with a module in them. Null until the
+    # assets are read again after this was added.
+    slots = models.JSONField(null=True, default=None)
 
     class Meta:
         constraints = [

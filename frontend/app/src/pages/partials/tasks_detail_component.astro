@@ -15,7 +15,7 @@ import { safe_href } from '@helpers/safe_html'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_task, post_task_comment } from '@helpers/api.minmatar.org/tasks'
 import { get_player_icon } from '@helpers/eve_image'
-import { recurrence_day, task_date } from '@helpers/tasks'
+import { recurrence_day, restock_read_at, task_date } from '@helpers/tasks'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -63,6 +63,10 @@ const link = task && task.status === 'open' && safe_link && row_shows_other ? tr
 // A pilot's own automatic task needs no discussion; everything else can.
 const has_comments = !!task && (task.kind === 'assigned' || !!task.team_kind)
 
+const closes = task?.restock
+    ? t('tasks.restock.closes').replace('~WHEN', restock_read_at(t, lang, task.restock.read_at))
+    : t('tasks.closes_itself')
+
 // The timezone suggestion is answered right here.
 let player: Awaited<ReturnType<typeof get_current_player>> | null = null
 if (task?.rule === 'set_timezone' && task.status === 'open') {
@@ -79,12 +83,16 @@ import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import PrimeTimezone from '@components/blocks/PrimeTimezone.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import TaskRestockList from '@components/blocks/tasks/TaskRestockList.astro'
 ---
 
 {task
     ? (
         <div class="[ task-detail ]">
-            {task.body && <p>{task.body}</p>}
+            {task.restock
+                ? <TaskRestockList restock={task.restock} id={`task-${task.id}-multibuy`} />
+                : task.body && <p>{task.body}</p>
+            }
 
             {player?.nickname && <PrimeTimezone nickname={player.nickname} prime_time={(player.prime_time as PrimeTime | null) ?? null} />}
 
@@ -111,7 +119,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             }
 
             {task.kind === 'automatic' && !task.team_kind && task.status === 'open' &&
-                <p class="[ task-detail__note ]">{t('tasks.closes_itself')}</p>
+                <p class="[ task-detail__note ]">{closes}</p>
             }
 
             {has_comments &&

@@ -1,0 +1,87 @@
+---
+/**
+ * An opened restock task: what to buy in one list to copy, then what each
+ * ship gets. Ships of one hull and pilot that need the same share a row.
+ *
+ *   <TaskRestockList restock={task.restock} id="task-12-multibuy" />
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { TaskRestock } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    restock:    TaskRestock;
+    /** Id (no #) of the hidden text the copy button copies. */
+    id:         string;
+}
+
+const { restock, id } = Astro.props
+
+type Ship = TaskRestock['ships'][number]
+type Need = Ship['needs'][number]
+
+const number = (units: number) => units.toLocaleString(lang)
+const needs = restock.ships.flatMap((ship) => ship.needs)
+const empty = needs.some((need) => need.empty_slot)
+const low = needs.some((need) => !need.empty_slot)
+const one = restock.ships.length === 1 && restock.ships[0].count === 1
+
+const lead = t(empty ? (low ? 'tasks.restock.both' : 'tasks.restock.empty') : 'tasks.restock.low')
+    .replace('~SHIPS', t(one ? 'tasks.restock.one_ship' : 'tasks.restock.ships'))
+    .replace('~PLACE', restock.place)
+const multibuy = restock.items.map((item) => `${item.name} ${item.units}`).join('\r\n')
+
+const each = (ship: Ship) => ship.count > 1 ? ` ${t('tasks.restock.each')}` : ''
+const left = (need: Need) => need.empty_slot
+    ? t('tasks.restock.empty_slot')
+    : t('tasks.restock.of').replace('~LEFT', number(need.left)).replace('~WANTED', number(need.wanted))
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+---
+
+<div class="[ task-restock ]">
+    <p class="[ task-restock__lead ]">{lead}</p>
+
+    <section>
+        <h3>{t('tasks.restock.buy')}</h3>
+        <div class="[ task-restock__buy ]">
+            <ul role="list">
+                {restock.items.map((item) => <li>{number(item.units)} {item.name}</li>)}
+            </ul>
+            <div><ClipboardButton id={id} text={t('tasks.restock.copy')}>{multibuy}</ClipboardButton></div>
+        </div>
+    </section>
+
+    <section>
+        <h3>{t('tasks.restock.load').replace('~PLACE', restock.place)}</h3>
+        <div>
+            <div class="[ task-restock__row is-head ]" aria-hidden="true">
+                <span>{t('tasks.restock.ship')}</span>
+                <span>{t('tasks.restock.pilot')}</span>
+                <span class="[ task-restock__need ]">
+                    <span>{t('tasks.restock.item')}</span>
+                    <span>{t('tasks.restock.left')}</span>
+                    <span>{t('tasks.restock.add')}</span>
+                </span>
+            </div>
+            <ul role="list">
+                {restock.ships.map((ship) => (
+                    <li class="[ task-restock__row ]">
+                        <span class="[ task-restock__ship ]">{ship.count > 1 ? `${ship.count} × ${ship.hull}` : ship.hull}</span>
+                        <span class="[ task-restock__faded ]">{ship.pilot}</span>
+                        <ul role="list">
+                            {ship.needs.map((need) => (
+                                <li class="[ task-restock__need ]">
+                                    <span>{need.name}</span>
+                                    <span class="[ task-restock__faded ]">{left(need)}{!need.empty_slot && <span class="[ task-restock__word ]"> {t('tasks.restock.left_word')}</span>}{each(ship)}</span>
+                                    <span class="[ task-restock__add ]"><span class="[ task-restock__word ]">{t('tasks.restock.add')} </span>{number(need.add)}{each(ship)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    </section>
+</div>

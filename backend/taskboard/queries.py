@@ -6,6 +6,7 @@ Endpoints validate these with Ninja schemas (``taskboard.schemas``).
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict
 from datetime import timedelta
 from typing import Iterable, Optional
 
@@ -16,6 +17,7 @@ from django.contrib.auth.models import User
 
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from eveonline.models import EveCorporation, EvePlayer
+from fittings.helpers.restock import ships_to_restock
 from groups.models import UserCommunityStatus
 from manage_hub.screens import SCREENS
 from tribes.helpers.chiefs import group_seats
@@ -30,7 +32,7 @@ from taskboard.models import (
     Weight,
 )
 from taskboard.reminders import can_remind, wants_reminders
-from taskboard.rules import RULES
+from taskboard.rules import RULES, restock_key
 from taskboard.services import can_edit_project, can_see, is_paused
 from taskboard.teams import Membership, can_assign
 
@@ -316,7 +318,30 @@ def task_detail(user, task: Task) -> dict:
         }
         for note in comments
     ]
+    row["restock"] = _restock(user, task)
     return row
+
+
+def _restock(user, task: Task) -> Optional[dict]:
+    """What the pilot's ships need right now, for their own open task."""
+    if (
+        task.rule != "restock_ships"
+        or task.status != Task.STATUS_OPEN
+        or task.user_id != user.pk
+    ):
+        return None
+    for restock in ships_to_restock({user.pk}):
+        if restock_key(restock) == task.source_key:
+            return {
+                "place": restock.place,
+                "read_at": restock.read_at,
+                "items": [
+                    {"name": name, "units": units}
+                    for name, units in restock.total().items()
+                ],
+                "ships": [asdict(ship) for ship in restock.ships],
+            }
+    return None
 
 
 # --- Team tab -----------------------------------------------------------
