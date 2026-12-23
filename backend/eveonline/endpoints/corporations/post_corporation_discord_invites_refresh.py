@@ -37,6 +37,9 @@ def post_corporation_discord_invites_refresh(request, corporation_id: int):
     if not is_connected(corporation) or corporation.discord_guild_id is None:
         return 400, ErrorResponse(detail="not_connected")
     # The task's cooldown keeps this to one read per server every 5 min.
+    # Inside the window nothing is queued, and the page says so.
+    if refresh_guild_member_list.cooling_down(corporation.discord_guild_id):
+        return CorporationDiscordInvitesRefresh(queued=False)
     on_commit_enqueue(
         refresh_guild_member_list,
         args=(corporation.discord_guild_id,),

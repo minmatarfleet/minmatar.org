@@ -59,6 +59,7 @@ let picked: number[] = []
 let note = ''
 let sent: CorporationDiscordInvitesSent | null = null
 let error_key: UiKey | null = null
+let read_too_soon = false
 
 if (Astro.request.method === 'POST') {
     const form = parse_invite_form(await Astro.request.formData())
@@ -66,8 +67,8 @@ if (Astro.request.method === 'POST') {
     note = form.note
     try {
         if (form.action === 'refresh') {
-            await refresh_corporation_discord_invites(auth_token, corporation_id)
-            view = 'refreshing'
+            if (await refresh_corporation_discord_invites(auth_token, corporation_id)) view = 'refreshing'
+            else read_too_soon = true
         } else if (form.action === 'review') {
             view = picked.length ? 'confirm' : 'list'
             if (!picked.length) error_key = invite_error_key('nobody_picked')
@@ -102,8 +103,14 @@ if (view === 'confirm' && picked_people.length === 0) {
     view = 'list'
     error_key = invite_error_key('nobody_picked')
 }
+const max_per_send = data?.max_per_send ?? 200
+if (view === 'confirm' && picked_people.length > max_per_send) {
+    view = 'list'
+    error_key = invite_error_key('too_many')
+}
 picked = view === 'confirm' ? picked_people.map((p) => p.user_id) : picked
-const default_picked = data ? data.missing.filter(can_pick).map((p) => p.user_id) : []
+const pickable = data ? data.missing.filter(can_pick).map((p) => p.user_id) : []
+const default_picked = pickable.slice(0, max_per_send)
 const initially_picked = view === 'list' && picked.length ? picked : default_picked
 const now = new Date()
 const server = data?.server_name ?? t('corporations.discord_invites.your_server')
@@ -142,6 +149,7 @@ const list_names = new Intl.ListFormat(lang, { type: 'conjunction' }).format(nam
             <Flexblock gap="var(--space-s)">
                 <h3>{t('corporations.discord_invites.unavailable_title')}</h3>
                 <p>{t('corporations.discord_invites.unavailable_body')}</p>
+                {read_too_soon && <p role="status">{t('corporations.discord_invites.refresh_later')}</p>}
                 <form hx-post={PARTIAL_URL} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
                     <Button type="submit" name="action" value="refresh" size="sm" off_disable={true}>
                         {t('corporations.discord_invites.try_again')}
@@ -243,6 +251,11 @@ const list_names = new Intl.ListFormat(lang, { type: 'conjunction' }).format(nam
                                 {t('corporations.discord_invites.read_again')}
                             </Button>
                         </FlexInline>
+                    }
+
+                    {read_too_soon && <small role="status">{t('corporations.discord_invites.refresh_later')}</small>}
+                    {pickable.length > max_per_send &&
+                        <small class="[ corp-invites__muted ]">{t('corporations.discord_invites.send_limit').replace('{max}', String(max_per_send))}</small>
                     }
 
                     <ul class="[ corp-invites__list ]" role="list">

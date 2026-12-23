@@ -64,9 +64,30 @@ describe('invite_row_status', () => {
             can_resend_at: new Date(NOW.getTime() + 5 * DAY).toISOString(),
             last_status: 'delivered',
         }), NOW, 'en')
-        expect(row.key).toBe('corporations.discord_invites.row_wait')
+        expect(row.key).toBe('corporations.discord_invites.row_wait_delivered')
         expect(row.when).toBe('2 days ago')
         expect(row.after).toBe('in 5 days')
+    })
+
+    it('invited today and failed says both that it failed and when to re-send', () => {
+        const row = invite_row_status(person({
+            skip_reason: 'invited_recently',
+            last_invited_at: days_ago(0),
+            can_resend_at: new Date(NOW.getTime() + 7 * DAY).toISOString(),
+            last_status: 'failed',
+        }), NOW, 'en')
+        expect(row.key).toBe('corporations.discord_invites.row_wait_failed')
+        expect(row.after).toBe('in 7 days')
+    })
+
+    it('a recent invite says what happened to it, whatever that was', () => {
+        const recent = (last_status: string) => invite_row_status(person({
+            skip_reason: 'invited_recently', last_invited_at: days_ago(1), last_status,
+        }), NOW, 'en').key
+        expect(recent('skipped')).toBe('corporations.discord_invites.row_wait_skipped')
+        expect(recent('delivered')).toBe('corporations.discord_invites.row_wait_delivered')
+        expect(recent('waiting')).toBe('corporations.discord_invites.row_wait_waiting')
+        expect(recent('sending')).toBe('corporations.discord_invites.row_wait_waiting')
     })
 
     it('an older invite says what happened to it', () => {
@@ -145,7 +166,7 @@ describe('break it: invite_row_status', () => {
 
     it('an invite exactly 7 days old is not "recently"', () => {
         const row = invite_row_status(person({ last_invited_at: days_ago(7), last_status: 'delivered' }), NOW, 'en')
-        expect(row.key).not.toBe('corporations.discord_invites.row_wait')
+        expect(row.key).not.toContain('row_wait')
     })
 
     it('every status of an old invite has a string key', () => {

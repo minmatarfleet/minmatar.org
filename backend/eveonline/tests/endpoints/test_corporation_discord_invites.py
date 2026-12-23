@@ -28,6 +28,7 @@ from eveonline.models import (
     EveCorporation,
     EvePlayer,
 )
+from eveonline.tests.member_alliance import member_alliance
 from notifications.models import (
     NotificationChannel,
     NotificationDelivery,
@@ -60,6 +61,7 @@ class InviteTestCase(TestCase):
         self.corporation = EveCorporation.objects.create(
             corporation_id=98726134,
             name="Rattini Tribe",
+            alliance=member_alliance(),
             ceo=self.ceo,
             discord_guild=self.guild,
             discord_bot_status=EveCorporation.DISCORD_BOT_OK,
@@ -409,6 +411,24 @@ class RefreshTest(InviteTestCase):
             )
         self.assertEqual(200, response.status_code)
         self.assertEqual((self.guild.pk,), enqueue.call_args.kwargs["args"])
+        self.assertTrue(response.json()["queued"])
+
+    def test_refresh_inside_the_cooldown_queues_nothing(self):
+        from discord.tasks import (  # pylint: disable=import-outside-toplevel
+            refresh_guild_member_list,
+        )
+
+        with patch(REFRESH) as enqueue, patch.object(
+            refresh_guild_member_list, "cooling_down", return_value=True
+        ) as cooling:
+            response = self.client.post(
+                f"{BASE_URL}/refresh",
+                HTTP_AUTHORIZATION=f"Bearer {make_token(self.user)}",
+            )
+        self.assertEqual(200, response.status_code)
+        self.assertFalse(response.json()["queued"])
+        cooling.assert_called_once_with(self.guild.pk)
+        enqueue.assert_not_called()
 
     def test_refresh_needs_the_bot(self):
         EveCorporation.objects.filter(pk=self.corporation.pk).update(

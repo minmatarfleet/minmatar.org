@@ -329,11 +329,15 @@ export async function send_corporation_discord_invites(access_token: string, cor
 }
 
 /** Queue a fresh read of who is on the server. */
+/** False when the server was read too recently to be read again now. */
 export async function refresh_corporation_discord_invites(access_token: string, corporation_id: number) {
-    await api_response(
+    const response = await api_response(
         `${API_ENDPOINT}/corporations/${corporation_id}/discord/invites/refresh`,
         { method: 'POST', token: access_token, allow: [400] },
     )
+    // A 400 is a disconnected bot: the page reads the list again and says so.
+    if (response.status === 400) return true
+    return (await response.json() as { queued: boolean }).queued
 }
 
 async function discord_member_request(access_token: string, endpoint: string, method: string, body?: unknown) {

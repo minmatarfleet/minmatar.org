@@ -194,6 +194,7 @@ test("nobody missing", async () => {
 });
 
 test("try again queues a fresh read", async () => {
+  refresh_invites.mockResolvedValue(true);
   get_invites.mockResolvedValue(data({ state: "unavailable", missing: [] }));
   const html = await render({ action: "refresh" });
 
@@ -209,6 +210,49 @@ test("a pilot without access is refused", async () => {
   });
 
   expect(response.status).toBe(403);
+});
+
+test("an invite that failed today says so after Check status", async () => {
+  get_invites.mockResolvedValue(data({
+    missing: [person(11, "Alice", { skip_reason: "invited_recently", last_status: "failed", last_invited_at: new Date().toISOString(), can_resend_at: new Date(Date.now() + 7 * 86400000).toISOString() })],
+  }));
+  const html = await render();
+
+  expect(html).toContain("couldn&#39;t deliver. Can re-send in 7 days");
+});
+
+test("no more than one send's worth of pilots is ticked", async () => {
+  get_invites.mockResolvedValue(data({ max_per_send: 2, missing: [person(11, "Alice"), person(14, "Dan"), person(15, "Erin")] }));
+  const html = await render();
+
+  expect(html.match(/<input[^>]*\schecked[\s=>]/g)).toHaveLength(2);
+  expect(html).toContain("Review 2 invites");
+  expect(html).toContain("2 can be invited at a time");
+});
+
+test("review refuses more pilots than one send takes", async () => {
+  get_invites.mockResolvedValue(data({ max_per_send: 1, missing: [person(11, "Alice"), person(14, "Dan")] }));
+  const html = await render({ action: "review", user_ids: ["11", "14"], note: "" });
+
+  expect(html).toContain("Invite at most 1 pilots");
+  expect(html).not.toContain("Send 2 invites?");
+});
+
+test("reading again inside the cooldown says when, and doesn't claim to be reading", async () => {
+  refresh_invites.mockResolvedValue(false);
+  get_invites.mockResolvedValue(data());
+  const html = await render({ action: "refresh" });
+
+  expect(html).toContain("can be read again within 5 minutes");
+  expect(html).not.toContain("Reading the server again.");
+});
+
+test("trying again inside the cooldown says when on the unavailable screen", async () => {
+  refresh_invites.mockResolvedValue(false);
+  get_invites.mockResolvedValue(data({ state: "unavailable", missing: [] }));
+  const html = await render({ action: "refresh" });
+
+  expect(html).toContain("can be read again within 5 minutes");
 });
 
 // Break-it tests

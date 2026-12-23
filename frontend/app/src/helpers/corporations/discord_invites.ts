@@ -54,6 +54,15 @@ export function invite_status_key(status: string | null | undefined): UiKey {
     return STATUSES[status ?? ''] ?? STATUSES.waiting
 }
 
+// What became of an invite that can't be re-sent yet.
+const WAITING_ROWS: Record<string, UiKey> = {
+    waiting: 'corporations.discord_invites.row_wait_waiting',
+    sending: 'corporations.discord_invites.row_wait_waiting',
+    delivered: 'corporations.discord_invites.row_wait_delivered',
+    failed: 'corporations.discord_invites.row_wait_failed',
+    skipped: 'corporations.discord_invites.row_wait_skipped',
+}
+
 /** Whole days between two times, rounded the way people say them. */
 function relative_days(from: Date, to: Date, lang: string) {
     const days = Math.round((to.getTime() - from.getTime()) / DAY)
@@ -73,7 +82,7 @@ export function invite_row_status(person: CorporationDiscordInvitePerson, now: D
     let key: UiKey
     if (person.skip_reason === 'switched_off') key = 'corporations.discord_invites.row_switched_off'
     else if (!invited) key = 'corporations.discord_invites.row_never'
-    else if (person.skip_reason === 'invited_recently') key = 'corporations.discord_invites.row_wait'
+    else if (person.skip_reason === 'invited_recently') key = WAITING_ROWS[person.last_status ?? ''] ?? 'corporations.discord_invites.row_wait'
     else if (person.last_status === 'failed') key = 'corporations.discord_invites.row_failed'
     else if (person.last_status === 'skipped') key = 'corporations.discord_invites.row_skipped'
     else if (person.last_status === 'delivered') key = 'corporations.discord_invites.row_delivered'

@@ -18,6 +18,7 @@ from eveonline.tests.endpoints.test_corporation_discord_invites import (
     ENQUEUE,
     InviteTestCase,
 )
+from eveonline.tests.member_alliance import member_alliance
 from app.testing import make_token
 from notifications.models import (
     NotificationChannel,
@@ -39,7 +40,10 @@ class WhoTest(InviteTestCase):
             corporation_id=OTHER_ID,
         )
         corporation = EveCorporation.objects.create(
-            corporation_id=OTHER_ID, name="Other Corp", ceo=ceo
+            corporation_id=OTHER_ID,
+            name="Other Corp",
+            alliance=member_alliance(),
+            ceo=ceo,
         )
         return corporation, ceo_user, ceo
 
@@ -457,6 +461,7 @@ class RepeatTest(InviteTestCase):
         other = EveCorporation.objects.create(
             corporation_id=OTHER_ID,
             name="Other Corp",
+            alliance=member_alliance(),
             ceo=self.ceo,
             discord_guild=other_guild,
             discord_bot_status=EveCorporation.DISCORD_BOT_OK,
