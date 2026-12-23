@@ -1,0 +1,280 @@
+---
+/** What sold at a market in the last 30 days, and the monthly reports before it. */
+import type { SeedingReport } from '@dtypes/api.minmatar.org'
+import { i18n, dynamic_key } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { get_issues_sorted } from '@/data/amamake-market'
+import { get_item_icon } from '@helpers/eve_image'
+import { LP_STORE_AMOUNT, format_compact } from '@helpers/numbers'
+import { markup_text, seeding_url } from '@helpers/seeding'
+import { fill } from '@helpers/text'
+
+import SeedingBars from '@components/blocks/market_seeding/SeedingBars.astro'
+
+interface Props {
+    report:     SeedingReport
+    /** The monthly reports are about home. */
+    monthly:    boolean
+}
+
+const { report, monthly } = Astro.props
+
+const isk = (value: number) => format_compact(value, LP_STORE_AMOUNT)
+const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+// "November YC128", as the reports are named.
+const month = (date: Date) => `${date.toLocaleDateString(lang, { month: 'long', timeZone: 'UTC' })} YC${date.getUTCFullYear() - 1898}`
+const bars = report.days.map(({ date, isk: value, missing_data }) => ({
+    value,
+    label: isk(value),
+    title: `${day(date)}: ${isk(value)}${missing_data ? `. ${t('seeding.report.missing')}` : ''}`,
+    missing: missing_data,
+}))
+const best = report.days.reduce((one, other) => other.isk > one.isk ? other : one, report.days[0])
+const has_gaps = report.days.some(({ missing_data }) => missing_data)
+
+const issues = monthly ? get_issues_sorted() : []
+const highest = {
+    type: Math.max(...report.by_type.map(({ isk }) => isk), 1),
+    item: Math.max(...report.top_items.map(({ isk }) => isk), 1),
+    issue: Math.max(...issues.map((issue) => issue.sales.isk), 1),
+}
+const width = (value: number, most: number) => `width: ${(value / most * 100).toFixed(1)}%`
+---
+
+<div class="[ seeding-report ]">
+    <dl class="[ seeding-report__box seeding-report__totals ]">
+        <div>
+            <dt>{t('seeding.report.isk')}</dt>
+            <dd>{format_compact(report.isk)}</dd>
+        </div>
+        <div>
+            <dt><span data-tippy-content={t('seeding.tip.report_markup')}>{t('seeding.report.markup')}</span></dt>
+            <dd>{markup_text(report.markup) ?? t('seeding.not_known')}</dd>
+        </div>
+    </dl>
+
+    {best &&
+        <section class="[ seeding-report__box ]">
+            <h2>{t('seeding.report.each_day')}</h2>
+            <SeedingBars
+                bars={bars}
+                start={day(report.days[0].date)}
+                end={day(report.days.at(-1)!.date)}
+                summary={fill(t('seeding.report.each_day_summary'), { day: day(best.date), isk: isk(best.isk) })}
+                lit="highest"
+                tall={true}
+            />
+            {has_gaps && <p class="[ seeding-report__missing ]"><i aria-hidden="true"></i>{t('seeding.report.missing')}</p>}
+        </section>
+    }
+
+    <div class="[ seeding-report__pair ]">
+        <section class="[ seeding-report__box ]">
+            <h2>{t('seeding.report.by_type')}</h2>
+            <ol role="list">
+                {report.by_type.map((row) => (
+                    <li>
+                        <span>{t(dynamic_key(`seeding.report.type.${row.item_type}`))}</span>
+                        <b>{isk(row.isk)}</b>
+                        <i style={width(row.isk, highest.type)}></i>
+                    </li>
+                ))}
+            </ol>
+        </section>
+        <section class="[ seeding-report__box ]">
+            <h2>{t('seeding.report.top_items')}</h2>
+            <ol role="list" class="[ seeding-report__items ]">
+                {report.top_items.map((item) => (
+                    <li>
+                        <img src={get_item_icon(item.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                        <a href={seeding_url(translatePath('/market/ops/'), { view: 'advanced', item: item.type_id, market: monthly ? 'home' : 'staging' })}>{item.item_name}</a>
+                        <b>{isk(item.isk)}</b>
+                        <i style={width(item.isk, highest.item)}></i>
+                    </li>
+                ))}
+            </ol>
+        </section>
+    </div>
+
+    {issues.length > 0 &&
+        <section>
+            <h2>{t('seeding.report.monthly')}</h2>
+            <ul role="list" class="[ seeding-report__box seeding-report__months ]">
+                {issues.map((issue) => (
+                    <li>
+                        <a href={translatePath(issue.permalink_path)}>
+                            <span>{month(issue.published_at)}</span>
+                            <span class="[ seeding-report__track ]" aria-hidden="true"><i style={width(issue.sales.isk, highest.issue)}></i></span>
+                            <b>{issue.sales.isk_label}</b>
+                            <span aria-hidden="true">›</span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    }
+</div>
+
+<style lang="scss">
+    .seeding-report {
+        --bar_color: color-mix(in srgb, var(--fleet-yellow) 70%, var(--background));
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        font-size: var(--step--1);
+        color: var(--highlight);
+
+        h2 {
+            margin: 0 0 var(--space-2xs);
+            font-size: var(--step-0);
+        }
+    }
+
+    .seeding-report__box {
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .seeding-report__totals {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin: 0;
+        padding: 0;
+
+        > div {
+            padding: var(--space-s);
+        }
+
+        > div + div {
+            border-inline-start: 1px solid var(--border-color);
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            font-size: var(--step-1);
+            font-weight: 600;
+        }
+    }
+
+    .seeding-report__missing {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        margin: var(--space-2xs) 0 0;
+        color: var(--faded);
+
+        i {
+            width: 0.8em;
+            height: 0.8em;
+            background: repeating-linear-gradient(135deg, var(--bar_color) 0 2px, transparent 2px 5px);
+        }
+    }
+
+    .seeding-report__pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s);
+
+        ol {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 2px var(--space-2xs);
+            padding-block: var(--space-3xs);
+        }
+
+        i {
+            grid-column: 1 / -1;
+            height: 3px;
+            background-color: var(--bar_color);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+
+        .seeding-report__items li {
+            grid-template-columns: var(--space-m) minmax(0, 1fr) auto;
+
+            img {
+                grid-row: span 2;
+                width: var(--space-m);
+                height: var(--space-m);
+            }
+
+            i {
+                grid-column: 2 / -1;
+            }
+        }
+    }
+
+    .seeding-report__months {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li + li {
+            border-top: 1px solid var(--border-color);
+        }
+
+        a {
+            display: grid;
+            grid-template-columns: 11rem minmax(0, 1fr) 4rem auto;
+            align-items: center;
+            gap: var(--space-s);
+            min-height: 3rem;
+            padding-inline: var(--space-s);
+            color: inherit;
+            text-decoration: none;
+
+            &:hover {
+                background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            }
+        }
+
+        b {
+            text-align: end;
+        }
+    }
+
+    .seeding-report__track {
+        background-color: var(--border-color);
+
+        i {
+            display: block;
+            height: 3px;
+            background-color: var(--bar_color);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .seeding-report__pair {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .seeding-report__months a {
+            grid-template-columns: minmax(0, 1fr) 4rem auto;
+        }
+
+        .seeding-report__track {
+            display: none;
+        }
+    }
+</style>

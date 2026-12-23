@@ -24,7 +24,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 // One section at a time, named like the checkout lines they set. `?section=`
 // links straight to one; the old Corporation service section is in Add-ons now.
-const SECTIONS = ['routes', 'pricing', 'addons', 'collateral', 'systems', 'blocked', 'discounts', 'service', 'log'] as const
+const SECTIONS = ['routes', 'pricing', 'addons', 'collateral', 'systems', 'blocked', 'discounts', 'service', 'ships', 'log'] as const
 const SECTION_ALIASES: Record<string, typeof SECTIONS[number]> = { corporations: 'addons' }
 const requested = Astro.url.searchParams.get('section') ?? 'routes'
 const section = SECTION_ALIASES[requested] ?? SECTIONS.find((id) => id === requested) ?? 'routes'
@@ -33,7 +33,9 @@ const tabs = SECTIONS.map((id) => ({
     label: t(t_key('manage.freight.tab_', id)),
     href: `${translatePath('/market/freight/routes/')}?section=${id}`,
 }))
-const section_url = translatePath(`/partials/freight_settings_component/?${query_string({ part: section })}`)
+const section_url = translatePath(section === 'ships'
+    ? '/partials/freight_ship_haulers_component/'
+    : `/partials/freight_settings_component/?${query_string({ part: section })}`)
 
 const ADD_ROUTE_URL = translatePath('/partials/freight_routes_component/?part=add_form')
 

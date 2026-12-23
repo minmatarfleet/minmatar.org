@@ -20,7 +20,7 @@ test('one press on a popular route fills in From and To', async ({ visit, allow 
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('member', '/market/freight/calculator/', { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Freight', exact: true }).waitFor()
-        assert.deepEqual(await tab_labels(page), ['calculator', 'contracts', 'history'])
+        assert.deepEqual(await tab_labels(page), ['calculator', 'ships', 'contracts', 'history'])
         const popular = page.getByRole('group', { name: 'Popular routes' })
         assert.deepEqual(
             (await popular.getByRole('button').allTextContents()).map((label) => label.trim()),
@@ -74,7 +74,7 @@ test('a hauler opens a contract in the queue to its reward and collateral', asyn
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('admin', CONTRACTS, { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Current queue' }).waitFor()
-        assert.deepEqual(await tab_labels(page), ['calculator', 'contracts', 'history', 'freight settings'])
+        assert.deepEqual(await tab_labels(page), ['calculator', 'ships', 'contracts', 'history', 'freight settings'])
         await page.getByText(/^Last updated /).waitFor()
         assert.equal(await rows(page).count(), 2)
         const first = rows(page).first()
@@ -169,10 +169,10 @@ test('history has no arrows, routes or amounts for any other pilot', async ({ vi
     }
 })
 
-test('the gear opens Freight settings under the same tabs', async ({ visit }) => {
+test('the gear opens Freight settings in Admin', async ({ visit }) => {
     const { page } = await visit('admin', CONTRACTS, { expect_status: 200 })
     await page.getByRole('link', { name: 'Freight settings' }).click()
     await page.waitForURL('**/market/freight/routes/')
-    await page.locator('.section-tab[aria-current="page"]').getByText('Freight settings').waitFor({ state: 'attached' })
-    await page.getByRole('link', { name: 'History' }).first().waitFor()
+    await page.getByRole('heading', { name: 'Freight', level: 2 }).waitFor()
+    assert.equal(await page.locator('.admin-nav [aria-current="page"]').innerText(), 'Freight')
 })

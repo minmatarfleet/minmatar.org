@@ -63,6 +63,10 @@ describe('page tab groups', () => {
         })
     })
 
+    it('Ships shows only to pilots who can see it', () => {
+        expect(freight_tabs(t, translatePath, false, true).map((tab) => tab.id)).toEqual(['calculator', 'ships', 'contracts', 'history'])
+    })
+
     it('products tabs show their counts, and none when the products could not be loaded', () => {
         const counted = products_tabs(t, translatePath, { produced: 33, harvested: 0, imported: 46 })
         expect(counted.map((tab) => tab.meta)).toEqual(['33', '0', '46'])

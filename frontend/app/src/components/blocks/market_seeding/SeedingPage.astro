@@ -1,0 +1,191 @@
+---
+/**
+ * Market seeding (#3886): what to bring to a market, who brings it, and what
+ * sold there. One page with three tabs, each its own address. The market and
+ * Basic or Advanced are in the address too, and the tabs carry them along.
+ *
+ * What the pilot ticks is `picks` here (kept for this browser tab, so it holds
+ * both items and fits); the bar at the foot opens it as an order.
+ */
+import type { SeedingMarket } from '@dtypes/api.minmatar.org'
+import { can, get_gates } from '@helpers/gates'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_seeding_markets } from '@helpers/api.minmatar.org/seeding'
+import { market_seeding_tabs } from '@helpers/page_tabs'
+import {
+    HOME_ONLY,
+    SEEDING_CHANGED,
+    SEEDING_ORDER_PARTIAL,
+    SEEDING_PARTIALS,
+    SEEDING_PATHS,
+    SEEDING_SLOT,
+    market_name,
+    read_seeding_params,
+    seeding_url,
+    type SeedingTab,
+} from '@helpers/seeding'
+import { sneak_picture, type SneakPose } from '@helpers/sneak'
+import { fill } from '@helpers/text'
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageFoot from '@components/page/PageFoot.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import SeedingPicksBar from '@components/blocks/market_seeding/SeedingPicksBar.astro'
+import SeedingSkeleton from '@components/blocks/market_seeding/SeedingSkeleton.astro'
+
+interface Props {
+    tab:    SeedingTab
+}
+
+const { tab } = Astro.props
+const params = read_seeding_params(Astro.url.searchParams)
+
+const [loaded_markets, can_manage] = await Promise.all([
+    get_seeding_markets().catch((): SeedingMarket[] => HOME_ONLY),
+    get_gates(Astro).then((gates) => can(gates, 'market.manage')).catch(() => false),
+])
+const markets = loaded_markets.length ? loaded_markets : HOME_ONLY
+const market = markets.find(({ key }) => key === params.market) ?? markets[0]
+const view = tab === 'report' ? params.view : market.tracked ? params.view : 'basic'
+const place = { market: market.key, view }
+
+const page_title = t('staging_supply.ops.page_title')
+const partial = translatePath(seeding_url(SEEDING_PARTIALS[tab], { ...place, item: params.item }))
+const order_partial = translatePath(seeding_url(SEEDING_ORDER_PARTIAL, { market: market.key }))
+const has_views = market.tracked && tab !== 'report'
+
+const meta = {
+    items: 'staging_supply.ops.meta_description',
+    fits: 'staging_supply.ops.contracts.meta_description',
+    report: 'staging_supply.ops.report.meta_description',
+} as const
+const untracked: Record<SeedingTab, SneakPose> = { items: 'lens', fits: 'clipboard', report: 'pencil' }
+
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title, accumulated_path: SEEDING_PATHS.items },
+]
+const x_data = `{
+    picks: [],
+    init() {
+        try { this.picks = JSON.parse(sessionStorage.getItem('seeding-picks-${market.key}')) || [] } catch { this.picks = [] }
+    },
+    set_picks(picks) {
+        this.picks = picks
+        try { sessionStorage.setItem('seeding-picks-${market.key}', JSON.stringify(picks)) } catch {}
+    },
+    toggle_pick(key) {
+        this.set_picks(this.picks.includes(key) ? this.picks.filter((pick) => pick !== key) : [...this.picks, key])
+    },
+    set_amounts() {
+        const url = ${JSON.stringify(order_partial)}
+        show_modal({ partial: url + (url.includes('?') ? '&' : '?') + 'lines=' + this.picks.join(',') })
+    },
+    order_changed() {
+        this.set_picks([])
+        htmx.ajax('GET', ${JSON.stringify(partial)}, '#${SEEDING_SLOT}')
+    },
+}`
+---
+
+<Viewport title={page_title} meta_description={t(meta[tab])}>
+    <PageWide
+        cover={{
+            image: '/images/market-cover.jpg',
+            image_990: '/images/market-cover.jpg',
+            overlay: true,
+            scrollable: true,
+        }}
+        padding_block="var(--space-s) var(--space-xl)"
+        breadcrumbs={breadcrumbs}
+        x-data={x_data}
+        x-on:seeding-unpick.window="set_picks(picks.filter((pick) => pick !== $event.detail))"
+        {...{ [`x-on:${SEEDING_CHANGED}.window`]: 'order_changed()' }}
+    >
+        <PageHeading
+            slot="header"
+            title={page_title}
+            title_path={SEEDING_PATHS.items}
+            tabs={market_seeding_tabs(t, (path) => seeding_url(translatePath(path), place))}
+            tabs_label={t('seeding.tabs_label')}
+            active_tab={tab}
+        >
+            {(markets.length > 1 || has_views) &&
+                <div slot="toolbar" class="[ seeding-switches ]">
+                    {markets.length > 1 &&
+                        <ChipGroup variant="segmented" role="navigation" aria_label={t('seeding.market_label')}>
+                            {markets.map(({ key, name }) => (
+                                <FilterChip
+                                    href={seeding_url(translatePath(SEEDING_PATHS[tab]), { market: key, view: params.view })}
+                                    active={key === market.key}
+                                >{key === 'staging' ? t('seeding.staging') : name}</FilterChip>
+                            ))}
+                        </ChipGroup>
+                    }
+                    {has_views &&
+                        <ChipGroup variant="segmented" role="navigation" aria_label={t('seeding.view_label')}>
+                            {(['basic', 'advanced'] as const).map((option) => (
+                                <FilterChip
+                                    href={seeding_url(translatePath(SEEDING_PATHS[tab]), { market: market.key, view: option })}
+                                    active={option === view}
+                                >{t(`seeding.view.${option}`)}</FilterChip>
+                            ))}
+                        </ChipGroup>
+                    }
+                </div>
+            }
+        </PageHeading>
+
+        <div class="[ compensate-bottom-bar ]">
+            {market.tracked ?
+                <LazyPartial id={SEEDING_SLOT} url={partial}>
+                    <SeedingSkeleton report={tab === 'report'} />
+                </LazyPartial> :
+                <EmptyState
+                    prominent={true}
+                    title={fill(t(`seeding.untracked.${tab}`), { market: market_name(t, market) })}
+                    hint={t(`seeding.untracked.${tab}_hint`)}
+                >
+                    <img slot="picture" {...sneak_picture(untracked[tab])} />
+                </EmptyState>
+            }
+
+            {market.tracked && tab !== 'report' && view === 'advanced' &&
+                <PageFoot label={t('seeding.more')}>
+                    {tab === 'fits' && <a href={translatePath('/market/fitting_orders/')}>{t('fitting_buy.page_title')}</a>}
+                    {can_manage && <a href={translatePath('/market/ops/hubs/')}>{t('edit_targets')}</a>}
+                </PageFoot>
+            }
+            {tab === 'report' && market.key === 'home' &&
+                <PageFoot label={t('seeding.more')}>
+                    <a href={translatePath('/market/ops/history/')}>{t('market_ops.history.page_title')}</a>
+                </PageFoot>
+            }
+        </div>
+
+        {market.tracked && tab !== 'report' && <SeedingPicksBar />}
+    </PageWide>
+</Viewport>
+
+<style lang="scss">
+    .seeding-switches {
+        display: flex;
+        gap: var(--space-2xs);
+
+        :global(.chip-group .filter-chip) {
+            min-height: 0;
+            padding: var(--space-2xs) var(--space-xs);
+        }
+
+        @media (max-width: 48rem) {
+            flex-wrap: wrap;
+        }
+    }
+</style>

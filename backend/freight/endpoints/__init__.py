@@ -35,6 +35,7 @@ from freight.endpoints.post_freight_discount_quote import (
 from freight.endpoints.get_character_statistics import (
     router as get_character_statistics_router,
 )
+from freight.endpoints.ships import router as ships_router
 
 router = Router(tags=["Freight"])
 router.add_router("", get_contracts_router)
@@ -43,6 +44,7 @@ router.add_router("contracts", get_contracts_history_csv_router)
 router.add_router("contracts", get_contracts_stats_router)
 router.add_router("", get_character_statistics_router)
 router.add_router("", manage_router)
+router.add_router("", ships_router)
 router.add_router("", get_freight_systems_router)
 router.add_router("", get_freight_destinations_router)
 router.add_router("", get_freight_quote_router)

@@ -32,6 +32,7 @@ const { auth_token, user } = get_request_user(Astro)
 // The CSV is the detailed export: Freighters and freight managers only.
 const gates = await get_gates(Astro)
 const can_manage = can(gates, 'freight.manage')
+const can_see_ships = can(gates, 'freight.ships')
 const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.contracts.view_all') || can_manage)
 ---
 
@@ -56,7 +57,7 @@ const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.con
         <PageHeading
             slot="header"
             title={t('freight.title')}
-            tabs={freight_tabs(t, translatePath, can_manage)}
+            tabs={freight_tabs(t, translatePath, can_manage, can_see_ships)}
             tabs_label={t('page_tabs.freight_label')}
             active_tab="history"
         >

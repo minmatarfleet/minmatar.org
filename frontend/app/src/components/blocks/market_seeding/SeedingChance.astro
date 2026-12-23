@@ -1,0 +1,44 @@
+---
+/** "High", "Medium" or "Low" with one to three bars: how likely it is to sell. */
+import type { SeedingChance } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    chance: SeedingChance
+}
+
+const { chance } = Astro.props
+const bars = { low: 1, medium: 2, high: 3 }[chance]
+---
+
+<span class="[ seeding-chance ]">
+    <span class="[ seeding-chance__bars ]" aria-hidden="true">
+        {[1, 2, 3].map((bar) => <i class:list={{ 'is-lit': bar <= bars }}></i>)}
+    </span>
+    {t(`seeding.chance.${chance}`)}
+</span>
+
+<style lang="scss">
+    .seeding-chance {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        white-space: nowrap;
+    }
+
+    .seeding-chance__bars {
+        display: inline-flex;
+        gap: 2px;
+
+        i {
+            width: 3px;
+            height: 0.75em;
+            background-color: var(--border-color-hover);
+        }
+
+        .is-lit {
+            background-color: var(--fleet-yellow);
+        }
+    }
+</style>

@@ -1,0 +1,217 @@
+// Market seeding (#3886): what to bring to Amamake, seeding orders and the live report.
+// seed_market_restock has the items, the fits and another pilot's order.
+
+import { assert, test } from '../harness.mjs'
+
+const PATH = '/market/ops/'
+
+const no_sideways_scroll = async (page) => {
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(extra <= 1, `the page scrolls ${extra}px sideways`)
+}
+/** The headless browser has no clipboard permission, so keep what the page copies. */
+const catch_copies = (page) => page.evaluate(() => {
+    window.copied_texts = []
+    navigator.clipboard.writeText = async (text) => { window.copied_texts.push(text) }
+})
+const copied = (page) => page.evaluate(() => window.copied_texts.at(-1))
+const rows = (page) => page.locator('[data-seeding-row]:visible')
+/** The list filters itself a moment after the page changes, so wait for the number of rows. */
+const has_rows = (page, count) =>
+    page.waitForFunction(
+        (wanted) => [...document.querySelectorAll('[data-seeding-row]')].filter((row) => row.checkVisibility()).length === wanted,
+        count,
+        { timeout: 10_000 },
+    )
+const row = (page, name) => rows(page).filter({ has: page.getByRole('button', { name, exact: true }) })
+const pick = (page, name) => row(page, name).locator('.seeding-tick__box').click()
+
+for (const width of ['desktop', 'phone']) {
+    test(`Basic lists what to bring, and a row opens to the market now @${width}`, async ({ visit }) => {
+        const { page } = await visit('anonymous', PATH, { width, expect_status: 200 })
+        await page.getByText('What Amamake is running out of.').waitFor()
+        assert.equal(await page.getByRole('checkbox').count(), 0)
+        assert.equal(await page.getByText('Seeding orders').count(), 0)
+        assert.equal(await row(page, 'Sensor Booster II').count(), 0)
+        await no_sideways_scroll(page)
+
+        const name = page.getByRole('button', { name: 'Gyrostabilizer II' })
+        await name.click()
+        assert.equal(await name.getAttribute('aria-expanded'), 'true')
+        const opened = row(page, 'Gyrostabilizer II')
+        await opened.getByText('Amamake now').waitFor()
+        await opened.getByText('Chance to sell').waitFor()
+        await opened.getByRole('img', { name: /Sold each week for 12 weeks/ }).waitFor()
+        if (width === 'phone')
+            await opened.getByRole('button', { name: 'Used on 1 fit' }).click()
+        await opened.getByRole('link', { name: 'Archon' }).waitFor()
+        await no_sideways_scroll(page)
+    })
+
+    test(`Contracts lists the fits nobody has up @${width}`, async ({ visit }) => {
+        const { page } = await visit('anonymous', `${PATH}contracts/`, { width, expect_status: 200 })
+        await page.getByText('Nobody is selling these in Amamake.').waitFor()
+        await has_rows(page, 2)
+        await page.getByRole('button', { name: 'Show 1 more' }).click()
+        await row(page, 'Bhaalgorn').waitFor()
+        assert.equal(await row(page, 'Tackle Slasher').count(), 0)
+
+        await page.getByRole('button', { name: 'AC Wolf' }).click()
+        const link = row(page, 'AC Wolf').getByRole('link', { name: 'See the fit' })
+        await link.waitFor()
+        assert.match(await link.getAttribute('href'), /\/ships\/fittings\/normal\/\d+-ac-wolf\//)
+        await no_sideways_scroll(page)
+    })
+
+    test(`Market Report shows what sold in 30 days @${width}`, async ({ visit }) => {
+        const { page } = await visit('anonymous', `${PATH}report/`, { width, expect_status: 200 })
+        await page.getByText('ISK sold in 30 days').waitFor()
+        await page.getByRole('heading', { name: 'Top items sold' }).waitFor()
+        await page.getByRole('link', { name: /November YC128/ }).waitFor()
+        assert.equal(await page.getByRole('link', { name: 'Advanced' }).count(), 0)
+        await no_sideways_scroll(page)
+    })
+}
+
+test('a pilot picks items and a fit, makes one order, and marks it as listed', async ({ visit }) => {
+    const { page } = await visit('member', PATH, { expect_status: 200 })
+    await page.getByText("Pick what you'll bring to Amamake.").waitFor()
+    const other = page.getByRole('button', { name: 'Fleet Commander' })
+    await other.click()
+    await page.getByText('2 days left').filter({ visible: true }).first().waitFor()
+    await page.locator('.seeding-orders__detail').getByText('Magnetic Field Stabilizer II').waitFor()
+
+    await pick(page, 'Gyrostabilizer II')
+    await pick(page, 'Heat Sink II')
+    await page.getByRole('status').filter({ hasText: '2 items' }).waitFor()
+
+    // The picks stay when the tab changes.
+    await page.getByRole('tab', { name: 'Contracts' }).or(page.getByRole('link', { name: 'Contracts', exact: true })).first().click()
+    await page.waitForURL('**/market/ops/contracts/')
+    await page.getByText('Nobody is selling these in Amamake.').waitFor()
+    await pick(page, 'AC Wolf')
+    await page.getByRole('status').filter({ hasText: '2 items, 1 fit' }).waitFor()
+
+    await page.getByRole('button', { name: /^Set amounts/ }).click()
+    const form = page.locator('form#seeding-order')
+    const amount = form.getByRole('textbox', { name: 'Gyrostabilizer II' })
+    await amount.waitFor()
+    await amount.fill('7')
+    const priced = page.waitForResponse((response) => response.url().includes('action=quote'))
+    await amount.press('Tab')
+    await priced
+    await form.getByRole('button', { name: 'Remove Heat Sink II' }).click()
+    await form.getByRole('textbox', { name: 'Heat Sink II' }).waitFor({ state: 'detached' })
+    assert.equal(await form.getByRole('textbox', { name: 'Gyrostabilizer II' }).inputValue(), '7')
+    await form.getByRole('button', { name: 'Create seeding order' }).click()
+
+    const own = page.locator('.seeding-orders__detail--own')
+    await own.getByText('Gyrostabilizer II').waitFor()
+    await own.getByRole('radio', { name: /Haul it yourself/ }).check({ force: true })
+    await catch_copies(page)
+    await own.getByRole('button', { name: 'Copy Jita list' }).click()
+    assert.match(await copied(page), /^Gyrostabilizer II 7$/m)
+
+    await page.goto(new URL(PATH, page.url()).href)
+    await page.getByText('3 days left').filter({ visible: true }).waitFor()
+    assert.equal(await row(page, 'Gyrostabilizer II').count(), 0)
+    assert.equal(await own.getByRole('radio', { name: /Haul it yourself/ }).isChecked(), true)
+
+    await own.getByRole('button', { name: 'Mark as listed' }).click()
+    await own.waitFor({ state: 'detached' })
+    await row(page, 'Gyrostabilizer II').waitFor()
+})
+
+test('Edit amounts opens the order, and Cancel order asks first', async ({ visit }) => {
+    const { page } = await visit('member', PATH, { expect_status: 200 })
+    await pick(page, 'Gyrostabilizer II')
+    await page.getByRole('button', { name: /^Set amounts/ }).click()
+    await page.getByRole('button', { name: 'Create seeding order' }).click()
+    const own = page.locator('.seeding-orders__detail--own')
+    await own.getByRole('button', { name: 'Edit amounts' }).click()
+    await page.getByRole('button', { name: 'Save seeding order' }).waitFor()
+    await page.keyboard.press('Escape')
+
+    await own.getByRole('button', { name: 'Cancel order' }).click()
+    await page.getByText('Other pilots see that nobody is bringing these.').waitFor()
+    await page.locator('.confirm-dialog').getByRole('button', { name: 'Cancel order' }).click()
+    await own.waitFor({ state: 'detached' })
+})
+
+test('Advanced filters, sorts and searches every item', async ({ visit }) => {
+    const { page } = await visit('member', `${PATH}?view=advanced`, { expect_status: 200 })
+    await row(page, 'Sensor Booster II').waitFor()
+    await page.getByText('Stock checked at 03:00 EVE').waitFor()
+    await row(page, 'Magnetic Field Stabilizer II').getByText('25 on the way').waitFor()
+
+    await page.getByRole('radio', { name: /^Sold out/ }).check({ force: true })
+    await has_rows(page, 2)
+    await page.getByRole('radio', { name: /^All/ }).check({ force: true })
+
+    await page.getByRole('button', { name: 'Days of supply' }).click()
+    assert.match(await rows(page).first().innerText(), /Sold out/)
+
+    const search = page.getByRole('searchbox', { name: 'Search items' })
+    await search.fill('  LASER ')
+    await has_rows(page, 2)
+    await search.fill('rifterr')
+    await page.getByText('No items match "rifterr".').waitFor()
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await row(page, 'Sensor Booster II').waitFor()
+
+    // The view stays when the tab changes.
+    await page.getByRole('tab', { name: 'Contracts' }).or(page.getByRole('link', { name: 'Contracts', exact: true })).first().click()
+    await page.waitForURL('**/market/ops/contracts/?view=advanced')
+    await row(page, 'Tackle Slasher').waitFor()
+})
+
+test('on a phone the filters open in a dialog, and a row is picked inside it @phone', async ({ visit }) => {
+    const { page } = await visit('member', `${PATH}?view=advanced`, { width: 'phone', expect_status: 200 })
+    await row(page, 'Sensor Booster II').waitFor()
+    await page.getByRole('button', { name: 'Filters' }).click()
+    const sheet = page.locator('.button-dialog.open')
+    await sheet.getByText('Sold out', { exact: true }).click()
+    await sheet.getByRole('button', { name: 'Show 2 items' }).click()
+    await has_rows(page, 2)
+    await rows(page).first().locator('.seeding-row__line').click()
+    await page.getByRole('button', { name: 'Add to your order' }).click()
+    await page.getByRole('button', { name: 'Set amounts for 1 item' }).waitFor()
+    await no_sideways_scroll(page)
+})
+
+test('a link to an item finds and opens it', async ({ visit }) => {
+    const { page } = await visit('anonymous', `${PATH}?view=advanced&item=1952`, { expect_status: 200 })
+    await has_rows(page, 1)
+    await row(page, 'Sensor Booster II').getByText('On sale here').waitFor()
+})
+
+test('an order that uses alliance freight fills in the calculator', async ({ visit }) => {
+    const { page } = await visit('member', '/market/freight/calculator/?m3=1200&collateral=280000000', { expect_status: 200 })
+    assert.equal(await page.locator('#freight-m3').inputValue(), '1,200')
+    assert.equal(await page.locator('#freight-collateral').inputValue(), '280,000,000')
+})
+
+test('old links reach the right tab, and Stock history is under the report', async ({ visit }) => {
+    for (const [from, to] of [
+        ['/market/ops/sell_orders/', '/market/ops/'],
+        ['/market/sell_orders/', '/market/ops/'],
+        ['/market/ops/?location_id=1022167642188', '/market/ops/'],
+        ['/market/ops/contracts/?location_name=amamake', '/market/ops/contracts/'],
+        ['/market/contracts/', '/market/ops/contracts/'],
+    ]) {
+        const { page } = await visit('anonymous', from, { expect_status: 200 })
+        assert.equal(new URL(page.url()).pathname, to, from)
+    }
+    const { page } = await visit('anonymous', `${PATH}report/`, { expect_status: 200 })
+    await page.getByRole('link', { name: 'Stock history' }).click()
+    await page.waitForURL('**/market/ops/history/')
+    await page.getByRole('heading', { name: 'Stock history' }).waitFor()
+})
+
+test('Edit targets is for a pilot who manages hubs', async ({ visit }) => {
+    const { page } = await visit('admin', `${PATH}?view=advanced`, { expect_status: 200 })
+    await page.getByRole('link', { name: 'Edit targets' }).waitFor()
+    const { page: member_page } = await visit('member', `${PATH}?view=advanced`, { expect_status: 200 })
+    await row(member_page, 'Sensor Booster II').waitFor()
+    assert.equal(await member_page.getByRole('link', { name: 'Edit targets' }).count(), 0)
+})

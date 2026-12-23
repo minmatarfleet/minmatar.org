@@ -1,0 +1,93 @@
+---
+/**
+ * "Your seeding order", loaded into the site's modal. GET `?lines=i519,f12`
+ * opens it with what was ticked, added to the order the pilot already has.
+ * POST with `action` prices the form again (quote) or saves it (save).
+ */
+import type { SeedingHaul, SeedingQuote } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { get_seeding_orders, quote_seeding_order, save_seeding_order } from '@helpers/api.minmatar.org/seeding'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import {
+    SEEDING_CHANGED,
+    SEEDING_ORDER_PARTIAL,
+    encode_lines,
+    merge_lines,
+    parse_lines,
+    read_order_form,
+    read_seeding_params,
+    seeding_url,
+    type SeedingLine,
+} from '@helpers/seeding'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+const { market } = read_seeding_params(Astro.url.searchParams)
+const is_post = Astro.request.method === 'POST'
+const action = is_post ? Astro.url.searchParams.get('action') : null
+
+const NOTHING: SeedingQuote = {
+    lines: [],
+    volume_m3: 0,
+    buy: null,
+    freight: null,
+    makes_by_freight: null,
+    makes_by_self: null,
+    jita_list: '',
+}
+
+let lines: SeedingLine[] = []
+let haul: SeedingHaul = 'freight'
+let editing = false
+let saved = false
+let save_error = ''
+let quote: SeedingQuote | null = null
+let fetching_error: Error | false = false
+
+try {
+    if (is_post) {
+        const form = await Astro.request.formData()
+        ;({ lines, haul } = read_order_form(form))
+        editing = form.has('editing')
+    } else {
+        const own = (await get_seeding_orders(auth_token, market))?.find(({ is_mine }) => is_mine)
+        lines = merge_lines(own, parse_lines(Astro.url.searchParams.get('lines')))
+        haul = own?.haul ?? 'freight'
+        editing = Boolean(own)
+    }
+    if (action === 'save' && lines.length) {
+        try {
+            await save_seeding_order(auth_token, { market, haul, lines })
+            saved = true
+        } catch (error) {
+            save_error = (error as Error).message
+        }
+    }
+    if (!saved)
+        quote = lines.length ? await quote_seeding_order(auth_token, { market, lines }) : NOTHING
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SeedingOrderForm from '@components/blocks/market_seeding/SeedingOrderForm.astro'
+---
+
+{saved ?
+    <div x-data x-init={`close_modal(); $dispatch('${SEEDING_CHANGED}')`}></div> :
+fetching_error || !quote ?
+    <div id="seeding-order">
+        <ErrorRefetch args={{
+            partial: translatePath(seeding_url(SEEDING_ORDER_PARTIAL, { market }, { lines: encode_lines(lines) })),
+            error: fetching_error || new Error(''),
+            delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0,
+            target: '#seeding-order',
+        }} />
+    </div> :
+    <SeedingOrderForm quote={quote} haul={haul} market={market} editing={editing} error={save_error} />
+}

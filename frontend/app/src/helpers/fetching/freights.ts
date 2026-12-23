@@ -64,6 +64,20 @@ export interface FreightCalculatorEnd {
     destinations:   FreightDestinations | null;
 }
 
+/** What a link fills in: `?m3=1200&collateral=280000000`. */
+export interface FreightCargo {
+    m3?:            number;
+    collateral?:    number;
+}
+
+export function read_freight_cargo(params: URLSearchParams): FreightCargo {
+    const amount = (name: string) => {
+        const value = Math.ceil(Number(params.get(name)))
+        return Number.isSafeInteger(value) && value > 0 ? value : undefined
+    }
+    return { m3: amount('m3'), collateral: amount('collateral') }
+}
+
 export interface FreightCalculatorData {
     systems:    FreightSystem[];
     from:       FreightCalculatorEnd;

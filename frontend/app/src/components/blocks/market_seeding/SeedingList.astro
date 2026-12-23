@@ -1,0 +1,335 @@
+---
+/**
+ * The table both lists share. Basic is a sentence and a short table, with the
+ * rows not worth bringing folded. Advanced adds stock filters with counts,
+ * type, tech or doctrine, search and sorting, all on the rows in the page.
+ */
+import { i18n, dynamic_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { SeedingMarketKey } from '@dtypes/api.minmatar.org'
+import {
+    FIT_STATES,
+    ITEM_STATES,
+    ITEM_TECH,
+    ITEM_TYPES,
+    SEEDING_VISIBLE_ROWS,
+    type SeedingRow as Row,
+    type SeedingView,
+} from '@helpers/seeding'
+import { sneak_picture } from '@helpers/sneak'
+import { counted, fill } from '@helpers/text'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import SeedingFilters from '@components/blocks/market_seeding/SeedingFilters.astro'
+import SeedingRow from '@components/blocks/market_seeding/SeedingRow.astro'
+import SeedingTick from '@components/blocks/market_seeding/SeedingTick.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+interface Props {
+    kind:           'items' | 'fits'
+    rows:           Row[]
+    market:         SeedingMarketKey
+    market_name:    string
+    view:           SeedingView
+    can_seed:       boolean
+    /** "Stock checked at 19:15 EVE". */
+    note?:          string
+    /** The row a link asked for: found by name and opened. */
+    opened?:        string
+}
+
+const { kind, rows, market, market_name, view, can_seed, note, opened } = Astro.props
+
+const advanced = view === 'advanced'
+const with_days = kind === 'items' || advanced
+const opened_row = rows.find(({ key }) => key === opened)
+const folded = rows.filter((row) => row.folded).length
+const lead = kind === 'fits' ? 'seeding.fits.lead' : can_seed ? 'seeding.items.lead' : 'seeding.items.lead_guest'
+
+const count_by = (values: string[]) => values.reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {})
+const by_type = count_by(rows.map(({ type }) => type))
+const by_group = count_by(rows.flatMap(({ groups }) => groups))
+const types = kind === 'items'
+    ? ITEM_TYPES.filter((type) => by_type[type]).map((type) => ({ value: type, label: t(`seeding.type.${type}`), count: by_type[type] }))
+    : []
+const groups = kind === 'items'
+    ? ITEM_TECH.filter((tech) => by_group[tech]).map((tech) => ({ value: tech, label: t(`seeding.tech.${tech}`), count: by_group[tech] }))
+    : Object.keys(by_group).sort((a, b) => a.localeCompare(b)).map((name) => ({ value: name, label: name, count: by_group[name] }))
+const states = ['all', ...(kind === 'items' ? ITEM_STATES : FIT_STATES)]
+    .map((state) => ({ value: state === 'all' ? '' : state, label: t(dynamic_key(`seeding.state.${state}`)) }))
+
+const columns = [
+    { sort: 'volume', label: t('seeding.col.volume'), tip: t('seeding.tip.volume') },
+    { sort: 'markup', label: t('seeding.col.markup'), tip: t('seeding.tip.markup') },
+    ...(with_days ? [{ sort: 'days', label: t('seeding.col.days'), tip: t(kind === 'items' ? 'seeding.tip.days' : 'seeding.tip.days_fit') }] : []),
+]
+
+const x_data = `{
+    open: ${JSON.stringify(opened_row?.key ?? '')},
+    expanded: false,
+    search: ${JSON.stringify(opened_row?.name ?? '')},
+    stock: '',
+    types: [],
+    group: '',
+    sort: 'volume',
+    descending: true,
+    matching: ${rows.length},
+    hidden_rows: 0,
+    counts: {},
+    ticked: false,
+    shown_keys: [],
+    rows() { return Array.from(this.$refs.list.querySelectorAll('[data-seeding-row]')) },
+    refresh() {
+        const needle = this.search.trim().toLowerCase()
+        const counts = { '': 0 }
+        const matching = this.rows().filter((row) => {
+            const { name, type, groups, states } = row.dataset
+            const found = name.includes(needle)
+                && (!this.types.length || this.types.includes(type))
+                && (!this.group || JSON.parse(groups).includes(this.group))
+            const states_of = found ? states.split(' ').filter(Boolean) : []
+            if (found) ['', ...states_of].forEach((state) => counts[state] = (counts[state] ?? 0) + 1)
+            row.hidden = true
+            return found && (!this.stock || states_of.includes(this.stock))
+        })
+        const shown = matching.filter((row, index) => this.expanded || ${advanced ? `index < ${SEEDING_VISIBLE_ROWS}` : "!('folded' in row.dataset)"})
+        shown.forEach((row) => row.hidden = false)
+        this.counts = counts
+        this.matching = matching.length
+        this.hidden_rows = matching.length - shown.length
+        this.shown_keys = shown.map((row) => row.dataset.seedingRow)
+    },
+    sort_by(column) {
+        this.descending = this.sort === column ? !this.descending : column !== 'days'
+        this.sort = column
+        this.sort_rows()
+    },
+    sort_rows() {
+        const value = (row) => row.dataset[this.sort] === undefined ? null : Number(row.dataset[this.sort])
+        this.rows()
+            .sort((one, other) => {
+                const [a, b] = [value(one), value(other)]
+                if (a === null || b === null) return (a === null) - (b === null)
+                return this.descending ? b - a : a - b
+            })
+            .forEach((row) => row.parentNode.append(row))
+        this.refresh()
+    },
+    all_ticked() { return this.shown_keys.length > 0 && this.shown_keys.every((key) => this.picks.includes(key)) },
+    tick_all() {
+        const others = this.picks.filter((key) => !this.shown_keys.includes(key))
+        this.set_picks(this.all_ticked() ? others : [...others, ...this.shown_keys])
+    },
+    clear_filters() { this.search = ''; this.stock = ''; this.types = []; this.group = '' },
+}`
+---
+
+<div
+    class:list={['[ seeding-list ]', `seeding-list--${kind}`, { 'seeding-list--advanced': advanced, 'seeding-list--ticks': can_seed, 'seeding-list--days': with_days }]}
+    x-data={x_data}
+    x-ref="list"
+    x-effect="refresh()"
+>
+    {advanced ?
+        <SeedingFilters
+            kind={kind}
+            states={states}
+            types={types}
+            groups={groups}
+            columns={columns}
+        /> :
+        <p class="[ seeding-list__lead ]">{fill(t(lead), { market: market_name })}</p>
+    }
+
+    <div class="[ seeding-box ]" x-show="matching > 0">
+        <DataGrid
+            columns={[]}
+            template="var(--seeding_columns)"
+            min_width="0"
+            aria-label={fill(t(`seeding.${kind}.table_label`), { market: market_name })}
+        >
+            <Fragment slot="header">
+                {can_seed &&
+                    <div class="[ seeding-row__tick ]" role="columnheader">
+                        <SeedingTick x-bind:checked="all_ticked()" x-on:change="tick_all()">
+                            <span class="[ visually-hidden ]">{t('seeding.pick_all')}</span>
+                        </SeedingTick>
+                    </div>
+                }
+                <div role="columnheader">
+                    <span class="[ seeding-row__wide ]">{t(`seeding.${kind}.col`)}</span>
+                    <span class="[ seeding-list__phone-col ]">{t(with_days ? 'seeding.col.phone' : 'seeding.col.markup_short')}</span>
+                </div>
+                {columns.map((column, index) => (
+                    <div
+                        role="columnheader"
+                        class:list={['seeding-row__number', { 'seeding-row__wide': index > 0 }]}
+                        x-bind:aria-sort={advanced ? `sort === '${column.sort}' ? (descending ? 'descending' : 'ascending') : 'none'` : undefined}
+                    >
+                        {advanced ?
+                            <StylessButton
+                                type="button"
+                                class="[ seeding-list__sort ]"
+                                x-on:click={`sort_by('${column.sort}')`}
+                                x-bind:class={`{ 'is-sorted': sort === '${column.sort}', 'is-ascending': !descending }`}
+                            >
+                                <CaretIcon aria-hidden="true" /><span data-tippy-content={column.tip}>{column.label}{index === 0 && <span class="[ seeding-row__wide ]"> ({t('seeding.col.isk')})</span>}</span>
+                            </StylessButton> :
+                            <span data-tippy-content={column.tip}>{column.label}{index === 0 && <span class="[ seeding-row__wide ]"> ({t('seeding.col.isk')})</span>}</span>
+                        }
+                    </div>
+                ))}
+                <span aria-hidden="true"></span>
+            </Fragment>
+            {rows.map((row) => <SeedingRow row={row} market={market} view={view} with_days={with_days} can_seed={can_seed} />)}
+        </DataGrid>
+    </div>
+
+    {advanced &&
+        <EmptyState
+            prominent={true}
+            hint={t('seeding.no_match_hint')}
+            x-show="matching === 0"
+            style="display: none"
+        >
+            <img slot="picture" {...sneak_picture('capacitor')} />
+            <span x-text={`search.trim() ? ${JSON.stringify(t(`seeding.${kind}.no_match`))}.replace('{search}', () => search.trim()) : ${JSON.stringify(t(`seeding.${kind}.no_match_filters`))}`}></span>
+            <StylessButton slot="action" type="button" class="[ seeding-link ]" x-on:click="clear_filters()">{t('seeding.clear_search')}</StylessButton>
+        </EmptyState>
+    }
+
+    <div class="[ seeding-list__foot ]" x-show="hidden_rows > 0 || matching > 0">
+        {(advanced || folded > 0) &&
+            <StylessButton type="button" class="[ seeding-link ]" x-show="hidden_rows > 0" x-on:click="expanded = true">
+                {advanced ?
+                    <span x-text={`${JSON.stringify(t('seeding.show_more'))}.replace('{count}', hidden_rows)`}></span> :
+                    kind === 'items' ? counted(t, 'seeding.items.show_folded', folded) : fill(t('seeding.show_more'), { count: folded })
+                }
+            </StylessButton>
+        }
+        {advanced && note && <small>{note}</small>}
+    </div>
+</div>
+
+<style lang="scss" is:global>
+    .seeding-list {
+        // Name, volume, markup, days, arrow; a tick box first for who can bring something.
+        --seeding_ticks: ;
+        --seeding_days: ;
+        --seeding_columns: var(--seeding_ticks) minmax(0, 1fr) 10.5rem 7.5rem var(--seeding_days) var(--space-s);
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .seeding-list--ticks {
+        --seeding_ticks: var(--space-m);
+    }
+
+    .seeding-list--days {
+        --seeding_days: 8rem;
+    }
+
+    .seeding-list__lead {
+        margin: 0;
+        color: var(--highlight);
+    }
+
+    .seeding-box {
+        border: solid 1px var(--border-color);
+        background-color: var(--component-background);
+
+        .data-grid-head {
+            gap: var(--space-s);
+            min-height: var(--space-xl);
+            padding: var(--space-3xs) var(--space-s);
+            font-family: inherit;
+            text-transform: none;
+            letter-spacing: normal;
+            color: var(--faded);
+        }
+    }
+
+    .seeding-list__phone-col {
+        display: none;
+    }
+
+    .seeding-list__sort {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        color: inherit;
+
+        svg {
+            width: 0.6em;
+            visibility: hidden;
+        }
+
+        &.is-sorted {
+            font-weight: 600;
+            color: var(--highlight);
+
+            svg {
+                visibility: visible;
+            }
+
+            &.is-ascending svg {
+                transform: rotate(180deg);
+            }
+        }
+    }
+
+    .seeding-list__foot {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+
+        small {
+            margin-inline-start: auto;
+            color: var(--faded);
+        }
+    }
+
+    .seeding-link {
+        width: fit-content;
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    /* Phones: the list runs edge to edge; markup and days go under the name. */
+    @media (max-width: 48rem) {
+        .seeding-list {
+            --seeding_columns: var(--seeding_ticks) minmax(0, 1fr) auto var(--space-s);
+        }
+
+        .seeding-box {
+            margin-inline: calc(-1 * var(--space-2xs));
+            border-inline: 0;
+
+            .data-grid-head {
+                gap: var(--space-2xs);
+                padding-inline: var(--space-2xs);
+            }
+        }
+
+        .seeding-list__phone-col {
+            display: inline;
+        }
+
+        // Advanced ticks inside the opened row.
+        .seeding-list--advanced {
+            --seeding_ticks: ;
+
+            .seeding-row__tick {
+                display: none;
+            }
+        }
+    }
+</style>
