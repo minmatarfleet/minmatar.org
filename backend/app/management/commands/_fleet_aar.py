@@ -9,6 +9,7 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.utils import timezone
 
+from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.models import EveCharacter
 from feed.models import FeedKillmail
 from fleets.helpers.fights import timeline
@@ -25,7 +26,7 @@ from ._srp_losses import (
 )
 
 NO_REPORT, REPORT = 3791, 3792
-OURS, THEIRS = 99011978, 99000500
+THEIRS = 99000500
 
 
 def _kill(killmail_id, at, *, victim, ship, attackers, isk, ours=False):
@@ -39,7 +40,7 @@ def _kill(killmail_id, at, *, victim, ship, attackers, isk, ours=False):
         attacker_summary=[
             {
                 "character_id": attacker,
-                "alliance_id": THEIRS if ours else OURS,
+                "alliance_id": THEIRS if ours else MINMATAR_FLEET_ALLIANCE_ID,
             }
             for attacker in attackers
         ],
@@ -47,7 +48,7 @@ def _kill(killmail_id, at, *, victim, ship, attackers, isk, ours=False):
             "victim": {
                 "character_id": victim,
                 "ship_type_id": ship,
-                "alliance_id": OURS if ours else THEIRS,
+                "alliance_id": MINMATAR_FLEET_ALLIANCE_ID if ours else THEIRS,
             },
             "attackers": [],
         },
