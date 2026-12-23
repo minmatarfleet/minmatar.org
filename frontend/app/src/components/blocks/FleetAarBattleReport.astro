@@ -1,0 +1,93 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetAarBattleReport } from '@helpers/api.minmatar.org/fleets'
+import { battle_report_url, BATTLE_REPORT_ID } from '@helpers/fleet_aar'
+import { opens_modal } from '@helpers/fleet_coming'
+
+/**
+ * The battle report on an after action report, in the editor's side panel:
+ * who and where, with a × to take it off, or a link to make one. Its Alpine
+ * expressions read the editor's scope (`editor_scope`).
+ */
+interface Props {
+    fleet_id:           number;
+    battle_report?:     FleetAarBattleReport | null;
+    /** The fleet has fights to make one from. */
+    can_make?:          boolean;
+    [propName: string]: any;
+}
+
+const { fleet_id, battle_report, can_make = true, ...attributes } = Astro.props
+
+delete attributes.class
+
+import GroupLogos from '@components/blocks/GroupLogos.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div id={BATTLE_REPORT_ID} class="[ aar-battle ]" hidden={!battle_report && !can_make} {...attributes}>
+    {battle_report &&
+        <div class="[ aar-battle__report ]" x-bind:hidden="!battle_report">
+            {battle_report.groups.length > 0 && <GroupLogos groups={battle_report.groups} max={2} size={32} />}
+            <a href={translatePath(`/brs/${battle_report.slug}/`)} target="_blank">
+                <b>{t('fleets.fights.battle_report')}</b>
+                <span>{battle_report.systems.join(', ')}</span>
+            </a>
+            <StylessButton type="button" aria-label={t('fleets.aar.remove_battle_report')} x-on:click="battle_report = false">×</StylessButton>
+        </div>
+    }
+    {can_make &&
+        <div x-bind:hidden={battle_report ? 'battle_report' : undefined} hidden={Boolean(battle_report)}>
+            <StylessButton type="button" class="[ aar-battle__make ]" {...opens_modal(battle_report_url(translatePath, fleet_id, true))}>
+                {t('fleets.aar.make_battle_report')}
+            </StylessButton>
+        </div>
+    }
+</div>
+
+<style lang="scss">
+    .aar-battle {
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color);
+        font-size: var(--step--1);
+
+        [hidden],
+        &[hidden] {
+            display: none;
+        }
+
+        a {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        span {
+            color: var(--fleet-yellow);
+        }
+
+        :global(button) {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+
+        :global(.aar-battle__make) {
+            color: var(--fleet-yellow);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    .aar-battle__report {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+</style>

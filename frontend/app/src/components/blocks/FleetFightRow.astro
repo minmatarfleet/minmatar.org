@@ -1,0 +1,113 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetFightRound } from '@helpers/api.minmatar.org/fleets'
+import { eve_clock, round_opponents } from '@helpers/fleet_fights'
+
+/**
+ * One fight of a finished fleet: where and when, who against, and the score.
+ * `href` links its battle report; `stacked` is the narrow layout, for the
+ * dialog that picks fights.
+ */
+interface Props {
+    round:      FleetFightRound;
+    href?:      string;
+    stacked?:   boolean;
+}
+
+const { round, href, stacked = false } = Astro.props
+
+const systems = [...round.systems].sort((a, b) => b.mails - a.mails).map((system) => system.name)
+const opponents = round_opponents(round)
+const when = t(round.minutes === 1 ? 'fleets.fights.when_one' : 'fleets.fights.when')
+    .replace('{time}', eve_clock(round.start))
+    .replace('{minutes}', round.minutes.toString())
+
+import FleetScoreBar from '@components/blocks/FleetScoreBar.astro'
+import GroupLogos from '@components/blocks/GroupLogos.astro'
+---
+
+<div class:list={['[ fight-row ]', { 'fight-row--stacked': stacked }]}>
+    <div class="[ fight-row__where ]">
+        <b title={systems.length > 1 ? systems.join(', ') : undefined}>{systems[0] ?? t('fleets.fights.skirmish')}{systems.length > 1 && <small> +{systems.length - 1}</small>}</b>
+        <span>{when}</span>
+    </div>
+    <div class="[ fight-row__against ]">
+        {opponents.length > 0 && <GroupLogos groups={opponents} max={3} size={32} />}
+    </div>
+    <div class="[ fight-row__score ]">
+        <FleetScoreBar ships_destroyed={round.ships_destroyed} isk_destroyed={round.isk_destroyed} ships_lost={round.ships_lost} isk_lost={round.isk_lost} />
+    </div>
+    {href && <a class="[ fight-row__report ]" href={href} aria-label={`${t('fleets.fights.battle_report')}: ${systems[0] ?? ''} ${eve_clock(round.start)}`}>{t('fleets.fights.battle_report')}</a>}
+</div>
+
+<style lang="scss">
+    .fight-row {
+        display: grid;
+        grid-template-columns: minmax(8rem, 11rem) 8rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-m);
+        padding: var(--space-xs) var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .fight-row__where {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        b {
+            overflow-wrap: anywhere;
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            font-weight: 400;
+            line-height: 1.1;
+            text-transform: uppercase;
+        }
+
+        small {
+            color: var(--faded);
+        }
+
+        span {
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+    }
+
+    .fight-row__report {
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .fight-row--stacked {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 0;
+        border: 0;
+        background: none;
+
+        .fight-row__score {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fight-row {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .fight-row__score {
+            grid-column: 1 / -1;
+        }
+
+        .fight-row__report {
+            grid-column: 1 / -1;
+            justify-self: start;
+            padding-block: var(--space-3xs);
+        }
+    }
+</style>

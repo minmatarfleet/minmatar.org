@@ -6,12 +6,14 @@ import type { FleetFights } from '@helpers/api.minmatar.org/fleets'
 import { format_isk } from '@helpers/numbers'
 import { get_item_icon } from '@helpers/eve_image'
 import { earlier_rounds, round_bars, round_opponents, round_window, seconds_since, eve_clock } from '@helpers/fleet_fights'
+import { opens_modal } from '@helpers/fleet_coming'
+import { battle_report_url } from '@helpers/fleet_aar'
 import { query_string } from '@helpers/string'
 
 /**
- * The Fights tab: a fleet's killmails as rounds. While the fleet is out it
- * leads with the round happening now and refreshes itself every 30 s; once
- * it is over it shows the whole night and every round in order.
+ * A fleet's killmails as fights. While the fleet is out (the Fights tab) it
+ * leads with the round happening now and refreshes itself every 30 s; once it
+ * is over (Overview) it lists each fight, and the FC makes a battle report.
  *
  * The page renders it first, so its styles reach the page; the partial
  * (fleet_fights_component) replaces it on each refresh and after an edit.
@@ -64,12 +66,16 @@ const feed_behind_minutes = fights.feed_behind_since ? Math.round(seconds_since(
 
 const totals = fights.totals
 // Engagements in order; skirmishes fold into one group after them.
-const listed_engagements = listed.filter(round => round.kind === 'round')
-const listed_skirmishes = listed.filter(round => round.kind !== 'round')
+const engagements = listed.filter(round => round.kind === 'round')
+// A finished fleet with skirmishes only lists them.
+const listed_engagements = live || engagements.length > 0 ? engagements : listed
+const listed_skirmishes = listed.filter(round => !listed_engagements.includes(round))
+const count_text = listed_engagements.length === 1 ? t('fleets.fights.count_one') : t('fleets.fights.count').replace('{count}', listed_engagements.length.toString())
 const skirmish_isk = listed_skirmishes.reduce((sum, round) => sum + round.isk_lost + round.isk_destroyed, 0)
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import FleetFightRound from '@components/blocks/FleetFightRound.astro'
+import FleetFightRow from '@components/blocks/FleetFightRow.astro'
 import FleetFightsChart from '@components/blocks/FleetFightsChart.astro'
 import GroupLogos from '@components/blocks/GroupLogos.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -185,12 +191,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </section>
         }
 
-        {fights.chart && rounds.length > 0 &&
+        {live && fights.chart && rounds.length > 0 &&
             <section class="[ fleet-fights__section ]" aria-labelledby="fleet-fights-night">
                 <header>
-                    <h2 id="fleet-fights-night">{live ? t('fleets.fights.so_far') : t('fleets.fights.night')}</h2>
-                    {!live && <a href={REPORT_URL}>{t('fleets.fights.whole_report')} →</a>}
-                    {live && totals &&
+                    <h2 id="fleet-fights-night">{t('fleets.fights.so_far')}</h2>
+                    {totals &&
                         <span set:html={t('fleets.fights.kills_losses').replace('{kills}', totals.ships_destroyed.toString()).replace('{losses}', totals.ships_lost.toString()) + ` · ${format_isk(totals.isk_destroyed)} / ${format_isk(totals.isk_lost)}`} />
                     }
                 </header>
@@ -204,23 +209,32 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             listed.length > 0 &&
                 <section class="[ fleet-fights__section ]" aria-labelledby="fleet-fights-rounds">
                     <header>
-                        <h2 id="fleet-fights-rounds">{live ? t('fleets.fights.earlier') : t('fleets.fights.rounds')}</h2>
+                        <h2 id="fleet-fights-rounds">{live ? t('fleets.fights.earlier') : count_text}</h2>
                         {fights.can_edit &&
-                            <StylessButton
-                                type="button"
-                                class="[ fleet-fights__edit ]"
-                                hx-get={EDIT_URL}
-                                hx-target="#fleet-fights"
-                                hx-swap="outerHTML"
-                                hx-disabled-elt="this"
-                            >
-                                {t('fleets.fights.edit')}
-                            </StylessButton>
+                            <span class="[ fleet-fights__actions ]">
+                                <StylessButton
+                                    type="button"
+                                    class="[ fleet-fights__edit ]"
+                                    hx-get={EDIT_URL}
+                                    hx-target="#fleet-fights"
+                                    hx-swap="outerHTML"
+                                    hx-disabled-elt="this"
+                                >
+                                    {t('fleets.fights.edit')}
+                                </StylessButton>
+                                {!live &&
+                                    <StylessButton type="button" class="[ fleet-fights__edit ]" {...opens_modal(battle_report_url(translatePath, fleet_id))}>
+                                        {t('fleets.aar.make_battle_report')}
+                                    </StylessButton>
+                                }
+                            </span>
                         }
                     </header>
                     <div class="[ fleet-fights__list ]">
                         {listed_engagements.map(round =>
-                            <FleetFightRound round={round} href={round_href(rounds.indexOf(round) + 1)} />
+                            live ?
+                                <FleetFightRound round={round} href={round_href(rounds.indexOf(round) + 1)} /> :
+                                <FleetFightRow round={round} href={round_href(rounds.indexOf(round) + 1)} />
                         )}
                     </div>
                     {listed_skirmishes.length > 0 &&
@@ -232,7 +246,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </summary>
                             <div class="[ fleet-fights__list ]">
                                 {listed_skirmishes.map(round =>
-                                    <FleetFightRound round={round} href={round_href(rounds.indexOf(round) + 1)} />
+                                    live ?
+                                        <FleetFightRound round={round} href={round_href(rounds.indexOf(round) + 1)} /> :
+                                        <FleetFightRow round={round} href={round_href(rounds.indexOf(round) + 1)} />
                                 )}
                             </div>
                         </details>
@@ -518,6 +534,23 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 border-color: var(--foreground);
             }
         }
+    }
+
+    // Links beside the count, once the fleet is over.
+    .fleet-fights__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-s);
+    }
+
+    .fleet-fights:not([hx-trigger]) .fleet-fights__actions :global(.fleet-fights__edit) {
+        padding: 0;
+        border: 0;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        font-weight: 400;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
 
     .fleet-fights__edit {

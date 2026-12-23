@@ -5,7 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { FleetUI, FleetCompositionUI, FleetRadarUI } from '@dtypes/layout_components'
 
 import type { FleetMetrics } from '@dtypes/api.minmatar.org'
-import type { FleetCompositionEntry, FleetKills as FleetKillsData, FleetFights as FleetFightsData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
+import type { FleetAar, FleetKills as FleetKillsData, FleetFights as FleetFightsData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
 import type { FleetSrpLoss, SRP } from '@dtypes/api.minmatar.org'
 
 import { RESULT_ID, type FleetShipsView } from '@helpers/fleet_coming'
@@ -25,8 +25,8 @@ interface Props {
     fleet_metrics?:             FleetMetrics;
     /** The ships of an upcoming or running fleet and who is coming; null once it is over. */
     ships?:                     FleetShipsView | null;
-    /** What a finished fleet asked for. */
-    composition?:               FleetCompositionEntry[];
+    /** A finished fleet's after action report, once it's posted. */
+    aar?:                       FleetAar | null;
     /** A completed fleet's killmails, fetched by the page; null loads them through the partial. */
     fleet_kills?:               FleetKillsData | null;
     /** What the viewer lost on a finished fleet; null when they can't claim SRP. */
@@ -50,7 +50,7 @@ const {
     update_cover,
     fleet_metrics,
     ships = null,
-    composition: finished_composition = [],
+    aar = null,
     fleet_kills = null,
     srp_losses = null,
     srp_review = null,
@@ -58,7 +58,7 @@ const {
     participants = null,
 } = Astro.props
 
-const composition = ships?.composition ?? finished_composition
+const composition = ships?.composition ?? []
 const roles = ships?.roles ?? null
 
 const FLEET_COMPOSITION_PARTIAL_URL = `${translatePath('/partials/fleet_composition')}?id=${fleet.id}`
@@ -75,7 +75,6 @@ import SectionTabs from '@components/blocks/SectionTabs.astro';
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
 import FleetMissingSignups from '@components/blocks/FleetMissingSignups.astro';
 import FleetRoles from '@components/blocks/FleetRoles.astro';
-import FleetShips from '@components/blocks/FleetShips.astro';
 import FleetFights from '@components/blocks/FleetFights.astro';
 import FleetOverview from '@components/blocks/FleetOverview.astro';
 import FleetMasthead from '@components/blocks/FleetMasthead.astro';
@@ -89,16 +88,13 @@ import FleetSettings, { type FleetSettingsSection } from '@components/blocks/Fle
 import SettingsLayout from '@components/blocks/SettingsLayout.astro';
 import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro';
 import FleetParticipantsDone from '@components/blocks/FleetParticipantsDone.astro';
-import FleetAfterAction from '@components/blocks/FleetAfterAction.astro';
-import FleetKillFeed from '@components/blocks/FleetKillFeed.astro';
-import FleetDoctrineFlown from '@components/blocks/FleetDoctrineFlown.astro';
 import FleetPrivateBanner from '@components/blocks/FleetPrivateBanner.astro';
 import FleetInviteBanner from '@components/blocks/FleetInviteBanner.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
 import FleetSrpLosses from '@components/blocks/FleetSrpLosses.astro';
 import FleetSrpReview from '@components/blocks/FleetSrpReview.astro';
 
-// A finished fleet with no kills or losses has no Fights tab.
+// No Fights tab before the first kill or loss; a finished fleet has its fights on Overview.
 const show_fights = Boolean(fights && (fights.status === 'building' || fights.live || fights.rounds.length > 0))
 const fighting_round = fights?.live ? [...(fights.rounds ?? [])].reverse().find(round => round.fighting && round.number) : undefined
 const fights_meta = fighting_round ?
@@ -171,29 +167,18 @@ const participant_tabs = [
     }] : []),
 ]
 
-// A finished fleet: Overview, what it flew, who flew, every killmail, and the
-// after action report last.
-const show_kills = Boolean(fleet_kills?.tracked && fleet_kills.killmails.length > 0)
+// A finished fleet: Overview (outcome, report, fights, kills) and Participants
+// (docs/fleets/after-action-reports.md).
 const show_history_privacy = still_private && show_invites
 const show_history_settings = Boolean(fleet.can_copy) || show_history_privacy || show_mail
-const show_history_ships = has_ships || Boolean(fleet.doctrine) || (participants?.doctrine_flown?.length ?? 0) > 0
 const history_tabs = [
     { id: 'overview', label: t('fleets.tabs.overview') },
-    ...(show_history_ships ? [{
-        id: 'ships',
-        label: t('fleets.tabs.ships'),
-        ...(has_ships ? { meta: t('fleets.tabs.fits_meta').replace('{count}', composition.length.toString()) } : {}),
-    }] : []),
-    ...(participants ? [{ id: 'participants', label: t('fleets.tabs.participants'), meta: t('fleets.tabs.pilots_meta').replace('{count}', participants.people.toString()) }] : []),
-    ...(show_kills && fleet_kills ? [{ id: 'kills', label: t('fleets.tabs.kills'), meta: t('fleets.tabs.kills_meta').replace('{count}', fleet_kills.killmails.length.toString()) }] : []),
-    // A mining fleet's AAR leads with the dispatch view; there is no
-    // separate Mining tab once the fleet is over.
+    ...(participants ? [{ id: 'participants', label: t('fleets.tabs.participants') }] : []),
     ...(srp_review && srp_review.length > 0 ? [{
         id: 'srp',
         label: t('srp.fleet_review.tab'),
         meta: t('srp.fleet_review.tab_meta').replace('{count}', srp_review.filter(request => request.status === 'pending').length.toString()),
     }] : []),
-    { id: 'aar', label: t('fleets.tabs.fights'), ...(show_fights ? fights_meta : show_mining ? { meta: t('fleets.tabs.mining') } : {}) },
     ...invites_tab,
     // Run it again, declassify a private fleet, mail the pilots.
     ...(show_history_settings ? [{ id: 'settings', label: t('fleets.tabs.settings'), icon: 'cog' as const }] : []),
@@ -202,10 +187,9 @@ const history_tabs = [
 // Old links (Discord, the hub) still open the right tab.
 const tab_aliases = {
     'participants-': 'participants',
-    // An upcoming fleet has no Ships tab: Overview says what to bring.
-    ...(history ? {} : { 'ships': 'overview', 'fleet-ship-targets': 'invites' }),
-    'your-pilots': history ? 'ships' : 'overview',
-    'fights': 'aar',
+    // Overview says what to bring, and what a finished fleet did.
+    ...(history ? { 'ships': 'participants', 'fights': 'overview', 'kills': 'overview', 'aar': 'overview' } : { 'ships': 'overview', 'fleet-ship-targets': 'invites' }),
+    'your-pilots': 'overview',
     // Mail moved under the gear (Settings, ?section=mail).
     'mail': 'settings',
 }
@@ -285,53 +269,16 @@ const staging_id = !history && system_name ?
             <SectionTabPanel id="overview" id_prefix="fleet" is_default={true}>
                 <FleetOverview
                     fleet={fleet}
-                    composition={composition}
                     fleet_kills={fleet_kills}
                     fights={fights}
-                    flown_doctrines={[...new Set((participants?.doctrine_flown ?? []).flatMap(segment => segment.doctrine_name ? [segment.doctrine_name] : []))]}
+                    aar={aar}
+                    can_edit_link={can_remove_fleet}
                 />
             </SectionTabPanel>
 
-            {show_history_ships &&
-                <SectionTabPanel id="ships" id_prefix="fleet">
-                    <Wrapper
-                        padding_block='0'
-                        padding_inline='0'
-                        max_width='var(--max-col-width)'
-                    >
-                        <BlockList gap="var(--space-xl)">
-                            {participants && participants.doctrine_flown.length > 0 &&
-                                <FleetDoctrineFlown
-                                    segments={participants.doctrine_flown}
-                                    engagements={participants.engagements}
-                                    planned={fleet.doctrine ?? null}
-                                    start={fleet.tracking?.start_time ?? null}
-                                    end={fleet.tracking?.end_time ?? null}
-                                />
-                            }
-                            {has_ships &&
-                                <FleetShips composition={composition} doctrine_name={fleet.doctrine?.name ?? null} />
-                            }
-                        </BlockList>
-                    </Wrapper>
-                </SectionTabPanel>
-            }
-
             {participants &&
                 <SectionTabPanel id="participants" id_prefix="fleet">
-                    <FleetParticipantsDone participants={participants} fleet_id={fleet.id} />
-                </SectionTabPanel>
-            }
-
-            {show_kills && fleet_kills &&
-                <SectionTabPanel id="kills" id_prefix="fleet">
-                    <Wrapper
-                        padding_block='0'
-                        padding_inline='0'
-                        max_width='var(--max-col-width)'
-                    >
-                        <FleetKillFeed fleet_kills={fleet_kills} fleet_id={fleet.id} rounds={fights?.rounds ?? []} />
-                    </Wrapper>
+                    <FleetParticipantsDone participants={participants} />
                 </SectionTabPanel>
             }
 
@@ -340,31 +287,6 @@ const staging_id = !history && system_name ?
                     <FleetSrpReview fleet_id={fleet.id} requests={srp_review} />
                 </SectionTabPanel>
             }
-
-            <SectionTabPanel id="aar" id_prefix="fleet">
-                <Wrapper
-                    padding_block='0'
-                    padding_inline='0'
-                    max_width='var(--max-col-width)'
-                >
-                    <BlockList gap="var(--space-xl)">
-                        <FleetAfterAction
-                            fleet={fleet}
-                            fights={fights}
-                            can_edit={can_remove_fleet}
-                        />
-                        {show_mining &&
-                            <LazyPartial url={MINING_URL} trigger="reveal">
-                                <p class="[ loading ]">{t('fleets.tabs.mining')}</p>
-                            </LazyPartial>
-                        }
-                        {/* Combat stays when a mining fleet also fought. */}
-                        {show_fights && fights &&
-                            <FleetFights fights={fights} fleet_id={fleet.id} />
-                        }
-                    </BlockList>
-                </Wrapper>
-            </SectionTabPanel>
 
             {show_invites &&
                 <SectionTabPanel id="invites" id_prefix="fleet">

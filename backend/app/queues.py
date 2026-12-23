@@ -134,6 +134,9 @@ FAST_TASKS = frozenset(
         # A new or taken intel task: one Discord call, scouts and the asker
         # are waiting, and the intel queue runs minutes of zKill work.
         "intel.tasks.sync_intel_task_post",
+        # A saved after action report: a few Discord calls for one thread,
+        # and its FC is waiting for the link.
+        "fleets.tasks.sync_fleet_aar_post",
         "notifications.tasks.deliver_notification",
         # Discord threads for something a pilot just did
         "applications.tasks.sync_application_thread_task",

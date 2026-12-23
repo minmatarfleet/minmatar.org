@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { FleetParticipants } from '@helpers/api.minmatar.org/fleets'
 import {
-    event_markers,
-    fight_bands,
-    in_fleet_chart,
+    hulls_flown,
     participants_span,
-    roster_orders,
     ship_lane,
-    ship_sequence,
-    ship_steps,
-    short_ship_name,
     span_position,
     time_ticks,
+    who_flew,
 } from '@helpers/fleet_participants'
 
 type Person = FleetParticipants['roster'][number]
@@ -80,16 +75,6 @@ describe('fleet participants span and chart', () => {
     it('ticks every half hour in EVE time', () => {
         expect(time_ticks(span).map(tick => tick.label)).toEqual(['20:00', '20:30', '21:00', '21:30', '22:00'])
     })
-
-    it('draws the in-fleet count as steps with headroom over the peak', () => {
-        const chart = in_fleet_chart(participants, span)
-
-        expect(chart.y_max).toBe(5)
-        expect(chart.line.startsWith('M0.00,80.00 H')).toBe(true)
-        expect(chart.area.endsWith('Z')).toBe(true)
-        expect(chart.grid.map(line => line.value)).toEqual([])
-        expect(chart.peak).toEqual({ left: span_position(span, at(96)), top: 60 })
-    })
 })
 
 describe('fleet participants lanes', () => {
@@ -103,51 +88,34 @@ describe('fleet participants lanes', () => {
         expect(lane.segments[0].title).toBe('Thrasher Fleet Issue 20:00–20:07')
         expect(lane.losses).toEqual([{ left: span_position(span, at(7)), title: '20:07' }])
     })
-
-    it('names the hulls in order without pods or repeats', () => {
-        expect(ship_sequence(spartan)).toEqual(['Thrasher Fleet Issue', 'Myrmidon'])
-    })
-
-    it('lists every change with short names for phones', () => {
-        expect(ship_steps(spartan).map(step => `${step.name} ${step.at}`)).toEqual([
-            'Thrasher FI 20:00', 'Capsule 20:07', 'Thrasher FI 20:09', 'Myrmidon 21:30',
-        ])
-        expect(short_ship_name('Omen Navy Issue')).toBe('Omen NI')
-    })
-
-    it('orders people by join, kills and ship', () => {
-        expect(roster_orders(participants.roster)).toEqual([
-            { joined: 0, kills: 0, ship: 1 },
-            { joined: 1, kills: 1, ship: 0 },
-        ])
-    })
 })
 
-describe('fleet participants fights and events', () => {
-    const span = participants_span(participants)!
-
-    it('widens a skirmish so it can be clicked and numbers rounds', () => {
-        const bands = fight_bands([
-            { position: 1, kind: 'round', number: 1, start: at(6), end: at(10), kills: 5, losses: 3 },
-            { position: 2, kind: 'skirmish', number: null, start: at(36), end: at(36), kills: 0, losses: 1 },
-        ], span)
-
-        expect(bands.map(band => band.label)).toEqual(['1', ''])
-        expect(bands[1].width).toBeGreaterThan(0)
-        expect(bands.every(band => band.left + band.width <= 100)).toBe(true)
+describe('fleet participants hulls and pilots', () => {
+    const hull = (ship_type_id: number, ship_name: string, count: number, ids: number[]) => ({
+        ship_type_id, ship_name, count,
+        pilots: ids.map(id => ({ character_id: id, character_name: `Pilot ${id}`, kills: 0, losses: 0 })),
     })
 
-    it('puts a label on the first row it fits and flips it at the right edge', () => {
-        const markers = event_markers([
-            { kind: 'reship', at: at(4), count: 18, ships: [] },
-            { kind: 'reship', at: at(90), count: 10, ships: [] },
-            { kind: 'joined', at: at(96), count: 12, ships: [] },
-        ], span, ['x'.repeat(60), 'x'.repeat(50), 'x'.repeat(10)])
-
-        expect(markers.map(marker => [marker.at, marker.row, marker.flip])).toEqual([
-            ['20:04', 0, false],
-            ['21:30', 1, true],
-            ['21:36', 0, false],
+    it('counts a pilot once per hull across reships, with the ones not named', () => {
+        const phases = [
+            { start: at(0), end: at(60), characters: 4, peak: 4, hulls: [hull(73794, 'Thrasher Fleet Issue', 4, [1, 3])] },
+            { start: at(60), end: at(121), characters: 4, peak: 4, hulls: [hull(24700, 'Myrmidon', 1, [1]), hull(73794, 'Thrasher Fleet Issue', 3, [3])] },
+        ]
+        expect(hulls_flown({ phases, roster: [] }).map(row => [row.ship_name, row.count])).toEqual([
+            ['Thrasher Fleet Issue', 4], ['Myrmidon', 1],
         ])
+    })
+
+    it('puts a loss on the hull the pilot was in, not the pod or the reship', () => {
+        const phases = [{ start: at(0), end: at(121), characters: 2, peak: 2, hulls: [hull(73794, 'Thrasher Fleet Issue', 1, [1]), hull(24700, 'Myrmidon', 1, [1])] }]
+        const twice = { ...spartan, lost_at: [at(7), at(120)] }
+        expect(hulls_flown({ phases, roster: [person([twice], 3)] }).map(row => [row.ship_name, row.lost])).toEqual([
+            ['Myrmidon', 1], ['Thrasher Fleet Issue', 1],
+        ])
+    })
+
+    it('lists every character, alts too, most kills first', () => {
+        const flown = who_flew([person([late, { ...spartan, kills: 3 }], 3), person([{ ...late, character_id: 4, kills: null }], 0)])
+        expect(flown.map(row => row.character_id)).toEqual([1, 2, 4])
     })
 })

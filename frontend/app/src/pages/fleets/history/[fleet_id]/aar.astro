@@ -1,0 +1,110 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user) return login_redirect(Astro)
+
+import { get_gates, can } from '@helpers/gates'
+const gates = await get_gates(Astro)
+
+if (!can(gates, 'fleets.view'))
+    return HTTP_403_Forbidden()
+
+import type { FleetUI } from '@dtypes/layout_components'
+import { get_fleet_aar_draft, get_fleet_fights, type FleetAar, type FleetFights } from '@helpers/api.minmatar.org/fleets'
+import { fetch_fleet_access } from '@helpers/fetching/fleets'
+import { get_user_character } from '@helpers/fetching/characters'
+import { get_location_cover, get_location_cover_990 } from '@helpers/covers'
+import { safe_href } from '@helpers/safe_html'
+
+const fleet_id = parseInt(Astro.params.fleet_id ?? '0')
+
+if (!fleet_id)
+    return HTTP_404_Not_Found()
+
+const FLEET_PATH = `/fleets/history/${fleet_id}/`
+
+let fleet:FleetUI | null = null
+let report:FleetAar | null = null
+let fights:FleetFights | null = null
+let refused = ''
+let fetch_error:Error | false = false
+
+const [ access, draft, fleet_fights, character ] = await Promise.allSettled([
+    fetch_fleet_access(auth_token as string, fleet_id),
+    get_fleet_aar_draft(auth_token as string, fleet_id),
+    get_fleet_fights(auth_token as string, fleet_id),
+    get_user_character(user.user_id),
+])
+
+if (access.status === 'fulfilled') {
+    // The fleet page says whose it is.
+    if (access.value.restricted) return Astro.redirect(translatePath(FLEET_PATH))
+    fleet = access.value.fleet
+} else {
+    fetch_error = access.reason
+}
+if (draft.status === 'fulfilled') {
+    report = draft.value
+} else {
+    const status = draft.reason?.cause
+    if (status === 403) return HTTP_403_Forbidden()
+    if (status === 404) return HTTP_404_Not_Found()
+    // The fleet is still out, or never flew.
+    if (status === 400) refused = draft.reason.message
+    else fetch_error = draft.reason
+}
+if (fleet_fights.status === 'fulfilled') fights = fleet_fights.value
+else console.log(`Skipping fleet fights: ${fleet_fights.reason.message}`)
+
+const can_edit_link = can(gates, 'fleets.delete') ||
+    (character.status === 'fulfilled' && character.value?.character_id === fleet?.fleet_commander_id)
+
+const page_title = t('fleets.aar.page_title')
+const fleet_title = fleet?.objective ? fleet.objective : `${t('fleet')} ${fleet_id}`
+const breadcrumbs = [
+    { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
+    { page_title: t('fleets.history.page_title'), accumulated_path: '/fleets/history/' },
+    { page_title: fleet_title, accumulated_path: FLEET_PATH },
+    { page_title: t('fleets.aar.breadcrumb'), accumulated_path: Astro.url.pathname },
+]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FleetAarEditor from '@components/blocks/FleetAarEditor.astro'
+---
+
+<Viewport title={`${page_title} · ${fleet_title}`} components={{ alert_dialog: true }}>
+    <PageWide
+        cover={{
+            image: get_location_cover(fleet?.location ?? '') ?? '/images/fleets-cover.jpg',
+            image_990: get_location_cover_990(fleet?.location ?? '') ?? '/images/fleets-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        breadcrumbs={breadcrumbs}
+    >
+        <PageTitle slot="header">{page_title}</PageTitle>
+
+        {report ?
+            <FleetAarEditor
+                report={report}
+                has_fights={Boolean(fights?.rounds.length)}
+                aar_link={safe_href(fleet?.aar_link)}
+                can_edit_link={can_edit_link}
+            /> :
+            <EmptyState title={refused || (fetch_error ? fetch_error.message : '')} prominent={true}>
+                <Button slot="action" href={translatePath(FLEET_PATH)}>{t('fleets.aar.back')}</Button>
+            </EmptyState>
+        }
+    </PageWide>
+</Viewport>

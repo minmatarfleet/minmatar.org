@@ -5392,6 +5392,90 @@ export interface paths {
         patch: operations["fleets_endpoints_fleet_patch_fleet_update_fleet"];
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/aar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Aar
+         * @description The after action report written on the site, for anyone who can see the fleet. 404 until it is posted.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_aar_get_fleet_aar"];
+        /**
+         * Put Fleet Aar
+         * @description Save the after action report. With post it shows on the fleet and the bot starts its #aars thread, or edits the one it has. Fleet managers only, once the fleet is over.
+         */
+        put: operations["fleets_endpoints_fleet_put_fleet_aar_put_fleet_aar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/aar/battle-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Aar Battle Report
+         * @description Make a battle report (/brs) from some of the fleet's fights. It goes on the fleet's AAR with replace, or when that is a draft without one. It builds in the background.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_aar_battle_report_post_fleet_aar_battle_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/aar/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Aar Draft
+         * @description What the FC writes on: the saved report, or a new one with the times, systems and ships killed and lost filled in, and the pilots it can name. Fleet managers only, once the fleet is over.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_aar_draft_get_fleet_aar_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/aar/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Aar Image
+         * @description Start one screenshot's upload: a JPEG of exactly this size, 5 MB at most. It goes on the report when the report is saved with its id.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_aar_image_post_fleet_aar_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/coming": {
         parameters: {
             query?: never;
@@ -26748,6 +26832,208 @@ export interface components {
             /** Removal Expected */
             removal_expected: boolean;
         };
+        /** FleetAarBattleReport */
+        FleetAarBattleReport: {
+            /** Groups */
+            groups: components["schemas"]["FleetAarGroup"][];
+            /** Slug */
+            slug: string;
+            /** Systems */
+            systems: string[];
+            /** Title */
+            title: string;
+        };
+        /** FleetAarBattleReportRequest */
+        FleetAarBattleReportRequest: {
+            /**
+             * Replace
+             * @default false
+             */
+            replace?: boolean;
+            /** Starts */
+            starts: string[];
+        };
+        /** FleetAarGroup */
+        FleetAarGroup: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** FleetAarImage */
+        FleetAarImage: {
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+        };
+        /** FleetAarImageRequest */
+        FleetAarImageRequest: {
+            /** Size */
+            size: number;
+        };
+        /** FleetAarImageUpload */
+        FleetAarImageUpload: {
+            /** Content Type */
+            content_type: string;
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+        };
+        /** FleetAarMoment */
+        FleetAarMoment: {
+            /**
+             * At
+             * @default
+             */
+            at?: string;
+            /**
+             * Auto
+             * @default false
+             */
+            auto?: boolean;
+            /**
+             * Label
+             * @default
+             */
+            label?: string;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Time */
+            time: string;
+        };
+        /** FleetAarMomentRequest */
+        FleetAarMomentRequest: {
+            /**
+             * At
+             * @default
+             */
+            at?: string;
+            /**
+             * Auto
+             * @default false
+             */
+            auto?: boolean;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Time */
+            time: string;
+        };
+        /** FleetAarPilot */
+        FleetAarPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** FleetAarRequest */
+        FleetAarRequest: {
+            /**
+             * Battle Report
+             * @default true
+             */
+            battle_report?: boolean;
+            /**
+             * Closing
+             * @default
+             */
+            closing?: string;
+            /**
+             * Editor
+             * @default
+             */
+            editor?: string;
+            /** Image Ids */
+            image_ids?: number[];
+            /**
+             * Loaded
+             * @default
+             */
+            loaded?: string;
+            /** Moments */
+            moments?: components["schemas"]["FleetAarMomentRequest"][];
+            /** Next Time */
+            next_time?: string[];
+            /**
+             * Post
+             * @default false
+             */
+            post?: boolean;
+            /**
+             * Prologue
+             * @default
+             */
+            prologue?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Went Well */
+            went_well?: string[];
+        };
+        /**
+         * FleetAarResponse
+         * @description A fleet's after action report. ``posted_at`` is null for a draft.
+         */
+        FleetAarResponse: {
+            battle_report?: components["schemas"]["FleetAarBattleReport"] | null;
+            /** Can Add Screenshots */
+            can_add_screenshots: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Closing */
+            closing: string;
+            /** Discord */
+            discord: string;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Images */
+            images: components["schemas"]["FleetAarImage"][];
+            /** Mentions */
+            mentions: string[];
+            /** Moments */
+            moments: components["schemas"]["FleetAarMoment"][];
+            /** Next Time */
+            next_time: string[];
+            /** Pilots */
+            pilots: components["schemas"]["FleetAarPilot"][];
+            /** Posted At */
+            posted_at?: string | null;
+            /** Prologue */
+            prologue: string;
+            /** Saved In */
+            saved_in: string;
+            /** Site Only */
+            site_only: string;
+            /** Title */
+            title: string;
+            totals?: components["schemas"]["FleetAarTotals"] | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Went Well */
+            went_well: string[];
+        };
+        /** FleetAarTotals */
+        FleetAarTotals: {
+            /** Isk Destroyed */
+            isk_destroyed: number;
+            /** Isk Lost */
+            isk_lost: number;
+            /** Ships Destroyed */
+            ships_destroyed: number;
+            /** Ships Lost */
+            ships_lost: number;
+        };
         /** FleetBattleActivity */
         FleetBattleActivity: {
             /** Isk */
@@ -28008,7 +28294,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "logi" | "links" | "cyno";
+            role: "logi" | "links" | "bubbles" | "cyno";
         };
         /** FleetParticipantsRoleHull */
         FleetParticipantsRoleHull: {
@@ -58344,6 +58630,245 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_aar_get_fleet_aar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetAarResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_put_fleet_aar_put_fleet_aar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetAarRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetAarResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_aar_battle_report_post_fleet_aar_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetAarBattleReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetAarBattleReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_aar_draft_get_fleet_aar_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetAarResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_aar_image_post_fleet_aar_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetAarImageRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetAarImageUpload"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

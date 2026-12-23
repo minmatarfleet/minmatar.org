@@ -28070,6 +28070,481 @@
         "title": "FlaggedJoinResultResponse",
         "type": "object"
       },
+      "FleetAarBattleReport": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "systems",
+          "groups"
+        ],
+        "title": "FleetAarBattleReport",
+        "type": "object"
+      },
+      "FleetAarBattleReportRequest": {
+        "properties": {
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
+          "starts": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Starts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "starts"
+        ],
+        "title": "FleetAarBattleReportRequest",
+        "type": "object"
+      },
+      "FleetAarGroup": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "FleetAarGroup",
+        "type": "object"
+      },
+      "FleetAarImage": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url"
+        ],
+        "title": "FleetAarImage",
+        "type": "object"
+      },
+      "FleetAarImageRequest": {
+        "properties": {
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "FleetAarImageRequest",
+        "type": "object"
+      },
+      "FleetAarImageUpload": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "content_type"
+        ],
+        "title": "FleetAarImageUpload",
+        "type": "object"
+      },
+      "FleetAarMoment": {
+        "properties": {
+          "at": {
+            "default": "",
+            "title": "At",
+            "type": "string"
+          },
+          "auto": {
+            "default": false,
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "title": "FleetAarMoment",
+        "type": "object"
+      },
+      "FleetAarMomentRequest": {
+        "properties": {
+          "at": {
+            "default": "",
+            "maxLength": 40,
+            "title": "At",
+            "type": "string"
+          },
+          "auto": {
+            "default": false,
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "time": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "title": "FleetAarMomentRequest",
+        "type": "object"
+      },
+      "FleetAarPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetAarPilot",
+        "type": "object"
+      },
+      "FleetAarRequest": {
+        "properties": {
+          "battle_report": {
+            "default": true,
+            "title": "Battle Report",
+            "type": "boolean"
+          },
+          "closing": {
+            "default": "",
+            "maxLength": 6000,
+            "title": "Closing",
+            "type": "string"
+          },
+          "editor": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Editor",
+            "type": "string"
+          },
+          "image_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 40,
+            "title": "Image Ids",
+            "type": "array"
+          },
+          "loaded": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Loaded",
+            "type": "string"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarMomentRequest"
+            },
+            "maxItems": 60,
+            "title": "Moments",
+            "type": "array"
+          },
+          "next_time": {
+            "items": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Next Time",
+            "type": "array"
+          },
+          "post": {
+            "default": false,
+            "title": "Post",
+            "type": "boolean"
+          },
+          "prologue": {
+            "default": "",
+            "maxLength": 6000,
+            "title": "Prologue",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Title",
+            "type": "string"
+          },
+          "went_well": {
+            "items": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Went Well",
+            "type": "array"
+          }
+        },
+        "title": "FleetAarRequest",
+        "type": "object"
+      },
+      "FleetAarResponse": {
+        "description": "A fleet's after action report. ``posted_at`` is null for a draft.",
+        "properties": {
+          "battle_report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetAarBattleReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_add_screenshots": {
+            "title": "Can Add Screenshots",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "closing": {
+            "title": "Closing",
+            "type": "string"
+          },
+          "discord": {
+            "title": "Discord",
+            "type": "string"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarImage"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "mentions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mentions",
+            "type": "array"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarMoment"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "next_time": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Next Time",
+            "type": "array"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarPilot"
+            },
+            "title": "Pilots",
+            "type": "array"
+          },
+          "posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posted At"
+          },
+          "prologue": {
+            "title": "Prologue",
+            "type": "string"
+          },
+          "saved_in": {
+            "title": "Saved In",
+            "type": "string"
+          },
+          "site_only": {
+            "title": "Site Only",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetAarTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "went_well": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Went Well",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fleet_id",
+          "title",
+          "prologue",
+          "moments",
+          "went_well",
+          "next_time",
+          "closing",
+          "images",
+          "mentions",
+          "can_edit",
+          "saved_in",
+          "site_only",
+          "discord",
+          "pilots",
+          "can_add_screenshots"
+        ],
+        "title": "FleetAarResponse",
+        "type": "object"
+      },
+      "FleetAarTotals": {
+        "properties": {
+          "isk_destroyed": {
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "isk_lost": {
+            "title": "Isk Lost",
+            "type": "integer"
+          },
+          "ships_destroyed": {
+            "title": "Ships Destroyed",
+            "type": "integer"
+          },
+          "ships_lost": {
+            "title": "Ships Lost",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ships_destroyed",
+          "isk_destroyed",
+          "ships_lost",
+          "isk_lost"
+        ],
+        "title": "FleetAarTotals",
+        "type": "object"
+      },
       "FleetBattleActivity": {
         "properties": {
           "isk": {
@@ -31301,6 +31776,7 @@
             "enum": [
               "logi",
               "links",
+              "bubbles",
               "cyno"
             ],
             "title": "Role",
@@ -94491,6 +94967,311 @@
           }
         ],
         "summary": "Update Fleet",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/aar": {
+      "get": {
+        "description": "The after action report written on the site, for anyone who can see the fleet. 404 until it is posted.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_aar_get_fleet_aar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Aar",
+        "tags": [
+          "Fleets"
+        ]
+      },
+      "put": {
+        "description": "Save the after action report. With post it shows on the fleet and the bot starts its #aars thread, or edits the one it has. Fleet managers only, once the fleet is over.",
+        "operationId": "fleets_endpoints_fleet_put_fleet_aar_put_fleet_aar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetAarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put Fleet Aar",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/aar/battle-report": {
+      "post": {
+        "description": "Make a battle report (/brs) from some of the fleet's fights. It goes on the fleet's AAR with replace, or when that is a draft without one. It builds in the background.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_aar_battle_report_post_fleet_aar_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetAarBattleReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarBattleReport"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Aar Battle Report",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/aar/draft": {
+      "get": {
+        "description": "What the FC writes on: the saved report, or a new one with the times, systems and ships killed and lost filled in, and the pilots it can name. Fleet managers only, once the fleet is over.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_aar_draft_get_fleet_aar_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Aar Draft",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/aar/images": {
+      "post": {
+        "description": "Start one screenshot's upload: a JPEG of exactly this size, 5 MB at most. It goes on the report when the report is saved with its id.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_aar_image_post_fleet_aar_image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetAarImageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarImageUpload"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Aar Image",
         "tags": [
           "Fleets"
         ]

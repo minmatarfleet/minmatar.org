@@ -210,7 +210,7 @@ The redirect URLs default to `{AGENT_MCP_BASE_URL}/api/publishing/{youtube|insta
 | `media_worker_heartbeat` | every 5 min | The setup page's worker step |
 | `remind_superusers` | daily 17:05 | One DM while anything waits |
 | `auto_deny_stale` | daily 04:25 | Warns at 23 days, denies at 30 |
-| `sweep_orphan_files` | daily 04:45 | Deletes files no open submission uses, after 30 days (cron monitored) |
+| `sweep_orphan_files` | daily 04:45 | Deletes files no open submission or after action report uses, after 30 days (cron monitored) |
 | `refresh_instagram_token` | Mondays 05:15 | Checks the Instagram sign-in still works (cron monitored) |
 | `check_tiktok_status` | every 10 min | Moves an uploaded clip to In TikTok drafts, or fails it with TikTok's reason |
 | `refresh_tiktok_token` | daily 05:35 | New TikTok tokens; warns 14 days before the sign-in ends (cron monitored) |

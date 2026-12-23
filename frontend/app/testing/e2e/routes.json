@@ -7,6 +7,7 @@
         { "path": "/fleets/history/", "expect": { "anonymous": 200, "outsider": 403, "member": 200, "admin": 200 } },
         { "path": "/fleets/upcoming/123", "needs_sde": true, "expect": { "anonymous": 200, "outsider": 403, "member": 200, "admin": 200 } },
         { "path": "/fleets/history/124", "needs_sde": true, "expect": { "anonymous": 200, "outsider": 403, "member": 200, "admin": 200 } },
+        { "path": "/fleets/history/3792/aar/", "needs_sde": true, "expect": { "anonymous": 200, "outsider": 403, "member": 403, "admin": 200 }, "phone": "admin" },
         { "path": "/fleets/add", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/ships/doctrines/1/", "needs_sde": true, "expect": { "anonymous": 200, "member": 200, "admin": 200 }, "phone": "admin" },
         { "path": "/ships/doctrines/review/", "expect": { "anonymous": 200, "member": 403, "admin": 200 }, "phone": "admin" },

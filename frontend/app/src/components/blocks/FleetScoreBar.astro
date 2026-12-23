@@ -1,0 +1,64 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { killed_share } from '@helpers/fleet_aar'
+import { format_isk } from '@helpers/numbers'
+
+/** Ships killed and lost with their ISK, over a bar split between the two. */
+interface Props {
+    ships_destroyed:    number;
+    isk_destroyed:      number;
+    ships_lost:         number;
+    isk_lost:           number;
+}
+
+const { ships_destroyed, isk_destroyed, ships_lost, isk_lost } = Astro.props
+
+const ships = (count: number) => count === 1 ? t('fleets.outcome.ship_one') : t('fleets.outcome.ships').replace('{count}', count.toString())
+const share = killed_share(ships_destroyed, ships_lost)
+---
+
+<div class="[ fleet-score ]">
+    <span class="[ fleet-score__killed ]"><span class="visually-hidden">{t('fleets.outcome.destroyed')} </span><b>{ships(ships_destroyed)}</b>, {format_isk(isk_destroyed)}</span>
+    <span class="[ fleet-score__lost ]"><span class="visually-hidden">{t('fleets.outcome.lost')} </span><b>{ships(ships_lost)}</b>, {format_isk(isk_lost)}</span>
+    {share !== null &&
+        <span class="[ fleet-score__bar ]" aria-hidden="true">
+            {share > 0 && <i style={`flex-grow: ${share}`} />}
+            {share < 100 && <i class="[ fleet-score__bar-lost ]" style={`flex-grow: ${100 - share}`} />}
+        </span>
+    }
+</div>
+
+<style lang="scss">
+    .fleet-score {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-3xs) var(--space-s);
+        font-size: var(--step--1);
+        font-variant-numeric: tabular-nums;
+
+        b {
+            color: inherit;
+        }
+    }
+
+    .fleet-score__killed { color: var(--alliance-blue-300); }
+    .fleet-score__lost { color: var(--fleet-red-text); }
+
+    .fleet-score__bar {
+        display: flex;
+        flex-basis: 100%;
+        gap: 2px;
+        height: var(--space-3xs);
+
+        i {
+            background-color: var(--alliance-blue-300);
+        }
+
+        .fleet-score__bar-lost {
+            background-color: var(--fleet-red-text);
+        }
+    }
+</style>
