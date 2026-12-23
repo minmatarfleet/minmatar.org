@@ -971,7 +971,7 @@ class ShipBookingItem(models.Model):
     fee = models.BigIntegerField()
 
     def __str__(self):
-        return self.name
+        return str(self.name)
 
 
 class ShipHaulWait(models.Model):

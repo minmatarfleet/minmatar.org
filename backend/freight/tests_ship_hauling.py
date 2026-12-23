@@ -83,8 +83,11 @@ class ShipHaulingBase(TestCase):
         self.has_scopes = scopes.start()
         self.addCleanup(scopes.stop)
         prices = {TYPHOON: 300 * MILLION, HUGINN: 400 * MILLION, ORE: 5}
-        fake = lambda ids: {i: prices[i] for i in ids if i in prices}  # noqa
         self.prices = prices
+
+        def fake(ids):
+            return {i: prices[i] for i in ids if i in prices}
+
         for where in ("rules", "follow"):
             patcher = patch(
                 f"freight.ships.{where}.get_prices_by_type_id",
