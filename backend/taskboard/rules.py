@@ -43,7 +43,7 @@ from eveonline.models import (
 )
 from exits.models import STATUS_CONFIRMED as DEPARTURE_CONFIRMED
 from exits.models import Departure, FlaggedJoin, RejoinFlag
-from fittings.helpers.restock import ships_to_restock
+from fittings.helpers.restock import Restock, ShortShip, ships_to_restock
 from fittings.models import EveDoctrineChangeRequest, EveFittingChangeRequest
 from fleets.models import EveFleetInvite, NpsiEventSource
 from manage_hub.summary import npsi_feeds, payout_codes, reddit_posts
@@ -384,34 +384,54 @@ def _units(needs: dict[str, int]) -> list[str]:
     return [f"{units:,} {name}" for name, units in needs.items()]
 
 
+def restock_key(restock: Restock) -> str:
+    """A pilot who said "Not now" is asked again next deployment."""
+    return f"deployment:{restock.location_id}:{restock.campaign_id or 0}"
+
+
+def _restock_line(ship: ShortShip) -> str:
+    each = " each" if ship.count > 1 else ""
+    needs = ", ".join(
+        f"{need.add:,} {need.name}{each} "
+        + (
+            "(empty slot)"
+            if need.empty_slot
+            else f"({need.left:,} of {need.wanted:,} left)"
+        )
+        for need in ship.needs
+    )
+    hull = f"{ship.count} × {ship.hull}" if ship.count > 1 else ship.hull
+    return f"{hull} ({ship.pilot}): add {needs}"
+
+
 def collect_restock_ships(user_ids: Optional[set[int]]) -> list[Item]:
     """One task per deployment, however many of the pilot's ships there are
-    short of something. The row says what to buy, the body for which ship."""
+    short of something. The row says what to buy; opened, it shows which ship
+    needs what (``queries.task_detail``), and the body says it in text."""
     items = []
     for restock in ships_to_restock(user_ids):
         ships = restock.ships
+        one = sum(ship.count for ship in ships) == 1
+        low = any(not need.empty_slot for ship in ships for need in ship.needs)
+        if low:
+            why = "It is running low." if one else "They are running low."
+        else:
+            why = "It has an empty slot." if one else "They have empty slots."
+        bring = _units(restock.total())
+        if 1 < len(bring) <= 3:
+            bring = [", ".join(bring[:-1]) + f" and {bring[-1]}"]
         count = sum(ship.count for ship in ships)
         items.append(
             Item(
-                # A pilot who said "Not now" is asked again next deployment.
-                source_key=(
-                    f"deployment:{restock.location_id}"
-                    f":{restock.campaign_id or 0}"
-                ),
+                source_key=restock_key(restock),
                 user_id=restock.user_id,
                 title=(
-                    f"Restock your {ships[0].hull} in {restock.place}"
-                    if count == 1
-                    else f"Restock {count} ships in {restock.place}"
+                    f"Refill your {ships[0].hull} in {restock.place}"
+                    if one
+                    else f"Refill {count} of your ships in {restock.place}"
                 )[:200],
-                detail=f"Bring {_names(_units(restock.total()))}"[:300],
-                body="\n".join(
-                    (f"{ship.count} × " if ship.count > 1 else "")
-                    + f"{ship.hull} ({ship.pilot}): "
-                    + ", ".join(_units(ship.needs))
-                    + (" each" if ship.count > 1 else "")
-                    for ship in ships
-                ),
+                detail=f"{why} Bring {_names(bring)}."[:300],
+                body="\n".join(_restock_line(ship) for ship in ships),
                 link_label="See list",
             )
         )

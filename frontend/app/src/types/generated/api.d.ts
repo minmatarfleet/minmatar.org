@@ -41365,6 +41365,13 @@ export interface components {
             /** Used On */
             used_on: string[];
         };
+        /** RestockItemResponse */
+        RestockItemResponse: {
+            /** Name */
+            name: string;
+            /** Units */
+            units: number;
+        };
         /** RestockItemsResponse */
         RestockItemsResponse: {
             /** Items */
@@ -41375,6 +41382,44 @@ export interface components {
             location_name: string;
             /** Synced At */
             synced_at?: string | null;
+        };
+        /** RestockNeedResponse */
+        RestockNeedResponse: {
+            /** Add */
+            add: number;
+            /** Empty Slot */
+            empty_slot: boolean;
+            /** Left */
+            left: number;
+            /** Name */
+            name: string;
+            /** Wanted */
+            wanted: number;
+        };
+        /** RestockResponse */
+        RestockResponse: {
+            /** Items */
+            items: components["schemas"]["RestockItemResponse"][];
+            /** Place */
+            place: string;
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+            /** Ships */
+            ships: components["schemas"]["RestockShipResponse"][];
+        };
+        /** RestockShipResponse */
+        RestockShipResponse: {
+            /** Count */
+            count: number;
+            /** Hull */
+            hull: string;
+            /** Needs */
+            needs: components["schemas"]["RestockNeedResponse"][];
+            /** Pilot */
+            pilot: string;
         };
         /** RestoreBody */
         RestoreBody: {
@@ -44628,6 +44673,7 @@ export interface components {
             project_name: string;
             /** Recurrence */
             recurrence: string;
+            restock?: components["schemas"]["RestockResponse"] | null;
             /** Rule */
             rule: string;
             /** Snoozed Until */

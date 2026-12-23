@@ -1190,5 +1190,6 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/TrainingBring**: `frontend/app/rust/stories/features/ships/TrainingBring.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: One Seat, Multiple Seats, Cells Open The Role, No Doctrines
 - **Ships/TrainingCharacterRow**: `frontend/app/rust/stories/features/ships/TrainingCharacterRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: In Training, Many Ready Ships, New Character, Not For Fleets, Long Names
 - **Ships/TrainingOverview**: `frontend/app/rust/stories/features/ships/TrainingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Accounts And Unplaced, Unplaced Group Toggles, Single Seat No Accounts, No Characters
+- **Tasks/TaskRestockList**: `frontend/app/rust/stories/features/tasks/TaskRestockList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/tasks`. Scenarios: Running Low, Empty Slot
 - **Voice/VoiceBackdrop**: `frontend/app/rust/stories/features/voice/VoiceBackdrop.stories.ts`. Scenarios: Default, Sparse
 - **Voice/VoiceProgress**: `frontend/app/rust/stories/features/voice/VoiceProgress.stories.ts`, fixtures `frontend/app/rust/fixtures/features/voice`. Scenarios: Sign In Next, Installing, Ready To Connect

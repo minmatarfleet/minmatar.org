@@ -6,10 +6,12 @@ quiet when unsure:
 
 - A sibling (another meta level or faction) counts as the item itself. Ammo,
   drones and rigs must also be the same kind: EMP isn't Fusion.
-- A fitted module may sit in the hold instead, as it does after a refit.
-- Of the cargo, only what gets used up counts (paste, ammo, drones), and only
-  below half of what the fit carries. Spare modules, scripts and depots for
-  refits are left out: they would bury the rest of the list.
+- A module is only missing when its slot is empty. Pilots swap modules, and
+  one in the hold is there after a refit.
+- Supplies (paste, ammo, fighters) are short at a quarter or less of what the
+  fit carries. Drones are counted together: any mix will do.
+- Boosters, and the spare modules, scripts and depots for refits, are never
+  asked for.
 - A ship too far from every fit is somebody's own fit, and is left alone.
 """
 
@@ -19,16 +21,16 @@ import math
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Iterable, Optional
 
 from django.contrib.auth.models import User
 from django.utils import timezone
-from eveuniverse.models import EveType
+from eveuniverse.models import EveType, EveTypeDogmaEffect
 
 from eveonline.character_sync import ASSETS
 from eveonline.models import EveCharacterSyncState
-from fittings.eft import fitted_modules, parse_eft_items
+from fittings.eft import SLOT_EFFECTS, fitted_modules, parse_eft_items
 from fittings.helpers.doctrine_places import place_name
 from fittings.helpers.module_substitutions import (
     family_words,
@@ -43,10 +45,26 @@ SAME_FIT = 0.7
 # Assets older than this say nothing about the ship today (they sync at
 # least every three days).
 STALE_AFTER = timedelta(days=7)
+# Supplies are short at this share of what the fit carries, or less.
+RUNNING_LOW = 0.25
 MODULE_CATEGORY = 7
-DEPLOYABLE_CATEGORY = 22
+DRONE_CATEGORY = 18
+# Never asked for: modules, boosters (implants) and deployables.
+_NOT_SUPPLIES = frozenset({MODULE_CATEGORY, 20, 22})
 # "EMP S" isn't "EMP M", and a Cap Booster 400 isn't an 800.
 _SIZE_OR_NUMBER = re.compile(r"\b(?:XL|[SML]|\d+)\b")
+
+
+@dataclass(frozen=True)
+class Need:
+    """One item a ship is short of."""
+
+    name: str
+    add: int
+    # A module for an empty slot; otherwise supplies, with what is left.
+    empty_slot: bool = False
+    left: int = 0
+    wanted: int = 0
 
 
 @dataclass
@@ -55,8 +73,8 @@ class ShortShip:
 
     hull: str
     pilot: str
-    # {item: units each of them needs}, fitted modules first.
-    needs: dict[str, int]
+    # What each of them needs, modules first.
+    needs: list[Need]
     count: int = 1
 
 
@@ -68,13 +86,15 @@ class Restock:
     location_id: int
     campaign_id: int | None
     place: str
+    # When the hangars of these ships were last read, the oldest of them.
+    read_at: datetime
     ships: list[ShortShip] = field(default_factory=list)
 
     def total(self) -> dict[str, int]:
         units: Counter = Counter()
         for ship in self.ships:
-            for name, needed in ship.needs.items():
-                units[name] += needed * ship.count
+            for need in ship.needs:
+                units[need.name] += need.add * ship.count
         return dict(units)
 
 
@@ -84,13 +104,20 @@ class _Fit:
     carried: Counter
 
 
-def _is_used_up(eve_type: EveType) -> bool:
+def _is_supply(eve_type: EveType) -> bool:
     """Whether flying the ship uses this up. Refit gear and scripts stay."""
     group = eve_type.eve_group
-    return group.eve_category_id not in (
-        MODULE_CATEGORY,
-        DEPLOYABLE_CATEGORY,
-    ) and not group.name.endswith(" Script")
+    return (
+        group.eve_category_id not in _NOT_SUPPLIES
+        and not group.name.endswith(" Script")
+    )
+
+
+def _is_drone(eve_type: Optional[EveType]) -> bool:
+    return (
+        eve_type is not None
+        and eve_type.eve_group.eve_category_id == DRONE_CATEGORY
+    )
 
 
 def _fits(
@@ -137,11 +164,22 @@ def _fits(
         for units in (fit.fitted, fit.carried):
             for name in [name for name in units if name not in types]:
                 del units[name]
-        for name in [n for n in fit.carried if not _is_used_up(types[n])]:
+        for name in [n for n in fit.carried if not _is_supply(types[n])]:
             del fit.carried[name]
     return {
         key: [fits[pk] for pk in sorted(ids)] for key, ids in keys.items()
     }, types
+
+
+def _slots(types: dict[str, EveType]) -> dict[str, str]:
+    """{module: the kind of slot it goes in}"""
+    names = {eve_type.id: name for name, eve_type in types.items()}
+    return {
+        names[type_id]: SLOT_EFFECTS[effect_id]
+        for type_id, effect_id in EveTypeDogmaEffect.objects.filter(
+            eve_type_id__in=names, eve_dogma_effect_id__in=SLOT_EFFECTS
+        ).values_list("eve_type_id", "eve_dogma_effect_id")
+    }
 
 
 def _is_sibling(wanted: EveType, other: EveType) -> bool:
@@ -190,13 +228,13 @@ def _short(
     return +short
 
 
-def _needs(
+def _closest(
     fits: list[_Fit],
     aboard: dict[int, int],
     by_name: dict[str, EveType],
     by_id: dict[int, EveType],
-) -> dict[str, int]:
-    """What the ship needs to be the fit it is closest to, or nothing."""
+) -> tuple[Optional[_Fit], Counter]:
+    """The fit the ship is closest to, if any, and what it lacks of it."""
     best, best_rank, best_short = None, (SAME_FIT, 0, -math.inf), Counter()
     for fit in fits:
         modules = fit.fitted.total()
@@ -212,13 +250,56 @@ def _needs(
         rank = (1 - missing / modules, exact, -short.total())
         if rank > best_rank:
             best, best_rank, best_short = fit, rank, short
-    if best is None:
-        return {}
-    needs = {}
-    for name, missing in best_short.items():
-        # The fitted ones are filled first; spares may run down to half.
-        if missing > best.carried[name] / 2:
-            needs[name] = missing
+    return best, best_short
+
+
+def _for_empty_slots(
+    fit: _Fit, short: Counter, filled: dict[str, int], slot_of: dict[str, str]
+) -> list[Need]:
+    """The missing modules there is an empty slot for."""
+    empty: Counter = Counter()
+    for name, units in fit.fitted.items():
+        empty[slot_of.get(name)] += units
+    empty.subtract(filled)
+    needs = []
+    for name in fit.fitted:
+        slot = slot_of.get(name)
+        add = min(short[name], empty[slot]) if slot else 0
+        if add > 0:
+            empty[slot] -= add
+            needs.append(Need(name=name, add=add, empty_slot=True))
+    return needs
+
+
+def _supplies(
+    fit: _Fit,
+    short: Counter,
+    aboard: dict[int, int],
+    by_name: dict[str, EveType],
+    by_id: dict[int, EveType],
+) -> list[Need]:
+    """The supplies the ship is running low on."""
+    drones_wanted = sum(
+        units
+        for name, units in fit.carried.items()
+        if _is_drone(by_name[name])
+    )
+    drones = sum(
+        units
+        for type_id, units in aboard.items()
+        if _is_drone(by_id.get(type_id))
+    )
+    enough_drones = drones > drones_wanted * RUNNING_LOW
+    needs = []
+    for name, wanted in fit.carried.items():
+        left = wanted - short[name]
+        if left > wanted * RUNNING_LOW:
+            continue
+        if enough_drones and _is_drone(by_name[name]):
+            continue
+        needs.append(
+            Need(name=name, add=short[name], left=left, wanted=wanted)
+        )
     return needs
 
 
@@ -241,31 +322,46 @@ def ships_to_restock(user_ids: Optional[set[int]] = None) -> list[Restock]:
             "location_id",
             "ship_id",
             "contents",
+            "slots",
+            "character_id",
         )
     )
     if not ships:
         return []
     fits, by_name = _fits({row[2] for row in ships})
-    by_id = EveType.objects.in_bulk(
+    slot_of = _slots(by_name)
+    by_id = EveType.objects.select_related("eve_group").in_bulk(
         {row[3] for row in ships}
         | {int(type_id) for row in ships for type_id in row[4]}
+    )
+    read_at = dict(
+        fresh.filter(character_id__in={row[6] for row in ships}).values_list(
+            "character_id", "synced_at"
+        )
     )
 
     found: dict[int, dict[int, dict[tuple, ShortShip]]] = defaultdict(
         lambda: defaultdict(dict)
     )
-    for user_id, pilot, location_id, ship_id, contents in ships:
-        needs = _needs(
-            fits.get((location_id, ship_id), []),
-            {int(type_id): units for type_id, units in contents.items()},
-            by_name,
-            by_id,
+    oldest: dict[tuple[int, int], datetime] = {}
+    for user_id, pilot, location_id, ship_id, contents, slots, pk in ships:
+        aboard = {int(type_id): units for type_id, units in contents.items()}
+        fit, short = _closest(
+            fits.get((location_id, ship_id), []), aboard, by_name, by_id
         )
         hull = by_id.get(ship_id)
-        if not needs or hull is None:
+        # Synced again while this ran: the next run has it.
+        if fit is None or hull is None or pk not in read_at:
             continue
+        needs = _supplies(fit, short, aboard, by_name, by_id)
+        if slots is not None:
+            needs = _for_empty_slots(fit, short, slots, slot_of) + needs
+        if not needs:
+            continue
+        where = (user_id, location_id)
+        oldest[where] = min(oldest.get(where, read_at[pk]), read_at[pk])
         same = found[user_id][location_id]
-        key = (pilot, ship_id, tuple(needs.items()))
+        key = (pilot, ship_id, tuple(needs))
         if key in same:
             same[key].count += 1
         else:
@@ -286,6 +382,7 @@ def ships_to_restock(user_ids: Optional[set[int]] = None) -> list[Restock]:
                         location_id=row["location_id"],
                         campaign_id=row["campaign_id"],
                         place=place,
+                        read_at=oldest[user.pk, row["location_id"]],
                         ships=list(short.values()),
                     )
                 )
