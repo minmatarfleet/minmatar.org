@@ -173,3 +173,22 @@ class FormTestCase(TestCase):
             admin.questions_and_answers(saved),
             "Are they helpful?\nYes\n\nWhat would you change?\n(skipped)",
         )
+
+    def test_a_refused_resubmission_keeps_the_answers(self):
+        self.save(["Yes", ""])
+        self.assertEqual(self.save(["", ""]).status_code, 400)
+        self.assertEqual(
+            NotificationFormResponse.objects.get().answers, ["Yes", ""]
+        )
+
+    def test_the_recipient_can_answer_with_their_own_token(self):
+        self.assertEqual(
+            self.save(["Yes", ""], user=self.user).status_code, 200
+        )
+
+    def test_signed_out_is_refused(self):
+        response = self.client.get(
+            f"/api/notifications/deliveries/{self.delivery.id}/form",
+            {"discord_user_id": CEO_DISCORD},
+        )
+        self.assertEqual(response.status_code, 401)

@@ -1,6 +1,7 @@
 """The Answer button and pop-up form on notification DMs."""
 
 import os
+import time
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -84,6 +85,18 @@ class AnswerFormButtonTest(unittest.IsolatedAsyncioTestCase):
             forms.LOAD_FAILED, ephemeral=True
         )
 
+    async def test_slow_load_answers_before_discord_gives_up(self):
+        from app.notifications import forms
+
+        with patch.object(forms, "LOAD_TIMEOUT", 0.05):
+            interaction = await self.click(
+                side_effect=lambda *_: time.sleep(0.3)
+            )
+        interaction.response.send_message.assert_awaited_once_with(
+            forms.LOAD_FAILED, ephemeral=True
+        )
+        interaction.response.send_modal.assert_not_awaited()
+
     async def test_registered_with_the_client(self):
         from app.notifications.forms import AnswerFormButton
         from app.notifications.views import register_notification_buttons
@@ -152,3 +165,12 @@ class LoadFormTest(unittest.TestCase):
             {"discord_user_id": 4242}, get.call_args.kwargs["params"]
         )
         self.assertLess(get.call_args.kwargs["timeout"], 3)
+
+    def test_refusals_say_why(self):
+        from app.notifications import forms
+
+        for status, message in ((403, forms.NOT_YOURS), (404, forms.GONE)):
+            with patch.object(
+                forms.requests, "get", return_value=_response(status)
+            ), self.assertRaisesRegex(forms.FormRefused, message):
+                forms.load_form(77, 4242)

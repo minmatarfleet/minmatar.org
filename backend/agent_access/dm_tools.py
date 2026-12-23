@@ -36,12 +36,12 @@ from notifications.forms import (
     MAX_LABEL,
     MAX_QUESTIONS,
     form_answers,
+    form_response,
 )
 from notifications.models import (
     NotificationChannel,
     NotificationDelivery,
     NotificationFeedback,
-    NotificationFormResponse,
     NotificationPreference,
 )
 from notifications.service import notify_user
@@ -233,9 +233,7 @@ def _delivery_id(value) -> int:
 
 
 def _form_answer(delivery: NotificationDelivery) -> dict:
-    response = NotificationFormResponse.objects.filter(
-        delivery=delivery
-    ).first()
+    response = form_response(delivery)
     return {
         "answered": response is not None,
         "answers": [

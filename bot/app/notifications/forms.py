@@ -29,8 +29,8 @@ from .service import AUTH_HEADERS
 logger = logging.getLogger(__name__)
 
 # Discord answers a click only within 3 seconds, and the pop-up has to be
-# that answer, so the form load gets less than that.
-LOAD_TIMEOUT = 2.5
+# that answer, so the form load leaves a second for the reply to arrive.
+LOAD_TIMEOUT = 2.0
 TITLE_MAX = 45
 ANSWER_MAX = 1000
 DEFAULT_TITLE = "Your feedback"

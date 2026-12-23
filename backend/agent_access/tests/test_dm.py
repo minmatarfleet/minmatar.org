@@ -487,3 +487,16 @@ class FeedbackFormTests(DmTestCase):
             "send_direct_message", **self.send(questions=self.questions)
         )
         self.assertIn("feedback_form", error)
+
+    def test_another_key_cant_read_the_answers(self):
+        delivery_id = self.ask()
+        _, self.raw = create_key("other", created_by=self.officer)
+        error = self.refused("get_dm_answer", delivery_id=delivery_id)
+        self.assertNotIn("helpful", error)
+
+    def test_discords_exact_limits_are_accepted(self):
+        questions = [{"label": "x" * 45, "description": "y" * 100}] * 5
+        self.ok(
+            "send_direct_message",
+            **self.send(kind="feedback_form", questions=questions),
+        )

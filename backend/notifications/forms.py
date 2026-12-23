@@ -29,11 +29,16 @@ def form_questions(delivery: NotificationDelivery) -> list[dict]:
     return delivery.payload.get("form") or []
 
 
+def form_response(
+    delivery: NotificationDelivery,
+) -> NotificationFormResponse | None:
+    # Reads the reverse one-to-one, which caches the row on the delivery.
+    return getattr(delivery, "form_response", None)
+
+
 def form_answers(delivery: NotificationDelivery) -> list[dict]:
     """Each question with the saved answer ("" when not answered)."""
-    response = NotificationFormResponse.objects.filter(
-        delivery=delivery
-    ).first()
+    response = form_response(delivery)
     answers = response.answers if response else []
     return [
         {
@@ -74,8 +79,9 @@ def save_form(
     cleaned = [answer.strip() for answer in answers]
     if not any(cleaned):
         raise AckError("Answer at least one question")
-    NotificationFormResponse.objects.update_or_create(
+    response, _ = NotificationFormResponse.objects.update_or_create(
         delivery=delivery,
         defaults={"user_id": delivery.user_id, "answers": cleaned},
     )
+    delivery.form_response = response
     return delivery
