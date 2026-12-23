@@ -76,13 +76,13 @@
     "hand_rolled_pager": {},
     "local_semantic_colour": {},
     "unused_i18n_key": {
-        "src/i18n/ui.ts": 500
+        "src/i18n/ui.ts": 477
     },
     "vague_error_copy": {
-        "src/i18n/ui.ts": 61
+        "src/i18n/ui.ts": 57
     },
     "proceed_copy": {
-        "src/i18n/ui.ts": 21
+        "src/i18n/ui.ts": 12
     },
     "are_you_sure_copy": {
         "src/i18n/ui.ts": 1

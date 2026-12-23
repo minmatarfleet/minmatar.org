@@ -9,7 +9,9 @@ from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.db.models import signals
+from django.db import connection
 from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
@@ -544,6 +546,31 @@ class PurchaseStepsTestCase(LpPurchaseTestCase):
                 for p in self.get("/purchases", self.manager_token).json()
             ],
         )
+
+    def test_lists_cost_the_same_however_many_orders(self):
+        def add(count):
+            for _ in range(count):
+                pk = self.order(
+                    quantity=100_000,
+                    items=[{"type_id": TEMPEST, "quantity": 1}],
+                    total_isk=70_000_000,
+                ).json()["id"]
+                buyer = User.objects.create(username=f"buyer {pk}")
+                IndustryLoyaltyPointPurchase.objects.filter(pk=pk).update(
+                    buyer=buyer
+                )
+
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                rows = self.get("/purchases", self.manager_token).json()
+            return len(rows), len(captured)
+
+        add(1)
+        queries()  # fills the feature cache
+        one, cost = queries()
+        add(3)
+        self.assertEqual((1, 4), (one, queries()[0]))
+        self.assertEqual(cost, queries()[1])
 
     def test_no_withdrawing_once_the_isk_is_in(self):
         pk = self.order().json()["id"]
