@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import html
 
-from app.links import site_url
+from app.links import build_plan_url, site_url
+from notifications.discord_format import escape_markdown
 from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
 
@@ -217,6 +218,37 @@ def render_order_cancelled(ctx: dict) -> dict:
     }
 
 
+def render_lp_purchase(ctx: dict) -> dict:
+    reference = ctx["reference"]
+    url = f"{_web_base()}/industry/loyalty/buy/"
+    title, body = {
+        "isk_received": (
+            f"We have your ISK for {reference}",
+            f"{ctx['goods']}: on the way to {ctx['send_to']}.",
+        ),
+        "completed": (
+            f"{reference} is done",
+            f"{ctx['goods']}: sent to {ctx['send_to']}.",
+        ),
+        "cant_fill": (
+            f"We can't fill {reference}",
+            "Don't send the ISK. If your contract is up, take it back.",
+        ),
+        "refunded": (
+            f"We can't fill {reference}",
+            "Your ISK is on its way back.",
+        ),
+    }[ctx["status"]]
+    return {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_message": f"**{title}**\n{body}\n[Your orders]({url})",
+        "subject": title,
+        "eve_mail_body": f"{title}\n\n{_mail(body)}\n\n{url}\n\n— Bear",
+    }
+
+
 ORDER_CREATED = register(
     NotificationType(
         key="industry.order.created",
@@ -305,6 +337,105 @@ ORDER_CANCELLED = register(
             NotificationChannel.EVE_MAIL: False,
         },
         render=render_order_cancelled,
+        supports_topic_subscription=False,
+    )
+)
+
+LP_PURCHASE = register(
+    NotificationType(
+        key="industry.loyalty.purchase",
+        feature="industry",
+        label="When my LP order moves on",
+        description=(
+            "Tell me when you have my ISK, when the LP or blueprints are "
+            "sent, or when you can't fill my order."
+        ),
+        channels=(
+            NotificationChannel.WEB,
+            NotificationChannel.DISCORD,
+            NotificationChannel.EVE_MAIL,
+        ),
+        defaults={
+            NotificationChannel.WEB: True,
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.EVE_MAIL: False,
+        },
+        render=render_lp_purchase,
+        supports_topic_subscription=False,
+    )
+)
+
+
+def render_refining_asked(ctx: dict) -> dict:
+    asked_by = ctx["asked_by"]
+    discord_id = ctx.get("discord_id")
+    title = f"{asked_by} needs ore refined"
+    # A mention in an embed pings nobody; it is there to open a DM from.
+    answer = f"<@{discord_id}>" if discord_id else "them in game"
+    quoted = "\n".join(
+        f"> {escape_markdown(line)}" for line in ctx["message"].splitlines()
+    )
+    return {
+        "title": title,
+        "body": ctx["message"],
+        "url": f"{_web_base()}/industry/planner/",
+        "discord_message": (
+            f"{quoted}\n\n"
+            f"Answer {answer}. They found {ctx['helper']} in the build "
+            "planner, where you offered to refine for others."
+        ),
+    }
+
+
+REFINING_ASKED = register(
+    NotificationType(
+        key="industry.refining.asked",
+        feature="industry",
+        label="When someone asks me to refine ore",
+        description=(
+            "Only for characters you switched on with Refine for others in "
+            "the build planner."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_refining_asked,
+        supports_topic_subscription=False,
+    )
+)
+
+
+_READY = {
+    "invent": "blueprint copies",
+    "react": "reactions",
+    "build": "builds",
+}
+
+
+def render_build_plan_ready(ctx: dict) -> dict:
+    title = f"Your {_READY[ctx['kind']]} are ready"
+    url = build_plan_url(ctx["plan_id"])
+    return {
+        "title": title,
+        "body": ctx["title"],
+        "url": url,
+        "discord_message": (
+            f"{escape_markdown(ctx['title'])}: collect them, then open "
+            f"[your plan]({url}) for the next step."
+        ),
+    }
+
+
+BUILD_PLAN_READY = register(
+    NotificationType(
+        key="industry.plan.ready",
+        feature="industry",
+        label="When the jobs of my build plan are ready",
+        description=(
+            "Only for plans with Ping me on Discord on, in the build planner."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_build_plan_ready,
         supports_topic_subscription=False,
     )
 )

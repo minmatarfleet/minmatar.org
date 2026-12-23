@@ -1,0 +1,269 @@
+---
+/**
+ * One section of the account page's Settings tab (SettingsLayout loads one at a time).
+ *
+ * section=notifications  push alerts in this browser and what we send, per channel
+ * section=display        colour-blind mode, UI scaling and hidden prompts (saved in this browser)
+ * section=discord        roles, nickname, timezone and our servers
+ * section=access         logout, troubleshooting and deleting the account
+ *
+ * AI assistants, the fifth section, is assistants_component.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return HTTP_403_Forbidden()
+
+const SECTIONS = ['notifications', 'display', 'discord', 'access']
+const section = Astro.url.searchParams.get('section') ?? ''
+if (!SECTIONS.includes(section)) return HTTP_404_Not_Found()
+
+import type { NotificationSubscription } from '@dtypes/layout_components'
+import { get_user_subscriptions } from '@helpers/api.minmatar.org/notifications'
+import { get_notification_preferences } from '@helpers/api.minmatar.org/notification_preferences'
+import type { NotificationFeaturePreferences } from '@helpers/api.minmatar.org/notification_preferences'
+import { get_gates, can } from '@helpers/gates'
+
+let can_use_push_notifications = false
+let notification_subscriptions: NotificationSubscription[] = []
+let notification_features: NotificationFeaturePreferences[] = []
+let preferences_error: Error | false = false
+
+if (section === 'notifications') {
+    can_use_push_notifications = can(await get_gates(Astro), 'notifications.push#strict')
+
+    try {
+        if (can_use_push_notifications)
+            notification_subscriptions = await get_user_subscriptions(auth_token, user.user_id)
+    } catch (error) {
+        console.log(error)
+    }
+
+    try {
+        notification_features = await get_notification_preferences(auth_token)
+    } catch (error) {
+        preferences_error = error
+    }
+}
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const PARTIAL_URL = translatePath(`/partials/account_settings_component/?section=${section}`)
+const CLEAR_ACCOUNT_CACHE_URL = translatePath('/api/cache')
+// Deleting is immediate and irreversible; the partial lists what goes and asks for the main's name (#3225).
+const ACCOUNT_DELETION_PARTIAL_URL = translatePath('/partials/account_deletion_component/')
+const REFRESH_DISCORD_ROLES_PARTIAL_URL = `${translatePath('/partials/refresh_discord_roles_component/')}?is_friend=false`
+const DISCORD_NICKNAME_PARTIAL_URL = translatePath('/partials/discord_nickname_component/')
+const PRIME_TIMEZONE_PARTIAL_URL = `${translatePath('/partials/prime_timezone_component/')}?row=1`
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+import AccessibilityOptions from '@components/blocks/AccessibilityOptions.astro'
+import Button from '@components/blocks/Button.astro'
+import DisableBlock from '@components/blocks/DisableBlock.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import HiddenPrompts from '@components/blocks/HiddenPrompts.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import NotificationPreferences from '@components/blocks/NotificationPreferences.astro'
+import PushNotifications from '@components/blocks/PushNotifications.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import Switch from '@components/blocks/Switch.astro'
+
+import LogoutIcon from '@components/icons/buttons/LogoutIcon.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+---
+
+<div id="account-settings-section">
+    {section === 'notifications' &&
+        <NotificationPreferences features={notification_features}>
+            {can_use_push_notifications &&
+                <SettingsGroup title={t('account.this_browser')}>
+                    <PushNotifications notification_subscriptions={notification_subscriptions} />
+                </SettingsGroup>
+            }
+            {preferences_error &&
+                <ErrorRefetch args={{ partial: PARTIAL_URL, error: preferences_error, delay, target: '#account-settings-section' }} />
+            }
+        </NotificationPreferences>
+    }
+
+    {section === 'display' &&
+        <Flexblock gap="var(--space-l)">
+            <FlexInline justification="space-between" gap="var(--space-s)" class="[ items-baseline ]">
+                <h2>{t('account.tab.display')}</h2>
+                <small class="[ account-settings__muted ]">{t('account.display_local')}</small>
+            </FlexInline>
+            <AccessibilityOptions />
+            <HiddenPrompts />
+        </Flexblock>
+    }
+
+    {section === 'discord' &&
+        <Flexblock gap="var(--space-l)">
+            <h2>{t('account.discord')}</h2>
+            <SettingsGroup title={t('account.settings.discord_profile')}>
+                <SettingRow
+                    title={t('account.discord_roles')}
+                    description={t('account.discord_refresh_description')}
+                >
+                    <Button
+                        size='sm'
+                        type="button"
+                        hx-post={REFRESH_DISCORD_ROLES_PARTIAL_URL}
+                        hx-swap="outerHTML transition:true"
+                        hx-disabled-elt="this"
+                    >
+                        {t('refresh_discord_roles')}
+                    </Button>
+                </SettingRow>
+                <SettingRow
+                    title={t('account.discord_nickname')}
+                    description={t('account.discord_nickname_description')}
+                >
+                    <LazyPartial url={DISCORD_NICKNAME_PARTIAL_URL} trigger="reveal" swap="outerHTML">
+                        <p class="[ loading ]">{t('loading')}</p>
+                    </LazyPartial>
+                </SettingRow>
+                <SettingRow
+                    title={t('account.timezone')}
+                    description={t('account.timezone_description')}
+                >
+                    <LazyPartial url={PRIME_TIMEZONE_PARTIAL_URL} trigger="reveal" swap="outerHTML">
+                        <p class="[ loading ]">{t('loading')}</p>
+                    </LazyPartial>
+                </SettingRow>
+            </SettingsGroup>
+            <SettingsGroup title={t('account.settings.discord_servers')}>
+                <SettingRow
+                    title={t('fleet_discord')}
+                    description={t('account.fleet_discord_description')}
+                >
+                    <Button href="https://discord.com/invite/3hZfahmkFx" size='sm' color='transparent' external={true}>
+                        {t('account.join')}
+                    </Button>
+                </SettingRow>
+                <SettingRow
+                    title={t('militia_discord')}
+                    description={t('account.militia_discord_description')}
+                >
+                    <Button href="https://discord.com/invite/fVQapuzmcb" size='sm' color='transparent' external={true}>
+                        {t('account.join')}
+                    </Button>
+                </SettingRow>
+            </SettingsGroup>
+        </Flexblock>
+    }
+
+    {section === 'access' &&
+        <Flexblock gap="var(--space-l)">
+            <h2>{t('account.settings.access')}</h2>
+            <SettingsGroup title={t('account.session')}>
+                <SettingRow
+                    title={t('logout')}
+                    description={t('account.logout_description')}
+                >
+                    <Button size='sm' href={translatePath('/auth/logout/')}>
+                        <LogoutIcon slot="icon" />
+                        {t('logout')}
+                    </Button>
+                </SettingRow>
+                <SettingRow
+                    title={t('account.sign_out_everywhere')}
+                    description={t('account.sign_out_everywhere_description')}
+                >
+                    <!-- The form posts without JavaScript; with it, htmx asks first and follows HX-Redirect. -->
+                    <form
+                        method="post"
+                        action={translatePath('/auth/sign_out_everywhere')}
+                        hx-post={translatePath('/auth/sign_out_everywhere')}
+                        hx-swap="none"
+                        hx-disabled-elt="find button"
+                        {...destructive_confirm_attributes({
+                            action_label: t('account.sign_out_everywhere'),
+                            target: t('account.sign_out_everywhere_target'),
+                            consequence: t('account.sign_out_everywhere_consequence'),
+                            cancel_label: t('account.sign_out_everywhere_cancel'),
+                        })}
+                    >
+                        <Button size='sm' type="submit" variant="danger">
+                            <LockIcon slot="icon" />
+                            {t('account.sign_out_everywhere')}
+                        </Button>
+                    </form>
+                </SettingRow>
+            </SettingsGroup>
+            <SettingsGroup title={t('account.access_troubleshooting')}>
+                <SettingRow
+                    title={t('auth_third_party_link_link')}
+                    description={t('account.third_party_description')}
+                >
+                    <Button href="https://developers.eveonline.com/authorized-apps" size='sm' color='transparent' external={true}>
+                        {t('account.open')}
+                    </Button>
+                </SettingRow>
+                <SettingRow
+                    title={t('account.auth_token')}
+                    description={t('account.auth_token_description')}
+                >
+                    <!-- The token comes in only when asked for (partials/auth_token_component). -->
+                    <Button
+                        size='sm'
+                        color='transparent'
+                        type="button"
+                        hx-get={translatePath('/partials/auth_token_component/')}
+                        hx-swap="outerHTML"
+                        hx-disabled-elt="this"
+                    >
+                        {t('account.auth_token_show')}
+                    </Button>
+                </SettingRow>
+                <SettingRow
+                    title={t('clear_account_cache')}
+                    description={t('clear_cache_description')}
+                >
+                    <Button
+                        size='sm'
+                        type="button"
+                        color='transparent'
+                        hx-delete={CLEAR_ACCOUNT_CACHE_URL}
+                        hx-swap="none"
+                        hx-disabled-elt="this"
+                        x-data
+                        x-on:htmx:after-request="$event.detail.successful && window.location.reload()"
+                    >
+                        {t('clear_account_cache')}
+                    </Button>
+                </SettingRow>
+            </SettingsGroup>
+            <SettingsGroup title={t('danger_zone')} tone="danger" x-data="{ danger_zone_enable: false }">
+                <SettingRow
+                    title={t('enable_danger_zone_switch_title')}
+                    description={t('enable_danger_zone_switch_description')}
+                    for="unlock-danger-zone"
+                >
+                    <Switch id="unlock-danger-zone" x-model="danger_zone_enable" />
+                </SettingRow>
+                <DisableBlock x_model="danger_zone_enable">
+                    <SettingRow
+                        title={t('delete_account_title')}
+                        description={t('account.delete_account_description')}
+                    >
+                        <LazyPartial url={ACCOUNT_DELETION_PARTIAL_URL} trigger="reveal" swap="outerHTML" />
+                    </SettingRow>
+                </DisableBlock>
+            </SettingsGroup>
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    .account-settings__muted {
+        color: var(--faded);
+    }
+</style>

@@ -2,6 +2,7 @@
 
 from typing import List
 
+from authentication import AuthLenient
 from industry.endpoints.orders.schemas import (
     OrderAssigneeResponse,
     OrderItemQuantityResponse,
@@ -12,6 +13,7 @@ from industry.endpoints.orders.serialization import (
     order_line_profit_per_unit,
     order_line_target_unit_price,
 )
+from industry.helpers.delivery_location import shown_location_ids
 from industry.helpers.order_profit_breakdown import (
     stored_profit_per_unit_by_type,
 )
@@ -21,12 +23,13 @@ PATH = ""
 METHOD = "get"
 ROUTE_SPEC = {
     "summary": "List all industry orders with location, items and assignees",
+    "auth": AuthLenient(),
     "response": {200: List[OrderListItemResponse]},
 }
 
 
 def get_orders(request):
-    orders = (
+    orders = list(
         IndustryOrder.objects.all()
         .select_related("character", "location")
         .prefetch_related(
@@ -34,6 +37,9 @@ def get_orders(request):
             "items__assignments__character",
         )
         .order_by("-created_at")
+    )
+    shown = shown_location_ids(
+        request.user, (order.location_id for order in orders)
     )
     result = []
     for order in orders:
@@ -84,7 +90,7 @@ def get_orders(request):
                         location_id=order.location.location_id,
                         location_name=order.location.location_name,
                     )
-                    if order.location_id
+                    if order.location_id in shown
                     else None
                 ),
                 items=items_flat,

@@ -86,6 +86,8 @@ class CorporationResponse(Schema):
     trial: bool = False
     ticker: Optional[str] = None
     member_count: Optional[int] = None
+    # When the site first saw it; the associates page filters on it.
+    created_at: Optional[datetime] = None
     human_count: Optional[int] = None
     ceo: Optional[CorporationCeoResponse] = None
     leadership: List[CorporationLeadershipResponse] = []

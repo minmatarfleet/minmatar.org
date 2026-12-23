@@ -1,9 +1,15 @@
 import type {
+    LoyaltyBuyOptions,
+    LoyaltyCharacterLp,
     LoyaltyCurrency,
     LoyaltyMarketOrder,
     LoyaltyMarketOrdersList,
     LoyaltyOffersList,
     LoyaltyOrderStats,
+    LoyaltyPurchase,
+    LoyaltyPurchaseAction,
+    LoyaltyPurchaseCreate,
+    LoyaltySell,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request } from '@helpers/api.minmatar.org/client'
@@ -130,5 +136,53 @@ export async function patch_loyalty_order(
         method: 'PATCH',
         token: access_token,
         body: body,
+    })
+}
+
+export async function post_loyalty_sell_order(access_token: string, sell: LoyaltySell) {
+    return await api_request<LoyaltyMarketOrder>(`${API_ENDPOINT}/orders`, {
+        method: 'POST',
+        token: access_token,
+        body: { ...sell, side: 'sell' },
+    })
+}
+
+/** The pilot's own sell orders, newest first. */
+export async function get_my_loyalty_orders(access_token: string) {
+    return await api_request<LoyaltyMarketOrder[]>(`${API_ENDPOINT}/orders/mine`, { token: access_token })
+}
+
+/** LP on each of the pilot's characters, main first. Asks EVE, so it can take seconds. */
+export async function get_my_loyalty_points(access_token: string, loyalty_point_id: number) {
+    return await api_request<LoyaltyCharacterLp[]>(`${API_ENDPOINT}/my-lp?loyalty_point_id=${loyalty_point_id}`, { token: access_token })
+}
+
+export async function get_loyalty_buy_options(access_token: string, loyalty_point_id: number) {
+    return await api_request<LoyaltyBuyOptions>(`${API_ENDPOINT}/buy-options?loyalty_point_id=${loyalty_point_id}`, { token: access_token })
+}
+
+/** The pilot's own orders to buy LP, newest first. */
+export async function get_my_loyalty_purchases(access_token: string) {
+    return await api_request<LoyaltyPurchase[]>(`${API_ENDPOINT}/purchases/mine`, { token: access_token })
+}
+
+/** Orders the LP team still has to fill, oldest first. */
+export async function get_loyalty_purchases(access_token: string) {
+    return await api_request<LoyaltyPurchase[]>(`${API_ENDPOINT}/purchases`, { token: access_token })
+}
+
+export async function post_loyalty_purchase(access_token: string, purchase: LoyaltyPurchaseCreate) {
+    return await api_request<LoyaltyPurchase>(`${API_ENDPOINT}/purchases`, {
+        method: 'POST',
+        token: access_token,
+        body: purchase,
+    })
+}
+
+export async function post_loyalty_purchase_action(access_token: string, purchase_id: number, action: LoyaltyPurchaseAction) {
+    return await api_request<LoyaltyPurchase>(`${API_ENDPOINT}/purchases/${purchase_id}/action`, {
+        method: 'POST',
+        token: access_token,
+        body: { action },
     })
 }

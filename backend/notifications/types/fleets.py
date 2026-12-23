@@ -166,9 +166,9 @@ def _reports(ctx: dict) -> list[str]:
     if len(reports) > REPORTS_LISTED:
         lines.append(
             f"{len(reports) - REPORTS_LISTED} more on the "
-            f"{_link(f'{fleet_url}#aar', 'Fights tab')}"
+            f"{_link(f'{fleet_url}#aar', 'Fights')}"
         )
-    elsewhere = [_link(f"{fleet_url}#aar", "Fights tab")] if fleet_url else []
+    elsewhere = [_link(f"{fleet_url}#aar", "Fights")] if fleet_url else []
     links = ctx.get("links") or {}
     for key, label in (
         ("zkillboard", "zKillboard"),
@@ -183,12 +183,12 @@ def _reports(ctx: dict) -> list[str]:
 
 
 def _aar(ctx: dict) -> list[str]:
-    line = f"Write it up in {_link(ctx.get('aar_url') or '', '#aars')}"
+    forum = _link(ctx.get("aar_url") or "", "#aars")
     if ctx.get("fleet_url"):
-        line += (
-            ", then add the link on the "
-            f"{_link(ctx['fleet_url'] + '#aar', 'Fights tab')}"
-        )
+        page = _link(f"{ctx['fleet_url'].rstrip('/')}/aar", "fleet page")
+        line = f"Write it on the {page}; the bot posts it in {forum}"
+    else:
+        line = f"Write it up in {forum}"
     return ["<b>Your AAR</b>", line + "."]
 
 
@@ -298,7 +298,7 @@ def render_fleet_cancelled(ctx: dict) -> dict:
     # cancelled automatically (fleets.helpers.ally_fleets).
     message = (
         f"**{title}** ({ctx.get('start') or ''}) is cancelled. "
-        "You picked a ship for it, so you don't need to form up."
+        "You signed up for it, so you don't need to form up."
     )
     url = (ctx.get("url") or "").strip()
     payload = {
@@ -320,14 +320,53 @@ FLEET_CANCELLED = register(
     NotificationType(
         key="fleets.cancelled",
         feature="fleets",
-        label="When a fleet I picked a ship for is cancelled",
+        label="When a fleet I signed up for is cancelled",
         description=(
-            "A Discord DM when the FC cancels a fleet you picked a ship for "
-            "on the site."
+            "A Discord DM when the FC cancels a fleet you signed up for on "
+            "the site."
         ),
         channels=(NotificationChannel.DISCORD,),
         defaults={NotificationChannel.DISCORD: True},
         render=render_fleet_cancelled,
+        supports_topic_subscription=False,
+    )
+)
+
+
+def render_fleet_ships_picked(ctx: dict) -> dict:
+    title = (ctx.get("title") or "").strip() or f"Fleet {ctx['fleet_id']}"
+    message = (
+        f"The FC picked ships for **{title}** ({ctx.get('start') or ''}). "
+        "You're coming: pick yours."
+    )
+    url = (ctx.get("url") or "").strip()
+    payload = {
+        "title": f"Pick your ship: {title}",
+        "body": message,
+        "url": url,
+        "discord_message": message,
+    }
+    if url:
+        payload["discord_components"] = link_button_components(
+            "Pick your ship", url
+        )
+    return payload
+
+
+# One DM per fleet to each pilot who signed up before it had ships
+# (fleets.helpers.coming).
+FLEET_SHIPS_PICKED = register(
+    NotificationType(
+        key="fleets.ships_picked",
+        feature="fleets",
+        label="When the FC picks ships for a fleet I'm coming to",
+        description=(
+            "A Discord DM when a fleet you signed up for had no ships yet "
+            "and its FC picks them."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_fleet_ships_picked,
         supports_topic_subscription=False,
     )
 )

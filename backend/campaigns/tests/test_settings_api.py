@@ -117,6 +117,25 @@ class SettingsApiTestCase(TestCase):
         self.campaign.refresh_from_db()
         self.assertFalse(self.campaign.commander_order_is_draft)
 
+    def test_a_draft_order_is_for_managers_until_published(self):
+        self.campaign.commander_order_text = "Take Kamela on Friday"
+        self.campaign.commander_order_is_draft = True
+        self.campaign.save()
+
+        def read(user):
+            return {
+                self._send("get", f"{self.url}{path}", user).json()[
+                    "commander_order_text"
+                ]
+                for path in ("", "/week")
+            }
+
+        self.assertEqual(read(self.pilot), {""})
+        self.assertEqual(read(self.manager), {"Take Kamela on Friday"})
+        self.campaign.commander_order_is_draft = False
+        self.campaign.save()
+        self.assertEqual(read(self.pilot), {"Take Kamela on Friday"})
+
     def test_publish_refuses_an_empty_order(self):
         response = self._send(
             "post", f"{self.url}/commander-order/publish", self.manager

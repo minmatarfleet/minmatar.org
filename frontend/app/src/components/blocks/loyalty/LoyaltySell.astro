@@ -1,0 +1,131 @@
+---
+/** The Sell LP page under its tabs: the price signed out, the form, or the sale in progress. */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { format_close_time } from '@helpers/loyalty_order_stats'
+import { sale_destinations, sale_rows, sale_tracker, SELL_ID, sell_url, turns_page, type SellPage } from '@helpers/loyalty_trade'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    page:       SellPage;
+    login_url:  string;
+    error?:     string;
+    picked?:    { character_id: number, quantity: number } | null;
+}
+
+const { page, login_url, error, picked } = Astro.props
+const { order, currency } = page
+const sending = order !== null && ['claimed', 'awaiting_lp'].includes(order.status)
+const destinations = order && sending ? sale_destinations(order) : []
+const taken = order?.status === 'open' ? order.quantity_claimed : 0
+// Someone else's page can't sell; an order they already have still shows.
+const closed =
+    !page.signed_in || order ? null :
+    !currency.allow_sell || !currency.default_isk_per_lp ? t('industry.loyalty.sell.paused') :
+    !page.can_trade ? t('industry.loyalty.sell.members_only') :
+    null
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CopyValues from '@components/blocks/loyalty/CopyValues.astro'
+import SellForm from '@components/blocks/loyalty/SellForm.astro'
+import TradeHistory from '@components/blocks/loyalty/TradeHistory.astro'
+import TradeProgress from '@components/blocks/loyalty/TradeProgress.astro'
+import TradeRate from '@components/blocks/loyalty/TradeRate.astro'
+---
+
+<div class="[ loyalty-trade ]">
+    {!page.signed_in && <TradeRate currency={currency} side="sell" login_url={login_url} />}
+
+    {closed && <EmptyState title={closed} />}
+
+    {page.signed_in && !order && !closed && (page.characters.length > 0 ?
+        <SellForm page={page} error={error} picked={picked} /> :
+        <EmptyState title={t('industry.loyalty.no_characters')}>
+            <Button slot="action" href={translatePath('/redirects/add_character_init')}>{t('industry.loyalty.add_character')}</Button>
+        </EmptyState>
+    )}
+
+    {!order && <a class="[ loyalty-trade__other ]" href={translatePath('/industry/loyalty/offers/')}>{t('industry.loyalty.sell.yourself')}</a>}
+
+    {order &&
+        <TradeProgress tracker={sale_tracker(t, lang, order)} error={error}>
+            {destinations.length > 0 &&
+                <CopyValues values={destinations.flatMap((to, index) => [
+                    {
+                        key: `to-${index}`,
+                        label: t('industry.loyalty.sell.send_to'),
+                        value: to.name,
+                        ...(to.corporation_id && { image: get_corporation_logo(to.corporation_id, 64) }),
+                    },
+                    { key: `lp-${index}`, label: t('industry.loyalty.lp'), value: number_thousand_separator(to.amount), copy: String(to.amount) },
+                ])} />
+            }
+            {taken > 0 &&
+                <p>{t('industry.loyalty.sell.partly').replace('{taken}', number_thousand_separator(taken)).replace('{lp}', number_thousand_separator(order.quantity))}</p>
+            }
+            {order.status === 'open' && page.median_seconds !== null &&
+                <p>{t('industry.loyalty.sell.half_paid').replace('{time}', format_close_time(page.median_seconds))}</p>
+            }
+            {sending && destinations.length === 0 && <p>{t('industry.loyalty.sell.no_destination')}</p>}
+            {order.status === 'awaiting_lp' &&
+                <Button slot="action" type="button" variant="primary" {...turns_page(SELL_ID, sell_url(translatePath, { action: 'lp_sent', order: order.id }), 'post')}>
+                    {t('industry.loyalty.sell.i_sent')}
+                </Button>
+            }
+            {order.status === 'completed' &&
+                <Button slot="action" type="button" {...turns_page(SELL_ID, sell_url(translatePath, { again: 1 }))}>{t('industry.loyalty.sell.more')}</Button>
+            }
+            {order.status === 'open' &&
+                <StylessButton
+                    slot="after"
+                    type="button"
+                    class="[ trade-progress__link ]"
+                    {...turns_page(SELL_ID, sell_url(translatePath, { action: 'withdraw', order: order.id }), 'post')}
+                    {...confirm_attributes({
+                        title: t('industry.loyalty.sell.withdraw_title'),
+                        content: t('industry.loyalty.sell.withdraw_text'),
+                        accept_label: t('industry.loyalty.withdraw'),
+                        cancel_label: t('industry.loyalty.keep'),
+                    })}
+                >
+                    {t('industry.loyalty.withdraw')}
+                </StylessButton>
+            }
+        </TradeProgress>
+    }
+
+    {(!order || order.status === 'completed') &&
+        <TradeHistory title={t('industry.loyalty.sell.sales')} rows={sale_rows(t, lang, page.sales)} buyers />
+    }
+</div>
+
+<style lang="scss" is:global>
+    .loyalty-trade {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .loyalty-trade .loyalty-trade__other {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    // Room for the pinned button.
+    @media (max-width: 48rem) {
+        .loyalty-trade {
+            padding-block-end: var(--space-2xl);
+        }
+    }
+</style>

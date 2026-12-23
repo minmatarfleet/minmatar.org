@@ -1,0 +1,81 @@
+---
+/** A saved build plan, one step at a time (docs/industry/build-profit.md). `?step=` looks at another step than the one the plan is at. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SavedPlan } from '@dtypes/api.minmatar.org'
+import { get_saved_plan } from '@helpers/api.minmatar.org/industry'
+import { BUILD_PLAN_ID, plan_name } from '@helpers/build_plan'
+import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
+import { read_build_settings } from '@helpers/build_settings'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return login_redirect(Astro)
+
+const plan_id = parseInt(Astro.params.plan_id ?? '') || 0
+if (!plan_id) return HTTP_404_Not_Found()
+const step = Astro.url.searchParams.get('step')
+
+let plan: SavedPlan | null = null
+let fetch_error: Error | null = null
+try {
+    plan = await get_saved_plan(auth_token, plan_id, step ? parseInt(step) || 0 : null)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+const planner = t('industry.planner.title')
+const name = plan ? plan_name(plan, t) : planner
+
+import Viewport from '@layouts/Viewport.astro'
+import Button from '@components/blocks/Button.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import PlanHeader from '@components/blocks/build_planner/PlanHeader.astro'
+import PlanStep from '@components/blocks/build_planner/PlanStep.astro'
+import PlanTabs from '@components/blocks/build_planner/PlanTabs.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageWide from '@components/page/PageWide.astro'
+---
+
+<Viewport title={`${name} | ${planner}`} components={{ alert_dialog: true, confirm_dialog: true }}>
+    <PageWide
+        cover={{ image: '/images/industry-cover.jpg', image_990: '/images/industry-cover.jpg', overlay: true, scrollable: true }}
+        breadcrumbs={[
+            { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
+            { page_title: planner, accumulated_path: BUILD_PLANNER_PATH },
+        ]}
+        breadcrumb_page_title={planner}
+    >
+        {plan ? <PlanHeader slot="header" plan={plan} /> : <PageHeading slot="header" title={planner} />}
+        {plan ?
+            <Flexblock gap="var(--space-s)">
+                <PlanTabs plan={plan} settings={read_build_settings(Astro.cookies)} />
+                <PlanStep plan={plan} />
+                <div>
+                    <DestructiveConfirm
+                        action_label={t('industry.planner.delete_plan')}
+                        target={name}
+                        consequence={t('industry.planner.delete_consequence')}
+                        cancel_label={t('industry.planner.keep_plan')}
+                        color="transparent"
+                        hx-post={translatePath(`/partials/build_plan_step_component/?plan=${plan.id}&delete=1`)}
+                        hx-target={`#${BUILD_PLAN_ID}`}
+                    />
+                </div>
+            </Flexblock>
+            : fetch_error ?
+            <div id={BUILD_PLAN_ID}>
+                <ErrorRefetch args={{ partial: `${translatePath('/partials/build_plan_step_component/')}?plan=${plan_id}`, error: fetch_error, delay: 0, target: `#${BUILD_PLAN_ID}` }} />
+            </div>
+            :
+            <EmptyState title={t('industry.planner.plan_gone')}>
+                <Button slot="action" href={translatePath(BUILD_PLANNER_PATH)}>{t('industry.planner.title')}</Button>
+            </EmptyState>
+        }
+    </PageWide>
+</Viewport>

@@ -37,7 +37,6 @@ export const UpcomingStrategic = {
         await expect(canvas.getByText('41')).toBeVisible()
         await expect(canvasElement.querySelector('[data-tippy-content="Strategic fleet"]')).not.toBeNull()
         await expect(link(canvas, 'View details')).toHaveAttribute('href', '/fleets/upcoming/9401')
-        await expect(link(canvas, 'Volunteer')).toHaveAttribute('href', '/fleets/upcoming/9401/volunteer')
         await expect(canvas.getByText('EVE time')).toBeVisible()
         await expect(canvasElement.querySelector('[x-data*="countdown_text"]')).not.toBeNull()
     },
@@ -92,7 +91,6 @@ export const Completed = {
         await expect(canvas.getByText('Completed')).toBeVisible()
         await expect(link(canvas, 'View details')).toHaveAttribute('href', '/fleets/history/9390')
         // History rows are read-only: no volunteering for a fleet that is over.
-        await expect(canvas.queryByRole('link', { name: 'Volunteer' })).toBeNull()
     },
 }
 

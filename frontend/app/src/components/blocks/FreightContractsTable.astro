@@ -1,6 +1,12 @@
 ---
+/**
+ * Freight contracts, one row each (FreightContractItem): the open queue (or a
+ * pilot's own contracts), or finished ones with `is_history`. Haulers and
+ * freight managers get an arrow on each row that opens the amounts and, in
+ * History, the route, the delivery time and the quote check.
+ */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t } = i18n(Astro.url)
 
 import type { FreightContract } from '@dtypes/api.minmatar.org'
 
@@ -14,50 +20,44 @@ const {
     is_history = false,
 } = Astro.props
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
-import DataGrid from '@components/blocks/DataGrid.astro';
-import FreightContractItem from '@components/blocks/FreightContractItem.astro';
-import Button from '@components/blocks/Button.astro';
+import DataGrid from '@components/blocks/DataGrid.astro'
+import FreightContractItem from '@components/blocks/FreightContractItem.astro'
 
-// The API sends the reward check only to haulers and freight managers.
-const show_reward_check = contracts.some(contract => contract.reward_check != null)
-const columns = [
-    t('date_created'),
-    t('creator'),
-    t('route'),
-    t('status'),
-    t('size_m3'),
-    t('collateral'),
-    t('reward'),
-    ...(show_reward_check ? [t('freight.contracts.reward_check')] : []),
-    t('servicing'),
+// The API sends the quote check only to haulers and freight managers.
+const show_details = contracts.some(contract => contract.reward_check != null)
+
+interface Column { label: string, width: string }
+const columns: Column[] = [
+    ...(show_details ? [{ label: t('freight.contracts.details'), width: 'var(--space-l)' }] : []),
+    { label: t('date_created'), width: 'minmax(6.5rem, 0.8fr)' },
+    { label: t('creator'), width: is_history ? 'minmax(10rem, 1.4fr)' : 'minmax(9rem, 1.4fr)' },
+    ...(is_history ? [
+        { label: t('size_m3'), width: 'minmax(7rem, 0.8fr)' },
+        { label: t('status'), width: 'minmax(7rem, 0.8fr)' },
+        { label: t('freight.contracts.delivered_by'), width: 'minmax(8rem, 1.2fr)' },
+    ] : [
+        { label: t('freight.contracts.start'), width: 'minmax(5.5rem, 1fr)' },
+        { label: t('freight.contracts.end'), width: 'minmax(5.5rem, 1fr)' },
+        { label: t('size_m3'), width: 'minmax(6rem, 0.8fr)' },
+        ...(show_details ? [{ label: t('freight.contracts.reward_check'), width: 'minmax(7rem, 0.8fr)' }] : []),
+        { label: t('servicing'), width: 'minmax(8rem, 1fr)' },
+    ]),
 ]
-const reward_check_column = show_reward_check ? ' minmax(7rem, 0.8fr)' : ''
-const template = `minmax(6.5rem, 0.8fr) minmax(10rem, 1.4fr) minmax(8rem, 1fr) minmax(7rem, 0.9fr) minmax(6rem, 0.8fr) minmax(7rem, 1fr) minmax(7rem, 1fr)${reward_check_column} minmax(7rem, 1fr)`
+const size_column = columns.findIndex(({ label }) => label === t('size_m3'))
 ---
 
-<Flexblock class="[ freight-contracts-table ]" gap='var(--space-l)'>
+<div class="[ freight-contracts-table ]">
     <DataGrid
         variant="ledger"
         stack={true}
-        min_width={show_reward_check ? '77rem' : '70rem'}
-        template={template}
-        columns={columns}
+        min_width={is_history ? '46rem' : '54rem'}
+        template={columns.map(({ width }) => width).join(' ')}
+        columns={columns.map(({ label }) => label)}
+        numeric={is_history ? [size_column] : []}
+        hidden_columns={show_details ? [0] : []}
     >
         {contracts.map(contract =>
-            <FreightContractItem contract={contract} show_reward_check={show_reward_check} />
+            <FreightContractItem contract={contract} is_history={is_history} show_details={show_details} />
         )}
     </DataGrid>
-
-    {!is_history &&
-        <FlexInline justification='center' class="[ w-full pt-[var(--space-s)] pb-[64px] ]">
-            <Button
-                href={translatePath('/market/freight/contracts/history/')}
-                size='sm'
-            >
-                {t('view_all_historical_contracts')}
-            </Button>
-        </FlexInline>
-    }
-</Flexblock>
+</div>

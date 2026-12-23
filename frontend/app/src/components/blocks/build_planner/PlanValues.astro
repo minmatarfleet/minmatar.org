@@ -1,0 +1,70 @@
+---
+/** Figures side by side; one with `copy` has a button that copies it. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Value {
+    key:    string;
+    label:  string;
+    value:  string;
+    /** What goes on the clipboard: a number as EVE takes it. */
+    copy?:  string;
+}
+
+interface Props {
+    values: Value[];
+}
+
+const { values } = Astro.props
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+---
+
+<ul class="[ plan-values ]" role="list">
+    {values.map(({ key, label, value, copy }) =>
+        <li>
+            <span>
+                <small>{label}</small>
+                <b>{value}</b>
+            </span>
+            {copy && <ClipboardButton id={`copy-${key}`} size="sm" color="transparent" narrow={true} aria-label={t('industry.loyalty.copy_value').replace('{label}', label)}>{copy}</ClipboardButton>}
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .plan-values {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-xs);
+            min-width: 0;
+            padding: var(--space-xs) var(--space-s);
+            border: 1px solid var(--border-color);
+            background-color: var(--component-background);
+        }
+
+        small,
+        b {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
+        small {
+            color: var(--foreground);
+            font-size: var(--step--1);
+        }
+
+        b {
+            color: var(--highlight);
+        }
+    }
+</style>

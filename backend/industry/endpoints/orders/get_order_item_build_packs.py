@@ -3,6 +3,7 @@
 from typing import List
 
 from app.errors import ErrorResponse
+from authentication import AuthLenient
 from industry.endpoints.orders.schemas import BuildPackResponse
 from industry.helpers.build_packs import match_build_packs_for_item
 from industry.models import IndustryOrderItem
@@ -14,6 +15,7 @@ ROUTE_SPEC = {
         "Outstanding BUILD alliance BPC / material pack contracts "
         "matching an order line (title heuristic, informational)"
     ),
+    "auth": AuthLenient(),
     "response": {
         200: List[BuildPackResponse],
         404: ErrorResponse,
@@ -38,5 +40,5 @@ def get_order_item_build_packs(request, order_id: int, order_item_id: int):
             price=pack.price,
             location_name=pack.location_name,
         )
-        for pack in match_build_packs_for_item(order_item)
+        for pack in match_build_packs_for_item(order_item, request.user)
     ]

@@ -1,96 +1,153 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
-import type { FleetSrpLoss } from '@helpers/api.minmatar.org/fleets'
-import { format_isk } from '@helpers/numbers'
 import { get_item_icon } from '@helpers/eve_image'
-import { eve_clock } from '@helpers/fetching/fleet_schedule'
+import { opens_modal } from '@helpers/fleet_coming'
+import { claim_url, expires_text, is_available, losses_url, LOSSES_ID, lost_title, SRP_CLAIMED, type SrpLoss } from '@helpers/srp_claim'
 
 /**
- * The viewer's losses on this fleet that SRP covers, each with its payout
- * and a button to file the claim.
+ * What the viewer lost on this fleet. While every loss can still be claimed
+ * it is one card with Submit killmail (in the bottom bar on phones,
+ * FleetSrpAction); after that a list of what became of each. It loads again
+ * when a claim is saved.
  */
 interface Props {
-    srp_losses:         FleetSrpLoss[];
+    losses:             SrpLoss[];
     fleet_id:           number;
     [propName: string]: any;
 }
 
-const {
-    srp_losses,
-    fleet_id,
-    ...attributes
-} = Astro.props
+const { losses, fleet_id, ...attributes } = Astro.props
 
 delete attributes.class
 
-const unfiled_srp = srp_losses.filter(loss => !loss.filed)
+const [first] = losses
+const open = losses.length > 0 && losses.every(is_available)
+const waiting = losses.length === 1 && first.status === 'pending'
+const card = open || waiting
+const several = losses.length > 1
+const expires_at = open ? losses.map((loss) => loss.expires_at).filter((at) => at !== null && at !== undefined).sort()[0] : null
 
-import SRPButton from '@components/blocks/SRPButton.astro'
+import Button from '@components/blocks/Button.astro'
+import SrpLosses from '@components/blocks/SrpLosses.astro'
 ---
 
-<section class:list={['[ fleet-srp ][ component ]', Astro.props.class]} aria-labelledby="fleet-srp-title" {...attributes}>
-    <h3 id="fleet-srp-title">{t('fleets.srp.title')}</h3>
-    <ul>
-        {srp_losses.map(loss =>
-            <li>
-                <img src={get_item_icon(loss.ship_type_id, 64)} alt="" width="40" height="40" loading="lazy" />
-                <span>
-                    <b>{t('fleets.srp.pays').replace('{ship}', loss.ship_name).replace('{amount}', format_isk(loss.amount))}</b>
-                    <small>{loss.character_name} · {t('fleets.srp.lost_at').replace('{time}', eve_clock(loss.killmail_time))}</small>
-                </span>
-                {loss.filed ?
-                    <small class="[ text-green ]">{t('fleets.srp.filed')}</small> :
-                    <SRPButton
-                        fleet_id={fleet_id}
-                        target='#fleet-srp-claims'
-                        external_killmail_link={`https://zkillboard.com/kill/${loss.killmail_id}/`}
-                        label={t('fleets.srp.file')}
-                    />
+<section
+    id={LOSSES_ID}
+    class:list={['[ fleet-losses ]', { 'fleet-losses--card': card }]}
+    aria-labelledby={losses.length > 0 ? 'srp-losses-title' : undefined}
+    hidden={losses.length === 0}
+    hx-get={losses_url(translatePath, fleet_id)}
+    hx-trigger={`${SRP_CLAIMED} from:body`}
+    hx-swap="outerHTML"
+    {...attributes}
+>
+    {card ?
+        <>
+            <img class="[ fleet-losses__art ]" src={get_item_icon(first.ship_type_id, 512)} alt="" width="512" height="512" />
+            <div class="[ fleet-losses__text ]">
+                <h2 id="srp-losses-title">{several ? t('srp.loss.you_lost_ships').replace('{count}', String(losses.length)) : lost_title(t, first.ship_name)}</h2>
+                <p>{waiting ? t('srp.loss.pending') : [t(several ? 'srp.loss.they_are_available' : 'srp.loss.this_is_available'), expires_at ? expires_text(t, expires_at) : ''].join(' ')}</p>
+                {open ?
+                    <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        class="[ fleet-losses__submit ]"
+                        {...opens_modal(claim_url(translatePath, { fleet_id, ...(!several && { killmail_id: first.killmail_id }) }))}
+                    >{t('srp.loss.submit')}</Button> :
+                    <Button href={translatePath('/ships/srp/')} size="sm">{t('srp.loss.see_all')}</Button>
                 }
-            </li>
-        )}
-    </ul>
-    {unfiled_srp.length > 0 && <div id="fleet-srp-claims" />}
+            </div>
+        </> :
+        losses.length > 0 &&
+        <>
+            <h2 id="srp-losses-title">{t('srp.loss.title')}</h2>
+            <SrpLosses losses={losses} fleet_id={fleet_id} />
+        </>
+    }
 </section>
 
 <style lang="scss">
-    .fleet-srp {
+    .fleet-losses {
         display: flex;
         flex-direction: column;
-        gap: var(--space-s);
-        padding: var(--space-m);
-        border: 1px solid var(--fleet-red);
+        gap: var(--space-xs);
 
-        h3 {
-            font-size: var(--step-1);
+        &[hidden] {
+            display: none;
         }
 
-        ul {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-xs);
+        h2 {
+            font-size: var(--step-2);
+            line-height: 1.05;
+        }
+
+        p {
             margin: 0;
+        }
+    }
+
+    .fleet-losses:not(.fleet-losses--card) {
+        margin-block-start: var(--space-s);
+    }
+
+    .fleet-losses--card {
+        position: relative;
+        padding: var(--space-m);
+        padding-inline-end: min(40%, 24rem);
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        h2 {
+            font-size: var(--step-3);
+        }
+    }
+
+    .fleet-losses__art {
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: min(38%, 22rem);
+        height: 100%;
+        object-fit: cover;
+        mask-image: linear-gradient(to right, transparent, var(--black) 35%);
+    }
+
+    .fleet-losses__text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2xs);
+
+        :global(.button) {
+            margin-block-start: var(--space-2xs);
+        }
+    }
+
+    // It is in the bottom bar there.
+    @media (max-width: 1279px) {
+        .fleet-losses :global(.fleet-losses__submit) {
+            display: none;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-losses--card {
             padding: 0;
-            list-style: none;
         }
 
-        li {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: var(--space-s);
+        .fleet-losses__text {
+            padding: var(--space-s) var(--space-m) var(--space-m);
+        }
 
-            > span {
-                flex: 1 1 12rem;
-                display: flex;
-                flex-direction: column;
-            }
-
-            b {
-                color: var(--highlight);
-            }
+        .fleet-losses__art {
+            position: static;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 10;
+            mask-image: none;
         }
     }
 </style>

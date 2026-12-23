@@ -4,29 +4,32 @@ import json
 from help_tickets.models import HelpRequestCategory
 
 
-def _discord_user_id(user) -> int | None:
-    discord_user = getattr(user, "discord_user", None)
-    if discord_user is None:
-        return None
-    return discord_user.id
-
-
-def _mention_discord_ids(category: HelpRequestCategory) -> list[int]:
-    ids: list[int] = []
+def _category_users(category: HelpRequestCategory) -> list:
+    """Who answers a category: the tribe group's chiefs, then assignees."""
+    users = []
     if category.tribe_group_id:
         # pylint: disable-next=import-outside-toplevel
         from tribes.helpers.chiefs import ChiefResolver
 
         # Every timezone chief, else whoever stands in for them.
-        for chief in ChiefResolver().for_group(category.tribe_group).users:
-            chief_id = _discord_user_id(chief)
-            if chief_id is not None:
-                ids.append(chief_id)
-    for user in category.assignees.all():
-        discord_id = _discord_user_id(user)
-        if discord_id is not None:
-            ids.append(discord_id)
-    return list(dict.fromkeys(ids))
+        users += ChiefResolver().for_group(category.tribe_group).users
+    users += category.assignees.all()
+    return users
+
+
+def category_user_ids(category: HelpRequestCategory) -> list[int]:
+    return list(dict.fromkeys(user.id for user in _category_users(category)))
+
+
+def category_discord_ids(category: HelpRequestCategory) -> list[int]:
+    """The Discord accounts a ticket in this category mentions."""
+    return list(
+        dict.fromkeys(
+            user.discord_user.id
+            for user in _category_users(category)
+            if getattr(user, "discord_user", None) is not None
+        )
+    )
 
 
 def _section_label(category: HelpRequestCategory) -> str:
@@ -56,7 +59,7 @@ def build_help_ticket_panel_config() -> dict:
                 "title": category.title,
                 "description": category.description,
                 "section": _section_label(category),
-                "mention_discord_ids": _mention_discord_ids(category),
+                "mention_discord_ids": category_discord_ids(category),
             }
         )
 

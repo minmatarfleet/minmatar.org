@@ -63,8 +63,8 @@ const QUEUE_PARTIAL_URL = `${translatePath('/partials/product_insights_component
     build: 1,
 })}`
 const PLANNER_PATH = product
-    ? translatePath(`/industry/orders/planner?${query_string({ type_id: product.type_id })}`)
-    : translatePath('/industry/orders/planner')
+    ? translatePath(`/industry/planner/?${query_string({ type_id: product.type_id })}`)
+    : translatePath('/industry/planner/')
 
 // Who has delivered the most of this, by ISK value, pilots and corporations together.
 const regulars = product

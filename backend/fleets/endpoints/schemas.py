@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -545,6 +545,62 @@ class MyFleetPilotResponse(BaseModel):
     suggestion: Optional[ShipSuggestionResponse] = None
 
 
+class FleetComingPick(BaseModel):
+    """A character in the ship one press of "I'm coming" puts it in."""
+
+    character_id: int
+    character_name: str
+    # The composition entry's key.
+    key: str
+
+
+class FleetComingCharacter(BaseModel):
+    character_id: int
+    character_name: str
+    # What it is bringing: a composition key, ``s:<type id>`` for a hull off
+    # the list, or null.
+    key: Optional[str] = None
+    ship_id: Optional[int] = None
+    ship_name: Optional[str] = None
+    # The composition entries it flew in past fleets, the latest first.
+    flown: List[str] = []
+
+
+class FleetWaitingPilot(BaseModel):
+    character_id: int
+    character_name: str
+
+
+class FleetComingResponse(BaseModel):
+    """Who is coming, and what the caller is or would be bringing."""
+
+    # The caller has a ship, or said they're coming before there were any.
+    coming: bool
+    plan: List[FleetComingPick]
+    # The plan is the caller's last fleet on this fleet's doctrine.
+    plan_same_doctrine: bool
+    can_fly_academy: bool
+    characters: List[FleetComingCharacter]
+    # Characters coming per composition key; ``s:<type id>`` off the list.
+    # Always every sign-up, also when the FC hides names.
+    counts: Dict[str, int]
+    # Pilots coming with no ship yet. Names only for who may see names.
+    waiting_count: int
+    waiting: List[FleetWaitingPilot]
+
+
+class FleetComingDiscordRequest(BaseModel):
+    discord_user_id: int
+
+
+class FleetComingDiscordReply(BaseModel):
+    """What the bot answers, privately, to a press on the fleet's ping."""
+
+    message: str
+    link_label: Optional[str] = None
+    link_url: Optional[str] = None
+
+
 class SetMyShipVolunteersRequest(BaseModel):
     selections: List[ShipSelection]
 
@@ -929,16 +985,25 @@ class EveFleetResultResponse(BaseModel):
 
 
 class EveFleetSrpLossResponse(BaseModel):
-    """A ship the caller lost in a fleet, on a hull SRP covers."""
+    """A ship the caller lost in a fleet, and where its SRP claim stands."""
 
     killmail_id: int
-    killmail_time: datetime
+    # Null on a claim from before December 2026 the feed has no killmail for.
+    killmail_time: datetime | None
     character_id: int
     character_name: str
     ship_type_id: int
     ship_name: str
+    # What was claimed, or what SRP pays now; 0 when the hull isn't covered.
     amount: int
     filed: bool
+    # available, pending, approved, rejected, expired or not_covered.
+    status: str
+    # Why it was rejected; empty otherwise.
+    reason: str = ""
+    decided_at: datetime | None = None
+    expires_at: datetime | None = None
+    solar_system_name: str = ""
 
 
 class FleetFightSystem(BaseModel):
@@ -1108,3 +1173,125 @@ class FleetBattleSegment(BaseModel):
     name: str
     start: datetime
     end: datetime
+
+
+class FleetAarMoment(BaseModel):
+    # The engagement's start, for a moment the site filled in; else empty.
+    at: str = ""
+    time: str
+    # What the site knows: "Siseide, 38 killed, 12 lost".
+    label: str = ""
+    text: str = ""
+    auto: bool = False
+
+
+class FleetAarGroup(BaseModel):
+    id: int
+    name: str
+    kind: Optional[str] = None
+
+
+class FleetAarBattleReport(BaseModel):
+    slug: str
+    title: str
+    systems: List[str]
+    groups: List[FleetAarGroup]
+
+
+class FleetAarImage(BaseModel):
+    id: int
+    # Signed, for ten minutes.
+    url: str
+
+
+class FleetAarTotals(BaseModel):
+    ships_destroyed: int
+    isk_destroyed: int
+    ships_lost: int
+    isk_lost: int
+
+
+class FleetAarPilot(BaseModel):
+    character_id: int
+    character_name: str
+
+
+class FleetAarResponse(BaseModel):
+    """A fleet's after action report. ``posted_at`` is null for a draft."""
+
+    fleet_id: int
+    title: str
+    prologue: str
+    moments: List[FleetAarMoment]
+    went_well: List[str]
+    next_time: List[str]
+    closing: str
+    battle_report: Optional[FleetAarBattleReport] = None
+    images: List[FleetAarImage]
+    # Pilots the text names with @.
+    mentions: List[str]
+    totals: Optional[FleetAarTotals] = None
+    posted_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    can_edit: bool
+    # The editor that saved last; an editor sends it back as ``loaded``.
+    saved_in: str
+    # "private", "group" or "campaign": the report stays out of #aars.
+    site_only: str
+    # Empty, "posting", "posted", "failed", "gone" or "site" (published while
+    # it couldn't go to #aars; saving again posts it).
+    discord: str
+    # Who the writer can name; empty for readers.
+    pilots: List[FleetAarPilot]
+    can_add_screenshots: bool
+
+
+class FleetAarMomentRequest(BaseModel):
+    at: str = Field(default="", max_length=40)
+    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    text: str = Field(default="", max_length=2000)
+    auto: bool = False
+
+
+class FleetAarRequest(BaseModel):
+    # A Discord thread's name holds 100 characters.
+    title: str = Field(default="", max_length=100)
+    prologue: str = Field(default="", max_length=6000)
+    moments: List[FleetAarMomentRequest] = Field(
+        default_factory=list, max_length=60
+    )
+    went_well: List[Annotated[str, Field(max_length=500)]] = Field(
+        default_factory=list, max_length=30
+    )
+    next_time: List[Annotated[str, Field(max_length=500)]] = Field(
+        default_factory=list, max_length=30
+    )
+    closing: str = Field(default="", max_length=6000)
+    # False takes the battle report off the AAR.
+    battle_report: bool = True
+    # In order; a screenshot left out is taken off.
+    image_ids: List[int] = Field(default_factory=list, max_length=40)
+    # False saves a draft only the fleet's managers see.
+    post: bool = False
+    # This editor's own random id, and the ``saved_in`` it started from: a
+    # save over anyone else's is refused. Without them it isn't checked.
+    editor: str = Field(default="", max_length=40)
+    loaded: str = Field(default="", max_length=40)
+
+
+class FleetAarImageRequest(BaseModel):
+    size: int
+
+
+class FleetAarImageUpload(BaseModel):
+    id: int
+    # Signed: the browser PUTs the file here with this content type.
+    url: str
+    content_type: str
+
+
+class FleetAarBattleReportRequest(BaseModel):
+    # The start of each fight that goes in, as /fights sends it.
+    starts: List[datetime]
+    # Made from the report's editor: it takes the place of the one there.
+    replace: bool = False

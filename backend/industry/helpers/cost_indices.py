@@ -16,6 +16,7 @@ from eveonline.client import (
 )
 from eveonline.helpers.db_sync import replace_with_bulk_create
 from industry.helpers.facility_profiles import AMAMAKE_SYSTEM_ID
+from industry.helpers.stored_data import only_stored, read_once
 from industry.models import IndustrySystemCostIndex
 
 logger = logging.getLogger(__name__)
@@ -106,12 +107,18 @@ def _is_solar_system_id(system_id: int) -> bool:
 
 
 def _cost_index_row(system_id: int) -> IndustrySystemCostIndex:
+    return read_once(
+        ("cost_index", system_id), lambda: _load_cost_index_row(system_id)
+    )
+
+
+def _load_cost_index_row(system_id: int) -> IndustrySystemCostIndex:
     """Cached row for a system; syncs from ESI once if the table lacks it."""
     row = IndustrySystemCostIndex.objects.filter(
         solar_system_id=system_id
     ).first()
     if row is None:
-        if not _is_solar_system_id(system_id):
+        if only_stored() or not _is_solar_system_id(system_id):
             raise ValueError(
                 f"No industry cost indices for system {system_id}"
             )

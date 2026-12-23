@@ -55,6 +55,11 @@ def fleet_url(fleet_id: int, ended: bool = False) -> str:
     return site_url(f"/fleets/{section}/{int(fleet_id)}")
 
 
+def account_url() -> str:
+    """The pilot's account page: sign in, characters, Discord."""
+    return site_url("/account/")
+
+
 def fleet_edit_url(fleet_id: int) -> str:
     return site_url(f"/fleets/upcoming/edit/{int(fleet_id)}")
 
@@ -65,6 +70,10 @@ def fitting_url(fitting_id: int) -> str:
 
 def doctrine_url(doctrine_id: int) -> str:
     return site_url(f"/ships/doctrines/list/{int(doctrine_id)}")
+
+
+def build_plan_url(plan_id: int) -> str:
+    return site_url(f"/industry/planner/plans/{int(plan_id)}/")
 
 
 def voice_url() -> str:

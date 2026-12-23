@@ -1,0 +1,64 @@
+---
+/**
+ * The items and every choice about them. The steppers go in the slot and use
+ * its Alpine scope (`items`, `fmt`, `change(index, amount)`); the tabs under it
+ * put their radios and fields in with `form={BUILD_FORM_ID}`.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { BuildItem } from '@dtypes/api.minmatar.org'
+import { BUILD_FORM_ID, BUILD_PLANNER_PATH, BUILD_PROFIT_ID, MAX_BUILD_QUANTITY, item_token, type BuildChoice } from '@helpers/build_profit'
+
+interface Props {
+    choice:     BuildChoice;
+    /** What the API answered for them, in the same order; without it the amounts are as asked. */
+    items?:     BuildItem[];
+    [propName: string]: any;
+}
+
+const { choice, items = [] } = Astro.props
+
+const picks = choice.items.map((pick, index) => ({
+    type_id: pick.type_id,
+    blueprint: pick.blueprint,
+    quantity: items[index]?.quantity ?? pick.quantity ?? 1,
+    step: items[index]?.quantity_step ?? 1,
+}))
+---
+
+<form
+    id={BUILD_FORM_ID}
+    class:list={['[ build-form ]', Astro.props.class]}
+    action={translatePath(BUILD_PLANNER_PATH)}
+    hx-get={translatePath('/partials/build_profit_component/')}
+    hx-trigger={`submit, amount delay:400ms, change from:#${BUILD_PROFIT_ID} target:input[form=${BUILD_FORM_ID}]`}
+    hx-target={`#${BUILD_PROFIT_ID}`}
+    hx-sync="this:replace"
+    hx-indicator=".loader"
+    x-data={`{
+        items: ${JSON.stringify(picks)},
+        fmt: (amount) => amount.toLocaleString('en-US'),
+        token: ({ type_id, quantity, blueprint }) => [type_id, quantity, blueprint].join(':').replace(/:+$/, ''),
+        change(index, amount) {
+            const item = this.items[index]
+            item.quantity = Math.min(${MAX_BUILD_QUANTITY}, Math.max(item.step, amount))
+            $dispatch('htmx:abort')
+            $nextTick(() => $dispatch('amount'))
+        },
+        less: (item) => Math.ceil(item.quantity / item.step - 1) * item.step,
+        more: (item) => Math.floor(item.quantity / item.step + 1) * item.step,
+    }`}
+>
+    <input type="hidden" name="items" value={picks.map(item_token).join(',')} x-bind:value="items.map(token).join(',')" />
+    <input type="hidden" name="tab" value={choice.tab} />
+    {choice.build.length > 0 && <input type="hidden" name="build" value={choice.build.join(',')} />}
+    {choice.buy.length > 0 && <input type="hidden" name="buy" value={choice.buy.join(',')} />}
+    {choice.adding && <input type="hidden" name="add" value="1" />}
+    {/* The tab with the locations sends its own. */}
+    {choice.tab !== 'where' && choice.location && <input type="hidden" name="location" value={choice.location} />}
+    {/* The Refining tab's radios come after it and win. */}
+    {choice.refiner && <input type="hidden" name="refiner" value={choice.refiner} />}
+    {choice.plan && <input type="hidden" name="plan" value={choice.plan} />}
+    <slot />
+</form>

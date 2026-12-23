@@ -21,7 +21,6 @@ interface Props {
     group_name:             string;
     /** Non-members: say that joining shows the members-only fleets too. */
     show_members_only_note: boolean;
-    can_schedule:           boolean;
     [propName: string]: any;
 }
 
@@ -32,7 +31,6 @@ const {
     group_id,
     group_name,
     show_members_only_note,
-    can_schedule,
     ...attributes
 } = Astro.props
 
@@ -47,10 +45,12 @@ const day_label = (day: string) => {
     return pretty
 }
 const days = group_by_eve_day(fleets)
-const fill = (text: string) => text.replaceAll('{group}', group_name)
+const fill = (text: string) => text.replaceAll('{group}', () => group_name)
 const history_href = translatePath(`/fleets/history/?group=${group_id}`)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
+import { sneak_picture } from '@helpers/sneak'
+import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import FleetScheduleRow from '@components/blocks/FleetScheduleRow.astro'
 import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro'
@@ -68,8 +68,11 @@ import LockIcon from '@components/icons/LockIcon.astro'
     {days.length === 0 &&
         <EmptyState
             title={fill(t('tribes.group.fleets.empty'))}
-            hint={can_schedule ? t('tribes.group.fleets.empty_hint') : undefined}
-        />
+            hint={t('fleets.upcoming.empty_hint')}
+        >
+            <img slot="picture" {...sneak_picture('grass')} />
+            <Button slot="action" size="sm" href={history_href}>{t('fleets.upcoming.empty_action')}</Button>
+        </EmptyState>
     }
 
     {days.map((day) =>
@@ -90,10 +93,12 @@ import LockIcon from '@components/icons/LockIcon.astro'
         </section>
     )}
 
-    <a class="[ tribe-group-fleets__history ]" href={history_href}>
-        <span>{fill(t('tribes.group.fleets.past_hint'))}</span>
-        <b>{fill(t('tribes.group.fleets.past'))} ›</b>
-    </a>
+    {days.length > 0 &&
+        <a class="[ tribe-group-fleets__history ]" href={history_href}>
+            <span>{fill(t('tribes.group.fleets.past_hint'))}</span>
+            <b>{fill(t('tribes.group.fleets.past'))} ›</b>
+        </a>
+    }
 </Flexblock>
 
 <style lang="scss">

@@ -1,0 +1,105 @@
+---
+/** "Your sales" and "Your orders": one line each. On phones two short columns. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { HistoryRow } from '@helpers/loyalty_trade'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    title:      string;
+    rows:       HistoryRow[];
+    /** Sales name their buyer; your own orders don't. */
+    buyers?:    boolean;
+}
+
+const { title, rows, buyers = false } = Astro.props
+const PHONE = '48rem'
+
+import DataTable from '@components/blocks/DataTable.astro'
+---
+
+{rows.length > 0 &&
+    <section class="[ trade-history ]">
+        <h2>{title}</h2>
+        <DataTable
+            caption={title}
+            columns={[
+                { key: 'date', label: t('industry.loyalty.col.date'), ...(buyers && { hide_below: PHONE }) },
+                ...(buyers ? [{ key: 'buyer', label: t('industry.loyalty.col.buyer') }] : []),
+                { key: 'rate', label: t('industry.loyalty.col.rate'), numeric: true, hide_below: PHONE },
+                { key: 'lp', label: t('industry.loyalty.lp'), numeric: true, hide_below: PHONE },
+                { key: 'isk', label: 'ISK', numeric: true },
+            ]}
+        >
+            {rows.map((row) =>
+                <tr>
+                    <td class="[ trade-history__date ]">{row.date}</td>
+                    {buyers &&
+                        <td>
+                            <span class="[ trade-history__buyer ]">
+                                {row.buyer_logo && <img src={row.buyer_logo} alt="" width="32" height="32" loading="lazy" />}
+                                <span>{row.buyer}<small class="[ trade-history__phone ]">{row.date}</small></span>
+                            </span>
+                        </td>
+                    }
+                    <td class="data-table__numeric">{number_thousand_separator(row.isk_per_lp)}</td>
+                    <td class="data-table__numeric">{number_thousand_separator(row.lp)}</td>
+                    <td class="data-table__numeric">
+                        {number_thousand_separator(row.isk)}
+                        <small class="[ trade-history__phone ]">
+                            {t('industry.loyalty.lp_at').replace('{lp}', number_thousand_separator(row.lp)).replace('{rate}', number_thousand_separator(row.isk_per_lp))}
+                        </small>
+                    </td>
+                </tr>
+            )}
+        </DataTable>
+    </section>
+}
+
+<style lang="scss">
+    .trade-history {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        min-width: 0;
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-1);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+    }
+
+    .trade-history__date {
+        color: var(--fleet-yellow);
+        white-space: nowrap;
+    }
+
+    .trade-history__buyer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        color: var(--highlight);
+
+        img {
+            flex: none;
+            width: 2rem;
+            height: 2rem;
+        }
+    }
+
+    .trade-history__phone {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .trade-history__phone {
+            display: block;
+        }
+    }
+</style>

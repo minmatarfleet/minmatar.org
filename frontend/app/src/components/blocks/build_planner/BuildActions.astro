@@ -1,0 +1,64 @@
+---
+/**
+ * The way on: saving it as a plan with its steps, or first cutting a batch
+ * that would take over two months to sell. Without a login nothing can be
+ * saved, so "Plan it" opens the step-by-step planner, which takes one item:
+ * with several it lists them.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildItem, BuildLocation } from '@dtypes/api.minmatar.org'
+import { BUILD_PROFIT_ID, build_page_url, build_plan_url, choice_query, cut_to_month, days_to_sell, sell_speed, type BuildChoice } from '@helpers/build_profit'
+import type { BuildSettings } from '@helpers/build_settings'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    /** With the amounts on the page. */
+    choice:     BuildChoice;
+    items:      BuildItem[];
+    location:   BuildLocation;
+    settings:   BuildSettings;
+    signed_in?: boolean;
+}
+
+const { choice, items, location, settings, signed_in = false } = Astro.props
+
+const cut = sell_speed(days_to_sell(items)) === 'stuck' ? cut_to_month(choice, items) : null
+const main = !cut && (location.profit_isk ?? 0) >= 0
+const label = t(choice.plan && signed_in ? 'industry.planner.save_plan' : cut ? 'industry.planner.plan_anyway' : 'industry.planner.plan_it')
+const plan_url = (item: BuildItem, index: number) =>
+    build_plan_url(translatePath, { item, location, settings, blueprint: choice.items[index]?.blueprint })
+
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import Button from '@components/blocks/Button.astro'
+import PageActions from '@components/page/PageActions.astro'
+---
+
+<PageActions>
+    {signed_in ?
+        <Button
+            type="button"
+            size="sm"
+            variant={main ? 'primary' : 'secondary'}
+            hx-post={translatePath('/partials/build_plan_component/')}
+            hx-vals={JSON.stringify({ query: choice_query({ ...choice, location: location.key }) })}
+            hx-target={`#${BUILD_PROFIT_ID}`}
+            hx-swap="beforeend"
+            hx-disabled-elt="this"
+            hx-indicator=".loader"
+        >
+            {label}
+        </Button>
+        : items.length === 1 ?
+        <Button size="sm" variant={main ? 'primary' : 'secondary'} href={plan_url(items[0], 0)}>{label}</Button>
+        :
+        <ActionMenu variant="button" color={main ? 'fleet-red' : 'transparent'} size="sm" label={label}>
+            {items.map((item, index) =>
+                <ActionMenuItem href={plan_url(item, index)}>{`${number_thousand_separator(item.quantity)} ${item.name}`}</ActionMenuItem>
+            )}
+        </ActionMenu>
+    }
+    {cut && <Button size="sm" variant="primary" href={build_page_url(translatePath, cut)}>{t('industry.planner.cut_to_month')}</Button>}
+</PageActions>

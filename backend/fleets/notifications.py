@@ -1,5 +1,46 @@
 from app.links import fleet_url, new_player_fleet_guide_url, site_url
 
+# The bot answers this button (bot/app/fleet_coming/views.py): its prefix
+# must match bot/app/custom_ids.py, which discord/test_bot_custom_ids.py
+# checks.
+FLEET_COMING_CUSTOM_ID_PREFIX = "fleet_coming:"
+COMING = "I'm coming"
+
+
+def fleet_coming_custom_id(fleet_id: int) -> str:
+    return f"{FLEET_COMING_CUSTOM_ID_PREFIX}{int(fleet_id)}"
+
+
+def _coming_button(fleet_id: int) -> dict:
+    """Signs the pilot who presses it up for the fleet, in one press."""
+    return {
+        "style": 3,
+        "label": COMING,
+        "custom_id": fleet_coming_custom_id(fleet_id),
+        "disabled": False,
+        "type": 2,
+    }
+
+
+def without_coming_button(payload: dict) -> dict:
+    """The ping for a place where I'm coming doesn't belong: a private
+    fleet's thread (its pilots answer their invite) and a campaign
+    coordinator's server (its pilots have no account with us)."""
+    rows = [
+        {
+            **row,
+            "components": [
+                button
+                for button in row["components"]
+                if not button.get("custom_id", "").startswith(
+                    FLEET_COMING_CUSTOM_ID_PREFIX
+                )
+            ],
+        }
+        for row in payload.get("components", [])
+    ]
+    return {**payload, "components": rows}
+
 
 def get_fleet_discord_notification(
     fleet_id,
@@ -54,6 +95,7 @@ def get_fleet_discord_notification(
             {
                 "type": 1,
                 "components": [
+                    _coming_button(fleet_id),
                     {
                         "style": 5,
                         "label": "Join Voice Channel",

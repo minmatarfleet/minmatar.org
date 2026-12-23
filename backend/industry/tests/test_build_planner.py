@@ -36,11 +36,12 @@ from industry.helpers.facility_profiles import (
     get_facility_system_id,
 )
 from industry.helpers.industry_formulas import (
+    JobSplit,
     batched_job_installation_cost,
     batched_material_quantity,
     estimated_item_value,
     job_installation_cost,
-    job_run_batches,
+    split_runs,
     material_efficiency_total,
     required_material_quantity,
     time_efficiency_multiplier,
@@ -143,9 +144,10 @@ class IndustryFormulasTestCase(TestCase):
         self.assertEqual(cost.system_cost_bonus, -0.50)
 
     def test_job_batches_keep_a_short_last_copy(self):
-        self.assertEqual(job_run_batches(500, None), [500])
-        self.assertEqual(job_run_batches(500, 10), [10] * 50)
-        self.assertEqual(job_run_batches(25, 10), [10, 10, 5])
+        self.assertEqual(split_runs(500, None), JobSplit(500, 1))
+        self.assertEqual(split_runs(500, 10), JobSplit(10, 50))
+        self.assertEqual(split_runs(25, 10), JobSplit(10, 2, 5))
+        self.assertEqual(split_runs(25, 10).job_count, 3)
 
     def test_batched_materials_ceil_each_copy(self):
         me = material_efficiency_total(0.0, 0.01, 0.02 * 2.1)

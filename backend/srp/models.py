@@ -67,6 +67,17 @@ class EveFleetShipReimbursement(models.Model):
         CombatLog, on_delete=models.SET_NULL, null=True
     )
 
+    # What the reviewer checks, kept from when the claim was submitted: the feed
+    # drops killmails after 30 days and fleets' fits change. Null on claims
+    # from before December 2026.
+    killmail_time = models.DateTimeField(null=True, blank=True)
+    # db_default: containers of the release before insert without it.
+    solar_system_name = models.CharField(
+        max_length=100, blank=True, default="", db_default=""
+    )
+    # srp.fit_check.check_fit; null when the fleet had no fits to compare.
+    fit_check = models.JSONField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)

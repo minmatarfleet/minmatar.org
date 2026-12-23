@@ -1248,6 +1248,12 @@ export type SRPList = ApiResponse<'SrpRequestListSchema'>
 /** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
 export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
+/** One of the pilot's ships lost in a fleet, and where its SRP claim stands. */
+export type FleetSrpLoss = ApiResponse<'EveFleetSrpLossResponse'>
+/** A loss that can still be claimed, with the fleet it died in. */
+export type SrpClaimableLoss = ApiResponse<'SrpClaimableLossResponse'>
+export type SrpFitCheck = ApiResponse<'SrpFitCheck'>
+
 export interface SRPFilter {
     fleet_id?:  number;
     status?:    SRPStatus;
@@ -1327,16 +1333,14 @@ export type PrimeTime = typeof prime_times[number]
 
 export type Player = ApiResponse<'EvePlayerResponse'>
 
-export const srp_categories = [ 'logistics', 'support', 'dps', 'capital' ] as const
-export type SRPCategory = typeof srp_categories[number]
+export type SRPCategory = 'logistics' | 'support' | 'dps' | 'capital'
 
 export interface SRPRequest {
     external_killmail_link:     string;
-    fleet_id?:                  number;
+    fleet_id:                   number;
     combat_log_id?:             number;
-    is_corp_ship:               boolean;
-    category?:                  SRPCategory;
-    comments?:                  string;
+    /** What happened, in the pilot's words. */
+    comments:                   string;
 }
 
 export interface BaseIndustryOrder {
@@ -1434,6 +1438,29 @@ export type PlannerInventionInfo = ApiResponse<'PlannerInventionInfoSchema'>
 /** The chosen way to invent a lot's copies, its buy list and runners-up. */
 export type PlannerInvention = ApiResponse<'PlanInventionSchema'>
 export type PlannerInventionOption = ApiResponse<'PlanInventionOptionSchema'>
+
+/** What building one or several items earns at each location, best first (build planner). */
+export type BuildProfit = ApiResponse<'BuildProfitSchema'>
+export type BuildRefiners = ApiResponse<'BuildRefinersSchema'>
+export type BuildPickedRefiner = ApiResponse<'BuildPickedRefinerSchema'>
+export type BuildImprovements = ApiResponse<'BuildImprovementsSchema'>
+export type BuildProfitRequest = ApiRequest<'BuildProfitRequestSchema'>
+export type BuildSettingsBody = ApiRequest<'BuildSettingsSchema'>
+export type BuildLocation = ApiResponse<'BuildLocationSchema'>
+export type BuildItem = ApiResponse<'BuildItemSchema'>
+export type BuildPart = ApiResponse<'BuildPartSchema'>
+/** The items of a pasted list that can be built, and the names left out. */
+export type BuildList = ApiResponse<'BuildListSchema'>
+/** The stock a pilot pasted, and the names left out. */
+export type PastedStock = ApiResponse<'PastedStockSchema'>
+/** A ship selling at our staging market that is worth building. */
+export type BuildIdea = ApiResponse<'BuildIdeaSchema'>
+
+/** A plan a pilot is working through, as its card shows it, and in full with one of its stages. */
+export type SavedPlanSummary = ApiResponse<'SavedPlanSummarySchema'>
+export type SavedPlan = ApiResponse<'SavedPlanSchema'>
+export type PlanStage = ApiResponse<'PlanStageSchema'>
+export type SavedPlanPatch = ApiRequest<'PatchSavedPlanSchema'>
 
 // Reactions tracker (GET /api/industry/reactions)
 export type Reactions = ApiResponse<'ReactionsResponse'>
@@ -1545,6 +1572,7 @@ export const freight_contract_statuses = [ 'outstanding', 'in_progress', 'finish
 export type FreightContractStatus = typeof freight_contract_statuses[number]
 
 export type FreightContract = ApiResponse<'FreightContractResponse'>
+export type FreightContractHistory = ApiResponse<'FreightContractHistoryResponse'>
 
 export type SpaceTruckerStatistics = ApiResponse<'FreightCharacterStatResponse'>
 
@@ -1931,6 +1959,8 @@ export interface LoyaltyCurrency {
     is_active:          boolean;
     allow_buy:          boolean;
     allow_sell:         boolean;
+    /** Percent on the LP's price when we turn a buyer's LP into blueprints. */
+    conversion_fee_percent: number;
 }
 
 export type LoyaltyOrderTier = 'standard' | 'express'
@@ -1965,6 +1995,9 @@ export interface LoyaltyMarketOrder {
     created_by_user_id:         number | null;
     created_by_name:            string | null;
     created_by_character_id:    number | null;
+    /** The character the LP comes from, when the seller said. */
+    seller_character_id?:       number | null;
+    seller_character_name?:     string;
     claimed_by_user_id:         number | null;
     claimed_by_name:            string | null;
     claimed_by_character_id:    number | null;
@@ -2037,6 +2070,14 @@ export type LoyaltyOffer = ApiResponse<'LoyaltyOfferResponse'>
 export type LoyaltyOfferRequiredItem = ApiResponse<'LoyaltyOfferRequiredItem'>
 export type LoyaltyOfferConversionCosts = ApiResponse<'LoyaltyOfferConversionCosts'>
 export type LoyaltyOffersList = ApiResponse<'LoyaltyOffersListResponse'>
+export type LoyaltyBuyOptions = ApiResponse<'LoyaltyBuyOptionsResponse'>
+export type LoyaltyShipOffer = ApiResponse<'LoyaltyShipOffer'>
+export type LoyaltyCharacterLp = ApiResponse<'LoyaltyCharacterLpResponse'>
+export type LoyaltyPurchase = ApiResponse<'LoyaltyPurchaseResponse'>
+/** A sell order from the Sell LP form; the rest of the request has defaults. */
+export type LoyaltySell = Pick<Schemas['CreateLoyaltyMarketOrderRequest'], 'loyalty_point_id' | 'quantity' | 'seller_character_id' | 'expected_isk_per_lp'>
+export type LoyaltyPurchaseCreate = ApiRequest<'CreateLoyaltyPurchaseRequest'>
+export type LoyaltyPurchaseAction = ApiRequest<'LoyaltyPurchaseActionRequest'>['action']
 
 export interface OrderBlueprintCoordinatorEveType {
     eve_type_id:    number;
@@ -2100,52 +2141,9 @@ export type DoctrineChangeDiff = ApiResponse<'FieldDiffResponse'>
 export type FittingChangeBody = ApiRequest<'FittingChangeRequest'>
 export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
 
-export interface KillmailResolve {
-    killmail_time:                  Date;
-    killmail_id:                    number;
-    victim_character_id:            number;
-    victim_character_name:          string;
-    ship_type_id:                   number;
-    ship_name:                      string;
-    candidate_fleets:               CandidateFleet[];
-}
+export type KillmailResolve = ApiResponse<'ResolveKillmailResponse'>
 
 export type SRPStatsOverview = ApiResponse<'SrpStatsOverviewResponse'>
-
-export interface SRPStatsHistoryRequests {
-    total:      number;
-    approved:   number;
-    rejected:   number;
-}
-
-export interface SRPStatsHistoryAmounts {
-    total:      number;
-    approved:   number;
-    rejected:   number;
-}
-
-export interface SRPStatsHistoryGroup {
-    group_name:     string,
-    group_id:       number;
-    total:          number;
-    approved:       number;
-    rejected:       number;
-}
-
-export interface SRPStatsHistoryType {
-    type_name:  string,
-    type_id:    number;
-    total:      number;
-    approved:   number;
-    rejected:   number;
-}
-
-export interface SRPStatsHistory {
-    requests:   SRPStatsHistoryRequests;
-    amounts:    SRPStatsHistoryAmounts;
-    groups:     SRPStatsHistoryGroup[];
-    types:      SRPStatsHistoryType[];
-}
 
 export interface OnboardingStatusResponse {
     program_type:           string;
@@ -2965,7 +2963,7 @@ export type FreightQuoteOptions = ApiResponse<'FreightQuoteOptionsResponse'>
 export type FreightQuoteCorporation = ApiResponse<'FreightQuoteCorporation'>
 export type FreightQuotePlace = ApiResponse<'FreightQuotePlace'>
 export type FreightStandardRoute = ApiResponse<'FreightStandardRoute'>
-export type FreightPreset = ApiResponse<'FreightPresetResponse'>
+export type FreightPopularRoute = ApiResponse<'FreightPopularRouteResponse'>
 export type FreightServiceCorporation = ApiResponse<'ServiceCorporation'>
 export type CampaignSettings = ApiResponse<'CampaignSettingsOut'>
 export type CampaignCoordination = ApiResponse<'CampaignCoordinationOut'>
@@ -3194,3 +3192,9 @@ export type RestockItems = ApiResponse<'RestockItemsResponse'>
 export type RestockItem = RestockItems['items'][number]
 export type RestockContracts = ApiResponse<'RestockContractsResponse'>
 export type RestockCount = ApiResponse<'RestockCountResponse'>
+
+// Bringing a corporation into Associates (/api/applications/associates)
+export type AssociateRequest = ApiResponse<'AssociateRequestResponse'>
+export type AssociateCorporation = ApiResponse<'AssociateCorporationResponse'>
+export type AssociateChecks = ApiResponse<'AssociateChecksResponse'>
+export type AssociateActionBody = ApiRequest<'AssociateActionRequest'>

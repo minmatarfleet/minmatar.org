@@ -1,0 +1,142 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { entry_look } from '@helpers/fleet_ships'
+import { query_string } from '@helpers/string'
+import {
+    CLOSE_WHEN_SAVED,
+    hangar_of,
+    my_ships,
+    role_cards,
+    ships_action,
+    ships_modal_url,
+    SIGNED_UP,
+    turns_modal,
+    type FleetShipsView,
+} from '@helpers/fleet_coming'
+
+/** What are you flying? Every ship of the fleet for the viewer's one character. */
+interface Props {
+    view:   FleetShipsView;
+}
+
+const { view } = Astro.props
+
+const characters = view.coming?.characters ?? []
+const pilot = my_ships(view)[0] ?? characters[0]
+const planned = view.coming?.plan.find(({ character_id }) => character_id === pilot?.character_id)?.key
+const current = pilot?.key ?? planned ?? ''
+const ships = role_cards(view, t).flatMap(({ title: role, ships }) => ships.map((ship) => ({ ...ship, role })))
+    .filter(({ entry }) => entry.viewer_fit !== 'academy_only')
+
+const OTHER_URL = `${translatePath('/partials/fleet_pick_ships_modal_component/')}?${query_string({ fleet_id: view.fleet.id, ...(view.can_manage && { can_manage: true }) })}`
+
+import Button from '@components/blocks/Button.astro'
+import FleetShipTile from '@components/blocks/FleetShipTile.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<form
+    class="[ fleet-flying ]"
+    {...ships_action(translatePath, view, { action: 'pick_ships' })}
+    {...SIGNED_UP}
+    {...CLOSE_WHEN_SAVED}
+>
+    <h3 id="fleet-flying-title">{t('fleets.flying.title')}</h3>
+    <div class="[ fleet-flying__ships ]" role="radiogroup" aria-labelledby="fleet-flying-title">
+        {ships.map(({ entry, title, role }) =>
+            <OptionCard
+                class="[ fleet-flying__ship ]"
+                name={`ship_${pilot?.character_id}`}
+                value={entry.key}
+                checked={entry.key === current}
+                input_attributes={{ required: true }}
+            >
+                <FleetShipTile ship_id={entry.ship_id} srp_amount={entry.srp_amount} look={entry_look(entry)} row_on_phones={true}>
+                    <b>{title}</b>
+                    <span class="[ fleet-flying__line ]">
+                        <span>{role}</span>
+                        {pilot && hangar_of(view, pilot.character_id, entry.ship_id) !== null && <span>{t('fleets.coming.hangar_tag')}</span>}
+                    </span>
+                </FleetShipTile>
+            </OptionCard>
+        )}
+    </div>
+    <div class="[ fleet-flying__actions ]">
+        <StylessButton type="button" {...turns_modal(OTHER_URL)}>{t('fleets.flying.something_else')}</StylessButton>
+        {characters.length > 1 &&
+            <StylessButton type="button" {...turns_modal(ships_modal_url(translatePath, view, { view: 'grid' }))}>{t('fleets.flying.another_character')}</StylessButton>
+        }
+        <Button type="submit" variant="primary">{t('save')}</Button>
+    </div>
+</form>
+
+<style lang="scss">
+    .fleet-flying {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+
+        h3 {
+            padding-inline-end: var(--space-l);
+            font-size: var(--step-2);
+        }
+    }
+
+    .fleet-flying__ships {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+        gap: var(--space-2xs);
+
+        :global(.option-card__body) {
+            padding: 0;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+    }
+
+    .fleet-flying__line {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 var(--space-2xs);
+        color: var(--fleet-yellow);
+        white-space: nowrap;
+        font-size: var(--step--2);
+    }
+
+    .fleet-flying__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-xs) var(--space-m);
+
+        :global(.styless-button) {
+            min-height: 2.75rem;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+
+        :global(button[type="submit"]) {
+            margin-inline-start: auto;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-flying__ships {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .fleet-flying__actions :global(button[type="submit"]) {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>

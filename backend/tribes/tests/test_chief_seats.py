@@ -118,6 +118,9 @@ class ChiefRegionTests(TestCase):
 @override_settings(ALLIANCE_EXECUTOR_CHARACTER_ID=EXECUTOR_CHARACTER_ID)
 class ChiefSeatTests(TestCase):
     def setUp(self):
+        # Another test's features can outlive it, with ids that match these.
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
         notify = patch("tribes.helpers.chiefs.notify_user")
         self.notify = notify.start()
         self.addCleanup(notify.stop)
@@ -315,6 +318,8 @@ class ChiefSeatTests(TestCase):
 @override_settings(ALLIANCE_EXECUTOR_CHARACTER_ID=EXECUTOR_CHARACTER_ID)
 class ChiefSeatApiTests(TestCase):
     def setUp(self):
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
         self.client = Client()
         self.us_chief = _pilot("usa", 94001, home="US")
         self.eu_chief = _pilot("euro", 94002, home="EU")

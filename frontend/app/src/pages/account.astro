@@ -16,24 +16,18 @@ if (user.is_superuser) roles.push(t('administrator'))
 const roles_semantic_list:string = (roles.length > 0 ? semantic_list(lang, roles) : t('default'))
 
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
-import type { NotificationSubscription, CharacterErrorUI } from '@dtypes/layout_components'
+import type { CharacterErrorUI } from '@dtypes/layout_components'
 import { get_account_characters, get_character_error_ui } from '@helpers/fetching/characters'
-import { get_user_subscriptions } from '@helpers/api.minmatar.org/notifications'
-import { get_notification_preferences } from '@helpers/api.minmatar.org/notification_preferences'
 import { get_my_trial_status } from '@helpers/api.minmatar.org/trial'
-import type { NotificationFeaturePreferences } from '@helpers/api.minmatar.org/notification_preferences'
 
 let pilots:SummaryCharacter[] = []
 let get_characters_error: Error | false = false
 let readonly = false
-let notification_subscriptions:NotificationSubscription[] = []
-let notification_features:NotificationFeaturePreferences[] = []
 let readiness_character_id = 0
 let character_errors:CharacterErrorUI[] = []
 
 import { get_gates, can } from '@helpers/gates'
 const gates = await get_gates(Astro)
-const can_use_push_notifications = can(gates, 'notifications.push#strict')
 
 try {
     const character_summary = await get_account_characters(auth_token as string)
@@ -53,19 +47,6 @@ try {
     readonly = true
 }
 
-try {
-    if (can_use_push_notifications)
-        notification_subscriptions = await get_user_subscriptions(auth_token as string, user.user_id)
-} catch (error) {
-    console.log(error)
-}
-
-try {
-    notification_features = await get_notification_preferences(auth_token as string)
-} catch (error) {
-    console.log(error)
-}
-
 // The Trial tab shows only while the account is on trial.
 let on_trial = false
 try {
@@ -77,9 +58,8 @@ try {
 const main_character = pilots.find((pilot) => pilot.is_primary) ?? null
 // Characters to re-add have their own block (EsiReaddBlock).
 const other_character_errors = character_errors.filter((character_error) => character_error.error !== 'ESI_SUSPENDED')
-const has_notifications = can_use_push_notifications || notification_features.length > 0
 
-// Tabs follow SectionTabs: /account/#notifications opens that tab.
+// Tabs follow SectionTabs: /account/#training opens that tab.
 const tabs = [
     {
         id: 'characters',
@@ -91,22 +71,42 @@ const tabs = [
     },
     { id: 'training', label: t('account.tab.training') },
     ...(on_trial ? [{ id: 'trial', label: t('account.tab.trial') }] : []),
-    ...(has_notifications ? [{ id: 'notifications', label: t('account.tab.notifications') }] : []),
-    { id: 'display', label: t('account.tab.display') },
     { id: 'referrals', label: t('account.tab.referrals') },
-    ...(can(gates, 'agent.mcp.use') ? [{ id: 'assistants', label: t('account.tab.assistants') }] : []),
-    { id: 'account', label: t('account.tab.account') },
+    { id: 'settings', label: t('account.tab.settings') },
 ]
 
-// Deleting is immediate and irreversible; the partial lists what goes and asks for the main's name (#3225).
-const ACCOUNT_DELETION_PARTIAL_URL = translatePath('/partials/account_deletion_component/')
-const CLEAR_ACCOUNT_CACHE_URL = translatePath('/api/cache')
+// The Settings tab: one section at a time (SettingsLayout), as on a
+// corporation's. Each section loads its own partial; ?section= opens one.
+const settings_item = (section: string, label: string, url = translatePath(`/partials/account_settings_component/?section=${section}`)) => ({
+    id: section,
+    label,
+    href: `?section=${section}#settings`,
+    url,
+})
+const settings_groups = [
+    {
+        label: t('account.settings.group_preferences'),
+        items: [
+            settings_item('notifications', t('account.tab.notifications')),
+            settings_item('display', t('account.tab.display')),
+        ],
+    },
+    {
+        label: t('account.settings.group_account'),
+        items: [
+            settings_item('discord', t('account.discord')),
+            ...(can(gates, 'agent.mcp.use')
+                ? [settings_item('assistants', t('account.tab.assistants'), translatePath('/partials/assistants_component/'))]
+                : []),
+            settings_item('access', t('account.settings.access')),
+        ],
+    },
+]
+const settings_items = settings_groups.flatMap((group) => group.items)
+const settings_active = settings_items.find((item) => item.id === Astro.url.searchParams.get('section')) ?? settings_items[0]
+
 const PILOTS_LIST_PARTIAL_URL = translatePath('/partials/pilots_list_component/')
-const REFRESH_DISCORD_ROLES_PARTIAL_URL = `${translatePath('/partials/refresh_discord_roles_component/')}?is_friend=false`
-const DISCORD_NICKNAME_PARTIAL_URL = translatePath('/partials/discord_nickname_component/')
-const PRIME_TIMEZONE_PARTIAL_URL = `${translatePath('/partials/prime_timezone_component/')}?row=1`
 const ACCOUNT_REFERRALS_PARTIAL_URL = translatePath('/partials/account_referrals_component/')
-const ASSISTANTS_PARTIAL_URL = translatePath('/partials/assistants_component/')
 const TRAINING_PARTIAL_URL = translatePath('/partials/training_component/')
 const TRIAL_PARTIAL_URL = translatePath('/partials/trial_component/')
 
@@ -126,26 +126,15 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
 import SectionTabs from '@components/blocks/SectionTabs.astro';
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
+import SettingsLayout from '@components/blocks/SettingsLayout.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
 import CharacterPicture from '@components/blocks/CharacterPicture.astro';
 import PilotsList from '@components/blocks/PilotsList.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
-import PushNotifications from '@components/blocks/PushNotifications.astro';
-import NotificationPreferences from '@components/blocks/NotificationPreferences.astro';
-import AccessibilityOptions from '@components/blocks/AccessibilityOptions.astro';
-import HiddenPrompts from '@components/blocks/HiddenPrompts.astro';
-import SettingRow from '@components/blocks/SettingRow.astro';
-import DisableBlock from '@components/blocks/DisableBlock.astro';
-import Button from '@components/blocks/Button.astro';
-import ClipboardButton from '@components/blocks/ClipboardButton.astro';
-import Switch from '@components/blocks/Switch.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import CharacterErrors from '@components/blocks/CharacterErrors.astro'
 import EsiReaddBlock from '@components/blocks/EsiReaddBlock.astro'
 
-import LogoutIcon from '@components/icons/buttons/LogoutIcon.astro';
-import LockIcon from '@components/icons/LockIcon.astro';
-import { destructive_confirm_attributes } from '@helpers/confirm_dialog';
 import RifterIcon from '@components/icons/RifterIcon.astro';
 
 const page_title = t('account.page_title');
@@ -266,41 +255,6 @@ const page_title = t('account.page_title');
                     </SectionTabPanel>
                 }
 
-                {has_notifications &&
-                    <SectionTabPanel id="notifications" id_prefix="account">
-                        <Flexblock gap='var(--space-l)'>
-
-                            {can_use_push_notifications &&
-                                <ComponentBlock>
-                                    <PushNotifications notification_subscriptions={notification_subscriptions} />
-                                </ComponentBlock>
-                            }
-
-                            {notification_features.length > 0 &&
-                                <ComponentBlock>
-                                    <NotificationPreferences
-                                        features={notification_features}
-                                    />
-                                </ComponentBlock>
-                            }
-                        </Flexblock>
-                    </SectionTabPanel>
-                }
-
-                <SectionTabPanel id="display" id_prefix="account">
-                    <Flexblock gap='var(--space-l)'>
-                        <small class="[ account-page__muted ]">{t('account.display_local')}</small>
-
-                        <ComponentBlock>
-                            <AccessibilityOptions color_blind={false} />
-                        </ComponentBlock>
-
-                        <ComponentBlock>
-                            <HiddenPrompts />
-                        </ComponentBlock>
-                    </Flexblock>
-                </SectionTabPanel>
-
                 <SectionTabPanel id="referrals" id_prefix="account">
                     <LazyPartial url={ACCOUNT_REFERRALS_PARTIAL_URL} trigger="reveal">
                         <FlexInline class="[ items-center ]" gap='var(--space-3xs)'>
@@ -310,192 +264,30 @@ const page_title = t('account.page_title');
                     </LazyPartial>
                 </SectionTabPanel>
 
-                {can(gates, 'agent.mcp.use') &&
-                    <SectionTabPanel id="assistants" id_prefix="account">
-                        <LazyPartial url={ASSISTANTS_PARTIAL_URL} trigger="reveal">
-                            <FlexInline class="[ items-center ]" gap='var(--space-3xs)'>
-                                <RifterIcon class="small" />
-                                <p class="[ loading ]">{t('loading')}</p>
-                            </FlexInline>
+                <SectionTabPanel id="settings" id_prefix="account">
+                    <SettingsLayout
+                        id="account-settings"
+                        aria_label={t('account.settings.nav_label')}
+                        active={settings_active.id}
+                        groups={settings_groups}
+                    >
+                        <LazyPartial url={settings_active.url} trigger="reveal">
+                            <p class="[ loading ]">{t('loading')}</p>
                         </LazyPartial>
-                    </SectionTabPanel>
-                }
-
-                <SectionTabPanel id="account" id_prefix="account">
-                    <Flexblock gap='var(--space-l)'>
-                        <ComponentBlock>
-                            <Flexblock gap='0'>
-                                <h2 class="[ account-page__heading ]">{t('account.discord')}</h2>
-                                <SettingRow
-                                    title={t('account.discord_roles')}
-                                    description={t('account.discord_refresh_description')}
-                                >
-                                    <Button
-                                        size='sm'
-                                        type="button"
-                                        hx-post={REFRESH_DISCORD_ROLES_PARTIAL_URL}
-                                        hx-swap="outerHTML transition:true"
-                                        hx-disabled-elt="this"
-                                    >
-                                        {t('refresh_discord_roles')}
-                                    </Button>
-                                </SettingRow>
-                                <SettingRow
-                                    title={t('account.discord_nickname')}
-                                    description={t('account.discord_nickname_description')}
-                                >
-                                    <LazyPartial url={DISCORD_NICKNAME_PARTIAL_URL} trigger="reveal" swap="outerHTML">
-                                        <p class="[ loading ]">{t('loading')}</p>
-                                    </LazyPartial>
-                                </SettingRow>
-                                <SettingRow
-                                    title={t('account.timezone')}
-                                    description={t('account.timezone_description')}
-                                >
-                                    <LazyPartial url={PRIME_TIMEZONE_PARTIAL_URL} trigger="reveal" swap="outerHTML">
-                                        <p class="[ loading ]">{t('loading')}</p>
-                                    </LazyPartial>
-                                </SettingRow>
-                                <SettingRow
-                                    title={t('fleet_discord')}
-                                    description={t('account.fleet_discord_description')}
-                                >
-                                    <Button href="https://discord.com/invite/3hZfahmkFx" size='sm' color='transparent' external={true}>
-                                        {t('account.join')}
-                                    </Button>
-                                </SettingRow>
-                                <SettingRow
-                                    title={t('militia_discord')}
-                                    description={t('account.militia_discord_description')}
-                                >
-                                    <Button href="https://discord.com/invite/fVQapuzmcb" size='sm' color='transparent' external={true}>
-                                        {t('account.join')}
-                                    </Button>
-                                </SettingRow>
-                            </Flexblock>
-                        </ComponentBlock>
-
-                        <ComponentBlock>
-                            <Flexblock gap='0'>
-                                <h2 class="[ account-page__heading ]">{t('account.access_troubleshooting')}</h2>
-                                <SettingRow
-                                    title={t('auth_third_party_link_link')}
-                                    description={t('account.third_party_description')}
-                                >
-                                    <Button href="https://developers.eveonline.com/authorized-apps" size='sm' color='transparent' external={true}>
-                                        {t('account.open')}
-                                    </Button>
-                                </SettingRow>
-                                <SettingRow
-                                    title={t('account.auth_token')}
-                                    description={t('account.auth_token_description')}
-                                >
-                                    <ClipboardButton id="copy-auth-token" color='transparent'>{auth_token}</ClipboardButton>
-                                </SettingRow>
-                                <SettingRow
-                                    title={t('clear_account_cache')}
-                                    description={t('clear_cache_description')}
-                                >
-                                    <Button
-                                        size='sm'
-                                        type="button"
-                                        color='transparent'
-                                        x-bind:disabled="disabled"
-                                        x-data={`{
-                                            disabled: false,
-                                            async clear_cache() {
-                                                this.disabled = true
-
-                                                await fetch(
-                                                    '${CLEAR_ACCOUNT_CACHE_URL}', {
-                                                        method: 'DELETE'
-                                                    }
-                                                )
-
-                                                navigate('${translatePath('/account/')}#account')
-                                            }
-                                        }`}
-                                        x-on:click="clear_cache()"
-                                    >
-                                        {t('clear_account_cache')}
-                                    </Button>
-                                </SettingRow>
-                            </Flexblock>
-                        </ComponentBlock>
-
-                        <!-- Logout lives here, not in the page actions: on phones those become the sticky bottom bar (#3418). -->
-                        <ComponentBlock>
-                            <Flexblock gap='0'>
-                                <h2 class="[ account-page__heading ]">{t('account.session')}</h2>
-                                <SettingRow
-                                    title={t('logout')}
-                                    description={t('account.logout_description')}
-                                >
-                                    <Button size='sm' href={translatePath('/auth/logout/')}>
-                                        <LogoutIcon slot="icon" />
-                                        {t('logout')}
-                                    </Button>
-                                </SettingRow>
-                                <SettingRow
-                                    title={t('account.sign_out_everywhere')}
-                                    description={t('account.sign_out_everywhere_description')}
-                                >
-                                    <!-- The form posts without JavaScript; with it, htmx asks first and follows HX-Redirect. -->
-                                    <form
-                                        method="post"
-                                        action={translatePath('/auth/sign_out_everywhere')}
-                                        hx-post={translatePath('/auth/sign_out_everywhere')}
-                                        hx-swap="none"
-                                        hx-disabled-elt="find button"
-                                        {...destructive_confirm_attributes({
-                                            action_label: t('account.sign_out_everywhere'),
-                                            target: t('account.sign_out_everywhere_target'),
-                                            consequence: t('account.sign_out_everywhere_consequence'),
-                                            cancel_label: t('account.sign_out_everywhere_cancel'),
-                                        })}
-                                    >
-                                        <Button size='sm' type="submit" variant="danger">
-                                            <LockIcon slot="icon" />
-                                            {t('account.sign_out_everywhere')}
-                                        </Button>
-                                    </form>
-                                </SettingRow>
-                            </Flexblock>
-                        </ComponentBlock>
-
-                        <ComponentBlock
-                            x-data={`{
-                                danger_zone_enable: false,
-                            }`}
-                        >
-                            <Flexblock gap='0' class="[ w-full ]">
-                                <h2 class="[ account-page__heading ]">{t('danger_zone')}</h2>
-
-                                <div class="[ account-page__switch ]">
-                                    <Switch shape="square"
-                                        class="[ w-full ]"
-                                        x-model="danger_zone_enable"
-                                        label={t('enable_danger_zone_switch_title')}
-                                        description={t('enable_danger_zone_switch_description')}
-                                    />
-                                </div>
-
-                                <DisableBlock x_model="danger_zone_enable">
-                                    <SettingRow
-                                        title={t('delete_account_title')}
-                                        description={t('account.delete_account_description')}
-                                    >
-                                        <LazyPartial url={ACCOUNT_DELETION_PARTIAL_URL} trigger="reveal" swap="outerHTML" />
-                                    </SettingRow>
-                                </DisableBlock>
-                            </Flexblock>
-                        </ComponentBlock>
-                    </Flexblock>
+                    </SettingsLayout>
                 </SectionTabPanel>
             </SectionTabs>
         </div>
     </PageDefault>
 </Viewport>
+
+<!-- Settings sections were tabs of their own: /account/#notifications (sent in Discord DMs) still opens its section. -->
+<script is:inline data-astro-rerun>
+    (() => {
+        const section = { notifications: 'notifications', display: 'display', assistants: 'assistants', account: 'access' }[window.location.hash.slice(1)]
+        if (section) window.location.replace(`${window.location.pathname}?section=${section}#settings`)
+    })()
+</script>
 
 <script is:inline>
     const show_rendering_options = localStorage.getItem('_x_show_rendering_options')
@@ -528,18 +320,5 @@ const page_title = t('account.page_title');
             height: 100%;
             object-fit: cover;
         }
-    }
-
-    .account-page__heading {
-        padding-block-end: var(--space-s);
-    }
-
-    .account-page__muted {
-        color: var(--faded);
-    }
-
-    .account-page__switch {
-        padding-block: var(--space-s);
-        border-block-start: 1px solid var(--border-color);
     }
 </style>

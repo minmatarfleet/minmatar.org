@@ -44,6 +44,7 @@ import PageWide from '@components/page/PageWide.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import BlockList from '@components/compositions/BlockList.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
@@ -51,6 +52,8 @@ import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import RowList from '@components/blocks/RowList.astro'
 import FittingBuyOrderItem from '@components/blocks/FittingBuyOrderItem.astro'
+import { sneak_picture } from '@helpers/sneak'
+import EmptyState from '@components/blocks/EmptyState.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 
 const page_title = t('fitting_buy.page_title')
@@ -97,7 +100,7 @@ const breadcrumbs = [
             <Flexblock gap="var(--space-s)">
                 <Flexblock gap="var(--space-3xs)">
                     <PageTitle>{page_title}</PageTitle>
-                    <small x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">
+                    <small x-show="orders_count > 0" style={orders_count === 0 ? 'display: none' : undefined} x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">
                         {orders_count_text}
                     </small>
                 </Flexblock>
@@ -109,10 +112,12 @@ const breadcrumbs = [
             )}
         </FlexInline>
 
-        <Flexblock gap="var(--space-xl)" class="[ compensate-bottom-bar ]">
-            <TextBox>
-                <p class="[ excerpt ]">{leading_text}</p>
-            </TextBox>
+        <BlockList gap="var(--space-xl)" class="[ compensate-bottom-bar ]">
+            {(orders_count > 0 || !is_logged_in) &&
+                <TextBox x-show={is_logged_in ? 'orders_count > 0' : undefined}>
+                    <p class="[ excerpt ]">{leading_text}</p>
+                </TextBox>
+            }
 
             {!is_logged_in ? (
                 <p>{t('fitting_buy.login_required')}</p>
@@ -162,14 +167,12 @@ const breadcrumbs = [
                     </FlexInline>
 
                     {orders.length === 0 ? (
-                        <Flexblock gap="var(--space-s)">
-                            <p>{include_all ? t('fitting_buy.no_orders') : t('fitting_buy.no_open_orders')}</p>
-                            {can_create &&
-                                <Button size="sm" href={translatePath('/market/fitting_orders/new/')}>
-                                    {t('fitting_buy.create_order')}
-                                </Button>
-                            }
-                        </Flexblock>
+                        <EmptyState
+                            title={include_all ? t('fitting_buy.no_orders') : t('fitting_buy.no_open_orders')}
+                            hint={t('fitting_buy.empty_hint')}
+                        >
+                            <img slot="picture" {...sneak_picture('basket')} />
+                        </EmptyState>
                     ) : (
                         <RowList width="100%" responsive={false}>
                             {orders.map((order) => (
@@ -177,12 +180,20 @@ const breadcrumbs = [
                                     <FittingBuyOrderItem order={order} />
                                 </div>
                             ))}
-                            <p class="[ no-result-text ]">{t('no_results')}</p>
+                            <div class="[ no-result-text ]">
+                                <EmptyState hint={t('no_results')}>
+                                    <img slot="picture" {...sneak_picture('capacitor')} />
+                                    <span x-text={`${JSON.stringify(t('fitting_buy.no_match'))}.replace('{query}', () => item_name_filter.trim())`} />
+                                    <Button slot="action" type="button" size="sm" x-on:click="item_name_filter = ''; $nextTick(() => { orders_count = countVisibleElements('.fitting-buy-order-item') })">
+                                        {t('empty.clear_search')}
+                                    </Button>
+                                </EmptyState>
+                            </div>
                         </RowList>
                     )}
                 </Flexblock>
             )}
-        </Flexblock>
+        </BlockList>
     </PageWide>
 </Viewport>
 

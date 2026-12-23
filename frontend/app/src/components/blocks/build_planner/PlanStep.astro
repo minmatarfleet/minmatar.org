@@ -1,0 +1,129 @@
+---
+/**
+ * The steps of a saved plan and what to do in one of them: the one the plan is
+ * at, or another the pilot looks at. The buttons post to
+ * `build_plan_step_component`, which swaps all of this.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { SavedPlan } from '@dtypes/api.minmatar.org'
+import { BUILD_PLAN_ID, has_jobs, is_past, multibuy, stage_text, step_buttons } from '@helpers/build_plan'
+import { short_isk } from '@helpers/build_profit'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    plan:   SavedPlan;
+}
+
+const { plan } = Astro.props
+const { current } = plan
+const { kind, running, structures } = current
+const here = current.number === plan.stage
+const ready = is_past(running?.ready_at)
+const helper = current.is_helper ? current.refiner?.character_name : undefined
+const isk = (key: 'collateral' | 'reward', amount: number) => ({ key, label: t(`industry.planner.${key}`), value: number_thousand_separator(amount), copy: String(amount) })
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import PageActions from '@components/page/PageActions.astro'
+import PlanButton from '@components/blocks/build_planner/PlanButton.astro'
+import PlanBuy from '@components/blocks/build_planner/PlanBuy.astro'
+import PlanJobs from '@components/blocks/build_planner/PlanJobs.astro'
+import PlanProgress from '@components/blocks/build_planner/PlanProgress.astro'
+import PlanRefine from '@components/blocks/build_planner/PlanRefine.astro'
+import PlanTime from '@components/blocks/build_planner/PlanTime.astro'
+import PlanValues from '@components/blocks/build_planner/PlanValues.astro'
+---
+
+<div id={BUILD_PLAN_ID} class="[ plan-step ]">
+    <PlanProgress plan={plan} shown={current.number} links={true} />
+    <section class="[ plan-step__panel ]" aria-labelledby="plan-step">
+        <header>
+            <h2 id="plan-step">
+                {ready ? t('industry.planner.do.ready') :
+                    running ? <>{`${t('industry.planner.do.ready_at')} `}<PlanTime time={running.ready_at} /></> :
+                    helper ? t('industry.planner.do.send_ore').replace('{name}', helper) :
+                    stage_text(plan, current.number, t)
+                }
+            </h2>
+            {!running && !helper && structures.map(({ name, type_id }) =>
+                <span class="[ plan-step__structure ]">
+                    <ItemPicture item_id={type_id} item_name="" size={32} />
+                    {name}
+                </span>
+            )}
+            <PageActions>
+                {step_buttons(plan).map(({ label, main, ...button }) =>
+                    <PlanButton plan_id={plan.id} variant={main ? 'primary' : 'secondary'} {...button}>{t(`industry.planner.${label}`)}</PlanButton>
+                )}
+                {here && kind === 'buy' && current.lines.length > 0 && <ClipboardButton id="copy-multibuy" variant="primary" text={t('industry.planner.copy_multibuy')}>{multibuy(current.lines)}</ClipboardButton>}
+            </PageActions>
+        </header>
+        {kind === 'buy' && <PlanBuy stage={current} />}
+        {(kind === 'ship' || kind === 'return') &&
+            <PlanValues values={[
+                { key: 'volume', label: t('industry.planner.volume'), value: `${number_thousand_separator(current.volume_m3)} m³`, copy: String(current.volume_m3) },
+                isk('collateral', current.collateral_isk),
+                ...(current.reward_isk ? [isk('reward', current.reward_isk)] : []),
+            ]} />
+        }
+        {kind === 'refine' && <PlanRefine plan={plan} />}
+        {has_jobs(kind) && <PlanJobs plan={plan} />}
+        {kind === 'sell' && current.selling.map(({ type_id, name, quantity, unit_price_isk, after_fees_isk }) =>
+            <PlanValues values={[
+                {
+                    key: `price-${type_id}`,
+                    label: t('industry.planner.price_each'),
+                    value: unit_price_isk ? number_thousand_separator(unit_price_isk) : t('industry.planner.no_price'),
+                    copy: unit_price_isk ? String(unit_price_isk) : undefined,
+                },
+                { key: `units-${type_id}`, label: name, value: number_thousand_separator(quantity) },
+                ...(after_fees_isk ? [{ key: `fees-${type_id}`, label: t('industry.planner.after_fees'), value: short_isk(after_fees_isk) }] : []),
+            ]} />
+        )}
+    </section>
+</div>
+
+<style lang="scss">
+    .plan-step {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .plan-step__panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--component-background);
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2xs) var(--space-s);
+        }
+
+        h2 {
+            flex: 1;
+            min-width: min-content;
+            font-size: var(--step-1);
+        }
+    }
+
+    .plan-step__structure {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+    }
+
+    @media (max-width: 48rem) {
+        .plan-step__panel h2 {
+            flex-basis: 100%;
+        }
+    }
+</style>

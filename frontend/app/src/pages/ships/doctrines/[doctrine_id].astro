@@ -7,10 +7,9 @@ const { auth_token } = get_request_user(Astro)
 import { get_request_user } from '@helpers/request_user'
 
 
-import { get_gates, can } from '@helpers/gates'
+import { get_gates } from '@helpers/gates'
 
 const gates = await get_gates(Astro)
-const can_view_fleets = can(gates, 'fleets.view')
 
 import { can_edit_doctrines } from '@helpers/doctrine_editor'
 const can_edit = await can_edit_doctrines(gates)
@@ -19,14 +18,11 @@ const doctrine_id = Astro.params.doctrine_id ?? '0';
 
 import type { DoctrineType } from '@dtypes/layout_components'
 import { fetch_doctrine_by_id } from '@helpers/fetching/doctrines'
-import type { FleetItem } from '@dtypes/layout_components'
-import { fetch_fleets_auth } from '@helpers/fetching/fleets'
 import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
 import { get_my_doctrine_skill_plans } from '@helpers/api.minmatar.org/skill_plans'
 let doctrine:DoctrineType | null = null
 let readiness:DoctrineSkillPlans | null = null
 let fetch_doctrine_error: Error | false = false
-let recently_fleets:FleetItem[] | null = null
 
 const active_location_id = parseInt(Astro.url.searchParams.get('location_id') ?? '0')
 
@@ -45,11 +41,6 @@ try {
         fetch_doctrine_by_id(parseInt(doctrine_id)),
         load_readiness(),
     ])
-
-    if (auth_token && can_view_fleets) {
-        recently_fleets = await fetch_fleets_auth(auth_token as string, false)
-        recently_fleets = recently_fleets.filter((fleet) => fleet.doctrine_id === parseInt(doctrine_id))
-    }
 } catch (error) {
     fetch_doctrine_error = error
 }
@@ -84,7 +75,6 @@ import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import DoctrineDetails from '@components/blocks/DoctrineDetails.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
-import LazyPartial from '@components/blocks/LazyPartial.astro';
 
 const page_title = `${doctrine?.name} ${t('doctrine')}`;
 const page_description = doctrine?.description
@@ -102,9 +92,6 @@ const page_description = doctrine?.description
             overlay: true,
             align: get_location_video_cover(active_location_id) ? 'right' : 'left',
         }}
-        x-data={`{
-            recently_fleets_count: ${recently_fleets?.length},
-        }`}
         breadcrumb_page_title={page_title}
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
@@ -138,13 +125,8 @@ const page_description = doctrine?.description
             :
             <DoctrineDetails 
                 doctrine={doctrine as DoctrineType} 
-                recently_fleets={recently_fleets as FleetItem[]}
                 readiness={readiness}
             />
-        }
-
-        {auth_token && doctrine &&
-            <LazyPartial url={`${translatePath('/partials/skill_readiness_component/')}?doctrine_id=${doctrine.id}`} />
         }
     </PageWide>
 </Viewport>

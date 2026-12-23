@@ -163,6 +163,14 @@ CELERYBEAT_CHARACTERS = [
         },
     ),
     (
+        "[Applications] Finish requests to join Associates",
+        {
+            "task": "applications.tasks.sweep_associate_requests_task",
+            # After the two-hourly corporation import on the hour.
+            "schedule": crontab(minute=35, hour="*"),
+        },
+    ),
+    (
         "[Characters] Update Players",
         {
             "task": "eveonline.tasks.players.update_players",
@@ -363,6 +371,22 @@ CELERYBEAT_INDUSTRY = [
         {
             "task": "industry.tasks.refresh_product_insights_task",
             "schedule": crontab(minute=50, hour="*/2"),
+        },
+    ),
+    (
+        "[Industry] Refresh Build Ideas",
+        {
+            # After the :20 cost-index sync.
+            "task": "industry.tasks.refresh_build_ideas_task",
+            "schedule": crontab(minute=35),
+        },
+    ),
+    (
+        "[Industry] Follow Build Plans",
+        {
+            "task": "industry.tasks.follow_build_plans_task",
+            "schedule": crontab(minute="*/10"),
+            "options": {"expire_seconds": 9 * 60},
         },
     ),
 ]

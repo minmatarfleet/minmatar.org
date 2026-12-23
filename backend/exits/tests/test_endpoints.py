@@ -15,6 +15,7 @@ from eveonline.models import (
     EveCharacterCorporationHistory,
     EveCorporation,
 )
+from eveonline.tests.member_alliance import member_alliance
 from exits.helpers.answers import answer
 from exits.helpers.listing import departure_groups
 from exits.models import Departure, RejoinFlag
@@ -182,12 +183,16 @@ class ApplicationHistoryEndpointTest(TestCase):
             character_id=32, character_name="Recruiter", user=self.recruiter
         )
         self.new_corp = EveCorporation.objects.create(
-            corporation_id=98000002, name="Other Corp"
+            corporation_id=98000002,
+            name="Other Corp",
+            alliance=member_alliance(),
         )
         self.new_corp.recruiters.add(recruiter_character)
         self.other_recruiter = User.objects.create(username="other recruiter")
         other_corp = EveCorporation.objects.create(
-            corporation_id=98000003, name="Third Corp"
+            corporation_id=98000003,
+            name="Third Corp",
+            alliance=member_alliance(),
         )
         other_corp.recruiters.add(
             EveCharacter.objects.create(

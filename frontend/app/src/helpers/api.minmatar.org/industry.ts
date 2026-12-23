@@ -21,6 +21,15 @@ import type {
     OrderPatch,
     PlannerInvention,
     PlannerInventionInfo,
+    BuildIdea,
+    BuildImprovements,
+    BuildList,
+    BuildProfit,
+    BuildProfitRequest,
+    PastedStock,
+    SavedPlan,
+    SavedPlanPatch,
+    SavedPlanSummary,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
@@ -79,10 +88,12 @@ export async function create_order(
     })
 }
 
-export async function get_orders_with_location() {
+/** Every order. `location` is null when the viewer may not see where it delivers. */
+export async function get_orders_with_location(access_token: ApiToken) {
     const ENDPOINT = `${API_ENDPOINT}/orders`
 
     return await api_request<IndustryOrder[]>(ENDPOINT, {
+        token: access_token,
         error: 'Error fetching industry orders',
     })
 }
@@ -103,6 +114,7 @@ export type OrdersProfitSummaryParams = {
 }
 
 export async function get_orders_profit_summary(
+    access_token: ApiToken,
     params: OrdersProfitSummaryParams = {},
 ): Promise<OrdersProfitSummary> {
     const raw: Record<string, string> = {}
@@ -120,6 +132,7 @@ export async function get_orders_profit_summary(
     const ENDPOINT = `${API_ENDPOINT}/orders/profit-summary${qs ? `?${qs}` : ''}`
 
     return await api_request<OrdersProfitSummary>(ENDPOINT, {
+        token: access_token,
         error: 'Error fetching orders profit summary',
     })
 }
@@ -187,6 +200,127 @@ export async function get_planner_invention_quote(type_id: number, params: Plann
     return await api_request<PlannerInvention>(ENDPOINT, {
         headers,
         error: 'Error fetching invention quote',
+    })
+}
+
+/** What the items earn at every location that makes them all; null when nothing makes one of them. With a token, the pilot's own refining skills count. */
+export async function get_build_profit(body: BuildProfitRequest, headers?: Record<string, string>, token?: ApiToken) {
+    return await api_request<BuildProfit | null>(`${API_ENDPOINT}/planner/profit`, {
+        method: 'POST',
+        body,
+        headers,
+        token,
+        error: 'Error fetching build profit',
+        allow: [404],
+    })
+}
+
+/** How the same request could earn more: a batch size that wastes less, and someone with better refining skills. */
+export async function get_build_improvements(body: BuildProfitRequest, headers?: Record<string, string>, token?: ApiToken) {
+    return await api_request<BuildImprovements>(`${API_ENDPOINT}/planner/improvements`, {
+        method: 'POST',
+        body,
+        headers,
+        token,
+        error: 'Error fetching build improvements',
+    })
+}
+
+/** Shows the pilot's character to members who need ore refined, or stops showing it. */
+export async function set_refining_help(access_token: string, character_id: number, helps_others: boolean) {
+    await api_response(`${API_ENDPOINT}/planner/refiners/${character_id}`, {
+        method: 'PUT',
+        token: access_token,
+        body: { helps_others },
+    })
+}
+
+/** Sends a member who refines for others the pilot's message on Discord. */
+export async function ask_refiner(access_token: string, character_id: number, message: string) {
+    await api_response(`${API_ENDPOINT}/planner/refiners/${character_id}/ask`, {
+        method: 'POST',
+        token: access_token,
+        body: { message },
+    })
+}
+
+/** The items of a pasted list that can be built, and the names left out. */
+export async function read_build_list(paste: string, headers?: Record<string, string>) {
+    return await api_request<BuildList>(`${API_ENDPOINT}/planner/build-list`, {
+        method: 'POST',
+        body: { paste },
+        headers,
+        error: 'Error reading the list',
+    })
+}
+
+/** The stock the pilot pasted; without lines the planner counts what their characters have. */
+export async function get_pasted_stock(access_token: string) {
+    return await api_request<PastedStock>(`${API_ENDPOINT}/planner/stock`, {
+        token: access_token,
+        error: 'Error fetching your stock',
+    })
+}
+
+/** Replaces the pasted stock; an empty paste goes back to what the characters have. */
+export async function paste_stock(access_token: string, paste: string) {
+    return await api_request<PastedStock>(`${API_ENDPOINT}/planner/stock`, {
+        method: 'PUT',
+        token: access_token,
+        body: { paste },
+        error: 'Error saving your stock',
+    })
+}
+
+/** Ships selling at our staging market that are worth building; empty until the first are worked out. */
+export async function get_build_ideas() {
+    return await api_request<BuildIdea[]>(`${API_ENDPOINT}/planner/ideas`, {
+        error: 'Error fetching build ideas',
+    })
+}
+
+/** The pilot's own unfinished build plans, newest first. */
+export async function get_saved_plans(access_token: string) {
+    return await api_request<SavedPlanSummary[]>(`${API_ENDPOINT}/planner/saved-plans`, {
+        token: access_token,
+        error: 'Error fetching your plans',
+    })
+}
+
+/** One plan with the stage it is at, or `stage`; null when it is finished, deleted or someone else's. */
+export async function get_saved_plan(access_token: string, plan_id: number, stage: number | null = null) {
+    return await api_request<SavedPlan | null>(`${API_ENDPOINT}/planner/saved-plans/${plan_id}${stage === null ? '' : `?${query_string({ stage })}`}`, {
+        token: access_token,
+        error: 'Error fetching your plan',
+        allow: [404],
+    })
+}
+
+/** Saves a build as a new plan, or puts it in the pilot's own plan `plan_id`. Answers with the plan's id. */
+export async function save_plan(access_token: string, body: BuildProfitRequest, plan_id: number | null = null) {
+    const { id } = await api_request<{ id: number }>(`${API_ENDPOINT}/planner/saved-plans${plan_id ? `/${plan_id}` : ''}`, {
+        method: plan_id ? 'PUT' : 'POST',
+        token: access_token,
+        body,
+        error: 'Error saving your plan',
+    })
+    return id
+}
+
+/** Moves a plan on: another stage, its jobs started, who refines, the Discord message, or finished. */
+export async function change_saved_plan(access_token: string, plan_id: number, body: SavedPlanPatch) {
+    return await api_request<SavedPlan>(`${API_ENDPOINT}/planner/saved-plans/${plan_id}`, {
+        method: 'PATCH',
+        token: access_token,
+        body,
+        error: 'Error changing your plan',
+    })
+}
+
+export async function delete_saved_plan(access_token: string, plan_id: number) {
+    await api_response(`${API_ENDPOINT}/planner/saved-plans/${plan_id}`, {
+        method: 'DELETE',
+        token: access_token,
     })
 }
 
@@ -299,10 +433,11 @@ export async function delete_order_pi_coordinator(
     })
 }
 
-export async function get_order_by_id(order_id: number) {
+export async function get_order_by_id(access_token: ApiToken, order_id: number) {
     const ENDPOINT = `${API_ENDPOINT}/orders/${order_id}`
 
     return await api_request<IndustrySingleOrder>(ENDPOINT, {
+        token: access_token,
         error: 'Error fetching industry orders',
     })
 }

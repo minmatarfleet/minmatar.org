@@ -291,7 +291,14 @@ class ApprovalAdminTestCase(ApprovalTestCase):
         change = approval.pending_change(post)
         response = self.client.post(
             f"/admin/reddit/redditpostchangerequest/{change.pk}/change/",
-            {"decision": "approve", "review_note": "", "_save": "Save"},
+            {
+                "decision": "approve",
+                "version": approval.words_version(
+                    "Fresh title", change.content
+                ),
+                "review_note": "",
+                "_save": "Save",
+            },
         )
         self.assertEqual(302, response.status_code)
         post.refresh_from_db()
@@ -302,6 +309,29 @@ class ApprovalAdminTestCase(ApprovalTestCase):
         )
         self.assertEqual(200, response.status_code)
         self.assertNotContains(response, 'name="decision"')
+
+    def test_the_change_request_page_approves_only_what_it_showed(
+        self, flairs
+    ):
+        post = self.approved_post()
+        self.edit(title="Fresh title")
+        change = approval.pending_change(post)
+        url = f"/admin/reddit/redditpostchangerequest/{change.pk}/change/"
+        shown = approval.words_version("Fresh title", change.content)
+        self.assertContains(self.client.get(url), shown)
+        self.edit(title="Other title")
+        response = self.client.post(
+            url,
+            {
+                "decision": "approve",
+                "version": shown,
+                "review_note": "",
+                "_save": "Save",
+            },
+        )
+        self.assertContains(response, "changed while you were reading")
+        post.refresh_from_db()
+        self.assertEqual("Join the Rat", post.title)
 
     def test_rejecting_from_the_change_request_page(self, flairs):
         post = self.approved_post()

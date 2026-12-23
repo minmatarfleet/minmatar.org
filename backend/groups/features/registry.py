@@ -337,6 +337,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         description="Post loyalty-point sell orders on the buyback board.",
         default_affiliation_names=_aff("Alliance", "Militia", "Associate"),
     ),
+    "industry.loyalty.buy": FeatureDefinition(
+        code="industry.loyalty.buy",
+        label="Buy LP without a help ticket",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "Order LP or blueprints on the site and pay straight away. "
+            "Everyone else's order opens a help ticket."
+        ),
+        default_affiliation_names=_aff("Alliance", "Associate"),
+    ),
     "industry.loyalty.manage": FeatureDefinition(
         code="industry.loyalty.manage",
         label="Manage LP buyback",

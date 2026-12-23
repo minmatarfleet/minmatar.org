@@ -1,5 +1,35 @@
 """Per-fleet operations (detail, members, tracking, etc.)."""
 
+from fleets.endpoints.fleet.get_fleet_aar import (
+    METHOD as get_fleet_aar_method,
+    PATH as get_fleet_aar_path,
+    ROUTE_SPEC as get_fleet_aar_spec,
+    get_fleet_aar,
+)
+from fleets.endpoints.fleet.get_fleet_aar_draft import (
+    METHOD as get_fleet_aar_draft_method,
+    PATH as get_fleet_aar_draft_path,
+    ROUTE_SPEC as get_fleet_aar_draft_spec,
+    get_fleet_aar_draft,
+)
+from fleets.endpoints.fleet.post_fleet_aar_battle_report import (
+    METHOD as post_fleet_aar_battle_report_method,
+    PATH as post_fleet_aar_battle_report_path,
+    ROUTE_SPEC as post_fleet_aar_battle_report_spec,
+    post_fleet_aar_battle_report,
+)
+from fleets.endpoints.fleet.post_fleet_aar_image import (
+    METHOD as post_fleet_aar_image_method,
+    PATH as post_fleet_aar_image_path,
+    ROUTE_SPEC as post_fleet_aar_image_spec,
+    post_fleet_aar_image,
+)
+from fleets.endpoints.fleet.put_fleet_aar import (
+    METHOD as put_fleet_aar_method,
+    PATH as put_fleet_aar_path,
+    ROUTE_SPEC as put_fleet_aar_spec,
+    put_fleet_aar,
+)
 from fleets.endpoints.fleet.delete_fleet import (
     PATH as delete_fleet_path,
     ROUTE_SPEC as delete_fleet_spec,
@@ -235,6 +265,10 @@ from fleets.endpoints.fleet.get_fleet_my_pilots import (
     ROUTE_SPEC as get_fleet_my_pilots_spec,
     get_fleet_my_pilots,
     METHOD as get_fleet_my_pilots_method,
+)
+from fleets.endpoints.fleet.fleet_coming import ROUTES as coming_routes
+from fleets.endpoints.fleet.fleet_coming_discord import (
+    ROUTES as coming_discord_routes,
 )
 from fleets.endpoints.fleet.put_fleet_my_ship_volunteers import (
     PATH as put_fleet_my_ship_volunteers_path,
@@ -559,6 +593,38 @@ _ROUTES = (
         post_fleet_mail_retry_spec,
         post_fleet_mail_retry,
     ),
+    (
+        get_fleet_aar_draft_method,
+        get_fleet_aar_draft_path,
+        get_fleet_aar_draft_spec,
+        get_fleet_aar_draft,
+    ),
+    (
+        get_fleet_aar_method,
+        get_fleet_aar_path,
+        get_fleet_aar_spec,
+        get_fleet_aar,
+    ),
+    (
+        put_fleet_aar_method,
+        put_fleet_aar_path,
+        put_fleet_aar_spec,
+        put_fleet_aar,
+    ),
+    (
+        post_fleet_aar_image_method,
+        post_fleet_aar_image_path,
+        post_fleet_aar_image_spec,
+        post_fleet_aar_image,
+    ),
+    (
+        post_fleet_aar_battle_report_method,
+        post_fleet_aar_battle_report_path,
+        post_fleet_aar_battle_report_spec,
+        post_fleet_aar_battle_report,
+    ),
+    *coming_routes,
+    *coming_discord_routes,
 )
 
 

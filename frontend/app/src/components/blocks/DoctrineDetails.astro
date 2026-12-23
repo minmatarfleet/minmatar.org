@@ -3,20 +3,18 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
-import type { DoctrineType, FleetItem } from '@dtypes/layout_components'
+import type { DoctrineType } from '@dtypes/layout_components'
 import { doctrine_groups, doctrine_viewer } from '@helpers/doctrine_groups'
 import { guidePath } from '@/data/guides/urls'
 
 interface Props {
     doctrine:           DoctrineType;
-    recently_fleets:    FleetItem[];
     /** The signed-in pilot's characters against each fit, and whether they fly with the academy. */
     readiness?:         DoctrineSkillPlans | null;
 }
 
 const {
     doctrine,
-    recently_fleets,
     readiness = null,
 } = Astro.props
 
@@ -27,63 +25,34 @@ const groups = doctrine_groups(doctrine).map((group) => ({
     hint: group.key === 'dread' || group.key === 'alts' ? t(t_key('doctrine.group_hint_', group.key)) : null,
 }))
 
-import TextBox from '@components/layout/TextBox.astro';
-
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import DoctrineTier from '@components/blocks/DoctrineTier.astro';
 import FittingView from '@components/blocks/FittingView.astro';
-import FleetList from '@components/blocks/FleetList.astro';
 import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro';
 ---
-<Flexblock gap="var(--space-3xl)">
-    <Flexblock gap="var(--space-l)">
-        {groups.map(({ key, title, hint, guide_slug, fittings }) =>
-            <section aria-labelledby={`doctrine-group-${key}`}>
-                <Flexblock gap="var(--space-s)">
-                    <div class="[ doctrine-group__head ]">
-                        <h2 id={`doctrine-group-${key}`}>{title}</h2>
-                        {guide_slug &&
-                            <a
-                                class="[ doctrine-group__guide ]"
-                                href={translatePath(guidePath(guide_slug))}
-                                aria-label={t('doctrine.role_guide').replace('{role}', title)}
-                                title={t('doctrine.role_guide').replace('{role}', title)}
-                            >
-                                <ExternalPageIcon />
-                            </a>
-                        }
-                        {hint && <small>{hint}</small>}
-                    </div>
-                    <DoctrineTier fittings={fittings} viewer={viewer} />
-                </Flexblock>
-            </section>
-        )}
-    </Flexblock>
-
-    {recently_fleets &&
-        <Flexblock gap='var(--space-xl)'>
-            <TextBox>
-                <Flexblock gap='var(--space-3xs)'>
-                    <h2>{t('recently_flied')}</h2>
-                    <small x-text={`\`\${recently_fleets_count} \${recently_fleets_count != 1 ? '${t('fleets').toLowerCase()}' : '${t('fleet').toLowerCase()}'} ${t('in_past_30_days').toLowerCase()}\``}>
-                        {recently_fleets.length} {recently_fleets.length != 1 ? t('fleets').toLowerCase() : t('fleet').toLowerCase()} {t('in_past_30_days').toLowerCase()}
-                    </small>
-                </Flexblock>
-            </TextBox>
-
-            {recently_fleets.length > 0 ?
-                <FleetList
-                    fleets={recently_fleets}
-                    history={true}
-                />
-                :
-                <Flexblock gap='var(--space-xl)' centered={true}>
-                    <p>{t('no_recent_fleets')}</p>
-                </Flexblock>
-            }
-        </Flexblock>
-    }
+<Flexblock gap="var(--space-l)">
+    {groups.map(({ key, title, hint, guide_slug, fittings }) =>
+        <section aria-labelledby={`doctrine-group-${key}`}>
+            <Flexblock gap="var(--space-s)">
+                <div class="[ doctrine-group__head ]">
+                    <h2 id={`doctrine-group-${key}`}>{title}</h2>
+                    {guide_slug &&
+                        <a
+                            class="[ doctrine-group__guide ]"
+                            href={translatePath(guidePath(guide_slug))}
+                            aria-label={t('doctrine.role_guide').replace('{role}', title)}
+                            title={t('doctrine.role_guide').replace('{role}', title)}
+                        >
+                            <ExternalPageIcon />
+                        </a>
+                    }
+                    {hint && <small>{hint}</small>}
+                </div>
+                <DoctrineTier fittings={fittings} viewer={viewer} />
+            </Flexblock>
+        </section>
+    )}
 </Flexblock>
 
 <FittingView />

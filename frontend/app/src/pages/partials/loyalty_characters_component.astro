@@ -1,0 +1,23 @@
+---
+/** The Sell LP form's characters again, with the LP EVE says each one has. */
+import { get_my_loyalty_points } from '@helpers/api.minmatar.org/loyalty'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import type { LoyaltyCharacterLp } from '@dtypes/api.minmatar.org'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+// no-error-refetch: without an answer the form keeps the rows it has, and the pilot types the amount.
+let characters: LoyaltyCharacterLp[] = []
+try {
+    characters = await get_my_loyalty_points(auth_token, parseInt(Astro.url.searchParams.get('currency') ?? '') || 0)
+} catch (error) {
+    console.log(error)
+    return new Response(null, { status: 204 })
+}
+
+import SellCharacters from '@components/blocks/loyalty/SellCharacters.astro'
+---
+
+<SellCharacters characters={characters} />

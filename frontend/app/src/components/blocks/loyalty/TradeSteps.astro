@@ -1,0 +1,156 @@
+---
+/**
+ * The steps of an LP order as pictures joined by a line: solid up to the step
+ * in hand, dashed after it. A row on desktop, a column on phones.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { TradeStep } from '@helpers/loyalty_trade'
+
+interface Props {
+    steps: TradeStep[];
+}
+
+const { steps } = Astro.props
+---
+
+<ol class="[ trade-steps ]" role="list" style={`--steps: ${steps.length}`}>
+    {steps.map((step) =>
+        <li class:list={['[ trade-steps__step ]', `is-${step.state}`]} aria-current={step.state === 'now' ? 'step' : undefined}>
+            <span class="[ trade-steps__picture ]"><img src={step.image} alt="" width="72" height="72" /></span>
+            <span class="[ trade-steps__text ]">
+                <b>
+                    {step.title}
+                    {step.state === 'done' && <span class="[ trade-steps__check ]" role="img" aria-label={t('industry.loyalty.step.done')}>✓</span>}
+                </b>
+                <small>{step.note}</small>
+            </span>
+        </li>
+    )}
+</ol>
+
+<style lang="scss">
+    .trade-steps {
+        display: grid;
+        grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+        margin: 0;
+        padding: var(--space-m);
+        list-style: none;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .trade-steps__step {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+        padding-inline-end: var(--space-s);
+
+        // The line to the next picture.
+        &:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            inset-block-start: 2.25rem;
+            inset-inline: calc(4.5rem + var(--space-xs)) var(--space-xs);
+            border-block-start: 1px dashed var(--border-color-hover);
+        }
+
+        &.is-done:not(:last-child)::before {
+            border-block-start: 1px solid var(--fleet-yellow);
+        }
+
+        &.is-todo {
+            img {
+                opacity: 0.4;
+            }
+
+            b,
+            small {
+                color: var(--faded);
+            }
+        }
+
+        &.is-now .trade-steps__picture {
+            border-color: var(--fleet-yellow);
+        }
+    }
+
+    .trade-steps__picture {
+        flex: none;
+        width: 4.5rem;
+        height: 4.5rem;
+        border: 1px solid var(--border-color);
+        background-color: var(--background);
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    }
+
+    .trade-steps__text {
+        min-width: 0;
+
+        b,
+        small {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-weight: 400;
+            line-height: 1.2;
+            text-transform: uppercase;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+    }
+
+    .trade-steps__check {
+        color: var(--fleet-yellow);
+    }
+
+    @media (max-width: 48rem) {
+        .trade-steps {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+            padding: var(--space-s);
+        }
+
+        .trade-steps__step {
+            flex-direction: row;
+            align-items: center;
+            gap: var(--space-s);
+            padding-inline-end: 0;
+
+            &:not(:last-child)::before,
+            &.is-done:not(:last-child)::before {
+                inset-block: 100% auto;
+                inset-inline: 1.5rem auto;
+                height: var(--space-s);
+                border-block-start: 0;
+                border-inline-start: 1px dashed var(--border-color-hover);
+            }
+
+            &.is-done:not(:last-child)::before {
+                border-inline-start: 1px solid var(--fleet-yellow);
+            }
+        }
+
+        .trade-steps__picture {
+            width: 3rem;
+            height: 3rem;
+        }
+    }
+</style>

@@ -1,0 +1,76 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { format_isk } from '@helpers/numbers'
+import { opens_modal } from '@helpers/fleet_coming'
+import { claim_url, is_available, loss_text, type SrpLoss } from '@helpers/srp_claim'
+
+/** The pilot's losses as a list: what became of each, and Submit killmail on those still open. */
+interface Props {
+    losses:             SrpLoss[];
+    /** The fleet they all died in; without it each loss carries its own. */
+    fleet_id?:          number;
+}
+
+const { losses, fleet_id } = Astro.props
+
+// What can still be claimed comes first.
+const rows = [...losses].sort((a, b) => Number(is_available(b)) - Number(is_available(a)))
+
+const paid_or_waiting = (loss:SrpLoss) => ['pending', 'approved'].includes(loss.status)
+
+import Button from '@components/blocks/Button.astro'
+import SrpRow from '@components/blocks/SrpRow.astro'
+---
+
+<ul class="[ srp-losses ]" role="list">
+    {rows.map((loss) =>
+        <li>
+            <SrpRow
+                ship_id={loss.ship_type_id}
+                title={loss.ship_name}
+                line={loss_text(t, lang, loss)}
+                amount={paid_or_waiting(loss) ? format_isk(loss.amount) : undefined}
+            >
+                {is_available(loss) &&
+                    <Button
+                        slot="end"
+                        type="button"
+                        size="sm"
+                        aria-label={`${t('srp.loss.submit')}: ${loss.ship_name}`}
+                        {...opens_modal(claim_url(translatePath, { fleet_id: fleet_id ?? loss.fleet_id, killmail_id: loss.killmail_id }))}
+                    >
+                        <span class="[ srp-losses__long ]">{t('srp.loss.submit')}</span>
+                        <span class="[ srp-losses__short ]">{t('srp.loss.submit_short')}</span>
+                    </Button>
+                }
+            </SrpRow>
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .srp-losses {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .srp-losses__short {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .srp-losses__long {
+            display: none;
+        }
+
+        .srp-losses__short {
+            display: inline;
+        }
+    }
+</style>

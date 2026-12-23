@@ -1,0 +1,126 @@
+---
+/**
+ * The pilot's characters to sell from, with the LP each one has when EVE told
+ * us. Drawn first without LP, then again by loyalty_characters_component.
+ * Lives in SellForm's Alpine scope: `character` and `knows()`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { LoyaltyCharacterLp } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { SELL_PATH, type TradeCharacter } from '@helpers/loyalty_trade'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    characters: (TradeCharacter & Partial<Pick<LoyaltyCharacterLp, 'lp' | 'needs_access'>>)[];
+}
+
+const { characters } = Astro.props
+const known = Object.fromEntries(
+    characters.filter((row) => row.lp != null).map((row) => [row.character_id, row.lp]),
+)
+const show_lp_url = `${translatePath('/redirects/add_character_init')}?redirect=${translatePath(SELL_PATH)}`
+
+import OptionCard from '@components/blocks/OptionCard.astro'
+---
+
+<ul class="[ sell-characters ]" role="list" x-init={Object.keys(known).length > 0 ? `knows(${JSON.stringify(known)})` : undefined}>
+    {characters.map((row) =>
+        <li>
+            <OptionCard name="character" value={String(row.character_id)} input_attributes={{ 'x-model': 'character', 'x-on:change': 'pick()' }}>
+                <img src={get_player_icon(row.character_id, 64)} alt="" width="48" height="48" loading="lazy" />
+                <span class="[ sell-characters__name ]">{row.character_name}</span>
+                {row.lp != null && <span class="[ sell-characters__lp ]"><b>{number_thousand_separator(row.lp)}</b> LP</span>}
+                <span class="[ sell-characters__dot ]" aria-hidden="true"></span>
+            </OptionCard>
+            {row.needs_access && <a class="[ sell-characters__show ]" href={show_lp_url}>{t('industry.loyalty.sell.show_lp')}</a>}
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .sell-characters {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            position: relative;
+        }
+
+        :global(.option-card__body) {
+            gap: var(--space-s);
+            padding: var(--space-s);
+        }
+
+        img {
+            flex: none;
+            width: 3rem;
+            height: 3rem;
+        }
+
+        :global(input:checked + .option-card__body) .sell-characters__dot {
+            border-color: var(--fleet-yellow);
+            background-color: var(--fleet-yellow);
+        }
+    }
+
+    .sell-characters__dot {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        border: 1px solid var(--border-color-hover);
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 3px var(--component-background);
+    }
+
+    .sell-characters__name {
+        flex: 1;
+        min-width: 0;
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .sell-characters__lp {
+        flex: none;
+        color: var(--faded);
+        font-size: var(--step--1);
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            font-weight: 400;
+        }
+    }
+
+    // Over the card, beside the dot: a link can't sit inside a label.
+    .sell-characters .sell-characters__show {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: calc(1.125rem + 2 * var(--space-s));
+        display: flex;
+        align-items: center;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    @media (max-width: 48rem) {
+        .sell-characters {
+            :global(.option-card__body) {
+                padding: var(--space-xs);
+            }
+
+            img {
+                width: 2.5rem;
+                height: 2.5rem;
+            }
+        }
+    }
+</style>

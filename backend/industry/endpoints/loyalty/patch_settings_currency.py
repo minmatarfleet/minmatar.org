@@ -1,5 +1,7 @@
 """PATCH /settings/currencies/{id} - enable, disable or reprice an LP corp."""
 
+from django.db import transaction
+
 from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
@@ -31,35 +33,47 @@ FIELDS = (
     "is_active",
     "allow_buy",
     "allow_sell",
+    "conversion_fee_percent",
+    "lp_for_sale",
+    "purchase_contract_to",
     "notes",
 )
 
 
+@transaction.atomic
 def patch_settings_currency(
     request, currency_id: int, payload: CurrencyPatchRequest
 ):
     if not can_edit_settings(request.user):
         return forbidden()
-    currency = IndustryLoyaltyPoint.objects.filter(pk=currency_id).first()
+    # Locked, and only the changed fields saved: sending an order lowers
+    # lp_for_sale meanwhile.
+    currency = (
+        IndustryLoyaltyPoint.objects.select_for_update()
+        .filter(pk=currency_id)
+        .first()
+    )
     if currency is None:
         return 404, ErrorResponse.new("LP corp not found")
-    changes = []
+    changes = {}
     for field in FIELDS:
         value = getattr(payload, field)
         if value is not None and value != getattr(currency, field):
-            changes.append(f"{field} {getattr(currency, field)} -> {value}")
+            changes[field] = f"{getattr(currency, field)} -> {value}"
             setattr(currency, field, value)
     if payload.clear_express and currency.express_isk_per_lp is not None:
-        changes.append(
-            f"express_isk_per_lp {currency.express_isk_per_lp} -> off"
-        )
+        changes["express_isk_per_lp"] = f"{currency.express_isk_per_lp} -> off"
         currency.express_isk_per_lp = None
+    if payload.clear_lp_for_sale and currency.lp_for_sale is not None:
+        changes["lp_for_sale"] = f"{currency.lp_for_sale} -> not said"
+        currency.lp_for_sale = None
     if changes:
         # The model writes price history with this actor.
         currency.history_changed_by = request.user
-        currency.save()
+        currency.save(update_fields=[*changes, "updated_at"])
         record_change(
             request.user,
-            f"LP corp {currency.name}: " + "; ".join(changes),
+            f"LP corp {currency.name}: "
+            + "; ".join(f"{field} {to}" for field, to in changes.items()),
         )
     return 200, currency_schema(currency)

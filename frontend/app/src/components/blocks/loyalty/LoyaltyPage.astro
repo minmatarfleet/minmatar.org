@@ -1,0 +1,57 @@
+---
+/** The shell of the Sell LP and Buy LP pages: cover, title and tabs. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_gates, can } from '@helpers/gates'
+import { get_loyalty_capabilities } from '@helpers/api.minmatar.org/loyalty'
+import { loyalty_tabs } from '@helpers/page_tabs'
+import { get_request_user } from '@helpers/request_user'
+
+interface Props {
+    active_tab:         'sell' | 'buy';
+    meta_description:   string;
+}
+
+const { active_tab, meta_description } = Astro.props
+
+// Which tabs the LP team also gets: never worth an error page.
+const rights = { can_manage: false, can_edit_settings: false }
+const { auth_token } = get_request_user(Astro)
+if (auth_token) {
+    const [capabilities, gates] = await Promise.allSettled([get_loyalty_capabilities(auth_token), get_gates(Astro)])
+    if (capabilities.status === 'fulfilled') rights.can_manage = capabilities.value.can_manage
+    if (gates.status === 'fulfilled') rights.can_edit_settings = can(gates.value, 'industry.loyalty.settings')
+}
+
+import Viewport from '@layouts/Viewport.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageWide from '@components/page/PageWide.astro'
+
+const title = t('industry.loyalty.page_title')
+const cover = '/images/loyalty-points-cover.webp'
+---
+
+<Viewport
+    title={`${t(active_tab === 'sell' ? 'page_tabs.sell_lp' : 'page_tabs.buy_lp')} | ${title}`}
+    meta_description={meta_description}
+    components={{ alert_dialog: true }}
+>
+    <PageWide
+        cover={{ image: cover, image_990: cover, overlay: true, scrollable: true }}
+        breadcrumbs={[
+            { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
+            { page_title: title, accumulated_path: Astro.url.pathname },
+        ]}
+        breadcrumb_page_title={title}
+    >
+        <PageHeading
+            slot="header"
+            title={title}
+            tabs={loyalty_tabs(t, translatePath, rights)}
+            tabs_label={t('page_tabs.loyalty_label')}
+            active_tab={active_tab}
+        />
+        <slot />
+    </PageWide>
+</Viewport>

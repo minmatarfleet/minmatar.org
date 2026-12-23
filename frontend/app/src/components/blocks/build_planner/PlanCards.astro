@@ -1,0 +1,42 @@
+---
+/** The pilot's unfinished plans on the planner's first screen: how far each is, and what to do next. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SavedPlanSummary } from '@dtypes/api.minmatar.org'
+import { short_isk } from '@helpers/build_profit'
+import { is_past, plan_name, plan_path, stage_text } from '@helpers/build_plan'
+
+interface Props {
+    /** At least one: without any, leave the block out. */
+    plans:  SavedPlanSummary[];
+}
+
+const { plans } = Astro.props
+
+import BuildCard from '@components/blocks/build_planner/BuildCard.astro'
+import BuildCards from '@components/blocks/build_planner/BuildCards.astro'
+import PlanProgress from '@components/blocks/build_planner/PlanProgress.astro'
+import PlanTime from '@components/blocks/build_planner/PlanTime.astro'
+---
+
+<BuildCards id="build-plans" title={t('industry.planner.your_plans')}>
+    {plans.map((plan) =>
+        <BuildCard
+            href={translatePath(plan_path(plan.id))}
+            type_id={plan.items[0].type_id}
+            is_ship={plan.items[0].is_ship}
+            name={plan_name(plan, t)}
+            margin_percent={plan.margin_percent}
+        >
+            <Fragment slot="amount">{short_isk(plan.profit_isk)}</Fragment>
+            <PlanProgress plan={plan} />
+            <small>
+                {!plan.ready_at ? stage_text(plan, plan.stage, t) :
+                    is_past(plan.ready_at) ? t('industry.planner.do.ready') :
+                    <>{`${t('industry.planner.do.ready_at')} `}<PlanTime time={plan.ready_at} /></>
+                }
+            </small>
+        </BuildCard>
+    )}
+</BuildCards>

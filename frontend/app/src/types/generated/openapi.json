@@ -2411,6 +2411,21 @@
         "title": "ApprovalItemOut",
         "type": "object"
       },
+      "AskRefinerRequestSchema": {
+        "properties": {
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "AskRefinerRequestSchema",
+        "type": "object"
+      },
       "AssetSummary": {
         "description": "Summary of assets",
         "properties": {
@@ -2698,6 +2713,280 @@
           "apps"
         ],
         "title": "AssistantsSchema",
+        "type": "object"
+      },
+      "AssociateActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "fixed",
+              "withdraw",
+              "accept",
+              "send_back"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_application",
+                  "transfers_on",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "AssociateActionRequest",
+        "type": "object"
+      },
+      "AssociateChecksResponse": {
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "corporation": {
+            "$ref": "#/components/schemas/AssociateCorporationResponse"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/AssociateStructureResponse"
+            },
+            "title": "Structures",
+            "type": "array"
+          },
+          "structures_checked": {
+            "title": "Structures Checked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "corporation",
+          "ready",
+          "alliance_name",
+          "structures_checked",
+          "structures"
+        ],
+        "title": "AssociateChecksResponse",
+        "type": "object"
+      },
+      "AssociateCorporationResponse": {
+        "properties": {
+          "ceo_character_id": {
+            "title": "Ceo Character Id",
+            "type": "integer"
+          },
+          "ceo_name": {
+            "title": "Ceo Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssociateRequestResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name",
+          "ceo_character_id",
+          "ceo_name"
+        ],
+        "title": "AssociateCorporationResponse",
+        "type": "object"
+      },
+      "AssociateDiscordActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "send_back"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_application",
+                  "transfers_on",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "action"
+        ],
+        "title": "AssociateDiscordActionRequest",
+        "type": "object"
+      },
+      "AssociateRequestCreate": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporation_id"
+        ],
+        "title": "AssociateRequestCreate",
+        "type": "object"
+      },
+      "AssociateRequestResponse": {
+        "properties": {
+          "ceo_character_id": {
+            "title": "Ceo Character Id",
+            "type": "integer"
+          },
+          "ceo_name": {
+            "title": "Ceo Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "fix_note": {
+            "title": "Fix Note",
+            "type": "string"
+          },
+          "fix_reason": {
+            "title": "Fix Reason",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "joins_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joins At"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "fixing",
+              "accepted",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "ticket_url": {
+            "title": "Ticket Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "corporation_id",
+          "corporation_name",
+          "ceo_character_id",
+          "ceo_name",
+          "status",
+          "fix_reason",
+          "fix_note",
+          "ticket_url"
+        ],
+        "title": "AssociateRequestResponse",
+        "type": "object"
+      },
+      "AssociateStructureResponse": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type_id",
+          "type_name"
+        ],
+        "title": "AssociateStructureResponse",
         "type": "object"
       },
       "AttachProjectRequest": {
@@ -4455,6 +4744,795 @@
         "title": "BringResponse",
         "type": "object"
       },
+      "BuildCopySchema": {
+        "description": "One way to invent the item's blueprint copies.",
+        "properties": {
+          "chance": {
+            "title": "Chance",
+            "type": "number"
+          },
+          "decryptor_name": {
+            "title": "Decryptor Name",
+            "type": "string"
+          },
+          "decryptor_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decryptor Type Id"
+          },
+          "runs_per_copy": {
+            "title": "Runs Per Copy",
+            "type": "integer"
+          },
+          "source_type_id": {
+            "title": "Source Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_type_id",
+          "decryptor_name",
+          "chance",
+          "runs_per_copy"
+        ],
+        "title": "BuildCopySchema",
+        "type": "object"
+      },
+      "BuildDecryptorSchema": {
+        "properties": {
+          "chance": {
+            "title": "Chance",
+            "type": "number"
+          },
+          "decryptor_name": {
+            "title": "Decryptor Name",
+            "type": "string"
+          },
+          "decryptor_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decryptor Type Id"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "runs_per_copy": {
+            "title": "Runs Per Copy",
+            "type": "integer"
+          },
+          "source_type_id": {
+            "title": "Source Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_type_id",
+          "decryptor_name",
+          "chance",
+          "runs_per_copy"
+        ],
+        "title": "BuildDecryptorSchema",
+        "type": "object"
+      },
+      "BuildHelperSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "ore": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Ore",
+            "type": "object"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "refine_rate": {
+            "title": "Refine Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "refine_rate",
+          "ore"
+        ],
+        "title": "BuildHelperSchema",
+        "type": "object"
+      },
+      "BuildIdeaSchema": {
+        "properties": {
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "market_name": {
+            "title": "Market Name",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profit_each_isk": {
+            "title": "Profit Each Isk",
+            "type": "integer"
+          },
+          "sold": {
+            "title": "Sold",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "profit_each_isk",
+          "sold",
+          "market_name"
+        ],
+        "title": "BuildIdeaSchema",
+        "type": "object"
+      },
+      "BuildImprovementsSchema": {
+        "properties": {
+          "help_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help Isk"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/BuildSizeSchema"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "sizes"
+        ],
+        "title": "BuildImprovementsSchema",
+        "type": "object"
+      },
+      "BuildInventionSchema": {
+        "properties": {
+          "decryptors": {
+            "items": {
+              "$ref": "#/components/schemas/BuildDecryptorSchema"
+            },
+            "title": "Decryptors",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "own_copies": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildOwnCopiesSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "decryptors"
+        ],
+        "title": "BuildInventionSchema",
+        "type": "object"
+      },
+      "BuildItemChoiceSchema": {
+        "properties": {
+          "decryptor": {
+            "default": "auto",
+            "pattern": "^(auto|none|\\d{1,9})$",
+            "title": "Decryptor",
+            "type": "string"
+          },
+          "me": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Me"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "te": {
+            "anyOf": [
+              {
+                "maximum": 20,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Te"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "use_own": {
+            "default": true,
+            "title": "Use Own",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type_id"
+        ],
+        "title": "BuildItemChoiceSchema",
+        "type": "object"
+      },
+      "BuildItemHereSchema": {
+        "description": "One item's share at the picked location.",
+        "properties": {
+          "blueprint_me": {
+            "title": "Blueprint Me",
+            "type": "integer"
+          },
+          "blueprint_te": {
+            "title": "Blueprint Te",
+            "type": "integer"
+          },
+          "build_type_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Build Type Ids",
+            "type": "array"
+          },
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "invention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildCopySchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "own_blueprint": {
+            "default": false,
+            "title": "Own Blueprint",
+            "type": "boolean"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          }
+        },
+        "required": [
+          "cost_isk",
+          "blueprint_me",
+          "blueprint_te",
+          "build_type_ids"
+        ],
+        "title": "BuildItemHereSchema",
+        "type": "object"
+      },
+      "BuildItemSchema": {
+        "properties": {
+          "here": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildItemHereSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_invented": {
+            "title": "Is Invented",
+            "type": "boolean"
+          },
+          "is_reaction": {
+            "title": "Is Reaction",
+            "type": "boolean"
+          },
+          "is_ship": {
+            "title": "Is Ship",
+            "type": "boolean"
+          },
+          "market": {
+            "$ref": "#/components/schemas/BuildMarketSchema"
+          },
+          "month_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month Quantity"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "quantity_step": {
+            "title": "Quantity Step",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "is_ship",
+          "is_reaction",
+          "is_invented",
+          "quantity",
+          "quantity_step",
+          "market"
+        ],
+        "title": "BuildItemSchema",
+        "type": "object"
+      },
+      "BuildListItemSchema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "BuildListItemSchema",
+        "type": "object"
+      },
+      "BuildListRequestSchema": {
+        "properties": {
+          "paste": {
+            "maxLength": 200000,
+            "title": "Paste",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paste"
+        ],
+        "title": "BuildListRequestSchema",
+        "type": "object"
+      },
+      "BuildListSchema": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildListItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "left_out"
+        ],
+        "title": "BuildListSchema",
+        "type": "object"
+      },
+      "BuildLocationSchema": {
+        "description": "Profit of everything together when it is built in one system.",
+        "properties": {
+          "blueprint_isk": {
+            "default": 0,
+            "title": "Blueprint Isk",
+            "type": "integer"
+          },
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "freight_isk": {
+            "title": "Freight Isk",
+            "type": "integer"
+          },
+          "jobs_and_tax_isk": {
+            "title": "Jobs And Tax Isk",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "materials_isk": {
+            "title": "Materials Isk",
+            "type": "integer"
+          },
+          "ore": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Ore",
+            "type": "object"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "refine_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refine Rate"
+          },
+          "stock_isk": {
+            "default": 0,
+            "title": "Stock Isk",
+            "type": "integer"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/BuildStructureSchema"
+            },
+            "title": "Structures",
+            "type": "array"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "unpriced": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpriced",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "system_name",
+          "cost_isk",
+          "materials_isk",
+          "jobs_and_tax_isk",
+          "freight_isk",
+          "structures",
+          "unpriced"
+        ],
+        "title": "BuildLocationSchema",
+        "type": "object"
+      },
+      "BuildMarketSchema": {
+        "description": "Where the finished item sells, and how fast.",
+        "properties": {
+          "days_to_sell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Sell"
+          },
+          "fees_percent": {
+            "title": "Fees Percent",
+            "type": "number"
+          },
+          "sold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          }
+        },
+        "required": [
+          "fees_percent"
+        ],
+        "title": "BuildMarketSchema",
+        "type": "object"
+      },
+      "BuildOwnCopiesSchema": {
+        "properties": {
+          "me": {
+            "title": "Me",
+            "type": "integer"
+          },
+          "te": {
+            "title": "Te",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "me",
+          "te"
+        ],
+        "title": "BuildOwnCopiesSchema",
+        "type": "object"
+      },
+      "BuildOwnRefinerSchema": {
+        "description": "One of the pilot's own characters, with what its yield comes from.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "helps_others": {
+            "title": "Helps Others",
+            "type": "boolean"
+          },
+          "implant_bonus": {
+            "title": "Implant Bonus",
+            "type": "number"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "refine_rate": {
+            "title": "Refine Rate",
+            "type": "number"
+          },
+          "reprocessing_efficiency_level": {
+            "title": "Reprocessing Efficiency Level",
+            "type": "integer"
+          },
+          "reprocessing_level": {
+            "title": "Reprocessing Level",
+            "type": "integer"
+          },
+          "simple_ore_processing_level": {
+            "title": "Simple Ore Processing Level",
+            "type": "integer"
+          },
+          "ubiquitous_moon_ore_processing_level": {
+            "title": "Ubiquitous Moon Ore Processing Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "refine_rate",
+          "reprocessing_level",
+          "reprocessing_efficiency_level",
+          "simple_ore_processing_level",
+          "ubiquitous_moon_ore_processing_level",
+          "implant_bonus",
+          "helps_others"
+        ],
+        "title": "BuildOwnRefinerSchema",
+        "type": "object"
+      },
       "BuildPackResponse": {
         "description": "One outstanding BUILD alliance pack contract (identical rows collapsed).",
         "properties": {
@@ -4494,6 +5572,411 @@
           "count"
         ],
         "title": "BuildPackResponse",
+        "type": "object"
+      },
+      "BuildPartSchema": {
+        "description": "A part of the plan at the picked location.",
+        "properties": {
+          "build": {
+            "title": "Build",
+            "type": "boolean"
+          },
+          "can_build": {
+            "title": "Can Build",
+            "type": "boolean"
+          },
+          "can_buy": {
+            "title": "Can Buy",
+            "type": "boolean"
+          },
+          "is_reaction": {
+            "title": "Is Reaction",
+            "type": "boolean"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "saving_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saving Isk"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "is_reaction",
+          "quantity",
+          "build",
+          "can_build",
+          "can_buy"
+        ],
+        "title": "BuildPartSchema",
+        "type": "object"
+      },
+      "BuildPickedRefinerSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "implant_bonus": {
+            "title": "Implant Bonus",
+            "type": "number"
+          },
+          "is_own": {
+            "title": "Is Own",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "is_own",
+          "implant_bonus"
+        ],
+        "title": "BuildPickedRefinerSchema",
+        "type": "object"
+      },
+      "BuildProfitRequestSchema": {
+        "properties": {
+          "build": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "title": "Build",
+            "type": "array"
+          },
+          "buy": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "title": "Buy",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildItemChoiceSchema"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Location",
+            "type": "string"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refiner"
+          },
+          "settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BuildSettingsSchema"
+              }
+            ],
+            "default": {
+              "buy_ore": true,
+              "freight": true,
+              "jita_percent": 0.0,
+              "max_job_hours": null,
+              "refining_tax_percent": null,
+              "sell_in": "",
+              "use_stock": true
+            }
+          },
+          "with_inventions": {
+            "default": false,
+            "title": "With Inventions",
+            "type": "boolean"
+          },
+          "with_refiners": {
+            "default": false,
+            "title": "With Refiners",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BuildProfitRequestSchema",
+        "type": "object"
+      },
+      "BuildProfitSchema": {
+        "properties": {
+          "inventions": {
+            "items": {
+              "$ref": "#/components/schemas/BuildInventionSchema"
+            },
+            "title": "Inventions",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/BuildLocationSchema"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/BuildPartSchema"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildPickedRefinerSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refiners": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildRefinersSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "locations",
+          "parts",
+          "inventions"
+        ],
+        "title": "BuildProfitSchema",
+        "type": "object"
+      },
+      "BuildRefinersSchema": {
+        "properties": {
+          "can_ask": {
+            "title": "Can Ask",
+            "type": "boolean"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/BuildOwnRefinerSchema"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "helpers": {
+            "items": {
+              "$ref": "#/components/schemas/BuildHelperSchema"
+            },
+            "title": "Helpers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "characters",
+          "helpers",
+          "can_ask"
+        ],
+        "title": "BuildRefinersSchema",
+        "type": "object"
+      },
+      "BuildSettingsSchema": {
+        "properties": {
+          "buy_ore": {
+            "default": true,
+            "title": "Buy Ore",
+            "type": "boolean"
+          },
+          "freight": {
+            "default": true,
+            "title": "Freight",
+            "type": "boolean"
+          },
+          "jita_percent": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": -50,
+            "title": "Jita Percent",
+            "type": "number"
+          },
+          "max_job_hours": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Job Hours"
+          },
+          "refining_tax_percent": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refining Tax Percent"
+          },
+          "sell_in": {
+            "default": "",
+            "enum": [
+              "",
+              "jita"
+            ],
+            "title": "Sell In",
+            "type": "string"
+          },
+          "use_stock": {
+            "default": true,
+            "title": "Use Stock",
+            "type": "boolean"
+          }
+        },
+        "title": "BuildSettingsSchema",
+        "type": "object"
+      },
+      "BuildSizeSchema": {
+        "description": "The one item, made in another amount.",
+        "properties": {
+          "each_isk": {
+            "title": "Each Isk",
+            "type": "integer"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "title": "Profit Isk",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "wasted_isk": {
+            "title": "Wasted Isk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quantity",
+          "wasted_isk",
+          "each_isk",
+          "profit_isk"
+        ],
+        "title": "BuildSizeSchema",
+        "type": "object"
+      },
+      "BuildStructureSchema": {
+        "properties": {
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "type_id"
+        ],
+        "title": "BuildStructureSchema",
         "type": "object"
       },
       "BuybackAcceptedItemResponse": {
@@ -16227,6 +17710,18 @@
             "title": "Corporation Name",
             "type": "string"
           },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
           "directors": {
             "default": [],
             "items": {
@@ -17265,6 +18760,17 @@
             "title": "Destination Character Name",
             "type": "string"
           },
+          "expected_isk_per_lp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Isk Per Lp"
+          },
           "isk_per_lp": {
             "anyOf": [
               {
@@ -17289,6 +18795,17 @@
             "title": "Quantity",
             "type": "integer"
           },
+          "seller_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Character Id"
+          },
           "side": {
             "title": "Side",
             "type": "string"
@@ -17305,6 +18822,51 @@
           "quantity"
         ],
         "title": "CreateLoyaltyMarketOrderRequest",
+        "type": "object"
+      },
+      "CreateLoyaltyPurchaseRequest": {
+        "properties": {
+          "delivery": {
+            "enum": [
+              "lp",
+              "blueprints"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseItemRequest"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "loyalty_point_id": {
+            "title": "Loyalty Point Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "default": 0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "send_to_id": {
+            "title": "Send To Id",
+            "type": "integer"
+          },
+          "total_isk": {
+            "title": "Total Isk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "loyalty_point_id",
+          "delivery",
+          "send_to_id",
+          "total_isk"
+        ],
+        "title": "CreateLoyaltyPurchaseRequest",
         "type": "object"
       },
       "CreateMentorRequestBody": {
@@ -17564,6 +19126,7 @@
           "comments": {
             "anyOf": [
               {
+                "maxLength": 255,
                 "type": "string"
               },
               {
@@ -18078,6 +19641,24 @@
             "title": "Clear Express",
             "type": "boolean"
           },
+          "clear_lp_for_sale": {
+            "default": false,
+            "title": "Clear Lp For Sale",
+            "type": "boolean"
+          },
+          "conversion_fee_percent": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Fee Percent"
+          },
           "default_isk_per_lp": {
             "anyOf": [
               {
@@ -18113,6 +19694,19 @@
             ],
             "title": "Is Active"
           },
+          "lp_for_sale": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp For Sale"
+          },
           "name": {
             "anyOf": [
               {
@@ -18136,6 +19730,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "purchase_contract_to": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Contract To"
           }
         },
         "title": "CurrencyPatchRequest",
@@ -20498,8 +22104,15 @@
       "DiscountContract": {
         "properties": {
           "collateral": {
-            "title": "Collateral",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateral"
           },
           "completed_by_character_name": {
             "anyOf": [
@@ -20559,8 +22172,15 @@
             "type": "integer"
           },
           "end_location_name": {
-            "title": "End Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location Name"
           },
           "expected_reward": {
             "anyOf": [
@@ -20612,8 +22232,15 @@
             "type": "string"
           },
           "reward": {
-            "title": "Reward",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
           },
           "reward_check": {
             "anyOf": [
@@ -20627,8 +22254,15 @@
             "title": "Reward Check"
           },
           "start_location_name": {
-            "title": "Start Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Location Name"
           },
           "status": {
             "title": "Status",
@@ -20653,11 +22287,7 @@
         "required": [
           "contract_id",
           "status",
-          "start_location_name",
-          "end_location_name",
           "volume",
-          "collateral",
-          "reward",
           "date_issued"
         ],
         "title": "DiscountContract",
@@ -24328,7 +25958,7 @@
         "type": "object"
       },
       "EveFleetSrpLossResponse": {
-        "description": "A ship the caller lost in a fleet, on a hull SRP covers.",
+        "description": "A ship the caller lost in a fleet, and where its SRP claim stands.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -24342,6 +25972,30 @@
             "title": "Character Name",
             "type": "string"
           },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
           "filed": {
             "title": "Filed",
             "type": "boolean"
@@ -24351,8 +26005,20 @@
             "type": "integer"
           },
           "killmail_time": {
-            "format": "date-time",
-            "title": "Killmail Time",
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Time"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
             "type": "string"
           },
           "ship_name": {
@@ -24362,6 +26028,15 @@
           "ship_type_id": {
             "title": "Ship Type Id",
             "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
@@ -24372,7 +26047,8 @@
           "ship_type_id",
           "ship_name",
           "amount",
-          "filed"
+          "filed",
+          "status"
         ],
         "title": "EveFleetSrpLossResponse",
         "type": "object"
@@ -28253,6 +29929,481 @@
         "title": "FlaggedJoinResultResponse",
         "type": "object"
       },
+      "FleetAarBattleReport": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "systems",
+          "groups"
+        ],
+        "title": "FleetAarBattleReport",
+        "type": "object"
+      },
+      "FleetAarBattleReportRequest": {
+        "properties": {
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
+          "starts": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Starts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "starts"
+        ],
+        "title": "FleetAarBattleReportRequest",
+        "type": "object"
+      },
+      "FleetAarGroup": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "FleetAarGroup",
+        "type": "object"
+      },
+      "FleetAarImage": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url"
+        ],
+        "title": "FleetAarImage",
+        "type": "object"
+      },
+      "FleetAarImageRequest": {
+        "properties": {
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "FleetAarImageRequest",
+        "type": "object"
+      },
+      "FleetAarImageUpload": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "content_type"
+        ],
+        "title": "FleetAarImageUpload",
+        "type": "object"
+      },
+      "FleetAarMoment": {
+        "properties": {
+          "at": {
+            "default": "",
+            "title": "At",
+            "type": "string"
+          },
+          "auto": {
+            "default": false,
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "title": "FleetAarMoment",
+        "type": "object"
+      },
+      "FleetAarMomentRequest": {
+        "properties": {
+          "at": {
+            "default": "",
+            "maxLength": 40,
+            "title": "At",
+            "type": "string"
+          },
+          "auto": {
+            "default": false,
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "time": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "title": "FleetAarMomentRequest",
+        "type": "object"
+      },
+      "FleetAarPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetAarPilot",
+        "type": "object"
+      },
+      "FleetAarRequest": {
+        "properties": {
+          "battle_report": {
+            "default": true,
+            "title": "Battle Report",
+            "type": "boolean"
+          },
+          "closing": {
+            "default": "",
+            "maxLength": 6000,
+            "title": "Closing",
+            "type": "string"
+          },
+          "editor": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Editor",
+            "type": "string"
+          },
+          "image_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 40,
+            "title": "Image Ids",
+            "type": "array"
+          },
+          "loaded": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Loaded",
+            "type": "string"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarMomentRequest"
+            },
+            "maxItems": 60,
+            "title": "Moments",
+            "type": "array"
+          },
+          "next_time": {
+            "items": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Next Time",
+            "type": "array"
+          },
+          "post": {
+            "default": false,
+            "title": "Post",
+            "type": "boolean"
+          },
+          "prologue": {
+            "default": "",
+            "maxLength": 6000,
+            "title": "Prologue",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Title",
+            "type": "string"
+          },
+          "went_well": {
+            "items": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Went Well",
+            "type": "array"
+          }
+        },
+        "title": "FleetAarRequest",
+        "type": "object"
+      },
+      "FleetAarResponse": {
+        "description": "A fleet's after action report. ``posted_at`` is null for a draft.",
+        "properties": {
+          "battle_report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetAarBattleReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_add_screenshots": {
+            "title": "Can Add Screenshots",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "closing": {
+            "title": "Closing",
+            "type": "string"
+          },
+          "discord": {
+            "title": "Discord",
+            "type": "string"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarImage"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "mentions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mentions",
+            "type": "array"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarMoment"
+            },
+            "title": "Moments",
+            "type": "array"
+          },
+          "next_time": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Next Time",
+            "type": "array"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/FleetAarPilot"
+            },
+            "title": "Pilots",
+            "type": "array"
+          },
+          "posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posted At"
+          },
+          "prologue": {
+            "title": "Prologue",
+            "type": "string"
+          },
+          "saved_in": {
+            "title": "Saved In",
+            "type": "string"
+          },
+          "site_only": {
+            "title": "Site Only",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetAarTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "went_well": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Went Well",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fleet_id",
+          "title",
+          "prologue",
+          "moments",
+          "went_well",
+          "next_time",
+          "closing",
+          "images",
+          "mentions",
+          "can_edit",
+          "saved_in",
+          "site_only",
+          "discord",
+          "pilots",
+          "can_add_screenshots"
+        ],
+        "title": "FleetAarResponse",
+        "type": "object"
+      },
+      "FleetAarTotals": {
+        "properties": {
+          "isk_destroyed": {
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "isk_lost": {
+            "title": "Isk Lost",
+            "type": "integer"
+          },
+          "ships_destroyed": {
+            "title": "Ships Destroyed",
+            "type": "integer"
+          },
+          "ships_lost": {
+            "title": "Ships Lost",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ships_destroyed",
+          "isk_destroyed",
+          "ships_lost",
+          "isk_lost"
+        ],
+        "title": "FleetAarTotals",
+        "type": "object"
+      },
       "FleetBattleActivity": {
         "properties": {
           "isk": {
@@ -28969,6 +31120,234 @@
           "slug"
         ],
         "title": "FleetCampaignHostResponse",
+        "type": "object"
+      },
+      "FleetCheckResponse": {
+        "description": "A loss beside the fleet it is claimed from.",
+        "properties": {
+          "fit_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SrpFitCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "in_fleet": {
+            "title": "In Fleet",
+            "type": "boolean"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "required": [
+          "in_fleet"
+        ],
+        "title": "FleetCheckResponse",
+        "type": "object"
+      },
+      "FleetComingCharacter": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "flown": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flown",
+            "type": "array"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "ship_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Id"
+          },
+          "ship_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Name"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetComingCharacter",
+        "type": "object"
+      },
+      "FleetComingDiscordReply": {
+        "description": "What the bot answers, privately, to a press on the fleet's ping.",
+        "properties": {
+          "link_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Label"
+          },
+          "link_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Url"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "FleetComingDiscordReply",
+        "type": "object"
+      },
+      "FleetComingDiscordRequest": {
+        "properties": {
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "discord_user_id"
+        ],
+        "title": "FleetComingDiscordRequest",
+        "type": "object"
+      },
+      "FleetComingPick": {
+        "description": "A character in the ship one press of \"I'm coming\" puts it in.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "key"
+        ],
+        "title": "FleetComingPick",
+        "type": "object"
+      },
+      "FleetComingResponse": {
+        "description": "Who is coming, and what the caller is or would be bringing.",
+        "properties": {
+          "can_fly_academy": {
+            "title": "Can Fly Academy",
+            "type": "boolean"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/FleetComingCharacter"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "coming": {
+            "title": "Coming",
+            "type": "boolean"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/FleetComingPick"
+            },
+            "title": "Plan",
+            "type": "array"
+          },
+          "plan_same_doctrine": {
+            "title": "Plan Same Doctrine",
+            "type": "boolean"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/FleetWaitingPilot"
+            },
+            "title": "Waiting",
+            "type": "array"
+          },
+          "waiting_count": {
+            "title": "Waiting Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "coming",
+          "plan",
+          "plan_same_doctrine",
+          "can_fly_academy",
+          "characters",
+          "counts",
+          "waiting_count",
+          "waiting"
+        ],
+        "title": "FleetComingResponse",
         "type": "object"
       },
       "FleetFightChart": {
@@ -31305,6 +33684,7 @@
             "enum": [
               "logi",
               "links",
+              "bubbles",
               "cyno"
             ],
             "title": "Role",
@@ -31845,6 +34225,24 @@
           "is_default"
         ],
         "title": "FleetVoiceOptionResponse",
+        "type": "object"
+      },
+      "FleetWaitingPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetWaitingPilot",
         "type": "object"
       },
       "FleetWindowAfterAction": {
@@ -33205,12 +35603,51 @@
         "title": "FreightCharacterStatResponse",
         "type": "object"
       },
+      "FreightContractHistoryResponse": {
+        "description": "One page of finished contracts, newest delivery first.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FreightContractResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "FreightContractHistoryResponse",
+        "type": "object"
+      },
       "FreightContractResponse": {
-        "description": "Single freight contract for list/views.",
+        "description": "Single freight contract for list/views.\n\nReward and collateral are null for anyone who can't see every contract.\nSo are the other details a History row opens to (the route, the delivery\ndate and the quote check) on finished contracts.",
         "properties": {
           "collateral": {
-            "title": "Collateral",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateral"
           },
           "completed_by_character_name": {
             "anyOf": [
@@ -33265,8 +35702,15 @@
             "type": "string"
           },
           "end_location_name": {
-            "title": "End Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location Name"
           },
           "expected_reward": {
             "anyOf": [
@@ -33318,8 +35762,15 @@
             "type": "string"
           },
           "reward": {
-            "title": "Reward",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
           },
           "reward_check": {
             "anyOf": [
@@ -33333,8 +35784,15 @@
             "title": "Reward Check"
           },
           "start_location_name": {
-            "title": "Start Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Location Name"
           },
           "status": {
             "title": "Status",
@@ -33359,11 +35817,7 @@
         "required": [
           "contract_id",
           "status",
-          "start_location_name",
-          "end_location_name",
           "volume",
-          "collateral",
-          "reward",
           "date_issued"
         ],
         "title": "FreightContractResponse",
@@ -33486,38 +35940,21 @@
         "title": "FreightDestinationsResponse",
         "type": "object"
       },
-      "FreightPresetResponse": {
-        "description": "A station offered as a one-click From or To on the calculator.",
+      "FreightPopularRouteResponse": {
+        "description": "A route the calculator offers as one click: both ends filled in.",
         "properties": {
-          "location_id": {
-            "title": "Location Id",
-            "type": "integer"
+          "destination": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
           },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "short_name": {
-            "title": "Short Name",
-            "type": "string"
-          },
-          "solar_system_id": {
-            "title": "Solar System Id",
-            "type": "integer"
-          },
-          "solar_system_name": {
-            "title": "Solar System Name",
-            "type": "string"
+          "origin": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
           }
         },
         "required": [
-          "location_id",
-          "name",
-          "short_name",
-          "solar_system_id",
-          "solar_system_name"
+          "origin",
+          "destination"
         ],
-        "title": "FreightPresetResponse",
+        "title": "FreightPopularRouteResponse",
         "type": "object"
       },
       "FreightQuoteBreakdown": {
@@ -41037,6 +43474,70 @@
         "title": "LogSummary",
         "type": "object"
       },
+      "LoyaltyBuyOptionsResponse": {
+        "description": "What the Buy LP page needs for one currency and the signed-in pilot.",
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseDestination"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseDestination"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "has_discord": {
+            "title": "Has Discord",
+            "type": "boolean"
+          },
+          "lp_owed": {
+            "default": 0,
+            "title": "Lp Owed",
+            "type": "integer"
+          },
+          "lp_per_day": {
+            "title": "Lp Per Day",
+            "type": "integer"
+          },
+          "lp_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp Today"
+          },
+          "needs_ticket": {
+            "title": "Needs Ticket",
+            "type": "boolean"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyShipOffer"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ships",
+          "lp_per_day",
+          "corporations",
+          "characters",
+          "needs_ticket",
+          "has_discord"
+        ],
+        "title": "LoyaltyBuyOptionsResponse",
+        "type": "object"
+      },
       "LoyaltyCapabilitiesResponse": {
         "properties": {
           "can_manage": {
@@ -41055,6 +43556,40 @@
         "title": "LoyaltyCapabilitiesResponse",
         "type": "object"
       },
+      "LoyaltyCharacterLpResponse": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "lp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp"
+          },
+          "needs_access": {
+            "default": false,
+            "title": "Needs Access",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "LoyaltyCharacterLpResponse",
+        "type": "object"
+      },
       "LoyaltyCurrencyResponse": {
         "properties": {
           "allow_buy": {
@@ -41066,6 +43601,11 @@
             "default": true,
             "title": "Allow Sell",
             "type": "boolean"
+          },
+          "conversion_fee_percent": {
+            "default": 0,
+            "title": "Conversion Fee Percent",
+            "type": "integer"
           },
           "corporation_id": {
             "title": "Corporation Id",
@@ -41496,6 +44036,22 @@
             "default": 0,
             "title": "Quantity Remaining",
             "type": "integer"
+          },
+          "seller_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Character Id"
+          },
+          "seller_character_name": {
+            "default": "",
+            "title": "Seller Character Name",
+            "type": "string"
           },
           "side": {
             "title": "Side",
@@ -42147,6 +44703,286 @@
           "lp"
         ],
         "title": "LoyaltyOrderStatsWeek",
+        "type": "object"
+      },
+      "LoyaltyPurchaseActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "take",
+              "isk_received",
+              "sent",
+              "cant_fill",
+              "refund",
+              "withdraw"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "LoyaltyPurchaseActionRequest",
+        "type": "object"
+      },
+      "LoyaltyPurchaseDestination": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LoyaltyPurchaseDestination",
+        "type": "object"
+      },
+      "LoyaltyPurchaseDiscordActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "take",
+              "isk_received",
+              "sent",
+              "cant_fill",
+              "refund"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "action"
+        ],
+        "title": "LoyaltyPurchaseDiscordActionRequest",
+        "type": "object"
+      },
+      "LoyaltyPurchaseItemRequest": {
+        "properties": {
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "quantity"
+        ],
+        "title": "LoyaltyPurchaseItemRequest",
+        "type": "object"
+      },
+      "LoyaltyPurchaseItemResponse": {
+        "properties": {
+          "lp_cost": {
+            "title": "Lp Cost",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity",
+          "lp_cost"
+        ],
+        "title": "LoyaltyPurchaseItemResponse",
+        "type": "object"
+      },
+      "LoyaltyPurchaseResponse": {
+        "properties": {
+          "buyer_character_id": {
+            "title": "Buyer Character Id",
+            "type": "integer"
+          },
+          "buyer_character_name": {
+            "title": "Buyer Character Name",
+            "type": "string"
+          },
+          "buyer_corporation_name": {
+            "title": "Buyer Corporation Name",
+            "type": "string"
+          },
+          "contract_to": {
+            "title": "Contract To",
+            "type": "string"
+          },
+          "conversion_fee_percent": {
+            "title": "Conversion Fee Percent",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivery": {
+            "enum": [
+              "lp",
+              "blueprints"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "fee_isk": {
+            "title": "Fee Isk",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "isk_per_lp": {
+            "title": "Isk Per Lp",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "loyalty_point_id": {
+            "title": "Loyalty Point Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "send_to_id": {
+            "title": "Send To Id",
+            "type": "integer"
+          },
+          "send_to_name": {
+            "title": "Send To Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "answering",
+              "awaiting_isk",
+              "isk_received",
+              "completed",
+              "cant_fill",
+              "refunded",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_changed_at": {
+            "format": "date-time",
+            "title": "Status Changed At",
+            "type": "string"
+          },
+          "store_isk": {
+            "title": "Store Isk",
+            "type": "integer"
+          },
+          "ticket_url": {
+            "title": "Ticket Url",
+            "type": "string"
+          },
+          "total_isk": {
+            "title": "Total Isk",
+            "type": "integer"
+          },
+          "uses_ticket": {
+            "title": "Uses Ticket",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "loyalty_point_id",
+          "corporation_id",
+          "status",
+          "delivery",
+          "quantity",
+          "isk_per_lp",
+          "conversion_fee_percent",
+          "store_isk",
+          "fee_isk",
+          "total_isk",
+          "send_to_id",
+          "send_to_name",
+          "contract_to",
+          "items",
+          "buyer_character_id",
+          "buyer_character_name",
+          "buyer_corporation_name",
+          "uses_ticket",
+          "ticket_url",
+          "created_at",
+          "status_changed_at"
+        ],
+        "title": "LoyaltyPurchaseResponse",
+        "type": "object"
+      },
+      "LoyaltyShipOffer": {
+        "description": "A ship whose blueprint the LP store sells for LP and ISK alone.",
+        "properties": {
+          "isk_cost": {
+            "title": "Isk Cost",
+            "type": "integer"
+          },
+          "lp_cost": {
+            "title": "Lp Cost",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "lp_cost",
+          "isk_cost"
+        ],
+        "title": "LoyaltyShipOffer",
         "type": "object"
       },
       "ManageAwardRequest": {
@@ -50490,6 +53326,30 @@
         "title": "PasteRequest",
         "type": "object"
       },
+      "PastedStockSchema": {
+        "properties": {
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StockLineSchema"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines",
+          "left_out"
+        ],
+        "title": "PastedStockSchema",
+        "type": "object"
+      },
       "PatchBlueprintCoordinatorRequest": {
         "description": "Replace the types a coordinator covers.",
         "properties": {
@@ -50746,6 +53606,62 @@
           "id"
         ],
         "title": "PatchOrderResponse",
+        "type": "object"
+      },
+      "PatchSavedPlanSchema": {
+        "properties": {
+          "finished": {
+            "default": false,
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "jobs_started": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobs Started"
+          },
+          "ping_on_discord": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ping On Discord"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refiner"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          }
+        },
+        "title": "PatchSavedPlanSchema",
         "type": "object"
       },
       "PayoutCodeOut": {
@@ -51549,6 +54465,55 @@
         "title": "PlanCharacterSkillsSchema",
         "type": "object"
       },
+      "PlanChoiceSchema": {
+        "description": "What the plan was made from, to open it in the planner.",
+        "properties": {
+          "build": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Build",
+            "type": "array"
+          },
+          "buy": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Buy",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildItemChoiceSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refiner"
+          }
+        },
+        "required": [
+          "items",
+          "build",
+          "buy",
+          "location"
+        ],
+        "title": "PlanChoiceSchema",
+        "type": "object"
+      },
       "PlanCompressedOreSchema": {
         "properties": {
           "belt_ore_compressed": {
@@ -51689,6 +54654,41 @@
           "mineral_delta"
         ],
         "title": "PlanCompressedOreSchema",
+        "type": "object"
+      },
+      "PlanCopiesSchema": {
+        "properties": {
+          "copies": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copies"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PlanCopiesSchema",
         "type": "object"
       },
       "PlanCostBreakdownSchema": {
@@ -52138,6 +55138,91 @@
         "title": "PlanInventionSkillsSchema",
         "type": "object"
       },
+      "PlanItemSchema": {
+        "properties": {
+          "days_to_sell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Sell"
+          },
+          "is_ship": {
+            "title": "Is Ship",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "sells_in": {
+            "title": "Sells In",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "is_ship",
+          "quantity",
+          "sells_in"
+        ],
+        "title": "PlanItemSchema",
+        "type": "object"
+      },
+      "PlanJobRunSchema": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "ready_at": {
+            "format": "date-time",
+            "title": "Ready At",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_name",
+          "jobs",
+          "started_at",
+          "ready_at"
+        ],
+        "title": "PlanJobRunSchema",
+        "type": "object"
+      },
       "PlanJobSchema": {
         "properties": {
           "activity_id": {
@@ -52270,6 +55355,35 @@
           "quantity"
         ],
         "title": "PlanLeafMaterialSchema",
+        "type": "object"
+      },
+      "PlanLineSchema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "PlanLineSchema",
         "type": "object"
       },
       "PlanMaterialSchema": {
@@ -52481,6 +55595,35 @@
         "title": "PlanProgress",
         "type": "object"
       },
+      "PlanRefinerSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "refine_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refine Rate"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "PlanRefinerSchema",
+        "type": "object"
+      },
       "PlanRequestSchema": {
         "properties": {
           "blueprint_me": {
@@ -52570,6 +55713,11 @@
             ],
             "title": "Decryptor"
           },
+          "exclude_strictly": {
+            "default": false,
+            "title": "Exclude Strictly",
+            "type": "boolean"
+          },
           "exclude_type_ids": {
             "anyOf": [
               {
@@ -52639,6 +55787,19 @@
             ],
             "title": "Isk Per Lp"
           },
+          "max_job_hours": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Job Hours"
+          },
           "max_runs_per_job": {
             "anyOf": [
               {
@@ -52676,6 +55837,19 @@
               }
             ],
             "title": "Refine Rate"
+          },
+          "refining_tax_percent": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refining Tax Percent"
           },
           "stock_paste": {
             "anyOf": [
@@ -52910,6 +56084,350 @@
           "leaf_materials"
         ],
         "title": "PlanResponseSchema",
+        "type": "object"
+      },
+      "PlanRunningSchema": {
+        "properties": {
+          "ready_at": {
+            "format": "date-time",
+            "title": "Ready At",
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanJobRunSchema"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "seen": {
+            "default": false,
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "started_at",
+          "ready_at",
+          "runs"
+        ],
+        "title": "PlanRunningSchema",
+        "type": "object"
+      },
+      "PlanSellingSchema": {
+        "properties": {
+          "after_fees_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Fees Isk"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "PlanSellingSchema",
+        "type": "object"
+      },
+      "PlanShareSchema": {
+        "description": "The jobs one character starts.",
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "job_count": {
+            "title": "Job Count",
+            "type": "integer"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStageJobSchema"
+            },
+            "title": "Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "character_name",
+          "job_count",
+          "jobs"
+        ],
+        "title": "PlanShareSchema",
+        "type": "object"
+      },
+      "PlanStageJobSchema": {
+        "properties": {
+          "activity_id": {
+            "title": "Activity Id",
+            "type": "integer"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "activity_id",
+          "jobs",
+          "runs"
+        ],
+        "title": "PlanStageJobSchema",
+        "type": "object"
+      },
+      "PlanStageSchema": {
+        "description": "One stage. Each kind fills in its own fields.",
+        "properties": {
+          "collateral_isk": {
+            "default": 0,
+            "title": "Collateral Isk",
+            "type": "integer"
+          },
+          "copies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanCopiesSchema"
+            },
+            "title": "Copies",
+            "type": "array"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "is_helper": {
+            "default": false,
+            "title": "Is Helper",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "minerals": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Minerals",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "ore": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Ore",
+            "type": "array"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanRefinerSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refiners": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanRefinerSchema"
+            },
+            "title": "Refiners",
+            "type": "array"
+          },
+          "reward_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Isk"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanRunningSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selling": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanSellingSchema"
+            },
+            "title": "Selling",
+            "type": "array"
+          },
+          "shares": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanShareSchema"
+            },
+            "title": "Shares",
+            "type": "array"
+          },
+          "short": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Short",
+            "type": "array"
+          },
+          "stock": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Stock",
+            "type": "array"
+          },
+          "structures": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BuildStructureSchema"
+            },
+            "title": "Structures",
+            "type": "array"
+          },
+          "volume_m3": {
+            "default": 0,
+            "title": "Volume M3",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "number"
+        ],
+        "title": "PlanStageSchema",
+        "type": "object"
+      },
+      "PlanStageSummarySchema": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "ship",
+              "refine",
+              "invent",
+              "react",
+              "build",
+              "return",
+              "sell"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "PlanStageSummarySchema",
         "type": "object"
       },
       "PlanStepResponse": {
@@ -57237,6 +60755,19 @@
         "title": "RedditActionResult",
         "type": "object"
       },
+      "RedditApproveRequest": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "RedditApproveRequest",
+        "type": "object"
+      },
       "RedditRejectRequest": {
         "properties": {
           "note": {
@@ -57337,6 +60868,10 @@
           "template_id": {
             "title": "Template Id",
             "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
           }
         },
         "required": [
@@ -57348,7 +60883,8 @@
           "current_title",
           "current_content",
           "requested_title",
-          "requested_content"
+          "requested_content",
+          "version"
         ],
         "title": "RedditReviewItem",
         "type": "object"
@@ -57623,6 +61159,37 @@
           "refine_rate_source"
         ],
         "title": "RefineRateResponseSchema",
+        "type": "object"
+      },
+      "RefiningHelpRequestSchema": {
+        "properties": {
+          "helps_others": {
+            "title": "Helps Others",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "helps_others"
+        ],
+        "title": "RefiningHelpRequestSchema",
+        "type": "object"
+      },
+      "RefiningHelpSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "helps_others": {
+            "title": "Helps Others",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "helps_others"
+        ],
+        "title": "RefiningHelpSchema",
         "type": "object"
       },
       "RefitAdminResponse": {
@@ -58407,6 +61974,17 @@
           "external_killmail_link": {
             "title": "External Killmail Link",
             "type": "string"
+          },
+          "fleet_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Id"
           }
         },
         "required": [
@@ -58417,12 +61995,42 @@
       },
       "ResolveKillmailResponse": {
         "properties": {
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
           "candidate_fleets": {
             "items": {
               "$ref": "#/components/schemas/CandidateFleetResponse"
             },
             "title": "Candidate Fleets",
             "type": "array"
+          },
+          "expired": {
+            "default": false,
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filed": {
+            "default": false,
+            "title": "Filed",
+            "type": "boolean"
+          },
+          "fleet_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetCheckResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "killmail_id": {
             "title": "Killmail Id",
@@ -58441,6 +62049,11 @@
             "title": "Ship Type Id",
             "type": "integer"
           },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
           "victim_character_id": {
             "title": "Victim Character Id",
             "type": "integer"
@@ -58457,7 +62070,8 @@
           "victim_character_name",
           "ship_type_id",
           "ship_name",
-          "candidate_fleets"
+          "candidate_fleets",
+          "expires_at"
         ],
         "title": "ResolveKillmailResponse",
         "type": "object"
@@ -61137,6 +64751,199 @@
         "title": "RuleSettingResponse",
         "type": "object"
       },
+      "SavedPlanIdSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SavedPlanIdSchema",
+        "type": "object"
+      },
+      "SavedPlanSchema": {
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/PlanChoiceSchema"
+          },
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PlanStageSchema"
+          },
+          "fees_percent": {
+            "title": "Fees Percent",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "ping_on_discord": {
+            "title": "Ping On Discord",
+            "type": "boolean"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "seconds_left": {
+            "title": "Seconds Left",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStageSummarySchema"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "items",
+          "system_name",
+          "cost_isk",
+          "stage",
+          "stages",
+          "seconds_left",
+          "choice",
+          "ping_on_discord",
+          "fees_percent",
+          "current"
+        ],
+        "title": "SavedPlanSchema",
+        "type": "object"
+      },
+      "SavedPlanSummarySchema": {
+        "description": "A plan the caller is working through.",
+        "properties": {
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStageSummarySchema"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "items",
+          "system_name",
+          "cost_isk",
+          "stage",
+          "stages"
+        ],
+        "title": "SavedPlanSummarySchema",
+        "type": "object"
+      },
       "ScheduleChange": {
         "properties": {
           "created_at": {
@@ -61960,6 +65767,10 @@
             "title": "Allow Sell",
             "type": "boolean"
           },
+          "conversion_fee_percent": {
+            "title": "Conversion Fee Percent",
+            "type": "integer"
+          },
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
@@ -61997,12 +65808,27 @@
               }
             ]
           },
+          "lp_for_sale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp For Sale"
+          },
           "name": {
             "title": "Name",
             "type": "string"
           },
           "notes": {
             "title": "Notes",
+            "type": "string"
+          },
+          "purchase_contract_to": {
+            "title": "Purchase Contract To",
             "type": "string"
           }
         },
@@ -62015,6 +65841,9 @@
           "is_active",
           "allow_buy",
           "allow_sell",
+          "conversion_fee_percent",
+          "lp_for_sale",
+          "purchase_contract_to",
           "notes",
           "accounts"
         ],
@@ -62122,7 +65951,7 @@
         "type": "object"
       },
       "SettingsPriceChange": {
-        "description": "One ISK/LP change: the corp's standard or express rate, or an account offer.",
+        "description": "One price change: the corp's standard or express rate or an account\noffer in ISK/LP, or (tier ``conversion_fee``) the blueprint fee in percent.",
         "properties": {
           "account_name": {
             "anyOf": [
@@ -63368,6 +67197,180 @@
         "title": "SrpCategory",
         "type": "string"
       },
+      "SrpClaimableLossResponse": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "filed": {
+            "title": "Filed",
+            "type": "boolean"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "fleet_objective": {
+            "title": "Fleet Objective",
+            "type": "string"
+          },
+          "killmail_id": {
+            "title": "Killmail Id",
+            "type": "integer"
+          },
+          "killmail_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Time"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "killmail_id",
+          "killmail_time",
+          "character_id",
+          "character_name",
+          "ship_type_id",
+          "ship_name",
+          "amount",
+          "filed",
+          "status",
+          "fleet_id",
+          "fleet_objective"
+        ],
+        "title": "SrpClaimableLossResponse",
+        "type": "object"
+      },
+      "SrpFitCheck": {
+        "description": "The lost fit beside the closest fit the fleet asked for.",
+        "properties": {
+          "extra": {
+            "items": {
+              "$ref": "#/components/schemas/SrpFitModule"
+            },
+            "title": "Extra",
+            "type": "array"
+          },
+          "fit_name": {
+            "title": "Fit Name",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/SrpFitModule"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "match",
+              "different",
+              "not_listed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "fit_name",
+          "missing",
+          "extra"
+        ],
+        "title": "SrpFitCheck",
+        "type": "object"
+      },
+      "SrpFitModule": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "SrpFitModule",
+        "type": "object"
+      },
       "SrpPatchResult": {
         "properties": {
           "database_update_status": {
@@ -63546,6 +67549,16 @@
             "title": "External Killmail Link",
             "type": "string"
           },
+          "fit_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SrpFitCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fleet_id": {
             "anyOf": [
               {
@@ -63581,6 +67594,18 @@
             "title": "Killmail Id",
             "type": "integer"
           },
+          "killmail_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Time"
+          },
           "not_tracked_in_fleet": {
             "default": false,
             "title": "Not Tracked In Fleet",
@@ -63601,6 +67626,11 @@
           "ship_type_id": {
             "title": "Ship Type Id",
             "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
           },
           "status": {
             "title": "Status",
@@ -63983,6 +68013,29 @@
           }
         },
         "title": "StepDownOut",
+        "type": "object"
+      },
+      "StockLineSchema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "StockLineSchema",
         "type": "object"
       },
       "StopInvitesResponse": {
@@ -73715,6 +77768,376 @@
         "tags": [
           "Alliance",
           "Alliance"
+        ]
+      }
+    },
+    "/api/applications/associates": {
+      "get": {
+        "operationId": "applications_endpoints_get_associates_get_associates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssociateCorporationResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations the caller could bring into Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      },
+      "post": {
+        "operationId": "applications_endpoints_post_associate_post_associate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ask to bring a corporation into Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/requests/{request_id}": {
+      "get": {
+        "operationId": "applications_endpoints_get_associate_request_get_associate_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One request to join Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/requests/{request_id}/action": {
+      "post": {
+        "operationId": "applications_endpoints_post_associate_action_post_associate_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One step on a request to join Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/requests/{request_id}/discord-action": {
+      "post": {
+        "operationId": "applications_endpoints_post_associate_discord_action_post_associate_discord_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateDiscordActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A staff button on an Associates help ticket (bot)",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/{corporation_id}/checks": {
+      "get": {
+        "operationId": "applications_endpoints_get_associate_checks_get_associate_checks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateChecksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Check a corporation before it joins Associates",
+        "tags": [
+          "Applications",
+          "Applications"
         ]
       }
     },
@@ -94411,6 +98834,449 @@
         ]
       }
     },
+    "/api/fleets/{fleet_id}/aar": {
+      "get": {
+        "description": "The after action report written on the site, for anyone who can see the fleet. 404 until it is posted.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_aar_get_fleet_aar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Aar",
+        "tags": [
+          "Fleets"
+        ]
+      },
+      "put": {
+        "description": "Save the after action report. With post it shows on the fleet and the bot starts its #aars thread, or edits the one it has. Fleet managers only, once the fleet is over.",
+        "operationId": "fleets_endpoints_fleet_put_fleet_aar_put_fleet_aar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetAarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put Fleet Aar",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/aar/battle-report": {
+      "post": {
+        "description": "Make a battle report (/brs) from some of the fleet's fights. It goes on the fleet's AAR with replace, or when that is a draft without one. It builds in the background.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_aar_battle_report_post_fleet_aar_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetAarBattleReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarBattleReport"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Aar Battle Report",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/aar/draft": {
+      "get": {
+        "description": "What the FC writes on: the saved report, or a new one with the times, systems and ships killed and lost filled in, and the pilots it can name. Fleet managers only, once the fleet is over.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_aar_draft_get_fleet_aar_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Aar Draft",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/aar/images": {
+      "post": {
+        "description": "Start one screenshot's upload: a JPEG of exactly this size, 5 MB at most. It goes on the report when the report is saved with its id.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_aar_image_post_fleet_aar_image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetAarImageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetAarImageUpload"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Aar Image",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/coming": {
+      "delete": {
+        "description": "Not coming after all: takes every one of the caller's ships off the fleet. An invited pilot is sitting out.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_delete_fleet_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Fleet Coming",
+        "tags": [
+          "Fleets"
+        ]
+      },
+      "get": {
+        "description": "What the caller brings to this fleet, what one press of I'm coming would sign up (the characters and ships of their last fleet of this kind), and how many are coming in each ship.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_get_fleet_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Coming",
+        "tags": [
+          "Fleets"
+        ]
+      },
+      "post": {
+        "description": "Sign up in one press: the plan of GET. Changes nothing when the caller already has a ship here. A fleet with no ships yet notes that they're coming, and they get a Discord DM when its FC picks ships.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_post_fleet_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Coming",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
     "/api/fleets/{fleet_id}/composition": {
       "get": {
         "description": "Ships the fleet expects: the doctrine's fittings (if any) followed by fleet-specific fittings (catalog picks or manual EFT).",
@@ -94576,6 +99442,74 @@
           }
         ],
         "summary": "Post Declassify",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/discord-coming": {
+      "post": {
+        "description": "I'm coming from the fleet's Discord ping (bot): signs up the Discord user who pressed it as POST /{fleet_id}/coming does, and returns the private reply to show them.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_discord_post_fleet_discord_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetComingDiscordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingDiscordReply"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Discord Coming",
         "tags": [
           "Fleets"
         ]
@@ -96325,7 +101259,7 @@
     },
     "/api/fleets/{fleet_id}/my-srp": {
       "get": {
-        "description": "Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md). filed is true once a reimbursement exists for the killmail.",
+        "description": "Ships the caller's characters lost while in this fleet, and what became of each: still claimable, waiting, approved, rejected with the reason, not submitted in time, or not covered. Capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md).",
         "operationId": "fleets_endpoints_fleet_get_fleet_my_srp_get_fleet_my_srp",
         "parameters": [
           {
@@ -97730,7 +102664,7 @@
     },
     "/api/freight/contracts": {
       "get": {
-        "description": "Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own.",
+        "description": "Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own, without reward and collateral.",
         "operationId": "freight_endpoints_get_contracts_get_contracts",
         "parameters": [],
         "responses": {
@@ -97763,19 +102697,50 @@
     },
     "/api/freight/contracts/history": {
       "get": {
-        "description": "Fetch finished (completed) freight contracts.",
+        "description": "Fetch finished (completed) freight contracts, newest first, a page at a time. `q` searches every contract by the words its row shows. Only haulers and freight managers get, and can search by, the route; only they get the reward, collateral, delivery date and quote check.",
         "operationId": "freight_endpoints_get_contracts_history_get_contracts_history",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/FreightContractResponse"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/FreightContractHistoryResponse"
                 }
               }
             },
@@ -99267,9 +104232,9 @@
         ]
       }
     },
-    "/api/freight/presets": {
+    "/api/freight/popular-routes": {
       "get": {
-        "operationId": "freight_endpoints_get_freight_presets_get_freight_presets",
+        "operationId": "freight_endpoints_get_freight_popular_routes_get_freight_popular_routes",
         "parameters": [],
         "responses": {
           "200": {
@@ -99277,7 +104242,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/FreightPresetResponse"
+                    "$ref": "#/components/schemas/FreightPopularRouteResponse"
                   },
                   "title": "Response",
                   "type": "array"
@@ -99292,7 +104257,7 @@
             "AuthLenient": []
           }
         ],
-        "summary": "The alliance's usual pickup and drop-off stations",
+        "summary": "The routes with the most finished contracts in the last 90 days",
         "tags": [
           "Freight",
           "Freight"
@@ -100369,6 +105334,54 @@
         ]
       }
     },
+    "/api/industry/loyalty/buy-options": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_buy_options_get_buy_options",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "loyalty_point_id",
+            "required": true,
+            "schema": {
+              "title": "Loyalty Point Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyBuyOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What the signed-in pilot can buy with one LP currency",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
     "/api/industry/loyalty/capabilities": {
       "get": {
         "operationId": "industry_endpoints_loyalty_get_capabilities_get_capabilities",
@@ -100509,6 +105522,58 @@
           }
         ],
         "summary": "List loyalty-point ledger entries (credits/debits) newest first",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/my-lp": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_my_lp_get_my_lp",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "loyalty_point_id",
+            "required": true,
+            "schema": {
+              "title": "Loyalty Point Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyCharacterLpResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One currency's LP on each of the pilot's characters",
         "tags": [
           "Industry",
           "Industry - Loyalty"
@@ -100938,6 +106003,38 @@
         ]
       }
     },
+    "/api/industry/loyalty/orders/mine": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_my_orders_get_my_orders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyMarketOrderResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your orders to sell LP",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
     "/api/industry/loyalty/orders/{order_id}": {
       "get": {
         "description": "Public, like the order book it is listed in.",
@@ -101274,6 +106371,282 @@
           }
         ],
         "summary": "Acknowledge LP/ISK settlement from a Discord button",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_purchases_get_purchases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Open orders from pilots buying LP (LP team)",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      },
+      "post": {
+        "operationId": "industry_endpoints_loyalty_post_purchases_post_purchases",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLoyaltyPurchaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Order LP or blueprints",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases/mine": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_my_purchases_get_my_purchases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your orders to buy LP or blueprints",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases/{purchase_id}/action": {
+      "post": {
+        "operationId": "industry_endpoints_loyalty_post_purchase_action_post_purchase_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "required": true,
+            "schema": {
+              "title": "Purchase Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyPurchaseActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Withdraw your order, or work a buyer's (LP team)",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases/{purchase_id}/discord-action": {
+      "post": {
+        "operationId": "industry_endpoints_loyalty_post_purchase_discord_action_post_purchase_discord_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "required": true,
+            "schema": {
+              "title": "Purchase Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyPurchaseDiscordActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An LP team button on a buyer's help ticket (bot)",
         "tags": [
           "Industry",
           "Industry - Loyalty"
@@ -102278,6 +107651,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "List all industry orders with location, items and assignees",
         "tags": [
           "Industry",
@@ -102626,6 +108004,11 @@
             "description": "Bad Request"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Profit summary for industry orders from stored snapshots (filterable by needed_by / order ids)",
         "tags": [
           "Industry",
@@ -102718,6 +108101,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get a single order with items and who has committed to each item",
         "tags": [
           "Industry",
@@ -103835,6 +109223,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Outstanding BUILD alliance BPC / material pack contracts matching an order line (title heuristic, informational)",
         "tags": [
           "Industry",
@@ -104358,6 +109751,39 @@
         ]
       }
     },
+    "/api/industry/planner/build-list": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_build_list_post_build_list",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildListRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildListSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The items of an EVE paste that can be built, ten at most, and the names left out. Saves nothing",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
     "/api/industry/planner/facilities": {
       "get": {
         "operationId": "industry_endpoints_planner_get_facilities_get_facilities",
@@ -104432,6 +109858,91 @@
           }
         },
         "summary": "Facility profile detail: structures, job-class bonuses, and live ESI cost indices for the facility system",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/ideas": {
+      "get": {
+        "operationId": "industry_endpoints_planner_get_ideas_get_ideas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuildIdeaSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Up to three ships that sell at our staging market and earn the most when built, from an hourly refresh",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/improvements": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_improvements_post_improvements",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildImprovementsSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "For the request of POST /profit: a batch size that wastes less, with sizes to compare (one item only), and what a member with better refining skills would add. Saves nothing",
         "tags": [
           "Industry",
           "Industry - Planner"
@@ -104688,6 +110199,64 @@
         ]
       }
     },
+    "/api/industry/planner/profit": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_profit_post_profit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildProfitSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Profit of building up to ten items at every planner facility that makes them all, best first, with what to build or buy at the picked one. Signed in, the ore counts with the skills of the caller's best refiner; anyone else gets the best skills. Saves nothing. Omit a quantity for a usual batch",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
     "/api/industry/planner/refine-rate": {
       "post": {
         "operationId": "industry_endpoints_planner_post_refine_rate_post_refine_rate",
@@ -104740,6 +110309,542 @@
           }
         ],
         "summary": "Resolve reprocessing yield for a facility using optional character skills and implant toggle (no full build plan). Anonymous callers get max-skill assumptions; character_id requires authentication.",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/refiners/{character_id}": {
+      "put": {
+        "operationId": "industry_endpoints_planner_put_refining_help_put_refining_help",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefiningHelpRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefiningHelpSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Show one of the caller's characters, with its refining yield, to members who need ore refined, or stop showing it",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/refiners/{character_id}/ask": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_ask_refiner_post_ask_refiner",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRefinerRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Send a member who refines for others a Discord message, in the caller's words, asking them to refine ore",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/saved-plans": {
+      "get": {
+        "operationId": "industry_endpoints_planner_get_saved_plans_get_saved_plans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedPlanSummarySchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The caller's own unfinished build plans, newest first",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "post": {
+        "operationId": "industry_endpoints_planner_post_saved_plan_post_saved_plan",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanIdSchema"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Save a build of up to ten items at the picked location as the caller's own plan, with what to buy, ship, refine, invent, react, build and sell",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/saved-plans/{plan_id}": {
+      "delete": {
+        "operationId": "industry_endpoints_planner_delete_saved_plan_delete_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete one of the caller's unfinished build plans",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "get": {
+        "operationId": "industry_endpoints_planner_get_saved_plan_get_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One of the caller's own build plans, with everything about the stage it is at, or about the asked stage",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "patch": {
+        "operationId": "industry_endpoints_planner_patch_saved_plan_patch_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSavedPlanSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Move one of the caller's build plans to a stage, say its jobs are running, pick who refines, switch its Discord message, or finish it",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "put": {
+        "operationId": "industry_endpoints_planner_put_saved_plan_put_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanIdSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change what one of the caller's build plans makes, and where. It stays at the stage it was at",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/stock": {
+      "get": {
+        "operationId": "industry_endpoints_planner_get_stock_get_stock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastedStockSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The stock the caller pasted for the build planner. Empty while it counts what their characters have at each location",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "put": {
+        "operationId": "industry_endpoints_planner_put_stock_put_stock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildListRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastedStockSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Replace what the build planner counts as the caller's stock with an EVE paste. An empty paste goes back to what their characters have; one without a known item changes nothing",
         "tags": [
           "Industry",
           "Industry - Planner"
@@ -116018,6 +122123,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedditApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -116048,6 +122163,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -116346,6 +122471,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedditApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -116376,6 +122511,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -116854,6 +122999,48 @@
           }
         ],
         "summary": "Create Fleet Srp",
+        "tags": [
+          "SRP"
+        ]
+      }
+    },
+    "/api/srp/losses": {
+      "get": {
+        "description": "Ships the caller's characters lost in a fleet in the last 7 days that SRP covers and nobody claimed yet, first to expire first.",
+        "operationId": "srp_endpoints_losses_get_losses_get_srp_losses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SrpClaimableLossResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Srp Losses",
         "tags": [
           "SRP"
         ]
@@ -117521,7 +123708,7 @@
         ]
       },
       "post": {
-        "description": "Create an SRP request (fleet or non-fleet killmail).",
+        "description": "Create an SRP request (fleet or non-fleet killmail) within 7 days of the loss (403 after). comments says what happened and is required (400 when blank).",
         "operationId": "srp_endpoints_requests_post_request_create_srp_request",
         "parameters": [],
         "requestBody": {

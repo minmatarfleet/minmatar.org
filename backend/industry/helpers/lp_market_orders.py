@@ -133,6 +133,7 @@ def create_order(
     notes: str = "",
     destination_character_name: str = "",
     tier: str = STANDARD,
+    seller=None,
 ) -> IndustryLoyaltyPointMarketOrder:
     quantity = int(quantity)
     if tier not in (STANDARD, EXPRESS):
@@ -185,6 +186,8 @@ def create_order(
             created_by=created_by,
             destination_character_name=destination,
             notes=notes,
+            seller_character_id=seller.character_id if seller else None,
+            seller_character_name=seller.character_name if seller else "",
         )
     order.loyalty_point = currency
     order.created_by = created_by

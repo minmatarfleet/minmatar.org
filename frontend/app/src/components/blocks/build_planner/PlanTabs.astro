@@ -1,0 +1,45 @@
+---
+/** Under a saved plan's header: its steps, the planner's own tabs to change it there, and the settings. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SavedPlan } from '@dtypes/api.minmatar.org'
+import { plan_choice, plan_path } from '@helpers/build_plan'
+import { BUILD_TABS, build_page_url } from '@helpers/build_profit'
+import type { BuildSettings as Settings } from '@helpers/build_settings'
+
+interface Props {
+    plan:       SavedPlan;
+    settings:   Settings;
+}
+
+const { plan, settings } = Astro.props
+const choice = plan_choice(plan)
+const has = (kind: string) => plan.stages.some((stage) => stage.kind === kind)
+const shown = { where: true, parts: true, invention: has('invent'), refining: has('refine') }
+
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import BuildSettings from '@components/blocks/build_planner/BuildSettings.astro'
+---
+
+<div class="[ plan-tabs ]">
+    <SectionTabs
+        id_prefix="build"
+        aria_label={t('industry.planner.title')}
+        active_tab="steps"
+        tabs={[
+            { id: 'steps', label: t('industry.planner.tab.steps'), href: translatePath(plan_path(plan.id)) },
+            ...BUILD_TABS.filter((tab) => shown[tab]).map((tab) => ({ id: tab, label: t(`industry.planner.tab.${tab}`), href: build_page_url(translatePath, { ...choice, tab }) })),
+        ]}
+    />
+    <BuildSettings choice={choice} items={[]} settings={settings} signed_in={true} />
+</div>
+
+<style lang="scss">
+    .plan-tabs {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-s);
+    }
+</style>

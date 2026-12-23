@@ -1,0 +1,59 @@
+---
+/**
+ * The Buy LP page under its tabs (pages/industry/loyalty/buy.astro). GET shows
+ * the form or the order in progress; `again` puts a finished one away and
+ * `tries` counts the looks for its Discord ticket. POST with `action` buys, or
+ * withdraws the `purchase`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { post_loyalty_purchase, post_loyalty_purchase_action } from '@helpers/api.minmatar.org/loyalty'
+import { fetch_buy_page } from '@helpers/fetching/loyalty_trade'
+import { HTTP_404_Not_Found, login_url } from '@helpers/http_responses'
+import { get_app_url } from '@helpers/env'
+import { BUY_ID, BUY_PATH, buy_url, parse_purchase, type BuyPage } from '@helpers/loyalty_trade'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+const params = Astro.url.searchParams
+const action = Astro.request.method === 'POST' ? params.get('action') : null
+
+let error = ''
+let picked: ReturnType<typeof parse_purchase> | null = null
+if (action && auth_token) {
+    try {
+        if (action === 'buy') {
+            picked = parse_purchase(await Astro.request.formData())
+            await post_loyalty_purchase(auth_token, picked)
+        } else if (action === 'withdraw') {
+            await post_loyalty_purchase_action(auth_token, parseInt(params.get('purchase') ?? '') || 0, 'withdraw')
+        }
+    } catch (e) {
+        error = (e as Error).message || t('industry.loyalty.action.error')
+    }
+}
+
+let page: BuyPage | null = null
+let fetch_error: Error | null = null
+try {
+    page = await fetch_buy_page(auth_token, params.has('again') || Boolean(action))
+} catch (e) {
+    fetch_error = e as Error
+}
+if (!page && !fetch_error) return HTTP_404_Not_Found()
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LoyaltyBuy from '@components/blocks/loyalty/LoyaltyBuy.astro'
+---
+
+{page ?
+    <LoyaltyBuy
+        page={page}
+        login_url={login_url(Astro, get_app_url(translatePath(BUY_PATH)))}
+        error={error}
+        picked={picked}
+        tries={parseInt(params.get('tries') ?? '') || 0}
+    /> :
+    <ErrorRefetch args={{ partial: buy_url(translatePath), error: fetch_error!, delay: parseInt(params.get('delay') ?? '0') || 0, target: `#${BUY_ID}` }} />
+}

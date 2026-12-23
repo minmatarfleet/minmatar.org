@@ -25,6 +25,7 @@ from industry.models import (
 from notifications.audiences import topic_subscribers, union_audiences
 from notifications.service import notify_user, notify_users
 from notifications.types.industry import (
+    LP_PURCHASE,
     ORDER_ASSIGNMENT,
     ORDER_CANCELLED,
     ORDER_CREATED,
@@ -363,4 +364,27 @@ def emit_order_cancelled(
             "cancelled_by": cancelled_by,
         },
         idempotency_key=f"industry.order.cancelled:{order_id}",
+    )
+
+
+def emit_lp_purchase(purchase) -> None:
+    """Tell a buyer of LP that their order moved on."""
+    if purchase.buyer is None:
+        return
+    notify_user(
+        purchase.buyer,
+        LP_PURCHASE.key,
+        {
+            "reference": purchase.reference,
+            "status": purchase.status,
+            "goods": (
+                f"{purchase.quantity:,} LP"
+                if purchase.delivery == purchase.Delivery.LP
+                else "Your blueprints"
+            ),
+            "send_to": purchase.send_to_name,
+        },
+        idempotency_key=(
+            f"industry.loyalty.purchase:{purchase.pk}:{purchase.status}"
+        ),
     )

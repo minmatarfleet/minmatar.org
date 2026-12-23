@@ -12,6 +12,7 @@ const { features } = Astro.props
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import NotificationChannelCell from '@components/blocks/NotificationChannelCell.astro'
 
@@ -25,36 +26,36 @@ const channels = [
 // Same-origin: the route adds the session cookie's token server-side (pages/api/session).
 const api_base = '/api/session/notifications'
 const save_error = t('notification_preferences_save_error')
-const features_json = JSON.stringify(features ?? [])
+const features_json = JSON.stringify(features)
 ---
 
 <Flexblock
-    gap="0"
+    gap="var(--space-l)"
     class="[ notification-preferences ][ w-full ]"
     x-data={`notification_preferences(${features_json}, ${JSON.stringify(api_base)}, ${JSON.stringify(save_error)})`}
 >
-    <FlexInline justification="space-between" gap="var(--space-s)" class="[ notification-preferences__head ][ items-baseline ]">
-        <Flexblock gap="var(--space-3xs)">
-            <h2>{t('account.what_we_send')}</h2>
-            <small class="[ notification-preferences__muted ]">{t('notification_preferences_description')}</small>
-        </Flexblock>
+    <FlexInline justification="space-between" gap="var(--space-s)" class="[ items-baseline ]">
+        <h2>{t('account.tab.notifications')}</h2>
         <small
             class="[ notification-preferences__muted ]"
             aria-live="polite"
             x-text={`saved ? ${JSON.stringify(t('account.saved'))} : ${JSON.stringify(t('account.changes_save'))}`}
         >{t('account.changes_save')}</small>
     </FlexInline>
-    <p x-show="error" x-text="error" class="[ text-red ]" role="alert"></p>
 
-    <div class="[ notification-preferences__row notification-preferences__columns ]" aria-hidden="true">
-        <span>{t('account.column_notification')}</span>
-        {channels.map((channel) => <span>{channel.label}</span>)}
-    </div>
+    <slot />
 
-    <template x-for="feature in features" :key="feature.feature">
-        <div class="[ notification-preferences__feature ]">
-            <h3 x-text="feature.feature" class="[ notification-preferences__feature-name ]"></h3>
-            <template x-for="ntype in feature.types" :key="ntype.key">
+    <p x-show="error" x-text="error" class="[ text-red ]" role="alert" style="display: none"></p>
+
+    {features.map((feature, index) =>
+        <SettingsGroup title={feature.feature}>
+            {index === 0 &&
+                <div class="[ notification-preferences__row notification-preferences__columns ]" aria-hidden="true">
+                    <span>{t('account.column_notification')}</span>
+                    {channels.map((channel) => <span>{channel.label}</span>)}
+                </div>
+            }
+            <template x-for={`ntype in features[${index}].types`} :key="ntype.key">
                 <div class="[ notification-preferences__row ]">
                     <Flexblock gap="var(--space-3xs)" class="[ min-w-0 ]">
                         <strong x-text="ntype.label"></strong>
@@ -73,33 +74,32 @@ const features_json = JSON.stringify(features ?? [])
                     <NotificationChannelCell channel_key={channels[2].key} label={channels[2].label} />
                 </div>
             </template>
-        </div>
-    </template>
+        </SettingsGroup>
+    )}
 
-    <small class="[ notification-preferences__muted notification-preferences__foot ]">{t('account.channel_footnote')}</small>
+    {features.length > 0 &&
+        <small class="[ notification-preferences__muted ]">{t('account.channel_footnote')}</small>
+    }
 </Flexblock>
 
 <style lang="scss">
-    .notification-preferences__head {
-        padding-block-end: var(--space-s);
-    }
-
     .notification-preferences__muted {
         color: var(--faded);
     }
 
     .notification-preferences__row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) repeat(3, 7rem);
+        grid-template-columns: minmax(0, 1fr) repeat(3, 5.5rem);
         gap: var(--space-s);
         align-items: start;
-        padding-block: var(--space-2xs) var(--space-s);
+        padding-block: var(--space-s);
+        border-block-start: 1px solid var(--border-color);
     }
 
     .notification-preferences__columns {
         align-items: center;
         padding-block: var(--space-2xs);
-        border-block-start: 1px solid var(--border-color);
+        border-block-start: 0;
         font-family: var(--heading-font);
         font-size: var(--step--2);
         text-transform: uppercase;
@@ -111,26 +111,19 @@ const features_json = JSON.stringify(features ?? [])
         }
     }
 
-    .notification-preferences__feature {
-        border-block-start: 1px solid var(--border-color);
-        padding-block-start: var(--space-s);
-    }
-
-    .notification-preferences__feature-name {
-        font-size: var(--step--1);
-        text-transform: capitalize;
-        color: var(--foreground);
-    }
-
-    .notification-preferences__foot {
-        padding-block-start: var(--space-s);
-        border-block-start: 1px solid var(--border-color);
+    // Without the column header above it, the panel's own border is the first row's rule.
+    template:first-child + .notification-preferences__row {
+        border-block-start: 0;
     }
 
     // Phones: no column header; each channel sits under the description with its name.
     @media (max-width: 48rem) {
         .notification-preferences__row.notification-preferences__columns {
             display: none;
+        }
+
+        .notification-preferences__columns + template + .notification-preferences__row {
+            border-block-start: 0;
         }
 
         .notification-preferences__row {

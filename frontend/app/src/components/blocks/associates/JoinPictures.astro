@@ -1,0 +1,40 @@
+---
+/** The corporation on its way into Associates: a dashed arrow until EVE has accepted it. */
+import { ASSOCIATES_ALLIANCE_ID } from '@helpers/associates'
+import { get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
+
+interface Props {
+    corporation_id: number;
+    accepted?:      boolean;
+}
+
+const { corporation_id, accepted = false } = Astro.props
+---
+
+<div class="[ join-pictures ]" aria-hidden="true">
+    <img src={get_corporation_logo(corporation_id, 128)} alt="" width="96" height="96" />
+    <svg viewBox="0 0 80 12" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M0 6h77" stroke-dasharray={accepted ? undefined : '5 4'} />
+        <path d="M72 1l6 5-6 5" />
+    </svg>
+    <img src={get_alliance_logo(ASSOCIATES_ALLIANCE_ID, 128)} alt="" width="96" height="96" />
+</div>
+
+<style lang="scss">
+    .join-pictures {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        color: var(--fleet-yellow);
+
+        img {
+            width: clamp(4rem, 3rem + 3vw, 6rem);
+            height: auto;
+            aspect-ratio: 1;
+        }
+
+        svg {
+            width: 5rem;
+        }
+    }
+</style>

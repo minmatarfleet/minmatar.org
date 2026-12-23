@@ -13,6 +13,8 @@ if (!user)
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 const staging_id = parseInt(Astro.url.searchParams.get('staging_id') ?? '0')
+// `nearest`: only how far the closest character is, for the top card.
+const nearest = Astro.url.searchParams.get('view') === 'nearest'
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 if (!fleet_id || !staging_id)
@@ -44,6 +46,19 @@ const routes = new Map(await Promise.all(systems.map(async (system_id) => {
     const route = await get_route(system_id, staging_id)
     return [system_id, route.length > 0 ? route.length - 1 : null] as const
 })))
+
+// The top card keeps its own words when nobody can be placed.
+if (nearest) {
+    const known = [...routes.values()].filter((jumps) => jumps !== null)
+    if (known.length === 0) return new Response(null, { status: 204 })
+    const jumps = Math.min(...known)
+    return new Response(
+        jumps === 0 ? t('fleets.facts.here') :
+        jumps === 1 ? t('fleets.facts.jump_from_you') :
+        t('fleets.facts.jumps_from_you').replace('{count}', String(jumps)),
+        { headers: { 'Content-Type': 'text/html' } },
+    )
+}
 
 const distance = (location:FleetPilotLocation) => {
     const jumps = routes.get(location.solar_system_id as number)

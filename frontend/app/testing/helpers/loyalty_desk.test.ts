@@ -2,17 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { LoyaltyMarketOrder } from '@dtypes/api.minmatar.org'
 import {
-    initially_expanded,
     is_partly_claimed,
     order_claimers,
-    sort_my_orders,
     desk_lanes,
     order_converter,
     order_destination,
     order_payout,
     order_stage_index,
     send_lp_deadline,
-    user_owes_step,
     weekly_bars,
 } from '@helpers/loyalty_desk'
 
@@ -80,18 +77,6 @@ describe('loyalty desk helpers', () => {
         expect(order_stage_index(order({ status: 'completed' }))).toBe(3)
     })
 
-    it('knows who owes the next step on sell and buy orders', () => {
-        expect(user_owes_step(claimed, SELLER)).toBe(true)
-        expect(user_owes_step(claimed, CONVERTER)).toBe(false)
-        const paying = { ...claimed, status: 'awaiting_isk' }
-        expect(user_owes_step(paying, CONVERTER)).toBe(true)
-        expect(user_owes_step(paying, SELLER)).toBe(false)
-        // On a buy order the claimer sends LP and the poster pays.
-        const buy = { ...claimed, side: 'buy' }
-        expect(user_owes_step(buy, CONVERTER)).toBe(true)
-        expect(user_owes_step(buy, 0)).toBe(false)
-    })
-
     it('gives the seller 48 hours from the claim to send LP', () => {
         expect(send_lp_deadline(claimed)?.toISOString()).toBe('2026-10-19T12:33:00.000Z')
         expect(send_lp_deadline(order({ status: 'open' }))).toBeNull()
@@ -148,20 +133,5 @@ describe('loyalty desk helpers', () => {
         expect(is_partly_claimed(claimed)).toBe(false)
         expect(order_claimers(partial).map((c) => c.name)).toEqual(['Kayra Nathuul', 'Second'])
         expect(order_claimers(order({}))).toEqual([])
-    })
-
-    it('expands a capped list only when it must', () => {
-        const ids = [1, 2, 3, 4, 5]
-        expect(initially_expanded(ids, 10)).toBe(true)
-        expect(initially_expanded(ids, 3)).toBe(false)
-        expect(initially_expanded(ids, 3, (id) => id === 5)).toBe(true)
-        expect(initially_expanded(ids, 3, (id) => id === 2)).toBe(false)
-    })
-
-    it('puts orders waiting on the viewer first, newest next', () => {
-        const waiting = order({ id: 7, status: 'open', created_at: '2026-10-17T10:00:00Z' })
-        const older_move = { ...claimed, id: 8, created_at: '2026-10-01T00:00:00Z' }
-        const newer_move = { ...claimed, id: 9, created_at: '2026-10-16T00:00:00Z' }
-        expect(sort_my_orders([waiting, older_move, newer_move], SELLER).map((o) => o.id)).toEqual([9, 8, 7])
     })
 })

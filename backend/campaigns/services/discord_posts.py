@@ -526,7 +526,10 @@ def campaign_ping_payload(
     members only, and our voice channel as a link: a mention of it shows as
     #unknown on another server. The fleet form's preview builds it too."""
     # pylint: disable-next=import-outside-toplevel
-    from fleets.notifications import get_fleet_discord_notification
+    from fleets.notifications import (
+        get_fleet_discord_notification,
+        without_coming_button,
+    )
 
     voice_line, voice_url = voice
     if relay and voice_line and voice_line.startswith("<#") and voice_url:
@@ -546,6 +549,7 @@ def campaign_ping_payload(
         content="@everyone",
     )
     if relay:
+        payload = without_coming_button(payload)
         for button in payload["components"][0]["components"]:
             if button["label"] == "View Fleet Information":
                 button["url"] = campaign_url(campaign, "fleets")

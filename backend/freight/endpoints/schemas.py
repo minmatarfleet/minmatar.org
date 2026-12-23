@@ -5,17 +5,22 @@ from pydantic import BaseModel
 
 
 class FreightContractResponse(BaseModel):
-    """Single freight contract for list/views."""
+    """Single freight contract for list/views.
+
+    Reward and collateral are null for anyone who can't see every contract.
+    So are the other details a History row opens to (the route, the delivery
+    date and the quote check) on finished contracts.
+    """
 
     # standard | corporation | express | urgent: what the list colours by.
     kind: str = "standard"
     contract_id: int
     status: str
-    start_location_name: str
-    end_location_name: str
+    start_location_name: Optional[str] = None
+    end_location_name: Optional[str] = None
     volume: int
-    collateral: int
-    reward: int
+    collateral: Optional[int] = None
+    reward: Optional[int] = None
     date_issued: str
     date_completed: Optional[str] = None
     # When an outstanding contract can no longer be accepted.
@@ -34,6 +39,16 @@ class FreightContractResponse(BaseModel):
     reward_check: Optional[str] = None
     # The quote it was checked against (null: no quote, or hidden).
     expected_reward: Optional[int] = None
+
+
+class FreightContractHistoryResponse(BaseModel):
+    """One page of finished contracts, newest delivery first."""
+
+    items: list[FreightContractResponse]
+    # Every contract the search matches, not just this page.
+    total: int
+    limit: int
+    offset: int
 
 
 class FreightCharacterStatResponse(BaseModel):
@@ -89,14 +104,11 @@ class FreightQuotePlace(BaseModel):
     solar_system_name: str
 
 
-class FreightPresetResponse(BaseModel):
-    """A station offered as a one-click From or To on the calculator."""
+class FreightPopularRouteResponse(BaseModel):
+    """A route the calculator offers as one click: both ends filled in."""
 
-    location_id: int
-    name: str
-    short_name: str
-    solar_system_id: int
-    solar_system_name: str
+    origin: FreightQuotePlace
+    destination: FreightQuotePlace
 
 
 class FreightQuoteLeg(BaseModel):

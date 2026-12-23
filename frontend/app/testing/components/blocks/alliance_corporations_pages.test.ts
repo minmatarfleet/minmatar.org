@@ -141,6 +141,43 @@ describe("corporations carousel", () => {
     expect(html).not.toContain("161");
   });
 
+  describe("a corporation on trial", () => {
+    const text = (html: string) => html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    const trial = { ...corporation(98000104, "Trial Corp"), trial: true, member_count: 900 };
+    const slide_tagline = (html: string) => {
+      const slide = html.slice(html.indexOf('data-hash="Trial_Corp"'), html.indexOf('data-hash="Minmatar_Fleet_Associates"'));
+      return text(slide.match(/<p class="\[ tagline \]"[^>]*>[\s\S]*?<\/p>/)?.[0] ?? "");
+    };
+    const captions = (html: string) =>
+      [...html.matchAll(/<span class="\[ timezones \]"[^>]*>([\s\S]*?)<\/span>\s*<\/button>/g)].map((match) => text(match[1]));
+    const lines = (html: string) => html.match(/<li class="starts-group"/g) ?? [];
+
+    test("says On trial under its name, with or without a tagline", async () => {
+      const html = await render(CorporationsSlider, { corporations: [...corporations, trial] });
+      expect(slide_tagline(html)).toBe("On trial");
+      const with_tagline = await render(CorporationsSlider, {
+        corporations: [...corporations, { ...trial, tagline: "Weekend PvP" }],
+      });
+      expect(slide_tagline(with_tagline)).toBe("Weekend PvP · On trial");
+      expect(html.match(/On trial/g)).toHaveLength(1);
+    });
+
+    test("is set apart in the logo row and keeps its timezones", async () => {
+      const html = await render(CorporationsSlider, {
+        corporations: [...corporations, trial, { ...trial, corporation_id: 98000105, corporation_name: "Second", member_count: 5, prime_timezones: ["EU"] }],
+      });
+      expect(captions(html)).toEqual(["", "", "", "Trial", "Trial · EU", ""]);
+      // One line before the first trial, one after the last.
+      expect(lines(html)).toHaveLength(2);
+    });
+
+    test("leaves no lines or Trial when nobody is on trial", async () => {
+      const html = await render(CorporationsSlider, { corporations });
+      expect(lines(html)).toHaveLength(0);
+      expect(html).not.toMatch(/\btrial\b/i);
+    });
+  });
+
   test("wraps around, so the arrows work on the first and last slide", async () => {
     const html = await render(CorporationsSlider, { corporations });
     expect(html).toMatch(/rewind(&#34;|&quot;|")\s*:\s*true/);

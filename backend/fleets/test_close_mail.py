@@ -265,11 +265,12 @@ class FleetReportCopyTestCase(SimpleTestCase):
             '?start=a&end=b">Round 1</a> · 15:42 EVE · Hevrice, Ezzara · '
             "14 killed, 1 lost · 92%",
             'Also: <a href="https://my.minmatar.org/fleets/history/1234#aar">'
-            'Fights tab</a> · <a href="https://zkillboard.com/related/1/'
+            'Fights</a> · <a href="https://zkillboard.com/related/1/'
             '202608301500/">zKillboard</a> · <a href="https://br.evetools'
             '.org/related/1/202608301500">br.evetools</a>',
-            'Write it up in <a href="https://discord.com/channels/1/2">'
-            "#aars</a>, then add the link on the",
+            'Write it on the <a href="https://my.minmatar.org/fleets/history'
+            '/1234/aar">fleet page</a>; the bot posts it in '
+            '<a href="https://discord.com/channels/1/2">#aars</a>.',
             "o7<br>BearThatCares",
         ):
             self.assertIn(line, body)

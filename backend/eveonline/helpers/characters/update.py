@@ -7,6 +7,15 @@ from decimal import Decimal
 from django.db import transaction
 
 from eveonline.client import EsiClient
+from eveonline.helpers.characters.assets import create_character_assets
+from eveonline.helpers.characters.roles import fill_roles_from_skills
+from eveonline.helpers.characters.skills import (
+    create_eve_character_skillset,
+    upsert_character_skills,
+)
+from eveonline.helpers.db_sync import replace_with_bulk_create
+from eveonline.helpers.esi import esi_contract_defaults, parse_esi_date
+from eveonline.helpers.killmail_text import dump_killmail_list
 from eveonline.models import (
     EveCharacter,
     EveCharacterBlueprint,
@@ -17,16 +26,7 @@ from eveonline.models import (
     EveCharacterSkill,
     EveSkillset,
 )
-
-from eveonline.helpers.characters.assets import create_character_assets
-from eveonline.helpers.db_sync import replace_with_bulk_create
-from eveonline.helpers.esi import esi_contract_defaults, parse_esi_date
-from eveonline.helpers.killmail_text import dump_killmail_list
-from eveonline.helpers.characters.roles import fill_roles_from_skills
-from eveonline.helpers.characters.skills import (
-    create_eve_character_skillset,
-    upsert_character_skills,
-)
+from industry.helpers.own_stock import store_character_stock
 
 logger = logging.getLogger(__name__)
 
@@ -54,9 +54,9 @@ def update_character_assets(eve_character_id: int) -> tuple[int, int, int]:
         return 0, 0, 0
 
     fetch_time = time.perf_counter() - start
-    created, updated, deleted = create_character_assets(
-        character, response.results()
-    )
+    assets = response.results()
+    created, updated, deleted = create_character_assets(character, assets)
+    store_character_stock(character, assets)
     elapsed = time.perf_counter() - start
     logger.info(
         "Updated assets for %s in %.6f (%.6f) seconds (%d, %d, %d)",

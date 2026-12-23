@@ -1,0 +1,270 @@
+---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { i18n } from '@helpers/i18n'
+import { fitting_path } from '@helpers/ship_paths'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_item_icon } from '@helpers/eve_image'
+import { parse_eft, swappable_cargo } from '@helpers/eft'
+import { format_isk } from '@helpers/numbers'
+import { query_string } from '@helpers/string'
+import type { FleetRefit, FleetSupplyEntry } from '@helpers/api.minmatar.org/fleets'
+import {
+    can_sign_up,
+    CLOSE_WHEN_SAVED,
+    count_text,
+    hangar_of,
+    ships_action,
+    SIGNED_UP,
+    turns_modal,
+    type FleetShipsView,
+    type RoleShip,
+} from '@helpers/fleet_coming'
+
+/**
+ * One ship of the fleet: how many are coming, what SRP pays, whether the
+ * viewer owns one, and what staging has for sale. Fly this signs a character
+ * up in it. The FC also refits it here and takes a ship they added off.
+ */
+interface Props {
+    view:       FleetShipsView;
+    ship:       RoleShip;
+    refits:     FleetRefit[];
+    /** Stock at staging; null when unknown. */
+    supply:     FleetSupplyEntry | null;
+}
+
+const { view, ship, refits, supply } = Astro.props
+
+const { entry, title } = ship
+const { fleet, can_manage } = view
+const characters = view.coming?.characters ?? []
+const academy_only = entry.viewer_fit === 'academy_only'
+const flyable = can_sign_up(view) && !academy_only
+const line = count_text(ship, t)
+
+const where = (character_id:number) => {
+    const at = hangar_of(view, character_id, entry.ship_id)
+    return at === null ? t('fleets.ship.in_hangar_none') : at === true ? t('fleets.ship.in_hangar_yes') : at
+}
+const hangars = Object.fromEntries(characters.map(({ character_id }) => [character_id, where(character_id)]))
+const first = characters[0]?.character_id ?? 0
+
+const editable = can_manage && fleet.status !== 'cancelled'
+const can_refit = editable && (swappable_cargo(parse_eft(entry.eft_format), entry.module_slots).length > 0 || entry.refits.length > 0)
+const REFIT_URL = `${translatePath('/partials/fleet_refit_modal_component/')}?${query_string({ fleet_id: fleet.id, key: entry.key })}`
+const refit_text = (refit:FleetRefit) => {
+    const modules = refit.modules.map((module) => `${module.name}${module.quantity > 1 ? ` ×${module.quantity}` : ''}`).join(', ')
+    return !modules || modules === refit.name ? refit.name : `${refit.name} · ${modules}`
+}
+const eft_id = `fleet-ship-eft-${entry.key.replace(':', '-')}`
+
+import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<form
+    class="[ fleet-ship ]"
+    x-data={`{ character: ${JSON.stringify(String(first))}, hangars: ${JSON.stringify(hangars)}, flying: ${JSON.stringify(Object.fromEntries(characters.map(({ character_id, key }) => [character_id, key ?? ''])))} }`}
+    {...ships_action(translatePath, view, { action: 'pick_ships' })}
+    {...SIGNED_UP}
+    {...CLOSE_WHEN_SAVED}
+>
+    <img class="[ fleet-ship__art ]" src={get_item_icon(entry.ship_id, 512)} alt="" width="512" height="512" />
+    <div class="[ fleet-ship__body ]">
+        <h3>{title}</h3>
+
+        <dl>
+            <div><dt>{t('fleets.ship.coming')}</dt><dd>{line}</dd></div>
+            {Boolean(entry.srp_amount) &&
+                <div><dt>{t('fleets.ship.srp_pays')}</dt><dd>{t('fleets.coming.reimbursed_amount').replace('{amount}', format_isk(entry.srp_amount))}</dd></div>
+            }
+            {characters.length > 0 &&
+                <div><dt>{t('fleets.ship.in_hangar')}</dt><dd x-text="hangars[character]">{where(first)}</dd></div>
+            }
+            {supply?.contracts != null && <div><dt>{t('fleets.ship.contracts')}</dt><dd>{supply.contracts}</dd></div>}
+            {supply?.market_fits != null &&
+                <div><dt>{t('fleets.ship.market')}</dt><dd>{supply.market_fits}</dd></div>
+            }
+        </dl>
+
+        {refits.map((refit) =>
+            <p class="[ fleet-ship__refit ]" title={refit.notes || undefined}>
+                <span>{t('refit_label')}: {refit_text(refit)}</span>
+                {editable &&
+                    <StylessButton
+                        type="button"
+                        aria-label={`${t('remove')}: ${refit.name}`}
+                        title={t('remove')}
+                        {...ships_action(translatePath, view, { action: 'remove_refit', refit_id: refit.id })}
+                    >✕</StylessButton>
+                }
+            </p>
+        )}
+
+        {academy_only && <p>{t('fleets.ship.academy_only')}</p>}
+
+        {flyable && characters.length > 1 &&
+            <label class="[ fleet-ship__pilot ]">
+                <span>{t('fleets.ship.pilot')}</span>
+                <Select size="sm" x-model="character">
+                    {characters.map(({ character_id, character_name }) => <option value={String(character_id)}>{character_name}</option>)}
+                </Select>
+            </label>
+        }
+
+        <div class="[ fleet-ship__actions ]">
+            {flyable &&
+                <>
+                    <input type="hidden" name={`ship_${first}`} x-bind:name="'ship_' + character" value={entry.key} />
+                    <Button type="submit" variant="primary" off_disable={true} x-bind:disabled={`flying[character] === ${JSON.stringify(entry.key)}`}>
+                        <span x-text={`flying[character] === ${JSON.stringify(entry.key)} ? ${JSON.stringify(t('fleets.ship.flying_this'))} : ${JSON.stringify(t('fleets.ship.fly_this'))}`}>{t('fleets.ship.fly_this')}</span>
+                    </Button>
+                </>
+            }
+            {entry.eft_format &&
+                <StylessButton
+                    type="button"
+                    x-data="{ copied: false }"
+                    x-on:click={`copyFitToClipboard('${eft_id}', null, 'fitting'); copied = true; setTimeout(() => copied = false, 2000)`}
+                >
+                    <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('fleets.ship.copy_fit'))}`}>{t('fleets.ship.copy_fit')}</span>
+                </StylessButton>
+            }
+            {entry.fitting_id && <a href={translatePath(fitting_path(entry.fitting_id, entry.name))}>{t('fleets.ship.view_fit')}</a>}
+            {Boolean(entry.srp_amount) && <StylessButton type="button" {...turns_modal(translatePath('/partials/srp_rules_component/'))}>{t('fleets.ship.how_srp_works')}</StylessButton>}
+            {can_refit && <StylessButton type="button" {...turns_modal(REFIT_URL)}>{t('refit_label')}</StylessButton>}
+            {editable && entry.fleet_fitting_id !== null &&
+                <StylessButton
+                    type="button"
+                    class="[ fleet-ship__remove ]"
+                    {...ships_action(translatePath, view, { action: 'remove_ship', fleet_fitting_id: entry.fleet_fitting_id })}
+                    {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: title, consequence: t('remove_fitting_confirm') })}
+                >
+                    {t('remove_ship')}
+                </StylessButton>
+            }
+        </div>
+        <Textarea class="[ hidden ]" id={eft_id} readonly>{entry.eft_format}</Textarea>
+    </div>
+</form>
+
+<style lang="scss">
+    .fleet-ship {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: var(--space-m);
+        padding: var(--space-m);
+
+        h3 {
+            padding-inline-end: var(--space-l);
+            font-size: var(--step-2);
+            line-height: 1.1;
+        }
+
+        dl {
+            margin: 0;
+
+            div {
+                display: flex;
+                justify-content: space-between;
+                gap: var(--space-s);
+                padding-block: var(--space-2xs);
+                border-bottom: 1px solid var(--border-color);
+            }
+        }
+
+        dt {
+            color: var(--fleet-yellow);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-weight: 700;
+            text-align: end;
+        }
+    }
+
+    .fleet-ship__art {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-height: 20rem;
+        object-fit: cover;
+    }
+
+    .fleet-ship__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+        font-size: var(--step--1);
+    }
+
+    .fleet-ship__refit {
+        display: flex;
+        gap: var(--space-2xs);
+        margin: 0;
+    }
+
+    .fleet-ship__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+
+        > span {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .fleet-ship__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-m);
+
+        a,
+        :global(.styless-button) {
+            min-height: 2.75rem;
+            display: inline-flex;
+            align-items: center;
+            color: var(--fleet-yellow);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+
+        // Its own row: the links go under it.
+        :global(button[type="submit"]) {
+            width: 100%;
+            text-align: center;
+        }
+
+        :global(.fleet-ship__remove) {
+            color: var(--fleet-red-text);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-ship {
+            grid-template-columns: minmax(0, 1fr);
+            padding: 0;
+        }
+
+        .fleet-ship__art {
+            height: auto;
+            max-height: none;
+            aspect-ratio: 16 / 9;
+        }
+
+        .fleet-ship__body {
+            padding: 0 var(--space-m) var(--space-m);
+        }
+
+        .fleet-ship__actions {
+            justify-content: center;
+        }
+    }
+</style>

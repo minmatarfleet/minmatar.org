@@ -1,27 +1,43 @@
 import type {
     FreightContract,
+    FreightContractHistory,
     FreightDestination,
     FreightDestinations,
     FreightQuote,
-    FreightPreset,
+    FreightPopularRoute,
     FreightQuoteOptions,
     FreightStandardRoute,
     FreightSystem,
 } from '@dtypes/api.minmatar.org'
 
-import { get_contracts, get_freight_destinations, get_freight_presets, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
+import { get_contracts, get_contracts_history, get_freight_destinations, get_freight_popular_routes, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
+import { query_string } from '@helpers/string'
 import { get_system_security } from '@helpers/sde/map'
-
-const STATUS_SORT_ORDER: Record<string, number> = {
-    outstanding: 0,
-    in_progress: 1,
-    finished: 2,
-}
 
 export function freight_route_label(start: string, end: string): string {
     return `${start} → ${end}`
+}
+
+/** The query of `/partials/freight_route_component` that fills in both ends of a route. */
+export function freight_route_query(route: Pick<FreightStandardRoute, 'origin' | 'destination'>): string {
+    return query_string({
+        from_system: String(route.origin.solar_system_id),
+        from_system_name: route.origin.solar_system_name,
+        from_location: String(route.origin.location_id),
+        to_system: String(route.destination.solar_system_id),
+        to_system_name: route.destination.solar_system_name,
+        to_location: String(route.destination.location_id),
+    })
+}
+
+/** When the newest contract last synced, or null when none says. */
+export function freight_contracts_updated_at(contracts: Pick<FreightContract, 'updated_at'>[]): Date | null {
+    const times = contracts
+        .map(({ updated_at }) => updated_at ? new Date(updated_at).getTime() : NaN)
+        .filter((time) => !Number.isNaN(time))
+    return times.length > 0 ? new Date(Math.max(...times)) : null
 }
 
 /** Jita 4-4, where most hauls start. */
@@ -54,8 +70,8 @@ export interface FreightCalculatorData {
     to:         FreightCalculatorEnd;
     /** Corporation service, Urgent and Express for this pilot. */
     options:    FreightQuoteOptions;
-    /** The alliance's usual stations, one click from From and To. */
-    presets:    FreightPreset[];
+    /** The routes pilots use most, each one click that fills From and To. */
+    popular:    FreightPopularRoute[];
 }
 
 /**
@@ -298,7 +314,7 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
     }
     const from_system = in_bank(FREIGHT_DEFAULT_ORIGIN.system_id) ? FREIGHT_DEFAULT_ORIGIN.system_id : null
 
-    const [from, to, options, presets] = await Promise.all([
+    const [from, to, options, popular] = await Promise.all([
         freight_calculator_end(from_system, bank_name(from_system), FREIGHT_DEFAULT_ORIGIN.location_id, token),
         freight_calculator_end(to_system, to_system_name, to_location_id, token),
         // Without options the calculator still quotes standard service.
@@ -307,35 +323,43 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
             return FREIGHT_NO_OPTIONS
         }),
         // A suggestion: the calculator works without it.
-        get_freight_presets(token).catch((error) => {
+        get_freight_popular_routes(token).catch((error) => {
             console.log(error)
             return []
         }),
     ])
-    return { systems, from, to, options, presets }
+    return { systems, from, to, options, popular }
 }
 
 /**
- * Freight contracts for the list. The open list keeps the backend's queue
- * order (waiting before in progress, Express and Urgent first, then oldest
- * first) so haulers take contracts from the top; history is newest first.
+ * The open contracts, in the backend's queue order (waiting before in
+ * progress, Express and Urgent first, then oldest first) so haulers take
+ * contracts from the top.
  */
-export async function fetch_freight_contracts(history: boolean = false, token?: ApiToken): Promise<FreightContract[]> {
-    const contracts = await get_contracts(history, token)
-    const valid_contracts = contracts.filter(contract => (contract.issuer_id ?? 0) > 0)
+export async function fetch_freight_contracts(token?: ApiToken): Promise<FreightContract[]> {
+    const contracts = await get_contracts(token)
+    return contracts.filter(contract => (contract.issuer_id ?? 0) > 0)
+}
 
-    if (!history)
-        return valid_contracts
+/** Finished contracts on one page of History. */
+export const FREIGHT_HISTORY_PAGE_SIZE = 50
 
-    return valid_contracts.sort((a, b) => {
-        const status_diff = (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99)
-        if (status_diff !== 0)
-            return status_diff
+/** What History's search box and pager ask the partial for. The API takes up to 100 characters. */
+export function freight_history_params(params: URLSearchParams): { q: string, page: number } {
+    return {
+        q: (params.get('q') ?? '').trim().slice(0, 100),
+        page: Math.max(1, parseInt(params.get('page') ?? '') || 1),
+    }
+}
 
-        const a_date = new Date(a.status === 'finished' ? (a.date_completed ?? a.date_issued) : a.date_issued).getTime()
-        const b_date = new Date(b.status === 'finished' ? (b.date_completed ?? b.date_issued) : b.date_issued).getTime()
-        return b_date - a_date
-    })
+/** One page of finished contracts, or the last one when the list has fewer pages than asked for. */
+export async function fetch_freight_history(q: string, page: number, token?: ApiToken): Promise<FreightContractHistory & { page: number }> {
+    const limit = FREIGHT_HISTORY_PAGE_SIZE
+    const history = await get_contracts_history({ q, limit, offset: (page - 1) * limit }, token)
+    const last_page = Math.max(1, Math.ceil(history.total / limit))
+    if (page <= last_page)
+        return { ...history, page }
+    return { ...await get_contracts_history({ q, limit, offset: (last_page - 1) * limit }, token), page: last_page }
 }
 
 /** An outstanding contract this close to expiring turns red. */
@@ -377,14 +401,8 @@ export function filter_freight_contracts_by_location(
     const needle = location_name.toLowerCase()
 
     return contracts.filter(contract => {
-        const start = contract.start_location_name.toLowerCase()
-        const end = contract.end_location_name.toLowerCase()
-
-        return (
-            needle.includes(start)
-            || needle.includes(end)
-            || start.includes(needle)
-            || end.includes(needle)
-        )
+        // A finished contract has no route for most pilots, so nothing to match.
+        return [contract.start_location_name, contract.end_location_name].some((name) =>
+            !!name && (needle.includes(name.toLowerCase()) || name.toLowerCase().includes(needle)))
     })
 }

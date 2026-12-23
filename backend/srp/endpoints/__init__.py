@@ -1,5 +1,11 @@
 from ninja import Router
 
+from srp.endpoints.losses.get_losses import (
+    PATH as get_losses_path,
+    ROUTE_SPEC as get_losses_spec,
+    get_srp_losses,
+    METHOD as get_losses_method,
+)
 from srp.endpoints.programs import router as programs_router
 from srp.endpoints.requests import router as srp_requests_v2_router
 from srp.endpoints.reimbursements.get_fleet_srp import (
@@ -59,6 +65,7 @@ router.add_router("programs", programs_router)
 router.add_router("stats", stats_router)
 
 _ROOT_ROUTES = (
+    (get_losses_method, get_losses_path, get_losses_spec, get_srp_losses),
     (
         post_resolve_killmail_method,
         post_resolve_killmail_path,

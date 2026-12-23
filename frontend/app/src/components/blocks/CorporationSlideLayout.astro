@@ -18,6 +18,7 @@ interface Props {
     /** The slide's own address, on its name. */
     slide_url?:     string;
     tagline?:       string;
+    /** Says On trial after the tagline. */
     trial?:         boolean;
     /** Art on the right, flipped to face the words. */
     mirror?:        boolean;
@@ -37,10 +38,8 @@ const {
     mirror = false,
 } = Astro.props
 
-import FlexInline from '@components/compositions/FlexInline.astro';
 import TextBox from '@components/layout/TextBox.astro';
 import Button from '@components/blocks/Button.astro';
-import Tag from '@components/blocks/Tag.astro';
 ---
 
 <div id={id} class:list={['[ corporation-slide ]', { 'is-mirrored': mirror }, Astro.props.class]}>
@@ -55,13 +54,12 @@ import Tag from '@components/blocks/Tag.astro';
             <img src={logo} width="128" height="128" alt={logo_alt} />
         </picture>
         <div class="[ name ][ animated animate-slide-up-fade animate-delay-150 ]">
-            <FlexInline gap='var(--space-3xs)' class="[ items-center ]">
-                <h2>
-                    {slide_url ? <a href={slide_url}>{name}</a> : name}
-                </h2>
-                {trial && <Tag text={t('trial')} color='fleet-yellow' />}
-            </FlexInline>
-            {tagline && <p class="[ tagline ]">{tagline}</p>}
+            <h2>
+                {slide_url ? <a href={slide_url}>{name}</a> : name}
+            </h2>
+            {(tagline || trial) &&
+                <p class="[ tagline ]">{tagline}{trial && <span class="[ on-trial ]">{tagline && ' · '}{t('corporations.list.on_trial')}</span>}</p>
+            }
         </div>
         <TextBox class="[ text ][ animated animate-fade-in animate-duration-250 animate-delay-300 ]">
             <slot />
@@ -165,6 +163,10 @@ import Tag from '@components/blocks/Tag.astro';
         font-size: var(--step-1);
         text-transform: uppercase;
         color: var(--foreground);
+    }
+
+    .on-trial {
+        color: color-mix(in srgb, var(--foreground) var(--tint-bold), transparent);
     }
 
     .learn-more {

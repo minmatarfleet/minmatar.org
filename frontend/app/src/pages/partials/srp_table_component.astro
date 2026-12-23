@@ -19,20 +19,14 @@ const can_process_srp =
     can(gates, 'srp.process')
 
 import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
-import { is_srp_onboarding_required_error } from '@helpers/api.minmatar.org/onboarding'
 
 import { fetch_fleet_srps } from '@helpers/fetching/srp'
-import { create_fleet_srp, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
-import type { SRPStatus, EveCharacterProfile, SRPCategory } from '@dtypes/api.minmatar.org'
+import { update_fleet_srp } from '@helpers/api.minmatar.org/srp'
+import type { SRPStatus, EveCharacterProfile } from '@dtypes/api.minmatar.org'
 import { srp_status } from '@dtypes/api.minmatar.org'
-import { srp_categories } from '@dtypes/api.minmatar.org'
 import type { SRPUI, Alert, FleetUI } from '@dtypes/layout_components'
 import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
 import { get_user_character } from '@helpers/fetching/characters'
-import { fetch_combatlog_analysis } from '@helpers/fetching/combatlog'
-import { forwarded_for } from '@helpers/forwarded_for'
-import { b64_to_Uint8Array } from '@helpers/string'
-import type { CombatLogAnalysis } from '@dtypes/layout_components'
 
 const has_explicit_srp_change = can(gates, 'srp.process#strict')
 
@@ -61,58 +55,6 @@ let fleet_srps:SRPUI[] | null = []
 let alert:Alert | false = false
 let user_character:EveCharacterProfile | null = null
 let fleet:FleetUI | false = false
-
-if (Astro.request.method === "POST") {
-    let submit_srp_error:string | false = false
-
-    try {
-        const data = await Astro.request.formData()
-        const external_killmail_link = data.get('external_killmail_link') as string
-        const is_corp_ship = data.get('is_corp_ship') === 'on'
-        const category = data.get('category') as SRPCategory
-        const comments = (data.get('comments') ?? '') as string
-        const base64_gziped_combatlog = data.get("gziped_combatlog")?.valueOf()
-
-        if (!srp_categories.includes(category))
-            throw new Error(t('invalid_srp_category'))
-
-        const regex = /^https:\/\/esi\.evetech\.net(?:\/v[0-9]+)?\/killmails\/([0-9]+)\/([a-zA-Z0-9]+)$/
-
-        if (!regex.test(external_killmail_link.trim()))
-            throw new Error(t('invalid_killmail_link'))
-
-        let combat_log_analysis:CombatLogAnalysis | null = null
-        if (base64_gziped_combatlog) {
-            const gziped_combatlog = b64_to_Uint8Array(base64_gziped_combatlog as string)
-
-            combat_log_analysis = await fetch_combatlog_analysis(gziped_combatlog, true, {
-                access_token: auth_token as string,
-                fleet_id: fleet_id
-            }, forwarded_for(Astro.request))
-        }
-
-        await create_fleet_srp(auth_token as string, {
-            fleet_id: fleet_id,
-            combat_log_id: combat_log_analysis?.id,
-            external_killmail_link: external_killmail_link,
-            is_corp_ship: is_corp_ship,
-            category: category,
-            comments: comments ?? '',
-        })
-    } catch (error) {
-        submit_srp_error =
-            error instanceof Error && is_srp_onboarding_required_error(error)
-                ? t('srp_onboarding_required_after_submit')
-                : error instanceof Error
-                  ? error.message
-                  : String(error)
-
-        alert = {
-            title: t('srp_submit_dialog_title'),
-            content: submit_srp_error as string,
-        }
-    }
-}
 
 if (Astro.request.method === "PATCH") {
     const reimbursement_id = parseInt(Astro.url.searchParams.get('reimbursement_id') ?? '0')
@@ -228,7 +170,6 @@ import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
             fleet_srps={fleet_srps as SRPUI[]}
             readonly={!can_view_srp}
             fleet_title={fleet_title}
-            can_add_srp={can_add_srp}
             filterable={filterable}
         /> :
     fleet_srps.length === 0 ?
@@ -238,7 +179,6 @@ import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
             fleet_id={fleet_id}
             fleet_srps={fleet_srps as SRPUI[]}
             readonly={!can_view_srp}
-            can_add_srp={can_add_srp}
             filterable={filterable}
         />
     }</>

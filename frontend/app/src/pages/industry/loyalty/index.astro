@@ -1,0 +1,43 @@
+---
+/** Sell LP to us. `?order=` (the links in Discord) opens someone else's order where it can be worked on. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_loyalty_capabilities } from '@helpers/api.minmatar.org/loyalty'
+import { fetch_sell_page } from '@helpers/fetching/loyalty_trade'
+import { login_url } from '@helpers/http_responses'
+import { SELL_ID, sell_url, type SellPage } from '@helpers/loyalty_trade'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+let page: SellPage | null = null
+let fetch_error: Error | null = null
+try {
+    page = await fetch_sell_page(auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+const order_id = parseInt(Astro.url.searchParams.get('order') ?? '') || 0
+if (order_id > 0 && page?.order?.id !== order_id) {
+    const can_manage = auth_token
+        ? await get_loyalty_capabilities(auth_token).then((rights) => rights.can_manage).catch(() => false)
+        : false
+    return Astro.redirect(translatePath(can_manage ? `/industry/loyalty/desk/#lp-order-${order_id}` : `/industry/loyalty/orders/${order_id}/`))
+}
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LoyaltyPage from '@components/blocks/loyalty/LoyaltyPage.astro'
+import LoyaltySell from '@components/blocks/loyalty/LoyaltySell.astro'
+---
+
+<LoyaltyPage active_tab="sell" meta_description={t('industry.loyalty.meta_description')}>
+    <div id={SELL_ID}>
+        {page ? <LoyaltySell page={page} login_url={login_url(Astro)} /> :
+        fetch_error ? <ErrorRefetch args={{ partial: sell_url(translatePath), error: fetch_error, delay: 0, target: `#${SELL_ID}` }} /> :
+        <EmptyState title={t('industry.loyalty.sell.paused')} />}
+    </div>
+</LoyaltyPage>

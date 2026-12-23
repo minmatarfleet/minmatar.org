@@ -68,7 +68,8 @@ Costs are expected values and amortise copy runs. One unit from a 10-run copy is
 
 ## UI
 
-- **Planner page** (`/industry/orders/planner`): for invented products it adds the controls *T2/T3 copy* (Invent / I have the copy), *Decryptor*, *Invent from* (when there's more than one source), and Copy ME/TE for a supplied copy. The cost summary gains an *Invention* cell. The invention card is the htmx partial `planner_invention_component`, reloaded after each plan from hidden inputs that Alpine binds. It shows one headline line, with the buy list, the P90 attempts and the decryptor comparison behind a disclosure.
+- **Build planner** ([build-profit.md](build-profit.md)): its Invention tab compares the decryptors by profit, through `compare_inventions`.
+- **Planner page** (`/industry/orders/planner`, opened from the build planner): for invented products it adds the controls *T2/T3 copy* (Invent / I have the copy), *Decryptor*, *Invent from* (when there's more than one source), and Copy ME/TE for a supplied copy. The cost summary gains an *Invention* cell. The invention card is the htmx partial `planner_invention_component`, reloaded after each plan from hidden inputs that Alpine binds. It shows one headline line, with the buy list, the P90 attempts and the decryptor comparison behind a disclosure.
 - **Product Build tab**: `ProductBuildInvention` shows the sources, datacores and invention cost per unit. The margin hint says invention was taken off.
 
 ## Not covered yet
@@ -76,4 +77,4 @@ Costs are expected values and amortise copy runs. One unit from a 10-run copy is
 - **Unconfirmed mechanics:** check these against an in-game Industry window: SCC on the 2% invention base, Advanced Industry on invention time, and T3 copies starting at ME 2 / TE 4.
 - **Root only:** nested invented inputs (a T2 item used inside another build) stay leaves priced at Jita.
 - **Copy sourcing:** buying T1 copies or T2 BPOs on the market is not modelled. The planner assumes you copy from your own T1 BPO, or that the copy is supplied.
-- **Skills:** pricing uses fixed skills (Science V/V, Encryption IV). It doesn't read a character's skills.
+- **Skills:** pricing uses fixed skills (Science V/V, Encryption IV). The build planner uses the skills of the pilot's best inventor when they are signed in ([build-profit.md](build-profit.md)); this page doesn't read a character's skills.

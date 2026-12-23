@@ -99,7 +99,7 @@ const claim_disabled_reason_by_availability: Record<
 }
 
 try {
-    order = await get_order_by_id(order_id)
+    order = await get_order_by_id(auth_token, order_id)
     const primary = await resolve_primary_for_claim(auth_token)
     primary_character_id = primary.character_id
     claim_availability = primary.availability

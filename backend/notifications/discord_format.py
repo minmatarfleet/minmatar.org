@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 # Human labels for notification `feature` keys (registry field).
 FEATURE_LABELS: dict[str, str] = {
     "industry": "Industry",
@@ -43,6 +45,12 @@ def feature_color(feature: str | None) -> int:
     if not feature:
         return _DEFAULT_COLOR
     return FEATURE_COLORS.get(feature, _DEFAULT_COLOR)
+
+
+def escape_markdown(text: str) -> str:
+    """Text a pilot wrote, shown as they typed it: no masked links, no
+    styling."""
+    return re.sub(r"([\\\[\]()*_~`>|#])", r"\\\1", text)
 
 
 def discord_embed_from_payload(payload: dict) -> dict:

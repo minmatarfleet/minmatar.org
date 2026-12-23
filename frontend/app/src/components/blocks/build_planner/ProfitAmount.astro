@@ -1,0 +1,51 @@
+---
+/** A profit in the colour of its margin: green, yellow, orange, and red for a loss. `chip` fills it in for a table. */
+import { profit_tone } from '@helpers/build_profit'
+
+interface Props {
+    margin_percent?:   number | null;
+    chip?:             boolean;
+    [propName: string]: any;
+}
+
+const { margin_percent, chip = false, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<span
+    class:list={['[ profit-amount ]', { 'profit-amount--chip': chip }, Astro.props.class]}
+    data-tone={profit_tone(margin_percent)}
+    {...attributes}
+><slot /></span>
+
+<style lang="scss">
+    .profit-amount {
+        color: var(--tone, var(--highlight));
+        font-variant-numeric: tabular-nums;
+
+        &[data-tone='good'] {
+            --tone: var(--green-300);
+        }
+
+        &[data-tone='fair'] {
+            --tone: var(--fleet-yellow);
+        }
+
+        &[data-tone='thin'] {
+            --tone: color-mix(in srgb, var(--fleet-red) 50%, var(--fleet-yellow));
+        }
+
+        &[data-tone='loss'] {
+            --tone: var(--fleet-red-text);
+        }
+    }
+
+    .profit-amount--chip {
+        display: inline-block;
+        min-width: 5.5em;
+        padding: var(--space-3xs) var(--space-2xs);
+        background-color: color-mix(in srgb, var(--tone, var(--highlight)) var(--tint-soft), transparent);
+        font-weight: 600;
+        text-align: right;
+    }
+</style>

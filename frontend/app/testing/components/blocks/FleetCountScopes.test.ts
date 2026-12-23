@@ -3,7 +3,7 @@
 // cards count hulls with their pods so they add up to the Kills tab's killmails.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { describe, expect, test } from 'vitest'
-import FleetFacts from '@components/blocks/FleetFacts.astro'
+import FleetMasthead from '@components/blocks/FleetMasthead.astro'
 import FleetHistoryRow from '@components/blocks/FleetHistoryRow.astro'
 import FleetNumbers from '@components/blocks/FleetNumbers.astro'
 
@@ -33,17 +33,11 @@ const fleet = {
 describe('fleet header', () => {
     // Owner decision 2026-12-07: the header counts characters, so a pilot on
     // two accounts counts twice, and says so.
-    test('counts characters, not pilots, even when the pilots are known', async () => {
-        const html = await render(FleetFacts, { fleet, history: true, members_count: 165, characters_count: 237 })
-        expect(html).toContain('237 characters')
-        expect(html).not.toContain('165 pilots')
-        expect(html).not.toContain('One per account')
-    })
-
-    test('says characters when the pilots are unknown', async () => {
-        const html = await render(FleetFacts, { fleet, history: true, characters_count: 237 })
+    test('counts characters, not pilots', async () => {
+        const html = await render(FleetMasthead, { fleet, history: true, characters_count: 237 })
         expect(html).toContain('237 characters')
         expect(html).not.toContain('237 pilots')
+        expect(html).not.toContain('One per account')
     })
 })
 

@@ -1,0 +1,36 @@
+---
+/** A plain `DataTable` for a plan's panel: rows without boxes, a picture and a name (`PlanTableItem`), and figures. */
+import type { ComponentProps } from 'astro/types'
+import DataTable from '@components/blocks/DataTable.astro'
+
+type Props = Pick<ComponentProps<typeof DataTable>, 'columns' | 'caption'>
+---
+
+<div class="[ plan-table ]">
+    <DataTable {...Astro.props} borders="none"><slot /></DataTable>
+</div>
+
+<style lang="scss">
+    .plan-table {
+        :global(.data-table) {
+            border-spacing: 0;
+        }
+
+        :global(.data-table th),
+        :global(.data-table td) {
+            padding: var(--space-3xs) 0;
+            background: none;
+            color: var(--highlight);
+            vertical-align: middle;
+        }
+
+        :global(.data-table thead th) {
+            color: var(--foreground);
+        }
+
+        // Figures sit apart, though the cells have no padding.
+        :global(.data-table .data-table__numeric) {
+            padding-inline-start: var(--space-s);
+        }
+    }
+</style>

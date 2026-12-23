@@ -1,0 +1,101 @@
+---
+/** The Buy LP page under its tabs: the price signed out, the form, or the order in progress. */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { BUY_ID, buy_url, FLEET_LOGO, purchase_rows, purchase_tracker, turns_page, type BuyPage, type parse_purchase } from '@helpers/loyalty_trade'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    page:       BuyPage;
+    login_url:  string;
+    error?:     string;
+    picked?:    ReturnType<typeof parse_purchase> | null;
+    /** How often the page has looked for the ticket's Discord thread. */
+    tries?:     number;
+}
+
+const { page, login_url, error, picked, tries = 0 } = Astro.props
+const { purchase, options, currency } = page
+/** Two seconds apart. Past that Discord is slow or down, and the ticket still opens. */
+const MAX_TRIES = 10
+const answering = purchase?.status === 'answering'
+const looking = answering && !purchase.ticket_url && tries < MAX_TRIES
+const paying = purchase?.status === 'awaiting_isk'
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import BuyForm from '@components/blocks/loyalty/BuyForm.astro'
+import CopyValues from '@components/blocks/loyalty/CopyValues.astro'
+import TradeHistory from '@components/blocks/loyalty/TradeHistory.astro'
+import TradeProgress from '@components/blocks/loyalty/TradeProgress.astro'
+import TradeRate from '@components/blocks/loyalty/TradeRate.astro'
+---
+
+<div class="[ loyalty-trade ]">
+    {!page.signed_in && <TradeRate currency={currency} side="buy" login_url={login_url} />}
+
+    {page.signed_in && !purchase && (
+        !options ? <EmptyState title={t('industry.loyalty.buy.paused')} /> :
+        options.characters.length === 0 ?
+            <EmptyState title={t('industry.loyalty.no_characters')}>
+                <Button slot="action" href={translatePath('/redirects/add_character_init')}>{t('industry.loyalty.add_character')}</Button>
+            </EmptyState> :
+        <>
+            {page.turned_down && !error && <p role="status">{t('industry.loyalty.buy.turned_down')}</p>}
+            <BuyForm currency={currency} options={options} login_url={login_url} error={error} picked={picked} />
+        </>
+    )}
+
+    {purchase &&
+        <TradeProgress tracker={purchase_tracker(t, purchase)} error={error}>
+            {paying && purchase.contract_to &&
+                <CopyValues values={[
+                    { key: 'contract-to', label: t('industry.loyalty.buy.private_contract_to'), value: purchase.contract_to, image: FLEET_LOGO },
+                    { key: 'contract-isk', label: t('industry.loyalty.buy.i_will_pay'), value: number_thousand_separator(purchase.total_isk), copy: String(purchase.total_isk) },
+                    { key: 'contract-description', label: t('industry.loyalty.buy.description'), value: purchase.reference },
+                ]} />
+            }
+            {paying && !purchase.contract_to && <p>{t('industry.loyalty.buy.contract_in_ticket')}</p>}
+            {answering && !purchase.ticket_url && !looking && <p>{t('industry.loyalty.buy.ticket_slow')}</p>}
+            {looking &&
+                <div
+                    {...turns_page(BUY_ID, buy_url(translatePath, { tries: tries + 1 }))}
+                    hx-trigger="load delay:2s"
+                    hx-disabled-elt={undefined}
+                    hx-swap="innerHTML"
+                />
+            }
+            {purchase.ticket_url && !paying && purchase.status !== 'completed' &&
+                <Button slot="action" href={purchase.ticket_url} external variant="primary">{t('industry.loyalty.buy.open_ticket')}</Button>
+            }
+            {purchase.status === 'completed' &&
+                <Button slot="action" type="button" {...turns_page(BUY_ID, buy_url(translatePath, { again: 1 }))}>{t('industry.loyalty.buy.more')}</Button>
+            }
+            <Fragment slot="after">
+                {paying && purchase.ticket_url && <a class="[ trade-progress__link ]" href={purchase.ticket_url} target="_blank" rel="noopener noreferrer">{t('industry.loyalty.buy.open_ticket')}</a>}
+                {(answering || paying) &&
+                    <StylessButton
+                        type="button"
+                        class="[ trade-progress__link ]"
+                        {...turns_page(BUY_ID, buy_url(translatePath, { action: 'withdraw', purchase: purchase.id }), 'post')}
+                        {...confirm_attributes({
+                            title: t('industry.loyalty.buy.withdraw_title'),
+                            content: t(paying ? 'industry.loyalty.buy.withdraw_text' : 'industry.loyalty.buy.withdraw_ticket_text'),
+                            accept_label: t('industry.loyalty.withdraw'),
+                            cancel_label: t('industry.loyalty.keep'),
+                        })}
+                    >
+                        {t('industry.loyalty.withdraw')}
+                    </StylessButton>
+                }
+            </Fragment>
+        </TradeProgress>
+    }
+
+    {(!purchase || purchase.status === 'completed') &&
+        <TradeHistory title={t('industry.loyalty.buy.orders')} rows={purchase_rows(t, lang, page.purchases)} />
+    }
+</div>

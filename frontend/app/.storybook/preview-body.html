@@ -2,6 +2,7 @@
      (`Alpine.$data(document.body)`); give stories the same root. -->
 <script>
     document.body.classList.add('viewport-layout')
+    document.body.setAttribute('x-ref', 'body')
     document.body.setAttribute('x-data', `{
         viewport_width: window.innerWidth,
         color_blind_mode: false,

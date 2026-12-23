@@ -16,7 +16,8 @@ from decimal import Decimal
 from eveonline.constants import (
     MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID as BUILD_ALLIANCE_ID,
 )
-from eveonline.models import EveCorporationContract, EveLocation
+from eveonline.models import EveCorporationContract
+from structures.locations import visible_locations
 
 MATERIAL_PACK_MARKERS = ("material pack", "mineral pack")
 
@@ -64,8 +65,9 @@ def title_matches_item(title: str, eve_type) -> bool:
     return False
 
 
-def match_build_packs_for_item(order_item) -> list[BuildPack]:
-    """Outstanding BUILD packs matching an order line, identical rows collapsed."""
+def match_build_packs_for_item(order_item, viewer=None) -> list[BuildPack]:
+    """Outstanding BUILD packs matching an order line, identical rows collapsed.
+    Only locations ``viewer`` may see are named."""
     eve_type = order_item.eve_type
     matched = [
         contract
@@ -85,9 +87,9 @@ def match_build_packs_for_item(order_item) -> list[BuildPack]:
         if contract.start_location_id
     }
     location_names = dict(
-        EveLocation.all_objects.filter(
-            location_id__in=location_ids
-        ).values_list("location_id", "location_name")
+        visible_locations(viewer, include_deleted=True)
+        .filter(location_id__in=location_ids)
+        .values_list("location_id", "location_name")
     )
 
     counts: dict[tuple, int] = {}

@@ -22,7 +22,13 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | Document | Status | About |
 | --- | --- | --- |
 | [frontend-design.md](frontend-design.md) | current | Frontend source of truth: htmx/Alpine split, tokens, compositions, components |
-| [design/design-process-learnings.md](design/design-process-learnings.md) | current | The checklist to run before sharing a design, and lessons from design reviews: running a round, answers over tools, layout, content, colour and messages to pilots |
+| [design/design-process-learnings.md](design/design-process-learnings.md) | current | The checklist to run before sharing a design, and lessons from design reviews: running a round, answers over tools, layout, content, colour, messages to pilots, and flows between a pilot and the alliance |
+| [design/fittings-page/README.md](design/fittings-page/README.md) | current | The approved fittings page, not built yet (#3802): what changed while designing it, structure, phone layout, style and what it builds on |
+| [design/learning-center/README.md](design/learning-center/README.md) | current | The approved Learning Center design (#3804): what changes from the live page, the structure and sizes, and what the site has to build on |
+| [design/doctrines/README.md](design/doctrines/README.md) | current | The approved doctrines list and doctrine page, not built yet (#3806): each small change and why, structure, phone layout and what it builds on |
+| [design/share-the-fight/README.md](design/share-the-fight/README.md) | current | The approved call on every fleet for a video, combat logs and screenshots, not built yet (#3809): what changed while designing it, structure, phone layout, style and what it builds on |
+| [design/corporation-page/README.md](design/corporation-page/README.md) | current | The approved corporation page and application flow, not built yet (#3815): what changes and why, structure, phone layout, style and what it builds on |
+| [design/buyback-and-orders/README.md](design/buyback-and-orders/README.md) | current | The approved Buyback and industry order pages, not built yet (#3817): what changed while designing them, structure, phone layout, the spacing, and what they build on |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
@@ -46,12 +52,15 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [market-pricing.md](market-pricing.md) | current | Which market price source to use where |
 | [freight/pricing.md](freight/pricing.md) | current | Freight quotes: freeform formula, core routes, system bank, blocked stations, discount codes, PushX check |
 | [industry/lp-buyback.md](industry/lp-buyback.md) | current | LP buyback orders: tiers, states, timers, Discord threads |
+| [industry/lp-sales.md](industry/lp-sales.md) | current | Pilots buying LP or blueprints from us: prices, settings, states, tickets |
 | [industry/invention-planner.md](industry/invention-planner.md) | current | T2/T3 in the build planner: invention data, maths, root copy, costs, API and UI |
+| [industry/build-profit.md](industry/build-profit.md) | current | The build planner: profit of one or several items at every location, what is built or bought, invention, settings, ships worth building, and saved plans with their steps |
 | [industry/planner-facilities.md](industry/planner-facilities.md) | current | Planner facilities from reported structures and their scanned fits: bonuses, taxes, FW bonus, which structure runs a job |
 | [industry/order-fits.md](industry/order-fits.md) | current | "Fitting included" on an order line: the hull plus a fit the builder delivers, m3, copy EFT, Jita fitting order |
 | [capabilities/capability-engine-design.md](capabilities/capability-engine-design.md) | current | Character capability engine: computed skill requirements per doctrine fitting, the fit check, readiness, accounts, SDE updates |
 | [fittings.md](fittings.md) | current | Change history of fittings and doctrines: what is recorded, who and why, the hash chain, the hourly check, restoring, its limits |
 | [fleet-ships-and-refits.md](fleet-ships-and-refits.md) | current | Fleet ship lists, refits and in-game fittings |
+| [fleets/after-action-reports.md](fleets/after-action-reports.md) | current | After action reports: writing one on the fleet, the #aars thread the bot keeps, screenshots, drafts |
 | [fleets/battle-reports.md](fleets/battle-reports.md) | current | Battle reports at /brs: sources, limits, the build, named sides, API |
 | [fleets/fc-mail.md](fleets/fc-mail.md) | current | FC mail: an FC mails their fleet's pilots from their own character: who, recipients, batches of 50, ESI limits, retries, CSPA refusals |
 | [fleets/fleet-on-alt.md](fleets/fleet-on-alt.md) | current | Running a fleet on an alt: the start finds the boss character, the main stays the FC, public pages show only the alt |
@@ -59,6 +68,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [fleets/mining-tracking.md](fleets/mining-tracking.md) | current | Mining fleets: Track mining, per-stint ESI ledger readings (start, every 15 minutes, end), results per pilot on the Mining tab |
 | [fleets/private-fleets.md](fleets/private-fleets.md) | current | Private (invite-only) fleets: waves of Discord invites, the coordination thread, ship targets, declassifying |
 | [learning/isk-generation-guides.md](learning/isk-generation-guides.md) | current | ISK Generation guides (hub, Faction Warfare, Abyss, Industry) and the live reactions tracker: snapshot, rules, API, partial |
+| [fleets/srp-claims.md](fleets/srp-claims.md) | current | SRP claims: submitting a loss from the fleet, the 7 days, the fit check, what the SRP team sees |
 | [fleets/fleet-role-training-plan.md](fleets/fleet-role-training-plan.md) | current | Fleet Roles guides: the template, simulators, certificates, Training tab links, and what is not built yet |
 | [tribes/tribe-publishing.md](tribes/tribe-publishing.md) | current | Tribe groups publishing posts, fleets and Discord events: rules, data, permissions, API |
 | [tribes/group-fleet-roundup.md](tribes/group-fleet-roundup.md) | current | Daily 5-day roundup of a group's fleets, and forwarding group fleet posts to a corporation's own Discord |
@@ -69,6 +79,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Settings tab: requirements (skills, ships, staging locations), ranks and their Discord roles, giving members ranks on the Members tab, API |
 | [tribes/membership-review.md](tribes/membership-review.md) | current | Chiefs reviewing applications and members: the queue, why a pilot qualifies (hulls and where they are, skills, activity, trial), approve with a note, decline with a reason and a wait, Discord DMs, the audit log, API |
 | [applications/rejection-reasons.md](applications/rejection-reasons.md) | current | Corporation applications: why a reviewer denied one, recruiters only; the applicant's notice points to other corporations |
+| [applications/associates.md](applications/associates.md) | current | Bringing a corporation into Associates: what the site checks in ESI, the request, the BUILD help ticket and its buttons, who accepts, the hourly sweep |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |
 | [exits/exit-flow-design.md](exits/exit-flow-design.md) | current | Corporation exit flow (#3198): departures, CEO answers, can't-rejoin flags, recruiter alerts, exit surveys |
 | [exits/exit-flow-plan.md](exits/exit-flow-plan.md) | historical | Corporation exit flow (#3198): the build plan |

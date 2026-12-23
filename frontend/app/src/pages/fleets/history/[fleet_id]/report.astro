@@ -77,7 +77,7 @@ if (!fetch_error && !fights)
 
 const fleet_title = fleet?.objective ? fleet.objective : `${t('fleet')} ${fleet_id}`
 const fleet_path = fights?.live ? `/fleets/upcoming/${fleet_id}` : `/fleets/history/${fleet_id}`
-const back_href = translatePath(`${fleet_path}#aar`)
+const back_href = translatePath(fights?.live ? `${fleet_path}#fights` : fleet_path)
 const breadcrumbs = [
     { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
     { page_title: t('fleets.history.page_title'), accumulated_path: '/fleets/history/' },

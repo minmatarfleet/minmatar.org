@@ -127,6 +127,8 @@ import Input from '@components/blocks/Input.astro';
 import Select from '@components/blocks/Select.astro';
 import Button from '@components/blocks/Button.astro';
 
+import EmptyState from '@components/blocks/EmptyState.astro';
+import { sneak_picture } from '@helpers/sneak';
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 import IconList from '@components/icons/buttons/IconList.astro';
 import ListIcon from '@components/icons/buttons/ListIcon.astro';
@@ -263,7 +265,7 @@ const structured_data = buildFittingsListJsonLd(
         `}
     >
         <PageHeading slot="header" title={page_title}>
-            <span slot="count" x-text={`${JSON.stringify(t('showing'))} + ' ' + count_label()`}>
+            <span slot="count" x-show="ships_count > 0" x-text={`${JSON.stringify(t('showing'))} + ' ' + count_label()`}>
                 {t('showing')} {count_label}
             </span>
 
@@ -375,7 +377,19 @@ const structured_data = buildFittingsListJsonLd(
                 </Flexblock>
             )}
         </BlockList>
-        <p x-show="ships_count === 0" class="[ text-center ]">{get_fittings_error ? t('error_fetching_fittings') : t('no_results')}</p>
+        {get_fittings_error ?
+            <EmptyState title={t('error_fetching_fittings')} />
+            :
+            <div x-show="ships_count === 0" style={ships_count === 0 ? undefined : 'display: none'}>
+                <EmptyState hint={t('no_results')}>
+                    <img slot="picture" {...sneak_picture('capacitor')} />
+                    <span x-text={`fitting_name_filter.trim() ? ${JSON.stringify(t('fittings.no_match'))}.replace('{query}', () => fitting_name_filter.trim()) : ${JSON.stringify(t('fittings.no_match_filters'))}`} />
+                    <Button slot="action" type="button" size="sm" x-on:click="fitting_name_filter = ''; fitting_tag_filter = '-1'; ship_type_filter = '-1'">
+                        {t('empty.clear_search')}
+                    </Button>
+                </EmptyState>
+            </div>
+        }
     </PageWide>
 </Viewport>
 

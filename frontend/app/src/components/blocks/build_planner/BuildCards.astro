@@ -1,0 +1,36 @@
+---
+/** Picture cards that each open something in the build planner: ships worth building, or the pilot's plans. `BuildCard` goes in the slot. */
+interface Props {
+    /** Of the heading. */
+    id:     string;
+    title:  string;
+}
+
+const { id, title } = Astro.props
+---
+
+<section class="[ build-cards ]" aria-labelledby={id}>
+    <h2 id={id}>{title}</h2>
+    <ul role="list"><slot /></ul>
+</section>
+
+<style lang="scss">
+    .build-cards {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+            gap: var(--space-s);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+</style>

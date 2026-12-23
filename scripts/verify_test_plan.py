@@ -173,9 +173,9 @@ def vitest_results(report: dict, root: Path) -> dict[tuple[str, str], str]:
                 test.get("status"), FAILED
             )
             title = test.get("title", "")
-            found[(rel, title)] = status
+            found[(rel, test_plan.straight(title))] = status
             joined = " > ".join([*test.get("ancestorTitles", []), title])
-            found[(rel, joined)] = status
+            found[(rel, test_plan.straight(joined))] = status
     return found
 
 
@@ -230,7 +230,9 @@ class Runner:
         statuses = {}
         for project in sorted({r.project for r in refs}):
             group = [r for r in refs if r.project == project]
-            bin_dir = ci_local.pipenv_bin(project) if project == "bot" else None
+            # A side that finds the other's half-installed venv can't import the bot.
+            with self._install_lock():
+                bin_dir = ci_local.pipenv_bin(project) if project == "bot" else None
             py = str(bin_dir / "python") if bin_dir else sys.executable
             done = _run(
                 [py, "-m", "unittest", "-v", *[r.label for r in group]],
@@ -280,7 +282,7 @@ class Runner:
             results = vitest_results(json.loads(report.read_text()), self.root)
         except (OSError, ValueError):
             results = {}
-        return {r.cited: results.get((r.path, r.name), MISSING) for r in refs}
+        return {r.cited: results.get((r.path, test_plan.straight(r.name)), MISSING) for r in refs}
 
     def node(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
         self.node_modules("desktop")
@@ -324,11 +326,13 @@ class Runner:
         done = _run(cmd, app, env)
         self._log("e2e", done.stdout)
         try:
-            results = {r["name"]: r["status"] for r in json.loads(report.read_text())["results"]}
+            results = {test_plan.straight(r["name"]): r["status"] for r in json.loads(report.read_text())["results"]}
         except (OSError, ValueError, KeyError):
             results = {}
         return {
-            r.cited: {"passed": PASSED, "skipped": SKIPPED, "failed": FAILED}.get(results.get(r.cited, ""), MISSING)
+            r.cited: {"passed": PASSED, "skipped": SKIPPED, "failed": FAILED}.get(
+                results.get(test_plan.straight(r.cited), ""), MISSING
+            )
             for r in refs
         }
 

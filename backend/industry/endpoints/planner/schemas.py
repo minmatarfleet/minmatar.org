@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from ninja import Schema
 from pydantic import Field
@@ -123,6 +123,9 @@ class PlanRequestSchema(Schema):
     build_fuel_blocks: bool = False
     # Intermediate product type ids to import instead of manufacturing/reacting.
     exclude_type_ids: Optional[List[int]] = None
+    # True: every excluded part is bought, even when something below it is
+    # built for another part. False keeps building it then.
+    exclude_strictly: bool = False
     # Convert leaf BOM → compressed ore + freighter imports.
     compressed: bool = False
     # Manual refine yield override (fraction). Wins over character/facility.
@@ -130,6 +133,8 @@ class PlanRequestSchema(Schema):
     # Eve character_id whose stored skills drive refine rate (when compressed).
     # Omit for max skills (V). Implant is controlled separately.
     character_id: Optional[int] = None
+    # The refinery's tax in percent, instead of the one it reported.
+    refining_tax_percent: Optional[float] = Field(default=None, ge=0, le=50)
     # When true, apply RX implant bonus (character fitted, or RX-804 if max skills).
     use_reprocessing_implants: bool = False
     # ISK per LP for navy/faction BPC acquisition cost (omit to skip).
@@ -141,6 +146,8 @@ class PlanRequestSchema(Schema):
     # Cap each job at this many runs (blueprint copy limit). Omit for one job.
     # Materials and install cost are rounded per job, then summed.
     max_runs_per_job: Optional[int] = None
+    # Split jobs that would run longer than this.
+    max_job_hours: Optional[int] = Field(default=None, ge=1, le=720)
     # T2/T3 products only. "invent" (default) prices inventing the copy;
     # "supplied_bpc" builds from a copy you already have at bpc_me/bpc_te.
     # blueprint_me/te stay the BPOs for the rest of the tree.
@@ -456,3 +463,489 @@ class PlanResponseSchema(Schema):
     step_savings: List[PlanStepSavingSchema] = []
     # Jita sell, split and buy, in that order.
     profit: List[PlanProfitSchema] = []
+
+
+class BuildMarketSchema(Schema):
+    """Where the finished item sells, and how fast."""
+
+    # The staging market's system. Null: it sells in Jita.
+    system_name: Optional[str] = None
+    # Null when the item has no price.
+    unit_price_isk: Optional[float] = None
+    # Units sold there in the last four weeks. Null in Jita.
+    sold: Optional[int] = None
+    # Days to sell the batch at that pace. Null without recent sales.
+    days_to_sell: Optional[int] = None
+    # Already taken off every profit.
+    fees_percent: float
+
+
+class BuildStructureSchema(Schema):
+    name: str
+    type_id: int
+    location_id: Optional[int] = None
+
+
+class BuildLocationSchema(Schema):
+    """Profit of everything together when it is built in one system."""
+
+    key: str
+    system_name: str
+    # ISK required: materials, jobs and tax, blueprint and freight together.
+    cost_isk: int
+    materials_isk: int
+    jobs_and_tax_isk: int
+    # Faction hulls: the LP and ISK their blueprint copies cost.
+    blueprint_isk: int = 0
+    # From Jita, plus the way back when the item sells in Jita.
+    freight_isk: int
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+    structures: List[BuildStructureSchema]
+    # Things the plan needs that have no price, so they count as free.
+    unpriced: List[str]
+    # Compressed ore to refine there, by name, and the yield counted with.
+    ore: Dict[str, int] = {}
+    # Null when nothing is refined.
+    refine_rate: Optional[float] = None
+    # What the caller already has there of the materials, at what that costs
+    # in Jita. Not part of cost_isk.
+    stock_isk: int = 0
+
+
+class BuildCopySchema(Schema):
+    """One way to invent the item's blueprint copies."""
+
+    # The tech 1 blueprint or relic.
+    source_type_id: int
+    # Null: no decryptor.
+    decryptor_type_id: Optional[int] = None
+    decryptor_name: str
+    chance: float
+    runs_per_copy: int
+
+
+class BuildItemHereSchema(Schema):
+    """One item's share at the picked location."""
+
+    cost_isk: int
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+    # The blueprint or copy it is built from, in percent.
+    blueprint_me: int
+    blueprint_te: int
+    # That is the caller's own blueprint, or copies they have enough of.
+    own_blueprint: bool = False
+    # Null when nothing is invented.
+    invention: Optional[BuildCopySchema] = None
+    # Its parts that are built. Everything else is bought.
+    build_type_ids: List[int]
+
+
+class BuildItemSchema(Schema):
+    type_id: int
+    name: str
+    is_ship: bool
+    is_reaction: bool
+    # Its blueprint copies come from invention (tech 2 and 3).
+    is_invented: bool
+    quantity: int
+    # Units one run makes: the smallest sensible change in quantity.
+    quantity_step: int
+    # What sells in a month, when the quantity is more than that.
+    month_quantity: Optional[int] = None
+    market: BuildMarketSchema
+    # Null when no location makes all the items.
+    here: Optional[BuildItemHereSchema] = None
+
+
+class BuildPartSchema(Schema):
+    """A part of the plan at the picked location."""
+
+    type_id: int
+    name: str
+    is_reaction: bool
+    quantity: int
+    build: bool
+    # False when no structure there makes it, or when it has no price.
+    can_build: bool
+    can_buy: bool
+    # What building saves over buying; below zero, buying is cheaper.
+    saving_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+
+
+class BuildDecryptorSchema(BuildCopySchema):
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+
+
+class BuildOwnCopiesSchema(Schema):
+    me: int
+    te: int
+
+
+class BuildInventionSchema(Schema):
+    type_id: int
+    name: str
+    # Best profit first.
+    decryptors: List[BuildDecryptorSchema]
+    # The caller's own copies. Null when they don't have enough.
+    own_copies: Optional[BuildOwnCopiesSchema] = None
+
+
+class BuildRefinerSchema(Schema):
+    """What the batch earns when a character refines its ore."""
+
+    character_id: int
+    character_name: str
+    refine_rate: float
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+
+
+class BuildOwnRefinerSchema(BuildRefinerSchema):
+    """One of the pilot's own characters, with what its yield comes from."""
+
+    reprocessing_level: int
+    reprocessing_efficiency_level: int
+    simple_ore_processing_level: int
+    ubiquitous_moon_ore_processing_level: int
+    # 0.04 for an RX-804. 0 without a reprocessing implant.
+    implant_bonus: float
+    # Members see its name and yield, and can ask it to refine for them.
+    helps_others: bool
+
+
+class BuildHelperSchema(BuildRefinerSchema):
+    # Compressed ore they would refine, by name: a better yield needs less.
+    ore: Dict[str, int]
+
+
+class BuildRefinersSchema(Schema):
+    # Best yield first. A character whose skills we don't have isn't there.
+    characters: List[BuildOwnRefinerSchema]
+    # Members who offered, the best ten. Empty for anyone but a member.
+    helpers: List[BuildHelperSchema]
+    # Whether the pilot can offer and ask: members only.
+    can_ask: bool
+
+
+class BuildPickedRefinerSchema(Schema):
+    character_id: int
+    character_name: str
+    # False for a member who offered to help.
+    is_own: bool
+    # 0 for a helper: members see their yield, not what it comes from.
+    implant_bonus: float
+
+
+class BuildSizeSchema(Schema):
+    """The one item, made in another amount."""
+
+    quantity: int
+    # Left-over parts and reactions, at their Jita price.
+    wasted_isk: int
+    each_isk: int
+    profit_isk: int
+    margin_percent: Optional[float] = None
+
+
+class BuildImprovementsSchema(Schema):
+    # The amount asked for, the suggested one and a few around them, smallest
+    # first. Empty without a better one.
+    sizes: List[BuildSizeSchema]
+    suggested: Optional[int] = None
+    # What the batch earns more when a member with better skills refines.
+    # Null when that isn't worth asking for.
+    help_isk: Optional[int] = None
+
+
+class BuildProfitSchema(Schema):
+    items: List[BuildItemSchema]
+    # The picked location's key. Null when none makes all the items.
+    location: Optional[str] = None
+    # Best profit first.
+    locations: List[BuildLocationSchema]
+    # Largest saving first.
+    parts: List[BuildPartSchema]
+    # Only when asked for.
+    inventions: List[BuildInventionSchema]
+    # Who refines the ore. Null counts with the best skills.
+    refiner: Optional[BuildPickedRefinerSchema] = None
+    # Only when asked for, and when there is ore to refine.
+    refiners: Optional[BuildRefinersSchema] = None
+
+
+class BuildItemChoiceSchema(Schema):
+    type_id: int
+    # Omit for a usual batch.
+    quantity: Optional[int] = None
+    # Invented items: "auto" (cheapest), "none" or a decryptor type id.
+    decryptor: str = Field(default="auto", pattern=r"^(auto|none|\d{1,9})$")
+    # The builder's own blueprint or copy, in percent. Set, nothing is
+    # invented.
+    me: Optional[int] = Field(default=None, ge=0, le=10)
+    te: Optional[int] = Field(default=None, ge=0, le=20)
+    # Without a decryptor, me or te: build from the caller's own blueprint
+    # when they have one.
+    use_own: bool = True
+
+
+class BuildSettingsSchema(Schema):
+    # "" sells where the item usually sells.
+    sell_in: Literal["", "jita"] = ""
+    freight: bool = True
+    # Buy compressed ore for the minerals.
+    buy_ore: bool = True
+    # Split jobs that would run longer.
+    max_job_hours: Optional[int] = Field(default=None, ge=1, le=720)
+    # What materials cost next to Jita sell: -5 is 5% under it.
+    jita_percent: float = Field(default=0, ge=-50, le=100)
+    # Omit for the tax the refinery reported.
+    refining_tax_percent: Optional[float] = Field(default=None, ge=0, le=50)
+    # Count what the caller has at the location as free.
+    use_stock: bool = True
+
+
+class BuildProfitRequestSchema(Schema):
+    items: List[BuildItemChoiceSchema] = Field(min_length=1, max_length=50)
+    settings: BuildSettingsSchema = BuildSettingsSchema()
+    # Parts to build or to buy whatever is cheaper; buy wins.
+    build: List[int] = Field(default=[], max_length=500)
+    buy: List[int] = Field(default=[], max_length=500)
+    # A facility key; the best location when it can't make the items.
+    location: str = Field(default="", max_length=64)
+    # The character that refines the ore: the caller's own, or a member who
+    # refines for others. Omit for the caller's best one.
+    refiner: Optional[int] = None
+    with_inventions: bool = False
+    with_refiners: bool = False
+
+
+class RefiningHelpRequestSchema(Schema):
+    helps_others: bool
+
+
+class RefiningHelpSchema(Schema):
+    character_id: int
+    helps_others: bool
+
+
+class AskRefinerRequestSchema(Schema):
+    message: str = Field(min_length=1, max_length=1000)
+
+
+class BuildListRequestSchema(Schema):
+    paste: str = Field(max_length=MAX_PASTE_CHARS)
+
+
+class BuildListItemSchema(Schema):
+    type_id: int
+    name: str
+    quantity: int
+
+
+class BuildListSchema(Schema):
+    items: List[BuildListItemSchema]
+    # Not recognised, not made by anything, or past the tenth.
+    left_out: List[str]
+
+
+class StockLineSchema(Schema):
+    type_id: int
+    name: str
+    quantity: int
+
+
+class PastedStockSchema(Schema):
+    lines: List[StockLineSchema]
+    # Names that weren't recognised.
+    left_out: List[str]
+
+
+class BuildIdeaSchema(Schema):
+    type_id: int
+    name: str
+    profit_each_isk: int
+    margin_percent: Optional[float] = None
+    # Units sold in the last four weeks.
+    sold: int
+    market_name: str
+
+
+class PlanItemSchema(Schema):
+    type_id: int
+    name: str
+    is_ship: bool
+    quantity: int
+    # The staging market's system, or Jita.
+    sells_in: str
+    # At the pace of the last four weeks. Null without recent sales.
+    days_to_sell: Optional[int] = None
+
+
+class PlanStageSummarySchema(Schema):
+    # Some plans have a kind twice: parts first, then what uses them.
+    kind: Literal[
+        "buy", "ship", "refine", "invent", "react", "build", "return", "sell"
+    ]
+    # Lines to buy, ores to refine, copies to invent or jobs to start.
+    count: int
+
+
+class SavedPlanSummarySchema(Schema):
+    """A plan the caller is working through."""
+
+    id: int
+    items: List[PlanItemSchema]
+    system_name: str
+    cost_isk: int
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+    # The stage the pilot is at, an index into stages.
+    stage: int
+    stages: List[PlanStageSummarySchema]
+    # When the stage's jobs are ready. Null while none are running.
+    ready_at: Optional[datetime] = None
+
+
+class PlanLineSchema(Schema):
+    # Null when we don't know the type.
+    type_id: Optional[int] = None
+    name: str
+    quantity: int
+
+
+class PlanCopiesSchema(Schema):
+    name: str
+    # Invented copies, or null for ones to buy.
+    copies: Optional[int] = None
+    # Runs of a faction blueprint to get from an LP store.
+    runs: Optional[int] = None
+
+
+class PlanStageJobSchema(Schema):
+    type_id: int
+    name: str
+    activity_id: int
+    jobs: int
+    # In each job.
+    runs: int
+
+
+class PlanShareSchema(Schema):
+    """The jobs one character starts."""
+
+    # Null when we know none of the pilot's characters that can.
+    character_id: Optional[int] = None
+    character_name: str
+    job_count: int
+    jobs: List[PlanStageJobSchema]
+
+
+class PlanJobRunSchema(Schema):
+    character_id: Optional[int] = None
+    character_name: str
+    jobs: int
+    started_at: datetime
+    ready_at: datetime
+
+
+class PlanRunningSchema(Schema):
+    started_at: datetime
+    ready_at: datetime
+    runs: List[PlanJobRunSchema]
+    # Seen in EVE; false while it is our estimate.
+    seen: bool = False
+
+
+class PlanRefinerSchema(Schema):
+    character_id: int
+    character_name: str
+    # Null when the location no longer has a refinery.
+    refine_rate: Optional[float] = None
+
+
+class PlanSellingSchema(Schema):
+    type_id: int
+    name: str
+    quantity: int
+    # Null: Jita.
+    system_name: Optional[str] = None
+    unit_price_isk: Optional[float] = None
+    after_fees_isk: Optional[int] = None
+
+
+class PlanStageSchema(Schema):
+    """One stage. Each kind fills in its own fields."""
+
+    kind: str
+    # Its index in the plan's stages.
+    number: int
+    structures: List[BuildStructureSchema] = []
+    # buy
+    lines: List[PlanLineSchema] = []
+    # buy: what the plan needs and the pilot already had when it was made
+    stock: List[PlanLineSchema] = []
+    # buy (faction blueprints) and invent
+    copies: List[PlanCopiesSchema] = []
+    # ship and return
+    destination: Optional[str] = None
+    volume_m3: int = 0
+    collateral_isk: int = 0
+    # Null where the alliance doesn't deliver.
+    reward_isk: Optional[int] = None
+    # refine
+    ore: List[PlanLineSchema] = []
+    refiners: List[PlanRefinerSchema] = []
+    # Null counts with the best skills.
+    refiner: Optional[PlanRefinerSchema] = None
+    # Another member refines it.
+    is_helper: bool = False
+    # What the ore gives.
+    minerals: List[PlanLineSchema] = []
+    # What it gives too little of, for the jobs after it.
+    short: List[PlanLineSchema] = []
+    # invent, react and build
+    shares: List[PlanShareSchema] = []
+    # Null while the jobs aren't started.
+    running: Optional[PlanRunningSchema] = None
+    # sell
+    selling: List[PlanSellingSchema] = []
+
+
+class PlanChoiceSchema(Schema):
+    """What the plan was made from, to open it in the planner."""
+
+    items: List[BuildItemChoiceSchema]
+    build: List[int]
+    buy: List[int]
+    location: str
+    refiner: Optional[int] = None
+
+
+class SavedPlanSchema(SavedPlanSummarySchema):
+    # Until everything is built.
+    seconds_left: int
+    choice: PlanChoiceSchema
+    ping_on_discord: bool
+    # Taken off what everything sells for.
+    fees_percent: float
+    current: PlanStageSchema
+
+
+class SavedPlanIdSchema(Schema):
+    id: int
+
+
+class PatchSavedPlanSchema(Schema):
+    # Go to this stage, an index into the plan's stages.
+    stage: Optional[int] = Field(default=None, ge=0)
+    # Whether the jobs of the stage the plan is at are running.
+    jobs_started: Optional[bool] = None
+    # Eve character id of who refines.
+    refiner: Optional[int] = None
+    ping_on_discord: Optional[bool] = None
+    # Done: the plan leaves the list.
+    finished: bool = False

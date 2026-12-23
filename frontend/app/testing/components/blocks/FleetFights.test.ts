@@ -18,10 +18,12 @@ describe('FleetFights', () => {
         const fights = contract('fleet_fights_finished')
         const html = await render(FleetFights, { fights, fleet_id: 501 })
         expect(html).not.toContain('hx-trigger="every 30s"')
-        expect(html.match(/class="\[ fight-round \]/g)).toHaveLength(2)
+        expect(html).toContain('2 fights')
+        expect(html.match(/class="\[ fight-row \]/g)).toHaveLength(2)
         // Each engagement opens the fleet's report at its window.
         expect(html).toContain('/fleets/history/501/report?start=')
-        expect(html).toContain('href="/fleets/history/501/report"')
+        // The chart is for a fleet still flying.
+        expect(html).not.toContain('fleet-fights__chart')
         // Outside tools cover the whole fleet only, never one engagement.
         expect(html).not.toContain('https://zkillboard.com/related/')
         expect(html).not.toContain('https://br.evetools.org/related/')
@@ -98,7 +100,7 @@ const battle_report = (fights: any, overrides: Record<string, unknown> = {}) => 
 })
 
 const props = (fights: any, overrides: Record<string, unknown> = {}) =>
-    ({ report: battle_report(fights, overrides), fleet_id: 501, back_href: '/fleets/history/501#aar' })
+    ({ report: battle_report(fights, overrides), fleet_id: 501, back_href: '/fleets/history/501' })
 
 describe('FleetBattleReport', () => {
     test('opens on the whole fleet: activity strip, team cards with « » moves and the five views', async () => {

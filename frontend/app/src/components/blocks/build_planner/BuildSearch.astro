@@ -1,0 +1,56 @@
+---
+/**
+ * Search for something to build; `planner_product_search_component` answers
+ * with links. A pasted list of several lines goes to `build_list_component`.
+ * With `add`, what is found is added to the items in the header's form, as they are by then.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { BUILD_FORM_ID } from '@helpers/build_profit'
+import { query_string } from '@helpers/string'
+
+interface Props {
+    /** The location the pilot came to build at, kept in the links. */
+    location?:  string;
+    add?:       boolean;
+}
+
+const { location = '', add = false } = Astro.props
+const label = t(add ? 'industry.planner.add_another' : 'industry.planner.search_label')
+const query = location ? `?${query_string({ location })}` : ''
+const list_url = translatePath(`/partials/build_list_component/${query}`)
+
+import Input from '@components/blocks/Input.astro'
+---
+
+<div
+    class="[ build-search ]"
+    x-data={`{
+        paste(event) {
+            const list = event.clipboardData?.getData('text') ?? ''
+            if (!list.trim().includes('\\n')) return
+            event.preventDefault()
+            const form = ${add} && document.getElementById('${BUILD_FORM_ID}')
+            const url = ${JSON.stringify(list_url)} + (form ? '?' + new URLSearchParams(new FormData(form)) : '')
+            htmx.ajax('POST', url, { target: '#build-search-results', swap: 'innerHTML', values: { paste: list } })
+        },
+    }`}
+>
+    <Input
+        type="search"
+        name="q"
+        maxlength="100"
+        autocomplete="off"
+        aria-label={label}
+        placeholder={t(add ? 'industry.planner.add_another' : 'industry.planner.search_or_paste')}
+        hx-get={translatePath(`/partials/planner_product_search_component/${query}`)}
+        hx-trigger="input changed delay:300ms, search"
+        hx-include={add ? `#${BUILD_FORM_ID}` : undefined}
+        hx-target="#build-search-results"
+        hx-swap="innerHTML"
+        hx-sync="this:replace"
+        x-on:paste="paste($event)"
+    />
+    <div id="build-search-results" aria-live="polite"></div>
+</div>

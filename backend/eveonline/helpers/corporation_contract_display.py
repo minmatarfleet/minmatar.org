@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from eveonline.helpers.characters import character_primary
+from django.core.exceptions import ObjectDoesNotExist
+
 from eveonline.models import EveCharacter, EveCorporation, EveLocation
 from eveuniverse.models import EveStation
 from structures.models import EveStructure
@@ -64,14 +65,25 @@ def resolve_characters(character_ids):
     return {c.character_id: c for c in chars}
 
 
+def _owner(char):
+    """The character's user, also when linked through its token alone."""
+    if char.user:
+        return char.user
+    return char.token.user if char.token else None
+
+
 def display_character(char):
-    """Resolve an EveCharacter to its User's primary character, falling back to itself."""
+    """Resolve an EveCharacter to its User's primary character, falling back to itself.
+
+    Reads the chain ``resolve_characters`` pre-loads, so a list of contracts
+    costs no query per row.
+    """
     if not char:
         return None
     try:
-        primary = character_primary(char)
-        return primary if primary else char
-    except Exception:
+        return _owner(char).eveplayer.primary_character or char
+    except (AttributeError, ObjectDoesNotExist):
+        # No user, or a user without a player.
         return char
 
 
@@ -83,9 +95,7 @@ def acceptor_display(char, chars_by_user_id=None):
     """
     if not char:
         return None
-    user = char.user or (
-        char.token.user if getattr(char, "token", None) else None
-    )
+    user = _owner(char)
     if not user:
         return char
     try:

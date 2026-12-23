@@ -5,15 +5,17 @@ const { t, translatePath } = i18n(Astro.url)
 import { fetch_freight_calculator, type FreightCalculatorData } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
 import { escape_html, query_string } from '@helpers/string'
-import { login_url } from '@helpers/http_responses'
+import { freight_tabs } from '@helpers/page_tabs'
+import { get_gates, can } from '@helpers/gates'
 
 const { auth_token } = get_request_user(Astro)
 
-// Requesters track their own contracts there, so a visitor logs in first.
-const contracts_path = translatePath('/market/freight/contracts/')
-const contracts_href = auth_token
-    ? contracts_path
-    : login_url(Astro, new URL(contracts_path, Astro.url).href)
+let can_manage = false
+try {
+    can_manage = can(await get_gates(Astro), 'freight.manage')
+} catch (error) {
+    console.log(error)
+}
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
 // `?to=<location_id>` (the structure page's Send freight) opens on that end.
@@ -45,19 +47,20 @@ if (Astro.cookies.has('contract_error')) {
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import FreightFAQs from '@components/blocks/FreightFAQs.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import FreightCalculatorPanels from '@components/blocks/freight/FreightCalculatorPanels.astro'
-import Button from '@components/blocks/Button.astro'
 
 const page_title = t('freight.calculator.page_title');
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('freight.title'), accumulated_path: Astro.url.pathname },
+]
 ---
 
 <Viewport
@@ -75,27 +78,20 @@ const page_title = t('freight.calculator.page_title');
             scrollable: true,
             overlay: true
         }}
+        breadcrumbs={breadcrumbs}
         x-data={`{
             init() {
                 ${alert ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
             }
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <p class="[ freight-lead ]">{t('freight.calculator.leading_text')}</p>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <Button href={contracts_href}>
-                    {auth_token ? t('view_freight_contracts') : t('freight.calculator.login_to_track')}
-                </Button>
-            </PageActions>
-        </FlexInline>
+        <PageHeading
+            slot="header"
+            title={t('freight.title')}
+            tabs={freight_tabs(t, translatePath, can_manage)}
+            tabs_label={t('page_tabs.freight_label')}
+            active_tab="calculator"
+        />
 
         <Flexblock>
             <Flexblock gap='var(--space-m)'>
@@ -122,10 +118,5 @@ const page_title = t('freight.calculator.page_title');
 <style lang="scss">
     h3 {
         margin-block-start: var(--space-l);
-    }
-
-    .freight-lead {
-        margin: 0;
-        max-width: 40ch;
     }
 </style>

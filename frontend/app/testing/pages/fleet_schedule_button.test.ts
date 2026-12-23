@@ -1,7 +1,7 @@
 // @vitest-environment node
 // (happy-dom drops the Cookie header from Request, and the pages read auth_token from it.)
 //
-// The fleet pages show Schedule fleet to anyone who may schedule one: alliance
+// The fleet lists show Schedule fleet to anyone who may schedule one: alliance
 // fleets, a tribe group's, or a campaign's.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -39,7 +39,6 @@ beforeEach(() => {
             return json({ features: [], legacy: { permissions }, gate_source: 'legacy', led_corporations: [] })
         if (path.endsWith('/publishable-groups')) return lookup(groups)
         if (path === '/api/fleets/campaign-hosts') return lookup(campaigns)
-        // The past fleet itself fails to load; the header buttons don't depend on it.
         if (path === '/api/fleets/7') return json({ detail: 'Not found' }, fleet_status)
         if (path.startsWith('/api/fleets')) return json([])
         return json({}, 404)
@@ -65,7 +64,6 @@ const shows_button = (html: string) => html.includes('href="/fleets/add/"')
 const PAGES: [string, () => Promise<string>][] = [
     ['upcoming', () => render(Upcoming, 'http://localhost:4321/fleets/upcoming/')],
     ['history', () => render(History, 'http://localhost:4321/fleets/history/')],
-    ['a past fleet', () => render(PastFleet, 'http://localhost:4321/fleets/history/7/', { fleet_id: '7' })],
 ]
 
 describe.each(PAGES)('Schedule fleet on %s', (_name, page) => {

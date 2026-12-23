@@ -1,0 +1,65 @@
+---
+/**
+ * A step of a saved plan (pages/industry/planner/plans). GET `?plan=&step=`
+ * shows one; POST moves the plan on: `stage`, `started` (0 or 1), `refiner`,
+ * `ping_switch` with `ping`, `finish`, or `?delete=1`. Answers with the step
+ * and, out of band, the header; finished and deleted plans go back to the
+ * planner. no-error-refetch: the step stays as it was, under an alert.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Alert } from '@dtypes/layout_components'
+import type { SavedPlan } from '@dtypes/api.minmatar.org'
+import { change_saved_plan, delete_saved_plan, get_saved_plan } from '@helpers/api.minmatar.org/industry'
+import { plan_path, step_change } from '@helpers/build_plan'
+import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
+import { HTTP_404_Not_Found, login_redirect, partial_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return login_redirect(Astro)
+
+const params = Astro.url.searchParams
+const plan_id = parseInt(params.get('plan') ?? '') || 0
+if (!plan_id) return HTTP_404_Not_Found()
+const step = params.has('step') ? parseInt(params.get('step') ?? '') || 0 : null
+
+let plan: SavedPlan | null = null
+let alert: Alert | null = null
+let done = false
+try {
+    if (Astro.request.method !== 'POST') {
+        plan = await get_saved_plan(auth_token, plan_id, step)
+    } else if (params.has('delete')) {
+        await delete_saved_plan(auth_token, plan_id)
+        done = true
+    } else {
+        const form = await Astro.request.formData()
+        const change = step_change(form)
+        plan = await change_saved_plan(auth_token, plan_id, change)
+        done = !!change.finished
+        // Picking who refines from another step stays on refining.
+        const shown = parseInt(String(form.get('step') ?? plan.stage))
+        if (!done && shown !== plan.stage) plan = await get_saved_plan(auth_token, plan_id, shown)
+    }
+    if (!plan && !done) alert = { title: t('industry.planner.change_failed'), content: t('industry.planner.plan_gone') }
+} catch (error) {
+    alert = { title: t('industry.planner.change_failed'), content: (error as Error).message }
+}
+
+if (done) return partial_redirect(Astro.request, translatePath(BUILD_PLANNER_PATH))
+if (alert) Astro.response.headers.set('HX-Reswap', 'beforeend')
+else if (plan) Astro.response.headers.set('HX-Replace-Url', `${translatePath(plan_path(plan_id))}${plan.current.number === plan.stage ? '' : `?step=${plan.current.number}`}`)
+
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+import PlanHeader from '@components/blocks/build_planner/PlanHeader.astro'
+import PlanStep from '@components/blocks/build_planner/PlanStep.astro'
+---
+
+{alert ? <ShowAlert alert={alert} /> : plan &&
+    <>
+        <PlanStep plan={plan} />
+        <PlanHeader plan={plan} oob={true} />
+    </>
+}

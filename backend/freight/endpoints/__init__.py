@@ -13,8 +13,8 @@ from freight.endpoints.get_contracts_stats import (
 from freight.endpoints.get_freight_destinations import (
     router as get_freight_destinations_router,
 )
-from freight.endpoints.get_freight_presets import (
-    router as get_freight_presets_router,
+from freight.endpoints.get_freight_popular_routes import (
+    router as get_freight_popular_routes_router,
 )
 from freight.endpoints.get_freight_quote_options import (
     router as get_freight_quote_options_router,
@@ -48,7 +48,7 @@ router.add_router("", get_freight_destinations_router)
 router.add_router("", get_freight_quote_router)
 router.add_router("", get_freight_quote_options_router)
 router.add_router("", get_freight_standard_routes_router)
-router.add_router("", get_freight_presets_router)
+router.add_router("", get_freight_popular_routes_router)
 router.add_router("", post_freight_discount_quote_router)
 
 __all__ = ["router"]

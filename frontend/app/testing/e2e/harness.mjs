@@ -14,6 +14,7 @@
 // twice or got a 5xx from the site, unless the test calls `allow()` for it.
 
 import assert from 'node:assert/strict'
+import { refused_hint } from './report.mjs'
 
 export { assert }
 
@@ -170,9 +171,10 @@ export function make_fixture({ browser, stack, shots_dir, shoot }) {
             }
         }
         if (expect_status !== undefined && status !== expect_status) {
-            problems.push(`${label}: expected HTTP ${expect_status}, got ${status} (${page.url()})`)
+            const hint = status === 403 ? refused_hint(persona, stack.personas_file) : ''
+            problems.push(`${label}: expected HTTP ${expect_status}, got ${status} (${page.url()})${hint}`)
         } else if (expect_status === undefined && status >= 400) {
-            problems.push(`${label}: HTTP ${status}`)
+            problems.push(`${label}: HTTP ${status}${status === 403 ? refused_hint(persona, stack.personas_file) : ''}`)
         }
         // Partials that load with the page (LazyPartial, hx-trigger="load")
         // stay aria-busy until their request ends: wait for them, so their

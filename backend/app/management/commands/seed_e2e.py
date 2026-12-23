@@ -76,7 +76,12 @@ from groups.management.commands.sync_pilot_features import (
 )
 from tech import testdata
 
+from ._associates import seed_associates
+from ._build_planner import seed_build_planner, seed_own, seed_refiners
+from ._lp_purchases import seed_lp_purchases
 from ._membership_review import seed_membership_review
+from ._fleet_aar import seed_fleet_aars
+from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
 
 # EveTag description -> title, as in production.
@@ -282,10 +287,13 @@ class Command(BaseCommand):
 
         seed_tribe_group()
         seed_industry_product()
-        seed_freight_route()
+        seed_freight(user_primary_character(admin).character_id)
         seed_lp_store()
         seed_market_restock()
         seed_industry_structure()
+        seed_build_planner()
+        seed_refiners(member, fc)
+        seed_own(fc)
         seed_industry_order(user_primary_character(admin))
         seed_capital_intel()
         seed_media()
@@ -295,6 +303,10 @@ class Command(BaseCommand):
             update_affiliation(user.id)
         join_fleet_commanders(fc, admin)
         review_personas = seed_membership_review(admin)
+        seed_srp_losses(admin, member, others=[fc, coordinator])
+        seed_fleet_aars([admin, member, fc])
+        seed_associates(admin, [member, coordinator])
+        seed_lp_purchases(admin, member, fc)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -521,12 +533,18 @@ def seed_media():
         )
 
 
-def seed_freight_route():
-    """A standard route Jita → Amamake, so the freight calculator has its two
-    preset stations and can price a haul. The systems come from migrations."""
+def seed_freight(admin_character_id):
+    """A standard route Jita → Amamake, so the freight calculator can price a
+    haul, and contracts on it: the queue, and finished ones for History and
+    the popular routes. The systems come from migrations."""
     # pylint: disable=import-outside-toplevel
     from eveonline.models import EveLocation
-    from freight.models import EveFreightRoute
+    from freight.models import (
+        FREIGHT_CONTRACT_TYPE,
+        EveFreightRoute,
+        FreightContract,
+        freight_corporation_id,
+    )
 
     ends = [
         EveLocation.objects.create(
@@ -559,6 +577,61 @@ def seed_freight_route():
         origin_location=ends[0],
         destination_location=ends[1],
         isk_per_m3=500,
+    )
+    jita, amamake = (end.location_id for end in ends)
+    now = timezone.now()
+    corporation = EveCorporation.objects.get(corporation_id=23456)
+    # status, issuer, from, to, days since issued, volume, reward in millions
+    contracts = (
+        ("outstanding", admin_character_id, jita, amamake, 2, 120_000, 60),
+        ("in_progress", MEMBER_CHARACTER_ID, jita, amamake, 1, 48_000, 24),
+        ("finished", MEMBER_CHARACTER_ID, jita, amamake, 4, 12_000, 6),
+        ("finished", admin_character_id, jita, amamake, 5, 235_000, 117),
+        ("finished", admin_character_id, amamake, jita, 6, 320_000, 160),
+    )
+    for index, (status, issuer, start, end, days, volume, reward) in enumerate(
+        contracts, start=1
+    ):
+        issued = now - timedelta(days=days)
+        FreightContract.objects.create(
+            contract_id=378400 + index,
+            corporation=corporation,
+            type=FREIGHT_CONTRACT_TYPE,
+            assignee_id=freight_corporation_id(),
+            status=status,
+            issuer_id=issuer,
+            acceptor_id=None if status == "outstanding" else FC_CHARACTER_ID,
+            start_location_id=start,
+            end_location_id=end,
+            volume=volume,
+            collateral=reward * 20_000_000,
+            reward=reward * 1_000_000,
+            date_issued=issued,
+            date_expired=now + timedelta(hours=8),
+            date_completed=(
+                issued + timedelta(hours=13) if status == "finished" else None
+            ),
+        )
+    # Older ones, so History has a second page. Past the 90 days that popular
+    # routes count.
+    FreightContract.objects.bulk_create(
+        FreightContract(
+            contract_id=378300 + index,
+            corporation=corporation,
+            type=FREIGHT_CONTRACT_TYPE,
+            assignee_id=freight_corporation_id(),
+            status="finished",
+            issuer_id=99000001,
+            issuer_name="Bulk Customer",
+            acceptor_id=FC_CHARACTER_ID,
+            start_location_id=jita,
+            end_location_id=amamake,
+            volume=1_000 + index,
+            reward=1_000_000,
+            date_issued=now - timedelta(days=100 + index),
+            date_completed=now - timedelta(days=99 + index),
+        )
+        for index in range(50)
     )
 
 

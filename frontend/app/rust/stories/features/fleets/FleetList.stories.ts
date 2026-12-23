@@ -47,7 +47,6 @@ export const Typical = {
         const canvas = within(canvasElement)
         await expect(cards(canvasElement)).toHaveLength(5)
         await expect(canvas.getAllByRole('link', { name: 'View details' })).toHaveLength(5)
-        await expect(canvas.getAllByRole('link', { name: 'Volunteer' })).toHaveLength(5)
         await settle(() => expect(canvas.getByText("Kel'dar Atram")).toBeVisible())
         await settle(() => expect(canvas.getByText('Vaenne Hroth')).toBeVisible())
         await expect(canvas.queryByText(/No fleets scheduled/)).toBeNull()
@@ -83,7 +82,6 @@ export const History = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(cards(canvasElement)).toHaveLength(3)
-        await expect(canvas.queryByRole('link', { name: 'Volunteer' })).toBeNull()
         await expect(canvas.getAllByRole('link', { name: 'View details' })[0]).toHaveAttribute('href', '/fleets/history/9390')
         await expect(canvas.getAllByText('Completed')).toHaveLength(2)
         await settle(() => expect(canvas.getByText('Cancelled')).toBeVisible())
@@ -112,7 +110,6 @@ export const ActiveFleetHero = {
         await expect(cards(canvasElement)).toHaveLength(5)
         await settle(() => expect(canvas.getByText('In development')).toBeVisible())
         await expect(canvas.getAllByRole('link', { name: 'View details' }).some((a) => a.getAttribute('href') === '/fleets/upcoming/9399')).toBe(true)
-        await expect(canvas.getAllByRole('link', { name: 'Volunteer' }).some((a) => a.getAttribute('href') === '/fleets/upcoming/9399/volunteer')).toBe(true)
         await expect(canvasElement.querySelector('[hx-get*="/partials/fleet_cover"]')).not.toBeNull()
     },
 }

@@ -12,12 +12,19 @@ class SrpCategory(str, Enum):
     CAPITAL = "capital"
 
 
+# The width of EveFleetShipReimbursement.comments.
+COMMENTS_MAX_LENGTH = 255
+
+
 class CreateSrpRequest(BaseModel):
     external_killmail_link: str
     fleet_id: int = None
     is_corp_ship: bool = False
     category: Optional[SrpCategory] = None
-    comments: Optional[str] = None
+    # What happened, in the pilot's words. Required: 400 when it is blank.
+    comments: Optional[str] = Field(
+        default=None, max_length=COMMENTS_MAX_LENGTH
+    )
     combat_log_id: Optional[int] = None
 
 
@@ -36,6 +43,23 @@ class UpdateSrpRequest(BaseModel):
 class SrpPatchResult(BaseModel):
     database_update_status: str
     evemail_status: str
+
+
+class SrpFitModule(BaseModel):
+    type_id: Optional[int] = None
+    name: str
+    quantity: int
+
+
+class SrpFitCheck(BaseModel):
+    """The lost fit beside the closest fit the fleet asked for."""
+
+    # not_listed: the fleet has fits, but none for this hull.
+    status: Literal["match", "different", "not_listed"]
+    fit_name: str
+    # In the fleet's fit and not on the killmail, and the other way round.
+    missing: List[SrpFitModule]
+    extra: List[SrpFitModule]
 
 
 class SrpRequestResponse(BaseModel):
@@ -70,6 +94,11 @@ class SrpRequestResponse(BaseModel):
     denial_reversed_by_name: Optional[str] = None
     # True when the caller may reject this request as the fleet's FC.
     can_deny: bool = False
+    # Additive: checked when the claim was submitted. Null on older claims;
+    # fit_check is also null when the fleet had no fits to compare.
+    killmail_time: Optional[datetime] = None
+    solar_system_name: str = ""
+    fit_check: Optional[SrpFitCheck] = None
 
 
 class SrpRequestListSchema(BaseModel):

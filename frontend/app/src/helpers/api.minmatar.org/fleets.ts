@@ -22,6 +22,7 @@ import type {
     RestrictedResponse,
     ApiResponse,
     ApiRequest,
+    FleetSrpLoss,
 } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, api_status_is } from '@helpers/api.minmatar.org/client'
 
@@ -498,12 +499,35 @@ export async function get_fleet_supply(access_token: string, fleet_id: number): 
     })
 }
 
+export type FleetComing = ApiResponse<'FleetComingResponse'>
+export type FleetComingCharacter = ApiResponse<'FleetComingCharacter'>
+
+/** What the caller brings, what I'm coming would sign up, and how many are coming in each ship. */
+export async function get_fleet_coming(access_token: string, fleet_id: number): Promise<FleetComing> {
+    return await api_request<FleetComing>(`${API_ENDPOINT}/${fleet_id}/coming`, {
+        token: access_token,
+    })
+}
+
+/** I'm coming: every character of the plan in its ship, or only the answer while the fleet has no ships. */
+export async function say_coming(access_token: string, fleet_id: number): Promise<FleetComing> {
+    return await api_request<FleetComing>(`${API_ENDPOINT}/${fleet_id}/coming`, {
+        method: 'POST',
+        token: access_token,
+    })
+}
+
+/** I can't make it: takes every one of the caller's ships off the fleet. */
+export async function cant_make_it(access_token: string, fleet_id: number): Promise<FleetComing> {
+    return await api_request<FleetComing>(`${API_ENDPOINT}/${fleet_id}/coming`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
 /** Payload target for volunteers/refits: catalog fit or manual fleet fit. */
 export const composition_target = (entry: FleetCompositionEntry) =>
     entry.fitting_id ? { fitting_id: entry.fitting_id } : { fleet_fitting_id: entry.fleet_fitting_id as number }
-
-export const volunteer_matches_entry = (volunteer: FleetShipVolunteer, entry: FleetCompositionEntry) =>
-    entry.fitting_id ? volunteer.fitting_id === entry.fitting_id : volunteer.fleet_fitting_id === entry.fleet_fitting_id
 
 export async function get_fleet_composition(access_token: string, fleet_id: number): Promise<FleetCompositionEntry[]> {
     return await api_request<FleetCompositionEntry[]>(`${API_ENDPOINT}/${fleet_id}/composition`, {
@@ -675,18 +699,7 @@ export async function get_fleet_results(access_token: string, fleet_ids: number[
     })
 }
 
-export interface FleetSrpLoss {
-    killmail_id:        number;
-    killmail_time:      string;
-    character_id:       number;
-    character_name:     string;
-    ship_type_id:       number;
-    ship_name:          string;
-    amount:             number;
-    filed:              boolean;
-}
-
-// The caller's ship losses in a fleet on hulls SRP covers.
+// Every ship the caller lost in a fleet, and what became of its SRP claim.
 export async function get_fleet_my_srp(access_token: string, fleet_id: number): Promise<FleetSrpLoss[]> {
     return await api_request<FleetSrpLoss[]>(`${API_ENDPOINT}/${fleet_id}/my-srp`, {
         token: access_token,
@@ -758,6 +771,55 @@ export async function reset_fleet_fights(access_token: string, fleet_id: number)
     return await api_request<FleetFights>(`${API_ENDPOINT}/${fleet_id}/fights/edits`, {
         method: 'DELETE',
         token: access_token,
+    })
+}
+
+// --- After action reports (docs/fleets/after-action-reports.md) ------------
+
+export type FleetAar = ApiResponse<'FleetAarResponse'>
+export type FleetAarMoment = ApiResponse<'FleetAarMoment'>
+export type FleetAarBattleReport = ApiResponse<'FleetAarBattleReport'>
+export type FleetAarRequest = ApiRequest<'FleetAarRequest'>
+export type FleetAarImageUpload = ApiResponse<'FleetAarImageUpload'>
+
+/** The posted report; null when there is none, or the viewer may not see the fleet. */
+export async function get_fleet_aar(access_token: string, fleet_id: number): Promise<FleetAar | null> {
+    return await api_request<FleetAar | null>(`${API_ENDPOINT}/${fleet_id}/aar`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** What the FC writes from: the saved report, or the times and numbers to start with. Managers only. */
+export async function get_fleet_aar_draft(access_token: string, fleet_id: number): Promise<FleetAar> {
+    return await api_request<FleetAar>(`${API_ENDPOINT}/${fleet_id}/aar/draft`, {
+        token: access_token,
+    })
+}
+
+export async function save_fleet_aar(access_token: string, fleet_id: number, report: FleetAarRequest): Promise<FleetAar> {
+    return await api_request<FleetAar>(`${API_ENDPOINT}/${fleet_id}/aar`, {
+        method: 'PUT',
+        token: access_token,
+        body: report,
+    })
+}
+
+/** A signed link for one screenshot: a JPEG of exactly this many bytes. */
+export async function start_fleet_aar_image(access_token: string, fleet_id: number, size: number): Promise<FleetAarImageUpload> {
+    return await api_request<FleetAarImageUpload>(`${API_ENDPOINT}/${fleet_id}/aar/images`, {
+        method: 'POST',
+        token: access_token,
+        body: { size },
+    })
+}
+
+/** A /brs battle report of the fights that start at these times, put on the fleet's report. */
+export async function make_fleet_battle_report(access_token: string, fleet_id: number, starts: string[], replace = false): Promise<FleetAarBattleReport> {
+    return await api_request<FleetAarBattleReport>(`${API_ENDPOINT}/${fleet_id}/aar/battle-report`, {
+        method: 'POST',
+        token: access_token,
+        body: { starts, replace },
     })
 }
 
@@ -919,14 +981,6 @@ export async function resolve_fleet_invite_names(access_token:string, fleet_id:n
 /** Sit out a fleet you were invited to. */
 export async function sit_out_fleet(access_token:string, fleet_id:number) {
     return await api_request<{ invite_id: number, answer: string }>(`${API_ENDPOINT}/${fleet_id}/invites/me/out`, {
-        method: 'POST',
-        token: access_token,
-    })
-}
-
-/** I'm in, with no ship picked yet. */
-export async function say_in_fleet(access_token:string, fleet_id:number) {
-    return await api_request<{ invite_id: number, answer: string }>(`${API_ENDPOINT}/${fleet_id}/invites/me/in`, {
         method: 'POST',
         token: access_token,
     })

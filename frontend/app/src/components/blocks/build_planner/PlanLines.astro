@@ -1,0 +1,28 @@
+---
+/** Items and how many of each: a shopping list, ore, or minerals. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { PlanStage } from '@dtypes/api.minmatar.org'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    lines:  PlanStage['lines'];
+    /** Heads the first column, and names the table. */
+    label:  string;
+}
+
+const { lines, label } = Astro.props
+
+import PlanTable from '@components/blocks/build_planner/PlanTable.astro'
+import PlanTableItem from '@components/blocks/build_planner/PlanTableItem.astro'
+---
+
+<PlanTable columns={[{ key: 'item', label }, { key: 'units', label: t('industry.planner.units'), numeric: true }]} caption={label}>
+    {lines.map(({ type_id, name, quantity }) =>
+        <tr>
+            <PlanTableItem type_id={type_id ?? null}>{name}</PlanTableItem>
+            <td class="data-table__numeric">{number_thousand_separator(quantity)}</td>
+        </tr>
+    )}
+</PlanTable>

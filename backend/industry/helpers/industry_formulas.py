@@ -7,7 +7,7 @@ Adapted from https://www.c4813.space/eve-online-industry-formula/ and EVE Univer
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Sequence, Tuple
 
 
@@ -48,27 +48,38 @@ def required_material_quantity(
     return max(runs, math.ceil(adjusted))
 
 
-def job_run_batches(
-    total_runs: int, max_runs_per_job: int | None
-) -> list[int]:
+@dataclass(frozen=True)
+class JobSplit:
+    """`full` jobs of `runs_per_job`, then one of `remainder` when not 0.
+
+    Numbers rather than a list: a short time limit on a large batch can mean
+    millions of jobs.
+    """
+
+    runs_per_job: int
+    full: int
+    remainder: int = 0
+
+    @property
+    def job_count(self) -> int:
+        return self.full + bool(self.remainder)
+
+
+def split_runs(total_runs: int, max_runs_per_job: int | None) -> JobSplit:
     """Split `total_runs` into blueprint-copy sized jobs.
 
     ``None``, ``0``, or a cap at least as large as ``total_runs`` is one job.
     A shorter last job keeps the leftover runs.
     """
     if total_runs <= 0:
-        return []
+        return JobSplit(0, 0)
     if (
         max_runs_per_job is None
         or max_runs_per_job <= 0
         or max_runs_per_job >= total_runs
     ):
-        return [total_runs]
-    full, remainder = divmod(total_runs, max_runs_per_job)
-    batches = [max_runs_per_job] * full
-    if remainder:
-        batches.append(remainder)
-    return batches
+        return JobSplit(total_runs, 1)
+    return JobSplit(max_runs_per_job, *divmod(total_runs, max_runs_per_job))
 
 
 def batched_material_quantity(
@@ -82,29 +93,31 @@ def batched_material_quantity(
     One 500-run job and fifty 10-run jobs do not use the same quantity:
     EVE rounds each job, then the jobs are added.
     """
-    return sum(
-        required_material_quantity(runs, base_quantity, me_total)
-        for runs in job_run_batches(total_runs, max_runs_per_job)
+    split = split_runs(total_runs, max_runs_per_job)
+    return split.full * required_material_quantity(
+        split.runs_per_job, base_quantity, me_total
+    ) + required_material_quantity(split.remainder, base_quantity, me_total)
+
+
+def _repeat_job_cost(
+    cost: JobCostBreakdown, times: int, last: JobCostBreakdown | None
+) -> JobCostBreakdown:
+    """The install cost of `times` equal jobs, and a shorter last one."""
+    amounts = (
+        "eiv",
+        "gross_cost",
+        "tax",
+        "total",
+        "facility_tax_isk",
+        "scc_tax_isk",
     )
-
-
-def sum_job_costs(parts: Sequence[JobCostBreakdown]) -> JobCostBreakdown:
-    """Add per-job install costs. Rates are taken from the first part."""
-    if not parts:
-        raise ValueError("sum_job_costs requires at least one job")
-    first = parts[0]
-    return JobCostBreakdown(
-        eiv=sum(part.eiv for part in parts),
-        gross_cost=sum(part.gross_cost for part in parts),
-        tax=sum(part.tax for part in parts),
-        total=sum(part.total for part in parts),
-        system_cost_index=first.system_cost_index,
-        structure_isk_bonus=first.structure_isk_bonus,
-        facility_tax=first.facility_tax,
-        scc_surcharge=first.scc_surcharge,
-        system_cost_bonus=first.system_cost_bonus,
-        facility_tax_isk=sum(part.facility_tax_isk for part in parts),
-        scc_tax_isk=sum(part.scc_tax_isk for part in parts),
+    return replace(
+        cost,
+        **{
+            name: getattr(cost, name) * times
+            + (getattr(last, name) if last else 0)
+            for name in amounts
+        },
     )
 
 
@@ -123,7 +136,7 @@ def batched_job_installation_cost(
     A single job uses ``total_eiv`` unchanged so the one-job path stays
     identical. Extra jobs split EIV by runs; the last job gets the remainder.
     """
-    batches = job_run_batches(total_runs, max_runs_per_job)
+    split = split_runs(total_runs, max_runs_per_job)
     kwargs = {
         "system_cost_index": system_cost_index,
         "structure_isk_bonus": structure_isk_bonus,
@@ -131,19 +144,18 @@ def batched_job_installation_cost(
         "scc_surcharge": scc_surcharge,
         "system_cost_bonus": system_cost_bonus,
     }
-    if len(batches) <= 1:
+    if split.job_count <= 1:
         return job_installation_cost(total_eiv, **kwargs)
-    eiv_per_run = total_eiv / total_runs
-    parts: list[JobCostBreakdown] = []
-    allocated = 0.0
-    for index, runs in enumerate(batches):
-        if index == len(batches) - 1:
-            part_eiv = total_eiv - allocated
-        else:
-            part_eiv = eiv_per_run * runs
-            allocated += part_eiv
-        parts.append(job_installation_cost(part_eiv, **kwargs))
-    return sum_job_costs(parts)
+    full_eiv = total_eiv / total_runs * split.runs_per_job
+    return _repeat_job_cost(
+        job_installation_cost(full_eiv, **kwargs),
+        split.full,
+        (
+            job_installation_cost(total_eiv - full_eiv * split.full, **kwargs)
+            if split.remainder
+            else None
+        ),
+    )
 
 
 def time_efficiency_multiplier(

@@ -135,7 +135,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         <div class="[ structure-tools ]">
                             {detail.planner_facility
                                 ? (
-                                    <a class="[ structure-tool ]" href={translatePath(`/industry/orders/planner/?facility=${detail.planner_facility}`)}>
+                                    <a class="[ structure-tool ]" href={translatePath(`/industry/planner/?location=${detail.planner_facility}`)}>
                                         <h3>{t('structures.tool.plan')}</h3>
                                         <p>{t('structures.tool.plan_freeport').replace('~SYSTEM', detail.solar_system_name)}</p>
                                     </a>

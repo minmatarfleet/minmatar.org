@@ -6,7 +6,13 @@ from app.errors import ErrorResponse
 from voice.endpoints.base import router
 from voice.endpoints.fleet_helpers import AUTH, managed_fleet
 from voice.endpoints.schemas import VoiceKickRequest
-from voice.models import VoiceAuditEvent, VoiceGrant, VoiceIdentity
+from voice.models import (
+    VoiceAuditEvent,
+    VoiceChannelLease,
+    VoiceGrant,
+    VoiceIdentity,
+)
+from voice.permissions import is_voice_admin
 from voice.publisher import publish_character, queue_kick
 
 
@@ -33,6 +39,16 @@ def post_fleet_kick(request, fleet_id: int, payload: VoiceKickRequest):
     identity = VoiceIdentity.objects.filter(
         character_id=payload.character_id
     ).first()
-    if identity:
-        queue_kick(identity.id, payload.message or "Removed by the FC.")
+    # An FC drops the pilot from their own fleet's channels; voice admins
+    # drop them from the server.
+    admin = is_voice_admin(request.user)
+    lease = (
+        None
+        if admin
+        else VoiceChannelLease.active().filter(fleet=fleet).first()
+    )
+    if identity and (admin or lease):
+        queue_kick(
+            identity.id, payload.message or "Removed by the FC.", lease=lease
+        )
     return 204, None

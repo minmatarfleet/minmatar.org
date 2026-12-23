@@ -2,7 +2,7 @@
 // Typed with the API types so `npm run check` fails when the API or the props change.
 import type {
     FreightDestinations,
-    FreightPreset,
+    FreightPopularRoute,
     FreightQuote,
     FreightQuoteError,
     FreightQuotePlace,
@@ -211,15 +211,15 @@ export const standard_routes: FreightStandardRoute[] = [
 ]
 
 // ---------------------------------------------------------------------------
-// Preset stations (FreightPresets)
+// Popular routes (FreightPopularRoutes)
 // ---------------------------------------------------------------------------
-const preset = (place: FreightQuotePlace, short_name: string): FreightPreset => ({ ...place, short_name })
-/** The standard routes' ends, busiest first. */
-export const freight_presets: FreightPreset[] = [
-    preset(amamake, 'Amamake Keepstar'),
-    preset(jita, 'Jita 4-4'),
-    preset(huola, 'Huola Freeport'),
-    preset(auner, 'Auner Guru Forge'),
+/** The most finished contracts first. */
+const popular = (origin: FreightQuotePlace, destination: FreightQuotePlace): FreightPopularRoute => ({ origin, destination })
+export const freight_popular_routes: FreightPopularRoute[] = [
+    popular(jita, amamake),
+    popular(amamake, jita),
+    popular(huola, amamake),
+    popular(jita, auner),
 ]
 
 // ---------------------------------------------------------------------------

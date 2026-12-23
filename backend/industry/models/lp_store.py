@@ -31,10 +31,38 @@ class IndustryLoyaltyPoint(models.Model):
             "turn express off."
         ),
     )
+    # db_default: the release still running during a deploy inserts rows
+    # without the columns added here.
+    conversion_fee_percent = models.PositiveSmallIntegerField(
+        default=10,
+        db_default=10,
+        help_text=(
+            "Percent of the LP's price added when we turn the LP into "
+            "blueprints for a buyer. Applies to new orders."
+        ),
+    )
+    lp_for_sale = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "LP we can send buyers now. Goes down as orders are filled. "
+            "Leave empty to not say how much we have."
+        ),
+    )
+    purchase_contract_to = models.CharField(
+        max_length=128,
+        blank=True,
+        default="",
+        db_default="",
+        help_text=(
+            "Corporation buyers send their ISK contract to. While empty, "
+            "every order to buy LP goes through a help ticket."
+        ),
+    )
     is_active = models.BooleanField(default=True)
     allow_buy = models.BooleanField(
         default=True,
-        help_text="Allow buy orders (Conversion Team purchasing this LP).",
+        help_text="Let builders buy this LP, and the team post buy orders.",
     )
     allow_sell = models.BooleanField(
         default=True,
@@ -59,6 +87,7 @@ class IndustryLoyaltyPoint(models.Model):
     _PRICE_TIERS = (
         ("default_isk_per_lp", "standard"),
         ("express_isk_per_lp", "express"),
+        ("conversion_fee_percent", "conversion_fee"),
     )
 
     def save(self, *args, **kwargs):
@@ -220,7 +249,10 @@ class IndustryLoyaltyPointPriceHistory(models.Model):
     tier = models.CharField(
         max_length=16,
         default="standard",
-        help_text="Which currency price changed: standard or express.",
+        help_text=(
+            "What changed: standard, express, or conversion_fee (a percent, "
+            "not ISK/LP)."
+        ),
     )
     old_isk_per_lp = models.PositiveIntegerField(null=True, blank=True)
     new_isk_per_lp = models.PositiveIntegerField(null=True, blank=True)
@@ -576,6 +608,14 @@ class IndustryLoyaltyPointMarketOrder(models.Model):
         related_name="loyalty_point_market_orders_claimed",
     )
     destination_character_name = models.CharField(max_length=64, blank=True)
+    seller_character_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text="Character a sell order's LP comes from, when they said.",
+    )
+    seller_character_name = models.CharField(
+        max_length=255, blank=True, default="", db_default=""
+    )
     discord_thread_id = models.BigIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

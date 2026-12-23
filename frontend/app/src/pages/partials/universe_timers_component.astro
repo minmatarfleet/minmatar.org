@@ -55,6 +55,8 @@ import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import CampaignTimersTable from '@components/blocks/CampaignTimersTable.astro'
@@ -63,6 +65,17 @@ import CampaignTimersTable from '@components/blocks/CampaignTimersTable.astro'
 <div id="universe-timers" x-data="{ view: 'all', q: '' }" hx-get={PARTIAL_URL} hx-trigger="structure-timers-changed from:body" hx-target="this" hx-swap="outerHTML">
     {fetch_error ?
         <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0, target: '#universe-timers' }} />
+        :
+        timers.length === 0 ?
+        <FlexInline gap="var(--space-s)" justification="space-between" class="[ items-start! flex-nowrap! ]">
+            <EmptyState class="[ flex-1 min-w-0 ]" title={t('universe.timers.empty')} hint={t('universe.timers.empty_hint')}>
+                <img slot="picture" {...sneak_picture('clock')} />
+                <Button slot="action" size="sm" href={translatePath('/intel/timers/history/')}>
+                    {t('universe.timers.empty_action')}
+                </Button>
+            </EmptyState>
+            {can_add && <TimerAddDialog label={t('universe.timers.add')} />}
+        </FlexInline>
         :
         <Flexblock gap="var(--space-s)">
             <div class="[ manage-filters ]">
@@ -76,24 +89,19 @@ import CampaignTimersTable from '@components/blocks/CampaignTimersTable.astro'
                 </FlexInline>
             </div>
             <ComponentBlock>
-                {timers.length === 0
-                    ? <EmptyState title={t('universe.timers.empty')} />
-                    : (
-                        <Flexblock gap="var(--space-s)">
-                            <small class="[ universe-tracking ]">{tracking}</small>
-                            <CampaignTimersTable
-                                timers={rows}
-                                campaigns={true}
-                                x-effect={`$el.querySelectorAll('.campaign-timers-row').forEach((row) => {
-                                    const text = row.textContent.toLowerCase()
-                                    const at = new Date(row.querySelector('[data-at]')?.dataset.at ?? 0).getTime()
-                                    const soon = at > Date.now() && at - Date.now() < 86400000
-                                    row.hidden = (q && !text.includes(q.toLowerCase())) || (view === 'soon' && !soon)
-                                })`}
-                            />
-                        </Flexblock>
-                    )
-                }
+                <Flexblock gap="var(--space-s)">
+                    <small class="[ universe-tracking ]">{tracking}</small>
+                    <CampaignTimersTable
+                        timers={rows}
+                        campaigns={true}
+                        x-effect={`$el.querySelectorAll('.campaign-timers-row').forEach((row) => {
+                            const text = row.textContent.toLowerCase()
+                            const at = new Date(row.querySelector('[data-at]')?.dataset.at ?? 0).getTime()
+                            const soon = at > Date.now() && at - Date.now() < 86400000
+                            row.hidden = (q && !text.includes(q.toLowerCase())) || (view === 'soon' && !soon)
+                        })`}
+                    />
+                </Flexblock>
             </ComponentBlock>
         </Flexblock>
     }

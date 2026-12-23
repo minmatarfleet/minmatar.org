@@ -3,9 +3,8 @@
  * The freight checkout's steps, as one form:
  *
  * 1. Route: From and To (a system, then a station or structure in it), the
- *    alliance's usual stations as chips under each, the "View supported
- *    systems" dialog, and the standard routes near them (filled in by the
- *    quote partial).
+ *    "View supported systems" dialog, the standard routes near them (filled
+ *    in by the quote partial), and the popular routes as chips at the foot.
  * 2. Cargo: the volume (locked to a full load on a freeform lane) and the
  *    collateral ("3.5b"), with hints from the quote.
  * 3. Add-ons: Express (a fee, short windows), Urgent (fleet commanders: pings
@@ -22,7 +21,7 @@
  * (`/partials/freight_quote_component` into `#freight-quote`), which also
  * refills the field hints, errors and standard routes out of band.
  */
-import type { FreightPreset, FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
+import type { FreightPopularRoute, FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
 import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
 
 interface Props {
@@ -31,8 +30,8 @@ interface Props {
     to:         FreightCalculatorEnd;
     options:    FreightQuoteOptions;
     signed_in:  boolean;
-    /** The alliance's usual stations, as chips under From and To. */
-    presets?:   FreightPreset[];
+    /** The popular routes, as chips at the foot of the Route card. */
+    popular?:   FreightPopularRoute[];
 }
 
 const {
@@ -41,7 +40,7 @@ const {
     to,
     options,
     signed_in,
-    presets = [],
+    popular = [],
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -55,6 +54,7 @@ import Input from '@components/blocks/Input.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 import LockIcon from '@components/icons/LockIcon.astro'
 import FreightRouteEnds from '@components/blocks/freight/FreightRouteEnds.astro'
+import FreightPopularRoutes from '@components/blocks/freight/FreightPopularRoutes.astro'
 import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRoutes.astro'
 import FreightSupportedSystems from '@components/blocks/freight/FreightSupportedSystems.astro'
 import FreightVolumeField from '@components/blocks/freight/FreightVolumeField.astro'
@@ -99,9 +99,10 @@ const one_corporation = several_corporations
             </h2>
             <FreightSupportedSystems systems={systems} />
         </div>
-        <FreightRouteEnds from={from} to={to} presets={presets} />
+        <FreightRouteEnds from={from} to={to} />
         <FreightFieldError id="freight-error-route" />
         <FreightStandardRoutes routes={[]} />
+        <FreightPopularRoutes routes={popular} from={from.location_id} to={to.location_id} />
     </section>
 
     <section class="[ freight-step ]" aria-labelledby="freight-cargo-heading">

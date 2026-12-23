@@ -4,6 +4,7 @@ from datetime import date
 from typing import Optional
 
 from app.errors import ErrorResponse
+from authentication import AuthLenient
 from ninja import Query
 
 from industry.endpoints.orders.schemas import (
@@ -23,6 +24,7 @@ ROUTE_SPEC = {
         "Profit summary for industry orders from stored snapshots "
         "(filterable by needed_by / order ids)"
     ),
+    "auth": AuthLenient(),
     "response": {
         200: OrdersProfitSummaryResponse,
         400: ErrorResponse,
@@ -45,6 +47,7 @@ def get_orders_profit_summary(
             needed_by_to=needed_by_to,
             open_only=open_only,
             order_ids=order_ids,
+            viewer=request.user,
         )
     except ValueError as exc:
         return 400, ErrorResponse(detail=str(exc))

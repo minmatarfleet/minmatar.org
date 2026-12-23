@@ -7,13 +7,14 @@ from typing import Optional
 from django.contrib.auth.models import User
 from django.utils import timezone
 
-from eveuniverse.models import EveType
-from pydantic import BaseModel
+from eveuniverse.models import EveSolarSystem, EveType
+from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from eveonline.client import EsiClient
-from eveonline.models import EveCharacter
+from eveonline.models import EveCharacter, EveCharacterKillmail
 from eveonline.helpers.characters import user_primary_character
+from feed.models import FeedKillmail
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from groups.helpers.feature_access import can_use_feature
 from reminders.messages.rat_quotes import rat_quotes
@@ -33,6 +34,10 @@ class KillmailDetails(BaseModel):
     victim_character: EveCharacter
     victim_primary_character: EveCharacter
     ship: EveType
+    # The ESI link, also when the pilot pasted a zKillboard one.
+    link: str = ""
+    solar_system_id: Optional[int] = None
+    items: list[dict] = Field(default_factory=list)
 
     class Config:
         arbitrary_types_allowed = True
@@ -54,6 +59,10 @@ class InvalidKillmailLink(Exception):
     pass
 
 
+class KillmailNotStored(Exception):
+    """A zKillboard link to a killmail we have not seen."""
+
+
 class KillmailServiceUnavailable(Exception):
     """ESI didn't answer (an outage, error limit or network failure)."""
 
@@ -61,25 +70,64 @@ class KillmailServiceUnavailable(Exception):
 KILLMAIL_UNAVAILABLE = (
     "EVE's killmail service didn't answer. Try again in a few minutes."
 )
+KILLMAIL_NOT_STORED = (
+    "We don't have this killmail yet. Paste the ESI link from its "
+    "zKillboard page."
+)
 # ESI's answers for a killmail id and hash that don't match a killmail.
 BAD_KILLMAIL_CODES = (400, 404, 422)
 
 
 KILLMAIL_REGEX = re.compile(
-    r"https:\/\/esi.evetech.net\/(?:v\d+\/)?killmails\/(?P<id>\d+)\/(?P<hash>[a-f0-9]+)"
+    r"https:\/\/esi.evetech.net\/(?:(?:v\d+|latest)\/)?killmails\/(?P<id>\d+)\/(?P<hash>[a-f0-9]+)"
 )
 
 
-def get_killmail_details(external_link: str, user: User):
+ZKILL_REGEX = re.compile(r"https?:\/\/(?:www\.)?zkillboard\.com\/kill\/(\d+)")
+
+
+def esi_killmail_link(external_link: str) -> str:
+    """The ESI link of a pasted killmail link; a zKillboard one is looked up.
+
+    zKillboard's address has the killmail id but not its hash. We have both
+    for what the feed saw and for what a pilot's own killmail sync read.
+    zKillboard's API is never asked from a request
+    (docs/architecture/external-limits.md).
     """
-    Get details of a killmail
-    """
-    # https://esi.evetech.net/killmails/133322837/02b813342e1bdb00e68a78e375b7b1547d7a9096
-    killmail = KILLMAIL_REGEX.match(external_link)
-    if not killmail:
-        raise InvalidKillmailLink()
-    killmail_id = int(killmail.group("id"))
-    killmail_hash = killmail.group("hash")
+    external_link = external_link.strip()
+    zkill = ZKILL_REGEX.match(external_link)
+    if not zkill:
+        return external_link
+    killmail_id = int(zkill.group(1))
+    killmail_hash = (
+        FeedKillmail.objects.filter(killmail_id=killmail_id)
+        .values_list("hash", flat=True)
+        .first()
+        or EveCharacterKillmail.objects.filter(id=killmail_id)
+        .values_list("killmail_hash", flat=True)
+        .first()
+    )
+    if not killmail_hash:
+        raise KillmailNotStored()
+    return f"https://esi.evetech.net/killmails/{killmail_id}/{killmail_hash}"
+
+
+def _killmail(killmail_id: int, killmail_hash: str) -> dict:
+    """The killmail as ESI returns it: from our feed, which keeps ESI's body,
+    or from ESI when the feed doesn't have it."""
+    stored = (
+        FeedKillmail.objects.filter(
+            killmail_id=killmail_id, hash=killmail_hash
+        )
+        .values("raw_killmail", "killmail_time", "solar_system_id")
+        .first()
+    )
+    if stored and (stored["raw_killmail"] or {}).get("victim"):
+        return {
+            "victim": stored["raw_killmail"]["victim"],
+            "killmail_time": stored["killmail_time"],
+            "solar_system_id": stored["solar_system_id"],
+        }
     try:
         response = EsiClient(None).get_character_killmail(
             killmail_id, killmail_hash
@@ -90,11 +138,27 @@ def get_killmail_details(external_link: str, user: User):
         raise InvalidKillmailLink()
     if not response.success():
         raise KillmailServiceUnavailable(response.error_text())
-    result = response.data
+    return response.data
+
+
+def get_killmail_details(external_link: str, user: User):
+    """
+    Get details of a killmail
+    """
+    external_link = esi_killmail_link(external_link)
+    # https://esi.evetech.net/killmails/133322837/02b813342e1bdb00e68a78e375b7b1547d7a9096
+    killmail = KILLMAIL_REGEX.match(external_link)
+    if not killmail:
+        raise InvalidKillmailLink()
+    killmail_id = int(killmail.group("id"))
+    killmail_hash = killmail.group("hash")
+    result = _killmail(killmail_id, killmail_hash)
     character_id = result["victim"]["character_id"]
     ship_type_id = result["victim"]["ship_type_id"]
     try:
-        ship_type = EsiClient(None).get_eve_type(ship_type_id)
+        ship_type = EveType.objects.filter(
+            id=ship_type_id
+        ).first() or EsiClient(None).get_eve_type(ship_type_id)
     except OSError as error:
         # bravado's HTTPError and requests' errors are both OSErrors.
         raise KillmailServiceUnavailable(str(error)) from error
@@ -116,6 +180,18 @@ def get_killmail_details(external_link: str, user: User):
         victim_primary_character=primary_character,
         ship=ship_type,
         timestamp=result["killmail_time"],
+        link=external_link,
+        solar_system_id=result.get("solar_system_id"),
+        items=result["victim"].get("items") or [],
+    )
+
+
+def killmail_system_name(details: KillmailDetails) -> str:
+    return (
+        EveSolarSystem.objects.filter(id=details.solar_system_id)
+        .values_list("name", flat=True)
+        .first()
+        or ""
     )
 
 
@@ -139,6 +215,8 @@ def killmail_details_or_error(external_link: str, user: User):
             "Killmail link not valid",
             f"Bad killmail link: '{external_link}'",
         )
+    except KillmailNotStored:
+        return 404, {"detail": KILLMAIL_NOT_STORED}
     except KillmailServiceUnavailable as e:
         return 503, ErrorResponse.warn(
             KILLMAIL_UNAVAILABLE,

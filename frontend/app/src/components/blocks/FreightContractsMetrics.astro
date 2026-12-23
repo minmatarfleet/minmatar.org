@@ -12,9 +12,13 @@ interface Props {
     stats: FreightContractsStats
     /** The viewer's list shows only their own contracts, so mark the count as everyone's. */
     all_pilots_hint?: boolean
+    /** When the contracts last synced, already worded. */
+    last_updated?: string
 }
 
-const { stats, all_pilots_hint = false } = Astro.props
+const { stats, all_pilots_hint = false, last_updated } = Astro.props
+
+const active_hint = [all_pilots_hint && t('freight_contracts.metrics.all_pilots'), last_updated].filter(Boolean).join(' · ')
 
 const window_label = t('freight_contracts.metrics.window')
     .replace('{days}', String(stats.window_days))
@@ -34,7 +38,7 @@ const avg_delivery_display = stats.average_delivery_seconds != null
         <StatCard
             label={t('freight_contracts.metrics.active')}
             value={stats.active_count}
-            hint={all_pilots_hint ? t('freight_contracts.metrics.all_pilots') : undefined}
+            hint={active_hint || undefined}
         />
 
         <StatCard

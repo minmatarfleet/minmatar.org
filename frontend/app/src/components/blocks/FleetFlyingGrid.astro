@@ -1,0 +1,391 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { query_string } from '@helpers/string'
+import {
+    CLOSE_WHEN_SAVED,
+    my_ships,
+    role_cards,
+    ships_action,
+    SIGNED_UP,
+    turns_modal,
+    type FleetShipsView,
+} from '@helpers/fleet_coming'
+
+/**
+ * Who's flying what? A row per character and a column per role: one press
+ * puts the character in the ship they last flew in that role, another takes
+ * them off. Their ship's name lists the role's other ships. Only changed
+ * characters are sent, so what someone picked in the full picker (bursts, a
+ * ship off the doctrine) stays as it is.
+ */
+interface Props {
+    view:   FleetShipsView;
+}
+
+const { view } = Astro.props
+
+const roles = role_cards(view, t)
+    .map((role) => ({ ...role, ships: role.ships.filter(({ entry }) => entry.viewer_fit !== 'academy_only') }))
+    .filter(({ ships }) => ships.length > 0)
+const characters = view.coming?.characters ?? []
+const signed_up = my_ships(view).length > 0
+const planned = new Map((view.coming?.plan ?? []).map(({ character_id, key }) => [character_id, key]))
+
+const saved = Object.fromEntries(characters.map(({ character_id, key }) => [character_id, key ?? '']))
+// Before the first sign-up the grid starts from what I'm coming would do.
+const picks = Object.fromEntries(characters.map(({ character_id }) =>
+    [character_id, signed_up ? saved[character_id] : planned.get(character_id) ?? '']))
+
+const default_in = (flown:string[], ships:typeof roles[number]['ships']) => {
+    const keys = ships.map(({ entry }) => entry.key)
+    return flown.find((key) => keys.includes(key)) ?? ships.find(({ entry }) => entry.viewer_fit !== 'cant_fly_yet')?.entry.key ?? keys[0]
+}
+const defaults = Object.fromEntries(characters.map(({ character_id, flown }) =>
+    [character_id, Object.fromEntries(roles.map(({ key, ships }) => [key, default_in(flown, ships)]))]))
+const role_of = Object.fromEntries(roles.flatMap(({ key, ships }) => ships.map(({ entry }) => [entry.key, key])))
+const ships = Object.fromEntries([
+    ...roles.flatMap(({ ships }) => ships.map(({ entry, title }) => [entry.key, { name: title, art: get_item_icon(entry.ship_id, 128) }])),
+    // A ship outside the roles, picked in the full picker.
+    ...characters.filter(({ key }) => key && !role_of[key]).map(({ key, ship_id, ship_name }) => [key, { name: ship_name ?? '', art: get_item_icon(ship_id ?? 0, 128) }]),
+])
+
+// Characters who neither fly with us nor come tonight wait behind Show all.
+const quiet = (character:typeof characters[number]) => !picks[character.character_id] && character.flown.length === 0
+const active = characters.filter((character) => !quiet(character))
+const folded = active.length > 0 && active.length < characters.length
+
+const SAVE_ONE = t('fleets.flying.save_one')
+const SAVE_MANY = t('fleets.flying.save_many')
+const state = `{
+    picks: ${JSON.stringify(picks)},
+    saved: ${JSON.stringify(saved)},
+    defaults: ${JSON.stringify(defaults)},
+    role_of: ${JSON.stringify(role_of)},
+    ships: ${JSON.stringify(ships)},
+    active: ${JSON.stringify((folded ? active : characters).map(({ character_id }) => character_id))},
+    everyone_ids: ${JSON.stringify(characters.map(({ character_id }) => character_id))},
+    all: ${!folded},
+    get shown() { return this.all ? this.everyone_ids : this.active },
+    is_in(id, role) { return Boolean(this.picks[id]) && this.role_of[this.picks[id]] === role },
+    press(id, role) { this.picks[id] = this.is_in(id, role) ? '' : this.defaults[id][role] },
+    all_in(role) { return this.shown.every((id) => this.is_in(id, role)) },
+    everyone(role) {
+        const off = this.all_in(role)
+        this.shown.forEach((id) => { if (off) this.picks[id] = ''; else if (!this.is_in(id, role)) this.picks[id] = this.defaults[id][role] })
+    },
+    get flying() { return Object.values(this.picks).filter(Boolean).length },
+    get changed() { return this.everyone_ids.some((id) => this.picks[id] !== this.saved[id]) },
+    get save_text() { return this.flying === 0 ? ${JSON.stringify(t('save'))} : this.flying === 1 ? ${JSON.stringify(SAVE_ONE)} : ${JSON.stringify(SAVE_MANY)}.replace('{count}', this.flying) },
+}`
+
+const OTHER_URL = `${translatePath('/partials/fleet_pick_ships_modal_component/')}?${query_string({ fleet_id: view.fleet.id, ...(view.can_manage && { can_manage: true }) })}`
+
+import Button from '@components/blocks/Button.astro'
+import Dropdown from '@components/blocks/Dropdown.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<form
+    class:list={['[ fleet-grid ]', { 'fleet-grid--wide': roles.length > 6 }]}
+    style={`--roles: ${roles.length}`}
+    x-data={state}
+    {...ships_action(translatePath, view, { action: 'pick_ships' })}
+    {...SIGNED_UP}
+    {...CLOSE_WHEN_SAVED}
+>
+    <h3>{t('fleets.flying.grid_title')}</h3>
+
+    <div class="[ fleet-grid__rows ]">
+        <div class="[ fleet-grid__row fleet-grid__head ]" aria-hidden="true">
+            <span></span>
+            {roles.map((role) => <span class="[ fleet-grid__role ]"><span class="[ fleet-grid__long ]">{role.title}</span><span class="[ fleet-grid__short ]">{role.short}</span></span>)}
+        </div>
+
+        <div class="[ fleet-grid__row ]" role="group" aria-label={t('fleets.flying.everyone')}>
+            <span class="[ fleet-grid__who ]"><b>{t('fleets.flying.everyone')}</b></span>
+            {roles.map((role) =>
+                <StylessButton
+                    type="button"
+                    class="[ fleet-grid__cell ]"
+                    aria-label={t('fleets.flying.everyone_role').replace('{role}', role.title)}
+                    x-bind:aria-pressed={`all_in('${role.key}').toString()`}
+                    x-on:click={`everyone('${role.key}')`}
+                >
+                    <img src={get_item_icon(role.ships[0].entry.ship_id, 128)} alt="" width="128" height="128" />
+                </StylessButton>
+            )}
+        </div>
+
+        {characters.map(({ character_id: id, character_name }) =>
+            <div
+                class="[ fleet-grid__row ]"
+                role="group"
+                aria-label={character_name}
+                x-show={folded && !active.some((character) => character.character_id === id) ? 'all' : undefined}
+                x-cloak={folded && !active.some((character) => character.character_id === id) ? true : undefined}
+            >
+                <input type="hidden" name={`ship_${id}`} x-bind:value={`picks[${id}]`} x-bind:disabled={`picks[${id}] === saved[${id}]`} />
+                <span class="[ fleet-grid__who ]" x-bind:class={`{ 'is-off': !picks[${id}] }`}>
+                    <img src={get_player_icon(id, 64)} alt="" width="36" height="36" loading="lazy" />
+                    <b>{character_name}</b>
+                    <span class="[ fleet-grid__ship ]" x-show={`picks[${id}]`}>
+                        <Dropdown>
+                            <span slot="button" x-text={`ships[picks[${id}]]?.name ?? ''`}></span>
+                            {roles.map((role) =>
+                                <span x-show={`is_in(${id}, '${role.key}')`}>
+                                    {role.ships.map(({ entry, title }) =>
+                                        <StylessButton
+                                            type="button"
+                                            class="[ fleet-grid__option ]"
+                                            x-bind:aria-pressed={`(picks[${id}] === '${entry.key}').toString()`}
+                                            x-on:click={`picks[${id}] = '${entry.key}'; close()`}
+                                        >
+                                            <img src={get_item_icon(entry.ship_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                                            {title}
+                                        </StylessButton>
+                                    )}
+                                </span>
+                            )}
+                            <StylessButton type="button" class="[ fleet-grid__option ]" x-on:click="close()" {...turns_modal(OTHER_URL)}>{t('fleets.flying.something_else')}</StylessButton>
+                        </Dropdown>
+                    </span>
+                </span>
+                {roles.map((role) =>
+                    <StylessButton
+                        type="button"
+                        class="[ fleet-grid__cell ]"
+                        aria-label={t('fleets.flying.character_role').replace('{name}', character_name).replace('{role}', role.title)}
+                        x-bind:aria-pressed={`is_in(${id}, '${role.key}').toString()`}
+                        x-on:click={`press(${id}, '${role.key}')`}
+                    >
+                        <img
+                            src={ships[defaults[id][role.key]].art}
+                            x-bind:src={`ships[is_in(${id}, '${role.key}') ? picks[${id}] : defaults[${id}]['${role.key}']].art`}
+                            alt=""
+                            width="128"
+                            height="128"
+                            loading="lazy"
+                        />
+                    </StylessButton>
+                )}
+            </div>
+        )}
+    </div>
+
+    <div class="[ fleet-grid__actions ]">
+        {folded &&
+            <StylessButton type="button" x-show="!all" x-on:click="all = true">{t('fleets.flying.show_all').replace('{count}', String(characters.length))}</StylessButton>
+        }
+        <Button type="submit" variant="primary" off_disable={true} x-bind:disabled="!changed"><span x-text="save_text">{t('save')}</span></Button>
+    </div>
+</form>
+
+<style lang="scss">
+    .fleet-grid {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+
+        h3 {
+            padding-inline-end: var(--space-l);
+            font-size: var(--step-2);
+        }
+    }
+
+    .fleet-grid__row {
+        display: grid;
+        grid-template-columns: minmax(9rem, 13rem) repeat(var(--roles), minmax(0, 1fr));
+        gap: var(--space-3xs);
+        align-items: center;
+        padding-block: var(--space-3xs);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .fleet-grid__head {
+        align-items: end;
+        border-bottom: 0;
+    }
+
+    .fleet-grid__role {
+        color: var(--fleet-yellow);
+        font-family: var(--heading-font);
+        font-size: var(--step--2);
+        line-height: 1.1;
+        text-align: center;
+        text-transform: uppercase;
+    }
+
+    .fleet-grid__short {
+        display: none;
+    }
+
+    // Seven or eight roles leave no room for their full names.
+    .fleet-grid--wide {
+        .fleet-grid__long {
+            display: none;
+        }
+
+        .fleet-grid__short {
+            display: inline;
+        }
+    }
+
+    .fleet-grid__who {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0 var(--space-2xs);
+        align-items: center;
+        min-width: 0;
+        font-size: var(--step--1);
+
+        > img {
+            grid-row: span 2;
+        }
+
+        b {
+            overflow: hidden;
+            color: var(--highlight);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &.is-off b {
+            color: var(--faded);
+        }
+    }
+
+    .fleet-grid__ship {
+        position: relative;
+        grid-column: 2;
+        min-width: 0;
+
+        :global(button) {
+            max-width: 100%;
+            color: var(--fleet-yellow);
+            font-size: var(--step--2);
+            text-align: start;
+        }
+    }
+
+    // The menu is teleported to the page's body.
+    :global(.fleet-grid__option) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        width: 100%;
+        min-height: 2.75rem;
+        padding-inline: var(--space-2xs);
+        color: var(--highlight);
+        text-align: start;
+
+        &:hover,
+        &[aria-pressed="true"] {
+            background: var(--border-color);
+        }
+    }
+
+    .fleet-grid__row :global(.fleet-grid__cell) {
+        display: block;
+        overflow: hidden;
+        border: 2px solid transparent;
+        transition: var(--fast-transition);
+
+        :global(img) {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 3 / 2;
+            object-fit: cover;
+            filter: grayscale(1);
+            opacity: 0.45;
+        }
+    }
+
+    .fleet-grid__row :global(.fleet-grid__cell:hover img) {
+        opacity: 0.8;
+    }
+
+    .fleet-grid__row :global(.fleet-grid__cell[aria-pressed="true"]) {
+        border-color: var(--fleet-yellow);
+
+        :global(img) {
+            filter: none;
+            opacity: 1;
+        }
+    }
+
+    .fleet-grid__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-xs) var(--space-m);
+
+        :global(.styless-button) {
+            min-height: 2.75rem;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+
+        :global(button[type="submit"]) {
+            margin-inline-start: auto;
+        }
+    }
+
+    // Phones: the name and ship on their own line, the roles across under it.
+    @media (max-width: 48rem) {
+        .fleet-grid {
+            padding-inline: var(--space-xs);
+        }
+
+        .fleet-grid__row {
+            grid-template-columns: repeat(var(--roles), minmax(0, 1fr));
+        }
+
+        .fleet-grid__head > :first-child {
+            display: none;
+        }
+
+        .fleet-grid__role {
+            font-size: var(--step--2);
+        }
+
+        .fleet-grid__long {
+            display: none;
+        }
+
+        .fleet-grid__short {
+            display: inline;
+        }
+
+        .fleet-grid__who {
+            grid-column: 1 / -1;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+
+            > img {
+                grid-row: auto;
+                width: 1.75rem;
+                height: 1.75rem;
+            }
+        }
+
+        .fleet-grid__ship {
+            grid-column: 3;
+        }
+
+        // Tall enough for a thumb.
+        .fleet-grid__row :global(.fleet-grid__cell img) {
+            aspect-ratio: 4 / 5;
+        }
+
+        .fleet-grid__actions :global(button[type="submit"]) {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>

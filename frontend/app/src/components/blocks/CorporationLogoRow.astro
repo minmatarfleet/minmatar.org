@@ -3,7 +3,8 @@
  * Every corporation's logo in one row, to jump to any of them. On the slides
  * (`controls`) each logo is a button that calls the `go(index)` of the Alpine
  * scope around it and follows its `active` index, with an arrow at either end
- * and the timezones underneath. On a corporation's page each is a link.
+ * and the timezones underneath; corporations on trial say so there, and thin
+ * lines set them apart. On a corporation's page each is a link.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -28,6 +29,10 @@ const {
 import XFadeScroll from '@components/compositions/XFadeScroll.astro';
 import StylessButton from '@components/blocks/StylessButton.astro';
 import CaretIcon from '@components/icons/CaretIcon.astro';
+
+// A line wherever the corporations on trial start or end.
+const starts_group = (index: number) =>
+    controls && index > 0 && items[index].trial !== items[index - 1].trial
 
 // Keeps the selected logo in the middle of a row that scrolls sideways.
 const row_state = `{
@@ -60,7 +65,7 @@ const row_state = `{
     <XFadeScroll class="[ scroller ]" fade_size="var(--space-l)">
         <ul class="[ logos ]" role="list">
             {items.map((item, index) =>
-                <li>
+                <li class:list={{ 'starts-group': starts_group(index) }}>
                     <StylessButton
                         class:list={['[ corporation-logo ]', { 'is-selected': index === selected }]}
                         data-tippy-content={item.name}
@@ -80,7 +85,9 @@ const row_state = `{
                         <span class="[ logo-frame ]">
                             <img src={item.logo} width="128" height="128" alt={item.name} />
                         </span>
-                        {controls && <span class="[ timezones ]">{item.timezones.join(' · ')}</span>}
+                        {controls &&
+                            <span class="[ timezones ]">{item.trial && <span class="[ trial ]">{t('trial')}{item.timezones.length > 0 && ' · '}</span>}{item.timezones.join(' · ')}</span>
+                        }
                     </StylessButton>
                 </li>
             )}
@@ -135,6 +142,12 @@ const row_state = `{
         }
     }
 
+    .starts-group {
+        --line_color: color-mix(in srgb, var(--foreground) var(--tint-medium), transparent);
+
+        background: linear-gradient(var(--line_color), var(--line_color)) left 60% / 1px 62% no-repeat;
+    }
+
     .corporation-logo {
         display: flex;
         flex-direction: column;
@@ -185,6 +198,11 @@ const row_state = `{
 
     .is-selected .timezones {
         color: var(--highlight);
+    }
+
+    .trial {
+        text-transform: uppercase;
+        color: color-mix(in srgb, var(--foreground) var(--tint-bold), transparent);
     }
 
     .arrow {
