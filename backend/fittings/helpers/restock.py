@@ -9,7 +9,8 @@ quiet when unsure:
 - A module is only missing when its slot is empty. Pilots swap modules, and
   one in the hold is there after a refit.
 - Supplies (paste, ammo, fighters) are short at a quarter or less of what the
-  fit carries. Drones are counted together: any mix will do.
+  fit carries. Drones are counted together, and so is ammo of one weapon and
+  size: any mix will do.
 - Boosters, and the spare modules, scripts and depots for refits, are never
   asked for.
 - A ship too far from every fit is somebody's own fit, and is left alone.
@@ -48,7 +49,10 @@ STALE_AFTER = timedelta(days=7)
 # Supplies are short at this share of what the fit carries, or less.
 RUNNING_LOW = 0.25
 MODULE_CATEGORY = 7
+CHARGE_CATEGORY = 8
 DRONE_CATEGORY = 18
+_HYBRID_AMMO = frozenset({"Hybrid Charge", "Railgun Charge", "Blaster Charge"})
+_AMMO_SIZES = frozenset({"S", "M", "L", "XL"})
 # Never asked for: modules, boosters (implants), deployables and subsystems.
 _NOT_SUPPLIES = frozenset({MODULE_CATEGORY, 20, 22, 32})
 # "EMP S" isn't "EMP M", and a Cap Booster 400 isn't an 800.
@@ -113,11 +117,30 @@ def _is_supply(eve_type: EveType) -> bool:
     )
 
 
-def _is_drone(eve_type: Optional[EveType]) -> bool:
-    return (
-        eve_type is not None
-        and eve_type.eve_group.eve_category_id == DRONE_CATEGORY
-    )
+def _kind(eve_type: Optional[EveType]) -> Optional[str]:
+    """What stands in for the type: any drone for a drone, and any ammo of
+    the same weapon and size ("Hail S" for "EMP S"). None: nothing does."""
+    if eve_type is None:
+        return None
+    group = eve_type.eve_group
+    if group.eve_category_id == DRONE_CATEGORY:
+        return "drone"
+    if group.eve_category_id != CHARGE_CATEGORY:
+        return None
+    # Tech II ammo has groups of its own: "Advanced Torpedo".
+    name = group.name.removeprefix("Advanced ")
+    if name in _HYBRID_AMMO:
+        kind = "hybrid"
+    elif name.endswith((" Ammo", " Crystal")):
+        kind = name.rsplit(" ", 1)[-1]
+    elif name.endswith(
+        ("Missile", "Torpedo", "Rocket", "Exotic Plasma Charge")
+    ):
+        kind = name
+    else:
+        return None
+    size = eve_type.name.rsplit(" ", 1)[-1]
+    return f"{kind} {size}" if size in _AMMO_SIZES else kind
 
 
 def _fits(
@@ -284,28 +307,28 @@ def _supplies(
     by_id: dict[int, EveType],
 ) -> list[Need]:
     """The supplies the ship is running low on."""
-    drones_wanted = sum(
-        units
-        for name, units in fit.carried.items()
-        if _is_drone(by_name[name])
-    )
-    drones = sum(
-        units
-        for type_id, units in aboard.items()
-        if _is_drone(by_id.get(type_id))
-    )
-    enough_drones = drones > drones_wanted * RUNNING_LOW
+    kind_wanted: Counter = Counter()
+    for name, units in fit.carried.items():
+        kind_wanted[_kind(by_name[name])] += units
+    kind_left: Counter = Counter()
+    for type_id, units in aboard.items():
+        kind_left[_kind(by_id.get(type_id))] += units
     # Others aboard take the room of the ones the fit names.
-    drone_room = drones_wanted - drones
+    room = {
+        kind: wanted - kind_left[kind]
+        for kind, wanted in kind_wanted.items()
+        if kind_left[kind] <= wanted * RUNNING_LOW
+    }
     needs = []
     for name, wanted in fit.carried.items():
         left = wanted - short[name]
         if left > wanted * RUNNING_LOW:
             continue
         add = short[name]
-        if _is_drone(by_name[name]):
-            add = 0 if enough_drones else min(add, drone_room)
-            drone_room -= add
+        kind = _kind(by_name[name])
+        if kind is not None:
+            add = min(add, room.get(kind, 0))
+            room[kind] = room.get(kind, 0) - add
         if add:
             needs.append(Need(name=name, add=add, left=left, wanted=wanted))
     return needs
