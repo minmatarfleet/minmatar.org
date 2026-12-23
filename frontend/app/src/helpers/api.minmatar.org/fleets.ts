@@ -1138,3 +1138,46 @@ export async function retry_fleet_mail(access_token:string, fleet_id:number, mai
         token: access_token,
     })
 }
+
+export type FleetScouting = ApiResponse<'FleetScoutingResponse'>
+export type ScoutRequest = FleetScouting['requests'][number]
+export type ScoutReport = NonNullable<ScoutRequest['report']>
+export type ScoutOption = FleetScouting['locations'][number]
+export type ScoutedPilots = ApiResponse<'FleetScoutedPilotsResponse'>
+
+const scouting = (fleet_id: number, path = '') => `${API_ENDPOINT}/${fleet_id}/scouting${path}`
+
+/** The Scouting tab (docs/fleets/scouting.md): for the FC, Strategic FCs and Recon. */
+export async function get_fleet_scouting(access_token: string, fleet_id: number): Promise<FleetScouting> {
+    return await api_request<FleetScouting>(scouting(fleet_id), { token: access_token })
+}
+
+/** Everyone in the newest report on a request. */
+export async function get_scouted_pilots(access_token: string, fleet_id: number, request_id: number): Promise<ScoutedPilots> {
+    return await api_request<ScoutedPilots>(scouting(fleet_id, `/${request_id}/pilots`), { token: access_token })
+}
+
+/** Ask Recon to watch locations or groups. */
+export async function ask_for_scouting(access_token: string, fleet_id: number, body: ApiRequest<'FleetScoutingAskRequest'>): Promise<FleetScouting> {
+    return await api_request<FleetScouting>(scouting(fleet_id), { method: 'POST', token: access_token, body })
+}
+
+/** The FC takes a request back. */
+export async function take_back_scouting(access_token: string, fleet_id: number, request_id: number): Promise<FleetScouting> {
+    return await api_request<FleetScouting>(scouting(fleet_id, `/${request_id}`), { method: 'DELETE', token: access_token })
+}
+
+/** A scout takes a request. */
+export async function take_scouting(access_token: string, fleet_id: number, request_id: number): Promise<FleetScouting> {
+    return await api_request<FleetScouting>(scouting(fleet_id, `/${request_id}/claim`), { method: 'POST', token: access_token })
+}
+
+/** The scout hands it back. */
+export async function hand_back_scouting(access_token: string, fleet_id: number, request_id: number): Promise<FleetScouting> {
+    return await api_request<FleetScouting>(scouting(fleet_id, `/${request_id}/claim`), { method: 'DELETE', token: access_token })
+}
+
+/** Send Local, or that nobody is there, to the FC. */
+export async function send_scouting(access_token: string, fleet_id: number, request_id: number, body: ApiRequest<'FleetScoutingReportRequest'>): Promise<FleetScouting> {
+    return await api_request<FleetScouting>(scouting(fleet_id, `/${request_id}/reports`), { method: 'POST', token: access_token, body })
+}

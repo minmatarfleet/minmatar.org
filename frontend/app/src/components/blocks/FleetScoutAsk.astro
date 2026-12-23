@@ -1,0 +1,260 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetScouting } from '@helpers/api.minmatar.org/fleets'
+import { refusal_id, scout_picture, scout_reason, scouting_action } from '@helpers/fleet_scouting'
+
+/**
+ * The FC picks what Recon watches: the timers and targets near the fleet,
+ * the groups most seen, or any name they type.
+ */
+interface Props {
+    scouting:           FleetScouting;
+}
+
+const { scouting } = Astro.props
+const { fleet_id, locations, groups } = scouting
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+---
+
+<form
+    class="[ scout-ask ]"
+    aria-labelledby="scout-ask-title"
+    hx-disabled-elt="find button[type='submit']"
+    {...scouting_action(translatePath, fleet_id, 'ask')}
+>
+    <h2 id="scout-ask-title">{t('fleets.scouting.ask')}</h2>
+
+    {locations.length > 0 &&
+        <div class="[ scout-ask__locations ]">
+            {locations.map((option) => {
+                const picture = scout_picture(option, 512)
+                return (
+                    <div class="[ scout-ask__option scout-ask__location ]">
+                        <RadioCheckInput bare type="checkbox" name="keys" value={option.key}>
+                            <img class={`scout-ask__${picture.kind}`} src={picture.src} alt="" width="320" height="104" loading="lazy" />
+                            <span>
+                                <b>{option.name}</b>
+                                <em>{scout_reason(t, option)}</em>
+                            </span>
+                            <i class="[ scout-ask__tick ]" />
+                        </RadioCheckInput>
+                    </div>
+                )
+            })}
+        </div>
+    }
+
+    {groups.length > 0 &&
+        <div class="[ scout-ask__groups ]">
+            {groups.map((option) =>
+                <div class="[ scout-ask__option ]">
+                    <RadioCheckInput bare type="checkbox" name="keys" value={option.key}>
+                        <img src={scout_picture(option).src} alt="" width="40" height="40" loading="lazy" />
+                        <span><b>{option.name}</b></span>
+                        <i class="[ scout-ask__tick ]" />
+                    </RadioCheckInput>
+                </div>
+            )}
+        </div>
+    }
+
+    <label class="[ scout-ask__other ]">
+        <small>{t('fleets.scouting.other')}</small>
+        <Input type="text" name="other" maxlength="500" autocomplete="off" />
+    </label>
+
+    <p id={refusal_id()} class="[ scout-ask__refusal ]" role="alert"></p>
+
+    <div class="[ scout-ask__send ]">
+        <Button type="submit" size="sm" variant="primary">{t('fleets.scouting.ask_recon')}</Button>
+        {!scouting.silence &&
+            <div class="[ scout-ask__ping ]">
+                <RadioCheckInput bare type="checkbox" name="ping" value="1">
+                    <i class="[ scout-ask__tick ]" />
+                    {t('fleets.scouting.ping')}
+                </RadioCheckInput>
+            </div>
+        }
+    </div>
+</form>
+
+<style lang="scss">
+    .scout-ask {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+    }
+
+    .scout-ask__locations,
+    .scout-ask__groups {
+        display: grid;
+        gap: var(--space-2xs);
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    }
+
+    .scout-ask__groups {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    }
+
+    /* RadioCheckInput draws the label; `bare` leaves its look to us. */
+    .scout-ask__option,
+    .scout-ask__ping {
+        :global(label) {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: 2.75rem;
+            text-decoration: none;
+        }
+
+        :global(label:has(:focus-visible)) {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: 1px;
+        }
+    }
+
+    .scout-ask__option {
+        display: grid;
+        min-width: 0;
+        border: 1px solid var(--border-color-hover);
+
+        :global(label) {
+            width: 100%;
+            min-width: 0;
+            padding-inline-end: var(--space-2xs);
+        }
+
+        img {
+            flex: none;
+            width: 2.5rem;
+            height: 2.5rem;
+            object-fit: cover;
+        }
+
+        span {
+            display: flex;
+            flex: 1 1 0;
+            flex-direction: column;
+            min-width: 0;
+            overflow-wrap: anywhere;
+            line-height: 1.25;
+        }
+
+        b {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+
+        em {
+            color: var(--fleet-yellow);
+            font-size: var(--step--2);
+            font-style: normal;
+        }
+
+        &:has(:checked) {
+            border-color: var(--fleet-yellow);
+        }
+    }
+
+    .scout-ask__tick {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 1rem;
+        height: 1rem;
+        border: 1px solid var(--faded);
+        background-color: var(--component-background);
+
+        :global(:checked) ~ & {
+            border-color: var(--fleet-red);
+            background-color: var(--fleet-red);
+        }
+
+        :global(:checked) ~ &::after {
+            content: '';
+            width: 0.3rem;
+            height: 0.6rem;
+            margin-block-end: 0.15rem;
+            border: solid var(--highlight);
+            border-width: 0 2px 2px 0;
+            rotate: 45deg;
+        }
+    }
+
+    .scout-ask__render {
+        background-color: var(--black);
+    }
+
+    .scout-ask__other {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .scout-ask__refusal {
+        margin: 0;
+        color: var(--highlight);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .scout-ask__send {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+    }
+
+    .scout-ask__ping {
+        color: var(--highlight);
+        font-size: var(--step--1);
+    }
+
+    @media (min-width: 48.01rem) {
+        .scout-ask__location {
+            :global(label) {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+                padding: 0;
+            }
+
+            img {
+                width: 100%;
+                height: 6.5rem;
+            }
+
+            span {
+                padding: var(--space-2xs) var(--space-xs);
+            }
+
+            .scout-ask__tick {
+                position: absolute;
+                inset-block-start: var(--space-2xs);
+                inset-inline-end: var(--space-2xs);
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .scout-ask__send {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+</style>

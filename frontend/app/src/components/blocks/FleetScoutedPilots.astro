@@ -1,0 +1,73 @@
+---
+import type { ScoutedPilots } from '@helpers/api.minmatar.org/fleets'
+import { get_player_icon } from '@helpers/eve_image'
+
+/** Everyone a scout saw in Local, hostiles first, with a stripe in their side's colour. */
+interface Props {
+    scouted:            ScoutedPilots;
+    /** How long ago the scout looked. */
+    when:               string;
+}
+
+const { scouted, when } = Astro.props
+---
+
+<section class="[ scouted-pilots ]">
+    <header>
+        <h2>{scouted.name}</h2>
+        <small>{when}</small>
+    </header>
+    <ul role="list">
+        {scouted.pilots.map((pilot) =>
+            <li class={`scouted-pilots__${pilot.standing}`}>
+                {pilot.id ? <img src={get_player_icon(pilot.id, 64)} alt="" width="32" height="32" loading="lazy" /> : <span />}
+                <b>{pilot.name}</b>
+                <small>{pilot.group}</small>
+            </li>
+        )}
+    </ul>
+</section>
+
+<style lang="scss">
+    .scouted-pilots {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: var(--space-s);
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr);
+            align-items: center;
+            gap: var(--space-2xs);
+            padding: var(--space-3xs) var(--space-2xs);
+            border-inline-start: 3px solid var(--faded);
+            border-bottom: 1px solid var(--border-color);
+            overflow-wrap: anywhere;
+        }
+
+        b {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+
+        small {
+            text-align: end;
+        }
+
+        li.scouted-pilots__friendly { border-inline-start-color: var(--alliance-blue); }
+        li.scouted-pilots__hostile { border-inline-start-color: var(--fleet-red); }
+    }
+</style>
