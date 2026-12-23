@@ -34,6 +34,8 @@ logger = logging.getLogger(__name__)
 # Discord's limit on a message's text, and on the users one may ping.
 MESSAGE_LENGTH = 2000
 MAX_PINGS = 100
+# Screenshots one message carries, together; the rest are on the site.
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 EMBED_COLOR = 0xB7321E
 # A sender silent for this long has died.
 SEND_CLAIM = timedelta(minutes=5)
@@ -154,9 +156,15 @@ def render(aar: EveFleetAar) -> dict:
     pilots = reports.pilots_by_name(fleet)
     ids = _discord_ids(reports.mentioned(aar, pilots), pilots)
     text = report_text(aar, fc)
-    pattern = reports.mention_pattern(ids)
+    # Every pilot's name, so "@Ann Lee" without a Discord account isn't "@Ann".
+    pattern = reports.mention_pattern(pilots)
     if pattern:
-        text = pattern.sub(lambda match: f"<@{ids[match[1]]}>", text)
+        text = pattern.sub(
+            lambda match: (
+                f"<@{ids[match[1]]}>" if match[1] in ids else match[0]
+            ),
+            text,
+        )
     pings = list(dict.fromkeys(([fc_id] if fc_id else []) + [*ids.values()]))
     messages: list[dict] = [
         {
@@ -188,10 +196,18 @@ def render(aar: EveFleetAar) -> dict:
     return {
         "title": aar.title,
         "messages": messages,
-        "images": [
-            image.object_key for image in aar.images.filter(attached=True)
-        ],
+        "images": _images_that_fit(aar),
     }
+
+
+def _images_that_fit(aar: EveFleetAar) -> list[str]:
+    keys, room = [], MAX_UPLOAD_BYTES
+    for image in aar.images.filter(attached=True):
+        room -= image.size_bytes
+        if room < 0:
+            break
+        keys.append(image.object_key)
+    return keys
 
 
 def nothing_was_posted(error: Exception) -> bool:
@@ -249,10 +265,13 @@ def sync(aar_id: int) -> None:
         while True:  # ends once a read finds nothing new to send
             with transaction.atomic():
                 aar = _locked(aar_id, claim)
-                if aar is None:
-                    return
-                current = render(aar)
-                if current == sent:
+                current = render(aar) if aar else None
+                if current is None or current == sent:
+                    # Let go under the row's lock: a save after this one
+                    # finds nobody sending, and sends itself.
+                    EveFleetAar.objects.filter(
+                        pk=aar_id, sending_at=claim
+                    ).update(sending_at=None)
                     return
                 claim = timezone.now()
                 EveFleetAar.objects.filter(pk=aar_id).update(sending_at=claim)
@@ -337,10 +356,16 @@ def _send(aar: EveFleetAar, current: dict) -> bool:
         for index in range(start, len(messages)):
             attached = files if index == len(messages) - 1 else ()
             if index < len(ids):
-                client.replace_message(
-                    aar.thread_id, ids[index], messages[index], attached
-                )
-                continue
+                try:
+                    client.replace_message(
+                        aar.thread_id, ids[index], messages[index], attached
+                    )
+                    continue
+                except requests.HTTPError as error:
+                    if index == 0 or _status(error) != 404:
+                        raise
+                # Someone deleted this one: the rest is sent again, in order.
+                _delete_after(client, aar, ids, index)
             creating = True
             made = client.create_message_with_files(
                 aar.thread_id, messages[index], attached
@@ -348,22 +373,35 @@ def _send(aar: EveFleetAar, current: dict) -> bool:
             ids.append(int(made["id"]))
             row.update(message_ids=ids)
             creating = False
-        for message_id in ids[len(messages) :]:
-            client.delete_message(aar.thread_id, message_id)
-        if len(ids) > len(messages):
-            row.update(message_ids=ids[: len(messages)])
+        _delete_after(client, aar, ids, len(messages))
     except Exception as error:  # pylint: disable=broad-exception-caught
         # expected: _failed logs and records it, or raises TryLater.
         return _failed(aar, error, creating=creating)
     return True
 
 
+def _status(error: Exception) -> int | None:
+    return getattr(getattr(error, "response", None), "status_code", None)
+
+
+def _delete_after(client, aar: EveFleetAar, ids: list[int], keep: int):
+    """Delete the thread's messages past ``keep``, the last first. Each is
+    forgotten as it goes, so a retry doesn't look for it."""
+    while len(ids) > keep:
+        try:
+            client.delete_message(aar.thread_id, ids[-1])
+        except requests.HTTPError as error:
+            if _status(error) != 404:
+                raise
+        ids.pop()
+        EveFleetAar.objects.filter(pk=aar.pk).update(message_ids=ids)
+
+
 def _failed(aar: EveFleetAar, error: Exception, *, creating: bool) -> bool:
     row = EveFleetAar.objects.filter(pk=aar.pk)
-    response = getattr(error, "response", None)
-    status = getattr(response, "status_code", None)
+    status = _status(error)
     if aar.thread_id is not None and status == 404 and not creating:
-        row.update(discord_state=State.GONE)
+        row.update(discord_state=State.GONE, sending_at=None)
         EveFleet.objects.filter(
             pk=aar.eve_fleet_id, aar_link__endswith=f"/{aar.thread_id}"
         ).update(aar_link=None)
@@ -371,7 +409,7 @@ def _failed(aar: EveFleetAar, error: Exception, *, creating: bool) -> bool:
     refused = status is not None and 400 <= status < 500 and status != 429
     if refused or (creating and not nothing_was_posted(error)):
         logger.exception("Could not send AAR %s to Discord", aar.pk)
-        row.update(discord_state=State.FAILED)
+        row.update(discord_state=State.FAILED, sending_at=None)
         return False
     raise TryLater(str(error)) from error
 

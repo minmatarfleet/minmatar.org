@@ -28106,6 +28106,11 @@
       },
       "FleetAarBattleReportRequest": {
         "properties": {
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
           "starts": {
             "items": {
               "format": "date-time",
@@ -28299,6 +28304,12 @@
             "title": "Closing",
             "type": "string"
           },
+          "editor": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Editor",
+            "type": "string"
+          },
           "image_ids": {
             "items": {
               "type": "integer"
@@ -28306,6 +28317,12 @@
             "maxItems": 40,
             "title": "Image Ids",
             "type": "array"
+          },
+          "loaded": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Loaded",
+            "type": "string"
           },
           "moments": {
             "items": {
@@ -28438,6 +28455,10 @@
             "title": "Prologue",
             "type": "string"
           },
+          "saved_in": {
+            "title": "Saved In",
+            "type": "string"
+          },
           "site_only": {
             "title": "Site Only",
             "type": "string"
@@ -28487,6 +28508,7 @@
           "images",
           "mentions",
           "can_edit",
+          "saved_in",
           "site_only",
           "discord",
           "pilots",
@@ -95058,7 +95080,7 @@
     },
     "/api/fleets/{fleet_id}/aar/battle-report": {
       "post": {
-        "description": "Make a battle report (/brs) from some of the fleet's fights and put it on the fleet's AAR. It builds in the background.",
+        "description": "Make a battle report (/brs) from some of the fleet's fights. It goes on the fleet's AAR with replace, or when that is a draft without one. It builds in the background.",
         "operationId": "fleets_endpoints_fleet_post_fleet_aar_battle_report_post_fleet_aar_battle_report",
         "parameters": [
           {

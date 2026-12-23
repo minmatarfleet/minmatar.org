@@ -9824,6 +9824,7 @@ export const ui = {
         'fleets.aar.add_moment': 'Add a moment',
         'fleets.aar.moment_time': 'EVE time',
         'fleets.aar.remove_moment': 'Remove {time}',
+        'fleets.aar.needs_time': 'Give this a time, like 19:30.',
         'fleets.aar.what_happened': 'What happened?',
         'fleets.aar.what_happened_at': 'What happened at {time}?',
         'fleets.aar.learnings': 'Learnings',

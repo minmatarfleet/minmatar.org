@@ -39,7 +39,7 @@ let failed = ''
 if (posted) {
     try {
         const starts = (await Astro.request.formData()).getAll('start').map(String)
-        made = await make_fleet_battle_report(auth_token as string, fleet_id, starts)
+        made = await make_fleet_battle_report(auth_token as string, fleet_id, starts, editor)
         if (!editor) return partial_redirect(Astro.request, translatePath(`/brs/${made.slug}/`))
         Astro.response.headers.set('HX-Trigger', 'fleet-aar-battle-report')
     } catch (error) {

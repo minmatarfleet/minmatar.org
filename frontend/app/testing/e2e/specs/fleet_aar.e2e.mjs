@@ -100,4 +100,23 @@ test('AAR on a phone: the post button stays in reach', async ({ visit }) => {
     assert.equal(await page.getByRole('button', { name: 'Save changes' }).isVisible(), true)
     await shot(page, 'editor-phone')
     await shot(page, 'editor-phone-full', true)
+
+    // Words without a time would be lost: the row says so and Save waits.
+    await page.getByRole('button', { name: 'Add a moment' }).click()
+    await page.getByLabel('EVE time').fill('')
+    await page.getByPlaceholder('What happened?').last().fill('Bridged home.')
+    await page.getByText('Give this a time, like 19:30.').locator('visible=true').waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Save changes' }).isDisabled(), true)
+    await page.getByLabel('EVE time').fill('2130')
+    await page.getByLabel('EVE time').blur()
+
+    // A second open editor can't overwrite what the first one saved.
+    const { page: other } = await visit('admin', `${REPORT}aar`, { width: 'desktop' })
+    await other.getByPlaceholder('What happened?').first().waitFor()
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByText('Bridged home.').waitFor()
+    await other.getByLabel('Closing').fill('Mine.')
+    await other.getByRole('button', { name: 'Save changes' }).click()
+    await other.getByText(/Someone else changed this report/).waitFor()
+    assert.equal(await other.getByLabel('Closing').inputValue(), 'Mine.')
 }, SDE)

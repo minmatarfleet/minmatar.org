@@ -1222,9 +1222,12 @@ class FleetAarResponse(BaseModel):
     posted_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     can_edit: bool
+    # The editor that saved last; an editor sends it back as ``loaded``.
+    saved_in: str
     # "private", "group" or "campaign": the report stays out of #aars.
     site_only: str
-    # Empty, "posting", "posted", "failed" or "gone".
+    # Empty, "posting", "posted", "failed", "gone" or "site" (published while
+    # it couldn't go to #aars; saving again posts it).
     discord: str
     # Who the writer can name; empty for readers.
     pilots: List[FleetAarPilot]
@@ -1258,6 +1261,10 @@ class FleetAarRequest(BaseModel):
     image_ids: List[int] = Field(default_factory=list, max_length=40)
     # False saves a draft only the fleet's managers see.
     post: bool = False
+    # This editor's own random id, and the ``saved_in`` it started from: a
+    # save over anyone else's is refused. Without them it isn't checked.
+    editor: str = Field(default="", max_length=40)
+    loaded: str = Field(default="", max_length=40)
 
 
 class FleetAarImageRequest(BaseModel):
@@ -1274,3 +1281,5 @@ class FleetAarImageUpload(BaseModel):
 class FleetAarBattleReportRequest(BaseModel):
     # The start of each fight that goes in, as /fights sends it.
     starts: List[datetime]
+    # Made from the report's editor: it takes the place of the one there.
+    replace: bool = False

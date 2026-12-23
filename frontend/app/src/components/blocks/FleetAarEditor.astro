@@ -24,16 +24,19 @@ interface Props {
 const { report, has_fights = false, aar_link, can_edit_link = false } = Astro.props
 
 const posted = Boolean(report.posted_at)
-const save_label = posted ? t('fleets.aar.save') : report.site_only ? t('fleets.aar.publish') : t('fleets.aar.post')
+// Published while the fleet was hidden: saving it now posts it.
+const never_sent = report.discord === 'site'
+const save_label = posted && !never_sent ? t('fleets.aar.save') : report.site_only ? t('fleets.aar.publish') : t('fleets.aar.post')
 const why_site_only = { private: 'fleets.aar.site_only.private', group: 'fleets.aar.site_only.group', campaign: 'fleets.aar.site_only.campaign' } as const
 const note = report.site_only ? t(why_site_only[report.site_only as keyof typeof why_site_only]) :
     report.discord === 'failed' ? t('fleets.aar.failed') :
     report.discord === 'gone' ? t('fleets.aar.gone') :
-    posted ? t('fleets.aar.edits_post') : ''
+    posted && !never_sent ? t('fleets.aar.edits_post') : ''
 const words = {
     image_failed: t('fleets.aar.image_failed'),
     image_type: t('fleets.aar.image_type'),
     image_max: t('fleets.aar.image_max').replace('{count}', IMAGES_MAX.toString()),
+    not_saved: t('fleets.aar.not_saved'),
 }
 const totals = report.totals
 const ships = (count: number) => count === 1 ? t('fleets.outcome.ship_one') : t('fleets.outcome.ships').replace('{count}', count.toString())
@@ -53,7 +56,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 <div
     class="[ aar-editor ]"
     x-data={editor_scope(report, { image: '/api/fleet_aar_image' + `?fleet_id=${report.fleet_id}` }, words)}
-    x-on:beforeunload.window="(dirty || uploading > 0) && $event.preventDefault()"
+    x-on:beforeunload.window="(dirty || uploading > 0 || moments.some((moment) => untimed(moment))) && $event.preventDefault()"
     x-on:fleet-aar-battle-report.window="battle_report = true"
 >
     <form
@@ -63,7 +66,6 @@ import Textarea from '@components/blocks/Textarea.astro'
         hx-trigger="save"
         hx-target="#aar-status"
         hx-swap="innerHTML"
-        hx-sync="this:replace"
         x-on:submit.prevent=""
         x-on:htmx:after-request="sent($event)"
     >
@@ -118,6 +120,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                         <div>
                             <small x-show="moment.label" x-text="moment.label"></small>
                             <Textarea variant="bare" rows="1" maxlength="2000" data-words placeholder={t('fleets.aar.what_happened')} x-bind:aria-label={`${JSON.stringify(t('fleets.aar.what_happened_at'))}.replace('{time}', moment.time)`} x-model="moment.text" />
+                            <small class="[ aar-editor__error ]" role="alert" x-bind:hidden="!untimed(moment)" hidden>{t('fleets.aar.needs_time')}</small>
                         </div>
                         <StylessButton type="button" class="[ aar-editor__remove ]" x-bind:aria-label={`${JSON.stringify(t('fleets.aar.remove_moment'))}.replace('{time}', moment.time)`} x-on:click="moments.splice(index, 1)">×</StylessButton>
                     </li>
@@ -337,8 +340,11 @@ import Textarea from '@components/blocks/Textarea.astro'
         }
 
         small {
-            color: var(--fleet-yellow);
             font-size: var(--step--1);
+
+            &:not(.aar-editor__error) {
+                color: var(--fleet-yellow);
+            }
         }
     }
 

@@ -5427,7 +5427,7 @@ export interface paths {
         put?: never;
         /**
          * Post Fleet Aar Battle Report
-         * @description Make a battle report (/brs) from some of the fleet's fights and put it on the fleet's AAR. It builds in the background.
+         * @description Make a battle report (/brs) from some of the fleet's fights. It goes on the fleet's AAR with replace, or when that is a draft without one. It builds in the background.
          */
         post: operations["fleets_endpoints_fleet_post_fleet_aar_battle_report_post_fleet_aar_battle_report"];
         delete?: never;
@@ -26845,6 +26845,11 @@ export interface components {
         };
         /** FleetAarBattleReportRequest */
         FleetAarBattleReportRequest: {
+            /**
+             * Replace
+             * @default false
+             */
+            replace?: boolean;
             /** Starts */
             starts: string[];
         };
@@ -26942,8 +26947,18 @@ export interface components {
              * @default
              */
             closing?: string;
+            /**
+             * Editor
+             * @default
+             */
+            editor?: string;
             /** Image Ids */
             image_ids?: number[];
+            /**
+             * Loaded
+             * @default
+             */
+            loaded?: string;
             /** Moments */
             moments?: components["schemas"]["FleetAarMomentRequest"][];
             /** Next Time */
@@ -26996,6 +27011,8 @@ export interface components {
             posted_at?: string | null;
             /** Prologue */
             prologue: string;
+            /** Saved In */
+            saved_in: string;
             /** Site Only */
             site_only: string;
             /** Title */

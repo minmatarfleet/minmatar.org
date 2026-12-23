@@ -50,7 +50,7 @@ describe('after action reports', () => {
         expect(report).toEqual({
             title: 'T', prologue: '', closing: '',
             moments: [{ at: '', time: '19:22', text: 'Hi', auto: false }, { at: '', time: '', text: '', auto: false }],
-            went_well: ['a', ''], next_time: [], battle_report: false, image_ids: [1], post: true,
+            went_well: ['a', ''], next_time: [], battle_report: false, image_ids: [1], editor: '', loaded: '', post: true,
         })
     })
 })

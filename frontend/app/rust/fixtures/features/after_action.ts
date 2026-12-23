@@ -64,7 +64,7 @@ export const draft: FleetAar = {
     battle_report: null,
     pilots: [{ character_id: 2001, character_name: 'Ilka Danesh' }, { character_id: 2002, character_name: 'Rurik Holt' }],
     totals: { isk_destroyed: 24.1e9, isk_lost: 9.8e9, ships_destroyed: 61, ships_lost: 20 },
-    posted_at: null, updated_at: null, discord: '', site_only: '', can_edit: true, can_add_screenshots: true,
+    posted_at: null, updated_at: null, discord: '', site_only: '', saved_in: '', can_edit: true, can_add_screenshots: true,
 }
 
 export const posted: FleetAar = {

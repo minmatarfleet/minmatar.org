@@ -969,6 +969,9 @@ class EveFleetAar(models.Model):
         FAILED = "failed", "Not posted"
         # The thread was deleted in Discord: it isn't posted again.
         GONE = "gone", "Deleted in Discord"
+        # Published while the alliance couldn't see the fleet. Opening the
+        # fleet later posts nothing until someone saves the report.
+        SITE = "site", "Only on the site"
 
     eve_fleet = models.OneToOneField(
         EveFleet, on_delete=models.CASCADE, related_name="aar"
@@ -997,6 +1000,9 @@ class EveFleetAar(models.Model):
     updated_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True
     )
+    # The open editor (a random id the page makes) that saved last, so a
+    # second one can't overwrite words it never showed.
+    saved_in = models.CharField(max_length=40, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     posted_at = models.DateTimeField(null=True, blank=True)

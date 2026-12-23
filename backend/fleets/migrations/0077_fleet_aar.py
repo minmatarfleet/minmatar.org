@@ -40,6 +40,10 @@ class Migration(migrations.Migration):
                 ("message_ids", models.JSONField(blank=True, default=list)),
                 ("sending_at", models.DateTimeField(blank=True, null=True)),
                 (
+                    "saved_in",
+                    models.CharField(blank=True, default="", max_length=40),
+                ),
+                (
                     "discord_state",
                     models.CharField(
                         blank=True,
@@ -47,6 +51,7 @@ class Migration(migrations.Migration):
                             ("", "Follows the report"),
                             ("failed", "Not posted"),
                             ("gone", "Deleted in Discord"),
+                            ("site", "Only on the site"),
                         ],
                         default="",
                         max_length=8,

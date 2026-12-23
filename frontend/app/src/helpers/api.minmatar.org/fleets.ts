@@ -815,11 +815,11 @@ export async function start_fleet_aar_image(access_token: string, fleet_id: numb
 }
 
 /** A /brs battle report of the fights that start at these times, put on the fleet's report. */
-export async function make_fleet_battle_report(access_token: string, fleet_id: number, starts: string[]): Promise<FleetAarBattleReport> {
+export async function make_fleet_battle_report(access_token: string, fleet_id: number, starts: string[], replace = false): Promise<FleetAarBattleReport> {
     return await api_request<FleetAarBattleReport>(`${API_ENDPOINT}/${fleet_id}/aar/battle-report`, {
         method: 'POST',
         token: access_token,
-        body: { starts },
+        body: { starts, replace },
     })
 }
 

@@ -357,6 +357,52 @@ class AarWritingTestCase(AarTestCase):
             self.put(battle_report=False).json()["battle_report"]
         )
 
+    def test_a_battle_report_from_the_fight_list_leaves_the_aar_alone(self):
+        self.fight()
+        starts = [row["at"] for row in self.draft().json()["moments"][1:]]
+        first = self.post_json("/battle-report", {"starts": starts}).json()
+        self.put(post=True)
+        again = self.post_json("/battle-report", {"starts": starts[:1]}).json()
+
+        self.assertNotEqual(first["slug"], again["slug"])
+        self.assertEqual(first["slug"], self.aar().battle_report.slug)
+        beside = self.post_json(
+            "/battle-report", {"starts": starts[:1], "replace": True}
+        ).json()
+        self.assertEqual(beside["slug"], self.aar().battle_report.slug)
+
+    def test_a_second_editor_never_overwrites_the_first(self):
+        first = {"editor": "one", "loaded": ""}
+        second = {"editor": "two", "loaded": ""}
+        self.assertEqual(200, self.put(**first).status_code)
+        self.assertEqual(200, self.put(prologue="More.", **first).status_code)
+
+        response = self.put(prologue="Mine.", **second)
+        self.assertEqual(400, response.status_code)
+        self.assertIn("Someone else", response.json()["detail"])
+        self.assertEqual("More.", self.aar().prologue)
+
+        loaded = self.draft().json()["saved_in"]
+        second = {"editor": "three", "loaded": loaded}
+        self.assertEqual(200, self.put(post=True, **second).status_code)
+        self.assertEqual(400, self.put(post=True, **first).status_code)
+
+    def test_a_moment_keeps_its_fight_when_a_late_killmail_moves_it(self):
+        self.fight()
+        rows = self.draft().json()["moments"]
+        killmail(
+            300,
+            self.start + timedelta(minutes=9),
+            victim=4100,
+            attackers=[2001],
+            system=AMAMAKE,
+        )
+        fights.rebuild(self.fleet)
+        moments = self.put(moments=rows).json()["moments"]
+
+        self.assertEqual("3 pilots formed", moments[0]["label"])
+        self.assertEqual("Amamake, 6 killed, 0 lost", moments[1]["label"])
+
     def test_no_fights_no_battle_report(self):
         self.fight()
         self.assertEqual(
@@ -490,9 +536,11 @@ class AarDiscordTestCase(AarTestCase):
         self.assertIsNotNone(body["posted_at"])
         self.assertEqual([], self.discord.calls)
 
+        # Opened to the alliance: it waits for someone to save it.
         EveFleet.objects.filter(pk=self.fleet.pk).update(
             declassified_at=timezone.now()
         )
+        self.assertEqual("site", self.draft().json()["discord"])
         self.put(post=True)
         self.assertEqual(["thread"], self.discord.kinds())
 
@@ -531,6 +579,84 @@ class AarDiscordTestCase(AarTestCase):
         self.assertEqual("gone", self.aar().discord_state)
         self.fleet.refresh_from_db()
         self.assertIsNone(self.fleet.aar_link)
+
+    def test_a_deleted_continuation_is_sent_again(self):
+        text = "\n\n".join(["Word " * 100] * 10)
+        self.put(prologue=text, post=True)
+        before = self.aar().message_ids
+        self.assertEqual(4, len(before))
+        self.discord.calls.clear()
+
+        real = self.discord.replace_message
+
+        def missing(channel_id, message_id, payload, files=()):
+            if message_id == before[1]:
+                raise refused(404)
+            real(channel_id, message_id, payload, files)
+
+        self.discord.replace_message = missing
+        self.discord.fail["delete"] = [refused(503)]
+        with self.assertRaises(aar_post.TryLater):
+            aar_post.sync(self.aar().pk)
+        self.discord.fail["delete"] = [refused(404)]
+        aar_post.sync(self.aar().pk)
+
+        aar = self.aar()
+        self.assertEqual("", aar.discord_state)
+        self.assertEqual(4, len(aar.message_ids))
+        self.assertEqual(before[0], aar.message_ids[0])
+        self.assertNotIn(before[1], aar.message_ids)
+
+    def test_a_save_during_a_send_is_sent_too(self):
+        self.put(post=True)
+        self.discord.calls.clear()
+        EveFleetAar.objects.update(prologue="First.")
+        real = self.discord.replace_message
+
+        def busy(*args):
+            real(*args)
+            if len(self.discord.calls) == 2:
+                EveFleetAar.objects.update(prologue="Second.")
+
+        self.discord.replace_message = busy
+        aar_post.sync(self.aar().pk)
+
+        self.assertIn("Second.", self.discord.calls[-1][1]["content"])
+        self.assertIsNone(self.aar().sending_at)
+
+    def test_a_pilot_without_discord_is_not_someone_else(self):
+        ann = User.objects.create_user("ann")
+        DiscordUser.objects.create(id=9003, discord_tag="ann", user=ann)
+        EveCharacter.objects.create(
+            character_id=2001, character_name="Ann", user=ann
+        )
+        EveCharacter.objects.filter(character_id=2002).update(user=None)
+        self.put(prologue="@Ann and @Ann Lee", post=True)
+
+        self.assertIn(
+            "<@9003> and @Ann Lee", self.discord.calls[0][1]["content"]
+        )
+
+    def test_screenshots_past_one_messages_room_stay_on_the_site(self):
+        aar = EveFleetAar.objects.create(eve_fleet=self.fleet)
+        for position in range(6):
+            EveFleetAarImage.objects.create(
+                aar=aar,
+                object_key=f"k{position}",
+                size_bytes=5 * 1024 * 1024,
+                attached=True,
+                position=position,
+            )
+        self.assertEqual(
+            ["k0", "k1", "k2", "k3"], aar_post.render(aar)["images"]
+        )
+
+    def test_a_post_nobody_sent_says_so(self):
+        self.put(post=True)
+        EveFleetAar.objects.update(
+            thread_id=None, updated_at=timezone.now() - timedelta(hours=2)
+        )
+        self.assertEqual("failed", self.draft().json()["discord"])
 
     def test_one_sender_at_a_time(self):
         self.put(post=True)

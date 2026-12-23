@@ -18,6 +18,9 @@ export const battle_report_url = (translatePath: (path: string) => string, fleet
 const IMAGE_MAX_SIDE = 2560
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024
 export const IMAGES_MAX = 10
+/** The API's caps on a report's moments and on each list of learnings. */
+const MOMENTS_MAX = 60
+const LINES_MAX = 30
 
 /** A fleet's rounds; its skirmishes when it had nothing bigger. */
 export function main_fights(fights: Pick<FleetFights, 'rounds'>): FleetFightRound[] {
@@ -80,6 +83,8 @@ export function read_report(json: string, post: boolean): FleetAarRequest | null
         closing: text_of(report.closing),
         battle_report: report.battle_report !== false,
         image_ids: list_of(report.image_ids).filter(Number.isInteger),
+        editor: text_of(report.editor),
+        loaded: text_of(report.loaded),
         post,
     }
 }
@@ -93,6 +98,7 @@ export interface EditorWords {
     image_failed:   string
     image_type:     string
     image_max:      string
+    not_saved:      string
 }
 
 /** What the editor starts from. Each list ends with an empty line to type in. */
@@ -106,6 +112,7 @@ export function editor_state(report: FleetAar) {
         closing: report.closing,
         battle_report: true,
         images: report.images,
+        loaded: report.saved_in,
         posted: Boolean(report.posted_at),
         pilots: report.pilots.map((pilot) => pilot.character_name),
     }
@@ -119,8 +126,11 @@ export function editor_scope(report: FleetAar, urls: EditorUrls, words: EditorWo
     return `{
         ...${JSON.stringify(editor_state(report))},
         words: ${JSON.stringify(words)},
+        // This page's own id: the API refuses a save over another editor's.
+        editor: Math.random().toString(36).slice(2) + Date.now().toString(36),
         post: false,
         saving: false,
+        again: false,
         dirty: false,
         uploading: 0,
         image_error: '',
@@ -132,15 +142,20 @@ export function editor_scope(report: FleetAar, urls: EditorUrls, words: EditorWo
             return JSON.stringify({
                 title: this.title,
                 prologue: this.prologue,
-                moments: this.moments.filter((moment) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(moment.time)).map(({ at, time, text, auto }) => ({ at, time, text, auto })),
+                moments: this.moments.filter((moment) => this.timed(moment)).map(({ at, time, text, auto }) => ({ at, time, text, auto })),
                 went_well: this.went_well.filter((line) => line.trim()),
                 next_time: this.next_time.filter((line) => line.trim()),
                 closing: this.closing,
                 battle_report: this.battle_report,
                 image_ids: this.images.map((image) => image.id),
+                editor: this.editor,
+                loaded: this.loaded,
             })
         },
-        get ready() { return this.prologue.trim() !== '' && this.uploading === 0 },
+        timed(moment) { return /^([01]\\d|2[0-3]):[0-5]\\d$/.test(moment.time) },
+        // Words without a time aren't saved: the row says so, and Post waits.
+        untimed(moment) { return moment.text.trim() !== '' && !this.timed(moment) },
+        get ready() { return this.prologue.trim() !== '' && this.uploading === 0 && !this.moments.some((moment) => this.untimed(moment)) },
         init() {
             this.$watch('body', () => {
                 this.dirty = true
@@ -152,20 +167,34 @@ export function editor_scope(report: FleetAar, urls: EditorUrls, words: EditorWo
         send(post) {
             clearTimeout(this.timer)
             if (post && !this.ready) return
-            // A draft save never lands on top of a post that is on its way.
-            if (!post && this.post) return
-            this.post = post
+            if (post) this.post = true
+            // One save at a time; the next takes everything typed since.
+            this.again = this.saving
+            if (this.saving) return
             this.saving = true
             this.dirty = false
             this.$nextTick(() => htmx.trigger(this.$refs.form, 'save'))
         },
         sent(event) {
             this.saving = false
-            if (event.detail.successful && !this.$refs.status.querySelector('[role=alert]')) return
+            const refused = event.detail.successful && this.$refs.status.querySelector('[role=alert]')
+            if (event.detail.successful && !refused) {
+                if (this.again) this.send(this.post)
+                return
+            }
+            this.again = false
             this.dirty = true
             this.post = false
+            if (refused) return
+            // No answer: say so, and try a draft again.
+            const alert = document.createElement('span')
+            alert.setAttribute('role', 'alert')
+            alert.textContent = this.words.not_saved
+            this.$refs.status.replaceChildren(alert)
+            if (!this.posted) this.timer = setTimeout(() => this.send(false), 15000)
         },
         add_moment() {
+            if (this.moments.length >= ${MOMENTS_MAX}) return
             this.moments.push({ at: '', time: this.moments.at(-1)?.time ?? '', label: '', text: '', auto: false, key: this.next_key++ })
             this.$nextTick(() => {
                 const times = this.$root.querySelectorAll('[data-moment-time]')
@@ -176,7 +205,7 @@ export function editor_scope(report: FleetAar, urls: EditorUrls, words: EditorWo
             const digits = moment.time.replace(/\\D/g, '')
             if (digits.length === 3 || digits.length === 4) moment.time = digits.padStart(4, '0').replace(/(..)(..)/, '$1:$2')
         },
-        grow(list) { if (list.at(-1)?.trim()) list.push('') },
+        grow(list) { if (list.at(-1)?.trim() && list.length < ${LINES_MAX}) list.push('') },
         next_line(event, list, index) {
             if (this.naming.open) return
             event.preventDefault()

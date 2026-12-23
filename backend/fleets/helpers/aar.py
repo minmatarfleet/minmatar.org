@@ -40,6 +40,10 @@ SAME_MOMENT = timedelta(minutes=2)
 MAX_BATTLE_SYSTEMS = 10
 MAX_FIGHT_SYSTEMS = 5
 GROUPS_KEPT = 5
+# Fights a new report lists: the biggest, in order.
+MAX_FIGHT_MOMENTS = 25
+# Every retry of a post is over by then.
+POSTING_TAKES = timedelta(hours=1)
 
 NUMBERS = ("ships_destroyed", "isk_destroyed", "ships_lost", "isk_lost")
 
@@ -139,7 +143,9 @@ def opening_moments(fleet: EveFleet) -> list[dict]:
             "text": "",
         }
     ]
-    for row in engagements(fleet):
+    fights = engagements(fleet)
+    biggest = sorted(fights, key=lambda row: -row["mails"])[:MAX_FIGHT_MOMENTS]
+    for row in (row for row in fights if row in biggest):
         rows.append(
             {
                 "at": row["start"],
@@ -189,16 +195,37 @@ def _lines(values: list[str]) -> list[str]:
     return [text for value in values if (text := value.strip())]
 
 
+def _parsed(value: str) -> datetime | None:
+    try:
+        moment = parse_time(value) if value else None
+    except ValueError:
+        return None
+    return moment if moment and timezone.is_aware(moment) else None
+
+
 def _clean_moments(fleet: EveFleet, moments: list[dict]) -> list[dict]:
     """In the order they happened, across midnight; one with nothing to say
     is dropped. ``label`` only stays on a moment the site filled in."""
     # An hour's grace: pilots note what happened while they formed.
     first = start_time(fleet) - timedelta(hours=1)
     offset = first.hour * 60 + first.minute
-    known = {row["at"]: row["label"] for row in opening_moments(fleet)}
     saved = EveFleetAar.objects.filter(eve_fleet=fleet).first()
-    for row in (saved.moments if saved else None) or []:
-        known.setdefault(row["at"], row["label"])
+    known = opening_moments(fleet) + [
+        row for row in (saved.moments if saved else None) or [] if row["label"]
+    ]
+
+    def filled_in(moment: dict) -> tuple[str, str]:
+        """The ``at`` and label of a moment the site filled in."""
+        if not moment["auto"]:
+            return "", ""
+        at = _parsed(moment["at"])
+        for row in known:
+            start = _parsed(row["at"])
+            if (at is None and not moment["at"] and start is None) or (
+                at and start and abs(start - at) <= SAME_MOMENT
+            ):
+                return row["at"], row["label"]
+        return "", ""
 
     def since_start(row: dict) -> int:
         hours, minutes = row["time"].split(":")
@@ -206,12 +233,11 @@ def _clean_moments(fleet: EveFleet, moments: list[dict]) -> list[dict]:
 
     rows = []
     for moment in moments:
-        auto = moment["auto"]
-        at = moment["at"] if auto and moment["at"] in known else ""
+        at, label = filled_in(moment)
         row = {
             "at": at,
             "time": moment["time"],
-            "label": known.get(at, "") if auto else "",
+            "label": label,
             "text": moment["text"].strip(),
         }
         if row["label"] or row["text"]:
@@ -269,6 +295,12 @@ def save(fleet: EveFleet, user, data: dict, *, post: bool) -> EveFleetAar:
         if aar.posted_at and not post:
             # A draft save from a page left open would rewrite the thread.
             raise AarError("This report is posted. Reload the page.")
+        editor = data["editor"]
+        if editor and aar.saved_in not in (editor, data["loaded"]):
+            raise AarError(
+                "Someone else changed this report. Copy your words, then "
+                "reload the page."
+            )
         aar.title = " ".join(data["title"].split()) or default_title(fleet)
         aar.prologue = data["prologue"].strip()
         aar.moments = _clean_moments(fleet, data["moments"])
@@ -282,10 +314,14 @@ def save(fleet: EveFleet, user, data: dict, *, post: bool) -> EveFleetAar:
             raise AarError("Write the prologue first.")
         _attach_images(aar, data["image_ids"])
         aar.updated_by = user
+        aar.saved_in = editor
         if post:
             aar.posted_at = aar.posted_at or timezone.now()
-            if aar.discord_state == EveFleetAar.DiscordState.FAILED:
-                aar.discord_state = EveFleetAar.DiscordState.OK
+            state = EveFleetAar.DiscordState
+            if aar.thread_id is None and site_only(fleet):
+                aar.discord_state = state.SITE
+            elif aar.discord_state in (state.FAILED, state.SITE):
+                aar.discord_state = state.OK
         # Not the thread's fields: a send may be writing them.
         aar.save(
             update_fields=[
@@ -299,6 +335,7 @@ def save(fleet: EveFleet, user, data: dict, *, post: bool) -> EveFleetAar:
                 "battle_summary",
                 "updated_by",
                 "updated_at",
+                "saved_in",
                 "posted_at",
                 "discord_state",
             ]
@@ -399,9 +436,10 @@ def battle_title(summary: dict) -> str:
 
 
 def make_battle_report(
-    fleet: EveFleet, user, starts: list[datetime]
-) -> EveFleetAar:
-    """A /brs report of the chosen fights, put on the fleet's AAR. Raises
+    fleet: EveFleet, user, starts: list[datetime], *, replace: bool = False
+) -> dict:
+    """A /brs report of the chosen fights. It goes on the fleet's AAR when
+    ``replace`` is set, or when that is a draft without one. Raises
     ``CreateError`` when the report can't be started."""
     # pylint: disable=import-outside-toplevel
     from battlereports.models import BattleReportVisibility
@@ -430,14 +468,24 @@ def make_battle_report(
             fights=_battle_sources(chosen),
         )
         aar, _ = EveFleetAar.objects.get_or_create(eve_fleet=fleet)
-        aar.battle_report = report
-        aar.battle_summary = summary
-        aar.save(
-            update_fields=["battle_report", "battle_summary", "updated_at"]
-        )
-        if aar.posted_at:
-            queue_sync(aar)
-    return aar
+        if replace or not (aar.posted_at or live_report(aar)):
+            aar.battle_report = report
+            aar.battle_summary = summary
+            aar.save(
+                update_fields=["battle_report", "battle_summary", "updated_at"]
+            )
+            if aar.posted_at:
+                queue_sync(aar)
+    return _battle_card(report, summary)
+
+
+def _battle_card(report, summary: dict) -> dict:
+    return {
+        "slug": report.slug,
+        "title": report.title,
+        "systems": summary.get("systems", []),
+        "groups": summary.get("groups", []),
+    }
 
 
 def live_report(aar: EveFleetAar):
@@ -511,14 +559,7 @@ def response(aar: EveFleetAar, *, can_edit: bool, pilots=None) -> dict:
         "next_time": aar.next_time,
         "closing": aar.closing,
         "battle_report": (
-            {
-                "slug": report.slug,
-                "title": report.title,
-                "systems": aar.battle_summary.get("systems", []),
-                "groups": aar.battle_summary.get("groups", []),
-            }
-            if report
-            else None
+            _battle_card(report, aar.battle_summary) if report else None
         ),
         "images": [
             {"id": image.id, "url": bucket.presign_get(image.object_key)}
@@ -532,6 +573,7 @@ def response(aar: EveFleetAar, *, can_edit: bool, pilots=None) -> dict:
         "posted_at": aar.posted_at,
         "updated_at": aar.updated_at,
         "can_edit": can_edit,
+        "saved_in": aar.saved_in,
         "site_only": site_only(fleet),
         "discord": discord_status(aar),
         "pilots": pilots or [],
@@ -547,11 +589,14 @@ def _has_storage() -> bool:
 
 
 def discord_status(aar: EveFleetAar) -> str:
-    """ "" (not for #aars), posting, posted, failed or gone."""
+    """ "" (not for #aars), posting, posted, failed, gone or site."""
     if aar.posted_at is None:
         return ""
     if aar.discord_state:
-        return aar.discord_state
+        hidden = aar.discord_state == "site" and site_only(aar.eve_fleet)
+        return "" if hidden else aar.discord_state
     if aar.thread_id:
         return "posted"
-    return "" if site_only(aar.eve_fleet) else "posting"
+    if aar.updated_at < timezone.now() - POSTING_TAKES:
+        return "failed"
+    return "posting"
