@@ -1,5 +1,6 @@
 import { expect, within } from 'storybook/test'
 import AdminList from '@components/blocks/admin/AdminList.astro'
+import { admin_campaigns, admin_corporations } from '../../../fixtures/features/admin'
 
 type PlayArgs = { canvasElement: HTMLElement }
 
@@ -17,17 +18,23 @@ export default {
         rows: { control: false, description: 'Name, short fact, optional picture and the page each row opens.' },
     },
     args: {
-        rows: [
-            { href: '#rattini', label: 'Rattini Tribe', detail: 'RATTI' },
-            { href: '#academy', label: 'Minmatar Fleet Academy' },
-        ],
+        rows: admin_campaigns,
     },
 }
 
-export const Default = {
+export const Campaigns = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: /Rattini Tribe/ })).toHaveAttribute('href', '#rattini')
+        await expect(canvas.getByRole('link', { name: /Amamake Push/ })).toHaveTextContent('Active')
         await expect(canvas.getAllByRole('link')).toHaveLength(2)
+    },
+}
+
+export const WithLogos = {
+    args: { rows: admin_corporations },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('link', { name: 'Rattini Tribe' })).toHaveAttribute('href', '#rattini')
+        await expect(canvasElement.querySelectorAll('img')).toHaveLength(2)
     },
 }
