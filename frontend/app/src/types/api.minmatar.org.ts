@@ -1656,33 +1656,9 @@ export interface BuybackOnHand {
 
 export type BuybackStockStats = ApiResponse<'BuybackStockStatsResponse'>
 
-export type BuybackLedgerReason =
-    | 'in_contract'
-    | 'sold_order'
-    | 'sold_contract'
-    | 'unknown'
-
-export interface BuybackLedgerEntry {
-    id: number;
-    reason: BuybackLedgerReason | string;
-    type_id: number;
-    name: string;
-    quantity: number;
-    occurred_at: string;
-    unit_price: number | null;
-    isk_total: number | null;
-    isk_value?: number | null;
-    source_id: string;
-    location_id: number | null;
-    counterparty_id?: number | null;
-    counterparty_name?: string | null;
-    counterparty_kind?: string | null;
-}
-
-export interface BuybackLedger {
-    entries: BuybackLedgerEntry[];
-    count: number;
-}
+/** One row of buyback History: a sale to buyback or a purchase from it. */
+export type BuybackHistoryRow = ApiResponse<'BuybackHistoryRowResponse'>
+export type BuybackHistory = ApiResponse<'BuybackHistoryResponse'>
 
 export interface BuybackAppraisalLine {
     type_id:            number | null;
@@ -1704,33 +1680,6 @@ export interface BuybackAppraisal {
     accepted_count:     number;
     rejected_count:     number;
     rate_rules:         BuybackRateRules;
-}
-
-export type BuybackContractStatus = FreightContractStatus
-
-export interface BuybackContract {
-    contract_id:                    number;
-    status:                         BuybackContractStatus;
-    location_name:                  string;
-    volume:                         number;
-    price:                          number;
-    title:                          string;
-    date_issued:                    Date;
-    date_completed:                 Date | null;
-    issuer_id:                      number | null;
-    issuer_character_name:          string | null;
-    acceptor_id:                    number | null;
-    acceptor_character_name:        string | null;
-    updated_at:                     Date | null;
-}
-
-export interface BuybackContractsStats {
-    outstanding_count:              number;
-    outstanding_isk:                number;
-    finished_count:                 number;
-    finished_isk:                   number;
-    average_processing_seconds:     number | null;
-    window_days:                    number;
 }
 
 export interface BuybackPurchasePick {
@@ -1795,15 +1744,6 @@ export interface BuybackPurchaseOrder {
     discord_thread_id: number | null;
     discord_thread_url: string | null;
     lines: BuybackPurchaseOrderLine[];
-}
-
-export interface BuybackPurchaseOrderList {
-    orders: BuybackPurchaseOrder[];
-    count: number;
-}
-
-export interface BuybackPurchaseCapabilities {
-    can_manage: boolean;
 }
 
 export const blueprint_owner_entity = [ 'character', 'corporation'  ] as const

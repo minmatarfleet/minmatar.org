@@ -80,6 +80,7 @@ from tech import testdata
 
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
+from ._buyback import seed_buyback
 from ._corporation_applying import seed_corporation_applying
 from ._lp_purchases import seed_lp_purchases
 from ._membership_review import seed_membership_review
@@ -315,6 +316,7 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        seed_buyback(admin, member, MEMBER_CHARACTER_ID)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()

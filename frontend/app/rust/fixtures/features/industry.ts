@@ -7,7 +7,7 @@ import type {
     BuildLocation,
     BuildPart,
     BuildProfit,
-    BuybackContract,
+    BuybackHistoryRow,
     FreightContract,
     LoyaltyBuyOptions,
     LoyaltyCurrency,
@@ -456,79 +456,80 @@ export const location_rens: OrderLocation = { ...RENS_STATION, orders: [order_ov
 export const location_auga: OrderLocation = { ...AUGA_STATION, orders: [order_in_progress] }
 
 // ---------------------------------------------------------------------------
-// Contracts: BuybackContractsTable, FreightContractsTable
+// Contracts: BuybackHistoryTable, FreightContractsTable
 // ---------------------------------------------------------------------------
 const date_from_now = (ms: number) => new Date(Date.now() + ms)
 
-const buyback = (id: number, over: Partial<BuybackContract>): BuybackContract => ({
-    contract_id: 190_000_000 + id,
+const buyback = (id: number, over: Partial<BuybackHistoryRow>): BuybackHistoryRow => ({
+    kind: 'sell',
+    source: 'contract',
+    id: 190_000_000 + id,
     status: 'outstanding',
-    location_name: 'Amamake - Rattini Tribe Freeport',
+    created_at: iso_from_now(-3 * HOUR),
+    pilot_id: kel.id,
+    pilot_name: kel.name,
+    pilot_is_corporation: false,
+    location_name: 'Amo',
     volume: 12_400,
     price: 184_500_000,
-    title: '',
-    date_issued: date_from_now(-3 * HOUR),
-    date_completed: null,
-    issuer_id: kel.id,
-    issuer_character_name: kel.name,
-    acceptor_id: null,
-    acceptor_character_name: null,
-    updated_at: date_from_now(-HOUR),
+    accepted_by_id: null,
+    accepted_by_name: '',
+    order: null,
     ...over,
 })
 
-export const buyback_mixed: BuybackContract[] = [
-    buyback(1, { price: 184_500_000, volume: 12_400 }),
+export const buyback_order = buyback(0, {
+    kind: 'buy',
+    source: 'order',
+    id: 57,
+    status: 'pending',
+    pilot_id: rattini.id,
+    pilot_name: rattini.name,
+    volume: 9_160,
+    price: 184_200_000,
+    order: {
+        id: 57,
+        status: 'pending',
+        source: 'stockpile',
+        created_by_user_id: 1,
+        character_id: rattini.id,
+        character_name: rattini.name,
+        contract_total: 184_200_000,
+        sell_price_basis: 'jita_split',
+        sell_markup: 0,
+        janice_tsv: 'Nanites\t6000',
+        created_at: iso_from_now(-3 * HOUR),
+        completed_at: null,
+        discord_thread_id: 1_300,
+        discord_thread_url: 'https://discord.com/channels/1/1300000000000000000',
+        lines: [{ type_id: 2463, name: 'Nanites', quantity: 6_000, unit_price: 30_700, line_total: 184_200_000, fill_source: 'exact' }],
+    },
+})
+
+export const buyback_outstanding: BuybackHistoryRow[] = [buyback(1, {}), buyback_order]
+
+export const buyback_finished: BuybackHistoryRow[] = [
     buyback(2, {
-        status: 'in_progress',
-        issuer_id: rattini.id,
-        issuer_character_name: rattini.name,
-        price: 2_310_000_000,
-        volume: 88_900,
-        title: 'Hurricane Fleet Issue hulls and fits',
-        date_issued: date_from_now(-1 * DAY),
-        acceptor_id: amamake.id,
-        acceptor_character_name: amamake.name,
+        kind: 'buy',
+        status: 'finished',
+        pilot_id: hek.id,
+        pilot_name: hek.name,
+        price: 152_000_000,
+        volume: 5_540,
+        accepted_by_id: amamake.id,
+        accepted_by_name: amamake.name,
     }),
     buyback(3, {
+        kind: 'buy',
+        source: 'market',
         status: 'finished',
-        issuer_id: hek.id,
-        issuer_character_name: hek.name,
-        location_name: 'Rens VI - Moon 8 - Brutor Tribe Treasury',
+        pilot_id: null,
+        pilot_name: '',
         price: 740_250_000,
         volume: 31_050,
-        title: 'https://my.minmatar.org/market/buyback/appraisal/9aK2p/',
-        date_issued: date_from_now(-4 * DAY),
-        date_completed: date_from_now(-4 * DAY + 7 * HOUR),
-        acceptor_id: kel.id,
-        acceptor_character_name: kel.name,
     }),
-    buyback(4, {
-        status: 'finished',
-        issuer_id: null,
-        issuer_character_name: null,
-        price: 56_000_000,
-        volume: 640,
-        date_issued: date_from_now(-9 * DAY),
-        date_completed: date_from_now(-9 * DAY + 26 * HOUR),
-        acceptor_id: null,
-        acceptor_character_name: 'Auga Hauler',
-    }),
+    buyback(4, { status: 'finished', price: 56_000_000, volume: 640, accepted_by_id: kel.id, accepted_by_name: kel.name }),
 ]
-
-export const buyback_history: BuybackContract[] = Array.from({ length: 14 }, (_, index) => buyback(100 + index, {
-    status: 'finished',
-    issuer_id: builders[index % builders.length].id,
-    issuer_character_name: builders[index % builders.length].name,
-    location_name: [AMAMAKE_STATION, RENS_STATION, AUGA_STATION][index % 3].location_name,
-    price: 40_000_000 + index * 63_000_000,
-    volume: 1_200 + index * 4_300,
-    title: index % 4 === 0 ? 'Fleet fits' : '',
-    date_issued: date_from_now(-(index + 2) * DAY),
-    date_completed: date_from_now(-(index + 2) * DAY + (3 + index) * HOUR),
-    acceptor_id: kel.id,
-    acceptor_character_name: kel.name,
-}))
 
 const freight = (id: number, over: Partial<FreightContract>): FreightContract => ({
     kind: 'standard',

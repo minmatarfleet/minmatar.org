@@ -1000,7 +1000,10 @@ import type { BuybackAcceptedItem } from '@dtypes/api.minmatar.org'
 export interface DisplayItem {
     type_id: number
     name: string
-    variants?: BuybackAcceptedItem[]
+    variants?: { type_id: number; name: string; quantity?: number }[]
+    /** How much is in stock, on the Buy tab. */
+    quantity?: number
+    isk_value?: number | null
     used_in?: { type_id: number; name: string }[]
     used_in_is_ore?: boolean
     in_demand?: boolean

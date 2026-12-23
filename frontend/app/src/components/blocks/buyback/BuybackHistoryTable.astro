@@ -1,0 +1,40 @@
+---
+/** Rows of buyback History (BuybackHistoryItem) under one header: a table, and on phones a list of rows that open. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuybackHistoryRow } from '@dtypes/api.minmatar.org'
+import { BUYBACK_HISTORY_MIN_WIDTH, BUYBACK_HISTORY_TEMPLATE, buyback_history_columns } from '@helpers/buyback_history_columns'
+
+interface Props {
+    rows:           BuybackHistoryRow[];
+    /** The table's accessible name. */
+    label:          string;
+    /** The viewer is on the buyback team: they can complete a purchase. */
+    can_manage?:    boolean;
+    /** The purchase a link pointed at: its row is tinted and starts open on a phone. */
+    linked_order?:  number | null;
+}
+
+const { rows, label, can_manage = false, linked_order = null } = Astro.props
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import BuybackHistoryItem from '@components/blocks/buyback/BuybackHistoryItem.astro'
+---
+
+<DataGrid
+    variant="ledger"
+    stack={true}
+    min_width={BUYBACK_HISTORY_MIN_WIDTH}
+    template={BUYBACK_HISTORY_TEMPLATE}
+    columns={buyback_history_columns(t)}
+    aria-label={label}
+>
+    {rows.map((row) =>
+        <BuybackHistoryItem
+            row={row}
+            can_manage={can_manage}
+            linked={row.source === 'order' && row.id === linked_order}
+        />
+    )}
+</DataGrid>

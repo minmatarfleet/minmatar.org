@@ -220,3 +220,41 @@ class BuybackPurchaseOrderListResponse(BaseModel):
 
 class BuybackPurchaseCapabilitiesResponse(BaseModel):
     can_manage: bool
+
+
+class BuybackHistoryRowResponse(BaseModel):
+    kind: str = Field(..., description="sell or buy, from the pilot's side")
+    source: str = Field(..., description="contract, order or market")
+    id: int
+    status: str
+    created_at: str
+    pilot_id: Optional[int] = None
+    pilot_name: str = ""
+    pilot_is_corporation: bool = False
+    location_name: str = ""
+    volume: int
+    price: int
+    accepted_by_id: Optional[int] = None
+    accepted_by_name: str = ""
+    # Only on the viewer's own purchases, or for the buyback team.
+    order: Optional[BuybackPurchaseOrderResponse] = None
+
+
+class BuybackHistoryStatsResponse(BaseModel):
+    outstanding_count: int
+    finished_count: int
+    average_processing_seconds: Optional[int] = None
+    updated_at: Optional[str] = None
+    window_days: int = 30
+
+
+class BuybackHistoryResponse(BaseModel):
+    outstanding: List[BuybackHistoryRowResponse]
+    finished: List[BuybackHistoryRowResponse]
+    finished_total: int
+    limit: int
+    offset: int
+    stats: BuybackHistoryStatsResponse
+    can_manage: bool = False
+    linked_order: Optional[BuybackHistoryRowResponse] = None
+    linked_order_missing: bool = False

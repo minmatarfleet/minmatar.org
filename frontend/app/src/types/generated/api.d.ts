@@ -751,6 +751,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/buyback/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.
+         */
+        get: operations["buyback_endpoints_get_history_get_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/buyback/ledger": {
         parameters: {
             query?: never;
@@ -18138,6 +18158,95 @@ export interface components {
             outstanding_count: number;
             /** Outstanding Isk */
             outstanding_isk: number;
+            /**
+             * Window Days
+             * @default 30
+             */
+            window_days?: number;
+        };
+        /** BuybackHistoryResponse */
+        BuybackHistoryResponse: {
+            /**
+             * Can Manage
+             * @default false
+             */
+            can_manage?: boolean;
+            /** Finished */
+            finished: components["schemas"]["BuybackHistoryRowResponse"][];
+            /** Finished Total */
+            finished_total: number;
+            /** Limit */
+            limit: number;
+            linked_order?: components["schemas"]["BuybackHistoryRowResponse"] | null;
+            /**
+             * Linked Order Missing
+             * @default false
+             */
+            linked_order_missing?: boolean;
+            /** Offset */
+            offset: number;
+            /** Outstanding */
+            outstanding: components["schemas"]["BuybackHistoryRowResponse"][];
+            stats: components["schemas"]["BuybackHistoryStatsResponse"];
+        };
+        /** BuybackHistoryRowResponse */
+        BuybackHistoryRowResponse: {
+            /** Accepted By Id */
+            accepted_by_id?: number | null;
+            /**
+             * Accepted By Name
+             * @default
+             */
+            accepted_by_name?: string;
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @description sell or buy, from the pilot's side
+             */
+            kind: string;
+            /**
+             * Location Name
+             * @default
+             */
+            location_name?: string;
+            order?: components["schemas"]["BuybackPurchaseOrderResponse"] | null;
+            /** Pilot Id */
+            pilot_id?: number | null;
+            /**
+             * Pilot Is Corporation
+             * @default false
+             */
+            pilot_is_corporation?: boolean;
+            /**
+             * Pilot Name
+             * @default
+             */
+            pilot_name?: string;
+            /** Price */
+            price: number;
+            /**
+             * Source
+             * @description contract, order or market
+             */
+            source: string;
+            /** Status */
+            status: string;
+            /** Volume */
+            volume: number;
+        };
+        /** BuybackHistoryStatsResponse */
+        BuybackHistoryStatsResponse: {
+            /** Average Processing Seconds */
+            average_processing_seconds?: number | null;
+            /** Finished Count */
+            finished_count: number;
+            /** Outstanding Count */
+            outstanding_count: number;
+            /** Updated At */
+            updated_at?: string | null;
             /**
              * Window Days
              * @default 30
@@ -48844,6 +48953,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BuybackContractsStatsResponse"];
+                };
+            };
+        };
+    };
+    buyback_endpoints_get_history_get_history: {
+        parameters: {
+            query?: {
+                kind?: "" | "sell" | "buy";
+                limit?: number;
+                offset?: number;
+                order?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuybackHistoryResponse"];
                 };
             };
         };

@@ -1,13 +1,9 @@
 import type {
     BuybackAppraisal,
-    BuybackContract,
-    BuybackContractsStats,
-    BuybackLedger,
+    BuybackHistory,
     BuybackOnHand,
-    BuybackPurchaseCapabilities,
     BuybackPurchaseFill,
     BuybackPurchaseOrder,
-    BuybackPurchaseOrderList,
     BuybackSettings,
     BuybackStockStats,
 } from '@dtypes/api.minmatar.org'
@@ -33,23 +29,6 @@ export async function get_buyback_stock_stats() {
     })
 }
 
-export async function get_buyback_ledger(params: {
-    reason?: string
-    limit?: number
-    offset?: number
-} = {}) {
-    const query = new URLSearchParams()
-    if (params.reason) query.set('reason', params.reason)
-    if (params.limit != null) query.set('limit', String(params.limit))
-    if (params.offset != null) query.set('offset', String(params.offset))
-    const qs = query.toString()
-    const ENDPOINT = `${API_ENDPOINT}/ledger${qs ? `?${qs}` : ''}`
-
-    return await api_request<BuybackLedger>(ENDPOINT, {
-        error: 'Error fetching buyback ledger',
-    })
-}
-
 /** `headers` carries the visitor's address (`forwarded_for`) so the API's per-caller limit counts visitors. */
 export async function post_buyback_appraisal(paste: string, headers?: Record<string, string>) {
     return await api_request<BuybackAppraisal>(`${API_ENDPOINT}/appraise`, {
@@ -57,18 +36,6 @@ export async function post_buyback_appraisal(paste: string, headers?: Record<str
         body: { paste },
         headers,
         error: 'Error appraising buyback paste',
-    })
-}
-
-export async function get_buyback_contracts(history: boolean = false) {
-    return await api_request<BuybackContract[]>(`${API_ENDPOINT}/contracts${history ? '/history' : ''}`, {
-        error: 'Error fetching buyback contracts',
-    })
-}
-
-export async function get_buyback_contracts_stats() {
-    return await api_request<BuybackContractsStats>(`${API_ENDPOINT}/contracts/stats`, {
-        error: 'Error fetching buyback contracts stats',
     })
 }
 
@@ -122,21 +89,6 @@ export async function post_buyback_purchase_order(
     })
 }
 
-export async function get_buyback_purchase_orders(
-    access_token: string,
-    status?: string,
-) {
-    const query = new URLSearchParams()
-    if (status) query.set('status', status)
-    const qs = query.toString()
-    const ENDPOINT = `${API_ENDPOINT}/stock/orders${qs ? `?${qs}` : ''}`
-
-    return await api_request<BuybackPurchaseOrderList>(ENDPOINT, {
-        token: access_token,
-        error: 'Error fetching buyback purchases',
-    })
-}
-
 export async function post_buyback_purchase_order_complete(
     access_token: string,
     order_id: number,
@@ -159,9 +111,17 @@ export async function post_buyback_purchase_order_cancel(
     })
 }
 
-export async function get_buyback_purchase_capabilities(access_token: string) {
-    return await api_request<BuybackPurchaseCapabilities>(`${API_ENDPOINT}/stock/purchase-capabilities`, {
+/** Signed in, a pilot also gets their own pending purchases, and the buyback team everyone's. */
+export async function get_buyback_history(
+    params: { kind?: string, limit?: number, offset?: number, order?: number | null },
+    access_token?: string | false,
+) {
+    const query = new URLSearchParams()
+    for (const [key, value] of Object.entries(params))
+        if (value) query.set(key, String(value))
+
+    return await api_request<BuybackHistory>(`${API_ENDPOINT}/history?${query}`, {
         token: access_token,
-        error: 'Error fetching buyback purchase capabilities',
+        error: 'Error fetching buyback history',
     })
 }
