@@ -723,7 +723,7 @@ def notify_fleet_denial(reimbursement: EveFleetShipReimbursement) -> None:
                 "fleet_id": reimbursement.fleet_id,
                 "ship_name": reimbursement.ship_name,
                 "reason": reimbursement.denial_reason,
-                "url": site_url("/ships/srp/queue/"),
+                "url": site_url("/ships/srp/losses/"),
             },
             idempotency_key=(
                 f"srp.fleet_denied:{reimbursement.pk}:"

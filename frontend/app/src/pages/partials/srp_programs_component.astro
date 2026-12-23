@@ -120,14 +120,18 @@ if (is_post) {
             }
             if (invalid.length > 0)
                 throw new Error(t('admin_srp.invalid_amounts').replace('~NAMES', invalid.join(', ')))
-            for (const { program, amount, role } of changes) {
-                if (amount !== undefined)
-                    await set_srp_program_amount(auth_token, program.id, amount)
-                if (role)
-                    await set_srp_program_role(auth_token, program.id, role)
+            try {
+                for (const { program, amount, role } of changes) {
+                    if (amount !== undefined)
+                        await set_srp_program_amount(auth_token, program.id, amount)
+                    if (role)
+                        await set_srp_program_role(auth_token, program.id, role)
+                }
+            } finally {
+                // After a failure too: the changes before it are saved.
+                if (changes.length > 0)
+                    await load_programs()
             }
-            if (changes.length > 0)
-                await load_programs()
             saved_text = changes.length === 0
                 ? t('admin_srp.nothing_changed')
                 : t('admin_srp.saved').replace('~LIST', changes.map(({ program, amount, role }) => [program.eve_type.name, amount !== undefined && shorthand(amount), role && t(SRP_ROLES[role].label)].filter(Boolean).join(' ')).join(', '))
