@@ -1,6 +1,9 @@
 // The fittings list (#3802): pick what you do once, search across everything, open a fit.
+// The list names each hull from the SDE, so these need the snapshot.
 
 import { assert, test } from '../harness.mjs'
+
+const SDE = { needs_sde: true }
 
 const cards = (page) => page.locator('.fitting-card:visible')
 const no_overflow = async (page) => {
@@ -21,7 +24,7 @@ for (const width of ['desktop', 'phone']) {
         await page.goto(new URL('/ships/fittings/', page.url()).href)
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
         assert.equal(await (await page.locator('.section-tab.is-active').textContent()).trim(), 'Small gang')
-    })
+    }, SDE)
 
     test(`a search looks in every area and stays in the link @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/?area=pve', { width, expect_status: 200 })
@@ -41,7 +44,7 @@ for (const width of ['desktop', 'phone']) {
         await search.fill('')
         await page.getByText('No fits here yet.').waitFor()
         assert.equal(new URL(page.url()).searchParams.has('q'), false)
-    })
+    }, SDE)
 
     test(`View opens the fit over the list @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/?area=small_gang', { width, expect_status: 200 })
@@ -50,5 +53,5 @@ for (const width of ['desktop', 'phone']) {
         else await page.getByRole('link', { name: 'View Rail Links Brutix' }).click()
         await page.locator('dialog.fitting-view').getByRole('tab', { name: 'Fitting' }).waitFor()
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
-    }, { needs_sde: true })
+    }, SDE)
 }
