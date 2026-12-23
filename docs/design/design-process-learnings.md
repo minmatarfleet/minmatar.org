@@ -248,6 +248,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Offer the assistant where the job is.** When Claude can do something through our MCP, say so at the top of the page where people do it
   by hand, and make asking the main action. Leave it off where clicking is quicker, and where it would pay people or give access.
   *Why:* the first boards showed the assistant only in a flow of its own, so nobody on a settings page would have known.
+- **Mark what finishes in game before you list the actions.** Paying SRP, accepting a corporation applicant and delivering a job
+  all need someone in EVE. Give an assistant the lookups and the requests, and leave the approval to the person who does it.
+  *Why:* a tool list had an SRP approval in it. The site would have said paid when nobody had sent the ISK.
+- **For "everything", start from the full list.** Take every action the site has from the code, and give each one an answer: in,
+  or out and why. Share the ones left out too.
+  *Why:* the first list covered only settings, and had to be widened to the whole site.
+- **Try a limit on past changes before you propose it.** Count how many real ones it would have stopped.
+  *Why:* a 20% cap on price changes sounded careful. It would have stopped more than half of the SRP changes people had made.
 - **Say what it costs up front.** Next to the result, show what the pilot needs to start, in plain words ("ISK
   required", not "Pay first").
 
