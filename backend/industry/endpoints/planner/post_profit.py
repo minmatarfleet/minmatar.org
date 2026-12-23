@@ -6,11 +6,17 @@ from industry.endpoints.planner.schemas import (
     BuildProfitRequestSchema,
     BuildProfitSchema,
 )
-from industry.helpers.build_batch import BatchRequest, build_batch
+from industry.helpers.build_batch import (
+    BatchRequest,
+    build_batch,
+    uncached_items,
+)
 from industry.helpers.build_options import BuildOptions, ItemChoice
 
 PATH = "profit"
 METHOD = "post"
+# A request can hold ten items, and each new one costs a few dozen plans.
+NEW_ITEMS = CallerRateThrottle("60/m", scope="build-profit-items")
 ROUTE_SPEC = {
     "throttle": [CallerRateThrottle("30/m", scope="build-profit")],
     "summary": (
@@ -34,11 +40,13 @@ def post_profit(request, payload: BuildProfitRequestSchema):
             **settings.dict(),
             build=tuple(sorted(set(payload.build) - set(payload.buy))),
             buy=tuple(sorted(set(payload.buy))),
-        ),
+        ).rounded(),
         location=payload.location.strip().lower(),
         with_inventions=payload.with_inventions,
     )
     try:
+        batch = batch.checked()
+        NEW_ITEMS.spend(request, uncached_items(batch))
         return 200, build_batch(batch)
     except LookupError as exc:
         return 404, ErrorResponse(detail=str(exc))

@@ -17342,6 +17342,8 @@ export interface components {
             decryptor_type_id?: number | null;
             /** Runs Per Copy */
             runs_per_copy: number;
+            /** Source Type Id */
+            source_type_id: number;
         };
         /** BuildDecryptorSchema */
         BuildDecryptorSchema: {
@@ -17357,6 +17359,8 @@ export interface components {
             profit_isk?: number | null;
             /** Runs Per Copy */
             runs_per_copy: number;
+            /** Source Type Id */
+            source_type_id: number;
         };
         /** BuildIdeaSchema */
         BuildIdeaSchema: {

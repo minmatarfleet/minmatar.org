@@ -162,7 +162,7 @@ export function build_plan_url(translatePath: TranslatePath, item: BuildItem, lo
         quantity: item.quantity,
         facility: location.key,
         build: (item.here?.build_type_ids ?? []).join(','),
-        ...(own ? own : decryptor ? { decryptor } : {}),
+        ...(own ? own : decryptor ? { decryptor, source: item.here!.invention!.source_type_id } : {}),
         ...(settings.freight ? {} : { freight: 0 }),
         ...(settings.buy_ore ? {} : { ore: 0 }),
         ...(settings.max_job_hours ? { hours: settings.max_job_hours } : {}),
@@ -175,6 +175,8 @@ export interface PlanSettings {
     me: number | null;
     te: number | null;
     decryptor: string;
+    /** The tech 1 blueprint or relic it is invented from. */
+    source: number | null;
     freight: boolean;
     buy_ore: boolean;
     max_job_hours: number | null;
@@ -191,6 +193,7 @@ export function read_plan_settings(params: URLSearchParams): PlanSettings {
         me: number('me', 10),
         te: number('te', 20),
         decryptor: params.get('decryptor')?.match(/^(none|\d{1,9})$/)?.[0] ?? 'auto',
+        source: positive(params.get('source')) || null,
         freight: params.get('freight') !== '0',
         buy_ore: params.get('ore') !== '0',
         max_job_hours: Math.round(number('hours', 720) ?? 0) || null,
@@ -198,9 +201,9 @@ export function read_plan_settings(params: URLSearchParams): PlanSettings {
     }
 }
 
-/** The choice with each item that is more than a month of sales cut to one; null when none is. */
+/** The choice with each item that takes over two months to sell cut to a month of sales; null when none does. */
 export function cut_to_month(choice: BuildChoice, items: BuildItem[]): BuildChoice | null {
-    const month = new Map(items.map((item) => [item.type_id, item.month_quantity]))
+    const month = new Map(items.filter(({ market }) => sell_speed(market.days_to_sell) === 'stuck').map((item) => [item.type_id, item.month_quantity]))
     if (![...month.values()].some(Boolean)) return null
     return { ...choice, items: choice.items.map((item) => ({ ...item, quantity: month.get(item.type_id) ?? item.quantity })) }
 }

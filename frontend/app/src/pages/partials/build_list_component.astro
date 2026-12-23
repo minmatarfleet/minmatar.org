@@ -27,10 +27,15 @@ try {
 }
 
 const had = choice?.items ?? []
+// What is listed already takes the pasted amount.
+const amounts = new Map((list?.items ?? []).map((item) => [item.type_id, item.quantity]))
 const found = (list?.items ?? []).filter((item) => !had.some(({ type_id }) => type_id === item.type_id))
 const room = MAX_BUILD_ITEMS - had.length
 const left_out = [...(list?.left_out ?? []), ...found.slice(room).map(({ name }) => name)]
-const items = [...had, ...found.slice(0, room).map((item) => one_item(item.type_id, item.quantity))]
+const items = [
+    ...had.map((item) => ({ ...item, quantity: amounts.get(item.type_id) ?? item.quantity })),
+    ...found.slice(0, room).map((item) => one_item(item.type_id, item.quantity)),
+]
 const url = build_page_url(translatePath, { ...choice, location, items })
 
 if (list && list.items.length > 0 && left_out.length === 0)

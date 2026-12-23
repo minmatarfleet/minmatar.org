@@ -1,6 +1,6 @@
 # Build planner: profit and locations
 
-`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, and several items at once. "Plan it" opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy and settings. That planner takes one item, so with several "Plan it" lists them.
+`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, and several items at once. "Plan it" opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job and refining tax. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
 
 ## How the profit is worked out
 
@@ -17,7 +17,7 @@
 
 Things without a price count as free and are named under the table (`unpriced`). A location that can't make the item, or has no cost index yet, is left out. Without a quantity the batch is ten runs (one for capital ships, a hundred for reactions).
 
-Results are cached for five minutes per item, quantity, copy, forced part and setting (`PROFIT`, a [`CachedRollup`](../architecture/cached-aggregates.md)). One answer costs dozens of plans, so it runs under `stored_data()` (`backend/industry/helpers/stored_data.py`): it calls neither ESI nor the SDE host, and reads each recipe, price and ore yield once. Something we hold no recipe for is bought, or answers 404 when it is the item itself.
+Results are cached for five minutes per item, quantity, copy, forced part and setting (`PROFIT`, a [`CachedRollup`](../architecture/cached-aggregates.md)). One new item costs dozens of plans, so a caller gets 30 requests and 60 new items a minute (`NEW_ITEMS` in `post_profit.py`; cached items don't count), and it runs under `stored_data()` (`backend/industry/helpers/stored_data.py`): it calls neither ESI nor the SDE host, and reads each recipe, price and ore yield once. Something we hold no recipe for is bought, or answers 404 when it is the item itself.
 
 ### Build or buy
 

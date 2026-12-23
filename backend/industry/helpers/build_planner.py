@@ -35,8 +35,8 @@ from industry.helpers.industry_formulas import (
     batched_material_quantity,
     estimated_item_value,
     job_duration_seconds,
-    job_run_batches,
     material_efficiency_total,
+    split_runs,
     time_efficiency_multiplier,
 )
 from industry.helpers.stored_data import read_once
@@ -642,10 +642,7 @@ def _build_job_plan(
         scc_surcharge=bonuses.scc_surcharge,
         system_cost_bonus=bonuses.system_cost_bonus,
     )
-    batches = job_run_batches(runs, max_runs_per_job)
-    remainder_runs = (
-        batches[-1] if len(batches) > 1 and batches[-1] != batches[0] else 0
-    )
+    split = split_runs(runs, max_runs_per_job)
     return JobPlan(
         product_type_id=type_id,
         product_name=recipe.product_name,
@@ -662,9 +659,9 @@ def _build_job_plan(
         duration_seconds=job_duration_seconds(recipe.base_time, runs, te_mult),
         job_cost=cost,
         eiv=eiv,
-        job_count=len(batches),
-        runs_per_job=batches[0] if batches else 0,
-        remainder_runs=remainder_runs,
+        job_count=split.job_count,
+        runs_per_job=split.runs_per_job,
+        remainder_runs=split.remainder,
     )
 
 

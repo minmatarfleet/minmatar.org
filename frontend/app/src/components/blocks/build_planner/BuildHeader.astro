@@ -45,7 +45,7 @@ import PageTitle from '@components/page/PageTitle.astro'
     hx-swap-oob={oob ? 'true' : undefined}
 >
     {is_list ?
-        profit ? <BuildItems choice={choice} items={items} /> : <PageTitle no_link={true}>{name}</PageTitle>
+        profit ? <BuildItems choice={choice} items={items} /> : <BuildForm choice={choice}><PageTitle no_link={true}>{name}</PageTitle></BuildForm>
         :
         <>
             <img

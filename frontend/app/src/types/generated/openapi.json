@@ -4754,9 +4754,14 @@
           "runs_per_copy": {
             "title": "Runs Per Copy",
             "type": "integer"
+          },
+          "source_type_id": {
+            "title": "Source Type Id",
+            "type": "integer"
           }
         },
         "required": [
+          "source_type_id",
           "decryptor_name",
           "chance",
           "runs_per_copy"
@@ -4810,9 +4815,14 @@
           "runs_per_copy": {
             "title": "Runs Per Copy",
             "type": "integer"
+          },
+          "source_type_id": {
+            "title": "Source Type Id",
+            "type": "integer"
           }
         },
         "required": [
+          "source_type_id",
           "decryptor_name",
           "chance",
           "runs_per_copy"
@@ -5410,6 +5420,7 @@
             "items": {
               "$ref": "#/components/schemas/BuildItemChoiceSchema"
             },
+            "maxItems": 50,
             "minItems": 1,
             "title": "Items",
             "type": "array"

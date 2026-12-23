@@ -8,8 +8,8 @@ trips, and several items fit in one.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from dataclasses import dataclass, replace
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from buyback.helpers.paste import parse_eve_paste
 from eveonline.helpers.universe import resolve_types_by_name
@@ -22,6 +22,7 @@ from industry.helpers.build_profit import (
     compare_inventions,
     freight_in_isk,
     freight_out_isk,
+    is_cached,
     margin_percent,
 )
 from industry.helpers.reported_facilities import Facility, list_facilities
@@ -150,6 +151,11 @@ class BatchRequest:
     # Compare the decryptors too. It plans every item once for each.
     with_inventions: bool = False
 
+    def checked(self) -> BatchRequest:
+        """Raises ValueError for a list we don't take."""
+        _check(self.items)
+        return self
+
 
 def _check(items: Sequence[ItemChoice]) -> None:
     if not items:
@@ -160,6 +166,40 @@ def _check(items: Sequence[ItemChoice]) -> None:
         raise ValueError("Each item counts once: add the quantities up")
 
 
+def _tree(type_id: int) -> Set[int]:
+    """Every part under an item."""
+    found: Set[int] = set()
+    left = [type_id]
+    while left:
+        recipe = get_recipe(left.pop())
+        parts = {row[0] for row in recipe.materials} if recipe else set()
+        left += parts - found
+        found |= parts
+    return found
+
+
+def _own_options(choice: ItemChoice, options: BuildOptions) -> BuildOptions:
+    """The options without the parts this item doesn't use, so picking one
+    for another item leaves this one's answer cached."""
+    if not options.build and not options.buy:
+        return options
+    tree = _tree(choice.type_id)
+    return replace(
+        options,
+        build=tuple(part for part in options.build if part in tree),
+        buy=tuple(part for part in options.buy if part in tree),
+    )
+
+
+def uncached_items(request: BatchRequest) -> int:
+    """How many of the items still have to be worked out."""
+    with stored_data():
+        return sum(
+            not is_cached(choice, _own_options(choice, request.options))
+            for choice in request.items
+        )
+
+
 def build_batch(request: BatchRequest) -> dict:
     """Profit of the items together at every location that makes them all,
     the best first, and each item and part at the picked one.
@@ -167,10 +207,14 @@ def build_batch(request: BatchRequest) -> dict:
     Raises LookupError when nothing makes one of them, ValueError for a bad
     list or quantity.
     """
-    _check(request.items)
+    request.checked()
     with stored_data():
+        options = [
+            _own_options(choice, request.options) for choice in request.items
+        ]
         items = [
-            build_profit(choice, request.options) for choice in request.items
+            build_profit(choice, own)
+            for choice, own in zip(request.items, options)
         ]
         facilities = {facility.key: facility for facility in list_facilities()}
         at: Dict[str, List[dict]] = {}
@@ -200,10 +244,10 @@ def build_batch(request: BatchRequest) -> dict:
                     "type_id": item["type_id"],
                     "name": item["name"],
                     "decryptors": compare_inventions(
-                        choice, request.options, facilities[picked]
+                        choice, own, facilities[picked]
                     ),
                 }
-                for choice, item in zip(request.items, items)
+                for choice, own, item in zip(request.items, options, items)
                 if item["is_invented"]
             ]
             if picked and request.with_inventions

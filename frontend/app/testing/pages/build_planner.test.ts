@@ -236,7 +236,7 @@ describe('several items', () => {
     })
 
     test('another is added from the search, up to ten', async () => {
-        expect(await html(PlannerPage, LIST)).toContain('/partials/planner_product_search_component/?items=')
+        expect(await html(PlannerPage, LIST)).toMatch(/planner_product_search_component\/"[^>]*hx-include="#build-form"/)
         const full = Array.from({ length: 10 }, (_, index) => index + 1).join(',')
         expect(await html(PlannerPage, `/industry/planner/?items=${full}`)).not.toContain('planner_product_search_component')
         const found = await html(SearchPartial, '/partials/planner_product_search_component/?type_id=24702&quantity=10&add=1&q=sab')
@@ -259,6 +259,12 @@ describe('a pasted list', () => {
         const response = await post(ListPartial, '/partials/build_list_component/?type_id=644&quantity=3', PASTE)
         expect(mocks.list.mock.calls[0][0].split(/\r?\n/)).toEqual(['20 Sabre', '10 Hurricane'])
         expect(response.headers.get('HX-Redirect')).toBe('/industry/planner/?items=644%3A3%2C22456%3A20%2C24702%3A10')
+    })
+
+    test('an item that is there already takes the pasted amount', async () => {
+        mocks.list.mockResolvedValue({ items, left_out: [] })
+        const response = await post(ListPartial, '/partials/build_list_component/?items=22456:5:34201,644:3', PASTE)
+        expect(response.headers.get('HX-Redirect')).toBe('/industry/planner/?items=22456%3A20%3A34201%2C644%3A3%2C24702%3A10')
     })
 
     test('something left out is named before going on', async () => {

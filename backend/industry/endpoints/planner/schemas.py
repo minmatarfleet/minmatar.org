@@ -509,6 +509,8 @@ class BuildLocationSchema(Schema):
 class BuildCopySchema(Schema):
     """One way to invent the item's blueprint copies."""
 
+    # The tech 1 blueprint or relic.
+    source_type_id: int
     # Null: no decryptor.
     decryptor_type_id: Optional[int] = None
     decryptor_name: str
@@ -615,7 +617,7 @@ class BuildSettingsSchema(Schema):
 
 
 class BuildProfitRequestSchema(Schema):
-    items: List[BuildItemChoiceSchema] = Field(min_length=1)
+    items: List[BuildItemChoiceSchema] = Field(min_length=1, max_length=50)
     settings: BuildSettingsSchema = BuildSettingsSchema()
     # Parts to build or to buy whatever is cheaper; buy wins.
     build: List[int] = Field(default=[], max_length=500)

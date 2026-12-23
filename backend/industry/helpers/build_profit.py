@@ -149,6 +149,8 @@ class PartChoice:
 class CopyInvention:
     """How the item's blueprint copies are invented."""
 
+    # The tech 1 blueprint or relic it is invented from.
+    source_type_id: int
     # None: no decryptor.
     decryptor_type_id: Optional[int]
     decryptor_name: str
@@ -590,11 +592,22 @@ def _navy_blueprint(eve_type: EveType, quantity: int) -> Tuple[int, bool]:
     return cost, cost > 0
 
 
+def _unpriced_invention(plan: BuildPlan) -> List[str]:
+    if plan.invention is None:
+        return []
+    best = plan.invention.best
+    names = [row.name for row in best.source.inputs if not row.unit_price]
+    if best.decryptor.type_id and not best.decryptor.unit_price:
+        names.append(best.decryptor.name)
+    return names
+
+
 def _copy_invention(plan: BuildPlan) -> Optional[CopyInvention]:
     if plan.invention is None:
         return None
     best = plan.invention.best
     return CopyInvention(
+        source_type_id=best.source.source_type_id,
         decryptor_type_id=best.decryptor.type_id,
         decryptor_name=best.decryptor.name,
         chance=best.chance,
@@ -615,11 +628,7 @@ def location_profit(
     root = _root_job(plan)
     if not root.facility_name:
         return None
-    blueprint_isk, blueprint_known = (
-        (0, True)
-        if choice.own_blueprint
-        else _navy_blueprint(eve_type, quantity)
-    )
+    blueprint_isk, blueprint_known = _navy_blueprint(eve_type, quantity)
     cost = cost_build_plan(
         plan,
         compressed_ore=_ore_plan(plan, facility, options),
@@ -661,6 +670,7 @@ def location_profit(
         for type_id, (name, _) in plan.leaf_materials.items()
         if not priced.get(type_id)
     )
+    unpriced += _unpriced_invention(plan)
     if not blueprint_known:
         unpriced.insert(0, f"{eve_type.name} Blueprint")
     return LocationProfit(
@@ -869,6 +879,10 @@ def build_profit(
             return _compute(choice, options)
 
     return PROFIT.get_or_compute(compute, choice=choice_key(choice, options))
+
+
+def is_cached(choice: ItemChoice, options: BuildOptions) -> bool:
+    return PROFIT.get(choice=choice_key(choice, options)) is not None
 
 
 # Ways to invent -------------------------------------------------------------

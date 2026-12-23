@@ -97,16 +97,16 @@ describe('the step-by-step plan', () => {
 
     test('opens at the picked location with the same parts and decryptor', () => {
         const url = build_plan_url(path, sabre, resbroko, DEFAULT_BUILD_SETTINGS)
-        expect(url).toBe('/industry/orders/planner/?type_id=22456&quantity=20&facility=resbroko&build=16670%2C11532&decryptor=34201')
+        expect(url).toBe('/industry/orders/planner/?type_id=22456&quantity=20&facility=resbroko&build=16670%2C11532&decryptor=34201&source=16241')
         expect(settings_of(url)).toEqual({
-            me: null, te: null, decryptor: '34201', freight: true, buy_ore: true, max_job_hours: null, refining_tax_percent: null,
+            me: null, te: null, decryptor: '34201', source: 16241, freight: true, buy_ore: true, max_job_hours: null, refining_tax_percent: null,
         })
     })
 
     test('takes the settings and an own blueprint along', () => {
         const settings = { ...DEFAULT_BUILD_SETTINGS, freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0 }
         expect(settings_of(build_plan_url(path, sabre, amamake, settings, 'me8-16'))).toEqual({
-            me: 8, te: 16, decryptor: 'auto', freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0,
+            me: 8, te: 16, decryptor: 'auto', source: null, freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0,
         })
     })
 

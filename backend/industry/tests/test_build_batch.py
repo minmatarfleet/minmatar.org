@@ -1,8 +1,12 @@
 """Choosing what to build, invent and how, for one or several items (#3783)."""
 
+import time
 from unittest.mock import patch
 
+from django.test import override_settings
+
 from freight.models import EveFreightRoute
+from industry.endpoints.planner.post_profit import NEW_ITEMS
 from industry.helpers.build_planner import plan_build
 from industry.helpers.facility_profiles import HUOLA_SYSTEM_ID, SOTIYO_TYPE_ID
 from industry.models import InventionDecryptor, InventionOutcome
@@ -287,6 +291,40 @@ class SeveralItemsTestCase(BatchFixtures):
         self.assertIsNone(self._one(500)["items"][0]["month_quantity"])
 
 
+class WorkLimitTestCase(BatchFixtures):
+    def test_a_part_of_one_item_leaves_the_others_cached(self):
+        frigate = self._second_hull()
+        self._post([{"type_id": self.hull.id}, {"type_id": frigate.id}])
+        with patch(
+            "industry.helpers.build_profit._compute",
+            side_effect=AssertionError,
+        ):
+            self._post([{"type_id": frigate.id}], buy=[self.sensor.id, 34567])
+
+    def test_near_equal_percentages_share_an_answer(self):
+        self._one(settings={"jita_percent": 1.01})
+        with patch(
+            "industry.helpers.build_profit._compute",
+            side_effect=AssertionError,
+        ):
+            self._one(settings={"jita_percent": 1.02})
+
+    def test_only_items_not_worked_out_yet_count_to_the_limit(self):
+        with override_settings(API_THROTTLE_DISABLED=False), patch.object(
+            NEW_ITEMS, "num_requests", 2
+        ):
+            self._one(quantity=1)
+            self._one(quantity=1)
+            self._one(quantity=2)
+            self._one(quantity=1)
+            self._one(quantity=3, status=429)
+
+    def test_a_million_short_jobs_are_worked_out_at_once(self):
+        started = time.monotonic()
+        self._one(quantity=10_000_000, settings={"max_job_hours": 1})
+        self.assertLess(time.monotonic() - started, 5)
+
+
 class InventionTestCase(BatchFixtures):
     def setUp(self):
         super().setUp()
@@ -356,6 +394,15 @@ class InventionTestCase(BatchFixtures):
         self.assertIsNone(mine["invention"])
         self.assertEqual((mine["blueprint_me"], mine["blueprint_te"]), (2, 4))
         self.assertLess(mine["cost_isk"], invented["cost_isk"])
+
+    def test_a_picked_decryptor_without_a_price_is_named(self):
+        data = self._one(item={"decryptor": "900332"})
+        self.assertIn("Rare", data["locations"][0]["unpriced"])
+        self.assertNotIn("Rare", self._one()["locations"][0]["unpriced"])
+
+    def test_the_copy_says_what_it_is_invented_from(self):
+        invention = self._one()["items"][0]["here"]["invention"]
+        self.assertEqual(invention["source_type_id"], 900399)
 
     def test_not_compared_unless_asked(self):
         with patch(

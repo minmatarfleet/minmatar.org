@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional, Tuple
 
 from industry.helpers.invention import AUTO
@@ -47,6 +47,15 @@ class BuildOptions:
     # Parts built or bought whatever is cheaper, sorted type ids.
     build: Tuple[int, ...] = ()
     buy: Tuple[int, ...] = ()
+
+    def rounded(self) -> BuildOptions:
+        """Percentages to one decimal, so near-equal ones share an answer."""
+        tax = self.refining_tax_percent
+        return replace(
+            self,
+            jita_percent=round(self.jita_percent, 1),
+            refining_tax_percent=None if tax is None else round(tax, 1),
+        )
 
     @property
     def material_factor(self) -> float:

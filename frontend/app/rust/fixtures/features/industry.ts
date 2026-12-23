@@ -953,7 +953,7 @@ const build_item: BuildItem = {
         margin_percent: 29.2,
         blueprint_me: 2,
         blueprint_te: 4,
-        invention: { decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2 },
+        invention: { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2 },
         build_type_ids: [16670, 11532],
     },
 }
@@ -1005,9 +1005,9 @@ export const build_invention: BuildProfit = {
         type_id: 22456,
         name: 'Sabre',
         decryptors: [
-            { decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2, profit_isk: 267 * M, margin_percent: 29.2 },
-            { decryptor_type_id: 34202, decryptor_name: 'Attainment Decryptor', chance: 0.61, runs_per_copy: 5, profit_isk: 251 * M, margin_percent: 27.5 },
-            { decryptor_type_id: null, decryptor_name: 'No decryptor', chance: 0.34, runs_per_copy: 1, profit_isk: 128 * M, margin_percent: 14 },
+            { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2, profit_isk: 267 * M, margin_percent: 29.2 },
+            { source_type_id: 16241, decryptor_type_id: 34202, decryptor_name: 'Attainment Decryptor', chance: 0.61, runs_per_copy: 5, profit_isk: 251 * M, margin_percent: 27.5 },
+            { source_type_id: 16241, decryptor_type_id: null, decryptor_name: 'No decryptor', chance: 0.34, runs_per_copy: 1, profit_isk: 128 * M, margin_percent: 14 },
         ],
     }],
 }
@@ -1018,7 +1018,7 @@ export const build_list: BuildProfit = {
     items: [
         build_item,
         {
-            ...build_item, type_id: 24702, name: 'Hurricane', is_invented: false, quantity: 10,
+            ...build_item, type_id: 24702, name: 'Hurricane', is_invented: false, quantity: 10, month_quantity: 6,
             market: { ...build_item.market, sold: 6, days_to_sell: 47 },
             here: { ...build_item.here!, profit_isk: 120 * M, margin_percent: 15, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [] },
         },

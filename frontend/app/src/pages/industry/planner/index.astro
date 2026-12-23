@@ -69,7 +69,7 @@ import PageWide from '@components/page/PageWide.astro'
     >
         {choice ?
             <Flexblock slot="header" gap="var(--space-s)" class="[ w-full ]">
-                {is_list && choice.items.length < MAX_BUILD_ITEMS && <BuildSearch choice={choice} />}
+                {is_list && choice.items.length < MAX_BUILD_ITEMS && <BuildSearch add={true} />}
                 <BuildHeader choice={choice} name={name || planner} profit={profit} settings={settings} />
             </Flexblock> :
             <PageHeading slot="header" title={t('industry.planner.search_label')} />

@@ -147,12 +147,17 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await page.getByLabel('Hurricane amount', { exact: true }).inputValue(), '10')
 
         // More of one item leaves the other as it is.
+        const cut = await page.getByLabel('Typhoon amount', { exact: true }).inputValue()
         await page.getByRole('button', { name: 'More Hurricane amount' }).click()
         await page.waitForURL(/24702%3A11/)
+        await page.getByRole('button', { name: 'More Typhoon amount' }).click()
+        await page.waitForURL(new RegExp(`644%3A${Number(cut) + 1}`))
 
+        // A list goes on top of the amounts as they are now.
         await paste('Stabber\t2\nHurricane\t3')
         await page.getByLabel('Stabber amount', { exact: true }).waitFor()
-        assert.equal(await page.getByLabel('Hurricane amount', { exact: true }).inputValue(), '11')
+        assert.equal(await page.getByLabel('Typhoon amount', { exact: true }).inputValue(), String(Number(cut) + 1))
+        assert.equal(await page.getByLabel('Hurricane amount', { exact: true }).inputValue(), '3')
         await page.getByRole('link', { name: 'Remove Stabber' }).click()
         await page.getByLabel('Stabber amount', { exact: true }).waitFor({ state: 'detached' })
     })

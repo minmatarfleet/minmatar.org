@@ -317,7 +317,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             is_invented: ${is_invented ? 'true' : 'false'},
                             blueprint_source: '${is_invented && plan_settings.me !== null ? 'supplied_bpc' : 'invent'}',
                             decryptor: '${plan_settings.decryptor}',
-                            invention_source_type_id: '',
+                            invention_source_type_id: '${plan_settings.source ?? ''}',
                             bpc_me: ${plan_settings.me ?? 2},
                             bpc_te: ${plan_settings.te ?? 4},
                             isk_per_lp: '',
