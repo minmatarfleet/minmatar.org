@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
-from typing import Any, Callable, Dict, Hashable, Optional
+from collections.abc import Hashable
+from typing import Any, Callable, Dict, Optional
 
 _ROWS: contextvars.ContextVar[Optional[Dict[Hashable, Any]]] = (
     contextvars.ContextVar("planner_stored_data", default=None)

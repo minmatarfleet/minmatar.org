@@ -3671,7 +3671,6 @@ export const ui = {
         'industry.planner.help.fair': '10% or more',
         'industry.planner.help.thin': 'Under 10%',
         'industry.planner.help.loss': 'Loss',
-
         'industry.orders.planner.page_title': 'Build planner',
         'industry.orders.planner.beta_title': 'Beta',
         'industry.orders.planner.beta_warning': 'This build planner is in beta — shopping lists, costs, and refine amounts may be off. Report problems in Discord [#help](https://discordapp.com/channels/1041384161505722368/1183401618943791186).',

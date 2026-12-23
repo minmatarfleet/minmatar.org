@@ -30,6 +30,12 @@ const columns = [
     { key: 'costs', label: t('industry.planner.costs'), hidden_label: true },
 ]
 
+const cost_columns = (place: BuildLocation) => [
+    { key: 'cost', label: t('industry.planner.cost') },
+    { key: 'isk', label: place.system_name, numeric: true },
+    ...(place.key === best.key ? [] : [{ key: 'versus', label: t('industry.planner.versus').replace('{place}', best.system_name), numeric: true }]),
+]
+
 import DataTable from '@components/blocks/DataTable.astro'
 import ItemPicture from '@components/blocks/ItemPicture.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
@@ -94,26 +100,21 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                                     <a href={translatePath(`/structures/${place.structures[0].location_id}/`)}>{t('industry.planner.wrong_tax')}</a>
                                 }
                             </div>
-                            <table>
-                                <thead>
+                            <DataTable
+                                columns={cost_columns(place)}
+                                caption={t('industry.planner.costs_at').replace('{place}', place.system_name)}
+                                borders="none"
+                            >
+                                {build_cost_rows(place, best).map(({ cost, isk, more_isk }) =>
                                     <tr>
-                                        <th scope="col">{t('industry.planner.cost')}</th>
-                                        <th scope="col">{place.system_name}</th>
-                                        {place.key !== best.key && <th scope="col">{t('industry.planner.versus').replace('{place}', best.system_name)}</th>}
+                                        <th scope="row">{t(`industry.planner.cost.${cost}`)}</th>
+                                        <td>{short_isk(isk)}</td>
+                                        {more_isk !== null &&
+                                            <td data-more={more_isk === 0 ? undefined : more_isk > 0}>{more_isk > 0 ? '+' : ''}{short_isk(more_isk)}</td>
+                                        }
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {build_cost_rows(place, best).map(({ cost, isk, more_isk }) =>
-                                        <tr>
-                                            <th scope="row">{t(`industry.planner.cost.${cost}`)}</th>
-                                            <td>{short_isk(isk)}</td>
-                                            {more_isk !== null &&
-                                                <td data-more={more_isk === 0 ? undefined : more_isk > 0}>{more_isk > 0 ? '+' : ''}{short_isk(more_isk)}</td>
-                                            }
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                                )}
+                            </DataTable>
                         </div>
                     </td>
                 </tr>
@@ -193,13 +194,8 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         gap: var(--space-s) var(--space-l);
         padding-block: var(--space-2xs) var(--space-s);
 
-        table {
-            width: 100%;
-            border-spacing: 0;
-        }
-
-        th,
-        td {
+        :global(.data-table th),
+        :global(.data-table td) {
             padding: var(--space-3xs) 0;
             border: 0;
             border-top: 1px solid var(--border-color);
@@ -215,12 +211,12 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             }
         }
 
-        thead th {
+        :global(.data-table thead th) {
             border-top: 0;
             color: var(--foreground);
         }
 
-        tbody th[scope='row'] {
+        :global(.data-table tbody th[scope='row']) {
             background: none;
             color: var(--highlight);
             backdrop-filter: none;

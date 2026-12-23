@@ -355,7 +355,7 @@ def _ore_plan(plan: BuildPlan, facility: Facility):
     rate, _, _ = resolve_refine_rate(
         facility.key, character=None, use_reprocessing_implants=False
     )
-    needs = {name: qty for name, qty in plan.leaf_materials.values()}
+    needs = dict(plan.leaf_materials.values())
     ore = build_compressed_ore_plan(
         needs,
         refine_rate=rate,
