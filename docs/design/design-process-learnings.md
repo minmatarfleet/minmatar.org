@@ -41,7 +41,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
     Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
-14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
+14. **Pictures stay behind the words:** one brightness across a set and one head size across a row of people, with every
+    name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
     number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
@@ -138,6 +139,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
   truncates or leaves an empty column.
   *Why:* empty space and clipped text cost a comment each and hide the real feedback.
+- **Measure new wording before you share it.** Put it in the narrowest place it appears, with the longest number it can hold,
+  and shorten it until it stays on one line. Do the same with wording from a comment, and say what you shortened. The
+  narrowest place can be a desktop column, not the phone.
+  *Why:* a one-line note fitted at 390px and wrapped at 1440, where the field is half a card wide.
+- **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
+  up, even when the live page already does it, and fix it on the board.
+  *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
 - **Draw every tab and state as its own board.** Clicking through a tab works in play mode, but a reviewer
   scanning the canvas needs to see each one.
   *Why:* a tab nobody drew gets no review, and it is usually the one that was wrong.
@@ -147,6 +155,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   them, and the reviewer had to ask what happened to those.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
+- **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies
+  tell them. Then draw that step on the same canvas, and plan how each place's link is told apart.
+  *Why:* a quiz was drawn from the website's button. The reply people get in Discord, and links that show where someone came
+  from, both came up after the first share. That reply was still giving old instructions.
 - **Search the boards for what a cut version left behind.** After a decision removes a part of the design, search every board
   for its words and numbers, on phones and behind dialogs too.
   *Why:* a reward's amount stayed on later boards after the reward was gone.
@@ -201,6 +213,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   It opens the comparison, and the pilot still decides. Show one suggestion at a time, and none when nothing is better.
 - **Work the example out before you draw it.** Run the real numbers for the case the person gave.
   *Why:* the example was 24 instead of 20. The numbers showed 24 still wasted nearly as much, and 25 was better.
+- **Run a matching rule on every set of answers.** Before you draw a result, count how often each option comes first, and list
+  the ones that never do and what they are missing. Show a miss on the result as plainly as a match.
+  *Why:* in a quiz that picks a corporation, three could never win because their profiles were empty. No board would have shown it.
 - **Use the pilot's own numbers, and never flatter them.** Where we hold their skills or stock, use those. A default that
   assumes the best case shows a profit they won't make.
   *Why:* the live planner assumes maximum refining skills, and nearly half of our builders are well below that.
@@ -220,6 +235,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Advice that costs ISK errs low.** Recommend from the slowest recent weeks, not the average, and count what is already
   on the market. Leave out anything that doesn't sell steadily.
   *Why:* a hauler who follows an optimistic number is left holding the stock.
+- **Put a limit on the field that causes it, with what to do.** When a minimum or a cap changes the price, say it at the input
+  and give the amount: "Add 40,000 m³ for the same fee". Take away the hint it replaces, and the note when it no longer applies.
+  *Why:* a grey line in the summary, away from the field, already said the minimum fee applied. It wasn't clear enough.
 - **A shortcut finishes the job.** A quick-pick button fills in the whole usual answer, not one part of it. Take the list
   from what pilots really use, keep it to about four, and put it in one row under the fields it fills.
   *Why:* a freight calculator had one set of station buttons under From and another under To. One row of popular routes
@@ -346,6 +364,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* an order listed Loyalty Point stockpiles that were no longer kept up to date.
 - **Drop a number nobody acts on.** "Share of weekly sales" was correct and helped no one. If a limit matters, apply it
   and show the result.
+- **Line up group portraits by the head, not the picture.** Give each row one head size, crop at the shoulders, cover no
+  face, and fade the foot into the card. Look at the phone size first.
+  *Why:* portraits scaled to one height had heads of different sizes, hidden faces and people cut off at the edges.
 - **Use the in-game icon.** Take ship class and role icons from the current EVE set (the npm package
   `@eve-online-tools/eve-ship-tree`), and check each is the right class.
   *Why:* a FAX drawn with the armor icon, and a carrier with the supercarrier's, were noticed at once.

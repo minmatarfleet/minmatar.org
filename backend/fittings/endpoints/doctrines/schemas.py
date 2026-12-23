@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import List
+from typing import List, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from fittings.capital_order import CapitalClass, CapitalOrder
 from fittings.endpoints.eve_fittings.schemas import FittingResponse
@@ -57,3 +57,66 @@ class DoctrineFittingResponse(BaseModel):
     fitting_id: int
     fitting_name: str
     role: str
+
+
+class BoardDoctrineResponse(BaseModel):
+    doctrine_id: int
+    # Null when signed out, or when the site can't see the pilot's skills
+    # and ships.
+    ready: bool | None = None
+
+
+class DoctrinePlaceResponse(BaseModel):
+    """Doctrines flown from one place."""
+
+    kind: Literal["deployed", "home", "elsewhere"]
+    # Null when this viewer may not be told where it is.
+    name: str | None = None
+    doctrines: List[BoardDoctrineResponse]
+
+
+class DoctrineBoardResponse(BaseModel):
+    places: List[DoctrinePlaceResponse]
+
+
+class DoctrineGapResponse(BaseModel):
+    """The one thing that keeps a pilot from being ready."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    kind: Literal["elsewhere", "no_ship", "skills"]
+    # The ships to name or picture, the best first.
+    fitting_ids: List[int]
+    # elsewhere: where they are. Null when the site can't name it.
+    from_name: str | None = None
+    # no_ship: one is for sale where the doctrine is flown, or at home.
+    on_contract: bool = False
+    # no_ship: the pilot owns one of its hulls, but can't fly it.
+    owns_other: bool = False
+    # skills: days of training left.
+    days: int | None = None
+
+
+class ShipAwayResponse(BaseModel):
+    """A ship of the doctrine the pilot owns, parked somewhere else."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    fitting_id: int
+    from_name: str | None = None
+
+
+class DoctrineReadinessResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    doctrine_id: int
+    # The pilot's main is in the academy: its ships are theirs to fly.
+    academy: bool
+    # Null when the site can't see the pilot's skills and ships.
+    ready: bool | None = None
+    ready_fitting_ids: List[int]
+    gap: DoctrineGapResponse | None = None
+    away: List[ShipAwayResponse]
+    # Where to bring a ship. Null when this viewer may not be told.
+    to_name: str | None = None
+    to_location_id: int | None = None

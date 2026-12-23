@@ -17,6 +17,7 @@ from srp.helpers import (
     send_decision_notification,
 )
 from srp.models import EveFleetShipReimbursement
+from srp.tasks import queue_decision_mail
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,23 @@ def _check_non_processor(user, reimbursement, status: str, reason: str):
     return (403, {"detail": "Permission denied"}), False
 
 
+def _queued_for_later(reimbursement) -> bool:
+    """Queue a mail EVE's spam limit blocked. False if the broker is down."""
+    try:
+        queue_decision_mail(reimbursement)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Could not queue the SRP decision mail for reimbursement %s",
+            reimbursement.pk,
+        )
+        return False
+    logger.info(
+        "SRP decision mail for reimbursement %s blocked as spam, sending later",
+        reimbursement.pk,
+    )
+    return True
+
+
 def _send_decision_mail(reimbursement, reason: str) -> str:
     """The pilot's decision mail; its outcome for the response."""
     if reimbursement.status not in ["approved", "rejected"]:
@@ -91,6 +109,8 @@ def _send_decision_mail(reimbursement, reason: str) -> str:
         )
         return "Success"
     except DecisionMailFailed as err:
+        if err.held_back and _queued_for_later(reimbursement):
+            return "Queued"
         # The decision is saved; only the mail failed, and ESI said why.
         logger.error(
             "SRP decision mail failed for reimbursement %s: %s",

@@ -14,6 +14,7 @@ from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 
+from app.cache import cache_get, cache_set
 from app.links import site_url
 from discord.client import DiscordClient, DiscordError, discord_authorize_url
 from discord.core import format_discord_nickname
@@ -38,6 +39,10 @@ CLEANUP_FAILURE_ALERT_THRESHOLD = 3
 # A 403 kick (role hierarchy or missing Kick Members) does not change until
 # someone fixes the guild. Retrying every reconcile only burns the API.
 CLEANUP_PERMISSION_RETRY = timedelta(days=1)
+# Discord refuses to rename some members (the bot lacks Manage Nicknames, or
+# they rank above it). Like a refused kick, asking again every pass is wasted.
+NICKNAME_PERMISSION_RETRY = timedelta(days=1)
+NICKNAME_REFUSED_KEY = "tribes:external_guild:nick_refused:v1:{seat_id}"
 _PERMISSION_KICK_MARKER = "the bot cannot kick them"
 # The taskboard rule that lists stuck seats for the group's chiefs.
 EXTERNAL_GUILD_CLEANUP_RULE = "external_guild_cleanup"
@@ -309,6 +314,9 @@ def _apply_expected_nickname(
     if current == expected:
         seat.discord_nickname = expected
         return False
+    refused_key = NICKNAME_REFUSED_KEY.format(seat_id=seat.pk)
+    if cache_get(refused_key) == expected:
+        return False
     try:
         client.update_user(seat.discord_user_id, expected)
     except (DiscordError, requests.RequestException, RuntimeError) as exc:
@@ -318,6 +326,12 @@ def _apply_expected_nickname(
             seat.discord_user_id,
             exc,
         )
+        if is_discord_permission_denied_error(exc):
+            cache_set(
+                refused_key,
+                expected,
+                int(NICKNAME_PERMISSION_RETRY.total_seconds()),
+            )
         return False
     seat.discord_nickname = expected
     return True
@@ -397,11 +411,15 @@ def apply_seat(
 
     _refresh_eve_name(seat)
     _refresh_identity(seat, member)
-    try:
-        client.add_user_role(seat.discord_user_id, seat.binding.member_role_id)
-    except (DiscordError, requests.RequestException, RuntimeError) as exc:
-        _record_seat_error(seat, f"add_role: {exc}")
-        return seat.status
+    held_roles = {str(role_id) for role_id in member.get("roles") or []}
+    if str(seat.binding.member_role_id) not in held_roles:
+        try:
+            client.add_user_role(
+                seat.discord_user_id, seat.binding.member_role_id
+            )
+        except (DiscordError, requests.RequestException, RuntimeError) as exc:
+            _record_seat_error(seat, f"add_role: {exc}")
+            return seat.status
 
     _apply_expected_nickname(client, seat, member)
     _mark_present(seat)

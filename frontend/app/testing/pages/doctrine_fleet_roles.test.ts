@@ -5,15 +5,14 @@ import * as jose from 'jose'
 import { Window } from 'happy-dom'
 
 const api = vi.hoisted(() => ({
-    doctrine: vi.fn(), plans: vi.fn(), submit: vi.fn(), update: vi.fn(), admin: { value: false },
+    doctrine: vi.fn(), all: vi.fn(), board: vi.fn(), readiness: vi.fn(), editor: { value: true }, submit: vi.fn(), update: vi.fn(), admin: { value: false },
 }))
 vi.mock('@helpers/api.minmatar.org/doctrines', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/doctrines')>()),
     get_doctrine_by_id: api.doctrine,
-}))
-vi.mock('@helpers/api.minmatar.org/skill_plans', async (original) => ({
-    ...(await original<typeof import('@helpers/api.minmatar.org/skill_plans')>()),
-    get_my_doctrine_skill_plans: api.plans,
+    get_doctrines: api.all,
+    get_doctrine_board: api.board,
+    get_doctrine_readiness: api.readiness,
 }))
 vi.mock('@helpers/api.minmatar.org/locations', () => ({ get_locations_by_ids: async () => [] }))
 vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
@@ -53,11 +52,12 @@ vi.mock('@helpers/gates', async (original) => ({
 vi.mock('@helpers/doctrine_editor', async (original) => ({
     ...(await original<typeof import('@helpers/doctrine_editor')>()),
     can_admin_fittings: () => api.admin.value,
-    can_edit_doctrines: async () => true,
+    can_edit_doctrines: () => api.editor.value,
 }))
 
 import DetailsPartial from '@/pages/partials/doctrine_details_component.astro'
 import ChangeForm from '@/pages/partials/doctrine_change_form_component.astro'
+import DoctrineList from '@/pages/ships/doctrines.astro'
 import DoctrinePage from '@/pages/ships/doctrines/[doctrine_id].astro'
 import EditPage from '@/pages/ships/doctrines/edit/[doctrine_id].astro'
 
@@ -70,6 +70,15 @@ const DOCTRINE = {
     id: 5, name: 'Rifters', type: 'non_strategic', description: 'Go fast.', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
     primary_fittings: [FIT], secondary_fittings: [ACADEMY], support_fittings: [LOGI], utility_fittings: [], alts_fittings: [], capitals_fittings: [NAVY_DREAD, DREAD],
     sig_ids: [], location_ids: [], retired: false,
+}
+const OTHER = { ...DOCTRINE, id: 6, name: 'Napocs', type: 'strategic', location_ids: [1234567] }
+const BOARD = { places: [
+    { kind: 'deployed', name: 'Providence', doctrines: [{ doctrine_id: 6, ready: false }] },
+    { kind: 'home', name: 'Amamake', doctrines: [{ doctrine_id: 5, ready: true }] },
+] }
+const READINESS = {
+    academy: false, ready: false, ready_fitting_ids: [], away: [], to_name: 'Amamake', to_location_id: 1022,
+    gap: { kind: 'skills', fitting_ids: [11], from_name: null, on_contract: false, owns_other: false, days: 3 },
 }
 const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: 'rdy' }).encode()
 
@@ -86,69 +95,134 @@ async function render(partial: any, path: string, { form, signed_in = true }: { 
 beforeEach(() => {
     api.admin.value = false
     api.doctrine.mockReset().mockResolvedValue(DOCTRINE)
-    api.plans.mockReset().mockResolvedValue({
-        academy: false, doctrine_id: 5, name: 'Rifters', plans: [],
-        fittings: [{ fitting_id: 11, name: 'Rifter', ship_id: 587, srp_amount: 5_000_000, characters: [{ character_id: 1, name: 'Hek Roamer', rated: true, ready: false, unlocked: true, missing: [] }] }],
-    })
+    api.editor.value = true
+    api.all.mockReset().mockResolvedValue([DOCTRINE, OTHER])
+    api.board.mockReset().mockResolvedValue(BOARD)
+    api.readiness.mockReset().mockResolvedValue(READINESS)
     api.submit.mockReset().mockResolvedValue({})
     api.update.mockReset().mockResolvedValue({})
 })
 
+async function page(component: any, path: string, { params = {}, signed_in = true } = {}) {
+    const container = await AstroContainer.create()
+    const response = await container.renderToResponse(component, {
+        params,
+        request: new Request(`http://localhost:4321${path}`, { headers: signed_in ? { cookie: `auth_token=${AUTH_TOKEN}` } : {} }),
+    })
+    const { document } = new Window()
+    const html = await response.text()
+    document.body.innerHTML = html
+    return { status: response.status, headers: response.headers, html, document }
+}
+
+const text = (document: any, selector: string) => [...document.querySelectorAll(selector)].map((found: any) => found.textContent.trim().replace(/\s+/g, ' '))
+
 describe('the doctrine page body', () => {
     const PATH = 'doctrine_details_component/?doctrine_id=5'
 
-    test('ships are under their role with whether the viewer can fly them and SRP', async () => {
+    test('ships are under their role with what the viewer is missing', async () => {
         const { html } = await render(DetailsPartial, PATH)
-        expect(html).toMatch(/Damage<\/h2>/)
-        expect(html).toMatch(/Fleet Support<\/h2>/)
-        expect(html).toContain('/guides/damage-guide')
-        expect(html.match(/Skills short/g)).toHaveLength(1)
-        expect(html.match(/Covered by SRP/g)).toHaveLength(1)
-        // A member leaves the Academy's ship to its pilots.
-        expect(html.match(/For Academy pilots/g)).toHaveLength(1)
+        expect(html).toMatch(/Damage\s*<a[^>]*\/guides\/damage-guide/)
+        expect(html).toContain('Your Rifter is closest, with 3 days of training left.')
+        expect(html).toContain('View skill plan')
+        // The Academy's ship is grey for a member; nothing is labelled Primary or SRP.
+        expect(html.match(/doctrine-ship--faded[" ]/g)).toHaveLength(1)
+        expect(html).not.toMatch(/>\s*(Primary|SRP)\s*</)
         // The dread to bring first is before the other one.
         expect(html.indexOf('>[FL33T] Revelation<')).toBeLessThan(html.indexOf('>[FL33T] Revelation Navy Issue<'))
     })
 
-    test('an academy pilot gets the same page with their own ship in green', async () => {
-        const plans = await api.plans()
-        api.plans.mockResolvedValue({ ...plans, academy: true, fittings: [{ ...plans.fittings[0], characters: [{ ...plans.fittings[0].characters[0], unlocked: false }] }] })
+    test('a ready ship is marked and nothing is said to be missing', async () => {
+        api.readiness.mockResolvedValue({ ...READINESS, ready: true, ready_fitting_ids: [11], gap: null })
         const { html } = await render(DetailsPartial, PATH)
-        expect(html).toMatch(/Damage<\/h2>/)
-        expect(html).not.toContain('For Academy pilots')
-        expect(html.match(/doctrine-ship--academy[" ]/g)).toHaveLength(1)
-        expect(html.match(/Can’t fly yet/g)).toHaveLength(1)
+        expect(html.match(/doctrine-state--ready[" ]/g)).toHaveLength(1)
+        expect(html).not.toContain('doctrine-gap')
     })
 
-    test('when the skill check fails the ships still show', async () => {
-        api.plans.mockRejectedValue(new Error('ESI is down'))
+    test('an academy pilot sees their own ship in color', async () => {
+        api.readiness.mockResolvedValue({ ...READINESS, academy: true })
+        const { html } = await render(DetailsPartial, PATH)
+        expect(html).not.toMatch(/doctrine-ship--faded[" ]/)
+        expect(html).not.toContain('show_confirm_dialog')
+    })
+
+    test('when the readiness check fails the ships still show', async () => {
+        api.readiness.mockRejectedValue(new Error('timed out'))
         const { status, html } = await render(DetailsPartial, PATH)
         expect(status).toBe(200)
-        expect(html).toMatch(/Damage<\/h2>/)
-        expect(html).not.toContain('Skills short')
+        expect(html).toContain('>Rifter<')
+        expect(html).not.toContain('doctrine-gap')
     })
 
-    test("signed out, nobody's skills are asked for", async () => {
+    test("signed out, nobody's readiness is asked for", async () => {
         const { html } = await render(DetailsPartial, PATH, { signed_in: false })
-        expect(api.plans).not.toHaveBeenCalled()
-        expect(html).toMatch(/Damage<\/h2>/)
+        expect(api.readiness).not.toHaveBeenCalled()
+        expect(html).toContain('>Rifter<')
     })
 })
 
 describe('the doctrine page', () => {
-    test('it ends with the ships: no recent fleets and no list of characters', async () => {
-        const container = await AstroContainer.create()
-        const response = await container.renderToResponse(DoctrinePage, {
-            params: { doctrine_id: '5-rifters' },
-            request: new Request('http://localhost:4321/ships/doctrines/5-rifters/', { headers: { cookie: `auth_token=${AUTH_TOKEN}` } }),
-        })
-        expect(response.status).toBe(200)
-        const html = await response.text()
-        expect(html).toMatch(/Fleet Support<\/h2>/)
-        // Each card still says whether the viewer can fly it.
-        expect(html.match(/Skills short/g)).toHaveLength(1)
+    const open = (options = {}) => page(DoctrinePage, '/ships/doctrines/5-rifters/', { params: { doctrine_id: '5-rifters' }, ...options })
+
+    test('ends with the row of doctrines by place, the open one marked', async () => {
+        const { status, document, html } = await open()
+        expect(status).toBe(200)
+        expect(text(document, '.doctrine-switcher p')).toEqual(['Providence', 'Amamake'])
+        expect(text(document, '.doctrine-switcher [aria-current]')).toEqual(['Rifters'])
         expect(html).not.toContain('Recent fleets')
         expect(html).not.toContain('skill_readiness_component')
+    })
+
+    test('only a doctrine editor gets the edit link', async () => {
+        expect((await open()).html).toContain('/ships/doctrines/edit/5/')
+        api.editor.value = false
+        expect((await open()).html).not.toContain('/ships/doctrines/edit/5/')
+    })
+
+    test('without the other doctrines the page still shows its ships', async () => {
+        api.all.mockRejectedValue(new Error('down'))
+        const { status, document, html } = await open()
+        expect(status).toBe(200)
+        expect(html).toContain('>Rifter<')
+        expect(document.querySelector('.doctrine-switcher')).toBeNull()
+    })
+})
+
+describe('the doctrine list', () => {
+    test('the deployed doctrines are first, each with whether the viewer is ready', async () => {
+        const { document } = await page(DoctrineList, '/ships/doctrines/')
+        expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs', 'Rifters'])
+        expect(text(document, '.doctrine-tile .doctrine-state')).toEqual(['Not ready', 'Ready'])
+        expect(text(document, '.doctrines__label')).toEqual(['Deployed to Providence'])
+    })
+
+    test('an old link to a location opens the whole list', async () => {
+        const { status, document } = await page(DoctrineList, '/ships/doctrines/?location_id=1234567')
+        expect(status).toBe(200)
+        expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs', 'Rifters'])
+    })
+
+    test("signed out, a hidden deployment is neither named nor given away by its location, and there is no state", async () => {
+        api.board.mockResolvedValue({ places: [
+            { kind: 'deployed', name: null, doctrines: [{ doctrine_id: 6, ready: null }] },
+            { kind: 'home', name: 'Amamake', doctrines: [{ doctrine_id: 5, ready: null }] },
+        ] })
+        const { document, html } = await page(DoctrineList, '/ships/doctrines/', { signed_in: false })
+        expect(text(document, '.doctrines__label')).toEqual(['Deployed'])
+        expect(html).not.toContain('1234567')
+        expect(document.querySelector('.doctrine-state')).toBeNull()
+    })
+
+    test('a stale session still gets the places, and no answer at all still gets the doctrines', async () => {
+        api.board.mockImplementation(async (token?: string) => {
+            if (token) throw new Error('401')
+            return BOARD
+        })
+        expect(text((await page(DoctrineList, '/ships/doctrines/')).document, '.doctrines__label')).toEqual(['Deployed to Providence'])
+        api.board.mockRejectedValue(new Error('down'))
+        const { document } = await page(DoctrineList, '/ships/doctrines/')
+        expect(document.querySelector('.doctrines__label')).toBeNull()
+        expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs', 'Rifters'])
     })
 })
 

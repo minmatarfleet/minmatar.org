@@ -1,0 +1,42 @@
+---
+/** Ready or not ready for a doctrine: a filled or an empty dot and the word, so it never rests on color alone. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    ready:  boolean;
+}
+
+const { ready } = Astro.props
+---
+
+<span class:list={['[ doctrine-state ]', { 'doctrine-state--ready': ready }]}>{t(ready ? 'doctrines.ready' : 'doctrines.not_ready')}</span>
+
+<style lang="scss">
+    .doctrine-state {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        color: var(--neutral-200);
+        font-size: var(--step--2);
+        line-height: 1.4;
+        white-space: nowrap;
+
+        &::before {
+            content: '';
+            flex: none;
+            width: 0.7em;
+            height: 0.7em;
+            border: 2px solid currentColor;
+            border-radius: 50%;
+        }
+    }
+
+    .doctrine-state--ready {
+        color: var(--green-300);
+
+        &::before {
+            background: currentColor;
+        }
+    }
+</style>

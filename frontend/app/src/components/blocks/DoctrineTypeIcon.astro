@@ -1,0 +1,39 @@
+---
+/** The corner icon that says a doctrine's type, with the type in its tooltip. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { DoctrineTypes } from '@dtypes/layout_components'
+
+interface Props {
+    type:   DoctrineTypes;
+}
+
+const { type } = Astro.props
+
+import StratopIcon from '@components/icons/StratopIcon.astro';
+import CapitalIcon from '@components/icons/CapitalIcon.astro';
+import NonStrategicIcon from '@components/icons/NonStrategicIcon.astro';
+import TrainingIcon from '@components/icons/TrainingIcon.astro';
+---
+
+<div
+    data-tippy-content={
+        type === 'strategic' ?
+        t('strategic') :
+        type === 'capital' ?
+        t('capital_ships') :
+        type === 'experimental' ?
+        t('experimental') :
+        t('non_strategic')
+    }
+>
+    {type === 'strategic' ?
+        <StratopIcon /> :
+        type === 'capital' ?
+        <CapitalIcon /> :
+        type === 'experimental' ?
+        <TrainingIcon /> :
+        <NonStrategicIcon />
+    }
+</div>

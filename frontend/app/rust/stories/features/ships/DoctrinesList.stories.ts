@@ -1,14 +1,7 @@
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import DoctrinesList from '@components/blocks/DoctrinesList.astro'
 import type { PlayArgs } from './_helpers'
-import {
-    doctrine_location_amamake, doctrine_location_rens, doctrine_location_auga, doctrine_location_all,
-    doctrine_location_empty,
-} from '../../../fixtures/features/ships'
-
-// Swiper comes from the site's head scripts (Storybook's preview-head loads it); vitest's DOM has none.
-if (typeof (globalThis as any).Swiper === 'undefined')
-    (globalThis as any).Swiper = class { update() {} destroy() {} on() {} }
+import { doctrine_places_deployed, doctrine_places_home, doctrine_places_signed_out } from '../../../fixtures/features/ships'
 
 export default {
     title: 'Features/Ships/DoctrinesList',
@@ -16,59 +9,77 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The doctrines index: a reel of market locations (Amamake, Rens, Auga...) with the active one highlighted, over a grid of doctrine cards linking to each doctrine page. It is the body of `/ships/doctrines/`, where `?location_id=` picks the location. The scenarios show the multi-location reel, a single location with no reel, the all-locations view and a location with no doctrines.',
+                component: 'The body of `/ships/doctrines/`: every doctrine on one page, the deployed ones first and larger inside one red outline. DoctrineSearch above it filters by doctrine or ship, and a match by ship shows that ship. The scenarios show a signed-in pilot\'s view, the same signed out, a search by ship, one with no match, no deployment and no doctrines.',
             },
         },
     },
     argTypes: {
-        active_doctrine_location_ui: { control: 'object', description: 'The location being shown (`DoctrineLocationUI`); id 0 means all locations.' },
-        non_active_doctrine_location_ui: { control: 'object', description: 'The other locations, shown as reel slides. With none, the reel is hidden.' },
+        places: { control: 'object', description: 'The doctrines by where they are flown from (`DoctrinePlace[]`, from `fetch_doctrine_list`). `ready` is null signed out, `name` null when the viewer may not be told where a deployment is.' },
     },
-    args: {
-        active_doctrine_location_ui: doctrine_location_amamake,
-        non_active_doctrine_location_ui: [doctrine_location_rens, doctrine_location_auga],
-    },
+    args: { places: doctrine_places_deployed },
 }
 
-const cards = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole('list')[0].querySelectorAll('a.doctrine-card-container')
+const search = (text: string) => window.dispatchEvent(new CustomEvent('doctrine-search', { detail: text }))
+const shown = (canvasElement: HTMLElement) =>
+    within(canvasElement).queryAllByRole('heading', { level: 2 }).map((title) => title.firstChild?.textContent?.trim())
 
-export const AmamakeWithReel = {
+export const DeployedAndHome = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
-        await expect(canvasElement.querySelectorAll('a.doctrine-card-container')).toHaveLength(4)
-        await expect(canvas.getByText('4 doctrines')).toBeVisible()
-        await expect(canvas.getByText('2 doctrines')).toBeVisible()
-        await expect(canvas.getByText('1 doctrine')).toBeVisible()
-        const hrefs = Array.from(canvasElement.querySelectorAll('a.doctrine-card-container')).map(a => a.getAttribute('href'))
-        await expect(hrefs.every(href => href?.endsWith('?location_id=60003760'))).toBe(true)
-        await expect(hrefs.some(href => href?.startsWith('/ships/doctrines/12-rifter-frigate-roam/'))).toBe(true)
+        const deployed = canvas.getByRole('region', { name: 'Deployed to Providence' })
+        await expect(within(deployed).getAllByRole('link')).toHaveLength(2)
+        await expect(canvas.getAllByRole('link')).toHaveLength(6)
+        await expect(canvas.getAllByText('Ready')).toHaveLength(2)
+        await expect(canvas.getAllByText('Not ready')).toHaveLength(4)
+        await expect(canvas.getByRole('link', { name: /Rifter Frigate Roam/ }).getAttribute('href')).toBe('/ships/doctrines/12-rifter-frigate-roam/')
     },
 }
 
-export const SingleLocationNoReel = {
-    args: { non_active_doctrine_location_ui: [] },
+export const SignedOut = {
+    args: { places: doctrine_places_signed_out },
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(canvasElement.querySelectorAll('a.doctrine-card-container')).toHaveLength(4)
-        await expect(within(canvasElement).queryByText('2 doctrines')).toBeNull()
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('region', { name: 'Deployed' })).toBeVisible()
+        await expect(canvas.queryByText(/ready/i)).toBeNull()
     },
 }
 
-export const AllLocations = {
-    args: { active_doctrine_location_ui: doctrine_location_all, non_active_doctrine_location_ui: [doctrine_location_amamake, doctrine_location_rens] },
+export const SearchByShip = {
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(canvasElement.querySelectorAll('a.doctrine-card-container')).toHaveLength(6)
-        // The all-locations view carries no location filter on the card links.
-        const hrefs = Array.from(canvasElement.querySelectorAll('a.doctrine-card-container')).map(a => a.getAttribute('href'))
-        await expect(hrefs.some(href => href?.includes('location_id'))).toBe(false)
-        await expect(within(canvasElement).getByText('6 doctrines')).toBeVisible()
+        search('scimitar')
+        await waitFor(() => expect(shown(canvasElement)).toEqual(['Hurricane Autocannon Fleet']))
+        // The ship that matched, not the doctrine's own.
+        const picture = canvasElement.querySelector('.doctrine-tile img') as HTMLImageElement
+        await waitFor(() => expect(picture.getAttribute('src')).toContain('/11978/'))
+        search('')
+        await waitFor(() => expect(shown(canvasElement)).toHaveLength(6))
+        await waitFor(() => expect(picture.getAttribute('src')).not.toContain('/11978/'))
+        search('Rifter FRIGATE')
+        await waitFor(() => expect(shown(canvasElement)).toEqual(['Rifter Frigate Roam']))
+        await waitFor(() => expect(within(canvasElement).queryByRole('region')).toBeNull())
     },
 }
 
-export const NoDoctrinesAtLocation = {
-    args: { active_doctrine_location_ui: doctrine_location_empty, non_active_doctrine_location_ui: [doctrine_location_amamake] },
+export const NoMatch = {
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(canvasElement.querySelectorAll('a.doctrine-card-container')).toHaveLength(0)
-        await expect(within(canvasElement).getByText('0 doctrines')).toBeVisible()
-        await expect(within(canvasElement).getByText('4 doctrines')).toBeVisible()
+        search('avatar')
+        await waitFor(() => expect(shown(canvasElement)).toEqual([]))
+        await expect(within(canvasElement).getByText('No doctrine or ship by that name.')).toBeVisible()
+    },
+}
+
+export const NothingDeployed = {
+    args: { places: doctrine_places_home },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(within(canvasElement).queryByRole('region')).toBeNull()
+        await expect(within(canvasElement).getAllByRole('link')).toHaveLength(2)
+    },
+}
+
+export const NoDoctrines = {
+    args: { places: [] },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(within(canvasElement).queryAllByRole('link')).toHaveLength(0)
+        await expect(canvasElement.textContent?.trim()).not.toBe('')
     },
 }

@@ -218,6 +218,7 @@ ROUTES: dict[str, str] = {
     "exits.": "community",
     "alliance.": "community",
     "fittings.": "community",
+    "srp.": "community",
     "capabilities.": "community",
     "timezones.": "community",
     "taskboard.": "community",

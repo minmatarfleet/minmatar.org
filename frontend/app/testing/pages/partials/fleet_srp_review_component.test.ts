@@ -71,6 +71,13 @@ it("approves for the SRP team and closes the dialog", async () => {
   expect(response.headers.get("HX-Trigger")).toBe("srp-decided");
 });
 
+it.each([["Error sending mail: ESI 520", true], ["Queued", false]])("warns about a decision mail that is %s: %s", async (evemail_status, warns) => {
+  viewer.processes = true;
+  vi.mocked(update_fleet_srp).mockResolvedValue({ database_update_status: "Success", evemail_status } as never);
+  const { html } = await decide("approved");
+  expect(html.includes("the EVE mail to the pilot failed")).toBe(warns);
+});
+
 it("keeps the dialog open and says so when the decision isn't saved", async () => {
   vi.mocked(update_fleet_srp).mockRejectedValue(new Error("Already paid"));
   const { response, html } = await decide("rejected", "A long enough reason");

@@ -6,6 +6,7 @@ from typing import Sequence
 
 from eveonline.helpers.universe import resolve_types_by_name
 from eveuniverse.models import EveType
+from industry.helpers.stored_data import stored_data
 
 from buyback.helpers.accepted_items import (
     compressed_ore_buy_market_name,
@@ -33,7 +34,14 @@ def batch_estimate_guide_isk(
     """
     if not rows:
         return []
+    # Reads each ore's materials once, from our tables only.
+    with stored_data():
+        return _estimate_guide_isk(rows)
 
+
+def _estimate_guide_isk(
+    rows: Sequence[tuple[int | None, str, int]],
+) -> list[float | None]:
     settings = EveBuybackSettings.load()
     rules = settings.rates()
     refine_rate = float(rules["ore_refine"])
@@ -41,7 +49,9 @@ def batch_estimate_guide_isk(
     type_ids = [int(type_id) for type_id, _, _ in rows if type_id]
     types_by_id = {
         eve_type.id: eve_type
-        for eve_type in EveType.objects.filter(id__in=type_ids)
+        for eve_type in EveType.objects.filter(id__in=type_ids).select_related(
+            "eve_group"
+        )
     }
 
     # Rows whose type id is missing or unknown fall back to their name,
