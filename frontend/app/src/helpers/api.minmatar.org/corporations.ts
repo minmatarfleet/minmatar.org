@@ -328,8 +328,7 @@ export async function send_corporation_discord_invites(access_token: string, cor
     return await response.json() as CorporationDiscordInvitesSent
 }
 
-/** Queue a fresh read of who is on the server. */
-/** False when the server was read too recently to be read again now. */
+/** Queue a fresh read of who is on the server; false when it was read too recently. */
 export async function refresh_corporation_discord_invites(access_token: string, corporation_id: number) {
     const response = await api_response(
         `${API_ENDPOINT}/corporations/${corporation_id}/discord/invites/refresh`,
