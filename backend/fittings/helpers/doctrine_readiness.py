@@ -66,7 +66,8 @@ class Gap:
     fitting_ids: list[int]
     # elsewhere: where they are. None when the site can't name it.
     from_name: str | None = None
-    # no_ship: one they can fly is for sale where it is flown, or at home.
+    # no_ship: one is for sale where it is flown, or at home. Only ships
+    # they can fly, when there are any.
     on_contract: bool = False
     # no_ship: they own one of its hulls, but can't fly it.
     owns_other: bool = False
@@ -94,26 +95,27 @@ class Readiness:
     to_location_id: int | None = None
 
 
-def _sees_pilot(characters: list[EveCharacter], user) -> bool:
-    """The site has read the main's skills and ships lately. Without a main,
-    any one character's."""
-    main = user_primary_character(user)
-    pks = [main.pk] if main else [character.pk for character in characters]
-    sections = defaultdict(set)
+def _seen_lately(user) -> dict[str, set[int]] | None:
+    """{section: the characters whose skills or ships the site has read
+    lately}, or None when it lost sight of the main (without a main, of
+    everyone). An alt it lost sight of may have sold what it last had."""
+    sections: dict[str, set[int]] = {ASSETS: set(), SKILLS: set()}
     for pk, section in EveCharacterSyncState.objects.filter(
-        character_id__in=pks,
+        character__in=EveCharacter.objects.filter(user=user),
         section__in=(ASSETS, SKILLS),
         synced_at__gte=timezone.now() - STALE_AFTER,
     ).values_list("character_id", "section"):
-        sections[pk].add(section)
-    return any(len(found) == 2 for found in sections.values())
+        sections[section].add(pk)
+    both = sections[ASSETS] & sections[SKILLS]
+    main = user_primary_character(user)
+    return sections if (main.pk in both if main else both) else None
 
 
 def pilot_ships(user, doctrines: list[EveDoctrine]) -> PilotShips | None:
     """The pilot's skills and hulls for these doctrines, or None when the
     site can't see them. The same few queries for one doctrine or all."""
-    characters = list(EveCharacter.objects.filter(user=user))
-    if not characters or not _sees_pilot(characters, user):
+    seen = _seen_lately(user)
+    if seen is None:
         return None
     fittings = {
         placement.fitting_id: placement.fitting.ship_id
@@ -122,7 +124,7 @@ def pilot_ships(user, doctrines: list[EveDoctrine]) -> PilotShips | None:
     }
     ships = PilotShips(academy=is_academy(user))
     rows = CharacterFittingReadiness.objects.filter(
-        character__in=characters, fitting_id__in=list(fittings)
+        character_id__in=seen[SKILLS], fitting_id__in=list(fittings)
     ).values_list(
         "fitting_id",
         "doctrine_ready",
@@ -135,12 +137,9 @@ def pilot_ships(user, doctrines: list[EveDoctrine]) -> PilotShips | None:
             ships.flyable.add(fitting_id)
         days = core if strategic else hard
         ships.days[fitting_id] = min(days, ships.days.get(fitting_id, days))
-    if fittings and not ships.days:
-        # The capability engine hasn't rated them yet.
-        return None
     asset_names: dict[int, str] = {}
     for type_id, location_id, name in EveCharacterAsset.objects.filter(
-        character__in=characters, type_id__in=set(fittings.values())
+        character_id__in=seen[ASSETS], type_id__in=set(fittings.values())
     ).values_list("type_id", "location_id", "location_name"):
         ships.parked[type_id].add(location_id)
         asset_names[location_id] = name
@@ -202,13 +201,24 @@ def ready_fittings(doctrine: EveDoctrine, ships: PilotShips) -> list[int]:
     ]
 
 
+def _can_say(doctrine: EveDoctrine, ships: PilotShips | None) -> bool:
+    """The site has seen the pilot, and the capability engine has rated them
+    for a ship that counts. A doctrine without one has no state."""
+    return ships is not None and any(
+        fitting_id in ships.days
+        for fitting_id in _counted(doctrine, ships.academy)
+    )
+
+
 def doctrine_states(
     doctrines: list[EveDoctrine], ships: PilotShips | None
 ) -> dict[int, bool | None]:
     """{doctrine: ready, not ready, or None when the site can't say}."""
     return {
         doctrine.pk: (
-            None if ships is None else bool(ready_fittings(doctrine, ships))
+            bool(ready_fittings(doctrine, ships))
+            if ships and _can_say(doctrine, ships)
+            else None
         )
         for doctrine in doctrines
     }
@@ -323,7 +333,7 @@ def readiness(
 ) -> Readiness:
     """Ready or not, and the one gap to close first: a ship somewhere else,
     then no ship, then skills."""
-    if ships is None:
+    if ships is None or not _can_say(doctrine, ships):
         return Readiness(ready=None)
     to_name, to_location_id = _destination(doctrine, stagings)
     ready = ready_fittings(doctrine, ships)
@@ -342,10 +352,8 @@ def _gap(
     ships: PilotShips,
     stagings: ViewerStagings,
     to_name: str | None,
-) -> Gap | None:
+) -> Gap:
     counted = _counted(doctrine, ships.academy)
-    if not counted:
-        return None
     flyable = {
         fitting_id: hull
         for fitting_id, hull in counted.items()
@@ -367,11 +375,14 @@ def _gap(
             fitting_ids=[closest],
             days=max(1, math.ceil(ships.days[closest])),
         )
-    wanted = flyable or counted
+    # Nothing they can fly yet: the one they are closest to.
+    wanted = list(flyable) or sorted(
+        counted, key=lambda fitting_id: ships.days.get(fitting_id, math.inf)
+    )
     for_sale = _for_sale(doctrine, stagings, wanted)
     return Gap(
         kind="no_ship",
-        fitting_ids=(for_sale or list(wanted))[:1],
+        fitting_ids=(for_sale or wanted)[:1],
         on_contract=bool(for_sale),
         owns_other=bool(owned),
     )

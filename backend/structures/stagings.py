@@ -85,7 +85,8 @@ class ViewerStagings:
     # The deployments whose place the viewer may be told.
     deployments: list[dict]
     # Locations the viewer may be told something is deployed to, named or
-    # not. An undisclosed campaign's are only in here for its members.
+    # not: the ones above, and a disclosed campaign's. A deployment that is
+    # hidden for any other reason isn't in here.
     deployed_ids: frozenset[int]
     campaigns: list[Campaign]
 
@@ -151,9 +152,7 @@ def stagings_for(user) -> ViewerStagings:
             if row["deployment"]
             and not row["staging"]
             and (
-                row["location_id"] in named
-                or not row["campaign_id"]
-                or row["campaign_id"] in campaigns
+                row["location_id"] in named or row["campaign_id"] in campaigns
             )
         ),
         campaigns=sorted(

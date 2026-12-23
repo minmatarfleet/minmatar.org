@@ -24,6 +24,7 @@ from eveonline.models import (
     EveCharacterAsset,
     EveCharacterSyncState,
     EveCorporation,
+    EveLocation,
 )
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
 from groups.helpers.feature_access import clear_feature_cache
@@ -165,15 +166,17 @@ class DoctrineReadinessTestCase(TestCase):
             for place in self.board(signed_in)
         ]
 
-    def state(self):
+    def state(self, doctrine=None):
         """What the list says, which must be what the page says."""
         states = {
             row["doctrine_id"]: row["ready"]
             for place in self.board()
             for row in place["doctrines"]
         }
-        self.assertEqual(states[self.doctrine.pk], self.readiness()["ready"])
-        return states[self.doctrine.pk]
+        doctrine = doctrine or self.doctrine
+        ready = states[doctrine.pk]
+        self.assertEqual(ready, self.readiness(doctrine)["ready"])
+        return ready
 
 
 class ReadyTests(DoctrineReadinessTestCase):
@@ -211,6 +214,7 @@ class ReadyTests(DoctrineReadinessTestCase):
         self.assertIs(self.state(), True)
 
     def test_capitals_and_alts_do_not_count(self):
+        self.rate(self.heretic, ready=False)
         for role, ship_id in (("capitals", 19720), ("alts", 11969)):
             fitting = self.add_ship(self.doctrine, role, ship_id, role)
             self.rate(fitting, ready=True)
@@ -218,6 +222,7 @@ class ReadyTests(DoctrineReadinessTestCase):
         self.assertIs(self.state(), False)
 
     def test_academy_ships_count_for_academy_pilots_only(self):
+        self.rate(self.heretic, ready=False)
         rifter = self.add_ship(self.doctrine, "Rifter", 587, "secondary")
         self.rate(rifter, ready=True)
         self.park(587, HOME)
@@ -268,6 +273,29 @@ class UnknownTests(DoctrineReadinessTestCase):
         self.rate(self.guardian, ready=True)
         set_primary_character(self.user, main)
         self.assert_unknown()
+
+    def test_an_alt_not_seen_lately_is_left_out(self):
+        set_primary_character(self.user, self.pilot)
+        alt = self.make_character(9003, "Lost alt", seen=())
+        self.rate(self.guardian, ready=False, core=5)
+        self.rate(self.guardian, ready=True, character=alt)
+        self.park(11987, HOME)
+        self.park(22452, JITA, "Jita IV - Moon 4", character=alt)
+        body = self.readiness()
+        self.assertIs(self.state(), False)
+        self.assertEqual(body["gap"]["kind"], "skills")
+        self.assertEqual(body["away"], [])
+
+    def test_a_doctrine_without_a_ship_that_counts(self):
+        EveDoctrineFitting.objects.update(role="secondary")
+        self.rate(self.guardian, ready=True)
+        self.assert_unknown()
+
+    def test_a_new_doctrine_nobody_is_rated_for_yet(self):
+        self.rate(self.guardian, ready=True)
+        new = self.make_doctrine("New", self.home)
+        self.add_ship(new, "Sabre", 22456)
+        self.assertIsNone(self.state(new))
 
 
 class GapTests(DoctrineReadinessTestCase):
@@ -350,12 +378,17 @@ class GapTests(DoctrineReadinessTestCase):
         self.park(11987, HOME)
         self.assertEqual(self.readiness()["gap"]["days"], 1)
 
-    def test_only_academy_ships_leaves_nothing_to_say(self):
-        EveDoctrineFitting.objects.update(role="secondary")
-        self.rate(self.guardian, ready=True)
-        body = self.readiness()
-        self.assertIs(body["ready"], False)
-        self.assertIsNone(body["gap"])
+    def test_with_nothing_to_fly_yet_the_closest_ship_is_named(self):
+        self.rate(self.guardian, ready=False, core=30)
+        self.rate(self.heretic, ready=False, core=4)
+        self.assertEqual(
+            self.readiness()["gap"]["fitting_ids"], [self.heretic.pk]
+        )
+        for ship in (self.guardian, self.heretic):
+            self.sell(ship, self.home)
+        gap = self.readiness()["gap"]
+        self.assertEqual(gap["kind"], "no_ship")
+        self.assertEqual(gap["fitting_ids"], [self.heretic.pk])
 
     def test_missing_doctrine_and_signed_out(self):
         url = "/api/doctrines/999999/readiness"
@@ -423,6 +456,19 @@ class PlacesTests(DoctrineReadinessTestCase):
                 ("elsewhere", None, [self.away.pk]),
             ],
         )
+
+    def test_a_hidden_deployment_without_a_campaign_is_not_given_away(self):
+        self.forward.deployment_campaign = None
+        self.forward.audience = EveLocation.AUDIENCE_ALLIANCE
+        self.forward.save()
+        for signed_in in (True, False):
+            self.assertEqual(
+                self.listed(signed_in),
+                [
+                    ("home", "Amamake", [self.doctrine.pk, self.both.pk]),
+                    ("elsewhere", None, [self.away.pk]),
+                ],
+            )
 
     def test_the_page_does_not_name_a_hidden_deployment_either(self):
         self.add_ship(self.away, "Sacrilege", 12019)

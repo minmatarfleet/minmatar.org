@@ -51,7 +51,7 @@ and for academy pilots the ships none of their characters can fly yet. A ship no
 
 `GET /api/doctrines/board` groups the doctrines by place for the list and the row at the foot of a doctrine's page:
 deployments first, then the home staging, then elsewhere, each doctrine once (`backend/fittings/helpers/doctrine_places.py`).
-A deployment the viewer may not know about has no name; the rules are those of `GET /api/structures/stagings`
+A deployment the viewer may not know about has no name; the rules are those of `GET /api/structures/locations/stagings`
 (`backend/structures/stagings.py`). Signed in, it also says whether the pilot is ready.
 
 `GET /api/doctrines/{id}/readiness` has the detail for the signed-in pilot: which ships are ready, and the one thing to
@@ -63,7 +63,7 @@ fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
 - **Not ready** gives the first of these that is true: a ship they can fly is somewhere else, they have no such ship, or
   their skills are short.
 - **Unknown** (no state on the page) is when the site hasn't read the main character's assets and skills in the last
-  seven days.
+  seven days, or hasn't rated the pilot for any ship that counts. An alt not read in seven days is left out.
 
 ## Change history
 
