@@ -7,12 +7,12 @@ from groups.helpers.feature_access import (
     tribe_group_effective_affiliation_ids,
 )
 from groups.models import AffiliationType
+from timezones.schemas import TimezoneTag
+from timezones.services import timezone_tags_for
 from tribes.helpers.structure import can_manage_structure
 from tribes.endpoints.groups.rank_serializers import (
     serialize_tribe_group_ranks,
 )
-from timezones.schemas import TimezoneTag
-from timezones.services import timezone_tags_for
 from tribes.endpoints.groups.schemas import (
     AffiliationRefSchema,
     QualifyingAssetTypeSchema,
