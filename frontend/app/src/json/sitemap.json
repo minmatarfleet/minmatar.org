@@ -911,29 +911,16 @@
         "description": "page_finder.buyback.description"
     },
     {
-        "slug": "buyback_contracts",
-        "path": "/market/buyback/contracts/",
-        "publish": true,
-        "description": "page_finder.buyback_contracts.description"
-    },
-    {
         "slug": "buyback_stocks",
-        "path": "/market/buyback/stocks/",
+        "path": "/market/buyback/buy/",
         "publish": true,
         "description": "page_finder.buyback_stocks.description"
     },
     {
-        "slug": "buyback_orders",
-        "path": "/market/buyback/orders/",
+        "slug": "buyback_history",
+        "path": "/market/buyback/history/",
         "publish": true,
-        "sitemap": false,
-        "description": "page_finder.buyback_orders.description"
-    },
-    {
-        "slug": "buyback_contracts.history",
-        "path": "/market/buyback/contracts/history/",
-        "publish": true,
-        "description": "page_finder.buyback_contracts.history.description"
+        "description": "page_finder.buyback_history.description"
     },
     {
         "slug": "staging_supply.ops",

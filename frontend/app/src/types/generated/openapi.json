@@ -6235,6 +6235,211 @@
         "title": "BuybackContractsStatsResponse",
         "type": "object"
       },
+      "BuybackHistoryResponse": {
+        "properties": {
+          "can_manage": {
+            "default": false,
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "finished": {
+            "items": {
+              "$ref": "#/components/schemas/BuybackHistoryRowResponse"
+            },
+            "title": "Finished",
+            "type": "array"
+          },
+          "finished_total": {
+            "title": "Finished Total",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "linked_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuybackHistoryRowResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linked_order_missing": {
+            "default": false,
+            "title": "Linked Order Missing",
+            "type": "boolean"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "outstanding": {
+            "items": {
+              "$ref": "#/components/schemas/BuybackHistoryRowResponse"
+            },
+            "title": "Outstanding",
+            "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/BuybackHistoryStatsResponse"
+          }
+        },
+        "required": [
+          "outstanding",
+          "finished",
+          "finished_total",
+          "limit",
+          "offset",
+          "stats"
+        ],
+        "title": "BuybackHistoryResponse",
+        "type": "object"
+      },
+      "BuybackHistoryRowResponse": {
+        "properties": {
+          "accepted_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted By Id"
+          },
+          "accepted_by_name": {
+            "default": "",
+            "title": "Accepted By Name",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "sell or buy, from the pilot's side",
+            "title": "Kind",
+            "type": "string"
+          },
+          "location_name": {
+            "default": "",
+            "title": "Location Name",
+            "type": "string"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuybackPurchaseOrderResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pilot_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pilot Id"
+          },
+          "pilot_is_corporation": {
+            "default": false,
+            "title": "Pilot Is Corporation",
+            "type": "boolean"
+          },
+          "pilot_name": {
+            "default": "",
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "source": {
+            "description": "contract, order or market",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "id",
+          "status",
+          "created_at",
+          "volume",
+          "price"
+        ],
+        "title": "BuybackHistoryRowResponse",
+        "type": "object"
+      },
+      "BuybackHistoryStatsResponse": {
+        "properties": {
+          "average_processing_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Processing Seconds"
+          },
+          "finished_count": {
+            "title": "Finished Count",
+            "type": "integer"
+          },
+          "outstanding_count": {
+            "title": "Outstanding Count",
+            "type": "integer"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "window_days": {
+            "default": 30,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outstanding_count",
+          "finished_count"
+        ],
+        "title": "BuybackHistoryStatsResponse",
+        "type": "object"
+      },
       "BuybackLedgerEntryResponse": {
         "properties": {
           "counterparty_id": {
@@ -80165,6 +80370,90 @@
           }
         },
         "summary": "Get Contracts Stats",
+        "tags": [
+          "Buyback",
+          "Buyback"
+        ]
+      }
+    },
+    "/api/buyback/history": {
+      "get": {
+        "description": "Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.",
+        "operationId": "buyback_endpoints_get_history_get_history",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "",
+              "enum": [
+                "",
+                "sell",
+                "buy"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuybackHistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Get History",
         "tags": [
           "Buyback",
           "Buyback"

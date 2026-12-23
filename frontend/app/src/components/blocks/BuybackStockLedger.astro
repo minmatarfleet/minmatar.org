@@ -1,240 +1,145 @@
 ---
+/**
+ * The stock buyback has for sale, on the Buy tab: one column for each
+ * category, as Sell lists what it accepts, with how much there is.
+ */
 import { i18n } from '@helpers/i18n'
-import type { BuybackOnHandItem } from '@dtypes/api.minmatar.org'
-import {
-    BUYBACK_STOCK_CATEGORIES,
-    group_stock_items,
-    janice_tsv_from_stock_groups,
-} from '@helpers/buyback_ore'
-import { format_isk } from '@helpers/numbers'
-import { escape_html } from '@helpers/string'
+const { t } = i18n(Astro.url)
 
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import ItemPicture from '@components/blocks/ItemPicture.astro'
-import BuybackRateBadge from '@components/blocks/BuybackRateBadge.astro'
-import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import type { BuybackOnHandItem } from '@dtypes/api.minmatar.org'
+import type { DisplayItem } from '@dtypes/layout_components'
+import { BUYBACK_STOCK_CATEGORIES, group_stock_items, janice_tsv_from_stock_groups } from '@helpers/buyback_ore'
+import { format_isk } from '@helpers/numbers'
 
 interface Props {
-    stock_items: BuybackOnHandItem[]
+    stock_items:    BuybackOnHandItem[];
+    /** Where the buyer picks it up, from the buyback settings. */
+    place?:         string;
+    /** What the stock is worth: phones have no stat cards, so it shows beside the title there. */
+    value?:         number | null;
 }
 
-const { t } = i18n(Astro.url)
-const { stock_items } = Astro.props
+const { stock_items, place = '', value = null } = Astro.props
 
-const STOCK_CATEGORY_LABELS: Record<(typeof BUYBACK_STOCK_CATEGORIES)[number], string> = {
+const stock_groups = group_stock_items(stock_items)
+const janice_tsv = janice_tsv_from_stock_groups(stock_groups)
+
+const labels: Record<string, string> = {
     ore: t('buyback.info.group.ore'),
     p1: t('buyback.info.group.p1'),
     p2: t('buyback.info.group.p2'),
     p3: t('buyback.info.group.p3'),
     p4: t('buyback.info.group.p4'),
+    other: t('buyback.stock.group.other'),
 }
-
-const stock_groups = group_stock_items(stock_items)
-const janice_tsv = janice_tsv_from_stock_groups(stock_groups)
-const categorized_sections = BUYBACK_STOCK_CATEGORIES
+const sections = [...BUYBACK_STOCK_CATEGORIES, 'other']
     .map((category) => ({
-        category,
-        label: STOCK_CATEGORY_LABELS[category],
-        groups: stock_groups.filter((group) => group.category === category),
+        label: labels[category],
+        items: stock_groups
+            .filter((group) => group.category === category)
+            .map((group): DisplayItem => ({
+                type_id: group.type_id,
+                name: group.label,
+                in_demand: group.in_demand,
+                quantity: group.quantity,
+                isk_value: group.isk_value,
+                variants: group.variants.length > 1 ? group.variants : undefined,
+            }))
+            // What sells first on top, as on Sell.
+            .sort((a, b) => Number(b.in_demand) - Number(a.in_demand)),
     }))
-    .filter((section) => section.groups.length > 0)
-const other_groups = stock_groups.filter((group) => group.category === 'other')
-const stock_sections = other_groups.length > 0
-    ? [...categorized_sections, { category: 'other' as const, label: t('buyback.stock.group.other'), groups: other_groups }]
-    : categorized_sections
+    .filter((section) => section.items.length > 0)
 
-function format_qty(qty: number): string {
-    return qty.toLocaleString()
-}
-
-
-function variants_tip_html(variants: Array<{ name: string; quantity: number; isk_value?: number | null }>): string {
-    const lines = [
-        `<strong>${t('buyback.info.ore_variants')}</strong>`,
-        ...variants.map((variant) => {
-            const qty = format_qty(variant.quantity)
-            const isk = format_isk(variant.isk_value, { suffix: ' ISK' })
-            return `${escape_html(variant.name)}: ${qty} · ${isk}`
-        }),
-    ]
-    return lines.join('<br>')
-}
-import StylessButton from '@components/blocks/StylessButton.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Button from '@components/blocks/Button.astro'
+import BuybackItemGrid from '@components/blocks/BuybackItemGrid.astro'
+import BuybackKey from '@components/blocks/BuybackKey.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 ---
 
-<section class="[ buyback-stock-ledger ]">
-    <ComponentBlock
-        class="[ buyback-stock-ledger__card ]"
-        padding_block="var(--space-m)"
-        padding_inline="var(--space-m)"
-    >
-        <Flexblock gap='var(--space-m)'>
-            <FlexInline
-                justification='space-between'
-                gap='var(--space-s)'
-                class="[ w-full flex-wrap items-center ]"
-            >
-                <h3>{t('buyback.stock.title')}</h3>
+<ComponentBlock padding_block="var(--space-s)" padding_inline="var(--space-s)">
+    <Flexblock gap="var(--space-s)">
+        <div class="[ stock-header ]">
+            <h3>{place ? t('buyback.stock.title_at').replace('{place}', place) : t('buyback.stock.title')}</h3>
+            {value !== null && <span class="[ stock-header__value ]">{format_isk(value)} ISK</span>}
+            {sections.length > 0 && <div class="[ stock-header__key ]"><BuybackKey /></div>}
+            <div class="[ stock-header__actions ]">
+                <Button
+                    class="[ stock-header__buy ]"
+                    variant="primary"
+                    type="button"
+                    x-on:click="$dispatch('buy-from-stock')"
+                >
+                    {t('buyback.purchase.start')}
+                </Button>
                 {janice_tsv &&
                     <ClipboardButton
                         id="buyback-stock-janice"
                         text={t('buyback.purchase.copy_janice')}
                     >{janice_tsv}</ClipboardButton>
                 }
-            </FlexInline>
+            </div>
+        </div>
 
-            {stock_groups.length === 0 ?
-                <p>{t('buyback.stock.empty')}</p>
-                :
-                <Flexblock gap='var(--space-s)'>
-                    {stock_sections.map((section) =>
-                        <Flexblock gap='var(--space-3xs)'>
-                            {section.label &&
-                                <h4 class="[ buyback-stock-ledger__group-title ]">{section.label}</h4>
-                            }
-                            <!-- Columns of ~24rem keep each name beside its numbers on a wide screen. -->
-                            <ul class="[ buyback-stock-ledger__stock-list ]">
-                                {section.groups.map((group) => {
-                                    const show_variants = group.variants.length > 1
-                                    return (
-                                        <li>
-                                            <FlexInline
-                                                gap='var(--space-3xs)'
-                                                class="[ buyback-stock-ledger__stock-row ]"
-                                            >
-                                                <ItemPicture
-                                                    item_id={group.type_id}
-                                                    item_name={group.label}
-                                                    size={24}
-                                                    icon_quality={32}
-                                                />
-                                                <FlexInline
-                                                    gap='var(--space-3xs)'
-                                                    class="[ buyback-stock-ledger__name-group ]"
-                                                >
-                                                    <span class="[ buyback-stock-ledger__name ]">{group.label}</span>
-                                                    {show_variants &&
-                                                        <StylessButton
-                                                            type="button"
-                                                            class="[ buyback-stock-ledger__variants ]"
-                                                            aria-label={t('buyback.info.ore_variants')}
-                                                            data-tippy-content={variants_tip_html(group.variants)}
-                                                            data-tippy-allowHTML="true"
-                                                        >
-                                                            <span aria-hidden="true">i</span>
-                                                            <span class="[ buyback-stock-ledger__variants-count ]">
-                                                                {t('buyback.info.ore_variants_count').replace(
-                                                                    '{count}',
-                                                                    String(group.variants.length),
-                                                                )}
-                                                            </span>
-                                                        </StylessButton>
-                                                    }
-                                                    <BuybackRateBadge in_demand={group.in_demand} />
-                                                </FlexInline>
-                                                <span class="[ buyback-stock-ledger__qty ]">{format_qty(group.quantity)}</span>
-                                                <span class="[ buyback-stock-ledger__isk ]">{format_isk(group.isk_value, { suffix: ' ISK' })}</span>
-                                            </FlexInline>
-                                        </li>
-                                    )
-                                })}
-                            </ul>
-                        </Flexblock>
-                    )}
-                </Flexblock>
-            }
-        </Flexblock>
-    </ComponentBlock>
-</section>
+        {sections.length > 0 ?
+            <BuybackItemGrid groups={sections} />
+            :
+            <EmptyState title={t('buyback.stock.empty')} />
+        }
+    </Flexblock>
+</ComponentBlock>
 
 <style lang="scss">
-    .buyback-stock-ledger__group-title {
-        margin: 0;
-        font-size: var(--step--2);
-        font-weight: 600;
-        line-height: 1.3;
-        color: var(--faded);
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
+    .stock-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-m);
     }
 
-    /* Doubled class: it must outrank the Flexblock gap margin whatever the stylesheet order. */
-    .buyback-stock-ledger__stock-list.buyback-stock-ledger__stock-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
-        gap: var(--space-3xs) var(--space-l);
-    }
-
-    .buyback-stock-ledger__name-group {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .buyback-stock-ledger__name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .buyback-stock-ledger__qty,
-    .buyback-stock-ledger__isk {
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-    }
-
-    .buyback-stock-ledger__qty {
+    .stock-header__value {
+        display: none;
         color: var(--highlight);
     }
 
-    .buyback-stock-ledger__isk {
-        color: var(--faded);
-        min-width: 4.5rem;
-        text-align: end;
+    .stock-header__actions {
+        margin-inline-start: auto;
     }
 
-    .buyback-stock-ledger__variants {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35em;
-        flex-shrink: 0;
-        margin: 0;
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: var(--faded);
-        cursor: help;
-        font: inherit;
-        line-height: 1;
+    :global(html .stock-header__buy) {
+        display: none;
+    }
 
-        > span[aria-hidden="true"] {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 1.1em;
-            height: 1.1em;
-            border: solid 1px currentColor;
-            border-radius: 50%;
-            font-size: 0.7em;
-            font-weight: 700;
-            font-style: italic;
-            line-height: 1;
+    @media (max-width: 48rem) {
+        :global(html .stock-header__buy) {
+            display: block;
         }
-    }
 
-    .buyback-stock-ledger__variants:hover,
-    .buyback-stock-ledger__variants:focus-visible {
-        color: var(--fleet-yellow);
-        outline: none;
-    }
+        .stock-header {
+            justify-content: space-between;
+        }
 
-    .buyback-stock-ledger__variants-count {
-        font-size: var(--step--2);
-        white-space: nowrap;
+        .stock-header__value {
+            display: inline;
+        }
+
+        .stock-header__key {
+            flex-basis: 100%;
+        }
+
+        .stock-header__actions {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            flex-basis: 100%;
+
+            > :global(*),
+            :global(.button) {
+                width: 100%;
+                max-width: none;
+            }
+        }
     }
 </style>

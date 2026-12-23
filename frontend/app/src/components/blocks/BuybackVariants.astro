@@ -24,12 +24,13 @@ import ItemBadge from '@components/blocks/ItemBadge.astro'
         padding_inline='var(--space-2xs)'
     >
         <Flexblock gap='var(--space-3xs)'>
-            <small>{t('buyback.info.ore_variants')}</small>
+            {item.quantity === undefined && <small>{t('buyback.info.ore_variants')}</small>}
             {item.variants.map(variant =>
                 <ItemBadge
                     item_name={variant.name}
                     type_id={variant.type_id}
                     size={32}
+                    quantity={variant.quantity}
                 />
             )}
         </Flexblock>

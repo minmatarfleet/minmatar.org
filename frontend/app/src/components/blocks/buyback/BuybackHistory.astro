@@ -1,0 +1,165 @@
+---
+/**
+ * The History tab of buyback: what was sold to it and bought from it. The
+ * figures, a filter, then Outstanding above Finished in one set of columns,
+ * and a pager over the finished ones.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import type { BuybackHistory } from '@dtypes/api.minmatar.org'
+import {
+    BUYBACK_HISTORY_KINDS,
+    BUYBACK_HISTORY_PAGE_SIZE,
+    buyback_history_query,
+    finished_with_linked_order,
+    type BuybackHistoryParams,
+} from '@helpers/buyback_history'
+import { from_now_diff, humanize_duration_seconds } from '@helpers/date'
+
+interface Props extends Partial<BuybackHistoryParams> {
+    history: BuybackHistory;
+}
+
+const { history, kind = '', page = 1, order = null } = Astro.props
+const { stats } = history
+const days = String(stats.window_days)
+
+const updated = stats.updated_at
+    ? t('buyback.history.updated').replace('{time}', from_now_diff(lang, new Date(stats.updated_at)))
+    : undefined
+const average = stats.average_processing_seconds == null
+    ? '—'
+    : humanize_duration_seconds(lang, stats.average_processing_seconds)
+
+const filters = [
+    { value: '' as const, label: t('buyback.history.all') },
+    ...BUYBACK_HISTORY_KINDS.map((value) => ({
+        value,
+        label: value === 'sell' ? t('buyback.history.kind_sell') : t('buyback.history.kind_buy'),
+    })),
+]
+
+const finished = finished_with_linked_order(history.finished, history.linked_order, { kind, page })
+const total_pages = Math.max(1, Math.ceil(history.finished_total / BUYBACK_HISTORY_PAGE_SIZE))
+const partial_for = (to: number) => translatePath(`/partials/buyback_history_component/${buyback_history_query({ kind, page: to })}`)
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Grid from '@components/compositions/Grid.astro'
+import BuybackHistoryTable from '@components/blocks/buyback/BuybackHistoryTable.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import HtmxPager from '@components/blocks/HtmxPager.astro'
+import StatCard from '@components/blocks/StatCard.astro'
+---
+
+<Flexblock gap="var(--space-m)">
+    <section class="[ buyback-history-metrics ]" aria-label={t('buyback.history.metrics_label')}>
+        <Grid min_item_width="200px" row_gap="var(--space-s)" column_gap="var(--space-s)">
+            <StatCard variant="compact" label={t('buyback.history.outstanding')} value={stats.outstanding_count} hint={updated} />
+            <StatCard variant="compact" label={t('buyback.history.finished_window').replace('{days}', days)} value={stats.finished_count} hint={updated} />
+            <StatCard variant="compact" label={t('buyback.history.average')} value={average} hint={t('buyback.history.window').replace('{days}', days)} />
+        </Grid>
+    </section>
+
+    <nav class="[ buyback-history-filter ]" aria-label={t('buyback.history.filter_label')}>
+        {filters.map(({ value, label }) =>
+            <a
+                href={translatePath(`/market/buyback/history/${buyback_history_query({ kind: value })}`)}
+                aria-current={value === kind ? 'page' : undefined}
+            >{label}</a>
+        )}
+    </nav>
+
+    {history.linked_order_missing && order &&
+        <p role="status">{t('buyback.purchase.orders.order_not_found').replace('{id}', String(order))}</p>
+    }
+
+    <section>
+        <Flexblock gap="var(--space-2xs)">
+            <h2 class="[ buyback-history-title ]">{t('buyback.history.outstanding')}</h2>
+            {history.outstanding.length > 0 ?
+                <BuybackHistoryTable rows={history.outstanding} label={t('buyback.history.outstanding')} can_manage={history.can_manage} linked_order={order} />
+                :
+                <EmptyState title={t('buyback.history.none_outstanding')} />
+            }
+        </Flexblock>
+    </section>
+
+    <section id="buyback-history-finished">
+        <Flexblock gap="var(--space-2xs)">
+            <h2 class="[ buyback-history-title ]">{t('buyback.history.finished')}</h2>
+            {finished.length > 0 ?
+                <BuybackHistoryTable rows={finished} label={t('buyback.history.finished')} can_manage={history.can_manage} linked_order={order} />
+                :
+                <EmptyState title={t('buyback.history.none_finished')} />
+            }
+            {total_pages > 1 &&
+                <HtmxPager
+                    page={page}
+                    total_pages={total_pages}
+                    numbered={true}
+                    url_for={partial_for}
+                    target="#buyback-history-finished"
+                    swap="outerHTML show:top"
+                    request={{ 'hx-select': '#buyback-history-finished' }}
+                />
+            }
+        </Flexblock>
+    </section>
+</Flexblock>
+
+<style lang="scss">
+    .buyback-history-title {
+        font-size: var(--step-1);
+    }
+
+    .buyback-history-filter {
+        display: flex;
+        align-self: flex-start;
+        border: solid 1px var(--border-color-hover);
+
+        a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding-inline: var(--space-s);
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+            text-decoration: none;
+            transition: var(--fast-transition);
+
+            & + a {
+                border-inline-start: solid 1px var(--border-color-hover);
+            }
+
+            &[aria-current] {
+                color: var(--fleet-yellow);
+                background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+                box-shadow: inset 0 -2px 0 var(--fleet-yellow);
+            }
+
+            &:focus-visible {
+                outline: solid 1px var(--highlight);
+                outline-offset: 2px;
+            }
+        }
+    }
+
+    @media (hover: hover) {
+        .buyback-history-filter a:not([aria-current]):hover {
+            background: color-mix(in srgb, var(--foreground) var(--tint-subtle), transparent);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .buyback-history-metrics {
+            display: none;
+        }
+
+        /* The hidden figures are the first child, so the filter has a gap above it. */
+        .buyback-history-filter.buyback-history-filter {
+            margin-block-start: 0;
+        }
+    }
+</style>

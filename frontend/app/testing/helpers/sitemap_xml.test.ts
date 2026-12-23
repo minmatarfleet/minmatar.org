@@ -84,8 +84,11 @@ describe('sitemap_xml', () => {
         expect(paths).not.toContain('/newsletter/')
         expect(paths).toContain('/newsletter/yc128-10/')
 
-        // Behind login: anonymous crawlers get the noindex sign-in page.
+        // The old buyback addresses redirect to its tabs.
         expect(paths).not.toContain('/market/buyback/orders/')
+        expect(paths).not.toContain('/market/buyback/contracts/')
+        expect(paths).toContain('/market/buyback/buy/')
+        expect(paths).toContain('/market/buyback/history/')
     })
 
     it('keeps pages flagged sitemap: false out', () => {

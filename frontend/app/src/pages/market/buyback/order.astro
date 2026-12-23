@@ -43,7 +43,7 @@ let data_fetching_error: Error | false = false
 let contract_location = ''
 
 if (Astro.request.method !== 'POST')
-    return Astro.redirect(translatePath('/market/buyback/stocks/'))
+    return Astro.redirect(translatePath('/market/buyback/buy/'))
 
 try {
     const data = await Astro.request.formData()
@@ -98,7 +98,7 @@ if (data_fetching_error) {
         data_fetching_error.message,
         { path: '/' },
     )
-    return Astro.redirect(translatePath('/market/buyback/stocks/'))
+    return Astro.redirect(translatePath('/market/buyback/buy/'))
 }
 
 if (!data_fetching_error) {
@@ -114,7 +114,7 @@ const page_title = t('buyback.purchase.page_title')
 const breadcrumbs = [
     { page_title: t('market.page_title'), accumulated_path: '/market/' },
     { page_title: t('buyback.page_title'), accumulated_path: '/market/buyback/' },
-    { page_title: t('buyback_stocks.page_title'), accumulated_path: '/market/buyback/stocks/' },
+    { page_title: t('page_tabs.buy'), accumulated_path: '/market/buyback/buy/' },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
 const can_place = !!(fill && fill.picks.length > 0 && fill.contract_total > 0)
@@ -206,16 +206,16 @@ const contract_where = contract_location
                                 </Button>
                             }
                             <Button
-                                href={translatePath(`/market/buyback/orders/?order=${placed.id}`)}
+                                href={translatePath(`/market/buyback/history/?order=${placed.id}`)}
                                 size="sm"
                             >
                                 {t('buyback.purchase.view_order')}
                             </Button>
                             <Button
-                                href={translatePath('/market/buyback/stocks/')}
+                                href={translatePath('/market/buyback/buy/')}
                                 size="sm"
                             >
-                                {t('buyback_stocks.page_title')}
+                                {t('buyback.purchase.back_to_stock')}
                             </Button>
                         </FlexInline>
                     </Flexblock>
