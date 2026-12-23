@@ -8664,6 +8664,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/planner/saved-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own unfinished build plans, newest first */
+        get: operations["industry_endpoints_planner_get_saved_plans_get_saved_plans"];
+        put?: never;
+        /** Save a build of up to ten items at the picked location as the caller's own plan, with what to buy, ship, refine, invent, react, build and sell */
+        post: operations["industry_endpoints_planner_post_saved_plan_post_saved_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/planner/saved-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the caller's own build plans, with everything about the stage it is at, or about the asked stage */
+        get: operations["industry_endpoints_planner_get_saved_plan_get_saved_plan"];
+        /** Change what one of the caller's build plans makes, and where. It stays at the stage it was at */
+        put: operations["industry_endpoints_planner_put_saved_plan_put_saved_plan"];
+        post?: never;
+        /** Delete one of the caller's unfinished build plans */
+        delete: operations["industry_endpoints_planner_delete_saved_plan_delete_saved_plan"];
+        options?: never;
+        head?: never;
+        /** Move one of the caller's build plans to a stage, say its jobs are running, pick who refines, switch its Discord message, or finish it */
+        patch: operations["industry_endpoints_planner_patch_saved_plan_patch_saved_plan"];
+        trace?: never;
+    };
     "/api/industry/planner/systems/{system_id}": {
         parameters: {
             query?: never;
@@ -36720,6 +36758,22 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** PatchSavedPlanSchema */
+        PatchSavedPlanSchema: {
+            /**
+             * Finished
+             * @default false
+             */
+            finished?: boolean;
+            /** Jobs Started */
+            jobs_started?: boolean | null;
+            /** Ping On Discord */
+            ping_on_discord?: boolean | null;
+            /** Refiner */
+            refiner?: number | null;
+            /** Stage */
+            stage?: number | null;
+        };
         /** PayoutCodeOut */
         PayoutCodeOut: {
             /** Confirmed */
@@ -36999,6 +37053,22 @@ export interface components {
             /** Use Reprocessing Implants */
             use_reprocessing_implants: boolean;
         };
+        /**
+         * PlanChoiceSchema
+         * @description What the plan was made from, to open it in the planner.
+         */
+        PlanChoiceSchema: {
+            /** Build */
+            build: number[];
+            /** Buy */
+            buy: number[];
+            /** Items */
+            items: components["schemas"]["BuildItemChoiceSchema"][];
+            /** Location */
+            location: string;
+            /** Refiner */
+            refiner?: number | null;
+        };
         /** PlanCompressedOreSchema */
         PlanCompressedOreSchema: {
             /** Belt Ore Compressed */
@@ -37077,6 +37147,15 @@ export interface components {
             refine_rate_source: string;
             /** Reprocessing Tax */
             reprocessing_tax: number;
+        };
+        /** PlanCopiesSchema */
+        PlanCopiesSchema: {
+            /** Copies */
+            copies?: number | null;
+            /** Name */
+            name: string;
+            /** Runs */
+            runs?: number | null;
         };
         /** PlanCostBreakdownSchema */
         PlanCostBreakdownSchema: {
@@ -37276,6 +37355,40 @@ export interface components {
              */
             science_2?: number;
         };
+        /** PlanItemSchema */
+        PlanItemSchema: {
+            /** Days To Sell */
+            days_to_sell?: number | null;
+            /** Is Ship */
+            is_ship: boolean;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Sells In */
+            sells_in: string;
+            /** Type Id */
+            type_id: number;
+        };
+        /** PlanJobRunSchema */
+        PlanJobRunSchema: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Character Name */
+            character_name: string;
+            /** Jobs */
+            jobs: number;
+            /**
+             * Ready At
+             * Format: date-time
+             */
+            ready_at: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
         /** PlanJobSchema */
         PlanJobSchema: {
             /** Activity Id */
@@ -37342,6 +37455,15 @@ export interface components {
             quantity: number;
             /** Type Id */
             type_id: number;
+        };
+        /** PlanLineSchema */
+        PlanLineSchema: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id?: number | null;
         };
         /** PlanMaterialSchema */
         PlanMaterialSchema: {
@@ -37415,6 +37537,15 @@ export interface components {
             skill_count: number;
             /** Total Skill Points */
             total_skill_points: number;
+        };
+        /** PlanRefinerSchema */
+        PlanRefinerSchema: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Refine Rate */
+            refine_rate?: number | null;
         };
         /** PlanRequestSchema */
         PlanRequestSchema: {
@@ -37578,6 +37709,154 @@ export interface components {
             total_duration_seconds: number;
             /** Total Job Cost Isk */
             total_job_cost_isk: number;
+        };
+        /** PlanRunningSchema */
+        PlanRunningSchema: {
+            /**
+             * Ready At
+             * Format: date-time
+             */
+            ready_at: string;
+            /** Runs */
+            runs: components["schemas"]["PlanJobRunSchema"][];
+            /**
+             * Seen
+             * @default false
+             */
+            seen?: boolean;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
+        /** PlanSellingSchema */
+        PlanSellingSchema: {
+            /** After Fees Isk */
+            after_fees_isk?: number | null;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** System Name */
+            system_name?: string | null;
+            /** Type Id */
+            type_id: number;
+            /** Unit Price Isk */
+            unit_price_isk?: number | null;
+        };
+        /**
+         * PlanShareSchema
+         * @description The jobs one character starts.
+         */
+        PlanShareSchema: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Character Name */
+            character_name: string;
+            /** Job Count */
+            job_count: number;
+            /** Jobs */
+            jobs: components["schemas"]["PlanStageJobSchema"][];
+        };
+        /** PlanStageJobSchema */
+        PlanStageJobSchema: {
+            /** Activity Id */
+            activity_id: number;
+            /** Jobs */
+            jobs: number;
+            /** Name */
+            name: string;
+            /** Runs */
+            runs: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * PlanStageSchema
+         * @description One stage. Each kind fills in its own fields.
+         */
+        PlanStageSchema: {
+            /**
+             * Collateral Isk
+             * @default 0
+             */
+            collateral_isk?: number;
+            /**
+             * Copies
+             * @default []
+             */
+            copies?: components["schemas"]["PlanCopiesSchema"][];
+            /** Destination */
+            destination?: string | null;
+            /**
+             * Is Helper
+             * @default false
+             */
+            is_helper?: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines?: components["schemas"]["PlanLineSchema"][];
+            /**
+             * Minerals
+             * @default []
+             */
+            minerals?: components["schemas"]["PlanLineSchema"][];
+            /** Number */
+            number: number;
+            /**
+             * Ore
+             * @default []
+             */
+            ore?: components["schemas"]["PlanLineSchema"][];
+            refiner?: components["schemas"]["PlanRefinerSchema"] | null;
+            /**
+             * Refiners
+             * @default []
+             */
+            refiners?: components["schemas"]["PlanRefinerSchema"][];
+            /** Reward Isk */
+            reward_isk?: number | null;
+            running?: components["schemas"]["PlanRunningSchema"] | null;
+            /**
+             * Selling
+             * @default []
+             */
+            selling?: components["schemas"]["PlanSellingSchema"][];
+            /**
+             * Shares
+             * @default []
+             */
+            shares?: components["schemas"]["PlanShareSchema"][];
+            /**
+             * Short
+             * @default []
+             */
+            short?: components["schemas"]["PlanLineSchema"][];
+            /**
+             * Structures
+             * @default []
+             */
+            structures?: components["schemas"]["BuildStructureSchema"][];
+            /**
+             * Volume M3
+             * @default 0
+             */
+            volume_m3?: number;
+        };
+        /** PlanStageSummarySchema */
+        PlanStageSummarySchema: {
+            /** Count */
+            count: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "ship" | "refine" | "invent" | "react" | "build" | "return" | "sell";
         };
         /** PlanStepResponse */
         PlanStepResponse: {
@@ -41056,6 +41335,64 @@ export interface components {
             stop_after_days?: number | null;
             /** Weight */
             weight: string;
+        };
+        /** SavedPlanIdSchema */
+        SavedPlanIdSchema: {
+            /** Id */
+            id: number;
+        };
+        /** SavedPlanSchema */
+        SavedPlanSchema: {
+            choice: components["schemas"]["PlanChoiceSchema"];
+            /** Cost Isk */
+            cost_isk: number;
+            current: components["schemas"]["PlanStageSchema"];
+            /** Fees Percent */
+            fees_percent: number;
+            /** Id */
+            id: number;
+            /** Items */
+            items: components["schemas"]["PlanItemSchema"][];
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Ping On Discord */
+            ping_on_discord: boolean;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Ready At */
+            ready_at?: string | null;
+            /** Seconds Left */
+            seconds_left: number;
+            /** Stage */
+            stage: number;
+            /** Stages */
+            stages: components["schemas"]["PlanStageSummarySchema"][];
+            /** System Name */
+            system_name: string;
+        };
+        /**
+         * SavedPlanSummarySchema
+         * @description A plan the caller is working through.
+         */
+        SavedPlanSummarySchema: {
+            /** Cost Isk */
+            cost_isk: number;
+            /** Id */
+            id: number;
+            /** Items */
+            items: components["schemas"]["PlanItemSchema"][];
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Ready At */
+            ready_at?: string | null;
+            /** Stage */
+            stage: number;
+            /** Stages */
+            stages: components["schemas"]["PlanStageSummarySchema"][];
+            /** System Name */
+            system_name: string;
         };
         /** ScheduleChange */
         ScheduleChange: {
@@ -67612,6 +67949,218 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_get_saved_plans_get_saved_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlanSummarySchema"][];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_post_saved_plan_post_saved_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildProfitRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlanIdSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_get_saved_plan_get_saved_plan: {
+        parameters: {
+            query?: {
+                stage?: number | null;
+            };
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlanSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_put_saved_plan_put_saved_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildProfitRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlanIdSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_delete_saved_plan_delete_saved_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_patch_saved_plan_patch_saved_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchSavedPlanSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlanSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

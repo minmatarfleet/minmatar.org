@@ -1,0 +1,66 @@
+---
+/** The pilot's characters to pick one of, each with a line of detail: a yield, or how many jobs. */
+interface Person {
+    id:                 number;
+    name:               string;
+    detail:             string;
+    checked:            boolean;
+    /** What picking them does: `x-model`, or an htmx request. */
+    input_attributes?:  Record<string, any>;
+}
+
+interface Props {
+    label:  string;
+    name:   string;
+    people: Person[];
+}
+
+const { label, name: group, people } = Astro.props
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+---
+
+<div class="[ plan-people ]" role="radiogroup" aria-label={label}>
+    {people.map(({ id, name, detail, checked, input_attributes }) =>
+        <OptionCard variant="tile" name={group} value={String(id)} checked={checked} input_attributes={input_attributes}>
+            <span class="[ plan-people__person ]">
+                <CharacterPicture character_id={id} character_name={name} size={32} inert={true} />
+                <span>
+                    <strong>{name}</strong>
+                    <small>{detail}</small>
+                </span>
+            </span>
+        </OptionCard>
+    )}
+</div>
+
+<style lang="scss">
+    .plan-people {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+        gap: var(--space-2xs);
+    }
+
+    .plan-people__person {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+
+        strong,
+        small {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
+        strong {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        small {
+            color: var(--foreground);
+        }
+    }
+</style>

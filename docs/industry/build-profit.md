@@ -1,6 +1,6 @@
-# Build planner: profit and locations
+# Build planner: profit, locations and saved plans
 
-`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, several items at once, who refines the ore, and batch sizes that waste less. "Plan it" opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job, refining tax and refining character. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
+`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, several items at once, who refines the ore, batch sizes that waste less, and saved plans with their steps. Signed in, "Plan it" saves a plan (below). Signed out it opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job, refining tax and refining character. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
 
 ## How the profit is worked out
 
@@ -33,7 +33,7 @@ The yield of the ore depends on who refines it (`refiners.py`), so the profit do
 
 The Refining tab (`with_refiners`) compares the pilot's characters at the picked location, and up to ten members who can help, best yield first. A member is only listed after switching "Refine for others" on for a character (`RefiningHelper`), and only alliance members see the list or can ask. "Ask" sends the pilot's message as a Discord DM ([notification](../notifications/README.md) `industry.refining.asked`), at most ten an hour; the same words to the same character go once a day. The location's `refine_rate` is null, and the tab hidden, when nothing is refined.
 
-"Plan it" sends the pilot's own character to the step-by-step planner. For a helper it sends only their yield (`refine`).
+The step-by-step planner gets the pilot's own character. For a helper it gets only their yield (`refine`).
 
 ### Batch sizes that waste less
 
@@ -51,6 +51,25 @@ They count for everything a pilot plans, so the site keeps them in the `build_se
 
 A batch that takes over 30 days to sell shows orange, over 60 red. Over 60 the main button cuts each such item to a month of sales (`month_quantity`).
 
+## Saved plans
+
+"Plan it" saves the items, the location and every choice as a plan (`SavedBuildPlan`), and opens its steps at `/industry/planner/plans/<id>/`. Only the pilot sees it. A pilot has at most 20 unfinished plans (`MAX_PLANS`); finishing one takes it off the list, deleting it removes the row.
+
+**The work is worked out once**, when the plan is saved (`build_work.py`), and stored in `work`: what to buy, ship, refine, invent, start and sell. Prices that move later change nothing a pilot already bought. Only the last step reads today's price, and its profit. "Update the plan" on the planner's other tabs, or its settings, works it out again and keeps the pilot at the same step.
+
+**Steps**, in order; one with nothing to do is left out:
+
+| Step | What it shows |
+|---|---|
+| Buy | Everything from Jita, as Multibuy takes it. The copies of a faction hull are named beside it. |
+| Ship | Volume, collateral and reward of the freight contract. None with "I haul it", and no contract where the alliance doesn't deliver. |
+| Refine | The ore, and who refines. Picking someone else never changes the ore that was bought: a lower yield says which minerals are short. When another member refines, it shows the ore to send and the minerals that come back, by name and yield only. |
+| Invent, React, Build | The jobs, shared over the pilot's characters by free slots (`job_slots.py`). Reactions and builds come in rounds, what a round needs before it. |
+| Ship back | For what sells in Jita. |
+| Sell | Price, and what is left after fees. |
+
+**When jobs are ready.** ESI shows a pilot's and their corporation's jobs only every few hours, so both ways count. Once ESI shows every job of the step running, their real end times show. Before that, "I've started them" estimates the end from how many jobs each character can run at once (their slot skills). A job counts for one plan only (`job_ids`): the one that waited longest. Nothing moves on by itself: the pilot always goes to the next step. `follow_build_plans_task` looks every ten minutes, from our own tables only, and sends one Discord message a step when its jobs are ready ([notification](../notifications/README.md) `industry.plan.ready`); each plan has a switch for it. Jobs the pilot already collected are no news, and a plan at the same step for 90 days isn't watched any more.
+
 ## API
 
 | Endpoint | What |
@@ -61,19 +80,26 @@ A batch that takes over 30 days to sell shows orange, over 60 red. Over 60 the m
 | `PUT /api/industry/planner/refiners/{character_id}` | Switches "Refine for others" for the pilot's own character |
 | `POST /api/industry/planner/refiners/{character_id}/ask` | Sends the pilot's message to a member who helps |
 | `GET /api/industry/planner/ideas` | Up to three ships to start from |
+| `GET /api/industry/planner/saved-plans` | The caller's unfinished plans, newest first |
+| `POST /api/industry/planner/saved-plans` | Saves a plan: the same request as `profit` |
+| `GET /api/industry/planner/saved-plans/{id}` | One plan with the step it is at, or `?stage=` another |
+| `PUT /api/industry/planner/saved-plans/{id}` | Changes what the plan builds and works it out again |
+| `PATCH /api/industry/planner/saved-plans/{id}` | Goes to a step, says its jobs run, picks who refines, switches the Discord message, or finishes it |
+| `DELETE /api/industry/planner/saved-plans/{id}` | Deletes it |
 | `POST /api/industry/planner/plans` with `exclude_strictly: true` | Buys every excluded part, even when something under it is built for another part. "Plan it" sends it, so both pages count the same parts. `max_job_hours` and `refining_tax_percent` are the settings of the same name. |
 
 The ideas are the ships that sold for the most in the last four weeks, kept when they earn something and everything has a price, ordered by profit each times units sold. `refresh_build_ideas_task` works them out every hour (`build_ideas.py`); the page only reads the cache.
 
 ## Page
 
-- `src/pages/industry/planner/index.astro`: `?type_id=&quantity=&blueprint=` for one item or `?items=<id>:<amount>:<blueprint>,…` for several, with `location`, `tab`, `build`, `buy` and `refiner` (a character id). A blueprint is a decryptor's type id, `none`, or `me8-16`. Without an item it shows the search and the ideas.
+- `src/pages/industry/planner/index.astro`: `?type_id=&quantity=&blueprint=` for one item or `?items=<id>:<amount>:<blueprint>,…` for several, with `location`, `tab`, `build`, `buy` and `refiner` (a character id). A blueprint is a decryptor's type id, `none`, or `me8-16`. Without an item it shows the search and the pilot's plans, or the ideas when there are none. `plan` is the saved plan it changes.
 - `src/pages/partials/build_profit_component.astro` answers any change with the tabs, and the header out of band.
 - `build_list_component.astro` reads a pasted list, `build_settings_component.astro` saves the settings.
 - `build_improvements_component.astro` is the header's hint, `refining_help_component.astro` the "Refine for others" switch, and `ask_refiner_component.astro` sends the message.
-- Blocks in `src/components/blocks/build_planner/`, helpers in `src/helpers/build_profit.ts`.
+- `src/pages/industry/planner/plans/[plan_id].astro` is a saved plan; `?step=` looks at another step without moving the plan. `build_plan_component.astro` saves one, `build_plan_step_component.astro` shows and changes its steps.
+- Blocks in `src/components/blocks/build_planner/` (`Plan*` for saved plans), helpers in `src/helpers/build_profit.ts` and `build_plan.ts`.
 - A profit is green from 20% of the sale, yellow from 10%, orange below that and red for a loss (`profit_tone`).
 
 ## Not built yet
 
-From the same design: saved plans with their steps; and using your own stock, blueprints and skills.
+From the same design: using your own stock, blueprints and skills.

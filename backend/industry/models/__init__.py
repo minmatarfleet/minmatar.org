@@ -39,6 +39,7 @@ from industry.models.product import (
 )
 from industry.models.reactions import IndustryReactionSnapshot
 from industry.models.refining_helper import RefiningHelper
+from industry.models.saved_build_plan import SavedBuildPlan
 
 __all__ = [
     "IndustryManageAudit",
@@ -68,5 +69,6 @@ __all__ = [
     "InventionDecryptor",
     "InventionOutcome",
     "RefiningHelper",
+    "SavedBuildPlan",
     "Strategy",
 ]

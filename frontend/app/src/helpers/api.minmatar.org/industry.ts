@@ -26,6 +26,9 @@ import type {
     BuildList,
     BuildProfit,
     BuildProfitRequest,
+    SavedPlan,
+    SavedPlanPatch,
+    SavedPlanSummary,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
@@ -254,6 +257,51 @@ export async function read_build_list(paste: string, headers?: Record<string, st
 export async function get_build_ideas() {
     return await api_request<BuildIdea[]>(`${API_ENDPOINT}/planner/ideas`, {
         error: 'Error fetching build ideas',
+    })
+}
+
+/** The pilot's own unfinished build plans, newest first. */
+export async function get_saved_plans(access_token: string) {
+    return await api_request<SavedPlanSummary[]>(`${API_ENDPOINT}/planner/saved-plans`, {
+        token: access_token,
+        error: 'Error fetching your plans',
+    })
+}
+
+/** One plan with the stage it is at, or `stage`; null when it is finished, deleted or someone else's. */
+export async function get_saved_plan(access_token: string, plan_id: number, stage: number | null = null) {
+    return await api_request<SavedPlan | null>(`${API_ENDPOINT}/planner/saved-plans/${plan_id}${stage === null ? '' : `?${query_string({ stage })}`}`, {
+        token: access_token,
+        error: 'Error fetching your plan',
+        allow: [404],
+    })
+}
+
+/** Saves a build as a new plan, or puts it in the pilot's own plan `plan_id`. Answers with the plan's id. */
+export async function save_plan(access_token: string, body: BuildProfitRequest, plan_id: number | null = null) {
+    const { id } = await api_request<{ id: number }>(`${API_ENDPOINT}/planner/saved-plans${plan_id ? `/${plan_id}` : ''}`, {
+        method: plan_id ? 'PUT' : 'POST',
+        token: access_token,
+        body,
+        error: 'Error saving your plan',
+    })
+    return id
+}
+
+/** Moves a plan on: another stage, its jobs started, who refines, the Discord message, or finished. */
+export async function change_saved_plan(access_token: string, plan_id: number, body: SavedPlanPatch) {
+    return await api_request<SavedPlan>(`${API_ENDPOINT}/planner/saved-plans/${plan_id}`, {
+        method: 'PATCH',
+        token: access_token,
+        body,
+        error: 'Error changing your plan',
+    })
+}
+
+export async function delete_saved_plan(access_token: string, plan_id: number) {
+    await api_response(`${API_ENDPOINT}/planner/saved-plans/${plan_id}`, {
+        method: 'DELETE',
+        token: access_token,
     })
 }
 

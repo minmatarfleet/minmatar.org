@@ -381,6 +381,14 @@ CELERYBEAT_INDUSTRY = [
             "schedule": crontab(minute=35),
         },
     ),
+    (
+        "[Industry] Follow Build Plans",
+        {
+            "task": "industry.tasks.follow_build_plans_task",
+            "schedule": crontab(minute="*/10"),
+            "options": {"expire_seconds": 9 * 60},
+        },
+    ),
 ]
 
 # Groups

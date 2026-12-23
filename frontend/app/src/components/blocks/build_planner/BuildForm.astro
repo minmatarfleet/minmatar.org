@@ -59,5 +59,6 @@ const picks = choice.items.map((pick, index) => ({
     {choice.tab !== 'where' && choice.location && <input type="hidden" name="location" value={choice.location} />}
     {/* The Refining tab's radios come after it and win. */}
     {choice.refiner && <input type="hidden" name="refiner" value={choice.refiner} />}
+    {choice.plan && <input type="hidden" name="plan" value={choice.plan} />}
     <slot />
 </form>

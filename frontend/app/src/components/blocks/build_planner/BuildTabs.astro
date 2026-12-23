@@ -4,6 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildProfit } from '@dtypes/api.minmatar.org'
+import { plan_path } from '@helpers/build_plan'
 import { BUILD_TABS, build_page_url, picked_location, type BuildChoice } from '@helpers/build_profit'
 import type { BuildSettings as Settings } from '@helpers/build_settings'
 
@@ -42,7 +43,10 @@ import BuildSettings from '@components/blocks/build_planner/BuildSettings.astro'
             id_prefix="build"
             aria_label={t('industry.planner.title')}
             active_tab={active}
-            tabs={tabs.map((tab) => ({ id: tab, label: t(`industry.planner.tab.${tab}`), href: build_page_url(translatePath, { ...choice, tab }) }))}
+            tabs={[
+                ...(choice.plan ? [{ id: 'steps', label: t('industry.planner.tab.steps'), href: translatePath(plan_path(choice.plan)) }] : []),
+                ...tabs.map((tab) => ({ id: tab, label: t(`industry.planner.tab.${tab}`), href: build_page_url(translatePath, { ...choice, tab }) })),
+            ]}
         />
         <BuildSettings choice={choice} items={profit.items} settings={settings} />
     </div>
