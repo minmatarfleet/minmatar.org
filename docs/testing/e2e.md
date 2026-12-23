@@ -21,7 +21,7 @@ node testing/e2e/run.mjs --stop-site        # stop it
 - `--keep-site` leaves the website running after the run and reuses it on the next run from the same checkout and port, which saves its start and first compile. The backend and its seeded database are new on every run.
 - Before starting, the runner loads each native module (better-sqlite3) in this Node and runs `npm rebuild` once for one built for another Node version (`preflight.mjs`).
 
-It needs Node 22 (`.nvmrc`), the backend virtualenv (`pipenv sync --dev` in `backend/`, the venv `scripts/ci_local.py` builds with `uv` and links as `backend/.venv` when pipenv can't, or `E2E_PYTHON`), `node_modules`, and Chromium (`npx playwright install chromium`). `python3 scripts/ci_local.py --e2e` runs it with the other checks.
+It needs Node 22 (`.nvmrc`), the backend virtualenv (`E2E_PYTHON`, else `backend/.venv`, which `scripts/ci_local.py` builds with `uv` when pipenv can't, else pipenv's), `node_modules`, and Chromium (`npx playwright install chromium`; without it, the one in `$PLAYWRIGHT_BROWSERS_PATH/chromium`, as in a cloud container). Where cdn.jsdelivr.net is refused, the site's libraries come from the same npm packages, kept in `~/.cache/minmatar-cdn/` (`testing/helpers/browser.mjs`), so a cloud thread needs no setup of its own. `python3 scripts/ci_local.py --e2e` runs it with the other checks.
 
 `--grep` takes a whole test name or title, not part of one; when nothing matches, the runner lists the closest names. A failing test prints each problem once: lines that differ only in their numbers (repeated WebSocket errors, say) are folded into one with a count.
 

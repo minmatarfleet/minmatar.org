@@ -7,7 +7,11 @@ hooks in `scripts/agent_hooks.py` do elsewhere, before anything reaches GitHub:
 
 - lints the files the branch changed (black and flake8, the frontend
   convention rules);
-- runs `scripts/check_pull_request.py` on the description.
+- runs `scripts/check_pull_request.py` on the description;
+- when those pass and the branch changes the website, runs its unit tests, type
+  check and the stories the change can affect in Chromium
+  (`scripts/ci_local.py`), the checks that most often failed in CI. A pass is
+  remembered for the same files. `--no-tests` skips them.
 
 Any problem stops it with exit code 1 and nothing is opened. Push the branch
 first; this doesn't push.
@@ -17,19 +21,22 @@ first; this doesn't push.
     python3 scripts/open_pull_request.py --edit 123 --body-file body.md
     python3 scripts/open_pull_request.py --check-only --body-file body.md
 
-A draft's description isn't checked, as in CI. Standard library only.
+A draft's description isn't checked, as in CI, and its tests aren't run; --edit
+doesn't run them either. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent_hooks  # noqa: E402  (scripts/ isn't a package)
+import ci_local  # noqa: E402
 import issue_claims  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,6 +86,31 @@ def check(body: str, draft: bool) -> list[str]:
     return problems
 
 
+def frontend_checks(files: list[str]) -> list[str]:
+    """The website's CI checks, when the branch changes the website."""
+    if not any(f.startswith("frontend/app/") for f in files):
+        return []
+    print("Running the website checks (5 to 9 minutes in a cloud thread; if this is cut off, run it again and it carries on)...", file=sys.stderr)
+    done = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/ci_local.py"),
+            "--base",
+            f"origin/{BASE}",
+            "--only",
+            ",".join(sorted(ci_local.FRONTEND_CHECKS)),
+        ],
+        cwd=ROOT,
+        # Nothing else is running: a container's quarter of the cores is one.
+        env={"CI_LOCAL_WORKERS": str(min(4, os.cpu_count() or 1)), **os.environ},
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode == 0:
+        return []
+    return ["The website checks fail:\n" + (done.stdout + done.stderr).strip()]
+
+
 def _api(path: str, method: str, payload: dict | None = None) -> dict:
     """One GitHub REST call. Raises CalledProcessError when it is refused."""
     args = ["gh", "api", "-X", method, path]
@@ -100,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--body-file", required=True)
     parser.add_argument("--title", help="needed to open a pull request")
     parser.add_argument("--draft", action="store_true")
+    parser.add_argument(
+        "--no-tests", action="store_true", help="don't run the website checks"
+    )
     what = parser.add_mutually_exclusive_group()
     what.add_argument(
         "--edit", type=int, metavar="N", help="update the description of #N"
@@ -116,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.edit:
             draft = _api(f"{pulls}/{args.edit}", "GET")["draft"]
         problems = check(body, draft)
+        if not (problems or draft or args.edit or args.no_tests):
+            problems = frontend_checks(changed_files())
         if problems:
             print("\n\n".join(problems), file=sys.stderr)
             print("\nNothing was sent to GitHub.", file=sys.stderr)

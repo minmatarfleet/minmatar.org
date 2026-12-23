@@ -116,6 +116,100 @@ class OpenPullRequestTest(unittest.TestCase):
             "repos/o/r/pulls/7", "PATCH", {"body": "the description"}
         )
 
+    def website_change(self, returncode, output=""):
+        """A branch that changes the website, whose checks end like this."""
+        self.script.changed_files.return_value = ["frontend/app/src/gone.ts"]
+        return self.patch(
+            self.script.subprocess,
+            "run",
+            return_value=mock.Mock(
+                returncode=returncode, stdout=output, stderr=""
+            ),
+        )
+
+    def test_failing_website_checks_open_nothing(self):
+        run = self.website_change(1, "ci_local: failed\n  rust-browser")
+        code, _, err = self.run_script("--title", "Fix it")
+        self.assertEqual(code, 1)
+        self.assertIn("rust-browser", err)
+        self.api.assert_not_called()
+        command = run.call_args.args[0]
+        self.assertIn("frontend-tests,frontend-types,rust-browser", command)
+        self.assertIn("origin/main", command)
+
+    def test_passing_website_checks_open_the_pull_request(self):
+        self.website_change(0)
+        code, out, _ = self.run_script("--title", "Fix it")
+        self.assertEqual((code, out), (0, "https://pr/7\n"))
+
+    def test_website_checks_wait_for_a_good_description(self):
+        run = self.website_change(0)
+        self.check_body.return_value = (False, "- Frontend review missing")
+        self.assertEqual(self.run_script("--title", "Fix it")[0], 1)
+        run.assert_not_called()
+
+    def test_website_checks_are_skipped_when_nothing_needs_them(self):
+        run = self.website_change(1)
+        for args in (
+            ("--title", "Wip", "--draft"),
+            ("--edit", "7"),
+            ("--title", "Fix it", "--no-tests"),
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(self.run_script(*args)[0], 0)
+        self.script.changed_files.return_value = ["backend/app/gone.py"]
+        self.assertEqual(self.run_script("--title", "Fix it")[0], 0)
+        run.assert_not_called()
+
+    def test_website_checks_need_no_virtualenv(self):
+        ci_local = self.script.ci_local
+        self.assertTrue(ci_local.only_frontend("frontend-types,rust-browser"))
+        self.assertFalse(ci_local.only_frontend("frontend-types,test-plan"))
+        self.assertFalse(ci_local.only_frontend(None))
+
+    def test_stories_are_limited_to_the_change_unless_all_are_asked(self):
+        def stories(**kwargs):
+            checks = self.script.ci_local.plan(
+                ["frontend/app/src/components/blocks/Button.astro"],
+                kwargs.get("run_all", False),
+                kwargs.get("rust", False),
+                {},
+                False,
+                "origin/main",
+            )
+            check = next(c for c in checks if c.name == "rust-browser")
+            return check.steps[0][1]
+
+        self.assertEqual(stories(), "RUST_STORIES=--changed=origin/main")
+        self.assertEqual(stories(rust=True), "RUST_STORIES=")
+
+    def test_a_pass_is_recorded_before_the_other_checks_end(self):
+        ci_local = self.script.ci_local
+        recorded = []
+        self.patch(
+            ci_local,
+            "_save_cache",
+            side_effect=lambda tree, names: recorded.append((tree, names)),
+        )
+
+        def run_check(check, log_dir):
+            if check.name == "rust-browser":
+                raise KeyboardInterrupt  # the client's time limit
+            ok = check.name == "frontend-types"
+            return ci_local.Result(check, ok, 1.0, "", "")
+
+        self.patch(ci_local, "run_check", side_effect=run_check)
+        checks = [
+            ci_local.Check("frontend-types", ".", [], ""),
+            ci_local.Check("frontend-tests", ".", [], ""),
+            ci_local.Check(
+                "rust-browser", ".", [], "", before="frontend-tests"
+            ),
+        ]
+        with self.assertRaises(KeyboardInterrupt):
+            ci_local.run(checks, self.root, "tree")
+        self.assertEqual(recorded, [("tree", ["frontend-types"])])
+
     def test_check_only_sends_nothing(self):
         code, _, _ = self.run_script("--check-only")
         self.assertEqual(code, 0)
