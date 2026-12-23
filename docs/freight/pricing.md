@@ -118,7 +118,8 @@ opens a contract's row to these details only when the response has them.
 
 The history comes a page at a time (`limit`, 50 by default and at most 100,
 and `offset`), with the `total`. `q` searches every contract, not just the
-page: a contract matches when its row shows every word (date created, creator,
+page: a contract matches when its row shows the search as typed or, when none
+does, every word of it (date created, creator,
 who delivered it, size, and the route for those who see it). Searching never
 finds a contract by something the viewer can't see. The CSV keeps giving every
 contract at once (`backend/freight/helpers/contracts_history.py`).

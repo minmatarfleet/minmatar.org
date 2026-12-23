@@ -177,6 +177,15 @@ class FreightHistoryPageTestCase(TestCase):
         ):
             self.assertEqual(self._ids(q=query), expected, query)
 
+    def test_a_date_finds_that_day_only(self):
+        for contract_id, day in ((1, 1), (2, 11), (3, 21)):
+            self._contract(
+                contract_id,
+                date_issued=datetime(2026, 12, day, tzinfo=dt_timezone.utc),
+            )
+        self.assertEqual(self._ids(q="Dec 1, 2026"), [1])
+        self.assertEqual(self._ids(q="2026 dec 21,"), [3])
+
     def test_only_those_who_see_the_route_can_search_by_it(self):
         self._contract(1)
         for user in (None, self.user):

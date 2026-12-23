@@ -81,7 +81,8 @@ def contracts_history_page(
 ) -> tuple[list[FreightContract], int]:
     """Finished contracts, newest delivery first, and how many there are.
 
-    ``query`` keeps the contracts whose row has every one of its words.
+    ``query`` keeps the contracts whose row has it as typed or, when none
+    does, every one of its words.
     """
     contracts = (
         FreightContract.objects.visible_to(user)
@@ -94,12 +95,13 @@ def contracts_history_page(
     if not words:
         return list(contracts[offset : offset + limit]), contracts.count()
 
-    matches = [
-        pk
-        for pk, text in _search_texts(
-            contracts, with_route=can_view_all_contracts(user)
-        )
-        if all(word in text for word in words)
+    texts = list(
+        _search_texts(contracts, with_route=can_view_all_contracts(user))
+    )
+    # The words as typed first, so "dec 1, 2026" isn't also Dec 11 and 21.
+    phrase = " ".join(words)
+    matches = [pk for pk, text in texts if phrase in text] or [
+        pk for pk, text in texts if all(word in text for word in words)
     ]
     page = matches[offset : offset + limit]
     found = FreightContract.objects.in_bulk(page)
