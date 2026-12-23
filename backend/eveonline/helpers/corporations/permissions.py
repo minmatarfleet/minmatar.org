@@ -232,6 +232,23 @@ def led_member_corporations(user: User):
     )
 
 
+def can_view_character_assets(user: User, character: EveCharacter) -> bool:
+    """Which ships a pilot has and where: the pilot, superusers, and staff
+    who are CEO or director of the corporation the pilot is in now."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_superuser or _owns(user, character):
+        return True
+    if not character.corporation_id:
+        return False
+    return (
+        can_use_feature(user, "characters.view_staff")
+        and led_member_corporations(user)
+        .filter(corporation_id=character.corporation_id)
+        .exists()
+    )
+
+
 def user_is_executor_ceo(user: User) -> bool:
     """CEO of FL33T's or BUILD's executor corporation, as ESI last said.
 
