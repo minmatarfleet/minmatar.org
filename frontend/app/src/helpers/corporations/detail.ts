@@ -12,17 +12,14 @@ export function corporation_path(corporation_id: number, name?: string | null): 
     return `/alliance/corporations/${corporation_slug(name) || corporation_id}/`
 }
 
-// The detail page header's apply control; other Apply buttons on the page point here.
-export const CORPORATION_APPLY_ID = 'corporation-apply'
-
-/** The corporation page opened on its Apply tab: where a pilot who signs in to apply comes back to. */
+/** Where a pilot applies to the corporation, and where signing in to apply brings them back to. */
 export function corporation_apply_path(corporation_id: number, name?: string | null): string {
-    return `${corporation_path(corporation_id, name)}#apply`
+    return `${corporation_path(corporation_id, name)}apply/`
 }
 
-/** The corporation (name slug or ID) whose application a return path opens, or null for any other page. */
+/** The corporation (name slug or ID) whose application a return path opens, or null for any other page. Links to the old Apply tab (#apply) still count. */
 export function applying_to_corporation(return_path: string | null | undefined): string | null {
-    return return_path?.match(/\/alliance\/corporations\/([a-z0-9-]+)\/?(?:\?[^#]*)?#apply$/)?.[1] ?? null
+    return return_path?.match(/\/alliance\/corporations\/([a-z0-9-]+)\/?(?:\/apply\/?(?:[?#].*)?|(?:\?[^#]*)?#apply)$/)?.[1] ?? null
 }
 
 export const MEMBER_SORTS = ['fleets', 'kills', 'voice', 'timezone', 'name', 'status', 'joined', 'last', 'mined', 'buyback', 'last_mined', 'mining_fleets', 'last_active'] as const

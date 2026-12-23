@@ -1,0 +1,131 @@
+---
+/**
+ * On a corporation's page, for a pilot whose application is with another one:
+ * see it, or move it here. The inside of CorporationApplicationPanel.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
+import { days_since } from '@helpers/corporations/application_panel'
+import { corporation_path } from '@helpers/corporations/detail'
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { escape_html } from '@helpers/string'
+
+import Button from '@components/blocks/Button.astro'
+
+interface Props {
+    corporation:    CorporationInfo
+    application:    MyCorporationApplication
+    /** The panel's id: its title and its error go by it. */
+    panel_id:       string
+}
+
+const { corporation, application, panel_id } = Astro.props
+
+const name = corporation.corporation_name
+const elsewhere_id = application.corporation_id ?? 0
+const elsewhere_name = application.corporation_name ?? ''
+const days_waited = days_since(application.sent_at)
+const sent = days_waited === 0
+    ? t('corporations.application.sent_today')
+    : (days_waited === 1 ? t('corporations.application.sent_day_ago') : t('corporations.application.sent_days_ago')).replace('~COUNT', String(days_waited))
+---
+
+<div class="[ elsewhere ]">
+    <img src={get_corporation_logo(elsewhere_id, 128)} alt="" width="128" height="128" />
+    <div class="[ words ]">
+        <h2 id={`${panel_id}-title`}>{t('corporations.application.elsewhere_title').replace('~NAME', elsewhere_name)}</h2>
+        <p>{sent}</p>
+    </div>
+    <div class="[ action ]">
+        <span class="[ phone-only ]">
+            <Button variant="primary" href={translatePath(corporation_path(elsewhere_id, elsewhere_name))}>{t('corporations.application.see_yours')}</Button>
+        </span>
+        {application.can_move &&
+            <Button
+                type="button"
+                hx-post={translatePath(`/partials/corporation_application_move_component/?corporation_id=${corporation.corporation_id}`)}
+                hx-target={`#${panel_id} .move-error`}
+                hx-swap="innerHTML"
+                {...confirm_attributes({
+                    title: t('corporations.application.move_title').replace('~NAME', name),
+                    content: t('corporations.application.move_text')
+                        .replace('~FROM', escape_html(elsewhere_name))
+                        .replace('~TO', escape_html(name)),
+                    accept_label: t('corporations.application.move_accept'),
+                    cancel_label: t('corporations.application.move_cancel').replace('~NAME', elsewhere_name),
+                })}
+            >
+                {t('corporations.application.move')}
+            </Button>
+        }
+    </div>
+    <p class="[ move-error ]" role="alert"></p>
+</div>
+
+<style lang="scss">
+    .elsewhere {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-s);
+
+        img {
+            width: var(--space-xl);
+            height: var(--space-xl);
+        }
+    }
+
+    .words {
+        min-width: 0;
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-2);
+            line-height: 1.1;
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .move-error {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: var(--fleet-red-text);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    // On a wider screen this button is beside the corporation's name.
+    .phone-only {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .elsewhere {
+            grid-template-columns: auto minmax(0, 1fr);
+        }
+
+        .action {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+
+            :global(> *),
+            .phone-only :global(> *) {
+                width: 100%;
+            }
+        }
+
+        .phone-only {
+            display: block;
+        }
+    }
+</style>

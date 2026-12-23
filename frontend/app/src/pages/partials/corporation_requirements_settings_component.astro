@@ -14,6 +14,7 @@ import {
     put_corporation_interview_topics,
     update_corporation_requirement,
 } from '@helpers/api.minmatar.org/applications'
+import { corporation_apply_path } from '@helpers/corporations/detail'
 import { over_asks, requirement_from_form } from '@helpers/corporations/requirements'
 import { query_string } from '@helpers/string'
 
@@ -126,7 +127,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 <div id={ROOT_ID} class="[ corp-req ]">
     <FlexInline class="[ settings-head ]" justification="space-between" gap="var(--space-2xs) var(--space-s)">
         <h2>{t('corporations.settings.requirements_section')}</h2>
-        <a class="[ corp-req__preview ]" href="#apply">{t('corporations.requirements.preview')}</a>
+        <a class="[ corp-req__preview ]" href={translatePath(corporation_apply_path(corporation_id))}>{t('corporations.requirements.preview')}</a>
     </FlexInline>
 
     {error && <p class="[ corp-req__error ]" role="alert">{error}</p>}

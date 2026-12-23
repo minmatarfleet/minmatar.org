@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 
 import {
     descriptionFromL3arnFormData,
-    descriptionFromL3arnPayload,
     filterL3arnApplicationAllianceCorporations,
     formatL3arnApplicationActivitySummary,
     formatL3arnApplicationCorpConsideration,
@@ -568,23 +567,6 @@ test('descriptionFromL3arnFormData omits other corps when none selected', () => 
     expect(description).toContain('- Other corps considered: none');
 });
 
-test('descriptionFromL3arnPayload parses dialog payload', () => {
-    const description = descriptionFromL3arnPayload({
-        l3arn: true,
-        ...completeAnswers,
-    });
-
-    expect(description).toContain(
-        '- Roles interested in: Fleet damage (guns, missiles, etc), Small gang combat (<10 pilots)',
-    );
-    expect(description).toContain('America/New_York');
-    expect(description).toContain('US region, evenings → USTZ');
-    expect(description).toContain('Rattini Tribe, Ironfleet Protocol');
-    expect(description).toContain(
-        '- How I found you: I saw a Reddit post by Minmatar Fleet',
-    );
-});
-
 test('isL3arnApplicationFieldWithinLimit enforces per-field maxlength', () => {
     expect(
         isL3arnApplicationFieldWithinLimit(
@@ -642,15 +624,8 @@ test('isL3arnApplicationWithinLimits rejects over-limit formatted descriptions',
     expect(isL3arnApplicationComplete(overLimitAnswers)).toBe(false);
 });
 
-test('descriptionFromL3arnPayload rejects over-limit field values', () => {
-    expect(() =>
-        descriptionFromL3arnPayload({
-            l3arn: true,
-            ...completeAnswers,
-            introduction: 'x'.repeat(
-                L3ARN_APPLICATION_FIELD_LIMITS.introduction + 1,
-            ),
-        }),
-    ).toThrow('maximum length for one or more fields');
+test('descriptionFromL3arnFormData rejects over-limit field values', () => {
+    const formData = new FormData();
+    formData.set(`${L3ARN_FORM_PREFIX}introduction`, 'x'.repeat(L3ARN_APPLICATION_FIELD_LIMITS.introduction + 1));
+    expect(() => descriptionFromL3arnFormData(formData)).toThrow();
 });
-

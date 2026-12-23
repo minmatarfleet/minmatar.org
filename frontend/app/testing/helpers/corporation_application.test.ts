@@ -8,15 +8,12 @@ import {
     CORPORATION_APPLICATION_FIELD_LIMITS,
     CORPORATION_APPLICATION_FORM_PREFIX,
     corporationAnswersFromFormData,
-    corporationAnswersFromPayload,
     descriptionFromCorporationFormData,
-    descriptionFromCorporationPayload,
     formatCorporationApplicationDescription,
     formatCorporationApplicationRequirements,
     formatCorporationApplicationWebDescription,
     isCorporationApplicationComplete,
     isCorporationApplicationDescriptionWithinLimit,
-    isCorporationApplicationPayload,
     isL3arnCorporation,
 } from '@helpers/corporations/corporation_application';
 
@@ -132,81 +129,30 @@ test('areCorporationApplicationFieldsWithinLimits enforces per-field caps', () =
     ).toBe(false);
 });
 
-test('isCorporationApplicationPayload requires corp_application marker', () => {
-    expect(
-        isCorporationApplicationPayload({
-            corp_application: true,
-            ...completeAnswers,
-        }),
-    ).toBe(true);
-    expect(
-        isCorporationApplicationPayload({
-            l3arn: true,
-            ...completeAnswers,
-        }),
-    ).toBe(false);
-});
+const PREFIX = CORPORATION_APPLICATION_FORM_PREFIX;
 
-test('descriptionFromCorporationPayload formats complete answers', () => {
-    const description = descriptionFromCorporationPayload({
-        corp_application: true,
-        ...completeAnswers,
-    });
-    expect(description).toContain(completeAnswers.introduction);
-    expect(description).toContain('Doctrine ships ready:');
-    expect(description).toContain('How I found you:');
-});
+function posted(extra: Record<string, string> = {}): FormData {
+    const data = new FormData();
+    for (const field of ['introduction', 'activity_region', 'activity_period', 'timezone', 'user_timezone', 'doctrines', 'how_found'] as const) {
+        data.set(`${PREFIX}${field}`, completeAnswers[field]);
+    }
+    for (const role of completeAnswers.roles) {
+        data.append(`${PREFIX}roles`, role);
+    }
+    data.set(`${PREFIX}agree_tenets`, 'on');
+    data.set(`${PREFIX}confirm_auth_chars`, 'on');
+    for (const [field, value] of Object.entries(extra)) {
+        data.set(`${PREFIX}${field}`, value);
+    }
+    return data;
+}
 
 test('descriptionFromCorporationFormData reads corp_app_ fields', () => {
-    const formData = new FormData();
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}introduction`,
-        completeAnswers.introduction,
-    );
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}activity_region`,
-        completeAnswers.activity_region,
-    );
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}activity_period`,
-        completeAnswers.activity_period,
-    );
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}timezone`,
-        completeAnswers.timezone,
-    );
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}user_timezone`,
-        completeAnswers.user_timezone,
-    );
-    for (const role of completeAnswers.roles) {
-        formData.append(
-            `${CORPORATION_APPLICATION_FORM_PREFIX}roles`,
-            role,
-        );
-    }
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}doctrines`,
-        completeAnswers.doctrines,
-    );
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}how_found`,
-        completeAnswers.how_found,
-    );
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}agree_tenets`,
-        'on',
-    );
-    formData.set(
-        `${CORPORATION_APPLICATION_FORM_PREFIX}confirm_auth_chars`,
-        'on',
-    );
-
-    const answers = corporationAnswersFromFormData(formData);
-    expect(answers.doctrines).toBe(completeAnswers.doctrines);
-    expect(descriptionFromCorporationFormData(formData)).toContain(
-        'Doctrine ships ready: none yet',
-    );
+    expect(corporationAnswersFromFormData(posted()).doctrines).toBe(completeAnswers.doctrines);
+    const description = descriptionFromCorporationFormData(posted());
+    expect(description).toContain(completeAnswers.introduction);
+    expect(description).toContain('Doctrine ships ready: none yet');
+    expect(description).toContain('How I found you:');
 });
 
 test('readiness that could not be read says not available, not none yet', () => {
@@ -216,29 +162,16 @@ test('readiness that could not be read says not available, not none yet', () => 
         .toBe('- Doctrine ships ready: none yet');
 });
 
-test('corporationAnswersFromPayload resolves timezone from activity', () => {
-    const answers = corporationAnswersFromPayload({
-        corp_application: true,
-        ...completeAnswers,
-        timezone: '',
-    });
-    expect(answers.timezone).toBe('US');
+test('the timezone comes from the activity period, whatever was posted', () => {
+    expect(corporationAnswersFromFormData(posted({ timezone: '' })).timezone).toBe('US');
 });
 
 test('the server-supplied readiness goes in the description, the comment only when given', () => {
-    const description = descriptionFromCorporationPayload(
-        { corp_application: true, ...completeAnswers, doctrines: '' },
-        'Hurricane (3), Ferox (1)',
-    );
+    const description = descriptionFromCorporationFormData(posted({ doctrines: '' }), 'Hurricane (3), Ferox (1)');
     expect(description).toContain('- Doctrine ships ready: Hurricane (3), Ferox (1)');
     expect(description).not.toContain('About doctrines');
 });
 
 test('a client cannot supply its own readiness', () => {
-    const answers = corporationAnswersFromPayload({
-        corp_application: true,
-        ...completeAnswers,
-        doctrine_readiness: 'Titan (99)',
-    });
-    expect(answers.doctrine_readiness).toBeUndefined();
+    expect(corporationAnswersFromFormData(posted({ doctrine_readiness: 'Titan (99)' })).doctrine_readiness).toBeUndefined();
 });

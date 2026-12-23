@@ -1,91 +1,291 @@
 ---
-import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+/**
+ * The questions of a corporation application, step 2 of the apply page. The
+ * Academy asks three more: goals, other corporations and Omega. Needs the
+ * scope of applicationAlpineState() around it.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-import type { CorporationObject } from '@dtypes/layout_components';
-import { CORPORATION_APPLICATION_FORM_PREFIX } from '@helpers/corporations/corporation_application';
-import CorporationApplicationIntroduction from '@components/blocks/corporation_application/CorporationApplicationIntroduction.astro';
-import CorporationApplicationDoctrines from '@components/blocks/corporation_application/CorporationApplicationDoctrines.astro';
-import CorporationApplicationTimezone from '@components/blocks/corporation_application/CorporationApplicationTimezone.astro';
-import CorporationApplicationRoles from '@components/blocks/corporation_application/CorporationApplicationRoles.astro';
-import CorporationApplicationDualCitizen from '@components/blocks/corporation_application/CorporationApplicationDualCitizen.astro';
-import CorporationApplicationRequirements from '@components/blocks/corporation_application/CorporationApplicationRequirements.astro';
-import CorporationApplicationHowFound from '@components/blocks/corporation_application/CorporationApplicationHowFound.astro';
+import {
+    L3ARN_APPLICATION_ACTIVITY_PERIODS,
+    L3ARN_APPLICATION_COUNTER_THRESHOLD_OFFSET,
+    L3ARN_APPLICATION_FIELD_LIMITS,
+    L3ARN_APPLICATION_HOW_FOUND_OPTIONS,
+    L3ARN_APPLICATION_ROLES,
+    L3ARN_FORM_PREFIX,
+} from '@helpers/corporations/l3arn_application'
+import {
+    CORPORATION_APPLICATION_FIELD_LIMITS,
+    CORPORATION_APPLICATION_FORM_PREFIX,
+} from '@helpers/corporations/corporation_application'
+
+import Input from '@components/blocks/Input.astro'
+import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import ApplicationQuestion from '@components/blocks/corporation_application/ApplicationQuestion.astro'
+import ApplicationChoice from '@components/blocks/corporation_application/ApplicationChoice.astro'
 
 interface Props {
-    corporation: CorporationObject;
-    include_field_names?: boolean;
+    corporation_name:       string;
+    academy?:               boolean;
+    /** Names of the alliance's other corporations; the Academy asks which of them the pilot considered. */
+    other_corporations?:    string[];
 }
 
-const { corporation, include_field_names = false } = Astro.props;
+const { corporation_name, academy = false, other_corporations = [] } = Astro.props
 
-const formPrefix = CORPORATION_APPLICATION_FORM_PREFIX;
-// One form per corporation slide on the list page; keep label/field ids unique.
-const idPrefix = `corp-app-${corporation.corporation_id}`;
+const prefix = academy ? L3ARN_FORM_PREFIX : CORPORATION_APPLICATION_FORM_PREFIX
+const name = (field: string) => `${prefix}${field}`
+const id = (field: string) => `application-${field}`
+const counter_from = (limit: number) => limit - L3ARN_APPLICATION_COUNTER_THRESHOLD_OFFSET
+
+const write_message = t('corporations.application.missing_write')
+const fill_message = t('corporations.application.missing_fill')
+const one_message = t('corporations.application.missing_one')
+const some_message = t('corporations.application.missing_some')
+const tick_message = t('corporations.application.missing_tick')
+
+const values_label = t('l3arn_application_agree_tenets_before')
+const values_link = t('l3arn_application_agree_tenets_link')
+
+const texts = {
+    goals: { limit: L3ARN_APPLICATION_FIELD_LIMITS.goals, rows: 3 },
+    introduction: { limit: L3ARN_APPLICATION_FIELD_LIMITS.introduction, rows: 3 },
+}
+const written = [
+    ...(academy ? [{ field: 'goals' as const, title: t('l3arn_application_goals') }] : []),
+    { field: 'introduction' as const, title: t('corporation_application_introduction').replace('{corporation}', corporation_name) },
+]
 ---
 
-<Flexblock class="corp-application-form" gap="var(--space-xl)">
-    <Flexblock gap="var(--space-s)">
-        <p class="form-lead">{t('corporation_application_intro')}</p>
+<div class="[ application-questions ]">
+    <input type="hidden" name={name('activity_region')} x-bind:value="activity_region" />
+    <input type="hidden" name={name('timezone')} x-bind:value="timezone" />
+    <input type="hidden" name={name('user_timezone')} x-bind:value="user_timezone" />
 
-        <p role="note">
-            {t('l3arn_application_links_new_tab_hint')}
-        </p>
-    </Flexblock>
+    {written.map(({ field, title }) =>
+        <ApplicationQuestion id={id(`${field}-title`)} title={title} for={id(field)} answers={field} message={write_message}>
+            <div class="[ counted ]">
+                <Textarea
+                    id={id(field)}
+                    name={name(field)}
+                    x-model={field}
+                    x-on:input="answer_changed()"
+                    x-bind:aria-invalid={`is_missing('${field}')`}
+                    aria-describedby={`${id(`${field}-title`)}-missing`}
+                    rows={texts[field].rows}
+                    maxlength={texts[field].limit}
+                />
+                <small x-show={`${field}.length > ${counter_from(texts[field].limit)}`} x-text={`${texts[field].limit} - ${field}.length`} x-cloak></small>
+            </div>
+        </ApplicationQuestion>
+    )}
 
-    <CorporationApplicationIntroduction
-        corporation_name={corporation.corporation_name}
-        include_field_names={include_field_names}
-        form_prefix={formPrefix}
-        id_prefix={idPrefix}
-    />
+    {!academy &&
+        <ApplicationQuestion id={id('doctrines-title')} title={t('corporation_application_doctrines')}>
+            <LazyPartial url={translatePath('/partials/corporation_application_prefill_component/?part=doctrines')} trigger="reveal" indicator={false}>
+                <small>{t('loading')}</small>
+            </LazyPartial>
+            <label class="[ sub-label ]" for={id('doctrines')}>{t('corporation_application_doctrines_comment')}</label>
+            <Textarea
+                id={id('doctrines')}
+                name={name('doctrines')}
+                x-model="doctrines"
+                x-on:input="answer_changed()"
+                rows="2"
+                maxlength={CORPORATION_APPLICATION_FIELD_LIMITS.doctrines}
+            />
+        </ApplicationQuestion>
+    }
 
-    <CorporationApplicationDoctrines
-        include_field_names={include_field_names}
-        form_prefix={formPrefix}
-        id_prefix={idPrefix}
-    />
+    <ApplicationQuestion id={id('active-title')} title={t('l3arn_application_activity_period')} answers="activity_period" message={one_message}>
+        <div class="[ choices ]">
+            {L3ARN_APPLICATION_ACTIVITY_PERIODS.map((period) =>
+                <ApplicationChoice id={id(`active-${period}`)} type="radio" name={name('activity_period')} value={period} x-model="activity_period" x-on:change="answer_changed()">
+                    {t(t_key('l3arn_application_activity_period_', period))}
+                </ApplicationChoice>
+            )}
+        </div>
+    </ApplicationQuestion>
 
-    <CorporationApplicationTimezone
-        include_field_names={include_field_names}
-        form_prefix={formPrefix}
-        id_prefix={idPrefix}
-    />
+    <ApplicationQuestion id={id('roles-title')} title={t('l3arn_application_roles')} answers="roles" message={some_message}>
+        <div class="[ choices ]">
+            {L3ARN_APPLICATION_ROLES.map((role) =>
+                <ApplicationChoice id={id(`role-${role}`)} type="checkbox" name={name('roles')} value={role} x-model="roles" x-on:change="answer_changed()">
+                    {t(t_key('l3arn_application_role_', role))}
+                </ApplicationChoice>
+            )}
+        </div>
+    </ApplicationQuestion>
 
-    <CorporationApplicationRoles
-        include_field_names={include_field_names}
-        form_prefix={formPrefix}
-        id_prefix={idPrefix}
-    />
+    {academy && other_corporations.length > 0 &&
+        <ApplicationQuestion id={id('other-title')} title={t('l3arn_application_other_corps')}>
+            <div class="[ choices ]">
+                {other_corporations.map((other, index) =>
+                    <ApplicationChoice id={id(`other-${index}`)} type="checkbox" name={name('other_corporations')} value={other} x-model="other_corporations" x-on:change="answer_changed()">
+                        {other}
+                    </ApplicationChoice>
+                )}
+            </div>
+        </ApplicationQuestion>
+    }
 
-    <CorporationApplicationDualCitizen
-        corporation_name={corporation.corporation_name}
-        include_field_names={include_field_names}
-        form_prefix={formPrefix}
-        id_prefix={idPrefix}
-    />
+    <ApplicationQuestion
+        id={id('dual-title')}
+        title={t('corporation_application_dual_citizen_heading')}
+        answers="main_character_name other_alliance_affiliation"
+        message={fill_message}
+    >
+        <LazyPartial url={translatePath('/partials/corporation_application_prefill_component/?part=identity')} trigger="reveal" indicator={false} />
+        <div class="[ choices ]">
+            <ApplicationChoice id={id('alt')} type="checkbox" name={name('is_existing_player_alt')} x-model="is_existing_player_alt" x-on:change="onExistingPlayerAltChange()">
+                {t('l3arn_application_is_existing_player_alt')}
+            </ApplicationChoice>
+            <ApplicationChoice id={id('elsewhere')} type="checkbox" name={name('is_other_alliance_member')} x-model="is_other_alliance_member" x-on:change="onOtherAllianceMemberChange()">
+                {t('l3arn_application_is_other_alliance_member')}
+            </ApplicationChoice>
+        </div>
+        <div class="[ field ]" x-show="is_existing_player_alt" x-cloak>
+            <label class="[ sub-label ]" for={id('main')}>{t('l3arn_application_main_character_name')}</label>
+            <Input
+                id={id('main')}
+                name={name('main_character_name')}
+                data-answer="main_character_name"
+                x-model="main_character_name"
+                x-on:input="answer_changed()"
+                x-bind:aria-invalid="is_missing('main_character_name')"
+                maxlength={L3ARN_APPLICATION_FIELD_LIMITS.main_character_name}
+            />
+        </div>
+        <div class="[ field ]" x-show="is_other_alliance_member" x-cloak>
+            <label class="[ sub-label ]" for={id('alliance')}>{t('l3arn_application_other_alliance_affiliation')}</label>
+            <Input
+                id={id('alliance')}
+                name={name('other_alliance_affiliation')}
+                data-answer="other_alliance_affiliation"
+                x-model="other_alliance_affiliation"
+                x-on:input="answer_changed()"
+                x-bind:aria-invalid="is_missing('other_alliance_affiliation')"
+                maxlength={L3ARN_APPLICATION_FIELD_LIMITS.other_alliance_affiliation}
+            />
+        </div>
+    </ApplicationQuestion>
 
-    <CorporationApplicationRequirements
-        include_field_names={include_field_names}
-        include_omega={false}
-        form_prefix={formPrefix}
-        id_prefix={idPrefix}
-    />
+    <ApplicationQuestion
+        id={id('confirm-title')}
+        title={t('l3arn_application_requirements_heading')}
+        answers={['agree_tenets', academy && 'confirm_omega', 'confirm_auth_chars'].filter(Boolean).join(' ')}
+        message={tick_message}
+    >
+        <div class="[ choices choices--column ]">
+            <ApplicationChoice id={id('values')} type="checkbox" name={name('agree_tenets')} data-answer="agree_tenets" x-model="agree_tenets" x-on:change="answer_changed()">
+                <span>{values_label} <a href={translatePath('/alliance/values/')} target="_blank" rel="noreferrer noopener">{values_link}<span class="[ visually-hidden ]"> {t('opens_in_new_tab')}</span></a></span>
+            </ApplicationChoice>
+            {academy &&
+                <ApplicationChoice id={id('omega')} type="checkbox" name={name('confirm_omega')} data-answer="confirm_omega" x-model="confirm_omega" x-on:change="answer_changed()">
+                    {t('l3arn_application_confirm_omega')}
+                </ApplicationChoice>
+            }
+            <ApplicationChoice id={id('characters')} type="checkbox" name={name('confirm_auth_chars')} data-answer="confirm_auth_chars" x-model="confirm_auth_chars" x-on:change="answer_changed()">
+                {t('l3arn_application_confirm_auth')}
+            </ApplicationChoice>
+        </div>
+    </ApplicationQuestion>
 
-    <CorporationApplicationHowFound
-        include_field_names={include_field_names}
-        form_prefix={formPrefix}
-        id_prefix={idPrefix}
-    />
-</Flexblock>
+    <ApplicationQuestion id={id('found-title')} title={t('l3arn_application_how_found')} for={id('found')} answers="how_found how_found_other" message={one_message}>
+        <Select id={id('found')} name={name('how_found')} data-answer="how_found" x-model="how_found" x-on:change="answer_changed()" x-bind:aria-invalid="is_missing('how_found')">
+            <option value="" disabled selected>{t('l3arn_application_how_found_select')}</option>
+            {L3ARN_APPLICATION_HOW_FOUND_OPTIONS.map((option) =>
+                <option value={option}>
+                    {option === 'other' ? t('l3arn_application_how_found_other_option') : t(t_key('l3arn_application_how_found_', option))}
+                </option>
+            )}
+        </Select>
+        <div class="[ field ]" x-show="how_found === 'other'" x-cloak>
+            <label class="[ sub-label ]" for={id('found-other')}>{t('l3arn_application_how_found_other')}</label>
+            <Input
+                id={id('found-other')}
+                name={name('how_found_other')}
+                data-answer="how_found_other"
+                x-model="how_found_other"
+                x-on:input="answer_changed()"
+                x-bind:aria-invalid="is_missing('how_found_other')"
+                maxlength={L3ARN_APPLICATION_FIELD_LIMITS.how_found_other}
+            />
+        </div>
+    </ApplicationQuestion>
+
+    <div class="[ send ]">
+        <p class="[ application-error ]" role="alert"></p>
+        <p class="[ error ]" role="alert" x-show="failed" x-cloak>{t('corporations.application.not_sent_try_again')}</p>
+        <p class="[ error ]" data-question="length" x-show="is_missing('length')" x-cloak>{t('corporations.application.too_long')}</p>
+        <Button type="submit" variant="primary" x-bind:disabled="sending">{t('corporations.application.send')}</Button>
+    </div>
+</div>
 
 <style lang="scss">
-    @import './corporation_application/_shared.scss';
+    .application-questions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
 
-    .form-lead {
-        margin-block-end: 0;
-        line-height: 1.6;
-        font-size: var(--step-0);
+    .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+    }
+
+    .choices--column {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .sub-label {
+        font-size: var(--step--1);
+        color: var(--highlight);
+    }
+
+    .counted {
+        position: relative;
+
+        small {
+            position: absolute;
+            inset-inline-end: var(--space-2xs);
+            inset-block-end: var(--space-3xs);
+        }
+    }
+
+    .send {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-xs);
+    }
+
+    .application-error,
+    .error {
+        margin: 0;
+        font-weight: 600;
+        color: var(--fleet-red-text);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .send {
+            align-items: stretch;
+        }
     }
 </style>
