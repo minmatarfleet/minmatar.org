@@ -1,4 +1,4 @@
-"""PATCH /settings/currencies/{id} - enable, disable or reprice an LP corp."""
+"""PATCH /settings/currencies/{id} - what an LP corp's LP is bought and sold for."""
 
 from django.db import transaction
 
@@ -12,32 +12,52 @@ from industry.endpoints.loyalty.settings_common import (
     currency_schema,
     forbidden,
 )
-from industry.models import IndustryLoyaltyPoint
+from industry.models import (
+    IndustryLoyaltyPoint,
+    IndustryLoyaltyPointVolumeDiscount,
+)
 
 PATH = "/settings/currencies/{currency_id}"
 METHOD = "patch"
 ROUTE_SPEC = {
-    "summary": "Edit an LP corp",
+    "summary": "Edit an LP corp's prices",
     "auth": AuthBearer(),
     "response": {
         200: SettingsCurrency,
+        400: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
     },
 }
 
 FIELDS = (
-    "name",
     "default_isk_per_lp",
-    "express_isk_per_lp",
-    "is_active",
+    "sell_isk_per_lp",
+    "conversion_fee_percent",
+    "purchase_contract_to",
     "allow_buy",
     "allow_sell",
-    "conversion_fee_percent",
-    "lp_for_sale",
-    "purchase_contract_to",
-    "notes",
 )
+PRICE_FIELDS = {"default_isk_per_lp", "sell_isk_per_lp", "volume_discounts"}
+
+
+def _price_problem(buy: int, sell: int | None, discounts) -> str | None:
+    """Why these prices can't be right, for the person setting them."""
+    if sell is None:
+        return "Set what we sell at first." if discounts else None
+    if sell < buy:
+        return "We'd sell for less than we pay."
+    last = sell
+    for from_lp, rate in discounts:
+        if rate >= last:
+            return f"{from_lp:,} LP or more must cost less than {last:,}."
+        if rate < buy:
+            return (
+                f"At {from_lp:,} LP we'd sell for less than we pay "
+                f"({buy:,})."
+            )
+        last = rate
+    return None
 
 
 @transaction.atomic
@@ -46,8 +66,6 @@ def patch_settings_currency(
 ):
     if not can_edit_settings(request.user):
         return forbidden()
-    # Locked, and only the changed fields saved: sending an order lowers
-    # lp_for_sale meanwhile.
     currency = (
         IndustryLoyaltyPoint.objects.select_for_update()
         .filter(pk=currency_id)
@@ -61,16 +79,38 @@ def patch_settings_currency(
         if value is not None and value != getattr(currency, field):
             changes[field] = f"{getattr(currency, field)} -> {value}"
             setattr(currency, field, value)
-    if payload.clear_express and currency.express_isk_per_lp is not None:
-        changes["express_isk_per_lp"] = f"{currency.express_isk_per_lp} -> off"
-        currency.express_isk_per_lp = None
-    if payload.clear_lp_for_sale and currency.lp_for_sale is not None:
-        changes["lp_for_sale"] = f"{currency.lp_for_sale} -> not said"
-        currency.lp_for_sale = None
-    if changes:
+    fields = [*changes]
+
+    old = [(d.from_lp, d.isk_per_lp) for d in currency.volume_discounts.all()]
+    new = old
+    if payload.volume_discounts is not None:
+        new = sorted(
+            (d.from_lp, d.isk_per_lp) for d in payload.volume_discounts
+        )
+    if len({from_lp for from_lp, _ in new}) < len(new):
+        return 400, ErrorResponse.new("Two discounts start at the same LP.")
+    if new != old:
+        changes["volume_discounts"] = f"{old} -> {new}"
+    if PRICE_FIELDS & changes.keys():
+        problem = _price_problem(
+            currency.default_isk_per_lp, currency.sell_isk_per_lp, new
+        )
+        if problem:
+            return 400, ErrorResponse.new(problem)
+
+    if fields:
         # The model writes price history with this actor.
         currency.history_changed_by = request.user
-        currency.save(update_fields=[*changes, "updated_at"])
+        currency.save(update_fields=[*fields, "updated_at"])
+    if new != old:
+        currency.volume_discounts.all().delete()
+        IndustryLoyaltyPointVolumeDiscount.objects.bulk_create(
+            IndustryLoyaltyPointVolumeDiscount(
+                loyalty_point=currency, from_lp=from_lp, isk_per_lp=rate
+            )
+            for from_lp, rate in new
+        )
+    if changes:
         record_change(
             request.user,
             f"LP corp {currency.name}: "

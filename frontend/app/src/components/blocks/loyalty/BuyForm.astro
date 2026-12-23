@@ -5,12 +5,12 @@
  * order whose total isn't its own.
  */
 import { i18n } from '@helpers/i18n'
-const { lang, t, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { LoyaltyBuyOptions, LoyaltyCurrency } from '@dtypes/api.minmatar.org'
 import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
 import { BUY_ID, buy_url, turns_page, type parse_purchase } from '@helpers/loyalty_trade'
-import { format_number, number_thousand_separator } from '@helpers/numbers'
+import { price_steps, rate_getter } from '@helpers/loyalty_prices'
 
 interface Props {
     currency:   LoyaltyCurrency;
@@ -22,7 +22,7 @@ interface Props {
 }
 
 const { currency, options, login_url, error, picked = null } = Astro.props
-const rate = currency.default_isk_per_lp
+const steps = price_steps(currency)
 const fee = currency.conversion_fee_percent
 const picked_ships = Object.fromEntries((picked?.items ?? []).map((item) => [item.type_id, item.quantity]))
 const ships = Object.fromEntries(options.ships.map((ship) => [ship.type_id, picked_ships[ship.type_id] ?? 0]))
@@ -44,6 +44,7 @@ import Select from '@components/blocks/Select.astro'
 import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
 import ConnectDiscordButton from '@components/blocks/loyalty/ConnectDiscordButton.astro'
 import BuyShips from '@components/blocks/loyalty/BuyShips.astro'
+import PriceSteps from '@components/blocks/loyalty/PriceSteps.astro'
 import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
 ---
 
@@ -57,30 +58,20 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
         delivery: ${JSON.stringify(picked?.delivery ?? 'lp')},
         corporation: ${JSON.stringify(kept(picked?.send_to_id ?? 0, options.corporations))},
         character: ${JSON.stringify(kept(picked?.send_to_id ?? 0, options.characters))},
-        lp_today: ${JSON.stringify(options.lp_today)},
-        lp_owed: ${options.lp_owed ?? 0},
-        lp_per_day: ${options.lp_per_day},
         fmt(n) { return Number(n).toLocaleString('en-US') },
         get blueprints() { return this.delivery === 'blueprints' },
         get picked() { return Object.keys(this.ships).filter((id) => this.ships[id] > 0) },
         get count() { return this.picked.reduce((sum, id) => sum + this.ships[id], 0) },
         get needed() { return this.picked.reduce((sum, id) => sum + this.ships[id] * this.offers[id].lp, 0) },
         get lp() { return this.needed + (this.blueprints ? 0 : this.extra) },
+        ${rate_getter(steps)},
         get store() { return this.blueprints ? this.picked.reduce((sum, id) => sum + this.ships[id] * this.offers[id].isk, 0) : 0 },
-        get fee() { return this.blueprints ? Math.floor((this.lp * ${rate} * ${fee} + 50) / 100) : 0 },
-        get total() { return this.lp * ${rate} + this.store + this.fee },
+        get fee() { return this.blueprints ? Math.floor((this.lp * this.rate * ${fee} + 50) / 100) : 0 },
+        get total() { return this.lp * this.rate + this.store + this.fee },
         get send_to() { return this.blueprints ? this.character : this.corporation },
         get ready() { return this.lp > 0 && this.lp <= ${MAX_LP} && Boolean(this.send_to) },
         set_ship(id, n) { this.ships[id] = Math.min(${MAX_SHIPS}, Math.max(0, n)) },
         set_lp(n) { this.extra = Math.max(0, Math.min(${MAX_LP}, n) - this.needed) },
-        get wait() {
-            if (this.lp_today === null || this.lp <= this.lp_today) return ''
-            const today = Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1, roundingMode: 'floor' }).format(this.lp_today)
-            const days = this.lp_per_day ? Math.ceil((this.lp - this.lp_today + this.lp_owed) / this.lp_per_day) : Infinity
-            if (days > 365) return ${text('industry.loyalty.buy.today')}.replace('{lp}', today)
-            const by = new Date(Date.now() + days * 86400000).toLocaleDateString(${JSON.stringify(lang)}, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-            return ${text('industry.loyalty.buy.today_rest_by')}.replace('{lp}', today).replace('{date}', by)
-        },
         get button() {
             if (${options.needs_ticket}) return ${text('industry.loyalty.buy.open_a_ticket')}
             if (this.blueprints) return this.count ? (this.count === 1 ? ${text('industry.loyalty.buy.button_blueprint')} : ${text('industry.loyalty.buy.button_blueprints')}.replace('{count}', this.fmt(this.count))) : ${text('industry.loyalty.buy.button_no_blueprints')}
@@ -104,7 +95,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
                 typed="set_lp(digits)"
                 locked="blueprints"
             />
-            <p class="[ buy-form__wait ]" x-show="wait" x-text="wait" x-cloak></p>
+            <PriceSteps steps={steps} />
             <ul class="[ buy-form__lines buy-form__picked ]" role="list" x-show="count" x-cloak>
                 <template x-for="id in picked" x-bind:key="id">
                     <li><span x-text="fmt(ships[id]) + ' × ' + offers[id].name"></span><span x-text="fmt(ships[id] * offers[id].lp)"></span></li>
@@ -130,7 +121,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
                             </Select>
                         </span>
                     </label> :
-                    <p class="[ buy-form__wait ]">{t('industry.loyalty.buy.no_corporation')}</p>
+                    <p class="[ buy-form__none ]">{t('industry.loyalty.buy.no_corporation')}</p>
                 }
             </div>
             <div x-show="blueprints" x-cloak>
@@ -144,16 +135,15 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
                     </span>
                 </label>
                 <ul class="[ buy-form__lines ]" role="list" x-show="count">
-                    <li><span x-text={`${text('industry.loyalty.lp_amount')}.replace('{lp}', fmt(lp))`}></span><span x-text={`fmt(lp * ${rate})`}></span></li>
+                    <li><span x-text={`${text('industry.loyalty.lp_amount')}.replace('{lp}', fmt(lp))`}></span><span x-text="fmt(lp * rate)"></span></li>
                     <li><span>{t('industry.loyalty.buy.lp_store')}</span><span x-text="fmt(store)"></span></li>
                     <li><span>{t('industry.loyalty.buy.conversion_fee').replace('{fee}', String(fee))}</span><span x-text="fmt(fee)"></span></li>
                 </ul>
             </div>
 
             <Fragment slot="total">
-                <small x-text={`lp ? ${text('industry.loyalty.you_pay')} : ${text('industry.loyalty.price')}`}>{t('industry.loyalty.price')}</small>
-                <b x-text={`fmt(lp ? total : ${rate})`}>{number_thousand_separator(rate)}</b>{' '}
-                <span x-text={`lp ? 'ISK' : ${text('industry.loyalty.isk_per_lp')}`}>{t('industry.loyalty.isk_per_lp')}</span>
+                <small>{t('industry.loyalty.you_pay')}</small>
+                <b x-text="fmt(total)">0</b> ISK
             </Fragment>
             <Fragment slot="action">
                 {needs_discord ?
@@ -175,7 +165,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
     }
 
     .buy-form__error,
-    .buy-form__wait {
+    .buy-form__none {
         margin: 0;
         font-size: var(--step--1);
     }

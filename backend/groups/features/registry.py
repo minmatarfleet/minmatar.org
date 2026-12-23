@@ -361,8 +361,8 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         label="Configure LP buyback",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
         description=(
-            "Edit the LP corps we buy, standard and express pricing, "
-            "accounts and contacts on the LP desk Settings view."
+            "Set what we buy and sell LP for, the volume discounts and the "
+            "blueprint fee."
         ),
         legacy_permission="industry.change_industryloyaltypoint",
         default_tribe_group_codes=_tribe_codes("supply.loyalty-points"),

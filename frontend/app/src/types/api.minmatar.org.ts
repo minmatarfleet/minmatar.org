@@ -1950,7 +1950,12 @@ export interface LoyaltyCurrency {
     id:                 number;
     name:               string;
     corporation_id:     number;
+    /** What we pay for LP. */
     default_isk_per_lp: number;
+    /** What we sell it at; null when we have no price. */
+    sell_isk_per_lp:    number | null;
+    /** Cheaper for the whole order from `from_lp` on. */
+    volume_discounts:   { from_lp: number, isk_per_lp: number }[];
     /** Express (<24h) rate; null when express is switched off. */
     express_isk_per_lp: number | null;
     is_active:          boolean;
@@ -2901,14 +2906,7 @@ export type MarketHubPatch = ApiRequest<'HubPatchRequest'>
 export type MarketHubExpectations = ApiResponse<'HubExpectationsResponse'>
 
 export type LoyaltySettingsCurrency = ApiResponse<'SettingsCurrency'>
-export type LoyaltySettingsAccount = ApiResponse<'SettingsAccount'>
-export type LoyaltySettingsContact = ApiResponse<'SettingsContact'>
-export type LoyaltyCurrencyCreate = ApiRequest<'CurrencyCreateRequest'>
 export type LoyaltyCurrencyPatch = ApiRequest<'CurrencyPatchRequest'>
-export type LoyaltyAccountCreate = ApiRequest<'AccountCreateRequest'>
-export type LoyaltyAccountPatch = ApiRequest<'AccountPatchRequest'>
-export type LoyaltyContactCreate = ApiRequest<'ContactCreateRequest'>
-export type LoyaltyContactPatch = ApiRequest<'ContactPatchRequest'>
 
 export type BuybackManageSettings = ApiResponse<'ManageSettings'>
 export type BuybackManageItem = ApiResponse<'ManageItem'>

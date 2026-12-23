@@ -5,7 +5,7 @@ import { TLIB_CORP_ID } from '@helpers/loyalty_offers_metrics'
 export const EXPRESS_SLA_HOURS = 24
 
 /** The TLF currency row (the only LP the buyback book trades), or null. */
-export function tlf_currency(currencies: LoyaltyCurrency[]): LoyaltyCurrency | null {
+export function tlf_currency<Currency extends { corporation_id: number }>(currencies: Currency[]): Currency | null {
     return currencies.find((c) => c.corporation_id === TLIB_CORP_ID) ?? null
 }
 

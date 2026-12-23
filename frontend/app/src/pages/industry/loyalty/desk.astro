@@ -119,6 +119,7 @@ import LoyaltyDeskActivity from '@components/blocks/LoyaltyDeskActivity.astro'
 import Button from '@components/blocks/Button.astro'
 import DataTable from '@components/blocks/DataTable.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import OpenPrices from '@components/blocks/loyalty/OpenPrices.astro'
 import DeskPurchases from '@components/blocks/loyalty/DeskPurchases.astro'
 // Statically imported so its styles are on the page before the history arrives.
 import LoyaltyOrderCard from '@components/blocks/LoyaltyOrderCard.astro'
@@ -142,8 +143,10 @@ try {
     meta_description={t('industry.loyalty.desk.meta_description')}
     components={{
         alert_dialog: true,
+        modal: true,
     }}
 >
+    <OpenPrices can_edit={can_edit_settings} />
     <PageWide
         cover={{
             image: '/images/loyalty-points-cover.webp',
@@ -158,7 +161,7 @@ try {
         <PageHeading
             slot="header"
             title={page_title}
-            tabs={loyalty_tabs(t, translatePath, { can_manage, can_edit_settings })}
+            tabs={loyalty_tabs(t, translatePath, Astro.url.pathname, { can_manage, can_edit_settings })}
             tabs_label={t('page_tabs.loyalty_label')}
             active_tab="desk"
         >

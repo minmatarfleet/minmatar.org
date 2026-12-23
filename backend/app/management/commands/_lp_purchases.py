@@ -121,7 +121,6 @@ def _seed_sale(currency, seller: User, claimer: User, quantity, status, days):
 def seed_lp_purchases(admin: User, member: User, fc: User) -> None:
     IndustryLoyaltyPoint.objects.filter(corporation_id=TLF).update(
         allow_buy=True,
-        lp_for_sale=2_400_000,
         purchase_contract_to="Harbour Conversion Desk",
     )
     currency = IndustryLoyaltyPoint.objects.get(corporation_id=TLF)

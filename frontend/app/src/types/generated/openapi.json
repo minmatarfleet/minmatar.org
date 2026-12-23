@@ -427,53 +427,6 @@
         "title": "AcceptMentorRequestBody",
         "type": "object"
       },
-      "AccountCreateRequest": {
-        "properties": {
-          "corporation_name": {
-            "default": "",
-            "title": "Corporation Name",
-            "type": "string"
-          },
-          "isk_per_lp": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Isk Per Lp"
-          },
-          "loyalty_point_id": {
-            "title": "Loyalty Point Id",
-            "type": "integer"
-          },
-          "name": {
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "notes": {
-            "default": "",
-            "title": "Notes",
-            "type": "string"
-          },
-          "role": {
-            "default": "seller",
-            "title": "Role",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loyalty_point_id",
-          "name"
-        ],
-        "title": "AccountCreateRequest",
-        "type": "object"
-      },
       "AccountDeleteSchema": {
         "properties": {
           "confirm_name": {
@@ -631,86 +584,6 @@
           "accounts"
         ],
         "title": "AccountOptionsResponse",
-        "type": "object"
-      },
-      "AccountPatchRequest": {
-        "properties": {
-          "clear_isk_per_lp": {
-            "default": false,
-            "title": "Clear Isk Per Lp",
-            "type": "boolean"
-          },
-          "corporation_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Name"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          },
-          "isk_per_lp": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Isk Per Lp"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
-          },
-          "role": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Role"
-          }
-        },
-        "title": "AccountPatchRequest",
         "type": "object"
       },
       "AccountResponse": {
@@ -13797,88 +13670,6 @@
         "title": "ConnectedAppSchema",
         "type": "object"
       },
-      "ContactCreateRequest": {
-        "properties": {
-          "account_id": {
-            "title": "Account Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Character Name",
-            "type": "string"
-          },
-          "discord_username": {
-            "default": "",
-            "title": "Discord Username",
-            "type": "string"
-          },
-          "notes": {
-            "default": "",
-            "title": "Notes",
-            "type": "string"
-          }
-        },
-        "required": [
-          "account_id",
-          "character_name"
-        ],
-        "title": "ContactCreateRequest",
-        "type": "object"
-      },
-      "ContactPatchRequest": {
-        "properties": {
-          "character_name": {
-            "anyOf": [
-              {
-                "maxLength": 64,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Name"
-          },
-          "discord_username": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Discord Username"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
-          }
-        },
-        "title": "ContactPatchRequest",
-        "type": "object"
-      },
       "CoordinationChannelOut": {
         "properties": {
           "id": {
@@ -19320,45 +19111,8 @@
         "title": "CreatorLiveSchema",
         "type": "object"
       },
-      "CurrencyCreateRequest": {
-        "properties": {
-          "corporation_id": {
-            "title": "Corporation Id",
-            "type": "integer"
-          },
-          "default_isk_per_lp": {
-            "default": 800,
-            "minimum": 0,
-            "title": "Default Isk Per Lp",
-            "type": "integer"
-          },
-          "express_isk_per_lp": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Express Isk Per Lp"
-          },
-          "name": {
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "corporation_id"
-        ],
-        "title": "CurrencyCreateRequest",
-        "type": "object"
-      },
       "CurrencyPatchRequest": {
+        "description": "Only what is sent changes; ``volume_discounts`` replaces them all.",
         "properties": {
           "allow_buy": {
             "anyOf": [
@@ -19382,16 +19136,6 @@
             ],
             "title": "Allow Sell"
           },
-          "clear_express": {
-            "default": false,
-            "title": "Clear Express",
-            "type": "boolean"
-          },
-          "clear_lp_for_sale": {
-            "default": false,
-            "title": "Clear Lp For Sale",
-            "type": "boolean"
-          },
           "conversion_fee_percent": {
             "anyOf": [
               {
@@ -19408,6 +19152,7 @@
           "default_isk_per_lp": {
             "anyOf": [
               {
+                "maximum": 1000000,
                 "minimum": 0,
                 "type": "integer"
               },
@@ -19416,66 +19161,6 @@
               }
             ],
             "title": "Default Isk Per Lp"
-          },
-          "express_isk_per_lp": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Express Isk Per Lp"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          },
-          "lp_for_sale": {
-            "anyOf": [
-              {
-                "maximum": 1000000000000,
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lp For Sale"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
           },
           "purchase_contract_to": {
             "anyOf": [
@@ -19488,6 +19173,34 @@
               }
             ],
             "title": "Purchase Contract To"
+          },
+          "sell_isk_per_lp": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Isk Per Lp"
+          },
+          "volume_discounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SettingsVolumeDiscount"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Discounts"
           }
         },
         "title": "CurrencyPatchRequest",
@@ -43241,26 +42954,6 @@
             "title": "Has Discord",
             "type": "boolean"
           },
-          "lp_owed": {
-            "default": 0,
-            "title": "Lp Owed",
-            "type": "integer"
-          },
-          "lp_per_day": {
-            "title": "Lp Per Day",
-            "type": "integer"
-          },
-          "lp_today": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lp Today"
-          },
           "needs_ticket": {
             "title": "Needs Ticket",
             "type": "boolean"
@@ -43275,7 +42968,6 @@
         },
         "required": [
           "ships",
-          "lp_per_day",
           "corporations",
           "characters",
           "needs_ticket",
@@ -43383,6 +43075,25 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "sell_isk_per_lp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Isk Per Lp"
+          },
+          "volume_discounts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyVolumeDiscount"
+            },
+            "title": "Volume Discounts",
+            "type": "array"
           }
         },
         "required": [
@@ -44729,6 +44440,25 @@
           "isk_cost"
         ],
         "title": "LoyaltyShipOffer",
+        "type": "object"
+      },
+      "LoyaltyVolumeDiscount": {
+        "description": "What buyers pay per LP on an order of at least ``from_lp``.",
+        "properties": {
+          "from_lp": {
+            "title": "From Lp",
+            "type": "integer"
+          },
+          "isk_per_lp": {
+            "title": "Isk Per Lp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from_lp",
+          "isk_per_lp"
+        ],
+        "title": "LoyaltyVolumeDiscount",
         "type": "object"
       },
       "ManageAwardRequest": {
@@ -65427,121 +65157,8 @@
         "title": "SetProgramAmountRequest",
         "type": "object"
       },
-      "SettingsAccount": {
-        "properties": {
-          "contacts": {
-            "items": {
-              "$ref": "#/components/schemas/SettingsContact"
-            },
-            "title": "Contacts",
-            "type": "array"
-          },
-          "corporation_name": {
-            "title": "Corporation Name",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "isk_per_lp": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Isk Per Lp"
-          },
-          "loyalty_point_id": {
-            "title": "Loyalty Point Id",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "loyalty_point_id",
-          "name",
-          "role",
-          "isk_per_lp",
-          "corporation_name",
-          "notes",
-          "is_active",
-          "contacts"
-        ],
-        "title": "SettingsAccount",
-        "type": "object"
-      },
-      "SettingsContact": {
-        "properties": {
-          "account_id": {
-            "title": "Account Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "title": "Character Name",
-            "type": "string"
-          },
-          "discord_username": {
-            "title": "Discord Username",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "account_id",
-          "character_name",
-          "discord_username",
-          "notes",
-          "is_active"
-        ],
-        "title": "SettingsContact",
-        "type": "object"
-      },
       "SettingsCurrency": {
         "properties": {
-          "accounts": {
-            "items": {
-              "$ref": "#/components/schemas/SettingsAccount"
-            },
-            "title": "Accounts",
-            "type": "array"
-          },
-          "active_account_count": {
-            "default": 0,
-            "title": "Active Account Count",
-            "type": "integer"
-          },
           "allow_buy": {
             "title": "Allow Buy",
             "type": "boolean"
@@ -65562,57 +65179,35 @@
             "title": "Default Isk Per Lp",
             "type": "integer"
           },
-          "express_isk_per_lp": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Express Isk Per Lp"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "last_change": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SettingsPriceChange"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "lp_for_sale": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lp For Sale"
           },
           "name": {
             "title": "Name",
             "type": "string"
           },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
           "purchase_contract_to": {
             "title": "Purchase Contract To",
             "type": "string"
+          },
+          "sell_isk_per_lp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Isk Per Lp"
+          },
+          "volume_discounts": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyVolumeDiscount"
+            },
+            "title": "Volume Discounts",
+            "type": "array"
           }
         },
         "required": [
@@ -65620,15 +65215,12 @@
           "name",
           "corporation_id",
           "default_isk_per_lp",
-          "express_isk_per_lp",
-          "is_active",
-          "allow_buy",
-          "allow_sell",
+          "sell_isk_per_lp",
+          "volume_discounts",
           "conversion_fee_percent",
-          "lp_for_sale",
           "purchase_contract_to",
-          "notes",
-          "accounts"
+          "allow_buy",
+          "allow_sell"
         ],
         "title": "SettingsCurrency",
         "type": "object"
@@ -65733,74 +65325,6 @@
         "title": "SettingsPatchRequest",
         "type": "object"
       },
-      "SettingsPriceChange": {
-        "description": "One price change: the corp's standard or express rate or an account\noffer in ISK/LP, or (tier ``conversion_fee``) the blueprint fee in percent.",
-        "properties": {
-          "account_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account Name"
-          },
-          "changed_at": {
-            "format": "date-time",
-            "title": "Changed At",
-            "type": "string"
-          },
-          "changed_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Changed By"
-          },
-          "new_isk_per_lp": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "New Isk Per Lp"
-          },
-          "old_isk_per_lp": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Old Isk Per Lp"
-          },
-          "tier": {
-            "title": "Tier",
-            "type": "string"
-          }
-        },
-        "required": [
-          "tier",
-          "account_name",
-          "old_isk_per_lp",
-          "new_isk_per_lp",
-          "changed_at",
-          "changed_by"
-        ],
-        "title": "SettingsPriceChange",
-        "type": "object"
-      },
       "SettingsStructureOut": {
         "properties": {
           "id": {
@@ -65875,6 +65399,28 @@
           "retired"
         ],
         "title": "SettingsSystemOut",
+        "type": "object"
+      },
+      "SettingsVolumeDiscount": {
+        "properties": {
+          "from_lp": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000,
+            "title": "From Lp",
+            "type": "integer"
+          },
+          "isk_per_lp": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "title": "Isk Per Lp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from_lp",
+          "isk_per_lp"
+        ],
+        "title": "SettingsVolumeDiscount",
         "type": "object"
       },
       "SettingsWeekTargetOut": {
@@ -106269,395 +105815,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "LP buyback configuration: corps, accounts and contacts",
-        "tags": [
-          "Industry",
-          "Industry - Loyalty"
-        ]
-      }
-    },
-    "/api/industry/loyalty/settings/accounts": {
-      "post": {
-        "operationId": "industry_endpoints_loyalty_post_settings_account_post_settings_account",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AccountCreateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SettingsAccount"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Add an LP account",
-        "tags": [
-          "Industry",
-          "Industry - Loyalty"
-        ]
-      }
-    },
-    "/api/industry/loyalty/settings/accounts/{account_id}": {
-      "patch": {
-        "operationId": "industry_endpoints_loyalty_patch_settings_account_patch_settings_account",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "account_id",
-            "required": true,
-            "schema": {
-              "title": "Account Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AccountPatchRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SettingsAccount"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Edit an LP account",
-        "tags": [
-          "Industry",
-          "Industry - Loyalty"
-        ]
-      }
-    },
-    "/api/industry/loyalty/settings/contacts": {
-      "post": {
-        "operationId": "industry_endpoints_loyalty_post_settings_contact_post_settings_contact",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ContactCreateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SettingsContact"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Add an LP account contact",
-        "tags": [
-          "Industry",
-          "Industry - Loyalty"
-        ]
-      }
-    },
-    "/api/industry/loyalty/settings/contacts/{contact_id}": {
-      "delete": {
-        "operationId": "industry_endpoints_loyalty_delete_settings_contact_delete_settings_contact",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contact_id",
-            "required": true,
-            "schema": {
-              "title": "Contact Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Remove an LP account contact",
-        "tags": [
-          "Industry",
-          "Industry - Loyalty"
-        ]
-      },
-      "patch": {
-        "operationId": "industry_endpoints_loyalty_patch_settings_contact_patch_settings_contact",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contact_id",
-            "required": true,
-            "schema": {
-              "title": "Contact Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ContactPatchRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SettingsContact"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Edit an LP account contact",
-        "tags": [
-          "Industry",
-          "Industry - Loyalty"
-        ]
-      }
-    },
-    "/api/industry/loyalty/settings/currencies": {
-      "post": {
-        "operationId": "industry_endpoints_loyalty_post_settings_currency_post_settings_currency",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CurrencyCreateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SettingsCurrency"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Add an LP corp",
+        "summary": "LP prices, volume discounts and what is open",
         "tags": [
           "Industry",
           "Industry - Loyalty"
@@ -106699,7 +105857,7 @@
             },
             "description": "OK"
           },
-          "403": {
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -106707,59 +105865,7 @@
                 }
               }
             },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Edit an LP corp",
-        "tags": [
-          "Industry",
-          "Industry - Loyalty"
-        ]
-      }
-    },
-    "/api/industry/loyalty/settings/currencies/{currency_id}/history": {
-      "get": {
-        "operationId": "industry_endpoints_loyalty_get_settings_history_get_settings_history",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "currency_id",
-            "required": true,
-            "schema": {
-              "title": "Currency Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SettingsPriceChange"
-                  },
-                  "title": "Response",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "OK"
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -106787,7 +105893,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Recent ISK/LP changes of an LP corp, newest first",
+        "summary": "Edit an LP corp's prices",
         "tags": [
           "Industry",
           "Industry - Loyalty"

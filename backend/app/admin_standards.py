@@ -226,11 +226,9 @@ SITE_PAGES = {
         "surveys.SurveyCampaign",
     ),
     **_pages(
-        "/industry/loyalty/settings/",
-        "LP desk settings",
+        "/industry/loyalty/?prices=1",
+        "LP prices",
         "industry.IndustryLoyaltyPoint",
-        "industry.IndustryLoyaltyPointAccount",
-        "industry.IndustryLoyaltyPointContact",
     ),
     **_pages(
         "/market/ops/hubs/",

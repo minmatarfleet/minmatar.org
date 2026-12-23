@@ -51,7 +51,7 @@ export async function fetch_buy_page(auth_token: string | false, start_over = fa
     return {
         currency,
         signed_in: true,
-        options: !purchase && currency.allow_buy && currency.default_isk_per_lp > 0 ? await get_loyalty_buy_options(auth_token, currency.id) : null,
+        options: !purchase && currency.allow_buy && currency.sell_isk_per_lp ? await get_loyalty_buy_options(auth_token, currency.id) : null,
         purchase,
         purchases,
         turned_down: was_turned_down(purchases),
