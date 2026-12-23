@@ -28,6 +28,8 @@ NOTIF_HELPFUL_PREFIX = "notif_helpful:"
 # Notification Yes / No on a question DM (backend: notifications/discord_buttons.py)
 NOTIF_YES_PREFIX = "notif_yes:"
 NOTIF_NO_PREFIX = "notif_no:"
+# Notification form's Answer button (backend: notifications/discord_buttons.py)
+NOTIF_FORM_PREFIX = "notif_form:"
 
 # NPSI event DMs (backend: fleets/helpers/npsi_discord.py)
 NPSI_POST_PREFIX = "npsi:create:"
@@ -115,6 +117,7 @@ NOTIF_ACK_TEMPLATE = template(NOTIF_ACK_PREFIX, "delivery_id")
 NOTIF_HELPFUL_TEMPLATE = template(NOTIF_HELPFUL_PREFIX, "delivery_id")
 NOTIF_YES_TEMPLATE = template(NOTIF_YES_PREFIX, "delivery_id")
 NOTIF_NO_TEMPLATE = template(NOTIF_NO_PREFIX, "delivery_id")
+NOTIF_FORM_TEMPLATE = template(NOTIF_FORM_PREFIX, "delivery_id")
 NPSI_POST_TEMPLATE = template(NPSI_POST_PREFIX, "event_id")
 NPSI_POST_ALIAS_TEMPLATE = template(NPSI_POST_ALIAS_PREFIX, "event_id")
 NPSI_PREPING_TEMPLATE = template(NPSI_PREPING_PREFIX, "event_id")

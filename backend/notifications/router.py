@@ -1,6 +1,6 @@
 """Notification preferences and topic subscription API."""
 
-from typing import List
+from typing import Annotated, List
 
 from ninja import Router, Schema
 from pydantic import Field
@@ -11,6 +11,13 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from notifications.ack import AckError, ack_delivery_for_requester
 from notifications.feedback import MAX_COMMENT, save_feedback
+from notifications.forms import (
+    MAX_ANSWER,
+    MAX_QUESTIONS,
+    form_answers,
+    owned_form,
+    save_form,
+)
 from notifications.models import (
     NotificationChannel,
     NotificationPreference,
@@ -259,3 +266,88 @@ def delivery_feedback(
         helpful=feedback.helpful,
         comment=feedback.comment,
     )
+
+
+class DeliveryFormQuestion(Schema):
+    label: str
+    description: str
+    answer: str
+
+
+class DeliveryFormResponse(Schema):
+    delivery_id: int
+    title: str
+    questions: List[DeliveryFormQuestion]
+
+
+class DeliveryFormRequest(Schema):
+    discord_user_id: int
+    answers: List[Annotated[str, Field(max_length=MAX_ANSWER)]] = Field(
+        max_length=MAX_QUESTIONS
+    )
+
+
+def _form_response(delivery) -> DeliveryFormResponse:
+    return DeliveryFormResponse(
+        delivery_id=delivery.id,
+        title=delivery.payload.get("title") or "",
+        questions=[
+            DeliveryFormQuestion(**row) for row in form_answers(delivery)
+        ],
+    )
+
+
+@router.get(
+    "/deliveries/{delivery_id}/form",
+    response={
+        200: DeliveryFormResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
+    auth=AuthBearer(),
+    summary="The form on a Discord notification (bot / user)",
+)
+def get_delivery_form(request, delivery_id: int, discord_user_id: int):
+    """
+    Called by the Discord bot when the recipient clicks Answer. Same
+    ownership rules as Mark as read. Carries their saved answers, if any.
+    """
+    try:
+        delivery = owned_form(
+            delivery_id,
+            requester=request.user,
+            discord_user_id=discord_user_id,
+        )
+    except AckError as exc:
+        return exc.status_code, ErrorResponse(detail=str(exc))
+    return 200, _form_response(delivery)
+
+
+@router.post(
+    "/deliveries/{delivery_id}/form",
+    response={
+        200: DeliveryFormResponse,
+        400: ErrorResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
+    auth=AuthBearer(),
+    summary="Answer the form on a Discord notification (bot / user)",
+)
+def post_delivery_form(
+    request, delivery_id: int, payload: DeliveryFormRequest
+):
+    """
+    One answer per question, in order; empty for a skipped one. Answering
+    again replaces the earlier answers.
+    """
+    try:
+        delivery = save_form(
+            delivery_id,
+            requester=request.user,
+            discord_user_id=payload.discord_user_id,
+            answers=payload.answers,
+        )
+    except AckError as exc:
+        return exc.status_code, ErrorResponse(detail=str(exc))
+    return 200, _form_response(delivery)

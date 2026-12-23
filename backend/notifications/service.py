@@ -221,4 +221,6 @@ def _render_payload(ntype: NotificationType, context: dict) -> dict:
         rendered["ask_helpful"] = True
     if ntype.ask_yes_no:
         rendered["ask_yes_no"] = True
+    if ntype.ask_form:
+        rendered["ask_form"] = True
     return rendered
