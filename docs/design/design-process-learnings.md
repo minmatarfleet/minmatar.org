@@ -138,6 +138,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
   truncates or leaves an empty column.
   *Why:* empty space and clipped text cost a comment each and hide the real feedback.
+- **Measure new wording before you share it.** Put it in the narrowest place it appears, with the longest number it can hold,
+  and shorten it until it stays on one line. Do the same with wording from a comment, and say what you shortened. The
+  narrowest place can be a desktop column, not the phone.
+  *Why:* a one-line note fitted at 390px and wrapped at 1440, where the field is half a card wide.
+- **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
+  up, even when the live page already does it, and fix it on the board.
+  *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
 - **Draw every tab and state as its own board.** Clicking through a tab works in play mode, but a reviewer
   scanning the canvas needs to see each one.
   *Why:* a tab nobody drew gets no review, and it is usually the one that was wrong.
@@ -220,6 +227,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Advice that costs ISK errs low.** Recommend from the slowest recent weeks, not the average, and count what is already
   on the market. Leave out anything that doesn't sell steadily.
   *Why:* a hauler who follows an optimistic number is left holding the stock.
+- **Put a limit on the field that causes it, with what to do.** When a minimum or a cap changes the price, say it at the input
+  and give the amount: "Add 40,000 m³ for the same fee". Take away the hint it replaces, and the note when it no longer applies.
+  *Why:* a grey line in the summary, away from the field, already said the minimum fee applied. It wasn't clear enough.
 - **A shortcut finishes the job.** A quick-pick button fills in the whole usual answer, not one part of it. Take the list
   from what pilots really use, keep it to about four, and put it in one row under the fields it fills.
   *Why:* a freight calculator had one set of station buttons under From and another under To. One row of popular routes
