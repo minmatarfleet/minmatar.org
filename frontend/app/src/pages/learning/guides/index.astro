@@ -6,12 +6,18 @@ import Viewport from '@layouts/Viewport.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import LearningHeader from '@components/blocks/LearningHeader.astro'
+import { open_categories } from '@/data/guides/front'
+import { category_slug } from '@/data/guides/urls'
 import GuidesCatalog from '@components/blocks/GuidesCatalog.astro'
+
+// The front page's category tiles open this list on their category.
+const wanted = Astro.url.searchParams.get('category')
+const category = open_categories().find((entry) => category_slug(entry) === wanted)
 
 const page_title = `${t('learning.guides_page_title')} · ${t('learning.center_title')}`
 ---
 
-<Viewport title={page_title} meta_description={t('learning.center_lead')}>
+<Viewport title={page_title} meta_description={t('learning.guides_meta_description')}>
     <PageLanding
         cover={{
             image: '/images/guides-cover.jpg',
@@ -21,9 +27,9 @@ const page_title = `${t('learning.guides_page_title')} · ${t('learning.center_t
         }}
         wide={true}
     >
-        <Flexblock gap="var(--space-2xl)">
+        <Flexblock gap="var(--space-m)">
             <LearningHeader active="guides" />
-            <GuidesCatalog show_heading={false} />
+            <GuidesCatalog show_heading={false} show_count={false} category={category} />
         </Flexblock>
     </PageLanding>
 </Viewport>

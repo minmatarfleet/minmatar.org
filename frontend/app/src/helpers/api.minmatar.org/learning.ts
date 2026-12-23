@@ -3,7 +3,6 @@ import type {
     LearningCertificateAward,
     LearningMeResponse,
     LearningPersona,
-    LearningPersonaRecommendation,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
@@ -32,15 +31,6 @@ export async function get_learning_certificate(slug: string): Promise<LearningCe
 
 export async function get_learning_me(access_token: string): Promise<LearningMeResponse> {
     return await api_request<LearningMeResponse>(`${API_ENDPOINT}/me`, {
-        method: 'GET',
-        token: access_token,
-    })
-}
-
-export async function get_learning_persona_recommendation(
-    access_token: string,
-): Promise<LearningPersonaRecommendation> {
-    return await api_request<LearningPersonaRecommendation>(`${API_ENDPOINT}/persona/recommendation`, {
         method: 'GET',
         token: access_token,
     })

@@ -61,11 +61,11 @@ import TextBox from '@components/layout/TextBox.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 
-import Button from '@components/blocks/Button.astro'
 import GuideContentsLayout from '@components/blocks/GuideContentsLayout.astro'
 import GuideMarkdown from '@components/blocks/GuideMarkdown.astro'
 import GuideShell from '@components/blocks/GuideShell.astro'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
+import GuideEnd from '@components/blocks/guides/GuideEnd.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 
 const shell_subtitle = guide.section
@@ -120,16 +120,11 @@ const shell_subtitle = guide.section
                 <GuideShell title={guide.title} subtitle={shell_subtitle} masthead={false}>
                     <GuideContentsLayout sections={sections}>
                         <GuideMarkdown html={guide_html} />
-
-                        <Button
-                            class="[ w-fit! ]"
-                            href={translatePath(LEARNING_HUB_PATH)}
-                        >
-                            {t('learning.back')}
-                        </Button>
                     </GuideContentsLayout>
                 </GuideShell>
             </Wrapper>
+
+            <GuideEnd slug={guide.slug} />
         </Flexblock>
     </PageLanding>
 </Viewport>

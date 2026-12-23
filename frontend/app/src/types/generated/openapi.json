@@ -50429,6 +50429,43 @@
         "title": "MyInviteResponse",
         "type": "object"
       },
+      "MyPageProgressResponse": {
+        "properties": {
+          "is_acknowledged": {
+            "title": "Is Acknowledged",
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "page_key": {
+            "title": "Page Key",
+            "type": "string"
+          },
+          "read_sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Read Sections",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_key",
+          "version",
+          "read_sections",
+          "is_acknowledged",
+          "last_seen_at"
+        ],
+        "title": "MyPageProgressResponse",
+        "type": "object"
+      },
       "MyPilotLocationResponse": {
         "properties": {
           "character_id": {
@@ -119384,6 +119421,49 @@
           }
         ],
         "summary": "Union-merge client-side (anonymous) page progress into the authenticated user's records.",
+        "tags": [
+          "Page Progress"
+        ]
+      }
+    },
+    "/api/page-progress/mine": {
+      "get": {
+        "description": "One row per page and version, newest first. ``prefix`` keeps the pages\nwhose key starts with it, such as ``guides/``.",
+        "operationId": "page_progress_endpoints_get_my_pages_get_my_pages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "prefix",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyPageProgressResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Reading progress on the caller's pages, newest first.",
         "tags": [
           "Page Progress"
         ]

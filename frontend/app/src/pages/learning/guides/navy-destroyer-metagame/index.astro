@@ -17,6 +17,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import ShipGuide from '@components/blocks/ship-guide/ShipGuide.astro'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
+import GuideEnd from '@components/blocks/guides/GuideEnd.astro'
 
 const page_title = t('ships.navy_destroyer_metagame.page_title')
 const page_description = t('ships.navy_destroyer_metagame.leading_text')
@@ -104,6 +105,8 @@ const progress = pageProgressFromSections({
             >
                 <ShipGuide guide={guide} />
             </Wrapper>
+
+            <GuideEnd slug="navy-destroyer-metagame" />
         </Flexblock>
     </PageLanding>
 </Viewport>

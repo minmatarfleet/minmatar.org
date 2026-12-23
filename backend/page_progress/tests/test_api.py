@@ -1,10 +1,11 @@
 """Tests for page progress API endpoints and admin roster."""
 
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, RequestFactory, TestCase
 
 from page_progress.admin import UserPageProgressAdmin
-from page_progress.helpers import MAX_IMPORT_PAGES
+from page_progress.endpoints.get_my_pages import get_my_pages
+from page_progress.helpers import MAX_IMPORT_PAGES, mark_section_read
 from page_progress.models import UserPageProgress, UserPageSectionProgress
 from app.testing import make_token
 
@@ -308,3 +309,69 @@ class PageProgressAdminTestCase(TestCase):
         self.assertIn("intro", html)
         self.assertIn("basics", html)
         self.assertIn("2 / 4 sections", html)
+
+
+class MyPageProgressTestCase(TestCase):
+    """GET /mine: several pages at once, for the Learning Center."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="reader")
+        self.auth = {"HTTP_AUTHORIZATION": f"Bearer {make_token(self.user)}"}
+
+    def _read(self, page_key, *section_ids, user=None, version=VERSION):
+        for section_id in section_ids:
+            mark_section_read(
+                user=user or self.user,
+                page_key=page_key,
+                section_id=section_id,
+                version=version,
+                section_total=3,
+            )
+
+    def _mine(self, query="", **headers):
+        return self.client.get(f"{BASE}/mine{query}", **(headers or self.auth))
+
+    def test_mine_needs_a_sign_in(self):
+        self.assertEqual(self.client.get(f"{BASE}/mine").status_code, 401)
+
+    def test_mine_is_empty_for_a_new_reader(self):
+        response = self._mine()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_mine_lists_only_my_pages_under_the_prefix_newest_first(self):
+        other = User.objects.create_user(username="other")
+        self._read("guides/home-base", "discords", "stage")
+        self._read("alliance/values", "one")
+        self._read("guides/first-fleet", "bring")
+        self._read("guides/home-base", "ask", user=other)
+
+        pages = self._mine("?prefix=guides/").json()
+
+        self.assertEqual(
+            [(page["page_key"], page["read_sections"]) for page in pages],
+            [
+                ("guides/first-fleet", ["bring"]),
+                ("guides/home-base", ["discords", "stage"]),
+            ],
+        )
+        self.assertFalse(pages[0]["is_acknowledged"])
+
+    def test_mine_keeps_versions_of_a_page_apart(self):
+        self._read("guides/home-base", "discords", version="old")
+        self._read("guides/home-base", "stage", version="new")
+
+        pages = self._mine().json()
+
+        self.assertEqual(
+            {page["version"]: page["read_sections"] for page in pages},
+            {"old": ["discords"], "new": ["stage"]},
+        )
+
+    def test_mine_takes_two_queries_however_many_pages(self):
+        request = RequestFactory().get("/")
+        request.user = self.user
+        for number in range(5):
+            self._read(f"guides/{number}", "a", "b")
+        with self.assertNumQueries(2):
+            self.assertEqual(len(get_my_pages(request)), 5)

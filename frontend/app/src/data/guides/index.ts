@@ -82,6 +82,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "onboarding-home-base",
         title: "Home Base: Three Discords and Amamake",
+        short_title: "Home Base",
         excerpt: "Day one: which Discord is which, how roles work, and why Amamake is home.",
         category: "Onboarding",
         section: "Day One",
@@ -271,6 +272,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "faction-warfare-cruiser-guide",
         title: "Faction Warfare Cruiser Guide",
+        short_title: "Cruiser Guide",
         excerpt: "Fittings, roles, and 1v1 matchups for cruisers in faction warfare.",
         category: "Faction Warfare Ships",
         author: "Dato Koppla",
@@ -283,6 +285,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "navy-destroyer-metagame",
         title: "Faction Warfare Destroyer Guide",
+        short_title: "Destroyer Guide",
         excerpt: "Fittings, roles, and 1v1 matchups for destroyers in faction warfare.",
         category: "Faction Warfare Ships",
         author: "Furl0w",
@@ -295,6 +298,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "navy-frigate-guide",
         title: "Faction Warfare Frigate Guide",
+        short_title: "Frigate Guide",
         excerpt: "Fittings, roles, and 1v1 matchups for frigates in faction warfare.",
         category: "Faction Warfare Ships",
         author: "BearThatCares",

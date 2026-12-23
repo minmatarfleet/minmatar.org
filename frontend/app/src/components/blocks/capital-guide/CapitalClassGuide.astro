@@ -1,7 +1,5 @@
 ---
 import { i18n } from '@helpers/i18n'
-import { LEARNING_HUB_PATH } from '@/data/guides/urls'
-import Button from '@components/blocks/Button.astro'
 import '@fontsource/orbitron/500.css'
 import '@fontsource/orbitron/600.css'
 import '@fontsource/orbitron/700.css'
@@ -275,10 +273,6 @@ const reasons_list_class = guidance_reasons_ordered
                     </FlexInline>
                 )}
             </section>
-
-            <Button class="[ w-fit! ]" href={translatePath(LEARNING_HUB_PATH)}>
-                {t('learning.back')}
-            </Button>
         </GuideContentsLayout>
     </div>
 </GuideShell>

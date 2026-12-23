@@ -16,6 +16,9 @@ export interface BreadcrumbLinkProps {
 }
 
 /** A sibling page in a PageHeading's tab row. */
+/** The Learning Center's tabs (LearningTabs). */
+export type LearningTab = 'guides' | 'roles' | 'mentors' | 'skillplans'
+
 export interface PageHeadingTab {
     id:         string;
     label:      string;

@@ -142,7 +142,7 @@ Tests, using `testing/pages/*` with `AstroContainer` and `vi.mock` as in `corpor
   - the v3 and metrics calls start before fc_metrics resolves
   - with `?host=mine`, doctrines are fetched for the filtered fleets only
   - every call is made exactly once
-- `testing/pages/learning_index_parallel.test.ts`: inject a failure into each call in turn, and check the rendered fallback matches what `main`'s code produces.
+- `testing/pages/learning_index_parallel.test.ts` (gone since #3804, which left the page one personal call): inject a failure into each call in turn, and check the rendered fallback matches what `main`'s code produces.
 - `testing/helpers/parallel_fetching.test.ts`: the corporation and application calls start together; an applications failure, an open-application failure, and a corporation failure behave as before.
 
 **Gate:**
