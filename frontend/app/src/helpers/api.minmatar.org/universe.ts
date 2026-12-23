@@ -1,5 +1,5 @@
 import type {
-    UniverseStructure, UniverseStructureReported, DeliveredStructure,
+    UniverseStructure, UniverseStructureReported,
     UniverseStructureCondition,
     UniverseStructureTarget,
     UniverseStructureList,
@@ -47,10 +47,8 @@ export async function set_universe_structure_visibility(access_token:string, str
     })
 }
 
-// With task_id, the confirmation is delivered to that intel task.
-export async function confirm_universe_structure(access_token:string, structure_id:number, task_id?:number) {
-    const query = task_id ? `?task_id=${task_id}` : ''
-    return await api_request<DeliveredStructure>(`${API_ENDPOINT}/structures/${structure_id}/confirm${query}`, {
+export async function confirm_universe_structure(access_token:string, structure_id:number) {
+    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/confirm`, {
         method: 'POST',
         token: access_token,
     })
@@ -65,7 +63,7 @@ export async function set_universe_structure_target(access_token:string, structu
 }
 
 export async function set_universe_structure_condition(access_token:string, structure_id:number, condition:UniverseStructureCondition['condition']) {
-    return await api_request<DeliveredStructure>(`${API_ENDPOINT}/structures/${structure_id}/condition`, {
+    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/condition`, {
         method: 'PUT',
         token: access_token,
         body: { condition },
