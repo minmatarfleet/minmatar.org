@@ -135,8 +135,25 @@ else
     mapfile -t workers < <(docker compose config --services | grep -xE 'celery(-.+)?' || true)
     if [ "${#workers[@]}" -gt 0 ]; then
         echo "==> Restarting the Celery workers"
-        docker compose up -d --no-deps "${workers[@]}"
-        released+=("${workers[@]}")
+        # One command each: in a single `compose up` no worker starts until
+        # the slowest one has stopped, so one long task would pause them all.
+        restarts=()
+        for worker in "${workers[@]}"; do
+            docker compose up -d --no-deps "$worker" &
+            restarts+=("$!")
+        done
+        failed=()
+        for i in "${!workers[@]}"; do
+            if wait "${restarts[$i]}"; then
+                released+=("${workers[$i]}")
+            else
+                failed+=("${workers[$i]}")
+            fi
+        done
+        if [ "${#failed[@]}" -gt 0 ]; then
+            echo "==> Did not restart: ${failed[*]}" >&2
+            exit 1
+        fi
     fi
     for service in "${ROLLOUT_SERVICES[@]}"; do
         step="rollout:$service"
