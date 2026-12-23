@@ -1,0 +1,80 @@
+---
+/** The search over FittingBrowser, which listens for its `fitting-search` event. On a phone it opens from an icon. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+
+interface Props {
+    query?: string;
+}
+
+const { query = '' } = Astro.props
+---
+
+<div
+    class:list={['[ fitting-search ]', { 'is-open': query !== '' }]}
+    role="search"
+    x-data={`{ open: ${query !== ''} }`}
+    x-bind:class="{ 'is-open': open }"
+>
+    <StylessButton
+        type="button"
+        class="[ fitting-search__open ]"
+        aria-label={t('fittings.search')}
+        x-on:click="open = true; $nextTick(() => $root.querySelector('input').focus())"
+    >
+        <MagnifierIcon />
+    </StylessButton>
+    <div class="[ fitting-search__field ]">
+        <Input
+            type="search"
+            value={query}
+            autocomplete="off"
+            enterkeyhint="search"
+            aria-label={t('fittings.search')}
+            placeholder={t('search')}
+            x-on:input="$dispatch('fitting-search', $el.value)"
+            x-on:keydown.enter="$el.blur()"
+            x-on:blur="if (!$el.value) open = false"
+        >
+            <MagnifierIcon slot="icon" />
+        </Input>
+    </div>
+</div>
+
+<style lang="scss">
+    .fitting-search {
+        width: 20rem;
+        max-width: 100%;
+    }
+
+    .fitting-search > :global(.fitting-search__open) {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .fitting-search {
+            width: auto;
+
+            &.is-open {
+                width: 100%;
+            }
+
+            &:not(.is-open) .fitting-search__field {
+                display: none;
+            }
+
+            &:not(.is-open) > :global(.fitting-search__open) {
+                display: grid;
+                place-items: center;
+                inline-size: 2.75rem;
+                block-size: 2.75rem;
+                // Clear of the language button in the corner.
+                margin-inline-end: var(--space-xl);
+            }
+        }
+    }
+</style>

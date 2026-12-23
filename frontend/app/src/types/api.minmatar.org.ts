@@ -890,6 +890,9 @@ export interface Fitting {
     fleet_role:         ApiResponse<'FittingResponse'>['fleet_role'];
     refits:             Refit[];
     tags:               FittingTagSlug[];
+    /** Where the fit is listed, and how it is flown: both from its tags. */
+    areas:              ApiResponse<'FittingResponse'>['areas'];
+    style:              ApiResponse<'FittingResponse'>['style'];
 }
 
 /** A fit's Minimum and Optimal skill plans from a new character. */

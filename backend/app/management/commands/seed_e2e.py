@@ -1030,6 +1030,9 @@ def seed_opened_fit(corp: EveCorporation) -> User:
         description="Flies behind the fleet and keeps its links running.",
         eft_format=fixture_eft("links_brutix_navy"),
     )
+    fitting.set_tag_slugs(
+        ["fleet_composition", "small_gang", "command_bursts"]
+    )
     for module, substitute in (
         ("Warp Disruptor II", "Warp Scrambler II"),
         (

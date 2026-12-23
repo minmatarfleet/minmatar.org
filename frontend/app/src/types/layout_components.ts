@@ -49,6 +49,9 @@ export interface FittingItem {
     fitting_type:   string;
     /** Canonical tags from API (slugs); used for filters and subtitles. */
     tags?:          string[];
+    /** Where the fit is listed, and how it is flown: both from its tags. */
+    areas?:         string[];
+    style?:         string | null;
     ship_type:      string;
     ship_name:      string;
     ship_id:        number;
@@ -64,22 +67,6 @@ export interface FittingItem {
     /** In a doctrine: one of the fits academy pilots fly, and whether nobody else does. */
     academy?:       boolean;
     academy_only?:  boolean;
-}
-
-export interface ShipFittings {
-    ship_name:      string;
-    ship_id:        number;
-    ship_type:      string;
-    ship_meta:      string;
-    tags:           string[];
-    count:          number;
-    fittings:       FittingItem[];
-}
-
-export interface ShipTypeFittingGroups {
-    ship_type:      string;
-    is_structure:   boolean;
-    ship_groups:    ShipFittings[];
 }
 
 export interface Fit {
