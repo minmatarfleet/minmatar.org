@@ -67,6 +67,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the canvas to what needs a review.** Take off anything shipped, approved or unchanged, and production screens the
   person has already seen.
   *Why:* the screens waiting for an answer were hard to find among the rest.
+- **Give ideas for later a canvas of their own.** When a style is turned down here but liked, move it to a second canvas and say so.
+  The first one holds only what will be built.
+  *Why:* four saved styles sat under the screens to build, and the canvas had to be split before it could be signed off.
 - **Find out whether a screen is bad or only hard to find.** Compare how many people open it with how many need it, and look at the
   addresses people type and at what gets changed some other way, such as in the Django admin. Then draw the way in first.
   *Why:* the settings screens were called hidden and clunky. Most worked once they were open, so they were moved, not redrawn.
@@ -109,6 +112,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   production, next to a screenshot of production today. Take comments, and start the code only once the boards are
   signed off.
   *Why:* fixing a board takes minutes. Rebuilding a partial, its endpoint and its tests after a review takes a day.
+- **For a new look, show many styles of the same thing at once.** Study the posters, newsletters and pictures the community already
+  makes, then draw the same few items in each style, side by side. Take the winners through one more round before you draw a page.
+  *Why:* badges went through three looks, one at a time: too old, too grim, too colourful. Ten styles on one board found the
+  right one in a single round.
 - **Use the product's own parts.** Use the real fonts (Norwester headings, Montserrat body), the real tokens, real
   portraits and ship renders, and the components the site already has. Never use a generic design system.
   *Why:* reviewers judge what they see. Placeholder art and foreign styles start debates that don't apply to the
@@ -137,6 +144,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
   redrawn when the second comment in its thread asked for it to go.
+- **Read the comments again just before you share or ask for sign-off.** New ones arrive while you draw.
+  *Why:* a page was sent for sign-off with four unread comments on it. One of them chose a different layout.
 - **Compare each change with the last version they liked.** Put the two side by side before you share it.
   *Why:* ship cards that had been praised came back "significantly worse" after three small fixes. Each fix was right alone.
 - **"I liked the old one" means bring the old one back.** Find it in git, draw it as it was, and only then add what is new. Say
@@ -208,6 +217,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   a setting. If it is one, or should be, say in the issue where it is changed.
   *Why:* a price on a finished-looking board reads as a decision, and gets built. One we asked about was already in the
   site's settings.
+- **Set each milestone from how often people do that thing.** Count how many pilots reach each step today, for each achievement on its
+  own. The first step is within reach, and hardly anyone is at the last.
+  *Why:* one set of milestones was drawn for every fleet role. Damage is flown ten times as often as capacitor warfare.
 
 ## Answers, not tools
 
@@ -409,6 +421,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Use the in-game icon.** Take ship class and role icons from the current EVE set (the npm package
   `@eve-online-tools/eve-ship-tree`), and check each is the right class.
   *Why:* a FAX drawn with the armor icon, and a carrier with the supercarrier's, were noticed at once.
+- **One kind of drawing in a set.** Cut every subject from the same kind of source, give them one tone range and one size, and
+  look at the whole set small.
+  *Why:* three flat drawings among engraved EVE art were "significantly lower quality". Styles were turned down for uneven
+  pictures as well.
+- **A badge says what it is without a hover.** One subject, its name in big type, and a ground colour for its kind. Try it at the
+  smallest size it is used.
+  *Why:* the badges were liked, and nobody could tell which was which.
+- **Look at a new emblem for old meanings.** Check it against extremist and military symbols: a dark shape in a pale disc on red, or
+  bent arms round a hub. Change it if someone could take it for one.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
@@ -422,6 +443,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   they were shared.
 - **Say what a number counts, in its label.** If the label can't say it in a few words, the number is probably the wrong one.
   *Why:* "123 fleets" on a corporation's page read as its own fleets. It was alliance fleets that any member had joined.
+- **An award's name says what was won.** "Top solo pilot" and "Plexer" need no explaining. If a name needs a second line, it is the
+  wrong name.
+  *Why:* "Closer" and "Warlord" both had to be asked about.
+- **Show what is given differently from what is earned.** A position someone holds is an ID card. A thing they did is a stamp.
+  *Why:* tribe chiefs were drawn as achievements beside fleets flown.
 - **Swap a reason for the number that shows it.** "Covers about 55% of a fitted ship" says more than a sentence on why a role is
   covered. Say in the issue how it is worked out and what it leaves out.
   *Why:* a line of reasoning on each card was "text we don't need anymore".
