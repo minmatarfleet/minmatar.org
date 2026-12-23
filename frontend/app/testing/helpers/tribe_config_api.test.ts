@@ -44,26 +44,33 @@ describe('chief tools', () => {
         ])
     })
 
-    test('a seat is the tribe or one of a group’s timezone seats', async () => {
+    test('a tribe has one chief; a group swaps, adds or removes one of its chiefs', async () => {
         await tribes.set_chief('tok', 2, null, 9)
-        await tribes.set_chief('tok', 2, 4, null, 'EUTZ')
+        await tribes.set_chief('tok', 2, 4, null, 7)
 
         const [tribe_seat, group_seat] = client.api_request.mock.calls
         expect(route(tribe_seat[0])).toBe('/api/tribes/2/chief')
         expect(tribe_seat[1]).toMatchObject({ method: 'PUT', token: 'tok', body: { user_id: 9 } })
         expect(route(group_seat[0])).toBe('/api/tribes/2/groups/4/chief')
-        expect(group_seat[1].body).toEqual({ user_id: null, region: 'EUTZ' })
+        expect(group_seat[1].body).toEqual({ user_id: null, replaces_user_id: 7 })
     })
 
-    test('stepping down names a successor and region only when given', async () => {
+    test('the target goes to the group', async () => {
+        await tribes.set_chief_target('tok', 2, 4, 3)
+        const [call] = client.api_request.mock.calls
+        expect(route(call[0])).toBe('/api/tribes/2/groups/4/chief-target')
+        expect(call[1]).toMatchObject({ method: 'PUT', token: 'tok', body: { chief_target: 3 } })
+    })
+
+    test('stepping down names a successor only when given', async () => {
         client.api_response.mockImplementation(async () => answer(200, { ok: true }))
 
         await tribes.step_down_chief('tok', 2, null, null)
-        await tribes.step_down_chief('tok', 2, 4, 7, 'USTZ')
+        await tribes.step_down_chief('tok', 2, 4, 7)
 
         expect(sent()).toEqual([
             ['POST', '/api/tribes/2/chief/step-down', 'tok', {}],
-            ['POST', '/api/tribes/2/groups/4/chief/step-down', 'tok', { successor_user_id: 7, region: 'USTZ' }],
+            ['POST', '/api/tribes/2/groups/4/chief/step-down', 'tok', { successor_user_id: 7 }],
         ])
     })
 })

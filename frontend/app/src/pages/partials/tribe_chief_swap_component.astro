@@ -15,8 +15,8 @@ const tribe_id = parseInt(Astro.url.searchParams.get('tribe_id') ?? '')
 const group_param = Astro.url.searchParams.get('group_id')
 const group_id = group_param ? parseInt(group_param) : null
 const seat_name = Astro.url.searchParams.get('seat_name') ?? ''
-// A group's timezone seat: US, EU or AU.
-const region = Astro.url.searchParams.get('region') || null
+// The group's chief who leaves; without it the group gains a chief.
+const replaces = parseInt(Astro.url.searchParams.get('replaces') ?? '') || null
 const q = (Astro.url.searchParams.get('q') ?? '').trim()
 // The tribe chief seats one of the group's members: search only them.
 const members_only = Astro.url.searchParams.get('members') === '1' && group_id !== null
@@ -44,9 +44,9 @@ if (Astro.request.method === 'POST') {
         return HTTP_400_Bad_Request()
     try {
         if (step_down)
-            await step_down_chief(auth_token, tribe_id, group_id, user_id !== null && !isNaN(user_id) ? user_id : null, region)
+            await step_down_chief(auth_token, tribe_id, group_id, user_id !== null && !isNaN(user_id) ? user_id : null)
         else
-            await set_chief(auth_token, tribe_id, group_id, clear ? null : user_id, region)
+            await set_chief(auth_token, tribe_id, group_id, clear ? null : user_id, replaces)
         // The header, banner and tabs all change with the chief: reload.
         return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
     } catch (error) {
@@ -71,7 +71,7 @@ if (q.length >= 2) {
 const SWAP_PARTIAL_URL = translatePath(`/partials/tribe_chief_swap_component?${query_string({
     tribe_id,
     ...(group_id !== null ? { group_id } : {}),
-    ...(region ? { region } : {}),
+    ...(replaces ? { replaces } : {}),
     ...(members_only ? { members: '1' } : {}),
     ...(tribe_members ? { tribe_members: '1' } : {}),
     ...(step_down ? { step_down: '1' } : {}),

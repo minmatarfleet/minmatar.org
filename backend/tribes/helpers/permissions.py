@@ -4,7 +4,6 @@ from groups.helpers.feature_access import (
     can_use_feature,
     leads_chiefless_tribe,
 )
-from tribes.helpers.chief_regions import REGIONS
 from tribes.helpers.executor import is_interim_executor
 from tribes.models import TribeGroup, TribeGroupMembership
 
@@ -43,7 +42,7 @@ def user_is_tribe_chief(user, tribe) -> bool:
 def user_can_manage_group(user, tribe_group: TribeGroup) -> bool:
     """
     Return True if the user can approve/deny memberships for a TribeGroup.
-    Covers: tribe chief, any of the group's timezone chiefs, superuser, or
+    Covers: tribe chief, any of the group's chiefs, superuser, or
     explicit perm. A
     chiefless group is run by its tribe chief; a chiefless tribe by the
     alliance executor (docs/tribes/interim-chiefs.md).
@@ -57,11 +56,9 @@ def user_can_manage_group(user, tribe_group: TribeGroup) -> bool:
     tribe = tribe_group.tribe
     if tribe.chief_id and tribe.chief_id == user.pk:
         return True
-    # .all() so a prefetch of chief_seats saves the query. A seat in a
-    # retired region (AU, from old code during a deploy) doesn't count.
+    # .all() so a prefetch of chief_seats saves the query.
     if any(
-        seat.user_id == user.pk and seat.region in REGIONS
-        for seat in tribe_group.chief_seats.all()
+        seat.user_id == user.pk for seat in tribe_group.chief_seats.all()
     ):
         return True
     if not getattr(user, "is_authenticated", False) or not user.pk:

@@ -1,26 +1,22 @@
 import type { Tribe, TribeGroup } from '@dtypes/api.minmatar.org'
-import type { TribeChiefOpenSeat, TribeChiefSeatAction, TribeChiefSeatCard } from '@dtypes/layout_components'
+import type { TribeChiefSeatAction, TribeChiefSeatCard } from '@dtypes/layout_components'
 
-/** A group's empty timezone seats (US, EU, AU order). */
-export function open_chief_seats(group: TribeGroup | null): TribeChiefOpenSeat[] {
-    // Older backends send no seats: treat the group as one seat.
-    return (group?.chiefs ?? [])
-        .filter((seat) => seat.is_open)
-        .map((seat) => ({ region: seat.region, label: seat.label }))
+/** How many more chiefs the group wants (its target, chief_target). */
+export function open_chief_seats(group: TribeGroup | null): number {
+    return (group?.chiefs ?? []).filter((seat) => seat.is_open).length
 }
 
-/** The group's seated chiefs with their timezone (hidden rosters send none). */
+/** The group's chiefs with their home timezone (hidden rosters send none). */
 export function seated_chiefs(group: TribeGroup | null | undefined) {
     if (!group || group.chief_is_interim) return []
     return (group.chiefs ?? []).flatMap((seat) => seat.chief ? [{ chief: seat.chief, label: seat.label }] : [])
 }
 
-/** Help wanted shows for a seat with no chief, or a group with an open timezone seat. */
+/** Help wanted shows with no chief, or for a group that wants more. */
 export function needs_chief(group: TribeGroup | null, tribe: Tribe | null = null): boolean {
     const seat = group ?? tribe
     if (!seat) return false
-    if (seat.chief_is_interim) return true
-    return group !== null && open_chief_seats(group).length > 0
+    return seat.chief_is_interim || open_chief_seats(group) > 0
 }
 
 /** Who stands in for an open seat, for TribeChiefHelpWanted (docs/tribes/interim-chiefs.md). */
@@ -38,8 +34,6 @@ export function help_wanted_props(tribe: Tribe, group: TribeGroup | null = null)
         can_appoint: seat.can_appoint_chief,
         // The tribe seat sends no apply flag; the backend still checks it.
         can_volunteer: group ? group.can_apply === true : true,
-        open_seats: open_chief_seats(group),
-        partly_filled: group !== null && !group.chief_is_interim,
     }
 }
 
@@ -57,7 +51,7 @@ export function shows_open_chief_seats(group: TribeGroup): boolean {
  * leaves the seat cards off unless there is one: its chiefs show beside the title.
  */
 export function has_visible_open_seat(group: TribeGroup | null): boolean {
-    return Boolean(group && shows_open_chief_seats(group) && open_chief_seats(group).length > 0)
+    return Boolean(group && shows_open_chief_seats(group) && open_chief_seats(group) > 0)
 }
 
 function open_seat_action(group: TribeGroup, has_volunteered: boolean): TribeChiefSeatAction {
@@ -68,17 +62,19 @@ function open_seat_action(group: TribeGroup, has_volunteered: boolean): TribeChi
     return 'none'
 }
 
-/** The Members tab's seat cards, US, EU, AU: chiefs, and open seats where shown. */
+/** The Members tab's cards: the chiefs, then open seats where shown. */
 export function chief_seat_cards(group: TribeGroup): TribeChiefSeatCard[] {
     const show_open = shows_open_chief_seats(group)
     const can_change = Boolean(group.can_seat_chief || group.can_set_chief)
-    return (group.chiefs ?? []).flatMap((seat): TribeChiefSeatCard[] => {
+    return (group.chiefs ?? []).flatMap((seat, index): TribeChiefSeatCard[] => {
         if (seat.is_open && !show_open) return []
         // A hidden roster sends a filled seat without its chief.
         if (!seat.is_open && !seat.chief) return []
         return [{
-            region: seat.region,
+            key: seat.is_open ? `open-${index}` : `chief-${seat.user_id}`,
             label: seat.label,
+            timezones: seat.timezones,
+            user_id: seat.user_id,
             chief: seat.is_open ? null : seat.chief ?? null,
             action: seat.is_open
                 ? open_seat_action(group, seat.has_volunteered)
@@ -89,10 +85,9 @@ export function chief_seat_cards(group: TribeGroup): TribeChiefSeatCard[] {
     })
 }
 
-/** The members-only notice: the open seats' labels, or null when none show. */
-export function chief_notice_labels(group: TribeGroup | null): string[] | null {
-    if (!group?.is_member) return null
-    // Seats the member already offered for are answered for them.
-    const labels = (group.chiefs ?? []).filter((seat) => seat.is_open && !seat.has_volunteered).map((seat) => seat.label)
-    return labels.length ? labels : null
+/** The members-only notice: how many more chiefs the group wants, or 0 when it doesn't show. */
+export function chief_notice_count(group: TribeGroup | null): number {
+    if (!group?.is_member) return 0
+    // A seat the member already offered for is answered for them.
+    return (group.chiefs ?? []).filter((seat) => seat.is_open && !seat.has_volunteered).length
 }

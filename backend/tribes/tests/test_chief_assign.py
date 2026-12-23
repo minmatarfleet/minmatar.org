@@ -49,10 +49,12 @@ class SetChiefTestCase(TestCase):
             tribe_group=self.group, region="US", user=self.old
         )
 
-    def _put(self, url, user, who):
+    def _put(self, url, user, who, **extra):
         return self.client.put(
             f"{BASE_URL}/{url}",
-            data=json.dumps({"user_id": who.pk if who else None}),
+            data=json.dumps(
+                {"user_id": who.pk if who else None, **extra}
+            ),
             content_type="application/json",
             **_auth(user),
         )
@@ -85,11 +87,12 @@ class SetChiefTestCase(TestCase):
             f"{self.tribe.pk}/groups/{self.group.pk}/chief",
             self.admin,
             self.new,
+            replaces_user_id=self.old.pk,
         )
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual(body["character_name"], "Casper Sullivan")
-        seat = TribeGroupChief.objects.get(tribe_group=self.group, region="US")
+        seat = TribeGroupChief.objects.get(tribe_group=self.group)
         self.assertEqual(seat.user, self.new)
         membership = TribeGroupMembership.objects.get(
             user=self.new, tribe_group=self.group

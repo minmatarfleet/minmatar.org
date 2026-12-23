@@ -57,14 +57,30 @@ test('the Chiefs section refuses a member who leads nothing', async ({ visit }) 
     assert.equal(response.status(), 403)
 })
 
-test('the Chiefs section is read only: a save is refused', async ({ visit }) => {
+test('the Chiefs section refuses a target that is not a number', async ({ visit }) => {
     const { page } = await visit('admin', GROUP, { expect_status: 200 })
     const response = await page.request.post(CHIEFS_PARTIAL, {
         headers: { 'HX-Request': 'true', Origin: new URL(page.url()).origin },
-        form: { region: 'eu' },
+        form: { chief_target: 'lots' },
     })
     assert.equal(response.status(), 400)
     const shown = await page.request.get(CHIEFS_PARTIAL, { headers: { 'HX-Request': 'true' } })
     assert.equal(shown.status(), 200)
     assert.match(await shown.text(), /tribe-chief-settings-title/)
+})
+
+test('saving how many chiefs a group wants opens that many seats', async ({ visit }) => {
+    const { page } = await visit('admin', GROUP, { expect_status: 200 })
+    const headers = { 'HX-Request': 'true', Origin: new URL(page.url()).origin }
+    const before = await (await page.request.get(CHIEFS_PARTIAL, { headers })).text()
+    const target = before.match(/<input[^>]*name="chief_target"[^>]*>/)?.[0].match(/value="(\d+)"/)?.[1]
+    assert.ok(target, 'the target field shows the saved number')
+    const open_seats = (html) => (html.match(/Open seat/g) ?? []).length
+    const saved = await page.request.post(CHIEFS_PARTIAL, { headers, form: { chief_target: String(Number(target) + 2) } })
+    assert.equal(saved.status(), 200)
+    const after = await saved.text()
+    assert.match(after, new RegExp(`value="${Number(target) + 2}"`))
+    assert.equal(open_seats(after), open_seats(before) + 2)
+    // Leave the group as the other specs expect it.
+    await page.request.post(CHIEFS_PARTIAL, { headers, form: { chief_target: target } })
 })

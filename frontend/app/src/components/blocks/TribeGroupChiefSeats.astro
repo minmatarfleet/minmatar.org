@@ -5,8 +5,9 @@ const { lang, t } = i18n(Astro.url)
 import type { TribeGroup } from '@dtypes/api.minmatar.org'
 
 /**
- * The Members tab's Chiefs section: one card per timezone seat (USTZ and
- * EUTZ). A filled seat shows its chief. Open seats show only to the group's
+ * The Members tab's Chiefs section: a card per chief, with their timezones,
+ * and an open seat for each chief the group still wants (its target, set in
+ * Settings). Open seats show only to the group's
  * members and to whoever seats chiefs, with a + when the viewer can act:
  * members of 30 days or more volunteer, the tribe chief and structure
  * managers appoint any member. A member short of 30 days sees when they can
@@ -40,7 +41,8 @@ import { escape_html, query_string } from '@helpers/string'
 const CHIEF_SEATS_ID = 'tribe-chief-seats'
 
 const cards = chief_seat_cards(group)
-const lead = shows_open_chief_seats(group) ? t('tribes.chief.seats_lead') : t('tribes.chief.seats_lead_public')
+const lead = shows_open_chief_seats(group) ? t('tribes.chief.seats_lead') : ''
+const chief_title = (tz: string) => tz ? t('tribes.chief.seat_chief').replace('{tz}', tz) : t('tribes.chief.seat_chief_no_tz')
 const action_url = (params: Record<string, string | number>) => `${partial_url}&${query_string(params)}`
 
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -64,7 +66,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
         <Flexblock gap="var(--space-s)">
             <FlexInline gap="var(--space-s)" class="[ tribe-chief-seats__head ]">
                 <h2 id="tribe-chief-seats-title">{t('tribes.chief.seats_title')}</h2>
-                <small>{lead}</small>
+                {lead && <small>{lead}</small>}
             </FlexInline>
 
             {status &&
@@ -78,7 +80,6 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
 
             <Grid min_item_width="14rem" class="[ tribe-chief-seats__grid ]">
                 {cards.map((card) => {
-                    const seat_name = `${group.name} ${card.label}`
                     const can_act = ['appoint', 'volunteer'].includes(card.action)
                     return (
                         <article
@@ -87,11 +88,13 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                 { 'tribe-chief-seat--open': !card.chief, 'tribe-chief-seat--can': can_act },
                             ]}
                             aria-label={card.chief
-                                ? t('tribes.chief.seat_chief').replace('{tz}', card.label)
-                                : `${card.label} · ${t('tribes.chief.seat_open_title')}`
+                                ? `${card.chief.character_name} · ${chief_title(card.label)}`
+                                : t('tribes.chief.seat_open_title')
                             }
                         >
-                            <small class="[ tribe-chief-seat__tz ]">{card.label}</small>
+                            {card.timezones.length > 0 &&
+                                <small class="[ tribe-chief-seat__tz ]">{card.timezones.join(' · ')}</small>
+                            }
 
                             {card.chief ?
                                 <>
@@ -102,7 +105,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                         class="[ tribe-chief-seat__portrait ]"
                                     />
                                     <b class="[ tribe-chief-seat__name ]">{card.chief.character_name}</b>
-                                    <small class="[ tribe-chief-seat__role ]">{t('tribes.chief.seat_chief').replace('{tz}', card.label)}</small>
+                                    <small class="[ tribe-chief-seat__role ]">{chief_title(card.label)}</small>
                                 </>
                                 :
                                 <>
@@ -130,16 +133,17 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                     <TribeChiefSwap
                                         tribe_id={group.tribe_id}
                                         group_id={group.id}
-                                        region={card.region}
-                                        seat_name={seat_name}
+                                        replaces={card.user_id}
+                                        instance={card.key}
+                                        seat_name={group.name}
                                         can_set={true}
                                         empty={card.action === 'appoint'}
                                         button={card.action === 'change'}
                                         members_only={!group.can_set_chief}
                                         variant="secondary"
                                         aria-label={card.action === 'appoint'
-                                            ? t('tribes.chief.seat_appoint_aria').replace('{tz}', card.label)
-                                            : t('tribes.chief.seat_change_aria').replace('{tz}', card.label)
+                                            ? t('tribes.chief.seat_appoint_aria')
+                                            : t('tribes.chief.seat_change_aria').replace('{name}', card.chief?.character_name ?? '')
                                         }
                                     >
                                         <span slot="empty">{t('tribes.chief.seat_appoint')}</span>
@@ -152,7 +156,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
 
                                         <form
                                             slot="dialog"
-                                            hx-post={action_url({ action: 'volunteer', region: card.region })}
+                                            hx-post={action_url({ action: 'volunteer' })}
                                             hx-trigger="submit"
                                             hx-target={`#${CHIEF_SEATS_ID}`}
                                             hx-indicator=".loader"
@@ -161,13 +165,13 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                         >
                                             <Flexblock gap="var(--space-m)">
                                                 <Flexblock gap="var(--space-2xs)">
-                                                    <h3>{t('tribes.chief.seat_volunteer_title').replace('{seat}', group.name).replace('{tz}', card.label)}</h3>
+                                                    <h3>{t('tribes.chief.volunteer_title').replace('{seat}', group.name)}</h3>
                                                     <p class="[ text-muted ]">{t('tribes.chief.seat_volunteer_hint')}</p>
                                                 </Flexblock>
                                                 <Flexblock gap="var(--space-3xs)">
-                                                    <label for={`chief-seat-note-${card.region}`}>{t('tribes.chief.note_label')}</label>
+                                                    <label for={`chief-seat-note-${card.key}`}>{t('tribes.chief.note_label')}</label>
                                                     <Textarea
-                                                        id={`chief-seat-note-${card.region}`}
+                                                        id={`chief-seat-note-${card.key}`}
                                                         name="note"
                                                         rows="4"
                                                         maxlength="500"
@@ -176,7 +180,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                                 </Flexblock>
                                                 <FlexInline justification="flex-end">
                                                     <Button variant="primary" size="sm" type="submit">
-                                                        {t('tribes.chief.seat_send').replace('{tz}', card.label)}
+                                                        {t('tribes.chief.seat_send')}
                                                     </Button>
                                                 </FlexInline>
                                             </Flexblock>
@@ -194,7 +198,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                         hx-swap="outerHTML"
                                         hx-indicator=".loader"
                                         {...confirm_attributes({
-                                            title: t('tribes.chief.seat_withdraw_title').replace('{seat}', group.name).replace('{tz}', card.label),
+                                            title: t('tribes.chief.seat_withdraw_title').replace('{seat}', group.name),
                                             content: escape_html(t('tribes.chief.seat_withdraw_text')),
                                             accept_label: t('tribes.chief.seat_withdraw'),
                                             cancel_label: t('tribes.chief.seat_keep'),
@@ -317,7 +321,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
         }
     }
 
-    // On a phone an open seat is one line: timezone, +, title, action.
+    // On a phone an open seat is one line: +, title, action.
     @media (max-width: 48rem) {
         .tribe-chief-seat--open {
             flex-direction: row;

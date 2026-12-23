@@ -290,6 +290,8 @@ class ChiefVolunteerTestCase(TestCase):
 
     @patch("tribes.helpers.chiefs._queue_dm_update")
     def test_appoint_group_chief_closes_other_offers(self, queue_dm):
+        self.fishermen.chief_target = 1
+        self.fishermen.save()
         self._volunteer(self.pilot, self.pulse, self.fishermen)
         self._volunteer(self.other, self.pulse, self.fishermen)
         offer = TribeChiefVolunteer.objects.get(user=self.pilot)
@@ -300,7 +302,7 @@ class ChiefVolunteerTestCase(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
             TribeGroupChief.objects.get(
-                tribe_group=self.fishermen, region="US"
+                tribe_group=self.fishermen
             ).user,
             self.pilot,
         )
@@ -384,7 +386,7 @@ class ChiefVolunteerTestCase(TestCase):
         self.assertEqual(payload["components"], [])
         self.assertEqual(
             payload["embeds"][0]["title"],
-            "Casper Sullivan is now chief of Fishermen (USTZ)",
+            "Casper Sullivan is now chief of Fishermen",
         )
 
     def test_failed_role_sync_rolls_the_appointment_back(self):
