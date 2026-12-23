@@ -31,7 +31,8 @@ the images in this folder, taken from the real calculator with a prototype chang
 
 ## What it builds on
 
-- `freight/FreightVolumeField` holds the box, and `partials/freight_quote_component.astro` sends it with each quote. The
-  partial swaps the whole field when a route is full loads only, so the box is needed in both places.
+- `freight/FreightVolumeField` holds the box, and
+  `frontend/app/src/pages/partials/freight_quote_component.astro` sends it with each quote. The partial swaps the whole
+  field when a route is full loads only, so the box is needed in both places.
 - `freight/FreightQuoteResult` has the summary row and the savings lines.
 - The threshold is `breakdown.min_fee / isk_per_m3`, rounded up. See `docs/freight/pricing.md`.
