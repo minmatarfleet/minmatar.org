@@ -1348,6 +1348,21 @@ class EsiClient:
         # Single-object endpoint: result(), not results().
         return self._operation_result(operation)
 
+    def get_character_loyalty_points(self) -> EsiResponse:
+        """Return the authenticated character's LP, one row per corporation."""
+        required_scopes = ["esi-characters.read_loyalty.v1"]
+        token, status = self._valid_token(required_scopes)
+        if status > 0:
+            return EsiResponse(status)
+
+        operation = (
+            esi_provider.client.Loyalty.GetCharactersCharacterIdLoyaltyPoints(
+                character_id=self.character_id,
+                token=token,
+            )
+        )
+        return self._operation_results(operation)
+
     def _authenticated_esi_request(
         self,
         method: str,

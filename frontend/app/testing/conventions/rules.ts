@@ -516,6 +516,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             'src/components/blocks/fleet_rsvp/FleetRsvpForm.astro': 'visually hidden checkbox of a whole-row pilot card with a drawn tick; the card, not the input, is the control',
             'src/components/blocks/FleetFightsEdit.astro': 'leading checkbox of a table-like fight row grid (label sits in the row grid, not beside the box)',
             'src/components/blocks/FleetShipTargetOwners.astro': 'leading checkbox of a four-column owner row; the label owns the grid',
+            'src/components/blocks/loyalty/AmountStepper.astro': 'number typed between − and + inside one shared border; Input would add a second shell',
             'src/components/blocks/manage/KitGrid.astro': 'amount cell with dirty-state styling (.manage-amount) inside a composite grid; Input shell breaks the cell',
             'src/pages/partials/srp_programs_component.astro': 'amount cell with dirty-state styling (.manage-amount) inside a table row; Input shell breaks the cell',
             'src/components/blocks/manage/ManageSwitch.astro': 'the manage-surface role=switch primitive: it is the library control for these forms',

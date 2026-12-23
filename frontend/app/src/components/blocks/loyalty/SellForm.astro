@@ -1,0 +1,112 @@
+---
+/** Sell LP: pick a character, how much, and see what we pay. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { MAX_SELL_LP, SELL_LP_STEP } from '@helpers/loyalty_desk'
+import { SELL_ID, sell_url, turns_page, type SellPage } from '@helpers/loyalty_trade'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    page:       SellPage;
+    /** Why the last press didn't work, and what they had picked. */
+    error?:     string;
+    picked?:    { character_id: number, quantity: number } | null;
+}
+
+const { page, error, picked = null } = Astro.props
+const rate = page.currency.default_isk_per_lp
+const first = String(picked?.character_id || page.characters[0]?.character_id || '')
+const ADDS = [
+    { amount: 100_000, label: '+100K' },
+    { amount: 500_000, label: '+500K' },
+    { amount: 1_000_000, label: '+1M' },
+]
+
+import FluidFixed from '@components/compositions/FluidFixed.astro'
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import SellCharacters from '@components/blocks/loyalty/SellCharacters.astro'
+import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
+---
+
+<form
+    {...turns_page(SELL_ID, sell_url(translatePath, { action: 'sell' }), 'post')}
+    hx-disabled-elt="find button[type='submit']"
+    x-data={`{
+        character: ${JSON.stringify(first)},
+        typed: ${picked?.quantity ?? 0},
+        by_hand: ${Boolean(picked)},
+        lp: {},
+        fmt(n) { return Number(n).toLocaleString('en-US') },
+        get amount() { return Math.min(${MAX_SELL_LP}, Math.floor(this.typed / ${SELL_LP_STEP}) * ${SELL_LP_STEP}) },
+        get too_much() { return this.character in this.lp && this.amount > this.lp[this.character] },
+        knows(lp) { this.lp = lp; if (!this.by_hand) this.pick() },
+        pick() {
+            if (this.character in this.lp) { this.typed = this.lp[this.character]; this.typed = this.amount; this.by_hand = false }
+            else if (!this.by_hand) this.typed = 0
+        },
+        type(value) { this.typed = Number(value.replace(/\\D/g, '')) || 0; this.by_hand = true },
+        add(n) { this.typed = Math.min(${MAX_SELL_LP}, this.amount + n); this.by_hand = true },
+    }`}
+>
+    <input type="hidden" name="loyalty_point_id" value={page.currency.id} />
+    <input type="hidden" name="quantity" x-bind:value="amount" />
+    <FluidFixed width="min(100%, 20rem)" breakpoint="55%" gap="var(--space-2xs)">
+        <LazyPartial url={translatePath(`/partials/loyalty_characters_component/?currency=${page.currency.id}`)} indicator={false}>
+            <SellCharacters characters={page.characters} />
+        </LazyPartial>
+
+        <TradePanel>
+            {error && <p class="[ sell-form__error ]" role="alert">{error}</p>}
+            <label for="sell-lp" class="[ sell-form__label ]">{t('industry.loyalty.sell.amount')}</label>
+            <Input
+                id="sell-lp"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder={t('industry.loyalty.sell.amount_placeholder')}
+                x-bind:value="typed ? fmt(typed) : ''"
+                x-on:input="type($el.value); $el.value = typed ? fmt(typed) : ''"
+                x-on:change="typed = amount; $nextTick(() => { $el.value = typed ? fmt(typed) : '' })"
+            />
+            <div class="[ sell-form__adds ]">
+                {ADDS.map(({ amount, label }) => <Button type="button" size="sm" x-on:click={`add(${amount})`}>{label}</Button>)}
+            </div>
+            <p class="[ sell-form__hint ]" x-show="too_much" x-cloak>{t('industry.loyalty.sell.too_much')}</p>
+            <Fragment slot="total">
+                <small x-text={`amount ? ${JSON.stringify(t('industry.loyalty.you_get'))} : ${JSON.stringify(t('industry.loyalty.we_pay'))}`}>{t('industry.loyalty.we_pay')}</small>
+                <b x-text={`fmt(amount ? amount * ${rate} : ${rate})`}>{number_thousand_separator(rate)}</b>{' '}
+                <span x-text={`amount ? 'ISK' : ${JSON.stringify(t('industry.loyalty.isk_per_lp'))}`}>{t('industry.loyalty.isk_per_lp')}</span>
+            </Fragment>
+            <Button slot="action" type="submit" variant="primary" disabled x-bind:disabled="!amount || !character">
+                <span x-text={`amount ? ${JSON.stringify(t('industry.loyalty.sell.button_amount'))}.replace('{lp}', fmt(amount)) : ${JSON.stringify(t('industry.loyalty.sell.button'))}`}>{t('industry.loyalty.sell.button')}</span>
+            </Button>
+        </TradePanel>
+    </FluidFixed>
+</form>
+
+<style lang="scss">
+    .sell-form__label {
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+    }
+
+    .sell-form__adds {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-3xs);
+    }
+
+    .sell-form__hint,
+    .sell-form__error {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .sell-form__error {
+        color: var(--fleet-red-text);
+    }
+</style>

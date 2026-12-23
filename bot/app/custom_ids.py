@@ -75,6 +75,13 @@ MENTOR_CLOSE_PREFIXES = {
 ASSOCIATE_ACCEPT_PREFIX = "associate:accept:"
 ASSOCIATE_MISSING_PREFIX = "associate:missing:"
 
+# An order to buy LP: the LP team's buttons on its help ticket
+# (backend: industry/helpers/lp_purchase_discord.py)
+LP_PURCHASE_TAKE_PREFIX = "lp_purchase:take:"
+LP_PURCHASE_CANT_FILL_PREFIX = "lp_purchase:cant_fill:"
+LP_PURCHASE_ISK_PREFIX = "lp_purchase:isk:"
+LP_PURCHASE_SENT_PREFIX = "lp_purchase:sent:"
+
 # Help tickets (bot-only: the bot posts these itself)
 HELP_TICKET_CLOSE_PREFIX = "help_ticket_close:"
 HELP_TICKET_CLOSE_REASON_PREFIX = "help_ticket_close_reason:"
@@ -136,6 +143,12 @@ MENTOR_CLOSE_TEMPLATES = {
 }
 ASSOCIATE_ACCEPT_TEMPLATE = template(ASSOCIATE_ACCEPT_PREFIX, "request_id")
 ASSOCIATE_MISSING_TEMPLATE = template(ASSOCIATE_MISSING_PREFIX, "request_id")
+LP_PURCHASE_TAKE_TEMPLATE = template(LP_PURCHASE_TAKE_PREFIX, "purchase_id")
+LP_PURCHASE_CANT_FILL_TEMPLATE = template(
+    LP_PURCHASE_CANT_FILL_PREFIX, "purchase_id"
+)
+LP_PURCHASE_ISK_TEMPLATE = template(LP_PURCHASE_ISK_PREFIX, "purchase_id")
+LP_PURCHASE_SENT_TEMPLATE = template(LP_PURCHASE_SENT_PREFIX, "purchase_id")
 HELP_TICKET_CLOSE_TEMPLATE = template(HELP_TICKET_CLOSE_PREFIX, "ticket_id")
 HELP_TICKET_CLOSE_REASON_TEMPLATE = template(
     HELP_TICKET_CLOSE_REASON_PREFIX, "ticket_id"

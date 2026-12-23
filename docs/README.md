@@ -51,6 +51,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [market-pricing.md](market-pricing.md) | current | Which market price source to use where |
 | [freight/pricing.md](freight/pricing.md) | current | Freight quotes: freeform formula, core routes, system bank, blocked stations, discount codes, PushX check |
 | [industry/lp-buyback.md](industry/lp-buyback.md) | current | LP buyback orders: tiers, states, timers, Discord threads |
+| [industry/lp-sales.md](industry/lp-sales.md) | current | Pilots buying LP or blueprints from us: prices, settings, states, tickets |
 | [industry/invention-planner.md](industry/invention-planner.md) | current | T2/T3 in the build planner: invention data, maths, root copy, costs, API and UI |
 | [industry/planner-facilities.md](industry/planner-facilities.md) | current | Planner facilities from reported structures and their scanned fits: bonuses, taxes, FW bonus, which structure runs a job |
 | [industry/order-fits.md](industry/order-fits.md) | current | "Fitting included" on an order line: the hull plus a fit the builder delivers, m3, copy EFT, Jita fitting order |

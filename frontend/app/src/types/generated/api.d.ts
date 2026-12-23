@@ -7451,6 +7451,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/loyalty/buy-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in pilot can buy with one LP currency */
+        get: operations["industry_endpoints_loyalty_get_buy_options_get_buy_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/loyalty/capabilities": {
         parameters: {
             query?: never;
@@ -7502,6 +7519,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/loyalty/my-lp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One currency's LP on each of the pilot's characters */
+        get: operations["industry_endpoints_loyalty_get_my_lp_get_my_lp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/loyalty/offers": {
         parameters: {
             query?: never;
@@ -7536,6 +7570,23 @@ export interface paths {
         put?: never;
         /** Create a loyalty-point buy or sell market order */
         post: operations["industry_endpoints_loyalty_post_orders_post_orders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/loyalty/orders/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your orders to sell LP */
+        get: operations["industry_endpoints_loyalty_get_my_orders_get_my_orders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7592,6 +7643,75 @@ export interface paths {
         put?: never;
         /** Acknowledge LP/ISK settlement from a Discord button */
         post: operations["industry_endpoints_loyalty_post_order_discord_ack_post_order_discord_ack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/loyalty/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open orders from pilots buying LP (LP team) */
+        get: operations["industry_endpoints_loyalty_get_purchases_get_purchases"];
+        put?: never;
+        /** Order LP or blueprints */
+        post: operations["industry_endpoints_loyalty_post_purchases_post_purchases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/loyalty/purchases/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your orders to buy LP or blueprints */
+        get: operations["industry_endpoints_loyalty_get_my_purchases_get_my_purchases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/loyalty/purchases/{purchase_id}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your order, or work a buyer's (LP team) */
+        post: operations["industry_endpoints_loyalty_post_purchase_action_post_purchase_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/loyalty/purchases/{purchase_id}/discord-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An LP team button on a buyer's help ticket (bot) */
+        post: operations["industry_endpoints_loyalty_post_purchase_discord_action_post_purchase_discord_action"];
         delete?: never;
         options?: never;
         head?: never;
@@ -22682,6 +22802,8 @@ export interface components {
             notes?: string;
             /** Quantity */
             quantity: number;
+            /** Seller Character Id */
+            seller_character_id?: number | null;
             /** Side */
             side: string;
             /**
@@ -22689,6 +22811,30 @@ export interface components {
              * @default standard
              */
             tier?: string;
+        };
+        /** CreateLoyaltyPurchaseRequest */
+        CreateLoyaltyPurchaseRequest: {
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "lp" | "blueprints";
+            /**
+             * Items
+             * @default []
+             */
+            items?: components["schemas"]["LoyaltyPurchaseItemRequest"][];
+            /** Loyalty Point Id */
+            loyalty_point_id: number;
+            /**
+             * Quantity
+             * @default 0
+             */
+            quantity?: number;
+            /** Send To Id */
+            send_to_id: number;
+            /** Total Isk */
+            total_isk: number;
         };
         /** CreateMentorRequestBody */
         CreateMentorRequestBody: {
@@ -22980,16 +23126,27 @@ export interface components {
              * @default false
              */
             clear_express?: boolean;
+            /**
+             * Clear Lp For Sale
+             * @default false
+             */
+            clear_lp_for_sale?: boolean;
+            /** Conversion Fee Percent */
+            conversion_fee_percent?: number | null;
             /** Default Isk Per Lp */
             default_isk_per_lp?: number | null;
             /** Express Isk Per Lp */
             express_isk_per_lp?: number | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Lp For Sale */
+            lp_for_sale?: number | null;
             /** Name */
             name?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Purchase Contract To */
+            purchase_contract_to?: string | null;
         };
         /** CurrentFleetWindowResponse */
         CurrentFleetWindowResponse: {
@@ -32253,12 +32410,46 @@ export interface components {
             /** User Id */
             user_id?: number;
         };
+        /**
+         * LoyaltyBuyOptionsResponse
+         * @description What the Buy LP page needs for one currency and the signed-in pilot.
+         */
+        LoyaltyBuyOptionsResponse: {
+            /** Characters */
+            characters: components["schemas"]["LoyaltyPurchaseDestination"][];
+            /** Corporations */
+            corporations: components["schemas"]["LoyaltyPurchaseDestination"][];
+            /** Has Discord */
+            has_discord: boolean;
+            /** Lp Per Day */
+            lp_per_day: number;
+            /** Lp Today */
+            lp_today?: number | null;
+            /** Needs Ticket */
+            needs_ticket: boolean;
+            /** Ships */
+            ships: components["schemas"]["LoyaltyShipOffer"][];
+        };
         /** LoyaltyCapabilitiesResponse */
         LoyaltyCapabilitiesResponse: {
             /** Can Manage */
             can_manage: boolean;
             /** Can Trade */
             can_trade: boolean;
+        };
+        /** LoyaltyCharacterLpResponse */
+        LoyaltyCharacterLpResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Lp */
+            lp?: number | null;
+            /**
+             * Needs Access
+             * @default false
+             */
+            needs_access?: boolean;
         };
         /** LoyaltyCurrencyResponse */
         LoyaltyCurrencyResponse: {
@@ -32272,6 +32463,11 @@ export interface components {
              * @default true
              */
             allow_sell?: boolean;
+            /**
+             * Conversion Fee Percent
+             * @default 0
+             */
+            conversion_fee_percent?: number;
             /** Corporation Id */
             corporation_id: number;
             /** Default Isk Per Lp */
@@ -32437,6 +32633,13 @@ export interface components {
              * @default 0
              */
             quantity_remaining?: number;
+            /** Seller Character Id */
+            seller_character_id?: number | null;
+            /**
+             * Seller Character Name
+             * @default
+             */
+            seller_character_name?: string;
             /** Side */
             side: string;
             /** Status */
@@ -32672,6 +32875,124 @@ export interface components {
              * Format: date
              */
             week_start: string;
+        };
+        /** LoyaltyPurchaseActionRequest */
+        LoyaltyPurchaseActionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "take" | "isk_received" | "sent" | "cant_fill" | "withdraw";
+        };
+        /** LoyaltyPurchaseDestination */
+        LoyaltyPurchaseDestination: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** LoyaltyPurchaseDiscordActionRequest */
+        LoyaltyPurchaseDiscordActionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "take" | "isk_received" | "sent" | "cant_fill";
+            /** Discord User Id */
+            discord_user_id: number;
+        };
+        /** LoyaltyPurchaseItemRequest */
+        LoyaltyPurchaseItemRequest: {
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /** LoyaltyPurchaseItemResponse */
+        LoyaltyPurchaseItemResponse: {
+            /** Lp Cost */
+            lp_cost: number;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /** LoyaltyPurchaseResponse */
+        LoyaltyPurchaseResponse: {
+            /** Buyer Character Id */
+            buyer_character_id: number;
+            /** Buyer Character Name */
+            buyer_character_name: string;
+            /** Buyer Corporation Name */
+            buyer_corporation_name: string;
+            /** Contract To */
+            contract_to: string;
+            /** Conversion Fee Percent */
+            conversion_fee_percent: number;
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "lp" | "blueprints";
+            /** Fee Isk */
+            fee_isk: number;
+            /** Id */
+            id: number;
+            /** Isk Per Lp */
+            isk_per_lp: number;
+            /** Items */
+            items: components["schemas"]["LoyaltyPurchaseItemResponse"][];
+            /** Loyalty Point Id */
+            loyalty_point_id: number;
+            /** Quantity */
+            quantity: number;
+            /** Reference */
+            reference: string;
+            /** Send To Id */
+            send_to_id: number;
+            /** Send To Name */
+            send_to_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answering" | "awaiting_isk" | "isk_received" | "completed" | "cant_fill" | "withdrawn";
+            /**
+             * Status Changed At
+             * Format: date-time
+             */
+            status_changed_at: string;
+            /** Store Isk */
+            store_isk: number;
+            /** Ticket Url */
+            ticket_url: string;
+            /** Total Isk */
+            total_isk: number;
+            /** Uses Ticket */
+            uses_ticket: boolean;
+        };
+        /**
+         * LoyaltyShipOffer
+         * @description A ship whose blueprint the LP store sells for LP and ISK alone.
+         */
+        LoyaltyShipOffer: {
+            /** Isk Cost */
+            isk_cost: number;
+            /** Lp Cost */
+            lp_cost: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
         };
         /** ManageAwardRequest */
         ManageAwardRequest: {
@@ -40525,6 +40846,8 @@ export interface components {
             allow_buy: boolean;
             /** Allow Sell */
             allow_sell: boolean;
+            /** Conversion Fee Percent */
+            conversion_fee_percent: number;
             /** Corporation Id */
             corporation_id: number;
             /** Default Isk Per Lp */
@@ -40536,10 +40859,14 @@ export interface components {
             /** Is Active */
             is_active: boolean;
             last_change?: components["schemas"]["SettingsPriceChange"] | null;
+            /** Lp For Sale */
+            lp_for_sale: number | null;
             /** Name */
             name: string;
             /** Notes */
             notes: string;
+            /** Purchase Contract To */
+            purchase_contract_to: string;
         };
         /** SettingsOrderOut */
         SettingsOrderOut: {
@@ -40575,7 +40902,8 @@ export interface components {
         };
         /**
          * SettingsPriceChange
-         * @description One ISK/LP change: the corp's standard or express rate, or an account offer.
+         * @description One price change: the corp's standard or express rate or an account
+         *     offer in ISK/LP, or (tier ``conversion_fee``) the blueprint fee in percent.
          */
         SettingsPriceChange: {
             /** Account Name */
@@ -63586,6 +63914,37 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_loyalty_get_buy_options_get_buy_options: {
+        parameters: {
+            query: {
+                loyalty_point_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyBuyOptionsResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_loyalty_get_capabilities_get_capabilities: {
         parameters: {
             query?: never;
@@ -63650,6 +64009,37 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_get_my_lp_get_my_lp: {
+        parameters: {
+            query: {
+                loyalty_point_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyCharacterLpResponse"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -63776,6 +64166,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_get_my_orders_get_my_orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyMarketOrderResponse"][];
                 };
             };
         };
@@ -64010,6 +64420,194 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_get_purchases_get_purchases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyPurchaseResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_post_purchases_post_purchases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLoyaltyPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyPurchaseResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_get_my_purchases_get_my_purchases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyPurchaseResponse"][];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_post_purchase_action_post_purchase_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoyaltyPurchaseActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyPurchaseResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_post_purchase_discord_action_post_purchase_discord_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoyaltyPurchaseDiscordActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyPurchaseResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

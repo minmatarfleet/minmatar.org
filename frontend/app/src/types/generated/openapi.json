@@ -17321,6 +17321,17 @@
             "title": "Quantity",
             "type": "integer"
           },
+          "seller_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Character Id"
+          },
           "side": {
             "title": "Side",
             "type": "string"
@@ -17337,6 +17348,51 @@
           "quantity"
         ],
         "title": "CreateLoyaltyMarketOrderRequest",
+        "type": "object"
+      },
+      "CreateLoyaltyPurchaseRequest": {
+        "properties": {
+          "delivery": {
+            "enum": [
+              "lp",
+              "blueprints"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseItemRequest"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "loyalty_point_id": {
+            "title": "Loyalty Point Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "default": 0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "send_to_id": {
+            "title": "Send To Id",
+            "type": "integer"
+          },
+          "total_isk": {
+            "title": "Total Isk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "loyalty_point_id",
+          "delivery",
+          "send_to_id",
+          "total_isk"
+        ],
+        "title": "CreateLoyaltyPurchaseRequest",
         "type": "object"
       },
       "CreateMentorRequestBody": {
@@ -18111,6 +18167,24 @@
             "title": "Clear Express",
             "type": "boolean"
           },
+          "clear_lp_for_sale": {
+            "default": false,
+            "title": "Clear Lp For Sale",
+            "type": "boolean"
+          },
+          "conversion_fee_percent": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Fee Percent"
+          },
           "default_isk_per_lp": {
             "anyOf": [
               {
@@ -18146,6 +18220,19 @@
             ],
             "title": "Is Active"
           },
+          "lp_for_sale": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp For Sale"
+          },
           "name": {
             "anyOf": [
               {
@@ -18169,6 +18256,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "purchase_contract_to": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Contract To"
           }
         },
         "title": "CurrencyPatchRequest",
@@ -41820,6 +41919,65 @@
         "title": "LogSummary",
         "type": "object"
       },
+      "LoyaltyBuyOptionsResponse": {
+        "description": "What the Buy LP page needs for one currency and the signed-in pilot.",
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseDestination"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseDestination"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "has_discord": {
+            "title": "Has Discord",
+            "type": "boolean"
+          },
+          "lp_per_day": {
+            "title": "Lp Per Day",
+            "type": "integer"
+          },
+          "lp_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp Today"
+          },
+          "needs_ticket": {
+            "title": "Needs Ticket",
+            "type": "boolean"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyShipOffer"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ships",
+          "lp_per_day",
+          "corporations",
+          "characters",
+          "needs_ticket",
+          "has_discord"
+        ],
+        "title": "LoyaltyBuyOptionsResponse",
+        "type": "object"
+      },
       "LoyaltyCapabilitiesResponse": {
         "properties": {
           "can_manage": {
@@ -41838,6 +41996,40 @@
         "title": "LoyaltyCapabilitiesResponse",
         "type": "object"
       },
+      "LoyaltyCharacterLpResponse": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "lp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp"
+          },
+          "needs_access": {
+            "default": false,
+            "title": "Needs Access",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "LoyaltyCharacterLpResponse",
+        "type": "object"
+      },
       "LoyaltyCurrencyResponse": {
         "properties": {
           "allow_buy": {
@@ -41849,6 +42041,11 @@
             "default": true,
             "title": "Allow Sell",
             "type": "boolean"
+          },
+          "conversion_fee_percent": {
+            "default": 0,
+            "title": "Conversion Fee Percent",
+            "type": "integer"
           },
           "corporation_id": {
             "title": "Corporation Id",
@@ -42279,6 +42476,22 @@
             "default": 0,
             "title": "Quantity Remaining",
             "type": "integer"
+          },
+          "seller_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Character Id"
+          },
+          "seller_character_name": {
+            "default": "",
+            "title": "Seller Character Name",
+            "type": "string"
           },
           "side": {
             "title": "Side",
@@ -42930,6 +43143,283 @@
           "lp"
         ],
         "title": "LoyaltyOrderStatsWeek",
+        "type": "object"
+      },
+      "LoyaltyPurchaseActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "take",
+              "isk_received",
+              "sent",
+              "cant_fill",
+              "withdraw"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "LoyaltyPurchaseActionRequest",
+        "type": "object"
+      },
+      "LoyaltyPurchaseDestination": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LoyaltyPurchaseDestination",
+        "type": "object"
+      },
+      "LoyaltyPurchaseDiscordActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "take",
+              "isk_received",
+              "sent",
+              "cant_fill"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "action"
+        ],
+        "title": "LoyaltyPurchaseDiscordActionRequest",
+        "type": "object"
+      },
+      "LoyaltyPurchaseItemRequest": {
+        "properties": {
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "quantity"
+        ],
+        "title": "LoyaltyPurchaseItemRequest",
+        "type": "object"
+      },
+      "LoyaltyPurchaseItemResponse": {
+        "properties": {
+          "lp_cost": {
+            "title": "Lp Cost",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity",
+          "lp_cost"
+        ],
+        "title": "LoyaltyPurchaseItemResponse",
+        "type": "object"
+      },
+      "LoyaltyPurchaseResponse": {
+        "properties": {
+          "buyer_character_id": {
+            "title": "Buyer Character Id",
+            "type": "integer"
+          },
+          "buyer_character_name": {
+            "title": "Buyer Character Name",
+            "type": "string"
+          },
+          "buyer_corporation_name": {
+            "title": "Buyer Corporation Name",
+            "type": "string"
+          },
+          "contract_to": {
+            "title": "Contract To",
+            "type": "string"
+          },
+          "conversion_fee_percent": {
+            "title": "Conversion Fee Percent",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivery": {
+            "enum": [
+              "lp",
+              "blueprints"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "fee_isk": {
+            "title": "Fee Isk",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "isk_per_lp": {
+            "title": "Isk Per Lp",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "loyalty_point_id": {
+            "title": "Loyalty Point Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "send_to_id": {
+            "title": "Send To Id",
+            "type": "integer"
+          },
+          "send_to_name": {
+            "title": "Send To Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "answering",
+              "awaiting_isk",
+              "isk_received",
+              "completed",
+              "cant_fill",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_changed_at": {
+            "format": "date-time",
+            "title": "Status Changed At",
+            "type": "string"
+          },
+          "store_isk": {
+            "title": "Store Isk",
+            "type": "integer"
+          },
+          "ticket_url": {
+            "title": "Ticket Url",
+            "type": "string"
+          },
+          "total_isk": {
+            "title": "Total Isk",
+            "type": "integer"
+          },
+          "uses_ticket": {
+            "title": "Uses Ticket",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "loyalty_point_id",
+          "corporation_id",
+          "status",
+          "delivery",
+          "quantity",
+          "isk_per_lp",
+          "conversion_fee_percent",
+          "store_isk",
+          "fee_isk",
+          "total_isk",
+          "send_to_id",
+          "send_to_name",
+          "contract_to",
+          "items",
+          "buyer_character_id",
+          "buyer_character_name",
+          "buyer_corporation_name",
+          "uses_ticket",
+          "ticket_url",
+          "created_at",
+          "status_changed_at"
+        ],
+        "title": "LoyaltyPurchaseResponse",
+        "type": "object"
+      },
+      "LoyaltyShipOffer": {
+        "description": "A ship whose blueprint the LP store sells for LP and ISK alone.",
+        "properties": {
+          "isk_cost": {
+            "title": "Isk Cost",
+            "type": "integer"
+          },
+          "lp_cost": {
+            "title": "Lp Cost",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "lp_cost",
+          "isk_cost"
+        ],
+        "title": "LoyaltyShipOffer",
         "type": "object"
       },
       "ManageAwardRequest": {
@@ -62808,6 +63298,10 @@
             "title": "Allow Sell",
             "type": "boolean"
           },
+          "conversion_fee_percent": {
+            "title": "Conversion Fee Percent",
+            "type": "integer"
+          },
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
@@ -62845,12 +63339,27 @@
               }
             ]
           },
+          "lp_for_sale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lp For Sale"
+          },
           "name": {
             "title": "Name",
             "type": "string"
           },
           "notes": {
             "title": "Notes",
+            "type": "string"
+          },
+          "purchase_contract_to": {
+            "title": "Purchase Contract To",
             "type": "string"
           }
         },
@@ -62863,6 +63372,9 @@
           "is_active",
           "allow_buy",
           "allow_sell",
+          "conversion_fee_percent",
+          "lp_for_sale",
+          "purchase_contract_to",
           "notes",
           "accounts"
         ],
@@ -62970,7 +63482,7 @@
         "type": "object"
       },
       "SettingsPriceChange": {
-        "description": "One ISK/LP change: the corp's standard or express rate, or an account offer.",
+        "description": "One price change: the corp's standard or express rate or an account\noffer in ISK/LP, or (tier ``conversion_fee``) the blueprint fee in percent.",
         "properties": {
           "account_name": {
             "anyOf": [
@@ -102029,6 +102541,54 @@
         ]
       }
     },
+    "/api/industry/loyalty/buy-options": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_buy_options_get_buy_options",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "loyalty_point_id",
+            "required": true,
+            "schema": {
+              "title": "Loyalty Point Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyBuyOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What the signed-in pilot can buy with one LP currency",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
     "/api/industry/loyalty/capabilities": {
       "get": {
         "operationId": "industry_endpoints_loyalty_get_capabilities_get_capabilities",
@@ -102169,6 +102729,58 @@
           }
         ],
         "summary": "List loyalty-point ledger entries (credits/debits) newest first",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/my-lp": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_my_lp_get_my_lp",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "loyalty_point_id",
+            "required": true,
+            "schema": {
+              "title": "Loyalty Point Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyCharacterLpResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One currency's LP on each of the pilot's characters",
         "tags": [
           "Industry",
           "Industry - Loyalty"
@@ -102598,6 +103210,38 @@
         ]
       }
     },
+    "/api/industry/loyalty/orders/mine": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_my_orders_get_my_orders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyMarketOrderResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your orders to sell LP",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
     "/api/industry/loyalty/orders/{order_id}": {
       "get": {
         "description": "Public, like the order book it is listed in.",
@@ -102934,6 +103578,282 @@
           }
         ],
         "summary": "Acknowledge LP/ISK settlement from a Discord button",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_purchases_get_purchases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Open orders from pilots buying LP (LP team)",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      },
+      "post": {
+        "operationId": "industry_endpoints_loyalty_post_purchases_post_purchases",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLoyaltyPurchaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Order LP or blueprints",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases/mine": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_my_purchases_get_my_purchases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your orders to buy LP or blueprints",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases/{purchase_id}/action": {
+      "post": {
+        "operationId": "industry_endpoints_loyalty_post_purchase_action_post_purchase_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "required": true,
+            "schema": {
+              "title": "Purchase Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyPurchaseActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Withdraw your order, or work a buyer's (LP team)",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/purchases/{purchase_id}/discord-action": {
+      "post": {
+        "operationId": "industry_endpoints_loyalty_post_purchase_discord_action_post_purchase_discord_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "required": true,
+            "schema": {
+              "title": "Purchase Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyPurchaseDiscordActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyPurchaseResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An LP team button on a buyer's help ticket (bot)",
         "tags": [
           "Industry",
           "Industry - Loyalty"

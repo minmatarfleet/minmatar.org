@@ -25,6 +25,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { age_parts } from '@helpers/manage'
+import { loyalty_change_tier } from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
 
 import Button from '@components/blocks/Button.astro'
@@ -44,7 +45,7 @@ const change_what = !change
     ? ''
     : change.account_name
         ? t('manage.lp.tier_account').replace('~NAME', change.account_name)
-        : t(t_key('manage.lp.tier_', change.tier === 'express' ? 'express' : 'standard'))
+        : t(t_key('manage.lp.tier_', loyalty_change_tier(change.tier)))
 const change_text = change && change_age
     ? t('manage.lp.changed')
         .replace('~NAME', change.changed_by ?? t('manage.lp.someone'))
@@ -76,6 +77,21 @@ const change_text = change && change_age
                     <Input id={`lp-express-${id}`} type="number" min="0" name="express_isk_per_lp" size="sm" value={corp.express_isk_per_lp ?? ''} />
                     <span class="[ market-unit ]" aria-hidden="true">{t('manage.lp.isk_per_lp')}</span>
                 </div>
+            </ManageField>
+            <ManageField label={t('manage.lp.conversion_fee')} for={`lp-fee-${id}`} hint={t('manage.lp.conversion_fee_hint')}>
+                <div class="[ market-unit-field ]">
+                    <Input id={`lp-fee-${id}`} type="number" min="0" max="100" name="conversion_fee_percent" size="sm" value={corp.conversion_fee_percent} required />
+                    <span class="[ market-unit ]" aria-hidden="true">%</span>
+                </div>
+            </ManageField>
+            <ManageField label={t('manage.lp.for_sale')} for={`lp-for-sale-${id}`} hint={t('manage.lp.for_sale_hint')}>
+                <div class="[ market-unit-field ]">
+                    <Input id={`lp-for-sale-${id}`} type="number" min="0" name="lp_for_sale" size="sm" value={corp.lp_for_sale ?? ''} />
+                    <span class="[ market-unit ]" aria-hidden="true">LP</span>
+                </div>
+            </ManageField>
+            <ManageField label={t('manage.lp.contract_to')} for={`lp-contract-to-${id}`} hint={t('manage.lp.contract_to_hint')}>
+                <Input id={`lp-contract-to-${id}`} type="text" name="purchase_contract_to" size="sm" value={corp.purchase_contract_to} />
             </ManageField>
             <div class="[ manage-field ]" role="group" aria-labelledby={`lp-orders-${id}`}>
                 <span class="[ manage-field__label ]" id={`lp-orders-${id}`}>{t('manage.lp.orders')}</span>

@@ -2,6 +2,8 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from eveonline.helpers.characters.identity import owned_by_q
+from eveonline.models import EveCharacter
 from groups.helpers.feature_access import require_feature
 from industry.endpoints.loyalty.auth_helpers import can_manage_buyback
 from industry.endpoints.loyalty.schemas import (
@@ -60,6 +62,15 @@ def post_orders(request, payload: CreateLoyaltyMarketOrderRequest):
     if not currency:
         return 404, ErrorResponse(detail="Loyalty point currency not found.")
 
+    seller = None
+    if payload.seller_character_id is not None:
+        seller = EveCharacter.objects.filter(
+            owned_by_q(request.user.pk),
+            character_id=payload.seller_character_id,
+        ).first()
+        if seller is None:
+            return 400, ErrorResponse(detail="Pick one of your characters.")
+
     tier = (payload.tier or "").strip().lower() or "standard"
     try:
         # Sell orders and express orders always post at the published tier
@@ -86,6 +97,7 @@ def post_orders(request, payload: CreateLoyaltyMarketOrderRequest):
                 payload.destination_character_name or ""
             ).strip(),
             tier=tier,
+            seller=seller,
         )
     except LpMarketOrderError as exc:
         return 400, ErrorResponse(detail=str(exc))

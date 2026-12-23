@@ -53,6 +53,7 @@ def currency_response(
         is_active=currency.is_active,
         allow_buy=currency.allow_buy,
         allow_sell=currency.allow_sell,
+        conversion_fee_percent=currency.conversion_fee_percent,
     )
 
 
@@ -165,6 +166,8 @@ def market_order_response(
         created_by_user_id=created_by.pk if created_by else None,
         created_by_name=context.name(created_by),
         created_by_character_id=context.character_id(created_by),
+        seller_character_id=order.seller_character_id,
+        seller_character_name=order.seller_character_name,
         claimed_by_user_id=claimed_by.pk if claimed_by else None,
         claimed_by_name=context.name(claimed_by),
         claimed_by_character_id=context.character_id(claimed_by),

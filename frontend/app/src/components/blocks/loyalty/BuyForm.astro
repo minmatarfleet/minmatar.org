@@ -1,0 +1,281 @@
+---
+/**
+ * Buy LP: pick what you're building, or type an amount, and see what it costs.
+ * The sums are the server's (helpers/lp_purchases.py quote()): it refuses an
+ * order whose total isn't its own.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { LoyaltyBuyOptions, LoyaltyCurrency } from '@dtypes/api.minmatar.org'
+import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
+import { BUY_ID, buy_url, turns_page, type parse_purchase } from '@helpers/loyalty_trade'
+import { format_number, number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    currency:   LoyaltyCurrency;
+    options:    LoyaltyBuyOptions;
+    login_url:  string;
+    /** Why the last press didn't work, and what they had picked. */
+    error?:     string;
+    picked?:    ReturnType<typeof parse_purchase> | null;
+}
+
+const { currency, options, login_url, error, picked = null } = Astro.props
+const rate = currency.default_isk_per_lp
+const fee = currency.conversion_fee_percent
+const picked_ships = Object.fromEntries((picked?.items ?? []).map((item) => [item.type_id, item.quantity]))
+const ships = Object.fromEntries(options.ships.map((ship) => [ship.type_id, picked_ships[ship.type_id] ?? 0]))
+const offers = Object.fromEntries(options.ships.map((ship) => [ship.type_id, { name: ship.name, lp: ship.lp_cost, isk: ship.isk_cost }]))
+const picked_lp = options.ships.reduce((sum, ship) => sum + ship.lp_cost * ships[ship.type_id], 0)
+const extra = picked?.delivery === 'lp' ? Math.max(0, picked.quantity - picked_lp) : 0
+const kept = (id: number, rows: { id: number }[]) => String(rows.some((row) => row.id === id) ? id : rows[0]?.id ?? '')
+const STEP = 100_000
+const MAX_LP = 1_000_000_000
+const MAX_SHIPS = 1_000
+const text = (key: Parameters<typeof t>[0]) => JSON.stringify(t(key))
+// A ticket needs Discord: without it the button says so instead of ordering.
+const needs_discord = options.needs_ticket && !options.has_discord
+
+import FluidFixed from '@components/compositions/FluidFixed.astro'
+import Button from '@components/blocks/Button.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import Select from '@components/blocks/Select.astro'
+import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
+import ConnectDiscordButton from '@components/blocks/loyalty/ConnectDiscordButton.astro'
+import BuyShips from '@components/blocks/loyalty/BuyShips.astro'
+import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
+---
+
+<form
+    {...turns_page(BUY_ID, buy_url(translatePath, { action: 'buy' }), 'post')}
+    hx-disabled-elt="find button[type='submit']"
+    x-data={`{
+        ships: ${JSON.stringify(ships)},
+        offers: ${JSON.stringify(offers)},
+        extra: ${extra},
+        delivery: ${JSON.stringify(picked?.delivery ?? 'lp')},
+        corporation: ${JSON.stringify(kept(picked?.send_to_id ?? 0, options.corporations))},
+        character: ${JSON.stringify(kept(picked?.send_to_id ?? 0, options.characters))},
+        lp_today: ${JSON.stringify(options.lp_today)},
+        lp_per_day: ${options.lp_per_day},
+        fmt(n) { return Number(n).toLocaleString('en-US') },
+        get blueprints() { return this.delivery === 'blueprints' },
+        get picked() { return Object.keys(this.ships).filter((id) => this.ships[id] > 0) },
+        get count() { return this.picked.reduce((sum, id) => sum + this.ships[id], 0) },
+        get needed() { return this.picked.reduce((sum, id) => sum + this.ships[id] * this.offers[id].lp, 0) },
+        get lp() { return this.needed + (this.blueprints ? 0 : this.extra) },
+        get store() { return this.blueprints ? this.picked.reduce((sum, id) => sum + this.ships[id] * this.offers[id].isk, 0) : 0 },
+        get fee() { return this.blueprints ? Math.floor((this.lp * ${rate} * ${fee} + 50) / 100) : 0 },
+        get total() { return this.lp * ${rate} + this.store + this.fee },
+        get send_to() { return this.blueprints ? this.character : this.corporation },
+        get ready() { return this.lp > 0 && this.lp <= ${MAX_LP} && Boolean(this.send_to) },
+        set_ship(id, n) { this.ships[id] = Math.min(${MAX_SHIPS}, Math.max(0, n)) },
+        set_lp(n) { this.extra = Math.max(0, Math.min(${MAX_LP}, n) - this.needed) },
+        get wait() {
+            if (this.lp_today === null || this.lp <= this.lp_today) return ''
+            const today = Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1, roundingMode: 'floor' }).format(this.lp_today)
+            const days = this.lp_per_day ? Math.ceil((this.lp - this.lp_today) / this.lp_per_day) : Infinity
+            if (days > 365) return ${text('industry.loyalty.buy.today')}.replace('{lp}', today)
+            const by = new Date(Date.now() + days * 86400000).toLocaleDateString(${JSON.stringify(lang)}, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+            return ${text('industry.loyalty.buy.today_rest_by')}.replace('{lp}', today).replace('{date}', by)
+        },
+        get button() {
+            if (${options.needs_ticket}) return ${text('industry.loyalty.buy.open_a_ticket')}
+            if (this.blueprints) return this.count ? (this.count === 1 ? ${text('industry.loyalty.buy.button_blueprint')} : ${text('industry.loyalty.buy.button_blueprints')}.replace('{count}', this.fmt(this.count))) : ${text('industry.loyalty.buy.button_no_blueprints')}
+            return this.lp ? ${text('industry.loyalty.buy.button_amount')}.replace('{lp}', this.fmt(this.lp)) : ${text('industry.loyalty.buy.button')}
+        },
+    }`}
+>
+    <input type="hidden" name="loyalty_point_id" value={currency.id} />
+    <input type="hidden" name="quantity" x-bind:value="lp" />
+    <input type="hidden" name="total_isk" x-bind:value="total" />
+    <FluidFixed width="min(100%, 22rem)" breakpoint="55%" gap="var(--space-2xs)">
+        <BuyShips ships={options.ships} />
+
+        <TradePanel class="[ buy-form__panel ]">
+            {error && <p class="[ buy-form__error ]" role="alert">{error}</p>}
+            <AmountStepper
+                label={t('industry.loyalty.lp')}
+                value="lp"
+                less={`set_lp(lp - ${STEP})`}
+                more={`set_lp(lp + ${STEP})`}
+                typed="set_lp(digits)"
+                locked="blueprints"
+            />
+            <p class="[ buy-form__wait ]" x-show="wait" x-text="wait" x-cloak></p>
+            <ul class="[ buy-form__lines buy-form__picked ]" role="list" x-show="count" x-cloak>
+                <template x-for="id in picked" x-bind:key="id">
+                    <li><span x-text="fmt(ships[id]) + ' × ' + offers[id].name"></span><span x-text="fmt(ships[id] * offers[id].lp)"></span></li>
+                </template>
+            </ul>
+
+            <fieldset class="[ buy-form__ways ]">
+                <legend>{t('industry.loyalty.buy.get_as')}</legend>
+                <OptionCard name="delivery" value="lp" input_attributes={{ 'x-model': 'delivery' }}><b>LP</b></OptionCard>
+                <OptionCard name="delivery" value="blueprints" input_attributes={{ 'x-model': 'delivery' }}>
+                    <span><b>{t('industry.loyalty.buy.blueprints')}</b><small>{t('industry.loyalty.buy.fee').replace('{fee}', String(fee))}</small></span>
+                </OptionCard>
+            </fieldset>
+
+            <div x-show="!blueprints">
+                {options.corporations.length > 0 ?
+                    <label class="[ buy-form__field ]">
+                        <span>{t('industry.loyalty.buy.send_it_to')}</span>
+                        <span class="[ buy-form__send ]">
+                            <img src={get_corporation_logo(options.corporations[0].id, 64)} x-bind:src={`${JSON.stringify(get_corporation_logo(0, 64))}.replace('/0/', '/' + corporation + '/')`} alt="" width="40" height="40" />
+                            <Select name="corporation" x-model="corporation">
+                                {options.corporations.map((row) => <option value={row.id}>{row.name}</option>)}
+                            </Select>
+                        </span>
+                    </label> :
+                    <p class="[ buy-form__wait ]">{t('industry.loyalty.buy.no_corporation')}</p>
+                }
+            </div>
+            <div x-show="blueprints" x-cloak>
+                <label class="[ buy-form__field ]">
+                    <span>{t('industry.loyalty.buy.contract_to')}</span>
+                    <span class="[ buy-form__send ]">
+                        <img src={get_player_icon(options.characters[0]?.id ?? 1, 64)} x-bind:src={`${JSON.stringify(get_player_icon(0, 64))}.replace('/0/', '/' + character + '/')`} alt="" width="40" height="40" />
+                        <Select name="character" x-model="character">
+                            {options.characters.map((row) => <option value={row.id}>{row.name}</option>)}
+                        </Select>
+                    </span>
+                </label>
+                <ul class="[ buy-form__lines ]" role="list" x-show="count">
+                    <li><span x-text={`${text('industry.loyalty.lp_amount')}.replace('{lp}', fmt(lp))`}></span><span x-text={`fmt(lp * ${rate})`}></span></li>
+                    <li><span>{t('industry.loyalty.buy.lp_store')}</span><span x-text="fmt(store)"></span></li>
+                    <li><span>{t('industry.loyalty.buy.conversion_fee').replace('{fee}', String(fee))}</span><span x-text="fmt(fee)"></span></li>
+                </ul>
+            </div>
+
+            <Fragment slot="total">
+                <small x-text={`lp ? ${text('industry.loyalty.you_pay')} : ${text('industry.loyalty.price')}`}>{t('industry.loyalty.price')}</small>
+                <b x-text={`fmt(lp ? total : ${rate})`}>{number_thousand_separator(rate)}</b>{' '}
+                <span x-text={`lp ? 'ISK' : ${text('industry.loyalty.isk_per_lp')}`}>{t('industry.loyalty.isk_per_lp')}</span>
+            </Fragment>
+            <Fragment slot="action">
+                {needs_discord ?
+                    <ConnectDiscordButton login_url={login_url} /> :
+                    <Button type="submit" variant="primary" disabled x-bind:disabled="!ready">
+                        <span x-text="button">{t(options.needs_ticket ? 'industry.loyalty.buy.open_a_ticket' : 'industry.loyalty.buy.button')}</span>
+                    </Button>
+                }
+            </Fragment>
+        </TradePanel>
+    </FluidFixed>
+</form>
+
+<style lang="scss">
+    form :global(.buy-form__panel) {
+        position: sticky;
+        inset-block-start: var(--space-m);
+        align-self: flex-start;
+    }
+
+    .buy-form__error,
+    .buy-form__wait {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .buy-form__error {
+        color: var(--fleet-red-text);
+    }
+
+    .buy-form__lines {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+        padding: var(--space-2xs) 0;
+        list-style: none;
+        font-size: var(--step--1);
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        li > :last-child {
+            color: var(--fleet-yellow);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .buy-form__ways {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        legend {
+            padding: 0 0 var(--space-3xs);
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+
+        :global(.option-card__body) {
+            justify-content: center;
+            min-height: 3rem;
+            font-size: var(--step--1);
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            display: block;
+            color: var(--fleet-yellow);
+            font-weight: 400;
+        }
+    }
+
+    .buy-form__field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+
+        > :first-child {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+    }
+
+    .buy-form__send {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            flex: none;
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        :global(.select-group),
+        :global(select) {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+        }
+    }
+
+    // The ships just picked are right above on a phone.
+    @media (max-width: 48rem) {
+        form :global(.buy-form__panel) {
+            position: static;
+            align-self: stretch;
+        }
+
+        .buy-form__picked {
+            display: none;
+        }
+    }
+</style>

@@ -7,15 +7,10 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
 import Dialog from '@components/blocks/Dialog.astro'
-import LoyaltyOrderActions from '@components/blocks/LoyaltyOrderActions.astro'
-import LoyaltyOrderCard from '@components/blocks/LoyaltyOrderCard.astro'
 import LoyaltyDeskLanes from '@components/blocks/LoyaltyDeskLanes.astro'
-import LoyaltyOrderList from '@components/blocks/LoyaltyOrderList.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
-import { EXPRESS_SLA_HOURS, format_close_time } from '@helpers/loyalty_order_stats'
-import { SEND_LP_HOURS, initially_expanded } from '@helpers/loyalty_desk'
-import EmptyState from '@components/blocks/EmptyState.astro'
+import { EXPRESS_SLA_HOURS } from '@helpers/loyalty_order_stats'
 
 const { t, translatePath } = i18n(Astro.url)
 // A pilot paused by their status hears why, not the loyalty role message.
@@ -28,7 +23,6 @@ interface Props {
     is_logged_in: boolean
     current_user_id?: number
     can_manage_buyback?: boolean
-    highlight_order_id: string | null
     claim_characters?: {
         character_name: string
         corp_name: string
@@ -37,11 +31,6 @@ interface Props {
     claim_corporations?: string[]
     default_claim_character?: string
     default_claim_corporation?: string
-    /** 'lanes' groups orders by the owed step (the Conversion desk). */
-    layout?: 'list' | 'lanes'
-    show_title?: boolean
-    /** Median posted -> paid this week, shown when reviewing a sell order. */
-    week_median_seconds?: number | null
 }
 
 const {
@@ -50,14 +39,10 @@ const {
     is_logged_in,
     current_user_id = 0,
     can_manage_buyback = false,
-    highlight_order_id,
     claim_characters = [],
     claim_corporations = [],
     default_claim_character = '',
     default_claim_corporation = '',
-    layout = 'list',
-    show_title = true,
-    week_median_seconds = null,
 } = Astro.props
 
 const tier_rates = {
@@ -75,22 +60,14 @@ const default_isk_destination = default_claim_character
 const CLAIM_DESTINATION_OTHER = '__other__'
 const claim_character_names = claim_characters.map((c) => c.character_name)
 
-// Long books show the first rows; the rest are a click away (or open
-// straight away when the linked ?order= row is further down).
-const VISIBLE_ROWS = 20
-const rows_expanded = initially_expanded(orders, VISIBLE_ROWS, (order) => String(order.id) === highlight_order_id)
-
-import StylessButton from '@components/blocks/StylessButton.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 ---
 
 <section
     class="[ loyalty-orders ]"
-    x-on:loyalty-open-sell.window="open_sell($event.detail)"
     x-on:loyalty-open-buy.window="open_buy()"
     x-data={`{
         busy: false,
-        show_all_rows: ${rows_expanded},
         post_dialog_open: false,
         claim_dialog_open: false,
         await_lp_dialog_open: false,
@@ -103,15 +80,11 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         claim_destination_choice: '',
         claim_destination_other: '',
         claim_destination_other_value: ${JSON.stringify(CLAIM_DESTINATION_OTHER)},
-        form_side: 'buy',
-        form_step: 'edit',
         form_tier: 'standard',
         form_quantity: '',
         form_notes: '',
         form_destination_choice: ${JSON.stringify(default_lp_destination)},
         form_destination_other: '',
-        max_sell_lp: 2500000,
-        sell_lp_increment: 100000,
         currency: ${JSON.stringify(currency)},
         tier_rates: ${JSON.stringify(tier_rates)},
         is_logged_in: ${JSON.stringify(is_logged_in)},
@@ -134,33 +107,15 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         form_quantity_value() {
             return this.parse_int(this.form_quantity)
         },
-        form_side_allowed() {
+        buy_allowed() {
             if (!this.currency) return false
-            return this.form_side === 'sell'
-                ? this.currency.allow_sell
-                : this.currency.allow_buy
+            return this.currency.allow_buy
         },
         express_available() {
             return Boolean(this.tier_rates.express)
         },
         form_isk_per_lp_value() {
             return Number(this.tier_rates[this.form_tier]) || 0
-        },
-        form_quantity_over_max() {
-            return this.form_side === 'sell' && this.form_quantity_value() > this.max_sell_lp
-        },
-        form_quantity_off_increment() {
-            if (this.form_side !== 'sell') return false
-            const quantity = this.form_quantity_value()
-            return quantity > 0 && quantity % this.sell_lp_increment !== 0
-        },
-        form_quantity_invalid() {
-            return this.form_quantity_over_max() || this.form_quantity_off_increment()
-        },
-        clamp_sell_quantity() {
-            if (this.form_side === 'sell' && this.form_quantity_value() > this.max_sell_lp) {
-                this.form_quantity = this.format_thousands(this.max_sell_lp)
-            }
         },
         form_isk_total() {
             return this.form_quantity_value() * this.form_isk_per_lp_value()
@@ -175,20 +130,9 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             return String(this.form_destination_choice || '').trim()
         },
         form_can_submit() {
-            if (!(this.form_quantity_value() > 0
+            return this.form_quantity_value() > 0
                 && this.form_isk_per_lp_value() > 0
-                && !this.form_quantity_invalid())) {
-                return false
-            }
-            if (this.form_side === 'buy' && !this.form_destination_value()) {
-                return false
-            }
-            return true
-        },
-        post_title() {
-            return this.form_side === 'sell'
-                ? ${JSON.stringify(t('industry.loyalty.post_sell'))}
-                : ${JSON.stringify(t('industry.loyalty.post_buy'))}
+                && Boolean(this.form_destination_value())
         },
         claim_isk_total() {
             return this.claim_amount_value() * (Number(this.claim_isk_per_lp) || 0)
@@ -241,9 +185,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             if (normalized === 'feature_denied' && status_messages[reason]) {
                 detail = status_messages[reason]
             } else if (normalized === 'feature_denied') {
-                detail = this.form_side === 'buy'
-                    ? ${JSON.stringify(t('industry.loyalty.feature_denied_buy'))}
-                    : ${JSON.stringify(t('industry.loyalty.feature_denied'))}
+                detail = ${JSON.stringify(t('industry.loyalty.feature_denied_buy'))}
             }
             await show_alert_dialog({ title: detail })
         },
@@ -257,16 +199,8 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.form.invalid'))} })
                 return
             }
-            if (this.form_side === 'sell' && quantity > this.max_sell_lp) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.form.quantity_sell_max'))} })
-                return
-            }
-            if (this.form_side === 'sell' && quantity % this.sell_lp_increment !== 0) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.form.quantity_sell_increment'))} })
-                return
-            }
             const destination = this.form_destination_value()
-            if (this.form_side === 'buy' && !destination) {
+            if (!destination) {
                 await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.destination_required'))} })
                 return
             }
@@ -274,13 +208,11 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             try {
                 const body = {
                     loyalty_point_id: this.currency.id,
-                    side: this.form_side,
+                    side: 'buy',
                     quantity,
                     tier: this.form_tier,
                     notes: this.form_notes || '',
-                }
-                if (this.form_side === 'buy') {
-                    body.destination_character_name = destination
+                    destination_character_name: destination,
                 }
                 const response = await fetch(${JSON.stringify(translatePath('/api/industry/loyalty/orders'))}, {
                     method: 'POST',
@@ -446,23 +378,6 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             }
             await this.set_status(this.await_lp_order_id, 'awaiting_lp', destination)
         },
-        async open_sell(detail) {
-            this.form_side = 'sell'
-            if (!this.form_side_allowed()) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.form.no_sell_currency'))} })
-                return
-            }
-            this.claim_dialog_open = false
-            this.await_lp_dialog_open = false
-            this.form_step = 'edit'
-            const preset = detail && typeof detail === 'object' ? detail : {}
-            this.form_tier = preset.tier === 'express' && this.express_available() ? 'express' : 'standard'
-            this.form_quantity = preset.quantity ? this.format_thousands(preset.quantity) : ''
-            this.form_notes = ''
-            this.reset_form_destination()
-            this.post_dialog_open = true
-            this.$nextTick(() => document.getElementById('loyalty-post-quantity')?.focus())
-        },
         async open_buy() {
             if (!this.can_manage_buyback) {
                 await show_alert_dialog({
@@ -470,9 +385,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 })
                 return
             }
-            this.form_side = 'buy'
-            this.form_step = 'edit'
-            if (!this.form_side_allowed()) {
+            if (!this.buy_allowed()) {
                 await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.form.no_buy_currency'))} })
                 return
             }
@@ -495,52 +408,12 @@ import OptionCard from '@components/blocks/OptionCard.astro'
     }`}
     x-bind:aria-busy="busy"
 >
-    {layout === 'lanes' ? (
-        <LoyaltyDeskLanes
-            orders={orders}
-            is_logged_in={is_logged_in}
-            current_user_id={current_user_id}
-            can_manage_buyback={can_manage_buyback}
-        />
-    ) : (
-        <Flexblock gap="var(--space-s)">
-            {show_title && <h2>{t('industry.loyalty.orders.title')}</h2>}
-
-            {orders.length === 0 ? (
-                <EmptyState title={t('industry.loyalty.orders.empty')} />
-            ) : (
-                <LoyaltyOrderList variant="book">
-                    {orders.map((order, index) => (
-                        <LoyaltyOrderCard
-                            order={order}
-                            highlighted={highlight_order_id === String(order.id)}
-                            collapsed={index >= VISIBLE_ROWS}
-                            cloaked={!rows_expanded}
-                        >
-                            <LoyaltyOrderActions
-                                slot="actions"
-                                class="[ loyalty-orders__menu ]"
-                                order={order}
-                                is_logged_in={is_logged_in}
-                                current_user_id={current_user_id}
-                                can_manage_buyback={can_manage_buyback}
-                            />
-                        </LoyaltyOrderCard>
-                    ))}
-                </LoyaltyOrderList>
-            )}
-            {orders.length > VISIBLE_ROWS && (
-                <StylessButton
-                    type="button"
-                    class="[ loyalty-orders__more ]"
-                    x-show="!show_all_rows"
-                    x-on:click="show_all_rows = true"
-                >
-                    {t('industry.loyalty.book.show_all').replace('{count}', String(orders.length))}
-                </StylessButton>
-            )}
-        </Flexblock>
-    )}
+    <LoyaltyDeskLanes
+        orders={orders}
+        is_logged_in={is_logged_in}
+        current_user_id={current_user_id}
+        can_manage_buyback={can_manage_buyback}
+    />
     <template x-teleport="body">
         <Dialog
             breakout={true}
@@ -558,8 +431,8 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         >
             <Flexblock gap="var(--space-l)" class="[ loyalty-orders__form ]">
                 <Flexblock gap="var(--space-s)">
-                    <h3 x-text="post_title()"></h3>
-                    <Flexblock gap="var(--space-xs)" x-show="form_step === 'edit'">
+                    <h3>{t('industry.loyalty.post_buy')}</h3>
+                    <Flexblock gap="var(--space-xs)">
                         <fieldset class="[ loyalty-orders__tiers ]">
                             <legend>{t('industry.loyalty.form.tier')}</legend>
                             <OptionCard name="loyalty-post-tier" value="standard" input_attributes={{ 'x-model': 'form_tier' }}>
@@ -603,27 +476,9 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                                 autofocus
                                 x-mask:dynamic="$money($input, '.', ',', 0)"
                                 x-model="form_quantity"
-                                x-on:input="clamp_sell_quantity()"
-                                x-on:change="clamp_sell_quantity()"
-                                x-bind:aria-invalid="form_quantity_invalid()"
                             />
-                            <small
-                                x-show="form_side === 'sell'"
-                                x-cloak
-                                x-bind:class="form_quantity_invalid() && 'loyalty-orders__field-error'"
-                                x-text={`form_quantity_off_increment()
-                                    ? ${JSON.stringify(t('industry.loyalty.form.quantity_sell_increment'))}
-                                    : ${JSON.stringify(t('industry.loyalty.form.quantity_sell_hint'))}`}
-                            >
-                                {t('industry.loyalty.form.quantity_sell_hint')}
-                            </small>
                         </Flexblock>
-                        <Flexblock
-                            class="[ w-full ]"
-                            gap="var(--space-3xs)"
-                            x-show="form_side === 'buy'"
-                            x-cloak
-                        >
+                        <Flexblock class="[ w-full ]" gap="var(--space-3xs)">
                             <label for="loyalty-post-destination">{t('industry.loyalty.form.destination_corporation')}</label>
                             <small>{t('industry.loyalty.form.destination_buy_hint')}</small>
                             <Select
@@ -644,7 +499,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         <Flexblock
                             class="[ w-full ]"
                             gap="var(--space-3xs)"
-                            x-show="form_side === 'buy' && form_destination_is_other()"
+                            x-show="form_destination_is_other()"
                             x-cloak
                         >
                             <label for="loyalty-post-destination-other">{t('industry.loyalty.claim.destination_other_label')}</label>
@@ -678,62 +533,19 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                             </FlexInline>
                         </Flexblock>
                     </Flexblock>
-                    <Flexblock gap="var(--space-s)" x-show="form_step === 'review'" x-cloak>
-                        <dl class="[ loyalty-orders__review tabular-nums ]">
-                            <div>
-                                <dt>{t('industry.loyalty.form.you_sell')}</dt>
-                                <dd x-text="format_thousands(form_quantity_value()) + ' LP'"></dd>
-                            </div>
-                            <div>
-                                <dt>{t('industry.loyalty.form.tier')}</dt>
-                                <dd x-text={`(form_tier === 'express' ? ${JSON.stringify(t('industry.loyalty.tier.express'))} : ${JSON.stringify(t('industry.loyalty.tier.standard'))}) + ' · ' + format_thousands(form_isk_per_lp_value()) + ' ISK/LP'`}></dd>
-                            </div>
-                            <div>
-                                <dt x-text={`form_tier === 'express' ? ${JSON.stringify(t('industry.loyalty.form.paid_within'))} : ${JSON.stringify(t('industry.loyalty.form.typical_wait'))}`}></dt>
-                                <dd x-text={`form_tier === 'express' ? ${JSON.stringify(`${EXPRESS_SLA_HOURS}h`)} : ${JSON.stringify(week_median_seconds ? format_close_time(week_median_seconds) : '—')}`}></dd>
-                            </div>
-                            <div class="[ is-total ]">
-                                <dt>{t('industry.loyalty.form.you_receive')}</dt>
-                                <dd x-text="format_thousands(form_isk_total()) + ' ISK'"></dd>
-                            </div>
-                        </dl>
-                        <Flexblock gap="var(--space-3xs)">
-                            <h4>{t('industry.loyalty.form.after_title')}</h4>
-                            <ul class="[ loyalty-orders__after ]">
-                                <li>{t('industry.loyalty.form.after_thread')}</li>
-                                <li>{t('industry.loyalty.form.after_claim')}</li>
-                                <li>{t('industry.loyalty.form.after_send').replace('{hours}', String(SEND_LP_HOURS))}</li>
-                            </ul>
-                        </Flexblock>
-                    </Flexblock>
                 </Flexblock>
                 <FlexInline justification="flex-end">
                     <Button
                         size="sm"
-                        x-show="form_side === 'sell' && form_step === 'edit'"
-                        color="fleet-red"
-                        off_disable={true}
-                        x-bind:disabled="busy || !form_can_submit()"
-                        x-on:click="form_step = 'review'"
-                    >
-                        {t('industry.loyalty.form.review')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        x-show="form_side === 'buy' || form_step === 'review'"
-                        x-cloak
                         color="green"
                         off_disable={true}
                         x-bind:disabled="busy || !form_can_submit()"
                         x-on:click="post_order()"
                     >
-                        <span x-text="post_title()"></span>
+                        {t('industry.loyalty.post_buy')}
                     </Button>
-                    <Button
-                        size="sm"
-                        x-on:click="form_step === 'review' ? (form_step = 'edit') : close_dialog()"
-                    >
-                        <span x-text={`form_step === 'review' ? ${JSON.stringify(t('industry.loyalty.form.back'))} : ${JSON.stringify(t('cancel'))}`}>{t('cancel')}</span>
+                    <Button size="sm" x-on:click="close_dialog()">
+                        {t('cancel')}
                     </Button>
                 </FlexInline>
             </Flexblock>
@@ -926,93 +738,9 @@ import OptionCard from '@components/blocks/OptionCard.astro'
 </section>
 
 <style lang="scss">
-    h2 {
-        font-size: var(--step-1);
-        margin: 0;
-    }
-
     h3 {
         font-size: var(--step-1);
         margin: 0;
-    }
-
-    .loyalty-orders__more {
-        align-self: flex-start;
-        min-height: var(--space-l);
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: var(--fleet-yellow);
-        font-family: var(--button-font);
-        font-size: var(--step--1);
-        font-weight: 700;
-        cursor: pointer;
-
-        @media (hover: hover) {
-            &:hover {
-                text-decoration: underline;
-            }
-        }
-    }
-
-    .loyalty-orders__review {
-        display: flex;
-        flex-direction: column;
-        margin: 0;
-        border: 1px solid var(--border-color-hover);
-
-        div {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            gap: var(--space-s);
-            padding: var(--space-2xs) var(--space-xs);
-        }
-
-        div + div {
-            border-block-start: 1px solid var(--border-color);
-        }
-
-        dt {
-            color: var(--faded);
-        }
-
-        dd {
-            margin: 0;
-            font-weight: 700;
-            color: var(--highlight);
-        }
-
-        .is-total {
-            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
-
-            dt {
-                color: var(--highlight);
-            }
-
-            dd {
-                font-size: var(--step-1);
-                color: var(--fleet-yellow);
-            }
-        }
-    }
-
-    h4 {
-        margin: 0;
-        font-family: var(--default-font);
-        font-size: var(--step-0);
-        text-transform: none;
-    }
-
-    .loyalty-orders__after {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        margin: 0;
-        padding-inline-start: var(--space-s);
-        font-size: var(--step--1);
-        line-height: 1.5;
-        color: var(--foreground);
     }
 
     .loyalty-orders__form-summary {
@@ -1057,10 +785,6 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         justify-content: space-between;
         gap: var(--space-xs);
         color: var(--highlight);
-    }
-
-    :global(.loyalty-orders__field-error) {
-        color: var(--fleet-red);
     }
 
     :global(.loyalty-orders__form input:disabled),

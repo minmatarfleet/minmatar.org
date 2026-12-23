@@ -31,6 +31,9 @@ FIELDS = (
     "is_active",
     "allow_buy",
     "allow_sell",
+    "conversion_fee_percent",
+    "lp_for_sale",
+    "purchase_contract_to",
     "notes",
 )
 
@@ -54,6 +57,9 @@ def patch_settings_currency(
             f"express_isk_per_lp {currency.express_isk_per_lp} -> off"
         )
         currency.express_isk_per_lp = None
+    if payload.clear_lp_for_sale and currency.lp_for_sale is not None:
+        changes.append(f"lp_for_sale {currency.lp_for_sale} -> not said")
+        currency.lp_for_sale = None
     if changes:
         # The model writes price history with this actor.
         currency.history_changed_by = request.user

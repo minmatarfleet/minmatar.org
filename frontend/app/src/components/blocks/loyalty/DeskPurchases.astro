@@ -1,0 +1,242 @@
+---
+/** LP desk: pilots' orders to buy LP or blueprints from us, each with its next step. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { LoyaltyPurchase, LoyaltyPurchaseAction } from '@dtypes/api.minmatar.org'
+import { confirm_attributes, destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { get_player_icon } from '@helpers/eve_image'
+import { isk_text, lp_text, purchase_goods } from '@helpers/loyalty_trade'
+import { query_string } from '@helpers/string'
+
+interface Props {
+    purchases:  LoyaltyPurchase[];
+    error?:     string;
+}
+
+const { purchases, error } = Astro.props
+const ID = 'loyalty-desk-purchases'
+
+/** The LP team's next step for an order, and what it says to do. */
+const next_step = (purchase: LoyaltyPurchase): { action: LoyaltyPurchaseAction, label: string, note: string } => {
+    const goods = purchase_goods(t, purchase)
+    if (purchase.status === 'answering')
+        return { action: 'take', label: t('industry.loyalty.desk.purchase.take'), note: t('industry.loyalty.desk.purchase.answer_note') }
+    if (purchase.status === 'awaiting_isk')
+        return {
+            action: 'isk_received',
+            label: t('industry.loyalty.desk.purchase.isk_received'),
+            note: t('industry.loyalty.desk.purchase.isk_note').replace('{reference}', purchase.reference),
+        }
+    return {
+        action: 'sent',
+        label: t(purchase.delivery === 'lp' ? 'industry.loyalty.desk.purchase.lp_sent' : 'industry.loyalty.desk.purchase.blueprints_sent'),
+        note: t('industry.loyalty.desk.purchase.send_note').replace('{goods}', goods).replace('{name}', () => purchase.send_to_name),
+    }
+}
+const presses = (purchase: LoyaltyPurchase, action: LoyaltyPurchaseAction) => ({
+    'hx-post': `${translatePath('/partials/loyalty_desk_purchases_component/')}?${query_string({ purchase: purchase.id, action })}`,
+    'hx-target': `#${ID}`,
+    'hx-swap': 'outerHTML',
+    'hx-indicator': '.loader',
+    'hx-disabled-elt': 'this',
+})
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+---
+
+<section id={ID} class="[ desk-purchases ]" aria-labelledby={`${ID}-title`} aria-live="polite">
+    <h2 id={`${ID}-title`}>{t('industry.loyalty.desk.purchase.title')}</h2>
+    {error && <p class="[ desk-purchases__error ]" role="alert">{error}</p>}
+    {purchases.length === 0 ?
+        <EmptyState title={t('industry.loyalty.desk.purchase.empty')} /> :
+        <ul role="list">
+            {purchases.map((purchase) => {
+                const step = next_step(purchase)
+                const sending = step.action === 'sent'
+                return (
+                    <li id={`lp-purchase-${purchase.id}`}>
+                        <span class="[ desk-purchases__buyer ]">
+                            <img src={get_player_icon(purchase.buyer_character_id ?? 1, 64)} alt="" width="40" height="40" loading="lazy" />
+                            <span>
+                                <b>{purchase.buyer_character_name}</b>
+                                <small>{purchase.buyer_corporation_name}</small>
+                            </span>
+                        </span>
+                        <span class="[ desk-purchases__goods ]">
+                            <b>{purchase_goods(t, purchase)}</b>
+                            <small>{purchase.delivery === 'blueprints'
+                                ? `${purchase.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')} · ${lp_text(t, purchase.quantity)}`
+                                : t('industry.loyalty.step.to').replace('{name}', () => purchase.send_to_name)}</small>
+                        </span>
+                        <span class="[ desk-purchases__isk ]">
+                            <b>{isk_text(t, purchase.total_isk)}</b>
+                            <small>{purchase.reference}</small>
+                        </span>
+                        <span class="[ desk-purchases__next ]">
+                            <small>{step.note}</small>
+                            <span>
+                                {purchase.ticket_url && <Button size="sm" color="transparent" href={purchase.ticket_url} external>{t('industry.loyalty.buy.open_ticket')}</Button>}
+                                {!sending &&
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        color="transparent"
+                                        {...presses(purchase, 'cant_fill')}
+                                        {...destructive_confirm_attributes({
+                                            action_label: t('industry.loyalty.desk.purchase.close'),
+                                            target: `${purchase.reference}, ${purchase.buyer_character_name}`,
+                                            consequence: t('industry.loyalty.desk.purchase.cant_fill_text'),
+                                            cancel_label: t('industry.loyalty.keep'),
+                                        })}
+                                    >
+                                        {t('industry.loyalty.desk.purchase.cant_fill')}
+                                    </Button>
+                                }
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    {...presses(purchase, step.action)}
+                                    {...(sending && confirm_attributes({
+                                        title: step.label,
+                                        content: step.note,
+                                        accept_label: step.label,
+                                        cancel_label: t('cancel'),
+                                    }))}
+                                >
+                                    {step.label}
+                                </Button>
+                            </span>
+                        </span>
+                    </li>
+                )
+            })}
+        </ul>
+    }
+</section>
+
+<style lang="scss">
+    .desk-purchases {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2,
+        p {
+            margin: 0;
+        }
+
+        h2 {
+            font-size: var(--step-2);
+        }
+
+        ul {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto minmax(0, 1.6fr);
+            align-items: center;
+            gap: var(--space-s);
+            padding: var(--space-s);
+            border: 1px solid var(--border-color);
+            background-color: var(--component-background);
+
+            &:target {
+                border-color: var(--fleet-yellow);
+            }
+        }
+
+        b,
+        small {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+    }
+
+    .desk-purchases__error {
+        color: var(--fleet-red-text);
+    }
+
+    .desk-purchases__buyer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-width: 0;
+
+        img {
+            flex: none;
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        > span {
+            min-width: 0;
+        }
+    }
+
+    .desk-purchases__isk {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+
+        b {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .desk-purchases__next {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: var(--space-2xs);
+        text-align: end;
+
+        > span {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: var(--space-3xs);
+        }
+    }
+
+    @media (max-width: 64rem) {
+        .desk-purchases li {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .desk-purchases__goods {
+            grid-row: 2;
+        }
+
+        .desk-purchases__next {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .desk-purchases__next {
+            align-items: stretch;
+            text-align: start;
+
+            > span {
+                justify-content: flex-start;
+            }
+        }
+    }
+</style>

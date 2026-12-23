@@ -1,0 +1,40 @@
+---
+/** "Open a ticket" for a buyer without Discord: we answer there, so it asks them to connect it. Lives in BuyForm's Alpine scope: `ready`. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    login_url:  string;
+}
+
+const { login_url } = Astro.props
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+---
+
+<DialogButton variant="primary" x-bind:disabled="!ready" max_width="24rem">
+    {t('industry.loyalty.buy.open_a_ticket')}
+    <div slot="dialog" class="[ connect-discord ]">
+        <h2>{t('industry.loyalty.buy.connect_discord')}</h2>
+        <p>{t('industry.loyalty.buy.connect_discord_line')}</p>
+        <Button href={login_url} color="fleet-red">{t('industry.loyalty.buy.connect_discord')}</Button>
+    </div>
+</DialogButton>
+
+<style lang="scss">
+    .connect-discord {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2,
+        p {
+            margin: 0;
+        }
+
+        h2 {
+            font-size: var(--step-2);
+        }
+    }
+</style>

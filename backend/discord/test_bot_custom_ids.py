@@ -8,6 +8,7 @@ loads it by path and checks every id the backend builds against it.
 import importlib.util
 import os
 import re
+from functools import partial
 from pathlib import Path
 from unittest import skipUnless
 
@@ -52,6 +53,9 @@ from fleets.helpers.private_fleet_discord import (
     available_custom_id,
     sit_out_custom_id,
     stop_invites_custom_id,
+)
+from industry.helpers.lp_purchase_discord import (
+    custom_id as lp_purchase_custom_id,
 )
 from industry.helpers.lp_buyback_discord_buttons import (
     ISK_SENT_CUSTOM_ID_PREFIX,
@@ -200,6 +204,22 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (decline_custom_id, self.bot.TRIBE_INVITE_DECLINE_TEMPLATE),
             (associate_accept_custom_id, self.bot.ASSOCIATE_ACCEPT_TEMPLATE),
             (associate_missing_custom_id, self.bot.ASSOCIATE_MISSING_TEMPLATE),
+            (
+                partial(lp_purchase_custom_id, "take"),
+                self.bot.LP_PURCHASE_TAKE_TEMPLATE,
+            ),
+            (
+                partial(lp_purchase_custom_id, "cant_fill"),
+                self.bot.LP_PURCHASE_CANT_FILL_TEMPLATE,
+            ),
+            (
+                partial(lp_purchase_custom_id, "isk_received"),
+                self.bot.LP_PURCHASE_ISK_TEMPLATE,
+            ),
+            (
+                partial(lp_purchase_custom_id, "sent"),
+                self.bot.LP_PURCHASE_SENT_TEMPLATE,
+            ),
             (chief_appoint_custom_id, self.bot.TRIBE_CHIEF_APPOINT_TEMPLATE),
             (chief_decline_custom_id, self.bot.TRIBE_CHIEF_DECLINE_TEMPLATE),
             (available_custom_id, self.bot.FLEET_INVITE_IN_TEMPLATE),

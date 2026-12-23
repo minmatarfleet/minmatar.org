@@ -1,0 +1,61 @@
+---
+/**
+ * The Sell LP page under its tabs (pages/industry/loyalty.astro). GET shows
+ * the form or the sale in progress; `again` puts a paid sale away. POST with
+ * `action` sells, says the LP was sent, or withdraws the `order`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { patch_loyalty_order, post_loyalty_sell_order } from '@helpers/api.minmatar.org/loyalty'
+import { fetch_sell_page } from '@helpers/fetching/loyalty_trade'
+import { HTTP_404_Not_Found, login_url } from '@helpers/http_responses'
+import { get_app_url } from '@helpers/env'
+import { SELL_ID, SELL_PATH, sell_url, type SellPage } from '@helpers/loyalty_trade'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+const params = Astro.url.searchParams
+const action = Astro.request.method === 'POST' ? params.get('action') : null
+const order_id = parseInt(params.get('order') ?? '') || 0
+
+let error = ''
+let picked: { character_id: number, quantity: number } | null = null
+if (action && auth_token) {
+    try {
+        if (action === 'sell') {
+            const form = await Astro.request.formData()
+            const number = (name: string) => parseInt(String(form.get(name) ?? '')) || 0
+            picked = { character_id: number('character'), quantity: number('quantity') }
+            await post_loyalty_sell_order(auth_token, {
+                loyalty_point_id: number('loyalty_point_id'),
+                quantity: picked.quantity,
+                seller_character_id: picked.character_id,
+            })
+        } else if (action === 'lp_sent') {
+            await patch_loyalty_order(auth_token, order_id, { status: 'awaiting_isk' })
+        } else if (action === 'withdraw') {
+            await patch_loyalty_order(auth_token, order_id, { status: 'cancelled' })
+        }
+    } catch (e) {
+        error = (e as Error).message || t('industry.loyalty.action.error')
+    }
+}
+
+let page: SellPage | null = null
+let fetch_error: Error | null = null
+try {
+    page = await fetch_sell_page(auth_token, params.has('again') || Boolean(action))
+} catch (e) {
+    fetch_error = e as Error
+}
+if (!page && !fetch_error) return HTTP_404_Not_Found()
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LoyaltySell from '@components/blocks/loyalty/LoyaltySell.astro'
+---
+
+{page ?
+    <LoyaltySell page={page} login_url={login_url(Astro, get_app_url(translatePath(SELL_PATH)))} error={error} picked={picked} /> :
+    <ErrorRefetch args={{ partial: sell_url(translatePath), error: fetch_error!, delay: parseInt(params.get('delay') ?? '0') || 0, target: `#${SELL_ID}` }} />
+}

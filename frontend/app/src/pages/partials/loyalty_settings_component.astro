@@ -28,7 +28,7 @@ import {
     patch_loyalty_currency,
 } from '@helpers/api.minmatar.org/loyalty_settings'
 import { error_text, form_flag, form_int, form_text } from '@helpers/manage_forms'
-import { loyalty_active_accounts, loyalty_in_view } from '@helpers/market_settings'
+import { loyalty_active_accounts, loyalty_change_tier, loyalty_in_view } from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -76,10 +76,15 @@ if (is_post) {
             return new Response(null, { status: 204 })
         } else if (part === 'row' && id) {
             const express = optional_int('express_isk_per_lp')
+            const for_sale = optional_int('lp_for_sale')
             await patch_loyalty_currency(auth_token, id, {
                 default_isk_per_lp: form_int(form, 'default_isk_per_lp') ?? undefined,
                 express_isk_per_lp: express,
                 clear_express: express === null,
+                conversion_fee_percent: form_int(form, 'conversion_fee_percent') ?? undefined,
+                lp_for_sale: for_sale,
+                clear_lp_for_sale: for_sale === null,
+                purchase_contract_to: form_text(form, 'purchase_contract_to'),
                 allow_buy: form_flag(form, 'allow_buy'),
                 allow_sell: form_flag(form, 'allow_sell'),
             })
@@ -182,9 +187,10 @@ const chips = {
 }
 const tier_label = (change: LoyaltyPriceChange) => change.account_name
     ? t('manage.lp.tier_account').replace('~NAME', change.account_name)
-    : t(t_key('manage.lp.tier_', change.tier === 'express' ? 'express' : 'standard'))
+    : t(t_key('manage.lp.tier_', loyalty_change_tier(change.tier)))
 const eve_time = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} ${t('manage.kit.eve')}`
-const price = (value: number | null) => value === null ? t('manage.lp.off') : String(value)
+const price = (value: number | null, tier: string) =>
+    value === null ? t('manage.lp.off') : loyalty_change_tier(tier) === 'conversion_fee' ? `${value}%` : String(value)
 ---
 
 {fetching_error !== false
@@ -232,7 +238,7 @@ const price = (value: number | null) => value === null ? t('manage.lp.off') : St
                 <ul class="[ market-history market-note ]" role="list">
                     {history.map((change) => (
                         <li>
-                            {`${eve_time(change.changed_at)} · `}<b>{change.changed_by ?? t('manage.lp.someone')}</b>{` · ${tier_label(change)} ${price(change.old_isk_per_lp)} → `}<b>{price(change.new_isk_per_lp)}</b>
+                            {`${eve_time(change.changed_at)} · `}<b>{change.changed_by ?? t('manage.lp.someone')}</b>{` · ${tier_label(change)} ${price(change.old_isk_per_lp, change.tier)} → `}<b>{price(change.new_isk_per_lp, change.tier)}</b>
                         </li>
                     ))}
                 </ul>
