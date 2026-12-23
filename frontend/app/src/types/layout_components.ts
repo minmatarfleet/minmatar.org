@@ -311,6 +311,8 @@ export interface CorporationObject {
     requirements_unmet?: string[];
     /** Pilots in the corporation, from ESI; null until it has been fetched. */
     member_count?:          number | null;
+    /** When the site first saw it. */
+    created_at?:            string | null;
 }
 
 export interface CorporationBasic {

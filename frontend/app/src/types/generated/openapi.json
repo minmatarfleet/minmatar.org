@@ -2700,6 +2700,280 @@
         "title": "AssistantsSchema",
         "type": "object"
       },
+      "AssociateActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "fixed",
+              "withdraw",
+              "accept",
+              "send_back"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_application",
+                  "transfers_on",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "AssociateActionRequest",
+        "type": "object"
+      },
+      "AssociateChecksResponse": {
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "corporation": {
+            "$ref": "#/components/schemas/AssociateCorporationResponse"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/AssociateStructureResponse"
+            },
+            "title": "Structures",
+            "type": "array"
+          },
+          "structures_checked": {
+            "title": "Structures Checked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "corporation",
+          "ready",
+          "alliance_name",
+          "structures_checked",
+          "structures"
+        ],
+        "title": "AssociateChecksResponse",
+        "type": "object"
+      },
+      "AssociateCorporationResponse": {
+        "properties": {
+          "ceo_character_id": {
+            "title": "Ceo Character Id",
+            "type": "integer"
+          },
+          "ceo_name": {
+            "title": "Ceo Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssociateRequestResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name",
+          "ceo_character_id",
+          "ceo_name"
+        ],
+        "title": "AssociateCorporationResponse",
+        "type": "object"
+      },
+      "AssociateDiscordActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "send_back"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_application",
+                  "transfers_on",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "action"
+        ],
+        "title": "AssociateDiscordActionRequest",
+        "type": "object"
+      },
+      "AssociateRequestCreate": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporation_id"
+        ],
+        "title": "AssociateRequestCreate",
+        "type": "object"
+      },
+      "AssociateRequestResponse": {
+        "properties": {
+          "ceo_character_id": {
+            "title": "Ceo Character Id",
+            "type": "integer"
+          },
+          "ceo_name": {
+            "title": "Ceo Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "fix_note": {
+            "title": "Fix Note",
+            "type": "string"
+          },
+          "fix_reason": {
+            "title": "Fix Reason",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "joins_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joins At"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "fixing",
+              "accepted",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "ticket_url": {
+            "title": "Ticket Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "corporation_id",
+          "corporation_name",
+          "ceo_character_id",
+          "ceo_name",
+          "status",
+          "fix_reason",
+          "fix_note",
+          "ticket_url"
+        ],
+        "title": "AssociateRequestResponse",
+        "type": "object"
+      },
+      "AssociateStructureResponse": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type_id",
+          "type_name"
+        ],
+        "title": "AssociateStructureResponse",
+        "type": "object"
+      },
       "AttachProjectRequest": {
         "properties": {
           "project_id": {
@@ -15972,6 +16246,18 @@
           "corporation_name": {
             "title": "Corporation Name",
             "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
           },
           "directors": {
             "default": [],
@@ -74478,6 +74764,376 @@
         "tags": [
           "Alliance",
           "Alliance"
+        ]
+      }
+    },
+    "/api/applications/associates": {
+      "get": {
+        "operationId": "applications_endpoints_get_associates_get_associates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssociateCorporationResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations the caller could bring into Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      },
+      "post": {
+        "operationId": "applications_endpoints_post_associate_post_associate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ask to bring a corporation into Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/requests/{request_id}": {
+      "get": {
+        "operationId": "applications_endpoints_get_associate_request_get_associate_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One request to join Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/requests/{request_id}/action": {
+      "post": {
+        "operationId": "applications_endpoints_post_associate_action_post_associate_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One step on a request to join Associates",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/requests/{request_id}/discord-action": {
+      "post": {
+        "operationId": "applications_endpoints_post_associate_discord_action_post_associate_discord_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateDiscordActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A staff button on an Associates help ticket (bot)",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/associates/{corporation_id}/checks": {
+      "get": {
+        "operationId": "applications_endpoints_get_associate_checks_get_associate_checks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssociateChecksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Check a corporation before it joins Associates",
+        "tags": [
+          "Applications",
+          "Applications"
         ]
       }
     },

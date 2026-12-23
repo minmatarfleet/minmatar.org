@@ -14,7 +14,9 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { TaskItem } from '@dtypes/api.minmatar.org'
-import { get_player_icon } from '@helpers/eve_image'
+import { accept_task, accept_url } from '@helpers/associates'
+import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
+import { opens_modal } from '@helpers/fleet_coming'
 import { safe_href } from '@helpers/safe_html'
 import { sub_label, task_glyph, task_person, when_label } from '@helpers/tasks'
 
@@ -54,6 +56,11 @@ const primary_action = PRIMARY.find((action) => task.actions.includes(action))
 // http(s) or a site path only: a javascript: link would run on click (OPS-1).
 const safe_link = safe_href(task.link_url)
 const link = task.status === 'open' && safe_link ? translatePath(safe_link) : null
+// Accepting a corporation is a dialog on this page; its link opens the same one.
+const accept = task.rule === 'accept_associate' ? accept_task(task.link_url) : null
+const picture = person?.character_id ? get_player_icon(person.character_id, 64) :
+    accept ? get_corporation_logo(accept.corporation_id, 64) :
+    null
 const row_id = `task-${task.id}`
 const done = task.status !== 'open'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -66,8 +73,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     x-bind:class="open && 'is-open'"
 >
     <div class="[ task-row__summary ]">
-        {person?.character_id
-            ? <img class="[ task-row__picture ]" src={get_player_icon(person.character_id, 64)} alt="" width="44" height="44" loading="lazy" />
+        {picture
+            ? <img class="[ task-row__picture ]" src={picture} alt="" width="44" height="44" loading="lazy" />
             : (
                 <span class:list={['[ task-row__glyph ]', { 'is-done': task.status === 'done' }]} aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d={task_glyph(task)} /></svg>
@@ -105,6 +112,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         {t(t_key('tasks.action.', primary_action))}
                     </StylessButton>
                 )
+                : link && accept
+                    ? <StylessButton type="button" class="[ task-quiet ]" {...opens_modal(accept_url(translatePath, { request: accept.request_id }))}>{task.link_label}</StylessButton>
                 : link
                     ? <a class="[ task-quiet ]" href={link}>{task.link_label || t('tasks.show')}</a>
                     : task.actions.includes('done')

@@ -3,10 +3,26 @@ applications.router)."""
 
 from ninja import Router
 
-from applications.endpoints import get_application_activity
+from applications.endpoints import (
+    get_application_activity,
+    get_associate_checks,
+    get_associate_request,
+    get_associates,
+    post_associate,
+    post_associate_action,
+    post_associate_discord_action,
+)
 
 router = Router(tags=["Applications"])
 
-for module in (get_application_activity,):
+for module in (
+    get_application_activity,
+    get_associates,
+    post_associate,
+    get_associate_checks,
+    get_associate_request,
+    post_associate_action,
+    post_associate_discord_action,
+):
     handler = getattr(module, module.__name__.rsplit(".", 1)[1])
     getattr(router, module.METHOD)(module.PATH, **module.ROUTE_SPEC)(handler)

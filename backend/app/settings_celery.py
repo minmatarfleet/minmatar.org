@@ -163,6 +163,14 @@ CELERYBEAT_CHARACTERS = [
         },
     ),
     (
+        "[Applications] Finish requests to join Associates",
+        {
+            "task": "applications.tasks.sweep_associate_requests_task",
+            # After the two-hourly corporation import on the hour.
+            "schedule": crontab(minute=35, hour="*"),
+        },
+    ),
+    (
         "[Characters] Update Players",
         {
             "task": "eveonline.tasks.players.update_players",

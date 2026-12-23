@@ -24,16 +24,17 @@ const {
     user_corporation_id = null,
 } = associates_data
 
+import { BRING_PATH, filter_rows, SIZES, type SizeKey } from '@helpers/associates'
+import { t_key } from '@helpers/i18n'
+
 const CORPORATIONS_LIST_PARTIAL_URL = `${translatePath('/partials/corporations_list_component')}?corporation_type=associate`
 
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
 import BlockList from '@components/compositions/BlockList.astro'
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import CorporationsList from '@components/blocks/CorporationsList.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
@@ -41,7 +42,7 @@ import { sneak_picture } from '@helpers/sneak'
 import Button from '@components/blocks/Button.astro';
 import EmptyState from '@components/blocks/EmptyState.astro';
 import Input from '@components/blocks/Input.astro';
-import PageActions from '@components/page/PageActions.astro';
+import Select from '@components/blocks/Select.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
@@ -68,44 +69,54 @@ const page_description = t('corporations.associates.leading_text');
         }}
         x-data={`{
             corporation_name: '',
+            size: '',
+            only_new: '',
             corporations_count: ${corporations.length},
-            corporation_names: ${JSON.stringify(corporations.map((corporation) => corporation.corporation_name))},
-            corporation_matches(name) {
-                return name.toLowerCase().includes(this.corporation_name.trim().toLowerCase())
+            filter_rows: ${JSON.stringify(filter_rows(corporations))},
+            corporation_matches(id) {
+                const row = this.filter_rows[id]
+                if (!row) return true
+                return row.name.includes(this.corporation_name.trim().toLowerCase())
+                    && (!this.size || row.size === this.size)
+                    && (!this.only_new || row.is_new)
             },
             get shown_count() {
-                return this.corporation_name.trim() === ''
-                    ? this.corporations_count
-                    : this.corporation_names.filter((name) => this.corporation_matches(name)).length
+                return Object.keys(this.filter_rows).filter((id) => this.corporation_matches(id)).length
+            },
+            clear_filters() {
+                this.corporation_name = ''
+                this.size = ''
+                this.only_new = ''
             },
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-show="corporations_count === 0 || shown_count > 0" x-text={`\`\${shown_count} \${shown_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}>
-                        {corporations.length} {corporations.length != 1 ? t('corporations').toLowerCase() : t('corporation').toLowerCase()}
-                    </small>
-                </Flexblock>
-            </FlexInline>
+        <PageHeading slot="header" title={page_title}>
+            <span
+                slot="count"
+                x-show="corporations_count === 0 || shown_count > 0"
+                x-text={`\`\${shown_count} \${shown_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}
+            >{corporations.length} {corporations.length != 1 ? t('corporations').toLowerCase() : t('corporation').toLowerCase()}</span>
+            <Button slot="primary" size="sm" href={translatePath(BRING_PATH)} variant="primary">{t('corporations.associates.bring.page_title')}</Button>
+        </PageHeading>
+
+        <BlockList gap="var(--space-2xs)">
             {corporations.length > 0 &&
-                <PageActions>
-                    <Input type="text"
-                        placeholder={t('search')}
-                        aria-label={t('search')}
-                        x-model="corporation_name"
-                        width='250px'
-                    >
+                <div class="[ associates-filters ]">
+                    <Input type="text" placeholder={t('search')} aria-label={t('search')} x-model="corporation_name" width="100%">
                         <MagnifierIcon slot="icon" />
                     </Input>
-                </PageActions>
+                    <Select aria-label={t('associates.filter.size')} x-model="size">
+                        <option value="">{t('associates.filter.any_size')}</option>
+                        {(Object.keys(SIZES) as SizeKey[]).map((key) =>
+                            <option value={key}>{t(t_key('associates.filter.size_', key))}</option>
+                        )}
+                    </Select>
+                    <Select aria-label={t('associates.filter.which')} x-model="only_new">
+                        <option value="">{t('associates.filter.all')}</option>
+                        <option value="new">{t('associates.filter.new')}</option>
+                    </Select>
+                </div>
             }
-        </FlexInline>
-
-        <BlockList gap="var(--space-xl)">
             {data_fetching_error ?
                 <ErrorRefetch
                     args={{
@@ -127,9 +138,9 @@ const page_description = t('corporations.associates.leading_text');
                     <div x-show="corporations_count > 0 && shown_count === 0" style="display: none;">
                         <EmptyState hint={t('no_results')}>
                             <img slot="picture" {...sneak_picture('capacitor')} />
-                            <span x-text={`${JSON.stringify(t('corporations.associates.no_match'))}.replace('{query}', () => corporation_name.trim())`} />
-                            <Button slot="action" type="button" size="sm" x-on:click="corporation_name = ''">
-                                {t('empty.clear_search')}
+                            {t('corporations.associates.no_match')}
+                            <Button slot="action" type="button" size="sm" x-on:click="clear_filters()">
+                                {t('associates.filter.clear')}
                             </Button>
                         </EmptyState>
                     </div>
@@ -140,7 +151,19 @@ const page_description = t('corporations.associates.leading_text');
 </Viewport>
 
 <style lang="scss">
-    h3 {
-        margin-block-start: var(--space-l);
+    .associates-filters {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 13rem) minmax(0, 13rem);
+        gap: var(--space-3xs);
+    }
+
+    @media (max-width: 48rem) {
+        .associates-filters {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            > :global(:first-child) {
+                grid-column: 1 / -1;
+            }
+        }
     }
 </style>

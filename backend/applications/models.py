@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils import timezone
 
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCorporation
@@ -263,3 +264,92 @@ class AcademyGraduationReview(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.decision} ({self.created_at:%Y-%m-%d})"
+
+
+class AssociateRequest(models.Model):
+    """A CEO asking to bring their corporation into Associates.
+
+    The help ticket is opened from it, and whoever answers BUILD tickets
+    accepts it in EVE or says what is missing (applications.associates).
+    """
+
+    STATUS_WAITING = "waiting"
+    STATUS_FIXING = "fixing"
+    STATUS_ACCEPTED = "accepted"
+    STATUS_WITHDRAWN = "withdrawn"
+    STATUS_CHOICES = [
+        (STATUS_WAITING, "Waiting for us"),
+        (STATUS_FIXING, "Waiting for the CEO"),
+        (STATUS_ACCEPTED, "Accepted in EVE"),
+        (STATUS_WITHDRAWN, "Withdrawn"),
+    ]
+    OPEN_STATUSES = (STATUS_WAITING, STATUS_FIXING)
+
+    FIX_NO_APPLICATION = "no_application"
+    FIX_TRANSFERS_ON = "transfers_on"
+    FIX_OTHER = "other"
+    FIX_CHOICES = [
+        (FIX_NO_APPLICATION, "No application in EVE"),
+        (FIX_TRANSFERS_ON, "Structure transfers are on"),
+        (FIX_OTHER, "Something else"),
+    ]
+
+    corporation_id = models.BigIntegerField(db_index=True)
+    # corporation_id while the request is open, else null. Unique, so two
+    # presses can't open two tickets for one corporation.
+    open_corporation_id = models.BigIntegerField(
+        null=True, blank=True, unique=True, editable=False
+    )
+    corporation_name = models.CharField(max_length=255)
+    member_count = models.PositiveIntegerField(default=0)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="associate_requests"
+    )
+    ceo_character_id = models.BigIntegerField()
+    ceo_name = models.CharField(max_length=255)
+    # False: ESI couldn't be read for it, so the CEO's word is all we have.
+    structures_checked = models.BooleanField(default=False)
+    status = models.CharField(
+        max_length=16, choices=STATUS_CHOICES, default=STATUS_WAITING
+    )
+    # When it last became the reader's turn ("Waiting 2 h", and the clock
+    # for a CEO who never comes back).
+    status_since = models.DateTimeField(default=timezone.now)
+    fix_reason = models.CharField(
+        max_length=16, choices=FIX_CHOICES, blank=True
+    )
+    fix_note = models.CharField(max_length=300, blank=True)
+    ticket = models.OneToOneField(
+        "help_tickets.HelpTicket",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="associate_request",
+    )
+    # The ticket's first message; set once it is posted.
+    ticket_message_id = models.BigIntegerField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["status", "status_since"])]
+
+    def __str__(self):
+        return f"{self.corporation_name} ({self.status})"
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in self.OPEN_STATUSES
+
+    def save(self, *args, **kwargs):
+        self.open_corporation_id = (
+            self.corporation_id if self.is_open else None
+        )
+        return super().save(*args, **kwargs)

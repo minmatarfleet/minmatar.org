@@ -23,7 +23,10 @@ export async function get_associates_data(auth_token:string | null, lang:'en' = 
             corporations = await get_corporations_list('associate')
 
         return {
-            corporations: [...corporations].sort(by_size_trial_last),
+            // The viewer's own corporation comes first.
+            corporations: [...corporations].sort((a, b) =>
+                Number(b.corporation_id === user_corporation_id) - Number(a.corporation_id === user_corporation_id)
+                || by_size_trial_last(a, b)),
             user_corporation_id: user_corporation_id,
         } as AssociatesData
     } catch (error) {

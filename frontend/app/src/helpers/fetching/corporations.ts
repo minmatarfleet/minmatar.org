@@ -62,6 +62,7 @@ export const append_extraction_corporation = async (api_corporations:Corporation
             highlights: null,
             human_count: null,
             member_count: extraction_info.member_count,
+            created_at: null,
             media: [],
             ticker: null,
             weekday_distribution: [],
@@ -116,6 +117,7 @@ export async function get_corporations_list(corporation_type:CorporationType) {
             timezones: i.timezones,
             prime_timezones: i.prime_timezones,
             member_count: i.member_count,
+            created_at: i.created_at,
             status: 'unauth'
         }
     } )
@@ -189,6 +191,7 @@ const add_status_to_corporation = async (
         timezones: api_corporation.timezones,
         prime_timezones: api_corporation.prime_timezones,
         member_count: api_corporation.member_count,
+        created_at: api_corporation.created_at,
     }
 
     try {

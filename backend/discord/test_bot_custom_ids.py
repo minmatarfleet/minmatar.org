@@ -13,6 +13,12 @@ from unittest import skipUnless
 
 from django.test import SimpleTestCase
 
+from applications.associate_tickets import (
+    accept_custom_id as associate_accept_custom_id,
+)
+from applications.associate_tickets import (
+    missing_custom_id as associate_missing_custom_id,
+)
 from buyback.helpers.purchase_discord_buttons import (
     CANCEL_CUSTOM_ID_PREFIX,
     CLOSE_CUSTOM_ID_PREFIX,
@@ -192,6 +198,8 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (preping_custom_id, self.bot.NPSI_PREPING_TEMPLATE),
             (track_custom_id, self.bot.NPSI_TRACK_TEMPLATE),
             (decline_custom_id, self.bot.TRIBE_INVITE_DECLINE_TEMPLATE),
+            (associate_accept_custom_id, self.bot.ASSOCIATE_ACCEPT_TEMPLATE),
+            (associate_missing_custom_id, self.bot.ASSOCIATE_MISSING_TEMPLATE),
             (chief_appoint_custom_id, self.bot.TRIBE_CHIEF_APPOINT_TEMPLATE),
             (chief_decline_custom_id, self.bot.TRIBE_CHIEF_DECLINE_TEMPLATE),
             (available_custom_id, self.bot.FLEET_INVITE_IN_TEMPLATE),

@@ -3,6 +3,7 @@ from django.contrib import admin
 from applications.models import (
     AcademyGraduationReview,
     ApplicationNudge,
+    AssociateRequest,
     CorporationRequirement,
     EveCorporationApplication,
 )
@@ -63,3 +64,18 @@ class ApplicationNudgeAdmin(admin.ModelAdmin):
     )
     list_filter = ("step",)
     raw_id_fields = ("application",)
+
+
+@admin.register(AssociateRequest)
+class AssociateRequestAdmin(admin.ModelAdmin):
+    date_hierarchy = "created_at"
+    list_display = (
+        "corporation_name",
+        "ceo_name",
+        "status",
+        "status_since",
+        "created_at",
+    )
+    list_filter = ("status", "fix_reason")
+    search_fields = ("corporation_name", "ceo_name", "corporation_id")
+    raw_id_fields = ("user", "ticket", "decided_by")
