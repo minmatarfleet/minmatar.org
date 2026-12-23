@@ -19,6 +19,7 @@ import {
     get_tribe,
     get_tribe_group,
     get_tribe_group_roster,
+    set_chief_target,
     update_group_publishing,
 } from '@helpers/api.minmatar.org/tribes'
 import { discord_channel_ui } from '@helpers/tribe_group_page'
@@ -60,7 +61,7 @@ let ranks: RanksSection | null = null
 let external: ExternalGuildSection | null = null
 let chief_group: TribeGroup | null = null
 let chief_error: Error | null = null
-let step_down_regions: string[] = []
+let step_down_user_ids: number[] = []
 const SECTION_URL = translatePath(`/partials/tribe_group_settings_component/?${query_string({
     section: section,
     tribe_id: String(tribe_id),
@@ -79,8 +80,18 @@ if (CONFIG_SECTIONS.includes(section as ConfigSection['name'])) {
     external = await external_guild_section(auth_token, group_id, Astro.request, params, t)
     if (external.bad_request) return HTTP_400_Bad_Request()
 } else if (section === 'chiefs') {
-    // Read only here: appointing and stepping down post to their own partials.
-    if (Astro.request.method === 'POST') return HTTP_400_Bad_Request()
+    // POST saves how many chiefs the group wants; appointing and stepping down
+    // post to their own partials.
+    if (Astro.request.method === 'POST') {
+        const target = Number((await Astro.request.formData()).get('chief_target') || NaN)
+        if (!Number.isInteger(target)) return HTTP_400_Bad_Request()
+        try {
+            await set_chief_target(auth_token, tribe_id, group_id, target)
+            status = { kind: 'success', message: t('tribes.settings.saved') }
+        } catch (error) {
+            status = { kind: 'error', message: t('tribes.settings.error').replace('{error}', (error as Error).message) }
+        }
+    }
     try {
         const [loaded_group, summary] = await Promise.all([
             get_tribe_group(tribe_id, group_id, auth_token),
@@ -91,9 +102,8 @@ if (CONFIG_SECTIONS.includes(section as ConfigSection['name'])) {
             return HTTP_403_Forbidden()
         chief_group = loaded_group
         const mine = new Set((summary.characters ?? []).map((character) => character.character_id))
-        step_down_regions = (loaded_group.chiefs ?? [])
-            .filter((seat) => seat.chief && mine.has(seat.chief.character_id))
-            .map((seat) => seat.region)
+        step_down_user_ids = (loaded_group.chiefs ?? [])
+            .flatMap((seat) => seat.user_id && seat.chief && mine.has(seat.chief.character_id) ? [seat.user_id] : [])
     } catch (error) {
         chief_error = error as Error
     }
@@ -160,7 +170,7 @@ import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 
 {section === 'chiefs' ? (
     chief_group ?
-        <TribeGroupChiefSettings group={chief_group} step_down_regions={step_down_regions} />
+        <TribeGroupChiefSettings group={chief_group} step_down_user_ids={step_down_user_ids} partial_url={SECTION_URL} status={status} />
         :
         <ErrorRefetch args={{ partial: SECTION_URL, error: chief_error ?? new Error(t('tribes.settings.load_error')), delay: 0 }} />
 ) : configuration ? (

@@ -14840,7 +14840,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
+        /** Set a tribe's chief, or add, swap or remove a group's (tribes.structure.manage, or the tribe chief for a group). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_tribe_chief"];
         post?: never;
         delete?: never;
@@ -14993,8 +14993,28 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
+        /** Set a tribe's chief, or add, swap or remove a group's (tribes.structure.manage, or the tribe chief for a group). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_group_chief"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/groups/{group_id}/chief-target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set how many chiefs a group wants (its tribe chief, or tribes.structure.manage).
+         * @description Members see open seats while the group has fewer.
+         */
+        put: operations["tribes_endpoints_chief_assign_put_chief_target_put_group_chief_target"];
         post?: never;
         delete?: never;
         options?: never;
@@ -21940,14 +21960,24 @@ export interface components {
              * @default
              */
             character_name?: string;
-            /** Region */
-            region?: string | null;
             /** Tribe Group Id */
             tribe_group_id?: number | null;
             /** Tribe Id */
             tribe_id: number;
             /** User Id */
             user_id?: number | null;
+        };
+        /** ChiefTargetRequest */
+        ChiefTargetRequest: {
+            /** Chief Target */
+            chief_target: number;
+        };
+        /** ChiefTargetSchema */
+        ChiefTargetSchema: {
+            /** Chief Target */
+            chief_target: number;
+            /** Tribe Group Id */
+            tribe_group_id: number;
         };
         /** ChiefVolunteerSchema */
         ChiefVolunteerSchema: {
@@ -21969,11 +21999,6 @@ export interface components {
              * @default
              */
             note?: string;
-            /**
-             * Region
-             * @default
-             */
-            region?: string;
             /** Seat Name */
             seat_name: string;
             /** Status */
@@ -43268,8 +43293,8 @@ export interface components {
         };
         /** SetChiefRequest */
         SetChiefRequest: {
-            /** Region */
-            region?: string | null;
+            /** Replaces User Id */
+            replaces_user_id?: number | null;
             /** User Id */
             user_id?: number | null;
         };
@@ -44117,8 +44142,6 @@ export interface components {
         };
         /** StepDownIn */
         StepDownIn: {
-            /** Region */
-            region?: string | null;
             /** Successor User Id */
             successor_user_id?: number | null;
         };
@@ -46342,15 +46365,23 @@ export interface components {
              * @default true
              */
             is_open?: boolean;
-            /** Label */
-            label: string;
+            /**
+             * Label
+             * @default
+             */
+            label?: string;
             /**
              * Offer Count
              * @default 0
              */
             offer_count?: number;
-            /** Region */
-            region: string;
+            /**
+             * Timezones
+             * @default []
+             */
+            timezones?: string[];
+            /** User Id */
+            user_id?: number | null;
         };
         /** TribeGroupCreateRequest */
         TribeGroupCreateRequest: {
@@ -46682,6 +46713,11 @@ export interface components {
             chief_is_interim?: boolean;
             /** Chief Offer Id */
             chief_offer_id?: number | null;
+            /**
+             * Chief Target
+             * @default 0
+             */
+            chief_target?: number;
             /** Chief Volunteer From */
             chief_volunteer_from?: string | null;
             /**
@@ -47625,8 +47661,6 @@ export interface components {
              * @default
              */
             note?: string;
-            /** Region */
-            region?: string | null;
             /** Tribe Group Id */
             tribe_group_id?: number | null;
         };
@@ -85694,7 +85728,6 @@ export interface operations {
         parameters: {
             query?: {
                 tribe_group_id?: number | null;
-                region?: string | null;
             };
             header?: never;
             path: {
@@ -86357,6 +86390,60 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_chief_assign_put_chief_target_put_group_chief_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChiefTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChiefTargetSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
