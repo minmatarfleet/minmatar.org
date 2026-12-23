@@ -1256,6 +1256,15 @@ class EsiClient:
             ["esi-location.read_location.v1"],
         )
 
+    def get_character_fatigue(self) -> EsiResponse:
+        """Jump fatigue: last_jump_date, jump_fatigue_expire_date and
+        last_update_date, all absent for a pilot who never jumped
+        (GET /characters/{id}/fatigue/)."""
+        return self._raw_get(
+            f"/characters/{self.character_id}/fatigue/",
+            ["esi-characters.read_fatigue.v1"],
+        )
+
     def get_character_planets(self) -> EsiResponse:
         """Returns the list of planetary colonies for the character."""
         return self._raw_get(

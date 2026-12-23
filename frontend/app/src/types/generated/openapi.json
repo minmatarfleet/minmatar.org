@@ -40769,6 +40769,776 @@
         "title": "JobClassBonusSchema",
         "type": "object"
       },
+      "JumpFatigue": {
+        "properties": {
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "eve",
+              "typed",
+              "unknown"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minutes",
+          "source"
+        ],
+        "title": "JumpFatigue",
+        "type": "object"
+      },
+      "JumpKiller": {
+        "properties": {
+          "black_ops": {
+            "title": "Black Ops",
+            "type": "integer"
+          },
+          "capitals": {
+            "title": "Capitals",
+            "type": "integer"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "integer"
+          },
+          "force_recons": {
+            "title": "Force Recons",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_id",
+          "kind",
+          "name",
+          "capitals",
+          "force_recons",
+          "black_ops"
+        ],
+        "title": "JumpKiller",
+        "type": "object"
+      },
+      "JumpMapSystem": {
+        "description": "x to the right and y down, in light years, as EVE's map shows it.",
+        "properties": {
+          "held_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "amarr",
+                  "minmatar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held By"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "JumpMapSystem",
+        "type": "object"
+      },
+      "JumpOtherSystem": {
+        "properties": {
+          "capitals_lost": {
+            "title": "Capitals Lost",
+            "type": "integer"
+          },
+          "closed": {
+            "default": false,
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "dock": {
+            "enum": [
+              "docks",
+              "kicks_out",
+              "held",
+              "nowhere"
+            ],
+            "title": "Dock",
+            "type": "string"
+          },
+          "dock_name": {
+            "title": "Dock Name",
+            "type": "string"
+          },
+          "held_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "amarr",
+                  "minmatar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held By"
+          },
+          "ly_in": {
+            "title": "Ly In",
+            "type": "number"
+          },
+          "ly_on": {
+            "title": "Ly On",
+            "type": "number"
+          },
+          "red_seconds": {
+            "title": "Red Seconds",
+            "type": "integer"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "system_id",
+          "system_name",
+          "x",
+          "y",
+          "ly_in",
+          "ly_on",
+          "red_seconds",
+          "dock",
+          "dock_name",
+          "capitals_lost"
+        ],
+        "title": "JumpOtherSystem",
+        "type": "object"
+      },
+      "JumpOwnedShip": {
+        "properties": {
+          "can_undock": {
+            "default": true,
+            "title": "Can Undock",
+            "type": "boolean"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "system": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JumpSystem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "character_id",
+          "character_name"
+        ],
+        "title": "JumpOwnedShip",
+        "type": "object"
+      },
+      "JumpPlan": {
+        "properties": {
+          "fatigue_minutes": {
+            "title": "Fatigue Minutes",
+            "type": "integer"
+          },
+          "key": {
+            "enum": [
+              "straight",
+              "rest_one",
+              "rest_all",
+              "leave_later",
+              "rest_first"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "last_red_seconds": {
+            "title": "Last Red Seconds",
+            "type": "integer"
+          },
+          "leaves": {
+            "format": "date-time",
+            "title": "Leaves",
+            "type": "string"
+          },
+          "rest_system_name": {
+            "default": "",
+            "title": "Rest System Name",
+            "type": "string"
+          },
+          "takes_minutes": {
+            "title": "Takes Minutes",
+            "type": "integer"
+          },
+          "timings": {
+            "items": {
+              "$ref": "#/components/schemas/JumpTiming"
+            },
+            "title": "Timings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "leaves",
+          "takes_minutes",
+          "last_red_seconds",
+          "fatigue_minutes",
+          "timings"
+        ],
+        "title": "JumpPlan",
+        "type": "object"
+      },
+      "JumpPoint": {
+        "properties": {
+          "closed": {
+            "default": false,
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "held_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "amarr",
+                  "minmatar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held By"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "system_id",
+          "system_name",
+          "x",
+          "y"
+        ],
+        "title": "JumpPoint",
+        "type": "object"
+      },
+      "JumpRouteQuery": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "fatigue": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fatigue"
+          },
+          "from_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From System Id"
+          },
+          "leaving": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaving"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "stops": {
+            "default": "",
+            "title": "Stops",
+            "type": "string"
+          },
+          "to_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To System Id"
+          }
+        },
+        "required": [
+          "ship_type_id"
+        ],
+        "title": "JumpRouteQuery",
+        "type": "object"
+      },
+      "JumpRouteResponse": {
+        "properties": {
+          "assumed_skills": {
+            "title": "Assumed Skills",
+            "type": "boolean"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JumpPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fatigue": {
+            "$ref": "#/components/schemas/JumpFatigue"
+          },
+          "fuel": {
+            "default": 0,
+            "title": "Fuel",
+            "type": "integer"
+          },
+          "fuel_name": {
+            "default": "",
+            "title": "Fuel Name",
+            "type": "string"
+          },
+          "leaving": {
+            "format": "date-time",
+            "title": "Leaving",
+            "type": "string"
+          },
+          "map": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/JumpMapSystem"
+            },
+            "title": "Map",
+            "type": "array"
+          },
+          "needs_keepstar": {
+            "default": false,
+            "title": "Needs Keepstar",
+            "type": "boolean"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JumpPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "default": "",
+            "title": "Plan",
+            "type": "string"
+          },
+          "plans": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/JumpPlan"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "highsec",
+                  "closed",
+                  "same_system",
+                  "no_route"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "range_ly": {
+            "title": "Range Ly",
+            "type": "number"
+          },
+          "ship": {
+            "$ref": "#/components/schemas/JumpShip"
+          },
+          "stops": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/JumpStop"
+            },
+            "title": "Stops",
+            "type": "array"
+          },
+          "stuck": {
+            "default": false,
+            "title": "Stuck",
+            "type": "boolean"
+          },
+          "total_ly": {
+            "default": 0,
+            "title": "Total Ly",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ship",
+          "leaving",
+          "fatigue",
+          "assumed_skills",
+          "range_ly"
+        ],
+        "title": "JumpRouteResponse",
+        "type": "object"
+      },
+      "JumpShip": {
+        "properties": {
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name"
+        ],
+        "title": "JumpShip",
+        "type": "object"
+      },
+      "JumpShipsResponse": {
+        "properties": {
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/JumpShip"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "owned": {
+            "items": {
+              "$ref": "#/components/schemas/JumpOwnedShip"
+            },
+            "title": "Owned",
+            "type": "array"
+          }
+        },
+        "required": [
+          "owned",
+          "others"
+        ],
+        "title": "JumpShipsResponse",
+        "type": "object"
+      },
+      "JumpStation": {
+        "properties": {
+          "is_structure": {
+            "title": "Is Structure",
+            "type": "boolean"
+          },
+          "lets_in": {
+            "title": "Lets In",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "place",
+          "lets_in",
+          "is_structure"
+        ],
+        "title": "JumpStation",
+        "type": "object"
+      },
+      "JumpStop": {
+        "properties": {
+          "capitals_lost": {
+            "title": "Capitals Lost",
+            "type": "integer"
+          },
+          "closed": {
+            "default": false,
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "cyno_ships_lost": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cyno Ships Lost",
+            "type": "array"
+          },
+          "dock": {
+            "enum": [
+              "docks",
+              "kicks_out",
+              "held",
+              "nowhere"
+            ],
+            "title": "Dock",
+            "type": "string"
+          },
+          "dock_name": {
+            "title": "Dock Name",
+            "type": "string"
+          },
+          "held_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "amarr",
+                  "minmatar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held By"
+          },
+          "killer_count": {
+            "title": "Killer Count",
+            "type": "integer"
+          },
+          "killers": {
+            "items": {
+              "$ref": "#/components/schemas/JumpKiller"
+            },
+            "title": "Killers",
+            "type": "array"
+          },
+          "ly": {
+            "title": "Ly",
+            "type": "number"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/JumpOtherSystem"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/JumpStation"
+            },
+            "title": "Stations",
+            "type": "array"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "system_id",
+          "system_name",
+          "x",
+          "y",
+          "ly",
+          "dock",
+          "dock_name",
+          "stations",
+          "capitals_lost",
+          "cyno_ships_lost",
+          "killers",
+          "killer_count",
+          "others"
+        ],
+        "title": "JumpStop",
+        "type": "object"
+      },
+      "JumpSystem": {
+        "properties": {
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_id",
+          "system_name"
+        ],
+        "title": "JumpSystem",
+        "type": "object"
+      },
+      "JumpTiming": {
+        "properties": {
+          "arrive": {
+            "format": "date-time",
+            "title": "Arrive",
+            "type": "string"
+          },
+          "jump": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jump"
+          },
+          "red_seconds": {
+            "title": "Red Seconds",
+            "type": "integer"
+          },
+          "rests": {
+            "default": false,
+            "title": "Rests",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "arrive",
+          "red_seconds"
+        ],
+        "title": "JumpTiming",
+        "type": "object"
+      },
       "KillmailOut": {
         "properties": {
           "enlisted_attacker_count": {
@@ -141711,6 +142481,228 @@
         "summary": "Change a tribe's description and Discord channel or server (tribes.configure).",
         "tags": [
           "Tribes"
+        ]
+      }
+    },
+    "/api/universe/jump-planner/route": {
+      "get": {
+        "operationId": "universe_endpoints_jump_planner_get_jump_route_get_jump_route",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ship_type_id",
+            "required": true,
+            "schema": {
+              "title": "Ship Type Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "character_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Character Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "leaving",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Leaving"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fatigue",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fatigue"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stops",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Stops",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "plan",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plan"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JumpRouteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Plan one capital ship's jumps",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/jump-planner/ships": {
+      "get": {
+        "operationId": "universe_endpoints_jump_planner_get_jump_ships_get_jump_ships",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JumpShipsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your capitals, and the ones to try on",
+        "tags": [
+          "Universe",
+          "Universe"
         ]
       }
     },
