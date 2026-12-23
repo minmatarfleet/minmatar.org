@@ -171,9 +171,6 @@ const CUSTOM_PARTS: Record<string, () => GuidePart[]> = {
     'mumble-guide': mumble_parts,
 }
 
-/** The guides whose pages are built from data; the rest are markdown or a hub of links. */
-export const CUSTOM_GUIDE_SLUGS = Object.keys(CUSTOM_PARTS)
-
 function read_guide(guide: GuideMeta): GuideParts {
     const custom = CUSTOM_PARTS[guide.slug]
     if (custom) return { guide, intro: '', parts: custom() }
