@@ -47,7 +47,7 @@ test('a superuser sees the ten areas in the order of the design', () => {
 })
 
 test('someone with one screen sees only its area, open on that screen', () => {
-    const [market, ...others] = areas(gates({ features: ['freight.routes.manage'] }), { screen: 'freight_routes' })
+    const [market, ...others] = areas(gates({ features: ['freight.manage'] }), { screen: 'freight_routes' })
     expect(others).toEqual([])
     expect(market.active).toBe(true)
     expect(market.entries.map(({ id, href, active }) => ({ id, href, active }))).toEqual([
@@ -56,7 +56,7 @@ test('someone with one screen sees only its area, open on that screen', () => {
 })
 
 test('a site screen and a corporation go in the areas together', () => {
-    const list = areas(gates({ features: ['freight.routes.manage'], led_corporations: [RATTINI] }))
+    const list = areas(gates({ features: ['freight.manage'], led_corporations: [RATTINI] }))
     expect(list.map((area) => area.id)).toEqual(['corporations', 'market'])
     expect(list[0].entries[0]).toMatchObject({ label: 'Rattini Tribe', href: '/admin/corporations/98726134/' })
 })
