@@ -100,6 +100,7 @@ instead.
 | `fleets.cancelled` | Each pilot who signed up for a fleet on the site, once, when the FC cancels it (`fleets/helpers/cancel_notice.py`, Fleet page button). Never sent before a fleet | Discord (on) |
 | `fleets.ships_picked` | Each pilot who said I'm coming before the fleet had ships, once, when the FC picks them (`fleets/helpers/coming.py`, Pick your ship button) | Discord (on) |
 | `fleets.media_request` | The pilot who shared a fleet video, the FC and the media team, when a pilot in it asks to be muted or removed (`fleets/helpers/media.py`) | Discord (on) |
+| `fleets.scout_report` | The fleet's FC, for each report Recon sends on what the FC asked them to watch (`fleets/helpers/scouting.py`, [scouting](../fleets/scouting.md)) | Discord (on) |
 | `fleets.log_link` | A pilot on a phone who asks for the link to a fleet's combat log form, to open on their PC | Discord (on) |
 | `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
