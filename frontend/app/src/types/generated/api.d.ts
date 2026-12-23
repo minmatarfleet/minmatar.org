@@ -12311,6 +12311,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/srp/programs/{program_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Program */
+        patch: operations["srp_endpoints_programs_patch_program_patch_program"];
+        trace?: never;
+    };
     "/api/srp/programs/{program_id}/amount": {
         parameters: {
             query?: never;
@@ -12362,6 +12379,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/srp/stats/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Srp Stats Mine
+         * @description What SRP paid the caller in the last 90 days (recent) and all time, their decided claims, and the average pilot who uses SRP.
+         */
+        get: operations["srp_endpoints_stats_get_stats_mine_get_srp_stats_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/srp/stats/overview": {
         parameters: {
             query?: never;
@@ -12371,6 +12408,26 @@ export interface paths {
         };
         /** Get Srp Stats Overview */
         get: operations["srp_endpoints_stats_get_stats_overview_get_srp_stats_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/srp/stats/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Srp Stats Roles
+         * @description Each fleet role SRP pays for: its ships, about what share of a fitted one SRP covers, and the ISK approved and rejected in the last 90 days (recent) and all time.
+         */
+        get: operations["srp_endpoints_stats_get_stats_roles_get_srp_stats_roles"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23906,6 +23963,7 @@ export interface components {
         CreateProgramRequest: {
             /** Eve Type Id */
             eve_type_id: number;
+            fleet_role?: components["schemas"]["SrpFleetRole"] | null;
             /** Srp Value */
             srp_value: number;
         };
@@ -39808,6 +39866,12 @@ export interface components {
             /** Worst Profit */
             worst_profit: number | null;
         };
+        /** ProgramFleetRoleResponse */
+        ProgramFleetRoleResponse: {
+            fleet_role: components["schemas"]["SrpFleetRole"];
+            /** Program Id */
+            program_id: number;
+        };
         /** ProjectCreateRequest */
         ProjectCreateRequest: {
             /** Lead Id */
@@ -43008,6 +43072,7 @@ export interface components {
             eve_category: components["schemas"]["EveCategoryResponse"];
             eve_group: components["schemas"]["EveGroupResponse"];
             eve_type: components["schemas"]["EveTypeResponse"];
+            fleet_role: components["schemas"]["SrpFleetRole"];
             /** Id */
             id: number;
             /**
@@ -43331,6 +43396,13 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** SrpDecidedIsk */
+        SrpDecidedIsk: {
+            /** Approved */
+            approved: number;
+            /** Rejected */
+            rejected: number;
+        };
         /**
          * SrpFitCheck
          * @description The lost fit beside the closest fit the fleet asked for.
@@ -43357,12 +43429,31 @@ export interface components {
             /** Type Id */
             type_id?: number | null;
         };
+        /**
+         * SrpFleetRole
+         * @description In the order the cards are shown.
+         * @enum {string}
+         */
+        SrpFleetRole: "damage" | "remote-repair" | "fleet-support" | "dreadnoughts" | "carriers" | "force-auxiliaries" | "fleet-disruption" | "cynos" | "capacitor-warfare";
         /** SrpPatchResult */
         SrpPatchResult: {
             /** Database Update Status */
             database_update_status: string;
             /** Evemail Status */
             evemail_status: string;
+        };
+        /** SrpPilotTotals */
+        SrpPilotTotals: {
+            /** Approved */
+            approved: number;
+            /** Average Paid */
+            average_paid: number | null;
+            /** More Than Percent */
+            more_than_percent: number | null;
+            /** Paid */
+            paid: number;
+            /** Rejected */
+            rejected: number;
         };
         /** SrpRequestListSchema */
         SrpRequestListSchema: {
@@ -43449,6 +43540,27 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** SrpRoleResponse */
+        SrpRoleResponse: {
+            all_time: components["schemas"]["SrpDecidedIsk"];
+            /** Covered Percent */
+            covered_percent: number | null;
+            recent: components["schemas"]["SrpDecidedIsk"];
+            role: components["schemas"]["SrpFleetRole"];
+            /** Ships */
+            ships: components["schemas"]["SrpRoleShip"][];
+        };
+        /** SrpRoleShip */
+        SrpRoleShip: {
+            /** Amount */
+            amount: number;
+            /** Covered Percent */
+            covered_percent: number | null;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+        };
         /** SrpStatsHistoryResponse */
         SrpStatsHistoryResponse: {
             amounts: components["schemas"]["AmountsBreakdown"];
@@ -43457,6 +43569,11 @@ export interface components {
             requests: components["schemas"]["RequestsBreakdown"];
             /** Types */
             types: components["schemas"]["TypeStat"][];
+        };
+        /** SrpStatsMineResponse */
+        SrpStatsMineResponse: {
+            all_time: components["schemas"]["SrpPilotTotals"];
+            recent: components["schemas"]["SrpPilotTotals"];
         };
         /** SrpStatsOverviewResponse */
         SrpStatsOverviewResponse: {
@@ -46804,6 +46921,10 @@ export interface components {
             title?: string | null;
             /** Tribe Group Ids */
             tribe_group_ids?: number[] | null;
+        };
+        /** UpdateProgramRequest */
+        UpdateProgramRequest: {
+            fleet_role: components["schemas"]["SrpFleetRole"];
         };
         /** UpdateSrpRequest */
         UpdateSrpRequest: {
@@ -78432,6 +78553,50 @@ export interface operations {
             };
         };
     };
+    srp_endpoints_programs_patch_program_patch_program: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProgramRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramFleetRoleResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     srp_endpoints_programs_post_program_amount_post_program_amount: {
         parameters: {
             query?: never;
@@ -78585,6 +78750,35 @@ export interface operations {
             };
         };
     };
+    srp_endpoints_stats_get_stats_mine_get_srp_stats_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SrpStatsMineResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     srp_endpoints_stats_get_stats_overview_get_srp_stats_overview: {
         parameters: {
             query?: never;
@@ -78601,6 +78795,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SrpStatsOverviewResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    srp_endpoints_stats_get_stats_roles_get_srp_stats_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SrpRoleResponse"][];
                 };
             };
             /** @description Forbidden */

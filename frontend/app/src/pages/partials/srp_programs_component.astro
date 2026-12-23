@@ -4,12 +4,13 @@
  * open requests and an editable "Pays" amount, saved from one SaveBar.
  *
  * GET              the grid
- * POST             save every changed amount (fields amount_<program_id>)
- * POST part=add    add a hull (eve_type_id, srp_value)
+ * POST             save every changed amount and fleet role (fields
+ *                  amount_<program_id> and role_<program_id>)
+ * POST part=add    add a hull (eve_type_id, fleet_role, srp_value)
  * POST part=pay    pay a hull's requests filed at an old amount at the current one
  * POST part=keep   keep a hull's requests at their filed amounts
  *
- * Every answer is the grid again (#srp-programs). The class chips and the
+ * Every answer is the grid again (#srp-programs). The fleet role chips and the
  * search filter the rendered rows locally, so unsaved amounts survive them.
  */
 import { i18n } from '@helpers/i18n'
@@ -29,16 +30,18 @@ const gates = await get_gates(Astro)
 if (!can(gates, 'srp.programs.manage'))
     return HTTP_403_Forbidden()
 
-import type { SRPProgram } from '@dtypes/api.minmatar.org'
+import type { SRPProgram, SrpFleetRole } from '@dtypes/api.minmatar.org'
 import {
     add_srp_program,
     get_srp_programs,
     keep_srp_filed_amounts,
     recalculate_srp_hull,
     set_srp_program_amount,
+    set_srp_program_role,
 } from '@helpers/api.minmatar.org/srp'
 import { format_isk_shorthand, parse_isk_shorthand } from '@helpers/isk_shorthand'
 import { get_item_icon } from '@helpers/eve_image'
+import { is_srp_role, SRP_ROLES, SRP_ROLE_IDS } from '@helpers/srp_roles'
 import { query_string } from '@helpers/string'
 
 // open_requests and stale_requests are new on the API; the generated types
@@ -75,7 +78,10 @@ if (is_post) {
                 throw new Error(t('admin_srp.pick_hull'))
             if (amount === null)
                 throw new Error(t('admin_srp.invalid_amount'))
-            await add_srp_program(auth_token, eve_type_id, amount)
+            const fleet_role = form.get('fleet_role')
+            if (!is_srp_role(fleet_role))
+                throw new Error(t('admin_srp.pick_role'))
+            await add_srp_program(auth_token, eve_type_id, amount, fleet_role)
             await load_programs()
             const added = programs.find((program) => program.eve_type.id === eve_type_id)
             saved_text = t('admin_srp.added').replace('~NAME', added?.eve_type.name ?? '').replace('~AMOUNT', shorthand(amount))
@@ -93,7 +99,7 @@ if (is_post) {
                 .replace('~AMOUNT', shorthand(amount))
         } else {
             await load_programs()
-            const changes: { program: HullRow, amount: number }[] = []
+            const changes: { program: HullRow, amount?: number, role?: SrpFleetRole }[] = []
             const invalid: string[] = []
             for (const program of programs) {
                 const raw = form.get(`amount_${program.id}`)
@@ -104,18 +110,27 @@ if (is_post) {
                     invalid.push(program.eve_type.name)
                     continue
                 }
-                if (amount !== (program.current_amount?.srp_value ?? null))
-                    changes.push({ program, amount })
+                const role = form.get(`role_${program.id}`)
+                const change = {
+                    ...(amount !== (program.current_amount?.srp_value ?? null) && { amount }),
+                    ...(is_srp_role(role) && role !== program.fleet_role && { role }),
+                }
+                if (Object.keys(change).length > 0)
+                    changes.push({ program, ...change })
             }
             if (invalid.length > 0)
                 throw new Error(t('admin_srp.invalid_amounts').replace('~NAMES', invalid.join(', ')))
-            for (const change of changes)
-                await set_srp_program_amount(auth_token, change.program.id, change.amount)
+            for (const { program, amount, role } of changes) {
+                if (amount !== undefined)
+                    await set_srp_program_amount(auth_token, program.id, amount)
+                if (role)
+                    await set_srp_program_role(auth_token, program.id, role)
+            }
             if (changes.length > 0)
                 await load_programs()
             saved_text = changes.length === 0
                 ? t('admin_srp.nothing_changed')
-                : t('admin_srp.saved').replace('~LIST', changes.map((change) => `${change.program.eve_type.name} ${shorthand(change.amount)}`).join(', '))
+                : t('admin_srp.saved').replace('~LIST', changes.map(({ program, amount, role }) => [program.eve_type.name, amount !== undefined && shorthand(amount), role && t(SRP_ROLES[role].label)].filter(Boolean).join(' ')).join(', '))
         }
     } catch (error) {
         error_message = error_text(error)
@@ -130,8 +145,9 @@ if (programs.length === 0) {
     }
 }
 
-const classes = [...new Map(programs.map((program) => [program.eve_group.id, program.eve_group.name])).entries()]
-    .sort((a, b) => a[1].localeCompare(b[1]))
+const roles = SRP_ROLE_IDS
+    .map((role) => ({ role, count: programs.filter((program) => program.fleet_role === role).length }))
+    .filter(({ count }) => count > 0)
 const stale_hulls = programs.filter((program) => (program.stale_requests ?? 0) > 0)
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -142,17 +158,19 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
+import Select from '@components/blocks/Select.astro'
 import SaveBar from '@components/blocks/manage/SaveBar.astro'
 
 const COLUMNS = [
     { label: t('admin_srp.hull') },
+    { label: t('admin_srp.fleet_role'), phone: false },
     { label: t('admin_srp.open_requests'), align: 'num' as const, phone: false },
     { label: t('admin_srp.pays'), align: 'num' as const },
 ]
 
-/** The Alpine filter test for a row: class chip or Needs attention, then the search. */
+/** The Alpine filter test for a row: fleet role chip or Needs attention, then the search. */
 const row_filter = (program: HullRow) => {
-    const view_match = `view === 'all' || view === ${JSON.stringify(String(program.eve_group.id))}${(program.stale_requests ?? 0) > 0 ? ` || view === 'stale'` : ''}`
+    const view_match = `view === 'all' || view === ${JSON.stringify(program.fleet_role)}${(program.stale_requests ?? 0) > 0 ? ` || view === 'stale'` : ''}`
     return `(${view_match}) && (!q || ${JSON.stringify(program.eve_type.name.toLowerCase())}.includes(q.trim().toLowerCase()))`
 }
 ---
@@ -176,14 +194,14 @@ const row_filter = (program: HullRow) => {
                     <legend class="[ visually-hidden ]">{t('admin_srp.classes')}</legend>
                     <ChipGroup wrap={true} role="none">
                         <FilterChip type="radio" name="srp_view" value="all" count={programs.length} input_attributes={{ 'x-model': 'view' }}>{t('admin_srp.all')}</FilterChip>
-                        {classes.map(([group_id, group_name]) => (
+                        {roles.map(({ role, count }) => (
                             <FilterChip
                                 type="radio"
                                 name="srp_view"
-                                value={String(group_id)}
-                                count={programs.filter((program) => program.eve_group.id === group_id).length}
+                                value={role}
+                                count={count}
                                 input_attributes={{ 'x-model': 'view' }}
-                            >{group_name}</FilterChip>
+                            >{t(SRP_ROLES[role].label)}</FilterChip>
                         ))}
                     </ChipGroup>
                 </fieldset>
@@ -232,6 +250,17 @@ const row_filter = (program: HullRow) => {
                                             }
                                         </span>
                                     </span>
+                                </td>
+                                <td class="is-wide">
+                                    <Select
+                                        name={`role_${program.id}`}
+                                        size="sm"
+                                        aria-label={t('admin_srp.role_of').replace('~NAME', program.eve_type.name)}
+                                    >
+                                        {SRP_ROLE_IDS.map((role) =>
+                                            <option value={role} selected={role === program.fleet_role}>{t(SRP_ROLES[role].label)}</option>
+                                        )}
+                                    </Select>
                                 </td>
                                 <td class:list={['num is-wide', { 'manage-muted': (program.open_requests ?? 0) === 0 }]}>{program.open_requests ?? 0}</td>
                                 <td class="num">
