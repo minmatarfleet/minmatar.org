@@ -827,7 +827,7 @@ def _store_report(
 def absorb_reported_structure(esi_structure: EveStructure) -> int:
     """
     The ESI sync met a structure for the first time. A reported row for it
-    hands over its timers and intel tasks and becomes the ESI row's history: the ESI row
+    hands over its timers and becomes the ESI row's history: the ESI row
     keeps the reporter and alliance-wide visibility, since pilots already
     saw it. Returns how many reported rows were folded in.
     """
