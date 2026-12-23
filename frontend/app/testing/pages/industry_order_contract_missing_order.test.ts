@@ -59,7 +59,7 @@ test("the contract page with a non-numeric order_id redirects to the orders page
 test("the contract page with an order_id still loads the order", async () => {
   const response = await render(Contract, "/industry/orders/contract/?order_id=42&item_id=1&assignment_id=1");
   expect(response.status).toBe(200);
-  expect(get_order).toHaveBeenCalledWith(42);
+  expect(get_order).toHaveBeenCalledWith("token", 42);
 });
 
 test("the invoice page without an order_id redirects to the orders page", async () => {

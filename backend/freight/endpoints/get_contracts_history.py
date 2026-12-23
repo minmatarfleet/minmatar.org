@@ -1,27 +1,41 @@
-"""GET /contracts/history – finished freight contracts."""
+"""GET /contracts/history – finished freight contracts, a page at a time."""
 
-from typing import List
-
-from ninja import Router
+from ninja import Query, Router
 
 from authentication import AuthLenient
-from freight.models import FreightContract
-from freight.endpoints.schemas import FreightContractResponse
 from freight.endpoints.get_contracts import prepare_contract_responses
+from freight.endpoints.schemas import FreightContractHistoryResponse
+from freight.helpers.contracts_history import contracts_history_page
 
 router = Router(tags=["Freight"])
+
+DEFAULT_LIMIT = 50
+MAX_LIMIT = 100
 
 
 @router.get(
     "/history",
     auth=AuthLenient(),
-    description="Fetch finished (completed) freight contracts.",
-    response=List[FreightContractResponse],
+    description=(
+        "Fetch finished (completed) freight contracts, newest first, a page "
+        "at a time. `q` searches every contract by the words its row shows. "
+        "Only haulers and freight managers get, and can search by, the route; "
+        "only they get the reward, collateral, delivery date and quote check."
+    ),
+    response=FreightContractHistoryResponse,
 )
-def get_contracts_history(request):
-    contracts = list(
-        FreightContract.objects.visible_to(request.auth)
-        .finished()
-        .order_by("-date_completed")
+def get_contracts_history(
+    request,
+    q: str = Query("", max_length=100),
+    limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    offset: int = Query(0, ge=0),
+):
+    contracts, total = contracts_history_page(
+        request.auth, query=q, limit=limit, offset=offset
     )
-    return prepare_contract_responses(contracts, request.auth)
+    return FreightContractHistoryResponse(
+        items=prepare_contract_responses(contracts, request.auth),
+        total=total,
+        limit=limit,
+        offset=offset,
+    )

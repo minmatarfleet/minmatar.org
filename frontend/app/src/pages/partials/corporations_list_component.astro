@@ -10,6 +10,7 @@ const user_id = user ? user.user_id : null
 import type { CorporationType } from '@dtypes/layout_components'
 import { get_associates_data } from '@helpers/pages/associates'
 import type { AssociatesData } from '@helpers/pages/associates'
+import { filter_rows } from '@helpers/associates'
 
 let associates_data:AssociatesData = {}
 let data_fetching_error: Error | false = false
@@ -53,7 +54,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         x-data={`{
             init() {
                 corporations_count = ${corporations.length}
-                ${corporation_type === 'associate' ? `corporation_names = ${JSON.stringify(corporations.map((corporation) => corporation.corporation_name))}` : ''}
+                ${corporation_type === 'associate' ? `filter_rows = ${JSON.stringify(filter_rows(corporations))}` : ''}
             }
         }`}
     />

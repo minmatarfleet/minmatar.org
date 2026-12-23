@@ -1,6 +1,6 @@
-"""Tell the pilots who picked a ship that their fleet was cancelled (FLT-11).
+"""Tell the pilots who signed up that their fleet was cancelled (FLT-11).
 
-When an FC cancels a fleet, every pilot who picked a ship for it on the site
+When an FC cancels a fleet, every pilot who signed up for it on the site
 gets one short Discord DM. It is a cancel notice only: nothing is sent before
 a fleet (the alliance doesn't allow pre-pings).
 
@@ -12,6 +12,7 @@ per cancelled fleet however often this runs. It runs in a worker
 """
 
 from django.contrib.auth.models import User
+from django.db.models import Q
 
 from app.links import fleet_url
 from notifications.service import notify_users
@@ -19,8 +20,8 @@ from notifications.types.fleets import FLEET_CANCELLED
 
 
 def ship_picker_users(fleet) -> list[User]:
-    """Accounts with a character that picked a ship for this fleet, not the
-    FC's own."""
+    """Accounts with a character that picked a ship for this fleet, or
+    coming without one yet; not the FC's own."""
     # pylint: disable=import-outside-toplevel
     from fleets.models import EveFleetShipVolunteer
 
@@ -28,7 +29,9 @@ def ship_picker_users(fleet) -> list[User]:
         eve_fleet=fleet
     ).values_list("character_id", flat=True)
     users = User.objects.filter(
-        evecharacter__character_id__in=character_ids, is_active=True
+        Q(evecharacter__character_id__in=character_ids)
+        | Q(fleets_coming__eve_fleet=fleet),
+        is_active=True,
     ).distinct()
     if fleet.created_by_id:
         users = users.exclude(id=fleet.created_by_id)

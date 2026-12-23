@@ -1,5 +1,5 @@
-import type { FleetCompositionEntry, FleetRefit, FleetShipVolunteer, FleetSupply, FleetSupplyEntry } from '@helpers/api.minmatar.org/fleets'
-import { volunteer_matches_entry, get_fleet_supply } from '@helpers/api.minmatar.org/fleets'
+import type { FleetCompositionEntry, FleetRefit, FleetSupply, FleetSupplyEntry } from '@helpers/api.minmatar.org/fleets'
+import { get_fleet_supply } from '@helpers/api.minmatar.org/fleets'
 import { is_capital_group } from '@helpers/ship_groups'
 import { arrange, ship_look, type ShipLook } from '@helpers/doctrine_groups'
 import type { useTranslations } from '@i18n/utils'
@@ -26,12 +26,6 @@ export function supply_for(entry:FleetCompositionEntry, supply:FleetSupply):Flee
 export function refits_for(entry:FleetCompositionEntry, refits:FleetRefit[]):FleetRefit[] {
     return refits.filter(refit => entry.fitting_id ? refit.fitting_id === entry.fitting_id : refit.fleet_fitting_id === entry.fleet_fitting_id)
 }
-
-export function volunteers_for(entry:FleetCompositionEntry, volunteers:FleetShipVolunteer[]):FleetShipVolunteer[] {
-    return volunteers.filter(volunteer => volunteer_matches_entry(volunteer, entry))
-}
-
-export const ship_row_id = (entry:FleetCompositionEntry) => `fleet-ship-${entry.key.replace(':', '-')}`
 
 /** Each ship once: one the doctrine lists for the Academy and for everyone is everyone's. */
 export function listed_once(composition:FleetCompositionEntry[]):FleetCompositionEntry[] {

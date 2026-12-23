@@ -56,39 +56,6 @@ test('FleetKills shows the result, the biggest kill, and kills and losses by hul
     expect(result).toContain('Klogori')
 })
 
-test('FleetKills lists only SRP losses it is given, and marks filed ones', async () => {
-    const container = await AstroContainer.create()
-    const srp_loss = {
-        killmail_id: 3,
-        killmail_time: '2026-10-16T00:20:00+00:00',
-        character_id: 1,
-        character_name: 'BearThatCares',
-        ship_type_id: 17709,
-        ship_name: 'Omen Navy Issue',
-        amount: 60_000_000,
-        filed: false,
-    }
-
-    const none = await container.renderToString(FleetKills, {
-        props: { fleet_kills: fleet_kills(), fleet_id: 2393, srp_losses: [] },
-    })
-    expect(none).not.toContain('SRP you can file')
-
-    const open = await container.renderToString(FleetKills, {
-        props: { fleet_kills: fleet_kills(), fleet_id: 2393, srp_losses: [srp_loss] },
-    })
-    expect(open).toContain('SRP you can file')
-    expect(open).toContain('Omen Navy Issue · pays 60M')
-    expect(open).toContain('File SRP')
-    expect(open).toContain('https://zkillboard.com/kill/3/')
-
-    const filed = await container.renderToString(FleetKills, {
-        props: { fleet_kills: fleet_kills(), fleet_id: 2393, srp_losses: [{ ...srp_loss, filed: true }] },
-    })
-    expect(filed).toContain('Filed')
-    expect(filed).not.toContain('File SRP')
-})
-
 test('FleetKills says so when nothing died', async () => {
     const container = await AstroContainer.create()
     const result = await container.renderToString(FleetKills, {

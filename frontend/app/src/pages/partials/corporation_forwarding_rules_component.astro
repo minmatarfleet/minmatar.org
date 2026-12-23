@@ -111,6 +111,12 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     {!data.bot_ready && registered.length > 0 &&
         <small class="[ corp-channel-posts__warning ]" role="status">{t('corporations.channel_posts.bot_missing')}</small>
     }
+    {flash && !data.bot_ready &&
+        <p
+            class:list={['[ corp-channel-posts__flash ]', { 'is-error': flash.kind === 'error' }]}
+            role={flash.kind === 'error' ? 'alert' : 'status'}
+        >{flash.message}</p>
+    }
     {data.bot_ready &&
     <Flexblock gap="var(--space-l)">
         <Flexblock gap="var(--space-3xs)">

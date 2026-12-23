@@ -1,0 +1,215 @@
+---
+/**
+ * How the blueprint copies are made, per invented item: the decryptors by
+ * profit, or the pilot's own copies with their ME and TE.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuildProfit } from '@dtypes/api.minmatar.org'
+import { BUILD_FORM_ID, own_blueprint, read_own_blueprint, short_isk, type BuildChoice } from '@helpers/build_profit'
+
+interface Props {
+    choice:     BuildChoice;
+    profit:     BuildProfit;
+}
+
+const { choice, profit } = Astro.props
+
+const inventions = profit.inventions.map((invention) => {
+    const { type_id, own_copies } = invention
+    const pick = choice.items.find((item) => item.type_id === type_id)
+    const in_effect = profit.items.find((item) => item.type_id === type_id)?.here?.invention?.decryptor_type_id ?? null
+    return {
+        ...invention,
+        // Copies the pilot has in EVE count until they choose otherwise.
+        own: read_own_blueprint(pick?.blueprint ?? '') ?? (pick?.blueprint ? null : own_copies),
+        in_eve: own_copies ? own_blueprint(own_copies.me, own_copies.te) : null,
+        rows: invention.decryptors.map((row) => {
+            const id = row.decryptor_type_id ?? null
+            const checked = id === in_effect
+            // Until the pilot picks one, the row in effect stays the planner's choice.
+            return { ...row, id, checked, value: checked && ['', 'invent'].includes(pick?.blueprint ?? '') ? pick?.blueprint ?? '' : String(id ?? 'none') }
+        }),
+    }
+})
+const percent = (chance: number) => `${Math.round(chance * 100)}%`
+
+const columns = [
+    { key: 'decryptor', label: t('industry.planner.decryptor') },
+    { key: 'chance', label: t('industry.planner.chance'), numeric: true, class: 'build-invention__wide' },
+    { key: 'runs', label: t('industry.planner.runs_per_copy'), numeric: true, class: 'build-invention__wide' },
+    { key: 'profit', label: t('industry.planner.profit'), numeric: true },
+]
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Input from '@components/blocks/Input.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+---
+
+<div class="[ build-inventions ]">
+    {inventions.map(({ type_id, name, own, in_eve, rows }) =>
+        <section class="[ build-invention ]" aria-label={name}>
+            {profit.items.length > 1 && <h2>{name}</h2>}
+            {in_eve && <input type="hidden" name={`own-${type_id}`} value={in_eve} form={BUILD_FORM_ID} />}
+            <ChipGroup variant="segmented" aria_label={t('industry.planner.copies_from').replace('{item}', name)}>
+                {([['invent', !own], ['copies', !!own]] as const).map(([source, checked]) =>
+                    <FilterChip
+                        type="radio"
+                        name={`source-${type_id}`}
+                        value={source}
+                        checked={checked}
+                        input_attributes={{ id: `source-${type_id}-${source}`, form: BUILD_FORM_ID }}
+                    >{t(`industry.planner.source.${source}`)}</FilterChip>
+                )}
+            </ChipGroup>
+            {own ?
+                <div class="[ build-invention__own ]">
+                    {([['me', own.me, 10], ['te', own.te, 20]] as const).map(([field, value, max]) =>
+                        <label>
+                            {field.toUpperCase()}
+                            <Input
+                                id={`${field}-${type_id}`}
+                                type="number"
+                                name={`${field}-${type_id}`}
+                                min={0}
+                                max={max}
+                                value={value}
+                                form={BUILD_FORM_ID}
+                            />
+                        </label>
+                    )}
+                </div>
+                :
+                <DataTable columns={columns} caption={t('industry.planner.decryptor')} borders="none">
+                    {rows.map((row) =>
+                        <tr>
+                            <th scope="row">
+                                <RadioCheckInput
+                                    type="radio"
+                                    id={`blueprint-${type_id}-${row.id ?? 'none'}`}
+                                    name={`blueprint-${type_id}`}
+                                    value={row.value}
+                                    form={BUILD_FORM_ID}
+                                    checked={row.checked}
+                                >
+                                    <span class="[ build-decryptor ]">
+                                        {row.id === null ? <span class="[ build-decryptor__none ]"></span> : <ItemPicture item_id={row.id} item_name="" size={32} />}
+                                        <span class="[ build-decryptor__name ]">
+                                            <strong>{row.id === null ? t('industry.planner.no_decryptor') : row.decryptor_name.replace(/ Decryptor$/, '')}</strong>
+                                            <small>{t('industry.planner.chance_amount').replace('{chance}', percent(row.chance))}</small>
+                                        </span>
+                                    </span>
+                                </RadioCheckInput>
+                            </th>
+                            <td class="data-table__numeric build-invention__wide">{percent(row.chance)}</td>
+                            <td class="data-table__numeric build-invention__wide">{row.runs_per_copy}</td>
+                            <td class="data-table__numeric"><ProfitAmount chip={true} margin_percent={row.margin_percent}>{short_isk(row.profit_isk)}</ProfitAmount></td>
+                        </tr>
+                    )}
+                </DataTable>
+            }
+        </section>
+    )}
+</div>
+
+<style lang="scss">
+    .build-inventions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
+
+    .build-invention {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+
+        > :global(:not(.chip-group)) {
+            width: 100%;
+        }
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        :global(.data-table) {
+            border-spacing: 0;
+        }
+
+        :global(.data-table th),
+        :global(.data-table td) {
+            padding: var(--space-3xs) var(--space-s);
+            color: var(--highlight);
+            vertical-align: middle;
+        }
+
+        :global(.data-table thead th) {
+            color: var(--foreground);
+        }
+
+        :global(.data-table label) {
+            align-items: center;
+            min-height: var(--space-l);
+        }
+    }
+
+    .build-invention__own {
+        display: flex;
+        gap: var(--space-s);
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            width: 6rem;
+            color: var(--foreground);
+            font-size: var(--step--1);
+        }
+    }
+
+    .build-decryptor {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .build-decryptor__none {
+        width: 32px;
+    }
+
+    .build-decryptor__name {
+        display: flex;
+        flex-direction: column;
+        color: var(--highlight);
+
+        strong {
+            font-weight: 600;
+        }
+
+        small {
+            display: none;
+            color: var(--foreground);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-decryptor__name small {
+            display: block;
+        }
+
+        .build-invention :global(.build-invention__wide) {
+            display: none;
+        }
+
+        .build-invention :global(.data-table th),
+        .build-invention :global(.data-table td) {
+            padding-inline: var(--space-2xs);
+        }
+    }
+</style>

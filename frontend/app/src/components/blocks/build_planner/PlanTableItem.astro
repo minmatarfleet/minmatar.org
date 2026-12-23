@@ -1,0 +1,29 @@
+---
+/** The first cell of a `PlanTable` row: an item's picture and what the slot calls it. */
+interface Props {
+    /** Null when we don't know the type. */
+    type_id:        number | null;
+    is_blueprint?:  boolean;
+}
+
+const { type_id, is_blueprint = false } = Astro.props
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+---
+
+<th scope="row">
+    <span class="[ plan-table-item ]">
+        {type_id && <ItemPicture item_id={type_id} item_name="" size={32} blueprint={is_blueprint ? { is_copy: true } : undefined} />}
+        <slot />
+    </span>
+</th>
+
+<style lang="scss">
+    .plan-table-item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: var(--space-l);
+        font-weight: 400;
+    }
+</style>

@@ -13,126 +13,150 @@ if (!user) return login_redirect(Astro)
 import { get_gates, can } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
-const can_view_srp = can(gates, 'srp.view')
-const can_add_srp = can(gates, 'srp.resolve')
-const can_process_srp = can(gates, 'srp.process')
-const has_explicit_srp_change = can(gates, 'srp.process#strict')
-const can_manage_programs = can(gates, 'srp.programs.manage')
-
-if (!can_view_srp)
+if (!can(gates, 'srp.view'))
     return HTTP_403_Forbidden()
 
-import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
-import type { SRP, SRPProgram, SRPStatsHistory } from '@dtypes/api.minmatar.org'
-import { get_srp_programs, get_srp_stats_history, get_fleet_srp } from '@helpers/api.minmatar.org/srp'
+const can_claim = can(gates, 'srp.resolve')
 
-let fetching_error: Error | false = false
+import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
+import { is_srp_onboarding_required_error } from '@helpers/api.minmatar.org/onboarding'
+import { get_srp_programs } from '@helpers/api.minmatar.org/srp'
+import { fetch_my_losses } from '@helpers/fetching/srp'
+import { losses_url, LOSSES_ID, type SrpLoss } from '@helpers/srp_claim'
+import { format_isk } from '@helpers/numbers'
+import type { SRPProgram } from '@dtypes/api.minmatar.org'
+
+const ONBOARDING_URL = translatePath('/ships/srp/onboarding/')
+
 let programs:SRPProgram[] = []
-let srp_stats_history:SRPStatsHistory | null = null
-let my_rejected:SRP[] = []
+let losses:SrpLoss[] = []
+let programs_error:Error | false = false
+let losses_error:Error | false = false
 
 try {
-    if (await should_redirect_to_srp_onboarding( auth_token as string, has_explicit_srp_change))
-        return Astro.redirect(translatePath('/ships/srp/onboarding/'))
-
-    programs = await get_srp_programs(auth_token as string)
-    srp_stats_history = await get_srp_stats_history(auth_token as string)
-    // The pilot's own rejections, with the reason (never who rejected).
-    my_rejected = (await get_fleet_srp(auth_token as string, { status: 'rejected', user_id: user.user_id }))
-        .filter(request => request.denial_reason)
-        .slice(0, 10)
+    if (await should_redirect_to_srp_onboarding(auth_token as string, can(gates, 'srp.process#strict')))
+        return Astro.redirect(ONBOARDING_URL)
 } catch (error) {
-    fetching_error = error
+    // The lists below answer for themselves.
+    console.log(`Skipping the SRP onboarding check: ${error.message}`)
 }
 
-import * as srp_overview_md from '@markdown/srp-overview.md';
-import * as srp_source_md from '@markdown/srp-source.md';
+const [ programs_result, losses_result ] = await Promise.allSettled([
+    get_srp_programs(auth_token as string),
+    can_claim ? fetch_my_losses(auth_token as string, user.user_id) : [],
+])
 
-const SRP_TILES_PARTIAL_URL = translatePath('/partials/srp_tiles_component/')
+if (programs_result.status === 'fulfilled') programs = programs_result.value
+else programs_error = programs_result.reason
+if (losses_result.status === 'fulfilled') losses = losses_result.value
+else losses_error = losses_result.reason
 
-import { is_srp_onboarding_required_error } from '@helpers/api.minmatar.org/onboarding'
+if (losses_error && is_srp_onboarding_required_error(losses_error))
+    return Astro.redirect(ONBOARDING_URL)
 
-if (fetching_error !== false && is_srp_onboarding_required_error(fetching_error))
-    return Astro.redirect(translatePath('/ships/srp/onboarding/'))
+const hulls = programs
+    .map(({ eve_type, current_amount }) => ({ ...eve_type, amount: current_amount?.srp_value ?? 0 }))
+    .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
 
-import Viewport from '@layouts/Viewport.astro';
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageHeading from '@components/page/PageHeading.astro'
 
-import PageLanding from '@components/page/PageLanding.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-
-import TextBox from '@components/layout/TextBox.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
-
-import Button from '@components/blocks/Button.astro';
-import SRPRejectedMine from '@components/blocks/SRPRejectedMine.astro';
-import SRPTiles from '@components/blocks/SRPTiles.astro';
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ButtonSRPLearnMore from '@components/blocks/ButtonSRPLearnMore.astro'
+import MySrpLosses from '@components/blocks/MySrpLosses.astro'
+import SrpRow from '@components/blocks/SrpRow.astro'
+import SrpRules from '@components/blocks/SrpRules.astro'
+import SrpSupport from '@components/blocks/SrpSupport.astro'
 
-const page_title = t('ships.srp.page_title');
-const leading_text = t('ships.srp.leading_text');
+const page_title = t('ships.srp.page_title')
 ---
 
 <Viewport
     title={page_title}
-    meta_description={t('tribes.meta_description')}
+    meta_description={t('page_finder.ships.srp.description')}
     components={{
         alert_dialog: true,
         confirm_dialog: true,
         modal: true,
     }}
 >
-    <PageLanding
+    <PageWide
         cover={{
             image: "/images/srp-cover.jpg",
             image_990: "/images/srp-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
-        <Flexblock gap='var(--space-2xl)'>
-            <FlexInline class="[ !items-start ]" justification='space-between'>
-                <TextBox>
-                    <PageTitle is_landing={true}>{page_title}</PageTitle>
-                </TextBox>
-                <FlexInline class="[ !items-start ]" gap='var(--space-s)'>
-                    <ButtonSRPLearnMore size='lg' />
-                    {can_manage_programs &&
-                        <Button href={translatePath('/ships/srp/programs/')}>
-                            {t('srp_programs.manage')}
-                        </Button>
-                    }
-                    {can_view_srp &&
-                        <Button href={translatePath('/ships/srp/killmails/')}>
-                            {t('view_killmails')}
-                        </Button>
-                    }
-                </FlexInline>
-            </FlexInline>
+        <PageHeading slot="header" title={page_title}>
+            <Fragment slot="toolbar">
+                {can(gates, 'srp.programs.manage') &&
+                    <Button href={translatePath('/ships/srp/programs/')} size="sm">{t('srp_programs.manage')}</Button>
+                }
+                <Button href={translatePath('/ships/srp/killmails/')} size="sm">{t('view_killmails')}</Button>
+            </Fragment>
+        </PageHeading>
 
-            <TextBox>
-                <p class="[ excerpt ]">{leading_text}</p>
-            </TextBox>
+        <div class="[ srp-page ]">
+            {can_claim && (losses_error ?
+                <ErrorRefetch args={{ partial: losses_url(translatePath), error: losses_error, delay: 0, target: `#${LOSSES_ID}` }} /> :
+                <MySrpLosses losses={losses} />
+            )}
 
-            {fetching_error !== false ?
-                <ErrorRefetch
-                    args={{
-                        partial: SRP_TILES_PARTIAL_URL,
-                        error: fetching_error,
-                        delay: 0,
-                    }}
-                /> :
-                <SRPTiles
-                    programs={programs}
-                    readonly={!can_add_srp}
-                    history_groups={srp_stats_history?.groups}
-                />
-            }
+            <section aria-labelledby="srp-pays-title">
+                <h2 id="srp-pays-title">{t('srp.pays.title')}</h2>
+                <SrpRules />
+                {programs_error ?
+                    <p role="alert">{programs_error.message}</p> :
+                hulls.length === 0 ?
+                    <EmptyState title={t('srp_programs.empty')} /> :
+                    <ul class="[ srp-page__hulls ]" role="list">
+                        {hulls.map((hull) =>
+                            <li>
+                                <SrpRow ship_id={hull.id} title={hull.name} amount={hull.amount > 0 ? format_isk(hull.amount) : undefined}>
+                                    {hull.amount <= 0 && <small slot="end">{t('srp.pays.not_covered')}</small>}
+                                </SrpRow>
+                            </li>
+                        )}
+                    </ul>
+                }
+            </section>
 
-            {my_rejected.length > 0 && <SRPRejectedMine requests={my_rejected} />}
-        </Flexblock>
-    </PageLanding>
+            <SrpSupport row={true} />
+        </div>
+    </PageWide>
 </Viewport>
+
+<style lang="scss">
+    .srp-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xl);
+        max-width: var(--max-col-width);
+
+        section {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs);
+        }
+
+        h2 {
+            font-size: var(--step-2);
+        }
+    }
+
+    .srp-page__hulls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        small {
+            color: var(--faded);
+        }
+    }
+</style>

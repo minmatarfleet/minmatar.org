@@ -41,7 +41,8 @@ Campaigns, their linked servers and fleet audiences still keep their channels
 in columns, and those are what people edit. Every save copies them into rules
 (`backend/discord/forwarding/mirror.py`, called from
 `campaigns/services/forwarding_rules.py` and
-`fleets/helpers/audience_rules.py`). No coordination server id means our own
+`fleets/helpers/audience_rules.py`). A save with `update_fields` copies only when
+it names a channel or server column. No coordination server id means our own
 server. A queryset `update()` skips the signal, so save the instance; the
 15 minute beat also catches up any row that has a channel or a rule. The
 columns go once no release reads them.
@@ -57,7 +58,9 @@ under a row lock and Discord is called outside it. Unchanged content is not
 sent; a deleted message is posted again the next time the content changes; the
 first post removes the bot's older board messages and nothing else. A finished
 campaign's board is left as it was. The board with every timer shows only the timer's own
-details, never a campaign's name or its notes on the structure. Each app registers what its event shows in
+details, never a campaign's name or its notes on the structure. A schedule line
+carries the fleet's objective where every rule on the channel is a campaign's, or
+the fleet's audience is open to the alliance. Each app registers what its event shows in
 `AppConfig.ready()` (`discord/forwarding/registry.py`), so `discord` imports
 neither `fleets` nor `campaigns`.
 
@@ -81,8 +84,9 @@ that has a corporation schedule or ping channel receiving alliance fleets.
 Anyone with View Channel who isn't a linked alliance member (the server owner
 included, bots not) gets a `DiscordChannelExposure` row, and superusers are
 messaged once about each. Nobody is removed. A corporation may have posting
-paused while anyone is flagged; a paused schedule keeps its last message,
-which those people can still read. A failed Discord read changes nothing.
+paused while anyone is flagged, and that pause removes the schedule message until
+posting resumes. A pause set in Django admin keeps the message. A failed Discord
+read changes nothing.
 
 ## The campaign Discord tab
 

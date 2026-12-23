@@ -33,6 +33,7 @@ from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EveCharacterAsset
 from fleets.models import (
     EveFleet,
+    EveFleetComing,
     EveFleetInvite,
     EveFleetInviteWave,
     EveFleetShipTarget,
@@ -885,6 +886,9 @@ def sit_out(invite: EveFleetInvite) -> EveFleetInvite:
     with transaction.atomic():
         EveFleetShipVolunteer.objects.filter(
             eve_fleet=fleet, character_id__in=list(character_ids)
+        ).delete()
+        EveFleetComing.objects.filter(
+            eve_fleet=fleet, user_id=invite.user_id
         ).delete()
         invite.answer = EveFleetInvite.ANSWER_OUT
         invite.answered_at = timezone.now()

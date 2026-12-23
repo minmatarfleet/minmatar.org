@@ -1,0 +1,110 @@
+---
+/** How far a plan is, one bar for each step. With `links`, every step has its name and opens its page. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SavedPlanSummary } from '@dtypes/api.minmatar.org'
+import { BUILD_PLAN_ID, plan_path, plan_steps } from '@helpers/build_plan'
+
+interface Props {
+    plan:       Pick<SavedPlanSummary, 'id' | 'stage' | 'stages'>;
+    /** The stage on the page, when it isn't the one the plan is at. */
+    shown?:     number;
+    links?:     boolean;
+}
+
+const { plan, shown, links = false } = Astro.props
+const steps = plan_steps(plan, shown)
+---
+
+{links ?
+    <nav class="[ plan-progress plan-progress--links ]" aria-label={t('industry.planner.steps_label')}>
+        {steps.map(({ kind, stage, done, reached, shown }) => {
+            const name = t(`industry.planner.step.${kind}`)
+            return (
+                <a
+                    href={`${translatePath(plan_path(plan.id))}?step=${stage}`}
+                    hx-get={translatePath(`/partials/build_plan_step_component/?plan=${plan.id}&step=${stage}`)}
+                    hx-target={`#${BUILD_PLAN_ID}`}
+                    hx-swap="outerHTML"
+                    data-reached={reached ? '' : undefined}
+                    aria-current={shown ? 'step' : undefined}
+                    aria-label={done ? t('industry.planner.step_done').replace('{step}', name) : undefined}
+                >
+                    <span>{name}{done && <i aria-hidden="true">✓</i>}</span>
+                </a>
+            )
+        })}
+    </nav>
+    :
+    <span class="[ plan-progress ]" aria-hidden="true">
+        {steps.map(({ reached }) => <span data-reached={reached ? '' : undefined} />)}
+    </span>
+}
+
+<style lang="scss">
+    .plan-progress {
+        display: flex;
+        gap: var(--space-3xs);
+        // A row of its own on a card.
+        grid-column: 1 / -1;
+        width: 100%;
+
+        > :global(*) {
+            flex: 1;
+            min-width: 0;
+            border-top: 2px solid var(--border-color-hover);
+        }
+
+        > :global([data-reached]) {
+            border-top-color: var(--fleet-yellow);
+        }
+    }
+
+    .plan-progress--links a {
+        display: flex;
+        align-items: center;
+        min-height: var(--space-l);
+        padding-block: var(--space-2xs);
+        color: var(--foreground);
+        font-size: var(--step--1);
+        text-decoration: none;
+
+        &[aria-current] {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        &:focus-visible {
+            outline: 1px solid var(--foreground);
+            outline-offset: 2px;
+        }
+
+        span {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3xs);
+        }
+
+        i {
+            font-style: normal;
+        }
+    }
+
+    @media (hover: hover) {
+        .plan-progress--links a:hover {
+            color: var(--highlight);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .plan-progress--links a {
+            min-height: var(--space-xl);
+            font-size: var(--step--2);
+
+            i {
+                display: none;
+            }
+        }
+    }
+</style>

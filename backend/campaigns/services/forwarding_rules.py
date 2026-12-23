@@ -20,6 +20,21 @@ SLOT_EVENTS = {
 }
 
 
+# The columns each sync reads.
+CAMPAIGN_FIELDS = frozenset(
+    {"coordination_guild_id"}
+    | {f"coordination_{slot}_channel_id" for slot in SLOT_EVENTS}
+)
+LINK_FIELDS = frozenset(
+    {"guild_id", "guild_name"} | {f"{slot}_channel_id" for slot in SLOT_EVENTS}
+)
+
+
+def saves_channels(update_fields, fields: frozenset) -> bool:
+    """Whether a save wrote any of them; a full save writes them all."""
+    return update_fields is None or bool(fields & set(update_fields))
+
+
 # Planning and running, not finished: the campaign statuses the bot posts
 # for (discord_posts.POSTING_STATUSES).
 CATCH_UP_STATUSES = (

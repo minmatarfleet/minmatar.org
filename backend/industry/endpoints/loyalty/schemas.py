@@ -1,7 +1,7 @@
 """Schemas for industry loyalty / LP buyback endpoints."""
 
 from datetime import date, datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from ninja import Schema
 
@@ -15,6 +15,7 @@ class LoyaltyCurrencyResponse(Schema):
     is_active: bool
     allow_buy: bool = True
     allow_sell: bool = True
+    conversion_fee_percent: int = 0
 
 
 class LoyaltyCapabilitiesResponse(Schema):
@@ -50,6 +51,9 @@ class LoyaltyMarketOrderResponse(Schema):
     created_by_user_id: Optional[int] = None
     created_by_name: Optional[str] = None
     created_by_character_id: Optional[int] = None
+    # The character a sell order's LP comes from, when the seller said.
+    seller_character_id: Optional[int] = None
+    seller_character_name: str = ""
     claimed_by_user_id: Optional[int] = None
     claimed_by_name: Optional[str] = None
     claimed_by_character_id: Optional[int] = None
@@ -80,6 +84,9 @@ class CreateLoyaltyMarketOrderRequest(Schema):
     tier: str = "standard"
     destination_character_name: str = ""
     notes: str = ""
+    seller_character_id: Optional[int] = None
+    # The price the seller saw; refused when it changed since.
+    expected_isk_per_lp: Optional[int] = None
 
 
 class ClaimLoyaltyMarketOrderRequest(Schema):
@@ -209,3 +216,103 @@ class LoyaltyOffersListResponse(Schema):
     limit: int
     offset: int
     rebuilt_at: Optional[datetime] = None
+
+
+class LoyaltyShipOffer(Schema):
+    """A ship whose blueprint the LP store sells for LP and ISK alone."""
+
+    type_id: int
+    name: str
+    lp_cost: int
+    isk_cost: int
+
+
+class LoyaltyPurchaseDestination(Schema):
+    id: int
+    name: str
+
+
+class LoyaltyBuyOptionsResponse(Schema):
+    """What the Buy LP page needs for one currency and the signed-in pilot."""
+
+    ships: list[LoyaltyShipOffer]
+    # LP we can send now; null when the team hasn't said.
+    lp_today: Optional[int] = None
+    # LP open orders need beyond what we have: it comes in for them first.
+    lp_owed: int = 0
+    # LP pilots sold us per day lately.
+    lp_per_day: int
+    # Where LP (corporations) and blueprints (characters) can go, main first.
+    corporations: list[LoyaltyPurchaseDestination]
+    characters: list[LoyaltyPurchaseDestination]
+    # The order opens a help ticket instead of asking for the ISK at once.
+    needs_ticket: bool
+    has_discord: bool
+
+
+class LoyaltyCharacterLpResponse(Schema):
+    character_id: int
+    character_name: str
+    # Null when unknown: no access, or EVE didn't answer.
+    lp: Optional[int] = None
+    # Signing the character in again would let the page read its LP.
+    needs_access: bool = False
+
+
+class LoyaltyPurchaseItemRequest(Schema):
+    type_id: int
+    quantity: int
+
+
+class CreateLoyaltyPurchaseRequest(Schema):
+    loyalty_point_id: int
+    delivery: Literal["lp", "blueprints"]
+    # LP to send. For blueprints it is worked out from the ships.
+    quantity: int = 0
+    items: list[LoyaltyPurchaseItemRequest] = []
+    # A corporation id for LP, a character id for blueprints.
+    send_to_id: int
+    # The total the buyer saw; refused when prices changed since.
+    total_isk: int
+
+
+class LoyaltyPurchaseItemResponse(Schema):
+    type_id: int
+    name: str
+    quantity: int
+    lp_cost: int
+
+
+class LoyaltyPurchaseResponse(Schema):
+    id: int
+    # What the buyer writes in the contract's description.
+    reference: str
+    loyalty_point_id: int
+    corporation_id: int
+    status: Literal[
+        "answering",
+        "awaiting_isk",
+        "isk_received",
+        "completed",
+        "cant_fill",
+        "refunded",
+        "withdrawn",
+    ]
+    delivery: Literal["lp", "blueprints"]
+    quantity: int
+    isk_per_lp: int
+    conversion_fee_percent: int
+    store_isk: int
+    fee_isk: int
+    total_isk: int
+    send_to_id: int
+    send_to_name: str
+    contract_to: str
+    items: list[LoyaltyPurchaseItemResponse]
+    buyer_character_id: int
+    buyer_character_name: str
+    buyer_corporation_name: str
+    uses_ticket: bool
+    ticket_url: str
+    created_at: datetime
+    status_changed_at: datetime

@@ -44,7 +44,7 @@ try {
         throw new Error(t('invalid_order_id'), { cause: 400 })
 
     const [order_result, options, primary] = await Promise.all([
-        get_order_by_id(order_id),
+        get_order_by_id(auth_token, order_id),
         get_order_material_options(order_id),
         resolve_primary_for_claim(auth_token),
     ])

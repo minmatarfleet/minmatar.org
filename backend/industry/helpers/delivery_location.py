@@ -2,6 +2,28 @@
 
 from industry.helpers.facility_api import facility_key_for_system
 from structures import dock_access
+from structures.locations import visible_locations
+
+
+def shown_location_ids(user, location_ids) -> set[int]:
+    """Which of these locations the viewer may see named. Orders are public;
+    where they deliver follows the location's audience on the structure
+    browser."""
+    ids = {pk for pk in location_ids if pk is not None}
+    if not ids:
+        return ids
+    return set(
+        visible_locations(user, include_deleted=True)
+        .filter(pk__in=ids)
+        .values_list("pk", flat=True)
+    )
+
+
+def shown_location(user, location):
+    """The location if the viewer may see it, else None."""
+    if location is None or not shown_location_ids(user, [location.pk]):
+        return None
+    return location
 
 
 def location_costed(location) -> bool:

@@ -16,6 +16,11 @@ from industry.helpers.loyalty_store import (
     ensure_loyalty_store_offers_for_product,
     sync_loyalty_store_offers,
 )
+from industry.helpers.lp_purchase_discord import (
+    finish_ticket,
+    open_ticket,
+    post_update,
+)
 from industry.helpers.lp_store_offer_economics_rebuild import (
     rebuild_lp_store_offer_economics,
 )
@@ -28,6 +33,7 @@ from industry.helpers.order_profit_breakdown import (
     refresh_order_profit_breakdown,
 )
 from industry.helpers.reaction_profit import rebuild_reaction_snapshots
+from industry.helpers.saved_plans import follow_plans
 from industry.models import (
     IndustryLoyaltyPointMarketOrder,
     IndustryLoyaltyPointMarketOrderClaim,
@@ -482,7 +488,61 @@ def refresh_product_insights_task() -> int:
     return refresh_product_insights()
 
 
+@app.task(exclusive=10 * 60)
+def refresh_build_ideas_task() -> int:
+    """Hourly: the ships the build planner opens on, with their profit."""
+    # Imported here: the helper queues this task on a cache miss.
+    from industry.helpers.build_ideas import (  # pylint: disable=import-outside-toplevel
+        refresh_build_ideas,
+    )
+
+    return refresh_build_ideas()
+
+
+@app.task(exclusive=10 * 60)
+def follow_build_plans_task() -> int:
+    """Every 10 minutes: tell pilots whose build plan has jobs ready."""
+    return follow_plans()
+
+
 @app.task(exclusive=60 * 60, cooldown=60 * 60)
 def refresh_invention_data_task():
     """Daily: reload invention recipes and decryptors when CCP ships a new SDE."""
     return refresh_if_new()
+
+
+@app.task(bind=True, max_retries=3, exclusive=5 * 60)
+def open_lp_purchase_ticket_task(self, purchase_id: int):
+    """Open the help ticket of an order to buy LP. A retry carries on where
+    the last try stopped."""
+    try:
+        open_ticket(purchase_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Could not open the ticket of LP order %s", purchase_id
+        )
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=exc, countdown=15 * 2**self.request.retries)
+
+
+@app.task(bind=True, max_retries=3)
+def update_lp_purchase_ticket_task(
+    self, purchase_id: int, event: str, posted: bool = False
+):
+    """Post what happened in the ticket, then close it when it is over.
+    ``posted`` keeps a retry from saying it twice."""
+    try:
+        if not posted:
+            post_update(purchase_id, event)
+            posted = True
+        finish_ticket(purchase_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Could not update the ticket of LP order %s", purchase_id
+        )
+        if self.request.retries < self.max_retries:
+            raise self.retry(
+                exc=exc,
+                args=(purchase_id, event, posted),
+                countdown=15 * 2**self.request.retries,
+            )

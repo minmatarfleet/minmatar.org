@@ -48,6 +48,11 @@ class ReviewApiTestCase(ApprovalTestCase):
         self.edit(content="Now with cake.")
         return post, approval.pending_change(post)
 
+    def approve(self, path, title="Join the Rat", content="Now with cake."):
+        return self.post(
+            path, {"version": approval.words_version(title, content)}
+        )
+
 
 class ReviewPermissionTestCase(ReviewApiTestCase):
     def test_everything_is_forbidden_without_the_feature(self):
@@ -65,7 +70,8 @@ class ReviewPermissionTestCase(ReviewApiTestCase):
             ("post", "/schedules/1/regenerate"),
         ):
             with self.subTest(path=path):
-                response = getattr(self, method)(path, headers=plain)
+                args = [{"version": "x"}] if method == "post" else []
+                response = getattr(self, method)(path, *args, headers=plain)
                 self.assertEqual(403, response.status_code)
         change.refresh_from_db()
         self.assertEqual(RedditPostChangeRequest.PENDING, change.status)
@@ -91,7 +97,7 @@ class ReviewDecisionTestCase(ReviewApiTestCase):
 
     def test_approve_puts_the_words_live_and_dms_the_ceo(self, queue_dm):
         post, change = self.pending()
-        response = self.post(f"/changes/{change.pk}/approve")
+        response = self.approve(f"/changes/{change.pk}/approve")
         self.assertEqual(200, response.status_code)
         self.assertTrue(response.json()["changed"])
         post.refresh_from_db()
@@ -99,7 +105,7 @@ class ReviewDecisionTestCase(ReviewApiTestCase):
         self.assertEqual(self.reviewer, post.approved_by)
         queue_dm.assert_called_once()
         self.assertEqual(4242, queue_dm.call_args.args[0])
-        again = self.post(f"/changes/{change.pk}/approve").json()
+        again = self.approve(f"/changes/{change.pk}/approve").json()
         self.assertFalse(again["changed"])
         queue_dm.assert_called_once()
 
@@ -127,15 +133,68 @@ class ReviewDecisionTestCase(ReviewApiTestCase):
 
     def test_approve_a_template_with_no_change(self, queue_dm):
         post = self.make_post()
-        response = self.post(f"/templates/{post.pk}/approve")
+        response = self.approve(
+            f"/templates/{post.pk}/approve", post.title, post.content
+        )
         self.assertTrue(response.json()["changed"])
         post.refresh_from_db()
         self.assertTrue(post.approved)
         queue_dm.assert_called_once()
 
     def test_unknown_ids_are_404(self, unused_dm):
-        self.assertEqual(404, self.post("/changes/999/approve").status_code)
-        self.assertEqual(404, self.post("/templates/999/approve").status_code)
+        self.assertEqual(404, self.approve("/changes/999/approve").status_code)
+        self.assertEqual(
+            404, self.approve("/templates/999/approve").status_code
+        )
+
+    def test_words_that_changed_since_they_were_read_are_not_approved(
+        self, queue_dm
+    ):
+        post, change = self.pending()
+        read = self.get("/queue").json()["items"][0]["version"]
+        self.edit(content="Now with pie.")
+        for path in (
+            f"/changes/{change.pk}/approve",
+            f"/templates/{post.pk}/approve",
+        ):
+            with self.subTest(path=path):
+                response = self.post(path, {"version": read})
+                self.assertEqual(409, response.status_code)
+                self.assertIn("changed", response.json()["detail"])
+        post.refresh_from_db()
+        change.refresh_from_db()
+        self.assertEqual("We fly together.", post.content)
+        self.assertEqual(RedditPostChangeRequest.PENDING, change.status)
+        queue_dm.assert_not_called()
+
+        read = self.get("/queue").json()["items"][0]["version"]
+        response = self.post(
+            f"/changes/{change.pk}/approve", {"version": read}
+        )
+        self.assertEqual(200, response.status_code)
+        post.refresh_from_db()
+        self.assertEqual("Now with pie.", post.content)
+
+    def test_a_new_post_edited_since_it_was_read_is_not_approved(
+        self, queue_dm
+    ):
+        post = self.make_post()
+        read = self.get("/queue").json()["items"][0]["version"]
+        post.content = "Other words"
+        post.save()
+        response = self.post(
+            f"/templates/{post.pk}/approve", {"version": read}
+        )
+        self.assertEqual(409, response.status_code)
+        post.refresh_from_db()
+        self.assertFalse(post.approved)
+        queue_dm.assert_not_called()
+
+    def test_an_approval_names_the_words_it_read(self, queue_dm):
+        change = self.pending()[1]
+        response = self.post(f"/changes/{change.pk}/approve")
+        self.assertEqual(422, response.status_code)
+        queue_dm.assert_not_called()
 
 
 class ReviewRotationTestCase(ReviewApiTestCase):

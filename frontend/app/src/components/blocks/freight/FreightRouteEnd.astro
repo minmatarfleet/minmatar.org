@@ -3,9 +3,7 @@
  * One row of the checkout's route (FreightRouteEnds): From or To, the system
  * search, then the station or structure picker for it. Picking a system
  * swaps its station picker in (`/partials/freight_stations_component`),
- * which then re-quotes. The row is `#freight-from-end` or `#freight-to-end`:
- * picking a preset station re-renders it alone
- * (`/partials/freight_route_component?side=…`, with `refresh_quote`).
+ * which then re-quotes.
  *
  * A labelled group, not a fieldset: Safari keeps a legend out of its
  * fieldset's grid, which shifts both fields one column left.
@@ -15,14 +13,11 @@ import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
 interface Props {
     side:           'from' | 'to';
     end:            FreightCalculatorEnd;
-    /** Ask for a new quote once this row is in the page (after a swap). */
-    refresh_quote?: string | null;
 }
 
 const {
     side,
     end,
-    refresh_quote = null,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -76,16 +71,6 @@ const security_state = JSON.stringify({
         >{end.security === null ? '' : format_security(end.security)}</span>
     </div>
     <FreightStationPicker side={side} destinations={end.destinations} selected={end.location_id} />
-    {refresh_quote &&
-        <div
-            hidden
-            hx-get={refresh_quote}
-            hx-trigger="load"
-            hx-include="#freight-calculator-form"
-            hx-target="#freight-quote"
-            hx-swap="innerHTML"
-        ></div>
-    }
 </div>
 
 <style lang="scss">

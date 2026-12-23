@@ -10,6 +10,7 @@ from industry.endpoints.orders.schemas import (
     OrderClaimCharacterResponse,
     OrderClaimCharactersResponse,
 )
+from industry.helpers.delivery_location import shown_location
 from industry.models import IndustryOrder
 from structures import dock_access
 
@@ -47,10 +48,11 @@ def get_order_claim_characters(request, order_id: int):
             (c.character_name or "").lower(),
         ),
     )
+    shown = shown_location(request.user, location)
     return 200, OrderClaimCharactersResponse(
         restricted=bool(location and dock_access.is_restricted(location)),
         location_name=(
-            (location.short_name or location.location_name) if location else ""
+            (shown.short_name or shown.location_name) if shown else ""
         ),
         dock_tickers=dock_access.dock_tickers(location) if location else [],
         characters=[

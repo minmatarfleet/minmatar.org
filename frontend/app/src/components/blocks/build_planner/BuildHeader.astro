@@ -1,0 +1,178 @@
+---
+/**
+ * The top of the build planner once something is picked: the item, or the list
+ * of several, with how many, what they earn at the picked location, and the way
+ * on to the plan. Changing anything swaps it together with the tabs (`oob`).
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildProfit } from '@dtypes/api.minmatar.org'
+import { BUILD_HEADER_ID, build_page_url, improvements_url, own_counts, picked_location, type BuildChoice } from '@helpers/build_profit'
+import type { BuildSettings } from '@helpers/build_settings'
+import { get_type_icon, get_type_render } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    choice:     BuildChoice;
+    /** One item's name, or the title over a list that couldn't be worked out. */
+    name:       string;
+    /** Null while the profit can't be worked out: only the item and the amount show. */
+    profit:     BuildProfit | null;
+    settings:   BuildSettings;
+    /** "Plan it" saves a plan. */
+    signed_in?: boolean;
+    oob?:       boolean;
+}
+
+const { choice, name, profit, settings, signed_in = false, oob = false } = Astro.props
+
+const is_list = choice.items.length > 1 || choice.adding
+const items = profit?.items ?? []
+const location = profit ? picked_location(profit) : undefined
+const [pick] = choice.items
+/** The items in the amounts on the page, also where the address leaves the usual batch out. */
+const shown = choice.items.map((item) => ({ ...item, quantity: items.find(({ type_id }) => type_id === item.type_id)?.quantity ?? item.quantity }))
+const is_ship = !!items[0]?.is_ship
+
+import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
+import BuildActions from '@components/blocks/build_planner/BuildActions.astro'
+import BuildForm from '@components/blocks/build_planner/BuildForm.astro'
+import BuildItems from '@components/blocks/build_planner/BuildItems.astro'
+import BuildTotals from '@components/blocks/build_planner/BuildTotals.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+---
+
+<div
+    id={BUILD_HEADER_ID}
+    class:list={['[ build-header ]', { 'build-header--list': is_list }]}
+    hx-swap-oob={oob ? 'true' : undefined}
+>
+    {is_list ?
+        profit ? <BuildItems choice={choice} items={items} /> : <BuildForm choice={choice}><PageTitle no_link={true}>{name}</PageTitle></BuildForm>
+        :
+        <>
+            <img
+                class="[ build-header__art ]"
+                src={is_ship ? get_type_render(pick.type_id, 256) : get_type_icon(pick.type_id, 64)}
+                data-icon={is_ship ? undefined : ''}
+                alt=""
+                width="112"
+                height="112"
+            />
+            <div class="[ build-header__item ]">
+                <PageTitle no_link={true}>{name}</PageTitle>
+                <BuildForm choice={choice} items={items}>
+                    <AmountStepper
+                        id="build-amount"
+                        label={t('industry.planner.quantity')}
+                        initial={number_thousand_separator(items[0]?.quantity ?? pick.quantity ?? 1)}
+                        value="items[0].quantity"
+                        less="change(0, less(items[0]))"
+                        more="change(0, more(items[0]))"
+                        typed="change(0, digits)"
+                    />
+                </BuildForm>
+                {profit && <a class="[ build-header__add ]" href={build_page_url(translatePath, { ...choice, adding: true })}>{t('industry.planner.add_another')}</a>}
+            </div>
+        </>
+    }
+    {profit && location &&
+        <>
+            <div class="[ build-header__totals ]">
+                <BuildTotals items={items} location={location} refiner={profit.refiner} own={own_counts(signed_in, settings)} />
+                {/* Several items have no one better amount, so only someone better at refining is left to find. */}
+                {(items.length === 1 || profit.refiner) && location.profit_isk !== null &&
+                    <LazyPartial url={improvements_url(translatePath, { ...choice, items: shown, location: location.key })} indicator={false} class="[ build-header__hint ]" />
+                }
+            </div>
+            <BuildActions choice={{ ...choice, items: shown }} signed_in={signed_in} items={items} location={location} settings={settings} />
+        </>
+    }
+</div>
+
+<style lang="scss">
+    .build-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: 'art item plan' 'art totals totals';
+        align-items: center;
+        gap: var(--space-xs) var(--space-s);
+        width: 100%;
+
+        :global(.page-actions) {
+            grid-area: plan;
+        }
+
+    }
+
+    .build-header__totals {
+        grid-area: totals;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs) var(--space-s);
+    }
+
+    .build-header__art {
+        grid-area: art;
+        width: 7rem;
+        height: 7rem;
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--background);
+        object-fit: cover;
+
+        &[data-icon] {
+            padding: var(--space-m);
+            object-fit: contain;
+        }
+    }
+
+    .build-header__item {
+        grid-area: item;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        min-width: 0;
+    }
+
+    .build-header__item :global(.build-form) {
+        width: 11rem;
+    }
+
+    .build-header__add {
+        color: var(--foreground);
+        text-decoration: underline;
+    }
+
+    .build-header--list {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'items items' 'totals plan';
+
+        :global(.build-form) {
+            grid-area: items;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-header__totals > :global(*) {
+            width: 100%;
+        }
+
+        .build-header:not(.build-header--list) {
+            grid-template-areas: 'art item plan' 'totals totals totals';
+        }
+
+        .build-header__art {
+            width: 5rem;
+            height: 5rem;
+
+            &[data-icon] {
+                padding: var(--space-xs);
+            }
+        }
+    }
+</style>

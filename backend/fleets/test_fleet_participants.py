@@ -396,7 +396,8 @@ class FleetParticipantsTestCase(TestCase):
         self.assertEqual(6, body["pilots"])
         self.assertNotIn("Devoter", [row["ship_name"] for row in body["flew"]])
         self.assertEqual(
-            ["logi", "links"], [row["role"] for row in body["roles_flown"]]
+            ["logi", "links", "bubbles"],
+            [row["role"] for row in body["roles_flown"]],
         )
         self.assertEqual([], body["logi_fc"])
 

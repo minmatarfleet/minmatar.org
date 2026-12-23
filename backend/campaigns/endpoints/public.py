@@ -336,7 +336,7 @@ def get_campaign(request, slug: str):
         "status": campaign.status,
         "start_at": campaign.start_at,
         "end_at": campaign.end_at,
-        "commander_order_text": campaign.commander_order_text,
+        "commander_order_text": disclosure.commander_order(campaign, user),
         "commander_order_is_draft": campaign.commander_order_is_draft,
         "systems": serializers.campaign_systems(campaign),
         "areas": serializers.campaign_areas(campaign),
@@ -529,7 +529,7 @@ def get_week(request, slug: str):
         "targets": targets,
         "progress": plan.week_system_progress(campaign, week_start),
         "objective_rows": objectives.weekly_rows(campaign),
-        "commander_order_text": campaign.commander_order_text,
+        "commander_order_text": disclosure.commander_order(campaign, user),
         "summary": stats.week_summary(campaign),
     }
 

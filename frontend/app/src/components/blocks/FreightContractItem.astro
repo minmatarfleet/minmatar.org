@@ -1,9 +1,13 @@
 ---
+/**
+ * One freight contract in FreightContractsTable: its row, and for the people
+ * who see every contract the breakdown an arrow on the left opens. On a phone
+ * the row is a few short lines beside the pilot's picture.
+ */
 import { i18n, t_key } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
-import type { FreightContract, FreightContractStatus } from '@dtypes/api.minmatar.org'
-import type { TagColors } from '@dtypes/layout_components'
+import type { FreightContract } from '@dtypes/api.minmatar.org'
 import { freight_contract_expiry, freight_route_label } from '@helpers/fetching/freights'
 import { number_name } from '@helpers/numbers.ts'
 import { get_evewho_character_link } from '@helpers/eve'
@@ -11,64 +15,38 @@ import { format_date_short, format_date_time, humanize_date_diff_single } from '
 
 interface Props {
     contract:           FreightContract;
-    show_reward_check?: boolean;
+    is_history?:        boolean;
+    /** The arrow and the breakdown: the API sends their values only to haulers and freight managers. */
+    show_details?:      boolean;
 }
 
 const {
     contract,
-    show_reward_check = false,
+    is_history = false,
+    show_details = false,
 } = Astro.props
-
-const STATUS_COLORS: Record<FreightContractStatus, TagColors> = {
-    outstanding: 'fleet-yellow',
-    in_progress: 'alliance-blue',
-    finished: 'green',
-}
-
-const STATUS_TEXT_COLORS: Partial<Record<FreightContractStatus, string>> = {
-    outstanding: 'var(--background)',
-}
 
 const issued_date = format_date_short(lang, contract.date_issued)
 const issued_datetime = format_date_time(lang, contract.date_issued)
-const completed_date = contract.date_completed
-    ? format_date_time(lang, contract.date_completed)
-    : null
-const delivery_duration = contract.date_completed
-    ? humanize_date_diff_single(lang, contract.date_issued, contract.date_completed)
-    : null
 
-const delivery_tooltip = completed_date && delivery_duration
-    ? t('delivery_time')
-        .replace('{date}', completed_date)
-        .replace('{duration}', delivery_duration)
-    : t('awaiting_delivery')
-
-const route_label = freight_route_label(contract.start_location_name, contract.end_location_name)
-// Corporation (at cost), Express and Urgent hauls get a faint tint and a tag
-// naming the kind, so the colour is never the only signal.
-const kind = ['corporation', 'express', 'urgent'].includes(contract.kind) ? contract.kind : null
-const KIND_TAG_COLORS: Record<string, TagColors> = {
-    corporation: 'alliance-blue',
-    express: 'fleet-yellow',
-    urgent: 'fleet-red',
-}
+// Corporation (at cost), Express and Urgent hauls get a faint tint and their
+// name under the status, so the colour is never the only signal.
+const kind = !is_history && ['corporation', 'express', 'urgent'].includes(contract.kind) ? contract.kind : null
+const kind_text = kind ? t(t_key('freight.contracts.kind_', kind)) : null
 // Waiting for a hauler and about to expire: red within a day, pulsing within
-// 6 hours, with the time left as text so the colour is never the only signal.
+// 6 hours, with the time left as text.
 const expiry = freight_contract_expiry(contract)
 const expires_in = expiry && contract.date_expired
     ? t('freight.contracts.expires_in').replace('{duration}', humanize_date_diff_single(lang, new Date(), contract.date_expired))
     : null
+
 // Reward against the calculator's quote: the verdict as text, the quote and
 // the difference in the tooltip. Only Underpaid is coloured.
 const REWARD_CHECKS = ['correct', 'underpaid', 'above', 'unchecked']
 const reward_check = REWARD_CHECKS.includes(contract.reward_check ?? '') ? contract.reward_check! : 'unchecked'
-const REWARD_CHECK_COLORS: Record<string, TagColors | undefined> = {
-    correct: 'green',
-    underpaid: 'fleet-red',
-}
-const quote_isk = contract.expected_reward?.toLocaleString() ?? ''
-const reward_difference = Math.abs(contract.reward - (contract.expected_reward ?? contract.reward)).toLocaleString()
+const reward_check_text = t(t_key('freight.contracts.reward_check_', reward_check))
+const reward_check_class = { 'freight-contract__danger': reward_check === 'underpaid' }
+const reward = contract.reward ?? 0
 const reward_check_tooltip = contract.expected_reward == null
     ? t('freight.contracts.reward_check_none')
     : t(
@@ -76,157 +54,223 @@ const reward_check_tooltip = contract.expected_reward == null
             : reward_check === 'above' ? 'freight.contracts.reward_check_over'
             : 'freight.contracts.reward_check_quote'
     )
-        .replace('{quote}', quote_isk)
-        .replace('{difference}', reward_difference)
+        .replace('{quote}', contract.expected_reward.toLocaleString())
+        .replace('{difference}', Math.abs(reward - contract.expected_reward).toLocaleString())
+
 // An issuer not on the site has no profile here: their EVE name (stored
 // when contracts sync) links to EVE Who instead.
 const evewho_href = !contract.issuer_character_name && contract.issuer_id && contract.issuer_name
     ? get_evewho_character_link(contract.issuer_id)
     : null
-const status_color = STATUS_COLORS[contract.status]
-const status_text_color = STATUS_TEXT_COLORS[contract.status]
+const issuer_name = contract.issuer_character_name ?? contract.issuer_name ?? t('unknown_pilot')
 
-import FlexInline from "@components/compositions/FlexInline.astro";
+const start = contract.start_location_name ?? ''
+const end = contract.end_location_name ?? ''
+const hauler = contract.completed_by_character_name
+const taken = Boolean(contract.completed_by_id || hauler)
+const hauler_line = taken
+    ? t(is_history ? 'freight.contracts.delivered_by_name' : 'freight.contracts.taken_by_name').replace('~NAME', hauler ?? t('unknown_pilot'))
+    : t('not_taken')
 
-import PilotBadge from "@components/blocks/PilotBadge.astro";
-import CharacterPicture from "@components/blocks/CharacterPicture.astro";
-import Tag from '@components/blocks/Tag.astro';
-import ExternalLink from '@components/blocks/ExternalLink.astro';
-import FixedFluid from '@components/compositions/FixedFluid.astro';
-import VerticalCenter from '@components/blocks/VerticalCenter.astro';
+const isk = (value: number | null) => value === null ? '—' : `${value.toLocaleString()} ISK`
+const details: { label: string, value: string, title?: string, danger?: boolean }[] = [
+    ...(is_history ? [
+        { label: t('freight.contracts.start'), value: start },
+        { label: t('freight.contracts.end'), value: end },
+    ] : []),
+    { label: t('reward'), value: isk(contract.reward), title: number_name(contract.reward ?? 0, lang) },
+    { label: t('collateral'), value: isk(contract.collateral), title: number_name(contract.collateral ?? 0, lang) },
+    ...(is_history ? [
+        {
+            label: t('freight.contracts.delivery_time'),
+            value: contract.date_completed ? humanize_date_diff_single(lang, contract.date_issued, contract.date_completed) : '—',
+            title: contract.date_completed ? format_date_time(lang, contract.date_completed) : undefined,
+        },
+        { label: t('freight.contracts.reward_check'), value: reward_check_text, title: reward_check_tooltip, danger: reward_check === 'underpaid' },
+    ] : []),
+]
+const details_id = `freight-contract-${contract.contract_id}-details`
+const toggle_label = t('freight.contracts.toggle_details').replace('~NAME', issuer_name).replace('~DATE', issued_date)
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import ExternalLink from '@components/blocks/ExternalLink.astro'
+import PilotBadge from '@components/blocks/PilotBadge.astro'
+import StatusText from '@components/blocks/fleets/StatusText.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import FixedFluid from '@components/compositions/FixedFluid.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import VerticalCenter from '@components/blocks/VerticalCenter.astro'
 ---
 
-<div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} data-expiry={expiry ?? undefined} data-reward-check={show_reward_check ? reward_check : undefined} role="row">
-    <div
-        class="[ freight-contract-item__created ]"
-        role="cell"
-        data-label={t('date_created')}
-        data-tippy-content={t('date_issued').replace('{date}', issued_datetime)}
-    >
-        <span class="[ whitespace-nowrap ]">{issued_date}</span>
-    </div>
+<div
+    class="[ freight-contract ]"
+    role="rowgroup"
+    data-kind={kind ?? undefined}
+    data-expiry={expiry ?? undefined}
+    data-reward-check={show_details ? reward_check : undefined}
+    x-data="{ open: false }"
+>
+    <div class:list={['[ data-grid-row freight-contract__row ]', { 'freight-contract__row--details': show_details }]} role="row">
+        {show_details &&
+            <div class="[ freight-contract__toggle ]" role="cell">
+                <StylessButton
+                    type="button"
+                    class="[ freight-contract__arrow ]"
+                    aria-label={toggle_label}
+                    aria-controls={details_id}
+                    x-bind:aria-expanded="open.toString()"
+                    x-on:click="open = !open"
+                >
+                    <CaretIcon aria-hidden="true" />
+                </StylessButton>
+            </div>
+        }
 
-    <div class="[ freight-contract-item__creator ]" role="cell">
-        {evewho_href ?
-            <FixedFluid width="32px" gap="var(--space-2xs)" breakpoint="30%">
-                <CharacterPicture
-                    character_id={contract.issuer_id!}
-                    character_name={contract.issuer_name!}
+        <div class="[ freight-contract__wide ]" role="cell" data-tippy-content={t('date_issued').replace('{date}', issued_datetime)}>
+            <span class="[ whitespace-nowrap ]">{issued_date}</span>
+        </div>
+
+        <div class="[ freight-contract__wide ]" role="cell">
+            {evewho_href ?
+                <FixedFluid width="32px" gap="var(--space-2xs)" breakpoint="30%">
+                    <CharacterPicture
+                        character_id={contract.issuer_id!}
+                        character_name={issuer_name}
+                        size={32}
+                        icon_quality={64}
+                        inert={true}
+                    />
+                    <VerticalCenter>
+                        <ExternalLink
+                            href={evewho_href}
+                            class="[ text-highlight ]"
+                            data-tippy-content={t('freight.contracts.issuer_evewho')}
+                        >{issuer_name}</ExternalLink>
+                    </VerticalCenter>
+                </FixedFluid> :
+                <PilotBadge
+                    character_id={contract.issuer_id ?? 0}
+                    character_name={issuer_name}
                     size={32}
                     icon_quality={64}
-                    inert={true}
                 />
-                <VerticalCenter>
-                    <ExternalLink
-                        href={evewho_href}
-                        class="[ text-highlight ]"
-                        data-tippy-content={t('freight.contracts.issuer_evewho')}
-                    >{contract.issuer_name}</ExternalLink>
-                </VerticalCenter>
-            </FixedFluid> :
-            <PilotBadge
+            }
+        </div>
+
+        {!is_history &&
+            <Fragment>
+                <div class="[ freight-contract__wide freight-contract__place ]" role="cell">{start}</div>
+                <div class="[ freight-contract__wide freight-contract__place ]" role="cell">{end}</div>
+            </Fragment>
+        }
+
+        <div class:list={['[ freight-contract__wide freight-contract__size ]', { 'data-grid-numeric': is_history }]} role="cell">
+            <span data-tippy-content={number_name(contract.volume, lang)}>{contract.volume.toLocaleString()} m³</span>
+        </div>
+
+        {is_history &&
+            <div class="[ freight-contract__wide ]" role="cell">
+                <StatusText class="[ freight-contract__status ]">{t('completed')}</StatusText>
+            </div>
+        }
+
+        {!is_history && show_details &&
+            <div class="[ freight-contract__wide ]" role="cell">
+                <span class:list={[reward_check_class]} data-tippy-content={reward_check_tooltip}>{reward_check_text}</span>
+            </div>
+        }
+
+        <div class="[ freight-contract__wide freight-contract__servicing ]" role="cell">
+            {taken ?
+                <FlexInline gap="var(--space-2xs)" class="[ items-center! ]">
+                    {contract.completed_by_id &&
+                        <CharacterPicture character_id={contract.completed_by_id} character_name={hauler ?? t('unknown_pilot')} size={24} />
+                    }
+                    <span>{hauler ?? t('unknown_pilot')}</span>
+                </FlexInline> :
+                <StatusText class="[ freight-contract__status ]">{t('not_taken')}</StatusText>
+            }
+            {kind_text && <small class="[ freight-contract__kind ]">{kind_text}</small>}
+            {expires_in && <small class="[ freight-contract__danger ]">{expires_in}</small>}
+        </div>
+
+        {/* The phone's version of the row: the route (or, in History, the pilot) and size, then who, when and how it stands. */}
+        <div class="[ freight-contract__phone ]" role="cell">
+            <CharacterPicture
                 character_id={contract.issuer_id ?? 0}
-                character_name={contract.issuer_character_name ?? t('unknown_pilot')}
+                character_name={issuer_name}
                 size={32}
                 icon_quality={64}
+                inert={Boolean(evewho_href)}
             />
-        }
+            <div class="[ freight-contract__lines ]">
+                <div class="[ freight-contract__line ]">
+                    <b>{is_history ? issuer_name : freight_route_label(start, end)}</b>
+                    <span class="[ freight-contract__size ]">{contract.volume.toLocaleString()} m³</span>
+                </div>
+                <div class="[ freight-contract__line ]">
+                    <small>{is_history ? `${issued_date} · ${t('completed')}` : `${issuer_name} · ${issued_date}`}</small>
+                    {!is_history && show_details && reward_check === 'underpaid' &&
+                        <small class="[ freight-contract__danger ]">{reward_check_text}</small>
+                    }
+                </div>
+                <small>
+                    {hauler_line}
+                    {kind_text && <Fragment> · <span class="[ freight-contract__kind ]">{kind_text}</span></Fragment>}
+                    {expires_in && <Fragment> · <span class="[ freight-contract__danger ]">{expires_in}</span></Fragment>}
+                </small>
+            </div>
+        </div>
     </div>
 
-    <div class="[ freight-contract-item__route ]" role="cell">
-        <FlexInline gap="var(--space-2xs)">
-            <span class="[ text-highlight ]">{route_label}</span>
-            {kind && <Tag variant="outline" color={KIND_TAG_COLORS[kind]} text={t(t_key('freight.contracts.kind_', kind))} />}
-        </FlexInline>
-    </div>
-
-    <div
-        class="[ freight-contract-item__status ]"
-        role="cell"
-        data-tippy-content={delivery_tooltip}
-    >
-        <FlexInline gap="var(--space-3xs)">
-            <Tag
-                text={t(t_key('contract_', contract.status)) ?? contract.status}
-                color={status_color}
-                text_color={status_text_color}
-                narrow={true}
-            />
-            {expires_in && <Tag variant="outline" color="fleet-red" text={expires_in} narrow={true} />}
-        </FlexInline>
-    </div>
-
-    <div class="[ freight-contract-item__size ]" role="cell" data-label={t('size_m3')}>
-        <span
-            data-tippy-content={number_name(contract.volume, lang)}
-        >{contract.volume.toLocaleString()}</span> <span>m<sup>3</sup></span>
-    </div>
-
-    <div class="[ freight-contract-item__collateral ]" role="cell" data-label={t('collateral')}>
-        <span
-            data-tippy-content={number_name(contract.collateral, lang)}
-        >{contract.collateral.toLocaleString()}</span> <span>ISK</span>
-    </div>
-
-    <div class="[ freight-contract-item__reward ]" role="cell" data-label={t('reward')}>
-        <span
-            data-tippy-content={number_name(contract.reward, lang)}
-        >{contract.reward.toLocaleString()}</span> <span>ISK</span>
-    </div>
-
-    {show_reward_check &&
-        <div class="[ freight-contract-item__check ]" role="cell" data-label={t('freight.contracts.reward_check')}>
-            <Tag
-                variant="outline"
-                color={REWARD_CHECK_COLORS[reward_check]}
-                text={t(t_key('freight.contracts.reward_check_', reward_check))}
-                narrow={true}
-                data-tippy-content={reward_check_tooltip}
-            />
+    {show_details &&
+        <div class="[ freight-contract__details ]" role="row" x-show="open" style="display: none">
+            <div id={details_id} role="cell">
+                <dl class="[ freight-contract__facts ]">
+                    {details.map((detail) =>
+                        <div>
+                            <dt>{detail.label}</dt>
+                            <dd class:list={[{ 'freight-contract__danger': detail.danger }]} data-tippy-content={detail.title}>{detail.value}</dd>
+                        </div>
+                    )}
+                </dl>
+            </div>
         </div>
     }
-
-    <div class="[ freight-contract-item__servicing ]" role="cell" data-label={t('servicing')}>
-        {(contract.completed_by_id || contract.completed_by_character_name) ?
-            <FlexInline
-                gap='var(--space-3xs)'
-                class="[ items-center ]"
-                data-tippy-content={contract.completed_by_character_name}
-            >
-                {contract.completed_by_id &&
-                    <CharacterPicture
-                        character_id={contract.completed_by_id}
-                        character_name={contract.completed_by_character_name ?? ''}
-                        size={24}
-                    />
-                }
-                <span>{contract.completed_by_character_name}</span>
-            </FlexInline> :
-            <Tag text={t('not_taken')} />
-        }
-    </div>
 </div>
 
 <style lang="scss">
-    .freight-contract-item[data-kind='corporation'] {
+    .freight-contract {
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    /* The contract draws one rule under its row and breakdown together. */
+    .freight-contract .freight-contract__row {
+        min-height: 3.25rem;
+        border-bottom: 0;
+        color: var(--highlight);
+    }
+
+    .freight-contract[data-kind='corporation'] {
         background: color-mix(in srgb, var(--alliance-blue) var(--tint-subtle), transparent);
     }
 
-    .freight-contract-item[data-kind='express'] {
+    .freight-contract[data-kind='express'] {
         background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
     }
 
-    .freight-contract-item[data-kind='urgent'] {
+    .freight-contract[data-kind='urgent'] {
         background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
     }
 
     /* Expiring soon outranks the kind tint: take it before it lapses. */
-    .freight-contract-item[data-expiry] {
+    .freight-contract[data-expiry] {
         background: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .freight-contract-item[data-expiry='imminent'] {
+        .freight-contract[data-expiry='imminent'] {
             animation: freight-expiry-pulse 2s ease-in-out infinite;
         }
     }
@@ -242,43 +286,130 @@ import VerticalCenter from '@components/blocks/VerticalCenter.astro';
         }
     }
 
-    /* Columns, gaps and padding come from DataGrid (ledger); phones get cards. */
+    .freight-contract__toggle {
+        color: var(--foreground);
+    }
+
+    .freight-contract__toggle :global(.freight-contract__arrow) {
+        display: grid;
+        place-items: center;
+        inline-size: var(--space-l);
+        block-size: var(--space-l);
+
+        :global(svg) {
+            transform: rotate(-90deg);
+            transition: transform var(--fast-transition);
+        }
+
+        &:global([aria-expanded='true'] svg) {
+            transform: none;
+        }
+
+        &:focus-visible {
+            outline: solid 1px var(--highlight);
+        }
+    }
+
+    .freight-contract__place {
+        overflow-wrap: anywhere;
+    }
+
+    .freight-contract__size {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .freight-contract__servicing {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-contract__row :global(.freight-contract__status) {
+        font-size: var(--step--1);
+    }
+
+    .freight-contract__kind {
+        color: var(--foreground);
+    }
+
+    /* Lightened: the plain red is too dark to read as small text on the tint. */
+    .freight-contract__danger {
+        color: color-mix(in srgb, var(--fleet-red) var(--tint-heavy), var(--highlight));
+    }
+
+    .freight-contract__details {
+        /* Under Created, past the arrow. */
+        padding-block: var(--space-s);
+        padding-inline: calc(var(--space-2xs) + var(--space-l) + var(--space-s)) var(--space-2xs);
+        background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+    }
+
+    .freight-contract__facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s) var(--space-l);
+        margin: 0;
+
+        dt {
+            color: var(--faded);
+            font-size: var(--step--2);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .freight-contract__phone {
+        display: none;
+    }
+
     @media (max-width: 48rem) {
-        .freight-contract-item {
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            grid-template-areas:
-                "creator status"
-                "route route"
-                "created size"
-                "collateral reward"
-                "servicing servicing";
+        .freight-contract .freight-contract__row {
+            grid-template-columns: minmax(0, 1fr);
+            padding-inline: var(--space-2xs);
         }
 
-        .freight-contract-item__creator { grid-area: creator; min-width: 0; }
-        .freight-contract-item__status { grid-area: status; justify-self: end; }
-        .freight-contract-item__route { grid-area: route; }
-        .freight-contract-item__created { grid-area: created; }
-        .freight-contract-item__size { grid-area: size; }
-        .freight-contract-item__collateral { grid-area: collateral; }
-        .freight-contract-item__reward { grid-area: reward; }
-        .freight-contract-item__servicing { grid-area: servicing; }
-        .freight-contract-item__check { grid-area: check; }
-
-        .freight-contract-item[data-reward-check] {
-            grid-template-areas:
-                "creator status"
-                "route route"
-                "created size"
-                "collateral reward"
-                "check check"
-                "servicing servicing";
+        .freight-contract .freight-contract__row--details {
+            grid-template-columns: var(--space-l) minmax(0, 1fr);
+            gap: var(--space-3xs);
+            padding-inline-start: 0;
         }
 
-        .freight-contract-item__servicing {
+        .freight-contract .freight-contract__wide {
+            display: none;
+        }
+
+        .freight-contract__phone {
+            display: grid;
+            grid-template-columns: 32px minmax(0, 1fr);
+            gap: var(--space-xs);
+        }
+
+        .freight-contract__lines {
             display: flex;
-            align-items: center;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+
+        .freight-contract__line {
+            display: flex;
+            align-items: baseline;
             justify-content: space-between;
             gap: var(--space-xs);
+        }
+
+        .freight-contract__details {
+            padding-inline: calc(var(--space-l) + var(--space-3xs)) var(--space-2xs);
+        }
+
+        .freight-contract__facts {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: var(--space-s);
         }
     }
 </style>

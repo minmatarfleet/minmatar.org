@@ -16,6 +16,7 @@ The design aims to be useful without being overbearing. The rules below come fro
 | `pick_main` | the pilot | needs you |
 | `fleet_invite` | the pilot | needs you |
 | `tribe_invitation` | the pilot | needs you |
+| `accept_associate` | the people the BUILD help category names | needs you: one per corporation waiting to join Associates; its Accept opens a dialog on `/tasks/` ([Associates](../applications/associates.md)) |
 | `set_timezone` | the pilot | suggestion (stops asking after 30 days) |
 | `review_join_requests` | the group's chiefs | needs you, up for grabs |
 | `external_guild_cleanup` | the group's chiefs | needs you, up for grabs: one per pilot the bot can't kick from the group's own Discord server; closes once they're removed |

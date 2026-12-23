@@ -17,13 +17,16 @@ function build_login_url(api_url, redirect_url) {
     return `${api_url}/api/users/login?redirect_url=${encodeURIComponent(redirect_url)}`
 }
 
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const escape_html = text => String(text).replace(/[&<>"']/g, char => HTML_ENTITIES[char])
+
 function result_page(ok, message) {
     const title = ok ? 'Signed in to Minmatar Fleet' : 'Sign-in failed'
     return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0b;color:#d6d6d6;font:15px "Segoe UI",sans-serif}
 main{padding:28px 32px;border:1px solid rgba(255,255,255,.08);border-top:1px solid #b53620;background:#141414;max-width:420px}
 h1{margin:0 0 8px;font-size:18px;font-weight:500;color:${ok ? '#fff' : '#e0362a'}}p{margin:0;color:#8c8c8c}</style></head>
-<body><main><h1>${title}</h1><p>${message}</p></main></body></html>`
+<body><main><h1>${title}</h1><p>${escape_html(message)}</p></main></body></html>`
 }
 
 class LoginCancelled extends Error {}

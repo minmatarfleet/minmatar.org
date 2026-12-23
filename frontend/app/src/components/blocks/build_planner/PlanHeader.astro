@@ -1,0 +1,104 @@
+---
+/** The top of a saved plan: what it builds, what it earns and costs, and when it is ready. Changing a step swaps it too (`oob`). */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { SavedPlan } from '@dtypes/api.minmatar.org'
+import { PLAN_HEADER_ID, duration_text, plan_name } from '@helpers/build_plan'
+import { sell_time, short_isk } from '@helpers/build_profit'
+import { get_type_icon, get_type_render } from '@helpers/eve_image'
+
+interface Props {
+    plan:   SavedPlan;
+    oob?:   boolean;
+}
+
+const { plan, oob = false } = Astro.props
+const [first] = plan.items
+const selling = plan.stages[plan.stage].kind === 'sell'
+// Reactions sell in Jita, where nothing takes long.
+const local = plan.items.filter(({ sells_in }) => sells_in !== 'Jita')
+const known = local.flatMap(({ days_to_sell }) => days_to_sell ?? [])
+const market = { system_name: local[0]?.sells_in ?? null, fees_percent: plan.fees_percent }
+
+import BuildFigures from '@components/blocks/build_planner/BuildFigures.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import ProfitHelp from '@components/blocks/build_planner/ProfitHelp.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+---
+
+<div id={PLAN_HEADER_ID} class="[ plan-header ]" hx-swap-oob={oob ? 'true' : undefined}>
+    <img
+        src={first.is_ship ? get_type_render(first.type_id, 256) : get_type_icon(first.type_id, 64)}
+        data-icon={first.is_ship ? undefined : ''}
+        alt=""
+        width="112"
+        height="112"
+    />
+    <PageTitle no_link={true}>{plan_name(plan, t)}</PageTitle>
+    <BuildFigures>
+        <div>
+            <dt>{t('industry.planner.profit')} <ProfitHelp market={market} own="own_stock" /></dt>
+            <dd><ProfitAmount margin_percent={plan.margin_percent}>{short_isk(plan.profit_isk)}</ProfitAmount></dd>
+        </div>
+        <div>
+            <dt>{t('industry.planner.isk_required')}</dt>
+            <dd>{short_isk(plan.cost_isk)}</dd>
+        </div>
+        {!selling ?
+            <div>
+                <dt>{t('industry.planner.ready_in')}</dt>
+                <dd>{plan.seconds_left > 0 ? duration_text(plan.seconds_left, lang) : t('industry.planner.now')}</dd>
+            </div> :
+            known.length > 0 &&
+            <div>
+                <dt>{t('industry.planner.sells_in')}</dt>
+                <dd>{sell_time(Math.max(...known), lang)}</dd>
+            </div>
+        }
+    </BuildFigures>
+</div>
+
+<style lang="scss">
+    .plan-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: 'art name' 'art figures';
+        align-items: center;
+        gap: var(--space-xs) var(--space-s);
+        width: 100%;
+
+        > :global(.build-figures) {
+            grid-area: figures;
+        }
+
+        img {
+            grid-area: art;
+            width: 7rem;
+            height: 7rem;
+            border: 1px solid var(--border-color-hover);
+            background-color: var(--background);
+            object-fit: cover;
+
+            &[data-icon] {
+                padding: var(--space-m);
+                object-fit: contain;
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .plan-header {
+            grid-template-areas: 'art name' 'figures figures';
+
+            img {
+                width: 5rem;
+                height: 5rem;
+
+                &[data-icon] {
+                    padding: var(--space-xs);
+                }
+            }
+        }
+    }
+</style>

@@ -100,10 +100,29 @@ it, and older contracts are never backfilled.
 `GET /api/freight/contracts` and `/contracts/history` compare the reward
 with the stored quote on read (`reward_check`, `expected_reward`): within
 1% is `correct`, below is `underpaid`, above is `above`, and no quote is
-`unchecked`. Only the people who see every contract get them (the
-Freighters group, `freight.manage` holders and superusers,
-`can_view_reward_check`); for anyone else both fields are null and the
-website leaves out the Quote check column.
+`unchecked`. Only the people who see every contract (the Freighters group,
+`freight.manage` holders and superusers, `can_view_all_contracts`) get it, and
+the server also leaves the money and the haul details out for everyone else:
+
+| Field | Everyone who can't see every contract |
+| --- | --- |
+| `reward`, `collateral` | `null` in both lists |
+| `reward_check`, `expected_reward` | `null` in both lists |
+| start, end, completion and sync time of a finished contract | `null` in the history |
+| `kind` of a finished contract | `standard` in the history (Express would give the reward away) |
+
+The history is public, so a visitor sees who created a contract, its size,
+its status and who delivered it, and nothing about its worth or its route.
+Requesters keep the start and end of their own open contracts. The website
+opens a contract's row to these details only when the response has them.
+
+The history comes a page at a time (`limit`, 50 by default and at most 100,
+and `offset`), with the `total`. `q` searches every contract, not just the
+page: a contract matches when its row shows the search as typed or, when none
+does, every word of it (date created, creator,
+who delivered it, size, and the route for those who see it). Searching never
+finds a contract by something the viewer can't see. The CSV keeps giving every
+contract at once (`backend/freight/helpers/contracts_history.py`).
 
 ### Issuer names
 
@@ -182,15 +201,14 @@ lists the live standard routes leaving the From system (`group: from`) and
 reaching the To system (`group: into`), for the "Choose a standard route"
 suggestion.
 
-`GET /api/freight/presets` lists the calculator's preset stations, the chips
-under From and To: the ends of the live, visible standard routes, busiest
-first (at most six). Nobody keeps a separate list: freight managers change
-the presets by changing the routes. A preset is only a stop freeform can
-price from anywhere: a `freight_active` location the pilot may see, in a
-delivery system, not an NPC station of a blocked model. Ends of shadow routes
-show only to pilots who see shadow routes. The website leaves out the presets
-in the other end's system (`same_system`) and refreshes both rows with every
-quote. Presets are shared by the alliance; there are no personal favourites.
+`GET /api/freight/popular-routes` lists the calculator's "Popular routes": the
+system pairs with the most finished contracts in the last 90 days, busiest first
+(at most four), each with the stations most of that pair's contracts used. One
+click fills in both ends. Nobody keeps a list: the row follows what gets hauled.
+A route counts only when both ends are `freight_active` locations in a delivery
+system and not an NPC station of a blocked model, so a click always gives a
+quote. Contracts at an end of a shadow route never count, for anyone, so the
+row can't give a shadow route away.
 
 1. Both ends resolve to an `EveLocation` (structures and stations we know)
    or an NPC `eveuniverse.EveStation`.

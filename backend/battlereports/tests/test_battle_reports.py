@@ -182,10 +182,8 @@ class BattleReportApiTests(TestCase):
 
         cache.clear()
         self.addCleanup(cache.clear)
-        with patch(
-            "battlereports.endpoints.post_report.MAX_BUILDS_PER_DAY", 2
-        ):
-            with patch("battlereports.endpoints.post_report.MAX_BUILDING", 99):
+        with patch("battlereports.services.create.MAX_BUILDS_PER_DAY", 2):
+            with patch("battlereports.services.create.MAX_BUILDING", 99):
                 statuses = [
                     self.post({"killmails": "131234567"}).status_code
                     for _ in range(3)
@@ -198,9 +196,7 @@ class BattleReportApiTests(TestCase):
 
         cache.clear()
         self.addCleanup(cache.clear)
-        with patch(
-            "battlereports.endpoints.post_report.MAX_BUILDS_PER_DAY", 1
-        ):
+        with patch("battlereports.services.create.MAX_BUILDS_PER_DAY", 1):
             self.assertEqual(
                 400, self.post({"killmails": "nonsense"}).status_code
             )
@@ -211,7 +207,7 @@ class BattleReportApiTests(TestCase):
     @override_settings(API_THROTTLE_DISABLED=False)
     def test_a_cache_outage_does_not_stop_builds(self):
         with patch(
-            "battlereports.endpoints.post_report.cache.incr",
+            "battlereports.services.create.cache.incr",
             side_effect=ConnectionError("cache down"),
         ):
             self.assertEqual(
@@ -442,7 +438,7 @@ class BattleReportApiTests(TestCase):
         body = self.client.get(f"{BASE}/{created.slug}").json()
         self.assertEqual(body["status"], "failed")
         self.assertTrue(body["error"])
-        from battlereports.endpoints.post_report import (  # pylint: disable=C0415
+        from battlereports.services.create import (  # pylint: disable=C0415
             building_count,
         )
 

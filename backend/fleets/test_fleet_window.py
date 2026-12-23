@@ -792,16 +792,17 @@ class FleetWindowTestCase(TestCase):
         self._live_fleet()
         self._window()
 
-        response = self.client.put(
-            f"{BASE_URL}/{self.fleet.id}/my-ship-volunteers",
-            {
-                "selections": [
-                    {"character_id": 1001, "fitting_id": self.devoter.id}
-                ]
-            },
-            "application/json",
-            **self.auth,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.put(
+                f"{BASE_URL}/{self.fleet.id}/my-ship-volunteers",
+                {
+                    "selections": [
+                        {"character_id": 1001, "fitting_id": self.devoter.id}
+                    ]
+                },
+                "application/json",
+                **self.auth,
+            )
         self.assertEqual(200, response.status_code, response.content)
 
         ships = {
@@ -914,6 +915,25 @@ class FleetWindowTestCase(TestCase):
         ((loss,),) = [row["my_losses"] for row in body["fleets"]]
         self.assertEqual("none", loss["srp_status"])
         self.assertFalse(loss["srp_covered"])
+        self.assertEqual(0, body["srp_owed"])
+
+    def test_recent_does_not_owe_srp_after_seven_days(self):
+        cover_with_srp(GUARDIAN_ID, "Guardian")
+        self._live_fleet()
+        EveFleetInstance.objects.filter(pk=self.instance.pk).update(
+            end_time=timezone.now()
+        )
+        old = loss_row(77, 1001)
+        old["killmail_time"] = (timezone.now() - timedelta(days=8)).isoformat()
+        report = no_kills(self.fleet)
+        report["killmails"] = [old]
+        with patch(
+            "fleets.helpers.my_fleets.fleet_kill_report",
+            lambda fleet: report,
+        ):
+            body = self._mine()
+
+        self.assertFalse(body["fleets"][0]["my_losses"][0]["srp_covered"])
         self.assertEqual(0, body["srp_owed"])
 
     def test_recent_is_empty_for_someone_who_never_flew(self):

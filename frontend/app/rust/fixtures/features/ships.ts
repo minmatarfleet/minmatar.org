@@ -7,7 +7,6 @@ import type {
     DoctrineType,
     FittingGroup,
     FittingItem,
-    KillmailAnalysis,
     Module,
     ShipFitting,
     Skillset,
@@ -742,50 +741,8 @@ export const training_overview_empty: TrainingOverview = {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Killmail breakdown (SRP) and damage
+// Damage
 // ---------------------------------------------------------------------------------------------------------------
-
-export const killmail_rifter_loss: KillmailAnalysis = {
-    ship_id: 587,
-    ship_name: 'Rifter',
-    character_id: 2112954532,
-    character_name: "Kel'dar Atram",
-    killmail_time: new Date('2026-10-14T19:42:11Z'),
-    value: 18_400_000,
-    program: 'subcapitals',
-    candidate_fleets: [
-        {
-            id: 94,
-            type: 'strategic',
-            start_time: '2026-10-14T18:00:00Z',
-            objective: 'Defend the Amamake TCU timer against the Stainwagon coalition.',
-            in_fleet: true,
-            fleet_commander: {
-                character_id: 2112954533,
-                character_name: 'Rattini Pilot',
-                corporation_id: 98726134,
-                corporation_name: 'Rattini Tribe',
-            },
-        },
-        {
-            id: 95,
-            type: 'non_strategic',
-            start_time: '2026-10-14T19:30:00Z',
-            objective: 'Frigate roam through Auga and Hek.',
-            in_fleet: false,
-            fleet_commander: {
-                character_id: 2112954534,
-                character_name: 'Hek Roamer',
-                corporation_id: 98726134,
-                corporation_name: 'Rattini Tribe',
-            },
-        },
-    ],
-}
-
-export const killmail_no_fleet: KillmailAnalysis = { ...killmail_rifter_loss, candidate_fleets: [] }
-export const killmail_wrong_program: KillmailAnalysis = { ...killmail_rifter_loss, program: 'dreads' }
-export const killmail_not_eligible: KillmailAnalysis = { ...killmail_rifter_loss, program: null, ship_id: 17812, ship_name: 'Republic Fleet Firetail', value: 41_900_000, candidate_fleets: [] }
 
 export const damage_two_way: Damage = {
     name: 'Hurricane Fleet Issue',

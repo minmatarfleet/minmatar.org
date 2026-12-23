@@ -1,0 +1,157 @@
+---
+/** The jobs of a stage: which character starts which, or how far they are once they run. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SavedPlan } from '@dtypes/api.minmatar.org'
+import { is_past, plan_request, progress_percent } from '@helpers/build_plan'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    /** At a stage with jobs. */
+    plan:   SavedPlan;
+}
+
+const { plan } = Astro.props
+const { kind, shares, running } = plan.current
+
+/** Copying blueprints comes before inventing with them. */
+const COPYING = 5
+const count = (jobs: number) => jobs === 1 ? t('industry.planner.job_count.one') : t('industry.planner.job_count').replace('{count}', number_thousand_separator(jobs))
+const job_name = ({ name, activity_id }: { name: string, activity_id: number }) =>
+    kind !== 'invent' ? name : t(activity_id === COPYING ? 'industry.planner.copy_job' : 'industry.planner.invent_job').replace('{name}', name)
+const people = shares.filter(({ character_id }) => character_id)
+const columns = [
+    { key: 'job', label: t('industry.planner.job') },
+    { key: 'jobs', label: t('industry.planner.jobs'), numeric: true },
+    { key: 'runs', label: t('industry.planner.runs'), numeric: true },
+]
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import Progress from '@components/blocks/Progress.astro'
+import Switch from '@components/blocks/Switch.astro'
+import PlanPeople from '@components/blocks/build_planner/PlanPeople.astro'
+import PlanTable from '@components/blocks/build_planner/PlanTable.astro'
+import PlanTableItem from '@components/blocks/build_planner/PlanTableItem.astro'
+import PlanTime from '@components/blocks/build_planner/PlanTime.astro'
+---
+
+{running ?
+    <>
+        <ul class="[ plan-runs ]" role="list">
+            {running.runs.map((run) => {
+                const percent = progress_percent(run)
+                const name = run.character_name || t('industry.planner.your_jobs')
+                return (
+                    <li>
+                        {run.character_id ? <CharacterPicture character_id={run.character_id} character_name={run.character_name} size={32} inert={true} /> : <span />}
+                        <span class="[ plan-runs__who ]">
+                            <strong>{name}</strong>
+                            <small>{count(run.jobs)}</small>
+                        </span>
+                        <Progress value={percent} max={100} aria-label={name} />
+                        <b><PlanTime time={run.ready_at} /></b>
+                    </li>
+                )
+            })}
+        </ul>
+        {!is_past(running.ready_at) &&
+            <form class="[ plan-ping ]" {...plan_request(translatePath, plan.id, { ping_switch: 1 })} hx-trigger="change" hx-disabled-elt="find input">
+                <Switch name="ping" checked={plan.ping_on_discord}>{t('industry.planner.ping_me')}</Switch>
+            </form>
+        }
+    </>
+    :
+    <div class="[ plan-jobs ]" x-data={`{ who: '${people[0]?.character_id ?? 0}' }`}>
+        {people.length > 0 &&
+            <PlanPeople
+                label={t('industry.planner.who_starts')}
+                name="who"
+                people={people.map(({ character_id, character_name, job_count }, index) => ({
+                    id: character_id!,
+                    name: character_name,
+                    detail: count(job_count),
+                    checked: index === 0,
+                    input_attributes: { 'x-model': 'who' },
+                }))}
+            />
+        }
+        {shares.map(({ character_id, character_name, jobs }, index) =>
+            <div x-show={people.length > 1 ? `who === '${character_id ?? 0}'` : undefined} style={people.length > 1 && index > 0 ? 'display: none' : undefined}>
+                <PlanTable columns={columns} caption={character_name || t('industry.planner.your_jobs')}>
+                    {jobs.map((job) =>
+                        <tr>
+                            <PlanTableItem type_id={job.type_id} is_blueprint={kind === 'invent'}>{job_name(job)}</PlanTableItem>
+                            <td class="data-table__numeric">{number_thousand_separator(job.jobs)}</td>
+                            <td class="data-table__numeric">{number_thousand_separator(job.runs)}</td>
+                        </tr>
+                    )}
+                </PlanTable>
+            </div>
+        )}
+    </div>
+}
+
+<style lang="scss">
+    .plan-jobs {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .plan-runs {
+        display: grid;
+        gap: 1px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: 32px minmax(0, 12rem) minmax(0, 1fr) auto;
+            align-items: center;
+            gap: var(--space-s);
+            min-height: var(--space-xl);
+        }
+
+        :global(progress) {
+            width: 100%;
+            background-color: var(--border-color-hover);
+        }
+
+        b {
+            color: var(--highlight);
+            text-align: end;
+        }
+    }
+
+    .plan-runs__who {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 var(--space-xs);
+
+        strong {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .plan-ping {
+        width: max-content;
+        max-width: 100%;
+    }
+
+    @media (max-width: 48rem) {
+        .plan-runs li {
+            grid-template-columns: 32px minmax(0, 1fr) auto;
+        }
+
+        .plan-runs :global(progress) {
+            display: none;
+        }
+
+        .plan-runs__who {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

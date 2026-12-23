@@ -1,0 +1,169 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetFights } from '@helpers/api.minmatar.org/fleets'
+import { battle_report_url, main_fights } from '@helpers/fleet_aar'
+import { chart_bands, chart_bars, eve_clock } from '@helpers/fleet_fights'
+
+/**
+ * Pick the fights that go in a battle report: the fleet minute by minute with
+ * a band on each picked fight, then a checkbox per fight.
+ */
+interface Props {
+    fights:     FleetFights;
+    fleet_id:   number;
+    /** Opened from the report's editor: the battle report goes in its side panel. */
+    editor?:    boolean;
+}
+
+const { fights, fleet_id, editor = false } = Astro.props
+
+// The API takes ten at most (fleets/helpers/aar.py).
+const FIGHTS_MAX = 10
+const rounds = main_fights(fights)
+const biggest = [...rounds].sort((a, b) => b.mails - a.mails).slice(0, FIGHTS_MAX)
+const picked = rounds.filter((round) => biggest.includes(round)).map((round) => round.start)
+
+const chart = fights.chart
+const bars = chart ? chart_bars(chart) : []
+const bands = chart ? chart_bands(chart, rounds, { round: String, skirmish: '' }, false) : []
+
+import Button from '@components/blocks/Button.astro'
+import FleetFightRow from '@components/blocks/FleetFightRow.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+---
+
+<SrpDialog title={t('fleets.aar.make_battle_report')}>
+    <form
+        class="[ battle-report-form ]"
+        hx-post={battle_report_url(translatePath, fleet_id, editor)}
+        hx-target="#battle-report-error"
+        hx-swap="innerHTML"
+        hx-indicator=".loader"
+        hx-disabled-elt="find button[type='submit']"
+        x-data={`{ picked: ${JSON.stringify(picked)} }`}
+    >
+        {chart &&
+            <div class="[ battle-report-form__chart ]" aria-hidden="true">
+                <div>
+                    {bands.map((band) =>
+                        <i
+                            class="[ battle-report-form__band ]"
+                            style={`left: ${band.left}%; width: ${band.width}%`}
+                            x-bind:class={`{ 'is-off': !picked.includes('${rounds[band.index].start}') }`}
+                        />
+                    )}
+                    <span class="[ battle-report-form__bars ]">
+                        {bars.map((bar) =>
+                            <span>
+                                <i style={`height: ${Math.round(bar.up * 100)}%`} />
+                                <i style={`height: ${Math.round(bar.down * 100)}%`} />
+                            </span>
+                        )}
+                    </span>
+                </div>
+                <small><span>{eve_clock(chart.start)}</span><span>{eve_clock(chart.end)}</span></small>
+            </div>
+        }
+        <fieldset>
+            <legend class="visually-hidden">{t('fleets.aar.which_fights')}</legend>
+            {rounds.map((round) =>
+                <RadioCheckInput type="checkbox" name="start" value={round.start} checked={picked.includes(round.start)} x-model="picked">
+                    <FleetFightRow round={round} stacked={true} />
+                </RadioCheckInput>
+            )}
+        </fieldset>
+        <p id="battle-report-error" role="alert"></p>
+        <Button type="submit" variant="primary" x-bind:disabled="picked.length === 0">{t('fleets.aar.make_report')}</Button>
+    </form>
+</SrpDialog>
+
+<style lang="scss">
+    .battle-report-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        fieldset {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        :global(label) {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            width: 100%;
+            padding: var(--space-xs);
+            border: 1px solid var(--border-color);
+        }
+
+        :global(.fight-row) {
+            flex: 1;
+            min-width: 0;
+        }
+
+        p {
+            color: var(--fleet-red-text);
+        }
+
+        p:empty {
+            display: none;
+        }
+    }
+
+    .battle-report-form__chart {
+        > div {
+            position: relative;
+            height: 5rem;
+        }
+
+        small {
+            display: flex;
+            justify-content: space-between;
+            color: var(--faded);
+        }
+    }
+
+    .battle-report-form__band {
+        position: absolute;
+        inset-block: 0;
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+        transition: var(--fast-transition);
+
+        &.is-off {
+            opacity: 0;
+        }
+    }
+
+    .battle-report-form__bars {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        gap: 1px;
+
+        > span {
+            display: grid;
+            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            flex: 1;
+        }
+
+        i {
+            background-color: var(--alliance-blue-300);
+        }
+
+        i:first-child {
+            align-self: end;
+        }
+
+        i:last-child {
+            background-color: var(--fleet-red-text);
+        }
+    }
+</style>

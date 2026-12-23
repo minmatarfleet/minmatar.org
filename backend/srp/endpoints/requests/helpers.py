@@ -204,4 +204,7 @@ def reimbursement_to_response(
             else None
         ),
         "can_deny": bool(can_deny),
+        "killmail_time": r.killmail_time,
+        "solar_system_name": r.solar_system_name,
+        "fit_check": r.fit_check,
     }

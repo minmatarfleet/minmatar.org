@@ -1,0 +1,51 @@
+---
+/**
+ * What the items earn (pages/industry/planner). GET with the header's form
+ * (`parse_build_choice` reads it) answers with the tabs and, out of band, the
+ * header; the page's address follows the choice.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildProfit } from '@dtypes/api.minmatar.org'
+import { get_build_profit } from '@helpers/api.minmatar.org/industry'
+import { BUILD_PROFIT_ID, build_page_url, build_partial_url, build_request, parse_build_choice } from '@helpers/build_profit'
+import { read_build_settings } from '@helpers/build_settings'
+import { forwarded_for } from '@helpers/forwarded_for'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const choice = parse_build_choice(Astro.url.searchParams)
+if (!choice) return HTTP_404_Not_Found()
+const { auth_token } = get_request_user(Astro)
+const settings = read_build_settings(Astro.cookies)
+
+let profit: BuildProfit | null = null
+let fetch_error: Error | null = null
+try {
+    profit = await get_build_profit(build_request(choice, settings), forwarded_for(Astro.request), auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+Astro.response.headers.set('HX-Replace-Url', build_page_url(translatePath, choice))
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import BuildHeader from '@components/blocks/build_planner/BuildHeader.astro'
+import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
+---
+
+{fetch_error ?
+    <ErrorRefetch args={{ partial: build_partial_url(translatePath, choice), error: fetch_error, delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0, target: `#${BUILD_PROFIT_ID}` }} />
+    : profit ?
+    <>
+        {profit.location ?
+            <BuildTabs choice={choice} profit={profit} settings={settings} signed_in={!!auth_token} /> :
+            <EmptyState title={t(profit.items.length > 1 ? 'industry.planner.nowhere_all' : 'industry.planner.nowhere')} />
+        }
+        <BuildHeader choice={choice} name={profit.items[0].name} profit={profit} settings={settings} signed_in={!!auth_token} oob={true} />
+    </>
+    :
+    <EmptyState title={t('industry.planner.nowhere')} />
+}

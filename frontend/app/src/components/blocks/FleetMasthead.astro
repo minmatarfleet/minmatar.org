@@ -1,0 +1,241 @@
+---
+import { i18n } from '@helpers/i18n'
+import { eve_day_short } from '@helpers/date'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { FleetUI } from '@dtypes/layout_components'
+import { eve_clock } from '@helpers/fetching/fleet_schedule'
+import { opens_modal } from '@helpers/fleet_coming'
+import { get_player_icon } from '@helpers/eve_image'
+import { query_string } from '@helpers/string'
+
+/**
+ * The top card of a fleet: when, how long until then, where (and how far that
+ * is from the viewer) and who leads it. A finished fleet says how long it ran
+ * and how many flew. The outline and the words set into it say what kind of
+ * fleet it is.
+ */
+interface Props {
+    fleet:          FleetUI;
+    /** The staging system; null when the location names none we know. */
+    staging_id?:    number | null;
+    history?:       boolean;
+    /** Characters in a finished fleet: a pilot on two accounts counts twice. */
+    characters_count?: number;
+}
+
+const { fleet, staging_id = null, history = false, characters_count } = Astro.props
+
+const type = fleet.type ?? 'non_strategic'
+const type_label =
+    type === 'strategic' ? t('strategic_fleet') :
+    type === 'training' ? t('training_fleet') :
+    type === 'npsi' ? t('npsi_fleet') :
+    t('non_strategic_fleet')
+
+const start = new Date(fleet.start_time)
+const live = !history && Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
+const cancelled = fleet.status === 'cancelled'
+// A pending fleet past its form-up stops counting: it says it's late instead.
+const late = !history && !live && !cancelled && start.getTime() < Date.now()
+const counted_from = live && fleet.tracking?.start_time ? new Date(fleet.tracking.start_time) : start
+const day = eve_day_short(lang, fleet.start_time, { weekday: true })
+const [ system, station ] = fleet.location?.split(' - ') ?? []
+
+const late_text = t('fleets.facts.late').replace('{time}', eve_clock(fleet.start_time))
+const span_text = (from:Date, to:number = Date.now()) => {
+    const minutes = Math.floor(Math.abs(to - from.getTime()) / 60_000)
+    const [ days, hours ] = [ Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24 ]
+    return days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`
+}
+
+const length_text = fleet.tracking?.start_time && fleet.tracking.end_time ?
+    span_text(new Date(fleet.tracking.start_time), new Date(fleet.tracking.end_time).getTime()) :
+    '—'
+
+const FORM_UP_URL = `${translatePath('/partials/fleet_form_up_modal_component/')}?${query_string({ fleet_id: fleet.id })}`
+const NEAREST_URL = staging_id ?
+    `${translatePath('/partials/fleet_pilot_locations_component/')}?${query_string({ fleet_id: fleet.id, staging_id, view: 'nearest' })}` :
+    null
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<section class:list={['[ fleet-masthead ]', `fleet-masthead--${type}`]} aria-label={type_label}>
+    <span class="[ fleet-masthead__type ]">{type_label}</span>
+    <dl>
+        <div>
+            <dt>{history ? t('fleets.facts.day_eve').replace('{day}', day) : t('fleets.facts.form_up')}</dt>
+            <dd>
+                <b>{eve_clock(fleet.start_time)}</b>
+                <small><LocalTime eve_time={fleet.start_time} format="time" /> {t('fleets.facts.your_time')}</small>
+            </dd>
+        </div>
+
+        <div>
+            <dt>{history ? t('fleets.history.column_length') : cancelled || late ? t('fleets.facts.status') : live ? t('fleets.spotlight.running_for') : t('fleets.facts.starts_in')}</dt>
+            <dd>
+                {cancelled ?
+                    <b class="[ fleet-masthead__cancelled ]">{t('cancelled')}</b> :
+                history ?
+                    <b>{length_text}</b> :
+                    <b
+                        x-data={`{
+                            from: ${counted_from.getTime()},
+                            now: Date.now(),
+                            timer: 0,
+                            init() { this.timer = setInterval(() => this.now = Date.now(), 15000) },
+                            destroy() { clearInterval(this.timer) },
+                            get text() {
+                                if (${!live} && this.now > this.from) return ${JSON.stringify(late_text)}
+                                const minutes = Math.floor(Math.abs(this.now - this.from) / 60000)
+                                const days = Math.floor(minutes / 1440), hours = Math.floor(minutes / 60) % 24
+                                return days > 0 ? days + 'd ' + hours + 'h' : hours > 0 ? hours + 'h ' + minutes % 60 + 'm' : minutes + 'm'
+                            },
+                        }`}
+                        x-text="text"
+                        class:list={{ 'fleet-masthead__late': late }}
+                    >{late ? late_text : span_text(counted_from)}</b>
+                }
+                {!history ? <small>{day}</small> :
+                    characters_count !== undefined && <small>{t(characters_count === 1 ? 'account.characters_count_one' : 'fleets.facts.characters').replace('{count}', String(characters_count))}</small>}
+            </dd>
+        </div>
+
+        <div>
+            <dt>{t('fleets.facts.where')}</dt>
+            <dd>
+                <b>{system || '—'}</b>
+                {station && <small>{station}</small>}
+                {system && !cancelled && !history &&
+                    <StylessButton type="button" class="[ fleet-masthead__distance ]" {...opens_modal(FORM_UP_URL)}>
+                        <span {...(NEAREST_URL ? { 'hx-get': NEAREST_URL, 'hx-trigger': 'load', 'hx-swap': 'innerHTML' } : {})}>{t('fleets.facts.see_map')}</span>
+                    </StylessButton>
+                }
+            </dd>
+        </div>
+
+        <div>
+            <dt>{t('fleet_commander')}</dt>
+            <dd class="[ fleet-masthead__fc ]">
+                <img src={get_player_icon(fleet.fleet_commander_id, 128)} alt="" width="44" height="44" />
+                <span>
+                    <strong>{fleet.fleet_commander_name}</strong>
+                    {fleet.fleet_commander_alt_name &&
+                        <small class="[ fleet-masthead__alt ]">
+                            {t('fleet_in_game')}
+                            <ClipboardButton
+                                id={`fleet-fc-alt-${fleet.id}`}
+                                text={t('copy_name')}
+                                copied_text={t('name_copied')}
+                                narrow={true}
+                                iconed={false}
+                            >{fleet.fleet_commander_alt_name}</ClipboardButton>
+                        </small>
+                    }
+                </span>
+            </dd>
+        </div>
+    </dl>
+</section>
+
+<style lang="scss">
+    .fleet-masthead {
+        --outline: color-mix(in srgb, var(--fleet-yellow-600), var(--fleet-red-blind));
+
+        position: relative;
+        padding: var(--space-m);
+        border: 2px solid var(--outline);
+        background-color: var(--component-background);
+
+        dl {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--space-m);
+            margin: 0;
+        }
+
+        dt {
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+
+        dd {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-3xs);
+            margin: 0;
+        }
+
+        b {
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            font-weight: 400;
+            line-height: 1.1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .fleet-masthead--strategic { --outline: var(--fleet-red); }
+    .fleet-masthead--training { --outline: var(--highlight); }
+    .fleet-masthead--npsi { --outline: var(--militia-purple); }
+
+    .fleet-masthead__type {
+        position: absolute;
+        // Centred on the outline.
+        top: -1px;
+        left: var(--space-s);
+        transform: translateY(-50%);
+        padding-inline: var(--space-2xs);
+        background: var(--background);
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        font-weight: 600;
+        line-height: 1.5;
+    }
+
+    .fleet-masthead .fleet-masthead__cancelled { color: var(--fleet-red-text); }
+    .fleet-masthead .fleet-masthead__late { font-size: var(--step-0); }
+
+    .fleet-masthead :global(.fleet-masthead__distance) {
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-align: start;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .fleet-masthead .fleet-masthead__fc {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-xs);
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            min-width: 0;
+        }
+    }
+
+    .fleet-masthead__alt {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-masthead dl {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>

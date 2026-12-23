@@ -67,14 +67,15 @@ Existing Alpine `fetch()` callers predate this rule and must be migrated to htmx
 - `src/components/blocks/PushNotifications.astro`
 - `src/components/partials/LearningAlpine.astro` (with `src/helpers/learning/localStore.ts`)
 - `src/components/partials/NotificationPreferencesAlpine.astro`
-- `src/pages/account.astro`
 - `src/pages/industry/orders/planner.astro`
 
 Until then, a caller that acts as the signed-in pilot calls the same-origin route `/api/session/<path>`
 (`src/pages/api/session/[...path].ts`), never the API with a token. The route reads the httpOnly `auth_token` cookie
 and forwards only the calls it lists (`SESSION_CALLS`); add a call there before a script makes it. Components pass a
-`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component that
-renders `auth_token` into markup or client config.
+`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component, page or
+partial that renders `auth_token` into markup or client config. The one exception is the account page's Auth token row:
+its Get token button loads `frontend/app/src/pages/partials/auth_token_component.astro` with htmx, so the token is in the page only after the pilot
+asks for it.
 
 These render server records client-side from JSON embedded in `x-data` (`x-for` over assets/blueprints) and must move to server-rendered partials with htmx filtering:
 
@@ -223,15 +224,16 @@ Every page header follows one rule (#3619; design in `docs/design/page-header/`)
 - **Sibling pages are tabs** under the title (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so
   every page of the group shows the same tabs. Not buttons in the header.
 - **Search, filters, sort, view toggles and copy utilities** go right of the tabs (`toolbar` slot; inputs `size="sm"`).
-- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`.
+- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`. A group's own
+  settings page is instead the gear at the end of the tabs (`icon: 'cog'` in its `tabs`), shown only to those who can use it.
 
 A bare `PageActions` row is for pages not yet moved over; new pages use `PageHeading`. (`PageSubheader` is retired.)
 
 ### Settings pages
 
 Settings follow one standard, the one GitHub, Discord and Linear use, so a corporation's settings, a campaign's and
-the mentor program look and save the same way. The corporation, campaign, tribe group and fleet Settings tabs and the mentor pages are built
-on it; a new settings surface starts from it rather than a stack of collapsible sections.
+the mentor program look and save the same way. The corporation, campaign, tribe group, fleet and account Settings tabs and the mentor pages are
+built on it; a new settings surface starts from it rather than a stack of collapsible sections.
 
 - **`SettingsLayout`**: the sections in groups on the left, one section on the right. Each item is a link
   (`?section=<id>`, so a section can be linked to); an item with `url` loads its partial into the content area
@@ -324,7 +326,7 @@ Conventions:
 - htmx attributes (`hx-*`) for anything that reads/writes server state.
 - Loading, empty and error states:
   - Loading: a `*Skeleton` component that keeps the real layout and takes its fill from `@include skeleton.shimmer` / `skeleton.pulse` (see §6 Motion).
-  - Empty: `<EmptyState title={t('x.empty')} />` renders one muted line (`--faded`, `--step--1`). For a panel whose whole body is empty, pass `hint` (or `prominent`) for a highlighted title with a hint, and an optional `action` slot. A whole page or tab with nothing in it can add a `picture` slot (an `<img alt="">`, usually a Sneak pose from `/brand/`) for a bit of character: the picture sits beside the text, above it on phones, and the title takes the heading font. Its styles live in `src/styles/components/_empty-state.scss`, loaded on every page, because htmx drops a partial's own `<style>` blocks. Don't style new `__empty` classes (the `bespoke_empty_state` ratchet).
+  - Empty: `<EmptyState title={t('x.empty')} />` renders one muted line (`--faded`, `--step--1`). For a panel whose whole body is empty, pass `hint` (or `prominent`) for a highlighted title with a hint, and an optional `action` slot. A whole page or tab with nothing in it takes a `picture` slot, `<img slot="picture" {...sneak_picture('clock')} />` (`@helpers/sneak`): the picture sits beside the text, above it on phones, and the title takes the heading font. The block has no padding of its own; the page's layout spaces it. Pick the pose by what is missing, and hide what has nothing to work on (the count, search, filters, stat tiles). Don't repeat the header's button in it. A search with no match uses the `capacitor` pose, names the search and offers "Clear search". Its styles live in `src/styles/components/_empty-state.scss`, loaded on every page, because htmx drops a partial's own `<style>` blocks. Don't style new `__empty` classes (the `bespoke_empty_state` ratchet).
   - Error: a partial that fetches from the API catches the failure and renders `<ErrorRefetch args={{ partial: PARTIAL_URL, error, delay }} />` (retry with backoff). Form/mutation partials keep inline errors (`InputError`) and say so with a `no-error-refetch: <reason>` comment (the `partial_error_state` ratchet).
 - Access gates (pages, partials, nav, tiles, buttons) use `can(await get_gates(Astro), '<gate>')` from `@helpers/gates`; gates live in `src/json/feature_gates.json` and map to pilot features (see `docs/auth/frontend-feature-gating.md`). Never check Django permission strings or the JWT `is_superuser` claim for access. Per-object rights come from the resource API (`can_manage`, ...). A polled partial may start its data fetch before it awaits the gates (`start_early` from `@helpers/early_fetch`), as long as nothing is rendered until the gate passes; see "Partials that fetch data" in that doc.
 - Session: `const { auth_token, user } = get_request_user(Astro)` from `@helpers/request_user` (decoded once per request; never read the `auth_token` cookie or import `jose` yourself). Pages and partials that need a login `return login_redirect(Astro)`; login links use `login_url(Astro)` (both in `@helpers/http_responses`). `testing/helpers/request_user.test.ts` enforces this.

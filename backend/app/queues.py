@@ -134,11 +134,20 @@ FAST_TASKS = frozenset(
         # A new or taken intel task: one Discord call, scouts and the asker
         # are waiting, and the intel queue runs minutes of zKill work.
         "intel.tasks.sync_intel_task_post",
+        # A saved after action report: a few Discord calls for one thread,
+        # and its FC is waiting for the link.
+        "fleets.tasks.sync_fleet_aar_post",
         "notifications.tasks.deliver_notification",
         # Discord threads for something a pilot just did
         "applications.tasks.sync_application_thread_task",
         "applications.tasks.notify_application_transferred_task",
         "applications.tasks.close_deleted_application_thread_task",
+        # A CEO's page waits for the ticket's link; one thread, no fan-out
+        "applications.tasks.open_associate_ticket_task",
+        "applications.tasks.update_associate_ticket_task",
+        # A buyer's page waits for the ticket's link; one thread, no fan-out
+        "industry.tasks.open_lp_purchase_ticket_task",
+        "industry.tasks.update_lp_purchase_ticket_task",
         "buyback.discord_tasks.notify_buyback_purchase_created_task",
         "buyback.discord_tasks.notify_buyback_purchase_status_changed_task",
         "buyback.discord_tasks.close_buyback_purchase_thread_task",

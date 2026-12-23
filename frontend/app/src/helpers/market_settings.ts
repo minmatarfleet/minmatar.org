@@ -29,6 +29,10 @@ export type LoyaltyDeskCorp = LoyaltySettingsCurrency & {
     last_change?: LoyaltyPriceChange | null
 }
 
+/** What a recorded change was to, when it wasn't to one account's offer. */
+export const loyalty_change_tier = (tier: string): 'standard' | 'express' | 'conversion_fee' =>
+    tier === 'express' || tier === 'conversion_fee' ? tier : 'standard'
+
 export type { FreightRouteQuote }
 
 export type BuybackEditorItem = BuybackManageItem & {

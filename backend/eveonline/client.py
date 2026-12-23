@@ -1348,6 +1348,21 @@ class EsiClient:
         # Single-object endpoint: result(), not results().
         return self._operation_result(operation)
 
+    def get_character_loyalty_points(self) -> EsiResponse:
+        """Return the authenticated character's LP, one row per corporation."""
+        required_scopes = ["esi-characters.read_loyalty.v1"]
+        token, status = self._valid_token(required_scopes)
+        if status > 0:
+            return EsiResponse(status)
+
+        operation = (
+            esi_provider.client.Loyalty.GetCharactersCharacterIdLoyaltyPoints(
+                character_id=self.character_id,
+                token=token,
+            )
+        )
+        return self._operation_results(operation)
+
     def _authenticated_esi_request(
         self,
         method: str,
@@ -1486,6 +1501,13 @@ class EsiClient:
         )
 
         return self._operation_results(operation)
+
+    def get_corp_customs_offices(self, corp_id: int) -> EsiResponse:
+        """The corporation's customs offices. Needs the Director role."""
+        return self._raw_get(
+            f"/corporations/{corp_id}/customs_offices/",
+            ["esi-planets.read_customs_offices.v1"],
+        )
 
     def get_eve_type(self, type_id, include_children: bool = False):
         """

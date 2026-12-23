@@ -8,6 +8,7 @@ import type { FreightContractsStats } from '@dtypes/api.minmatar.org'
 import {
     fetch_freight_contracts,
     filter_freight_contracts_by_location,
+    freight_contracts_updated_at,
 } from '@helpers/fetching/freights'
 import { get_characters_statistics, get_contracts_stats } from '@helpers/api.minmatar.org/freights'
 import { query_string } from '@helpers/string'
@@ -27,7 +28,6 @@ try {
 } catch (error) {
     console.log(error)
 }
-const history = Boolean(JSON.parse(Astro.url.searchParams.get('is_history') ?? 'false'))
 const location_name = Astro.url.searchParams.get('location_name')
 
 let fetching_error: Error | false = false
@@ -36,8 +36,9 @@ let space_truckers: SpaceTruckerStatistics[] = []
 let contracts_stats: FreightContractsStats | null = null
 
 try {
-    contracts = filter_freight_contracts_by_location(
-        await fetch_freight_contracts(history, auth_token),
+    // Signed out there is nothing of theirs to list, only the button to log in.
+    contracts = !auth_token ? [] : filter_freight_contracts_by_location(
+        await fetch_freight_contracts(auth_token),
         location_name,
     )
 } catch (error) {
@@ -52,47 +53,30 @@ if (fetching_error === false) {
         space_truckers = []
     }
 
-    if (!history) {
-        try {
-            contracts_stats = await get_contracts_stats(auth_token)
-        } catch (error) {
-            console.log(error)
-            contracts_stats = null
-        }
+    try {
+        contracts_stats = await get_contracts_stats(auth_token)
+    } catch (error) {
+        console.log(error)
+        contracts_stats = null
     }
 }
 
-const contracts_count = contracts.length
+const updated_at = freight_contracts_updated_at(contracts)
+const last_updated = updated_at
+    ? t('last_updated_relative').replace('{time}', from_now_diff(lang, updated_at))
+    : undefined
 
-const newest_updated_at = contracts.reduce<Date | null>((newest, contract) => {
-    if (!contract.updated_at)
-        return newest
-    const updated_at = new Date(contract.updated_at)
-    if (Number.isNaN(updated_at.getTime()))
-        return newest
-    if (!newest || updated_at > newest)
-        return updated_at
-    return newest
-}, null)
-
-const last_updated_text = newest_updated_at
-    ? t('last_updated_relative').replace('{time}', from_now_diff(lang, newest_updated_at))
-    : ''
-
-const FREIGHT_CONTRACTS_PARTIAL_URL = translatePath(`/partials/freight_contracts_component?${query_string({
-    ...(location_name ? { location_name } : {}),
-    is_history: history,
-})}`)
+const FREIGHT_CONTRACTS_PARTIAL_URL = translatePath(`/partials/freight_contracts_component${location_name ? `?${query_string({ location_name })}` : ''}`)
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import FreightContractsTable from '@components/blocks/FreightContractsTable.astro'
 import FreightContractsMetrics from '@components/blocks/FreightContractsMetrics.astro'
-import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astro'
 import RankingReel from '@components/blocks/RankingReel.astro'
 import { space_truckers_reel } from '@helpers/ranking_reels'
 import Button from '@components/blocks/Button.astro'
+import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import { login_return_url, login_url } from '@helpers/http_responses'
 
@@ -110,44 +94,43 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     />
     :
     <Flexblock gap='var(--space-l)'>
-        {!history && contracts_stats &&
-            <FreightContractsMetrics stats={contracts_stats} all_pilots_hint={!can_view_all} />
+        {!auth_token &&
+            <div class="[ freight-login ]">
+                <Button href={login_url(Astro, login_return_url(Astro.request))}>
+                    {t('freight_contracts.login_hint')}
+                </Button>
+            </div>
+        }
+        {contracts_stats && (contracts.length > 0 || !auth_token) &&
+            <FreightContractsMetrics stats={contracts_stats} all_pilots_hint={!can_view_all} last_updated={last_updated} />
         }
         {contracts.length > 0 ?
-            <FreightContractsTable
-                contracts={contracts}
-                is_history={history}
-            />
-            :
-            <Flexblock gap='var(--space-l)' class="[ pb-[64px] ]">
-                {!history && !auth_token ?
-                    <EmptyState title={t('freight_contracts.login_hint')}>
-                        <Button slot="action" href={login_url(Astro, login_return_url(Astro.request))} size='sm'>
-                            {t('freight.calculator.login_to_track')}
-                        </Button>
-                    </EmptyState> :
-                    <EmptyState title={history
-                        ? t('freight_contracts.no_history')
-                        : (can_view_all ? t('no_freighter_contracts') : t('freight_contracts.no_own_contracts'))} />
-                }
-                {!history &&
-                    <FlexInline justification='center' class="[ w-full ]">
-                        <Button
-                            href={translatePath('/market/freight/contracts/history/')}
-                            size='sm'
-                        >
-                            {t('view_all_historical_contracts')}
-                        </Button>
-                    </FlexInline>
-                }
+            <Flexblock gap="var(--space-s)">
+                <h2>{t(can_view_all ? 'freight_contracts.current_queue' : 'freight_contracts.your_contracts')}</h2>
+                <FreightContractsTable contracts={contracts} />
             </Flexblock>
+            :
+            auth_token &&
+                <EmptyState title={t('freight_contracts.empty')} hint={t('freight_contracts.empty_hint')}>
+                    <img slot="picture" {...sneak_picture('duck')} />
+                    <FlexInline slot="action" gap='var(--space-s)' class="[ items-center! ]">
+                        <Button href={translatePath('/market/freight/calculator/')} size='sm'>
+                            {t('freight_contracts.empty_action')}
+                        </Button>
+                        <a href={translatePath('/market/freight/contracts/history/')}>
+                            {t('freight_contracts.past')}
+                        </a>
+                    </FlexInline>
+                </EmptyState>
         }
         <RankingReel {...space_truckers_reel(space_truckers, t, translatePath)} />
-        <UpdateAlpineVariables
-            variables={{
-                contracts_count: contracts_count,
-                last_updated_text: last_updated_text,
-            }}
-        />
     </Flexblock>
 }
+
+<style lang="scss">
+    @media (max-width: 48rem) {
+        .freight-login :global(.button) {
+            width: 100%;
+        }
+    }
+</style>

@@ -96,10 +96,12 @@ test('the subtitle counts the tasks that need the pilot first', async () => {
     expect(html).not.toContain('none need you')
 })
 
-test('the subtitle says nothing is open when the list is empty', async () => {
+test('an empty list has no subtitle: the empty state says it', async () => {
     get_my_tasks.mockResolvedValue(board())
 
     const html = await render()
 
-    expect(html).toContain('Nothing open')
+    expect(html).not.toContain('Nothing open')
+    expect(html).toContain('Nothing waiting on you.')
+    expect(html).toContain('/images/sneak/coffee.webp')
 })

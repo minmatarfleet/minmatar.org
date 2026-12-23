@@ -1,8 +1,13 @@
 """Freight checkout: competitor prices, alliance logistics on standard
 routes, standard route suggestions and the settings page's tools."""
 
+from datetime import timedelta
+
 from django.contrib.auth.models import Permission, User
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
     EveConstellation,
@@ -14,6 +19,7 @@ from eveuniverse.models import (
 )
 
 from app.testing import auth_headers
+from eveonline.models import EveCorporation
 from freight.helpers.freeform import (
     bank_systems,
     blackfrog_estimate,
@@ -22,8 +28,11 @@ from freight.helpers.freeform import (
     resolve_options,
 )
 from freight.models import (
+    FREIGHT_CONTRACT_TYPE,
+    FREIGHT_CORPORATION_ID,
     EveFreightRoute,
     FreightBlockedStationType,
+    FreightContract,
     FreightServiceCorporation,
     FreightSystem,
 )
@@ -160,47 +169,119 @@ class StandardRoutesApiTests(FreeformBase):
         self.assertEqual(rows[0]["origin"]["solar_system_name"], "Jita")
 
 
-class PresetsApiTests(FreeformBase):
-    """The calculator's preset stations: the standard routes' ends."""
+class PopularRoutesApiTests(FreeformBase):
+    """The calculator's Popular routes: what pilots really ship."""
 
     def setUp(self):
         super().setUp()
-        for origin, destination in (
-            (self.jita, self.amamake),
-            (self.amamake, self.jita),
-            (self.amamake, self.huola),
-        ):
-            EveFreightRoute.objects.create(
-                origin_location=origin, destination_location=destination
-            )
-
-    def presets(self, user=None):
-        headers = auth_headers(user) if user else {}
-        return Client().get("/api/freight/presets", **headers).json()
-
-    def test_route_ends_busiest_first_with_bank_system_names(self):
-        rows = self.presets()
-        self.assertEqual(
-            [row["location_id"] for row in rows],
-            [
-                self.amamake.location_id,
-                JITA_44,
-                self.huola.location_id,
-            ],
+        self.corporation = EveCorporation.objects.create(
+            corporation_id=FREIGHT_CORPORATION_ID,
+            name="Freight Corp",
+            ticker="FRT",
         )
-        self.assertEqual(rows[1]["solar_system_name"], "Jita")
-        self.assertEqual(rows[1]["short_name"], "Jita IV - Moon 4")
+        self.next_id = 1
 
-    def test_only_stops_the_calculator_can_quote(self):
+    def ship(self, start, end, count=1, *, days_ago=1, status="finished"):
+        for _ in range(count):
+            FreightContract.objects.create(
+                contract_id=self.next_id,
+                corporation=self.corporation,
+                type=FREIGHT_CONTRACT_TYPE,
+                assignee_id=FREIGHT_CORPORATION_ID,
+                issuer_id=1,
+                status=status,
+                start_location_id=getattr(start, "location_id", start),
+                end_location_id=getattr(end, "location_id", end),
+                date_issued=timezone.now() - timedelta(days=days_ago + 1),
+                date_completed=timezone.now() - timedelta(days=days_ago),
+            )
+            self.next_id += 1
+
+    def routes(self, user=None):
+        headers = auth_headers(user) if user else {}
+        response = Client().get("/api/freight/popular-routes", **headers)
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def lanes(self, user=None):
+        return [
+            (
+                route["origin"]["solar_system_name"],
+                route["destination"]["solar_system_name"],
+            )
+            for route in self.routes(user)
+        ]
+
+    def test_busiest_first_with_both_ends_filled_in(self):
+        self.ship(self.amamake, self.jita, 2)
+        self.ship(self.jita, self.amamake, 3)
+        self.ship(self.huola, self.amamake, 1)
+        self.assertEqual(
+            self.lanes(),
+            [("Jita", "Amamake"), ("Amamake", "Jita"), ("Huola", "Amamake")],
+        )
+        self.assertEqual(
+            self.routes()[0],
+            {
+                "origin": {
+                    "location_id": JITA_44,
+                    "name": self.jita.location_name,
+                    "solar_system_id": JITA,
+                    "solar_system_name": "Jita",
+                },
+                "destination": {
+                    "location_id": self.amamake.location_id,
+                    "name": self.amamake.location_name,
+                    "solar_system_id": AMAMAKE,
+                    "solar_system_name": "Amamake",
+                },
+            },
+        )
+
+    def test_at_most_four(self):
+        ends = [self.jita, self.amamake, self.huola]
+        for start in ends:
+            for end in ends:
+                if start is not end:
+                    self.ship(start, end)
+        self.assertEqual(len(self.routes()), 4)
+
+    def test_only_contracts_finished_in_the_last_90_days(self):
+        self.ship(self.jita, self.amamake, days_ago=91)
+        self.ship(self.amamake, self.jita, status="outstanding")
+        self.assertEqual(self.routes(), [])
+        self.ship(self.jita, self.huola, days_ago=89)
+        self.assertEqual(self.lanes(), [("Jita", "Huola")])
+
+    def test_two_stations_of_a_system_are_one_route(self):
+        other = _location(1035000000999, AMAMAKE, "Amamake - Other")
+        other.freight_active = True
+        other.save()
+        self.ship(self.jita, self.huola, 4)
+        self.ship(self.jita, self.amamake, 3)
+        self.ship(self.jita, other, 2)
+        # Five to Amamake in all, between its busiest stations.
+        self.assertEqual(
+            self.lanes(), [("Jita", "Amamake"), ("Jita", "Huola")]
+        )
+        self.assertEqual(
+            self.routes()[0]["destination"]["location_id"],
+            self.amamake.location_id,
+        )
+        self.ship(other, self.amamake, 9)
+        self.assertNotIn(("Amamake", "Amamake"), self.lanes())
+
+    def test_only_ends_the_calculator_can_quote(self):
+        self.ship(self.jita, self.amamake)
+        self.ship(self.jita, self.huola, 2)
+        self.ship(self.jita, 1099999999999, 5)
         self.huola.freight_active = False
         self.huola.save()
+        self.assertEqual(self.lanes(), [("Jita", "Amamake")])
         FreightSystem.objects.filter(solar_system_id=JITA).update(active=False)
-        self.assertEqual(
-            [row["location_id"] for row in self.presets()],
-            [self.amamake.location_id],
-        )
+        self.assertEqual(self.routes(), [])
 
-    def test_blocked_station_types_are_not_presets(self):
+    def test_blocked_station_types_are_left_out(self):
         region = EveRegion.objects.create(id=10000030, name="Heimatar")
         constellation = EveConstellation.objects.create(
             id=20000334,
@@ -248,42 +329,32 @@ class PresetsApiTests(FreeformBase):
         treasury = _location(
             station.id, AMAMAKE, station.name, structure=False
         )
-        EveFreightRoute.objects.create(
-            origin_location=self.jita, destination_location=treasury
-        )
-        self.assertNotIn(
-            station.id, [row["location_id"] for row in self.presets()]
-        )
+        treasury.freight_active = True
+        treasury.save()
+        self.ship(self.jita, treasury, 5)
+        self.assertEqual(self.routes(), [])
 
-    def test_shadow_route_ends_only_for_pilots_who_see_shadow_routes(self):
+    def test_hidden_routes_are_left_out_for_everyone(self):
         EveFreightRoute.objects.create(
             origin_location=self.huola,
             destination_location=self.assah,
             shadow_contracts=True,
         )
-        self.assertNotIn(
-            self.assah.location_id,
-            [row["location_id"] for row in self.presets()],
-        )
-        admin = User.objects.create(
-            username="presets_admin", is_superuser=True
-        )
-        self.assertIn(
-            self.assah.location_id,
-            [row["location_id"] for row in self.presets(admin)],
-        )
+        self.ship(self.huola, self.assah, 5)
+        self.ship(self.jita, self.amamake)
+        admin = User.objects.create(username="popular", is_superuser=True)
+        for user in (None, admin):
+            self.assertEqual(self.lanes(user), [("Jita", "Amamake")])
 
-    def test_queries_do_not_grow_with_the_routes(self):
-        EveFreightRoute.objects.create(
-            origin_location=self.basgerin, destination_location=self.assah
-        )
-        with self.assertNumQueries(5):
-            rows = self.presets()
-        self.assertEqual(len(rows), 5)
-
-    def test_retired_routes_offer_nothing(self):
-        EveFreightRoute.objects.update(active=False)
-        self.assertEqual(self.presets(), [])
+    def test_queries_do_not_grow_with_the_contracts(self):
+        self.ship(self.jita, self.amamake)
+        with CaptureQueriesContext(connection) as few:
+            self.routes()
+        self.ship(self.amamake, self.jita, 5)
+        self.ship(self.huola, self.jita, 5)
+        with CaptureQueriesContext(connection) as many:
+            self.assertEqual(len(self.routes()), 3)
+        self.assertEqual(len(many), len(few))
 
 
 class ManageCheckoutApiTests(FreeformBase):

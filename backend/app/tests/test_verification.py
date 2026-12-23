@@ -8,6 +8,7 @@ They read the repo checkout, so they skip when only `backend/` is present
 """
 
 import contextlib
+import fcntl
 import hashlib
 import importlib
 import importlib.util
@@ -174,6 +175,32 @@ class TestPlanParseTest(unittest.TestCase):
         self.assertIsNone(plan.exists(e2e, _read, None))
         self.assertTrue(plan.exists(e2e, _read, {e2e.cited}))
 
+    def test_titles_with_apostrophes_match(self):
+        plan = self.plan
+        escaped = "it('doesn\\'t list a pilot who leads nothing', () => {})"
+        self.assertTrue(
+            plan.js_test_exists(
+                escaped, "doesn't list a pilot who leads nothing"
+            )
+        )
+        double = 'it("doesn\'t list a pilot", () => {})'
+        self.assertTrue(
+            plan.js_test_exists(double, "doesn\u2019t list a pilot")
+        )
+        self.assertFalse(plan.js_test_exists(double, "lists a pilot"))
+        e2e = self.parse(
+            "frontend/app/testing/e2e/specs/tribes.e2e.mjs > chief\u2019s roster"
+        )
+        self.assertTrue(
+            plan.exists(
+                e2e,
+                _read,
+                {
+                    "frontend/app/testing/e2e/specs/tribes.e2e.mjs > chief's roster"
+                },
+            )
+        )
+
     def test_e2e_names_lists_the_real_specs(self):
         names = self.plan.e2e_names(REPO)
         if names is None:
@@ -311,6 +338,27 @@ class VerifyTestPlanTest(unittest.TestCase):
         self.assertEqual(found["intel > parses local"], "passed")
         self.assertEqual(found["intel > parses dscan"], "failed")
         self.assertEqual(found["flat test"], "failed")
+
+    def test_vitest_results_match_a_typographic_apostrophe(self):
+        report = {
+            "testResults": [
+                {
+                    "name": str(REPO / "frontend/app/testing/x.test.ts"),
+                    "assertionResults": [
+                        {
+                            "ancestorTitles": ["roster"],
+                            "title": "doesn't list",
+                            "status": "passed",
+                        }
+                    ],
+                }
+            ]
+        }
+        found = self.verify.vitest_results(report, REPO)
+        cited = self.plan.straight("roster > doesn\u2019t list")
+        self.assertEqual(
+            found[("frontend/app/testing/x.test.ts", cited)], "passed"
+        )
 
     def test_vitest_results_match_title_or_full_path(self):
         report = {
@@ -460,6 +508,35 @@ class VerifyTestPlanTest(unittest.TestCase):
             self.verify.Runner(tmp, tmp, "head").node_modules("frontend/app")
             other.join(10)
         self.assertEqual((installs, seen), (["npm"], [True]))
+
+    def test_the_bot_venv_is_made_under_the_install_lock(self):
+        """The other side must not import from a half-installed venv."""
+        ref = mock.Mock(project="bot", label="tests.test_x.T.test_a")
+        with tempfile.TemporaryDirectory() as tmp:
+            runner = self.verify.Runner(Path(tmp), Path(tmp), "head")
+            held = []
+
+            def pipenv_bin(project):
+                self.assertEqual(project, "bot")
+                with open(
+                    Path(tmp) / "install.lock", "w", encoding="utf-8"
+                ) as lock:
+                    try:
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        held.append(False)
+                    except BlockingIOError:
+                        held.append(True)
+
+            with (
+                mock.patch.object(
+                    self.verify.ci_local, "pipenv_bin", side_effect=pipenv_bin
+                ),
+                mock.patch.object(
+                    self.verify, "_run", return_value=mock.Mock(stdout="")
+                ),
+            ):
+                runner.unittest([ref])
+        self.assertEqual(held, [True])
 
 
 @unittest.skipUnless(HAS_REPO, "needs the full repository checkout")

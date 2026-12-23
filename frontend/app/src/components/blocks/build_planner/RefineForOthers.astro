@@ -1,0 +1,36 @@
+---
+/** Offers one of the pilot's characters to members who need ore refined. `refining_help_component` saves it and answers with this. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+interface Props {
+    character_id:   number;
+    helps_others:   boolean;
+}
+
+const { character_id, helps_others } = Astro.props
+
+import Switch from '@components/blocks/Switch.astro'
+---
+
+<form
+    class="[ refine-for-others ]"
+    hx-post={translatePath('/partials/refining_help_component/')}
+    hx-trigger="change"
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-sync="this:replace"
+>
+    <input type="hidden" name="character_id" value={character_id} />
+    <Switch id={`helps-others-${character_id}`} name="helps_others" checked={helps_others}>{t('industry.planner.refine_for_others')}</Switch>
+</form>
+
+<style lang="scss">
+    // The label on the left and the switch on the right, like the skills beside it.
+    .refine-for-others :global(label) {
+        justify-content: space-between;
+        width: 100%;
+        min-height: var(--space-l);
+        color: var(--highlight);
+    }
+</style>

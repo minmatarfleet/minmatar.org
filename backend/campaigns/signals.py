@@ -311,8 +311,15 @@ def theater_changed(sender, instance, **kwargs):
 @receiver(
     post_save, sender=Campaign, dispatch_uid="campaigns_forwarding_rules"
 )
-def campaign_forwarding_rules(sender, instance: Campaign, **kwargs):
-    forwarding_rules.sync_campaign(instance)
+def campaign_forwarding_rules(
+    sender, instance: Campaign, update_fields=None, **kwargs
+):
+    # A save of other fields may come from an instance read before the
+    # channels were last picked.
+    if forwarding_rules.saves_channels(
+        update_fields, forwarding_rules.CAMPAIGN_FIELDS
+    ):
+        forwarding_rules.sync_campaign(instance)
 
 
 @receiver(
@@ -320,5 +327,10 @@ def campaign_forwarding_rules(sender, instance: Campaign, **kwargs):
     sender=CampaignDiscordLink,
     dispatch_uid="campaigns_link_forwarding_rules",
 )
-def link_forwarding_rules(sender, instance: CampaignDiscordLink, **kwargs):
-    forwarding_rules.sync_link(instance)
+def link_forwarding_rules(
+    sender, instance: CampaignDiscordLink, update_fields=None, **kwargs
+):
+    if forwarding_rules.saves_channels(
+        update_fields, forwarding_rules.LINK_FIELDS
+    ):
+        forwarding_rules.sync_link(instance)

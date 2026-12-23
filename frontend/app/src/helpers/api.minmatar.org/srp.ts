@@ -8,12 +8,12 @@ import type {
     KillmailResolve,
     SRPProgram,
     SRPStatsOverview,
-    SRPStatsHistory,
     SRPProgramAmount,
     SRPRecalculationPreview,
     SRPRecalculationResult,
     SRPPatchResult,
     SRPList,
+    SrpClaimableLoss,
 } from '@dtypes/api.minmatar.org'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/srp`
@@ -48,21 +48,19 @@ export async function get_fleet_srp_review(access_token:string, fleet_id:number)
     })
 }
 
-export async function create_fleet_srp(access_token:string, srp_request:SRPRequest) {
-    const fleet_id = srp_request.fleet_id
-    const combat_log_id = srp_request.combat_log_id
+/** The caller's fleet losses SRP still pays for, first to expire first. */
+export async function get_srp_losses(access_token:string) {
+    return await api_request<SrpClaimableLoss[]>(`${API_ENDPOINT}/losses`, {
+        token: access_token,
+        error: 'Error reading your losses',
+    })
+}
 
+export async function create_fleet_srp(access_token:string, srp_request:SRPRequest) {
     return await api_status_is(API_ENDPOINT, {
         method: 'POST',
         token: access_token,
-        body: {
-            external_killmail_link: srp_request.external_killmail_link,
-            is_corp_ship: srp_request.is_corp_ship,
-            category: srp_request?.category ?? 'dps',
-            comments: srp_request?.comments ?? '',
-            ...(fleet_id && { fleet_id }),
-            ...(combat_log_id && { combat_log_id }),
-        },
+        body: srp_request,
         error: 'Error creating fleet SRP',
     })
 }
@@ -83,12 +81,14 @@ export async function update_fleet_srp(access_token:string, status:SRPStatus, re
     })
 }
 
-export async function resolve_killmail(access_token:string, external_killmail_link:string) {
+/** Reads a zKillboard or EVE link; with a fleet it also checks the loss against that fleet (`fleet_check`). */
+export async function resolve_killmail(access_token:string, external_killmail_link:string, fleet_id?:number) {
     return await api_request<KillmailResolve>(`${API_ENDPOINT}/resolve-killmail`, {
         method: 'POST',
         token: access_token,
         body: {
             external_killmail_link: external_killmail_link,
+            ...(fleet_id && { fleet_id }),
         },
         error: 'Error resolving killmail',
     })
@@ -105,13 +105,6 @@ export async function get_srp_stats(access_token:string) {
     return await api_request<SRPStatsOverview>(`${API_ENDPOINT}/stats/overview`, {
         token: access_token,
         error: 'Error reading SRP stats overview',
-    })
-}
-
-export async function get_srp_stats_history(access_token:string) {
-    return await api_request<SRPStatsHistory>(`${API_ENDPOINT}/stats/history`, {
-        token: access_token,
-        error: 'Error reading SRP stats history',
     })
 }
 

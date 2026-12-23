@@ -1,7 +1,7 @@
 // @vitest-environment node
 // (happy-dom drops the Cookie header from Request, and the partial reads auth_token from it.)
 //
-// A pilot changes their declared timezone from Account → Account at any time,
+// A pilot changes their declared timezone from Account → Settings → Discord at any time,
 // not only while the "set your timezone" task is open (#3453).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -73,8 +73,8 @@ test('the task card keeps its description and shows no Saved before a save', asy
     expect(html).not.toContain('role="status"')
 })
 
-test('Account → Account offers the timezone row', () => {
-    const page = readFileSync(fileURLToPath(new URL('../../src/pages/account.astro', import.meta.url)), 'utf8')
+test('Account → Settings → Discord offers the timezone row', () => {
+    const page = readFileSync(fileURLToPath(new URL('../../src/pages/partials/account_settings_component.astro', import.meta.url)), 'utf8')
 
     expect(page).toContain("translatePath('/partials/prime_timezone_component/')}?row=1")
     expect(page).toContain("title={t('account.timezone')}")

@@ -1,0 +1,24 @@
+---
+/** A time to sell: orange over a month, red over two. */
+import { sell_speed } from '@helpers/build_profit'
+
+interface Props {
+    days:   number | null | undefined;
+}
+
+const { days } = Astro.props
+---
+
+<span class="[ sell-time ]" data-speed={sell_speed(days)}><slot /></span>
+
+<style lang="scss">
+    .sell-time {
+        &[data-speed='slow'] {
+            color: color-mix(in srgb, var(--fleet-red) 50%, var(--fleet-yellow));
+        }
+
+        &[data-speed='stuck'] {
+            color: var(--fleet-red-text);
+        }
+    }
+</style>

@@ -11,7 +11,7 @@ import {
 
 type Ctx = { canvasElement: HTMLElement }
 
-const planner_path = '/industry/orders/planner/?product=4002'
+const planner_path = '/industry/planner/?type_id=4002'
 
 export default {
     title: 'Features/Industry/ProductBuildCost',

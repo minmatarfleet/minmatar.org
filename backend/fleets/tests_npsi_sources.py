@@ -20,6 +20,16 @@ from fleets.models import (
 BASE = "/api/fleets/npsi-sources"
 
 
+def resolve_publicly(test):
+    """Every feed host resolves to a public address."""
+    lookup = patch(
+        "app.safe_fetch.socket.getaddrinfo",
+        return_value=[(2, 1, 6, "", ("93.184.216.34", 0))],
+    )
+    lookup.start()
+    test.addCleanup(lookup.stop)
+
+
 class SourceFixture:
     """A source and request helpers, shared by the source test cases."""
 
@@ -162,6 +172,7 @@ class NpsiPollStatusTestCase(TestCase):
             feed_url="https://example.org/feed.json",
             fc_character_name="Some FC",
         )
+        resolve_publicly(self)
 
     def test_a_good_poll_records_success(self):
         response = MagicMock()
@@ -249,6 +260,10 @@ class NpsiSourceStatusTestCase(SourceFixture, TestCase):
 
 class NpsiSourceTryTestCase(SourceFixture, TestCase):
     """Try the feed now: a dry run that stores and sends nothing."""
+
+    def setUp(self):
+        super().setUp()
+        resolve_publicly(self)
 
     def feed(self, payload):
         response = MagicMock()

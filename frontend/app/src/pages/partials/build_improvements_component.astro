@@ -1,0 +1,26 @@
+---
+/** The button beside the build planner's profit: a batch size that wastes less, or help refining. Empty without either. */
+import type { BuildImprovements } from '@dtypes/api.minmatar.org'
+import { get_build_improvements } from '@helpers/api.minmatar.org/industry'
+import { build_request, parse_build_choice } from '@helpers/build_profit'
+import { read_build_settings } from '@helpers/build_settings'
+import { forwarded_for } from '@helpers/forwarded_for'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const choice = parse_build_choice(Astro.url.searchParams)
+if (!choice) return HTTP_404_Not_Found()
+
+let improvements: BuildImprovements | null = null
+try {
+    const request = build_request(choice, read_build_settings(Astro.cookies))
+    improvements = await get_build_improvements({ ...request, with_inventions: false, with_refiners: false }, forwarded_for(Astro.request), get_request_user(Astro).auth_token)
+} catch (error) {
+    // no-error-refetch: a suggestion that can't be worked out is left out; the page doesn't miss it.
+    console.error('working out build improvements failed', error)
+}
+
+import BuildHint from '@components/blocks/build_planner/BuildHint.astro'
+---
+
+{improvements && <BuildHint choice={choice} improvements={improvements} />}

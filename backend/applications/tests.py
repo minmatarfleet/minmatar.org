@@ -108,6 +108,7 @@ class EveCorporationApplicationTestCase(TestCase):
         self.client = Client()
 
         super().setUp()
+        self.applicant = User.objects.create(username="some_applicant")
 
     def test_get_eve_corporation_applications_success(self):
         corporation = EveCorporation.objects.create(
@@ -437,7 +438,7 @@ class EveCorporationApplicationTestCase(TestCase):
             corporation_id=123, name="Test Corporation"
         )
         application = EveCorporationApplication.objects.create(
-            user=self.user,
+            user=self.applicant,
             corporation_id=corporation.corporation_id,
             description="Test application",
         )
@@ -454,9 +455,47 @@ class EveCorporationApplicationTestCase(TestCase):
         application = EveCorporationApplication.objects.get(id=application.id)
         self.assertEqual(application.status, "accepted")
 
+    def test_nobody_reviews_their_own_application(self):
+        for corporation_id in (123, 456):
+            EveCorporation.objects.create(
+                corporation_id=corporation_id,
+                name=f"Corporation {corporation_id}",
+                alliance=EveAlliance.objects.get_or_create(
+                    alliance_id=MINMATAR_FLEET_ALLIANCE_ID
+                )[0],
+            )
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="change_evecorporationapplication")
+        )
+        application = EveCorporationApplication.objects.create(
+            user=self.user, corporation_id=123, description="Mine"
+        )
+
+        def decide(verb, body):
+            return self.client.post(
+                f"{BASE_URL}corporations/123/applications/{application.id}/{verb}",
+                body,
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+
+        for verb, body in (
+            ("accept", {}),
+            ("reject", REJECT_BODY),
+            ("transfer", {"corporation_id": 456}),
+        ):
+            with self.subTest(verb=verb):
+                self.assertEqual(decide(verb, body).status_code, 403)
+                application.refresh_from_db()
+                self.assertEqual(application.status, "pending")
+                self.assertEqual(application.corporation_id, 123)
+
+        self.make_superuser()
+        self.assertEqual(decide("accept", {}).status_code, 200)
+
     def test_deciding_an_already_decided_application_is_refused(self):
         application = EveCorporationApplication.objects.create(
-            user=self.user,
+            user=self.applicant,
             corporation_id=123,
             description="Test application",
             status="accepted",
@@ -499,7 +538,7 @@ class EveCorporationApplicationTestCase(TestCase):
             corporation_id=123, name="Test Corporation"
         )
         application = EveCorporationApplication.objects.create(
-            user=self.user,
+            user=self.applicant,
             corporation_id=corporation.corporation_id,
             description="Test application",
         )
@@ -551,7 +590,7 @@ class EveCorporationApplicationTestCase(TestCase):
             )[0],
         )
         application = EveCorporationApplication.objects.create(
-            user=self.user,
+            user=self.applicant,
             corporation_id=source_corporation.corporation_id,
             description="Test application",
             discord_thread_id=999,
@@ -599,7 +638,7 @@ class EveCorporationApplicationTestCase(TestCase):
             corporation_id=456, name="Public Corporation"
         )
         application = EveCorporationApplication.objects.create(
-            user=self.user,
+            user=self.applicant,
             corporation_id=source.corporation_id,
             description="Test application",
         )
@@ -674,7 +713,7 @@ class EveCorporationApplicationTestCase(TestCase):
             corporation_id=456, name="Target Corporation"
         )
         application = EveCorporationApplication.objects.create(
-            user=self.user,
+            user=self.applicant,
             corporation_id=source_corporation.corporation_id,
             description="Test application",
             status="accepted",

@@ -1,0 +1,33 @@
+---
+/** Ships that sell at our staging market and are worth building, each a way into the planner. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildIdea } from '@dtypes/api.minmatar.org'
+import { build_page_url, one_item, short_isk } from '@helpers/build_profit'
+
+interface Props {
+    /** At least one: without any, leave the block out. */
+    ideas:      BuildIdea[];
+    location?:  string;
+}
+
+const { ideas, location = '' } = Astro.props
+
+import BuildCard from '@components/blocks/build_planner/BuildCard.astro'
+import BuildCards from '@components/blocks/build_planner/BuildCards.astro'
+---
+
+<BuildCards id="build-ideas" title={t('industry.planner.selling_in').replace('{place}', ideas[0].market_name)}>
+    {ideas.map((idea) =>
+        <BuildCard
+            href={build_page_url(translatePath, { items: [one_item(idea.type_id)], location })}
+            type_id={idea.type_id}
+            name={idea.name}
+            margin_percent={idea.margin_percent}
+        >
+            <Fragment slot="amount">{t('industry.planner.each').replace('{isk}', short_isk(idea.profit_each_isk))}</Fragment>
+            <small>{t('industry.planner.sold').replace('{count}', idea.sold.toLocaleString('en-US'))}</small>
+        </BuildCard>
+    )}
+</BuildCards>

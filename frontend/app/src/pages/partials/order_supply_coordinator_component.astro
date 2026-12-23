@@ -122,7 +122,7 @@ const claim_disabled_reason_by_availability: Record<
 
 try {
     const [order_result, material_options, primary] = await Promise.all([
-        get_order_by_id(order_id),
+        get_order_by_id(auth_token, order_id),
         get_order_material_options(order_id),
         resolve_primary_for_claim(auth_token),
     ])

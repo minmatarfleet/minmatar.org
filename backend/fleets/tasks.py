@@ -169,6 +169,21 @@ def notify_cancelled_fleet_pilots(fleet_id: int):
         notify_ship_pickers(fleet)
 
 
+@app.task(expires=6 * 60 * 60)
+def notify_ships_picked(fleet_id: int):
+    """DM each pilot who is coming without a ship that the FC picked ships.
+
+    Safe to run twice: the notification's idempotency key sends each pilot
+    one DM per fleet.
+    """
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.coming import notify_waiting
+
+    fleet = EveFleet.objects.filter(id=fleet_id).first()
+    if fleet:
+        notify_waiting(fleet)
+
+
 @app.task()
 def nudge_missing_signups(fleet_id: int):
     """DM signed-up pilots who are not in the live fleet yet."""
@@ -682,3 +697,20 @@ def send_fleet_mail_batch(self, batch_id: int):
     if wait:
         raise self.retry(countdown=wait)
     return reason
+
+
+# Not deduped: a copy dropped while another runs would lose the newest save.
+@app.task(bind=True, dedupe=False, ignore_result=True, max_retries=5)
+def sync_fleet_aar_post(self, aar_id: int) -> None:
+    """Start the report's #aars thread, or edit it to match the report."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers import aar_post
+
+    try:
+        aar_post.sync(aar_id)
+    except aar_post.TryLater as error:
+        if self.request.retries >= self.max_retries:
+            aar_post.give_up(aar_id)
+            return
+        # 1, 2, 4, 8, 16 minutes.
+        raise self.retry(exc=error, countdown=60 * 2**self.request.retries)

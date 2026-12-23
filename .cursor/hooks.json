@@ -19,6 +19,12 @@
         "command": "python3 scripts/agent_hooks.py cursor prompt",
         "timeout": 60
       }
+    ],
+    "sessionStart": [
+      {
+        "command": "python3 scripts/agent_hooks.py cursor session-start",
+        "timeout": 60
+      }
     ]
   }
 }

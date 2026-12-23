@@ -1,0 +1,94 @@
+---
+/**
+ * The CEO's screens of bringing a corporation into Associates. GET shows where
+ * the pilot is: `corporation` picks one of theirs, `request` looks at one
+ * request again. POST with `action` starts a request (`corporation`), or says
+ * it is fixed or withdraws it (`request`).
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import {
+    get_associate_checks,
+    get_associate_request,
+    get_led_corporations,
+    post_associate_action,
+    start_associate_request,
+} from '@helpers/api.minmatar.org/associates'
+import { ASSOCIATES_PATH, JOIN_ID, join_url, turns_screen, type JoinScreen } from '@helpers/associates'
+import { HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const number = (name:string) => parseInt(params.get(name) ?? '') || 0
+const corporation_id = number('corporation')
+const request_id = number('request')
+const action = Astro.request.method === 'POST' ? params.get('action') : null
+
+/** Where the pilot is with one of their corporations, or with all of them. */
+async function screen_of(token:string, only:number):Promise<JoinScreen> {
+    const corporations = await get_led_corporations(token)
+    const picked = corporations.find((row) => row.corporation_id === only) ?? (corporations.length === 1 ? corporations[0] : null)
+    if (corporations.length === 0) return { view: 'sign_in' }
+    if (!picked) return { view: 'which', corporations }
+    if (picked.request) return { view: 'request', request: picked.request, tries: 0 }
+    return { view: 'checks', checks: await get_associate_checks(token, picked.corporation_id) }
+}
+
+let screen:JoinScreen | null = null
+let action_error = ''
+let fetch_error:Error | null = null
+
+if (action) {
+    try {
+        if (action === 'start')
+            screen = { view: 'request', request: await start_associate_request(auth_token, corporation_id), tries: 0 }
+        else if (action === 'fixed')
+            screen = { view: 'request', request: await post_associate_action(auth_token, request_id, { action, note: '' }), tries: 0 }
+        else if (action === 'withdraw') {
+            await post_associate_action(auth_token, request_id, { action, note: '' })
+            return partial_redirect(Astro.request, translatePath(ASSOCIATES_PATH))
+        }
+    } catch (error) {
+        action_error = (error as Error).message
+    }
+}
+
+if (!screen) {
+    try {
+        if (request_id > 0) {
+            const request = await get_associate_request(auth_token, request_id)
+            screen = request.status === 'withdrawn' ?
+                await screen_of(auth_token, request.corporation_id) :
+                { view: 'request', request, tries: number('tries') }
+        } else {
+            screen = await screen_of(auth_token, corporation_id)
+        }
+    } catch (error) {
+        fetch_error = error as Error
+    }
+}
+
+// Something changed in EVE since the page checked: the screen says what.
+if (screen?.view === 'checks' && !screen.checks.ready) action_error = ''
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import Button from '@components/blocks/Button.astro'
+import AssociateJoin from '@components/blocks/associates/AssociateJoin.astro'
+
+const again = join_url(translatePath, {
+    ...(corporation_id > 0 && { corporation: corporation_id }),
+    ...(request_id > 0 && { request: request_id }),
+})
+---
+
+{screen ?
+    <AssociateJoin screen={screen} error={action_error} /> :
+    <div class="[ associate-request-error ]">
+        <ErrorRefetch args={{ partial: again, error: fetch_error ?? new Error(action_error), delay: number('delay'), target: `#${JOIN_ID}` }} />
+        <Button type="button" {...turns_screen(again)}>{t('associates.bring.check_again')}</Button>
+    </div>
+}

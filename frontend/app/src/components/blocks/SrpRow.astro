@@ -1,0 +1,143 @@
+---
+import { get_item_icon } from '@helpers/eve_image'
+
+/**
+ * A ship as one row of an SRP list: its picture, its name with a line under
+ * it, and what it pays or a button at the end. `pressable` makes the whole
+ * row a button; pass it the htmx or Alpine attributes.
+ */
+interface Props {
+    ship_id:            number;
+    title:              string;
+    line?:              string;
+    /** Set large at the end of the row, e.g. "300M". */
+    amount?:            string;
+    pressable?:         boolean;
+    /** A shorter row, for lists inside a dialog. */
+    compact?:           boolean;
+    [propName: string]: any;
+}
+
+const { ship_id, title, line, amount, pressable = false, compact = false, ...attributes } = Astro.props
+
+delete attributes.class
+
+const Element = pressable ? 'button' : 'div'
+---
+
+<Element
+    class:list={['[ srp-row ]', { 'srp-row--compact': compact }, Astro.props.class]}
+    type={pressable ? 'button' : undefined}
+    {...attributes}
+>
+    <img class="[ srp-row__art ]" src={get_item_icon(ship_id, 256)} alt="" width="256" height="256" loading="lazy" />
+    <span class="[ srp-row__text ]">
+        <b>{title}</b>
+        {line && <small>{line}</small>}
+        <slot />
+    </span>
+    <span class="[ srp-row__end ]">
+        <slot name="end" />
+        {amount && <b class="[ srp-row__amount ]">{amount}</b>}
+        {pressable && <span class="[ srp-row__chevron ]" aria-hidden="true">›</span>}
+    </span>
+</Element>
+
+<style lang="scss">
+    .srp-row {
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        min-width: 0;
+        padding: 0;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+        color: var(--foreground);
+        font-family: inherit;
+        font-size: var(--step-0);
+        text-align: start;
+    }
+
+    button.srp-row {
+        cursor: pointer;
+
+        @media (hover: hover) {
+            &:hover {
+                border-color: var(--border-color-hover);
+            }
+        }
+    }
+
+    .srp-row__art {
+        flex: none;
+        width: clamp(4.5rem, 12vw, 6rem);
+        min-height: 4.5rem;
+        object-fit: cover;
+        align-self: stretch;
+        height: auto;
+    }
+
+    .srp-row--compact {
+        font-size: var(--step--1);
+
+        .srp-row__art {
+            width: 4.5rem;
+        }
+
+        .srp-row__text {
+            padding-inline: var(--space-xs);
+
+            small,
+            :global(small) {
+                font-size: var(--step--2);
+            }
+        }
+
+        .srp-row__end {
+            gap: var(--space-xs);
+            padding-inline-end: var(--space-xs);
+        }
+    }
+
+    .srp-row__text {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: var(--space-3xs);
+        min-width: 0;
+        padding: var(--space-xs) var(--space-s);
+        overflow-wrap: anywhere;
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .srp-row__end {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding-inline-end: var(--space-s);
+        font-size: var(--step--1);
+    }
+
+    .srp-row__amount {
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        font-weight: 400;
+        line-height: 1;
+    }
+
+    .srp-row__chevron {
+        color: var(--highlight);
+        font-size: var(--step-1);
+        line-height: 1;
+    }
+</style>

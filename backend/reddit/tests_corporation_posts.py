@@ -12,6 +12,7 @@ from app.test import TestCase
 from app.testing import connect_code
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 from reddit.admin import RedditPostTemplateAdminForm
 from reddit.client import RedditClient, normalize_subreddit
 from reddit.markdown import check_reddit_markdown
@@ -50,7 +51,10 @@ class CorporationPostTestCase(TestCase):
             user=self.user,
         )
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98000001, name="Rattini Tribe", ceo=self.ceo
+            corporation_id=98000001,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
+            ceo=self.ceo,
         )
 
     def make_post(self, **fields):
@@ -800,7 +804,9 @@ class RedditMarkdownTestCase(TestCase):
 
     def test_save_rejects_unrenderable_markdown(self):
         corporation = EveCorporation.objects.create(
-            corporation_id=98000002, name="Markdown Corp"
+            corporation_id=98000002,
+            name="Markdown Corp",
+            alliance=member_alliance(),
         )
         with self.assertRaises(PostSettingsError) as raised:
             save_post_settings(

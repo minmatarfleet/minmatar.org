@@ -956,6 +956,94 @@ class EveFleetBattleSegment(models.Model):
         return f"{self.name} on fleet {self.eve_fleet_id}"
 
 
+class EveFleetAar(models.Model):
+    """The FC's after action report, written on the site.
+
+    A draft until ``posted_at`` is set; then everyone who can see the fleet
+    reads it, and the bot keeps its #aars thread the same
+    (fleets.helpers.aar_post). See docs/fleets/after-action-reports.md.
+    """
+
+    class DiscordState(models.TextChoices):
+        OK = "", "Follows the report"
+        # Discord refused, or may have made the thread without saying so:
+        # nothing is sent again until someone saves the report.
+        FAILED = "failed", "Not posted"
+        # The thread was deleted in Discord: it isn't posted again.
+        GONE = "gone", "Deleted in Discord"
+        # Published while the alliance couldn't see the fleet. Opening the
+        # fleet later posts nothing until someone saves the report.
+        SITE = "site", "Only on the site"
+
+    eve_fleet = models.OneToOneField(
+        EveFleet, on_delete=models.CASCADE, related_name="aar"
+    )
+    title = models.CharField(max_length=100, blank=True)
+    prologue = models.TextField(blank=True)
+    # [{"at": iso or "", "time": "19:22", "label": str, "text": str}]; "at"
+    # is the engagement's start, for the moments the site filled in. None
+    # until the FC saves once.
+    moments = models.JSONField(null=True, blank=True)
+    went_well = models.JSONField(default=list, blank=True)
+    next_time = models.JSONField(default=list, blank=True)
+    closing = models.TextField(blank=True)
+
+    battle_report = models.ForeignKey(
+        "battlereports.BattleReport",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    # What the battle report's fights add up to, for the page and the post:
+    # {"systems", "groups", "ships_destroyed", "isk_destroyed", ...}.
+    battle_summary = models.JSONField(default=dict, blank=True)
+
+    updated_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    # The open editor (a random id the page makes) that saved last, so a
+    # second one can't overwrite words it never showed.
+    saved_in = models.CharField(max_length=40, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    posted_at = models.DateTimeField(null=True, blank=True)
+
+    # The #aars thread: its id is also its first message's.
+    thread_id = models.BigIntegerField(null=True, blank=True)
+    message_ids = models.JSONField(default=list, blank=True)
+    sending_at = models.DateTimeField(null=True, blank=True)
+    discord_state = models.CharField(
+        max_length=8,
+        choices=DiscordState.choices,
+        default=DiscordState.OK,
+        blank=True,
+    )
+
+    def __str__(self):
+        return f"AAR of fleet {self.eve_fleet_id}"
+
+
+class EveFleetAarImage(models.Model):
+    """A screenshot on an AAR, in the private bucket. Only attached ones
+    show; the rest are swept with the bucket's other orphans."""
+
+    aar = models.ForeignKey(
+        EveFleetAar, on_delete=models.CASCADE, related_name="images"
+    )
+    object_key = models.CharField(max_length=200)
+    size_bytes = models.PositiveIntegerField()
+    attached = models.BooleanField(default=False)
+    position = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return f"Screenshot {self.pk} on AAR {self.aar_id}"
+
+
 class EveFleetInstanceMemberRole(models.Model):
     """
     Optional role assigned to a fleet instance member for critical fleet positions.
@@ -1311,6 +1399,31 @@ class EveFleetShipVolunteer(models.Model):
 
     def __str__(self):
         return f"{self.character_name} — {self.target_name}"
+
+
+class EveFleetComing(models.Model):
+    """
+    A pilot who said they're coming before the fleet had ships to pick.
+    Goes when they pick a ship or can't make it (fleets.helpers.coming).
+    """
+
+    eve_fleet = models.ForeignKey(
+        EveFleet, on_delete=models.CASCADE, related_name="coming"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="fleets_coming"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["eve_fleet", "user"], name="fleets_coming_unique"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} coming to fleet {self.eve_fleet_id}"
 
 
 class EveFleetFittingRefit(models.Model):

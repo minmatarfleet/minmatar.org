@@ -24,16 +24,20 @@ const groups = group_campaigns(campaigns)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Grid from '@components/compositions/Grid.astro'
+import { sneak_picture } from '@helpers/sneak'
+import EmptyState from '@components/blocks/EmptyState.astro'
 import CampaignCard from '@components/blocks/CampaignCard.astro'
 import CampaignPostCard from '@components/blocks/CampaignPostCard.astro'
 ---
 
 <Flexblock gap='var(--space-2xl)' class:list={['[ campaign-list ]', Astro.props.class]} {...attributes}>
-    <Flexblock gap='var(--space-m)'>
-        <h2>{t('campaigns.live_section_title')}</h2>
-        {groups.live.length === 0 ?
-            <p>{t('campaigns.no_live_campaigns')}</p>
-            :
+    {groups.live.length === 0 ?
+        <EmptyState title={t('campaigns.no_live_campaigns')} hint={t('campaigns.no_live_hint')}>
+            <img slot="picture" {...sneak_picture('flag')} />
+        </EmptyState>
+        :
+        <Flexblock gap='var(--space-m)'>
+            <h2>{t('campaigns.live_section_title')}</h2>
             <Grid
                 class="grid-fill"
                 min_item_width='18rem'
@@ -44,14 +48,12 @@ import CampaignPostCard from '@components/blocks/CampaignPostCard.astro'
                     <CampaignCard campaign={campaign} index={index} />
                 )}
             </Grid>
-        }
-    </Flexblock>
+        </Flexblock>
+    }
 
-    <Flexblock gap='var(--space-m)'>
-        <h2>{t('campaigns.upcoming_section_title')}</h2>
-        {groups.upcoming.length === 0 ?
-            <p>{t('campaigns.no_upcoming_campaigns')}</p>
-            :
+    {groups.upcoming.length > 0 &&
+        <Flexblock gap='var(--space-m)'>
+            <h2>{t('campaigns.upcoming_section_title')}</h2>
             <Grid
                 class="grid-fill"
                 min_item_width='18rem'
@@ -62,8 +64,8 @@ import CampaignPostCard from '@components/blocks/CampaignPostCard.astro'
                     <CampaignCard campaign={campaign} index={100 + index} />
                 )}
             </Grid>
-        }
-    </Flexblock>
+        </Flexblock>
+    }
 
     <Flexblock gap='var(--space-m)'>
         <h2>{t('campaigns.past_section_title')}</h2>

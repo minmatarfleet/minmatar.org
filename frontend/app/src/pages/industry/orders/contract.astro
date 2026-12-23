@@ -6,7 +6,7 @@ import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_response
 
 import { get_request_user } from '@helpers/request_user'
 
-const { user } = get_request_user(Astro)
+const { auth_token, user } = get_request_user(Astro)
 
 if (!user) return HTTP_403_Forbidden()
 
@@ -37,7 +37,7 @@ try {
     if (isNaN(assignment_id) || assignment_id < 0)
         throw new Error(t('invalid_assignment_id'), { cause: 400 })
 
-    order = await get_order_by_id(order_id)
+    order = await get_order_by_id(auth_token, order_id)
     location_name = order.location?.location_name ?? ''
     item = order.items.find(item => item.id === item_id)
     assignment = item?.assignments.find(assignment => assignment.id === assignment_id)

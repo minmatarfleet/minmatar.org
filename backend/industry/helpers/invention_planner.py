@@ -352,8 +352,13 @@ def quote_invention(
     manufacturing_index: Optional[float] = None,
     invention_index: Optional[float] = None,
     copying_index: Optional[float] = None,
+    material_isk: Optional[Dict[int, float]] = None,
 ) -> InventionChoice:
-    """Cheapest way to invent copies for ``quantity`` units at ``facility``."""
+    """Cheapest way to invent copies for ``quantity`` units at ``facility``.
+
+    ``material_isk`` is what one unit of the product's own materials costs the
+    builder, where that isn't Jita sell (a part they build themselves).
+    """
     request = request or InventionRequest()
     eve_type = (
         product
@@ -395,7 +400,7 @@ def quote_invention(
             recipe,
             planner_facility.job_bonuses(*classify_job(recipe, eve_type.id)),
             quantity,
-            ctx.jita,
+            {**ctx.jita, **(material_isk or {})},
             ctx.eiv_prices,
             mfg_index,
         ),

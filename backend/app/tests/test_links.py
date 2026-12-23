@@ -36,6 +36,7 @@ LINKED_PAGES = {
     "/fleets/upcoming/edit/<id>": "fleets/upcoming/edit/[fleet_id].astro",
     "/ships/fittings/<id>": "ships/fittings/[fitting_id].astro",
     "/ships/doctrines/list/<id>": "ships/doctrines/list/[doctrine_id].astro",
+    "/industry/planner/plans/<id>/": "industry/planner/plans/[plan_id].astro",
     "/learning/guides/<name>/": "learning/guides/[name].astro",
     "/api/mentors/calendar.ics": "api/mentors/calendar.ics.ts",
 }
@@ -77,7 +78,7 @@ class LinksTest(SimpleTestCase):
             button["url"]
             for row in message["components"]
             for button in row["components"]
-            if button["url"].startswith("https://staging")
+            if button.get("url", "").startswith("https://staging")
         ]
         self.assertIn("https://staging.example/fleets/history/5", urls)
         self.assertNotIn(PROD_HOST, str(message))

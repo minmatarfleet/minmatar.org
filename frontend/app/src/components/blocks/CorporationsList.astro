@@ -12,8 +12,9 @@ interface Props {
     /** Off where every corporation is in the same alliance and the page already says which. */
     show_alliance?:         boolean;
     /**
-     * Each card shows only while the page's Alpine `corporation_matches(name)`
-     * is true, so the page can filter the list by name.
+     * Each card shows only while the page's Alpine `corporation_matches(id)`
+     * is true, so the page can filter the list. The viewer's corporation is
+     * outlined.
      */
     filterable?:            boolean;
     [propName: string]:     any;
@@ -44,10 +45,10 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 >
     {corporations.map((corporation) =>
         <ComponentBlock
-            class="w-full"
+            class:list={['w-full', { 'corporations-list__own': filterable && corporation.corporation_id === user_corporation_id }]}
             padding_inline='var(--space-s)'
             padding_block='var(--space-s)'
-            x-show={filterable ? `corporation_matches(${JSON.stringify(corporation.corporation_name)})` : undefined}
+            x-show={filterable ? `corporation_matches(${corporation.corporation_id})` : undefined}
         >
             <CorporationItem
                 corporation={corporation}
@@ -64,3 +65,10 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro';
         </slot>
     }
 </Grid>
+
+<style lang="scss">
+    :global(.corporations-list__own) {
+        outline: 1px solid var(--fleet-yellow);
+        outline-offset: -1px;
+    }
+</style>

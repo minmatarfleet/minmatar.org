@@ -59,6 +59,7 @@ def get_corporations(
             "trial": corporation.trial,
             # The associates page shows each corporation's size.
             "member_count": corporation.member_count,
+            "created_at": corporation.created_at,
         }
         if corporation.alliance:
             payload["alliance_id"] = corporation.alliance.alliance_id

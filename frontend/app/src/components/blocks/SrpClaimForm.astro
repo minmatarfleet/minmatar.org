@@ -1,0 +1,168 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { KillmailResolve } from '@dtypes/api.minmatar.org'
+import { get_item_icon } from '@helpers/eve_image'
+import { format_isk } from '@helpers/numbers'
+import { claim_blocked, claim_url } from '@helpers/srp_claim'
+
+/**
+ * The claim for one killmail: what the site checked, what happened in the
+ * pilot's words, and a combat log if they have one. A killmail SRP can't pay
+ * for says why instead.
+ */
+interface Props {
+    /** Resolved against the fleet, so `fleet_check` is set. */
+    killmail:           KillmailResolve;
+    fleet_id:           number;
+    external_killmail_link: string;
+}
+
+const { killmail, fleet_id, external_killmail_link } = Astro.props
+
+const blocked = claim_blocked(t, killmail)
+const log_range = t('srp.claim.log_range')
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import SrpChecks from '@components/blocks/SrpChecks.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<SrpDialog title={t('srp.claim.title').replace('{ship}', killmail.ship_name)} picture={get_item_icon(killmail.ship_type_id, 128)}>
+    {blocked ?
+        <p>{blocked}</p> :
+        <form
+            class="[ srp-claim ]"
+            hx-post={claim_url(translatePath)}
+            hx-target="#modal-description"
+            hx-swap="innerHTML"
+            hx-indicator=".loader"
+            hx-disabled-elt="find button[type='submit']"
+            x-data={`{
+                log: '',
+                log_name: '',
+                log_failed: false,
+                async attach(file) {
+                    this.detach()
+                    if (!file) return
+                    const times = [...(await file.text()).matchAll(/\\[ \\d{4}\\.\\d\\d\\.\\d\\d (\\d\\d:\\d\\d):\\d\\d \\]/g)].map((match) => match[1])
+                    if (times.length === 0) {
+                        this.log_failed = true
+                        return
+                    }
+                    const zipped = new Uint8Array(await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+                    let binary = ''
+                    for (let start = 0; start < zipped.length; start += 32768)
+                        binary += String.fromCharCode(...zipped.subarray(start, start + 32768))
+                    this.log = btoa(binary)
+                    this.log_name = ${JSON.stringify(log_range)}.replace('{from}', times[0]).replace('{to}', times[times.length - 1])
+                },
+                detach() {
+                    this.log = ''
+                    this.log_name = ''
+                    this.log_failed = false
+                },
+            }`}
+        >
+            <input type="hidden" name="fleet_id" value={fleet_id} />
+            <input type="hidden" name="external_killmail_link" value={external_killmail_link} />
+            <input type="hidden" name="gziped_combatlog" x-bind:value="log" />
+
+            <SrpChecks
+                ship_name={killmail.ship_name}
+                in_fleet={killmail.fleet_check?.in_fleet ?? true}
+                killmail_time={killmail.killmail_time}
+                solar_system_name={killmail.solar_system_name}
+                fit_check={killmail.fleet_check?.fit_check}
+                own={true}
+            />
+
+            <label class="[ srp-claim__field ]" for="srp-claim-comments">{t('srp.claim.what_happened')}</label>
+            <Textarea id="srp-claim-comments" name="comments" rows="3" maxlength="255" required aria-describedby="srp-claim-error" />
+
+            <label class="[ srp-claim__log ]" x-show="!log">
+                <span>{t('srp.claim.add_log')}</span>
+                <small>{t('srp.claim.optional')}</small>
+                <Input class="[ visually-hidden ]" type="file" accept=".txt,text/plain" x-on:change="attach($el.files[0]); $el.value = ''" />
+            </label>
+            <div class="[ srp-claim__log srp-claim__log--added ]" x-show="log" style="display: none">
+                <span x-text="log_name"></span>
+                <StylessButton type="button" aria-label={t('srp.claim.remove_log')} x-on:click="detach()">✕</StylessButton>
+            </div>
+            <p role="alert" x-show="log_failed" style="display: none">{t('srp.claim.not_a_log')}</p>
+
+            <div id="srp-claim-error" class="[ srp-claim__error ]" role="alert"></div>
+
+            <Button type="submit" variant="primary">{t('srp.claim.submit').replace('{amount}', format_isk(killmail.amount))}</Button>
+        </form>
+    }
+</SrpDialog>
+
+<style lang="scss">
+    .srp-claim {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .srp-claim__field {
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+    }
+
+    .srp-claim__log {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        min-height: 2.75rem;
+        padding-inline: var(--space-s);
+        border: 1px dashed var(--border-color-hover);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        cursor: pointer;
+
+        small {
+            color: var(--faded);
+            font-weight: 400;
+        }
+
+        &:focus-within {
+            outline: 2px solid var(--fleet-yellow);
+        }
+
+        :global(.styless-button) {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+            margin-inline-end: calc(-1 * var(--space-s));
+        }
+    }
+
+    // The file input takes the label's clicks and keys, not its space.
+    .srp-claim__log :global(.input-group) {
+        position: absolute;
+        width: 1px;
+        overflow: hidden;
+    }
+
+    .srp-claim__log--added {
+        border-style: solid;
+        cursor: default;
+    }
+
+    .srp-claim__error {
+        color: var(--fleet-red-text);
+        font-size: var(--step--1);
+
+        &:empty {
+            display: none;
+        }
+    }
+</style>

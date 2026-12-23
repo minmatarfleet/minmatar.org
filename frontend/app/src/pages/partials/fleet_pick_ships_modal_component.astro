@@ -28,6 +28,7 @@ import { composition_groups, listed_once, ship_mark } from '@helpers/fleet_ships
 import { BURST_KINDS, counts_from_bursts, default_burst_counts } from '@helpers/fleet_roles'
 import type { BurstKind } from '@helpers/api.minmatar.org/fleets'
 import { query_string } from '@helpers/string'
+import { CLOSE_WHEN_SAVED, RESULT_ID, SIGNED_UP } from '@helpers/fleet_coming'
 import { get_ship_hulls } from '@helpers/sde/ships'
 import { get_item_icon } from '@helpers/eve_image'
 import type { ShipHull } from '@dtypes/layout_components'
@@ -275,10 +276,6 @@ const SAVE_URL = `${translatePath('/partials/fleet_ship_volunteers_component/')}
     ...(can_manage && { can_manage: true }),
 })}`
 
-const CLOSE_MODAL = "if (event.detail.successful) close_modal()"
-// The save response sends fleet-ships-picked only when it stored at least one ship.
-const SIGNED_UP = "window.capture_event && window.capture_event('fleet_signed_up', { fleet_id: event.detail.fleet_id, ships: event.detail.ships })"
-
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 
@@ -298,11 +295,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <form
         class="[ pick-ships ]"
         hx-post={SAVE_URL}
-        hx-target="#fleet-ships"
-        hx-swap="outerHTML transition:true"
+        hx-target={`#${RESULT_ID}`}
+        hx-swap="innerHTML"
         hx-indicator=".loader"
-        hx-on--after-request={CLOSE_MODAL}
-        hx-on:fleet-ships-picked={SIGNED_UP}
+        {...CLOSE_WHEN_SAVED}
+        {...SIGNED_UP}
         x-data={form_state}
     >
         <Flexblock gap='var(--space-m)' class="[ pick-ships__body ]">

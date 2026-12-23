@@ -1,18 +1,29 @@
 // Fixtures for the Industry feature stories (rust/stories/features/industry/).
 // Typed with the blocks' own prop types so `npm run check` fails when the API or the props change.
 import type {
+    BuildIdea,
+    BuildImprovements,
+    BuildItem,
+    BuildLocation,
+    BuildPart,
+    BuildProfit,
     BuybackContract,
     FreightContract,
+    LoyaltyBuyOptions,
     LoyaltyCurrency,
+    LoyaltyMarketOrder,
     LoyaltyOffer,
+    LoyaltyPurchase,
+    OrderFitting,
     Product,
     ProductBuild,
     ProductBuildMaterial,
     ProductInsights,
     ProductOrderLine,
     ProductRunningJob,
-    OrderFitting,
+    PlanStage, SavedPlan, SavedPlanSummary,
 } from '@dtypes/api.minmatar.org'
+import type { BuildChoice } from '@helpers/build_profit'
 import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
 
@@ -599,6 +610,7 @@ export const freight_reward_checks: FreightContract[] = [
     freight(11, { reward_check: 'unchecked' }),
 ]
 
+/** Finished contracts as a hauler gets them. */
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {
     status: 'finished',
     issuer_id: builders[index % builders.length].id,
@@ -610,6 +622,18 @@ export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_,
     date_completed: iso_from_now(-(index + 2) * DAY + (12 + index) * HOUR),
     completed_by_id: vard.id,
     completed_by_character_name: vard.name,
+    reward_check: 'correct',
+    expected_reward: 1_800_000 + index * 3_100_000,
+}))
+
+/** The same as the API sends them to anyone else: no amounts, and no route or delivery on a finished one. */
+export const without_freight_details = (contracts: FreightContract[]): FreightContract[] => contracts.map((contract) => ({
+    ...contract,
+    reward: null,
+    collateral: null,
+    reward_check: null,
+    expected_reward: null,
+    ...(contract.status === 'finished' ? { start_location_name: null, end_location_name: null, date_completed: null, updated_at: null } : {}),
 }))
 
 // ---------------------------------------------------------------------------
@@ -796,5 +820,419 @@ export const loyalty_currency: LoyaltyCurrency = {
     allow_buy: false,
     default_isk_per_lp: 700,
     express_isk_per_lp: null,
+    conversion_fee_percent: 10,
     is_active: true,
 }
+
+/** Selling LP to us and buying it from us (components/blocks/loyalty/). */
+export const loyalty_trade_currency: LoyaltyCurrency = { ...loyalty_currency, allow_buy: true }
+export const loyalty_sale: LoyaltyMarketOrder = {
+    id: 4180,
+    loyalty_point_id: loyalty_currency.id,
+    loyalty_point_name: loyalty_currency.name,
+    corporation_id: loyalty_currency.corporation_id,
+    side: 'sell',
+    tier: 'standard',
+    quantity: 1_800_000,
+    quantity_claimed: 0,
+    quantity_remaining: 1_800_000,
+    isk_per_lp: 700,
+    status: 'open',
+    express_due_at: null,
+    created_by_user_id: 7,
+    created_by_name: 'Arda Vell',
+    created_by_character_id: 634915984,
+    claimed_by_user_id: null,
+    claimed_by_name: null,
+    claimed_by_character_id: null,
+    seller_character_id: 634915984,
+    seller_character_name: 'Arda Vell',
+    destination_character_name: '',
+    discord_thread_id: null,
+    notes: '',
+    claims: [],
+    created_at: '2026-12-22T10:00:00Z',
+    updated_at: '2026-12-22T10:00:00Z',
+    completed_at: null,
+}
+/** The same sale with a buyer: the pilot sends the LP next. */
+export const loyalty_sale_with_buyer: LoyaltyMarketOrder = {
+    ...loyalty_sale,
+    status: 'awaiting_lp',
+    quantity_claimed: 1_800_000,
+    quantity_remaining: 0,
+    destination_character_name: 'Quiet Harbour Holdings',
+    claims: [{
+        id: 1,
+        amount: 1_800_000,
+        claimed_by_user_id: 9,
+        claimed_by_name: null,
+        claimed_by_character_id: null,
+        destination_character_name: 'Quiet Harbour Holdings',
+        destination_corporation_name: 'Quiet Harbour Holdings',
+        destination_corporation_id: 98429201,
+        created_at: '2026-12-22T14:00:00Z',
+    }],
+}
+export const loyalty_buy_options: LoyaltyBuyOptions = {
+    lp_today: 2_400_000,
+    lp_owed: 0,
+    lp_per_day: 90_000,
+    needs_ticket: false,
+    has_discord: true,
+    corporations: [{ id: 98429201, name: 'Boreal Foundry' }],
+    characters: [{ id: 634915984, name: 'Arda Vell' }],
+    ships: [
+        { type_id: 17732, name: 'Tempest Fleet Issue', lp_cost: 100_000, isk_cost: 20_000_000 },
+        { type_id: 33157, name: 'Hurricane Fleet Issue', lp_cost: 40_000, isk_cost: 10_000_000 },
+        { type_id: 17713, name: 'Stabber Fleet Issue', lp_cost: 18_000, isk_cost: 5_000_000 },
+        { type_id: 17812, name: 'Republic Fleet Firetail', lp_cost: 4_000, isk_cost: 2_000_000 },
+    ],
+}
+export const loyalty_purchase: LoyaltyPurchase = {
+    id: 4182,
+    reference: 'LP 4182',
+    loyalty_point_id: loyalty_currency.id,
+    corporation_id: loyalty_currency.corporation_id,
+    status: 'awaiting_isk',
+    delivery: 'lp',
+    quantity: 810_000,
+    isk_per_lp: 700,
+    conversion_fee_percent: 10,
+    store_isk: 0,
+    fee_isk: 0,
+    total_isk: 567_000_000,
+    send_to_id: 98429201,
+    send_to_name: 'Boreal Foundry',
+    contract_to: 'Harbour Conversion Desk',
+    items: [],
+    buyer_character_id: 634915984,
+    buyer_character_name: 'Arda Vell',
+    buyer_corporation_name: 'Boreal Foundry',
+    uses_ticket: false,
+    ticket_url: '',
+    created_at: '2026-12-22T10:00:00Z',
+    status_changed_at: '2026-12-22T10:00:00Z',
+}
+
+// ---------------------------------------------------------------------------
+// Build planner: 20 Sabres, as the design has them, and lists
+// ---------------------------------------------------------------------------
+const M = 1_000_000
+const build_location = (key: string, system_name: string, [materials, jobs, freight]: number[], sale: number): BuildLocation => {
+    const cost = materials + jobs + freight
+    return {
+        key,
+        system_name,
+        cost_isk: cost * M,
+        materials_isk: materials * M,
+        jobs_and_tax_isk: jobs * M,
+        blueprint_isk: 0,
+        freight_isk: freight * M,
+        profit_isk: (sale - cost) * M,
+        margin_percent: Math.round((sale - cost) / sale * 1000) / 10,
+        structures: [
+            { name: `${system_name} Freeport`, type_id: 35827, location_id: 1035000000004 },
+            { name: `${system_name} Reactions`, type_id: 35836, location_id: 1035000000005 },
+        ],
+        unpriced: [],
+        ore: {},
+        refine_rate: null,
+        stock_isk: 0,
+    }
+}
+
+const build_item: BuildItem = {
+    type_id: 22456,
+    name: 'Sabre',
+    is_ship: true,
+    is_reaction: false,
+    is_invented: true,
+    quantity: 20,
+    quantity_step: 1,
+    month_quantity: null,
+    market: { system_name: 'Amamake', unit_price_isk: 48.1 * M, sold: 27, days_to_sell: 21, fees_percent: 5 },
+    here: {
+        cost_isk: 647 * M,
+        profit_isk: 267 * M,
+        margin_percent: 29.2,
+        blueprint_me: 2,
+        blueprint_te: 4,
+        own_blueprint: false,
+        invention: { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2 },
+        build_type_ids: [16670, 11532],
+    },
+}
+
+const build_part = (type_id: number, name: string, is_reaction: boolean, saving: number, margin_percent: number): BuildPart => ({
+    type_id, name, is_reaction, margin_percent,
+    quantity: 1200,
+    build: saving > 0,
+    can_build: true,
+    can_buy: true,
+    saving_isk: saving * M,
+})
+
+/** 20 Sabres, 3 weeks of sales. */
+export const build_profit: BuildProfit = {
+    items: [build_item],
+    location: 'amamake',
+    locations: [
+        build_location('amamake', 'Amamake', [471, 149, 27], 914),
+        build_location('resbroko', 'Resbroko', [497, 105, 47], 914),
+        build_location('auner', 'Auner', [580, 142, 47], 914),
+        build_location('gukarla', 'Gukarla', [520, 163, 176], 914),
+    ],
+    parts: [
+        build_part(16670, 'Crystalline Carbonide', true, 9.5, 18),
+        build_part(16673, 'Fernite Carbide', true, 4.1, 11),
+        build_part(16683, 'Ferrogel', true, -2.3, -4),
+        build_part(11532, 'Ion Thruster', false, 21, 24),
+        build_part(11542, 'Fernite Carbide Composite Armor Plate', false, 12, 17),
+        build_part(11549, 'Nanoelectrical Microprocessor', false, -1.2, -3),
+    ],
+    inventions: [],
+    refiner: null,
+    refiners: null,
+}
+/** What the address asks for: 20 Sabres, everything else as the planner picks. */
+export const build_choice: BuildChoice = {
+    items: [{ type_id: 22456, quantity: 20, blueprint: '' }],
+    location: '',
+    open: '',
+    tab: 'where',
+    build: [],
+    buy: [],
+    refiner: null,
+    adding: false,
+    plan: null,
+}
+
+/** Answered on the Invention tab: the decryptors, best profit first. */
+export const build_invention: BuildProfit = {
+    ...build_profit,
+    inventions: [{
+        type_id: 22456,
+        name: 'Sabre',
+        own_copies: null,
+        decryptors: [
+            { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2, profit_isk: 267 * M, margin_percent: 29.2 },
+            { source_type_id: 16241, decryptor_type_id: 34202, decryptor_name: 'Attainment Decryptor', chance: 0.61, runs_per_copy: 5, profit_isk: 251 * M, margin_percent: 27.5 },
+            { source_type_id: 16241, decryptor_type_id: null, decryptor_name: 'No decryptor', chance: 0.34, runs_per_copy: 1, profit_isk: 128 * M, margin_percent: 14 },
+        ],
+    }],
+}
+
+/** The pilot has a dozen copies in EVE, and half the materials in Amamake. */
+export const build_own: BuildProfit = {
+    ...build_invention,
+    items: [{ ...build_item, here: { ...build_item.here!, blueprint_me: 5, blueprint_te: 14, own_blueprint: true, invention: null } }],
+    locations: build_profit.locations.map((location, index) => index > 0 ? location : {
+        ...location, materials_isk: 231 * M, stock_isk: 240 * M, cost_isk: 407 * M, profit_isk: 507 * M, margin_percent: 55.5,
+    }),
+    inventions: build_invention.inventions.map((invention) => ({ ...invention, own_copies: { me: 5, te: 14 } })),
+}
+
+/** Three items, one of them more than the market takes. */
+export const build_list: BuildProfit = {
+    ...build_profit,
+    items: [
+        build_item,
+        {
+            ...build_item, type_id: 24702, name: 'Hurricane', is_invented: false, quantity: 10, month_quantity: 6,
+            market: { ...build_item.market, sold: 6, days_to_sell: 47 },
+            here: { ...build_item.here!, profit_isk: 120 * M, margin_percent: 15, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [] },
+        },
+        {
+            ...build_item, type_id: 644, name: 'Typhoon', is_invented: false, quantity: 260, month_quantity: 32,
+            market: { ...build_item.market, sold: 32, days_to_sell: 228 },
+            here: { ...build_item.here!, profit_isk: -40 * M, margin_percent: -2, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [57478] },
+        },
+    ],
+}
+export const build_list_choice: BuildChoice = {
+    ...build_choice,
+    items: build_list.items.map(({ type_id, quantity }) => ({ type_id, quantity, blueprint: '' })),
+}
+
+/** Too dear to make anywhere, and one material without a price. */
+export const build_loss: BuildProfit = {
+    items: [{
+        ...build_item,
+        type_id: 28668,
+        name: 'Nanite Repair Paste',
+        is_ship: false,
+        is_invented: false,
+        quantity: 10_000,
+        quantity_step: 10,
+        market: { ...build_item.market, sold: 280_000, days_to_sell: 1 },
+        here: { cost_isk: 289 * M, profit_isk: -18 * M, margin_percent: -6.6, blueprint_me: 10, blueprint_te: 20, own_blueprint: false, invention: null, build_type_ids: [] },
+    }],
+    location: 'amamake',
+    locations: [
+        { ...build_location('amamake', 'Amamake', [245, 20, 24], 271), unpriced: ['Gel-Matrix Biopaste'] },
+        build_location('gukarla', 'Gukarla', [240, 20, 171], 271),
+    ],
+    parts: [],
+    inventions: [],
+    refiner: null,
+    refiners: null,
+}
+
+/** A reaction: it sells in Jita. */
+export const build_reaction: BuildProfit = {
+    ...build_loss,
+    items: [{
+        ...build_loss.items[0],
+        type_id: 33362,
+        name: 'Plasmonic Metamaterials',
+        is_reaction: true,
+        quantity: 100_000,
+        quantity_step: 200,
+        market: { system_name: null, unit_price_isk: 14_500, sold: null, days_to_sell: null, fees_percent: 5 },
+        here: { cost_isk: 1210 * M, profit_isk: 168 * M, margin_percent: 12.2, blueprint_me: 0, blueprint_te: 0, own_blueprint: false, invention: null, build_type_ids: [] },
+    }],
+    locations: [build_location('amamake', 'Amamake', [1100, 60, 50], 1378)],
+}
+
+export const build_ideas: BuildIdea[] = [
+    { type_id: 24702, name: 'Hurricane', profit_each_isk: 12 * M, margin_percent: 24, sold: 39, market_name: 'Amamake' },
+    { type_id: 22456, name: 'Sabre', profit_each_isk: 13 * M, margin_percent: 29, sold: 35, market_name: 'Amamake' },
+    { type_id: 644, name: 'Typhoon', profit_each_isk: 8 * M, margin_percent: 6, sold: 32, market_name: 'Amamake' },
+]
+
+const ore = { 'Compressed Veldspar': 11_400_000, 'Compressed Plagioclase': 3_700_000, 'Compressed Zeolites': 325_000 }
+const own_refiner = (character_id: number, character_name: string, refine_rate: number, profit: number, [reprocessing, efficiency, simple, moon]: number[]) => ({
+    character_id, character_name, refine_rate,
+    profit_isk: profit * M,
+    margin_percent: profit / 16.6,
+    reprocessing_level: reprocessing,
+    reprocessing_efficiency_level: efficiency,
+    simple_ore_processing_level: simple,
+    ubiquitous_moon_ore_processing_level: moon,
+    implant_bonus: 0,
+    helps_others: false,
+})
+
+/** 10 Maelstroms on the Refining tab: three characters with few skills, and two members who help. */
+export const build_refining: BuildProfit = {
+    ...build_profit,
+    items: [{ ...build_item, type_id: 24694, name: 'Maelstrom', is_invented: false, quantity: 10, here: { ...build_item.here!, invention: null } }],
+    locations: [{ ...build_location('amamake', 'Amamake', [1350, 229, 51], 1862), ore, refine_rate: 0.66 }],
+    refiner: { character_id: kel.id, character_name: kel.name, is_own: true, implant_bonus: 0 },
+    refiners: {
+        characters: [
+            own_refiner(kel.id, kel.name, 0.66, 232, [3, 1, 0, 0]),
+            own_refiner(rattini.id, rattini.name, 0.61, 156, [2, 0, 0, 0]),
+        ],
+        helpers: [
+            { character_id: hek.id, character_name: hek.name, refine_rate: 0.86, profit_isk: 451 * M, margin_percent: 24, ore: { ...ore, 'Compressed Veldspar': 8_700_000 } },
+            { character_id: amamake.id, character_name: amamake.name, refine_rate: 0.81, profit_isk: 408 * M, margin_percent: 22, ore },
+        ],
+        can_ask: true,
+    },
+}
+export const build_refining_choice: BuildChoice = { ...build_choice, items: [{ type_id: 24694, quantity: 10, blueprint: '' }], tab: 'refining' }
+
+/** 25 Sabres leave less over than 20. */
+export const build_sizes: BuildImprovements = {
+    sizes: [
+        { quantity: 16, wasted_isk: 22 * M, each_isk: 13.6 * M, profit_isk: 218 * M, margin_percent: 29 },
+        { quantity: 20, wasted_isk: 38 * M, each_isk: 13.3 * M, profit_isk: 267 * M, margin_percent: 28 },
+        { quantity: 24, wasted_isk: 35 * M, each_isk: 13.9 * M, profit_isk: 334 * M, margin_percent: 30 },
+        { quantity: 25, wasted_isk: 26 * M, each_isk: 14.3 * M, profit_isk: 358 * M, margin_percent: 31 },
+        { quantity: 32, wasted_isk: 29 * M, each_isk: 14.7 * M, profit_isk: 470 * M, margin_percent: 32 },
+    ],
+    suggested: 25,
+    help_isk: null,
+}
+/** Nothing to gain from another size, much from better skills. */
+export const build_help: BuildImprovements = { sizes: [], suggested: null, help_isk: 220 * M }
+
+/** Around now, so a story always shows jobs that run. */
+const from_now = (hours: number): string => new Date(Date.now() + hours * HOUR).toISOString()
+const lines = (...rows: [number, string, number][]): PlanStage['lines'] => rows.map(([type_id, name, quantity]) => ({ type_id, name, quantity }))
+const reactions: [number, string, number, number][] = [[16673, 'Fernite Carbide', 5, 15], [16670, 'Crystalline Carbonide', 1, 14], [16683, 'Ferrogel', 4, 17]]
+const plan_jobs = (rows: [number, string, number, number][], activity_id = 11) => rows.map(([type_id, name, jobs, runs]) => ({ type_id, name, activity_id, jobs, runs }))
+
+const empty_stage: Omit<PlanStage, 'kind' | 'number'> = {
+    structures: [], lines: [], stock: [], copies: [], destination: null, volume_m3: 0, collateral_isk: 0, reward_isk: null,
+    ore: [], refiners: [], refiner: null, is_helper: false, minerals: [], short: [], shares: [], running: null, selling: [],
+}
+const plan_stages: SavedPlan['stages'] = [
+    { kind: 'buy', count: 32 }, { kind: 'ship', count: 0 }, { kind: 'refine', count: 3 }, { kind: 'invent', count: 5 },
+    { kind: 'react', count: 22 }, { kind: 'build', count: 14 }, { kind: 'build', count: 2 }, { kind: 'sell', count: 0 },
+]
+const plan_at = (number: number, stage: Partial<PlanStage>): SavedPlan => ({
+    id: 7,
+    items: [{ type_id: 22456, name: 'Sabre', is_ship: true, quantity: 20, sells_in: 'Amamake', days_to_sell: 21 }],
+    system_name: 'Amamake',
+    cost_isk: 619 * M,
+    profit_isk: 267 * M,
+    margin_percent: 28,
+    stage: number,
+    stages: plan_stages,
+    ready_at: stage.running?.ready_at ?? null,
+    seconds_left: 8 * 24 * 3600,
+    choice: { items: [{ type_id: 22456, quantity: 20, decryptor: 'auto', me: null, te: null, use_own: true }], build: [], buy: [], location: 'amamake', refiner: null },
+    ping_on_discord: true,
+    fees_percent: 5,
+    current: { ...empty_stage, kind: plan_stages[number].kind, number, ...stage },
+})
+const refinery = { name: 'Reactions & Reprocessing', type_id: 35836, location_id: null }
+const plan_ore = lines([62516, 'Compressed Veldspar', 451_400], [62528, 'Compressed Plagioclase', 158_700], [62463, 'Compressed Zeolites', 5_100])
+const refiners = [
+    { character_id: kel.id, character_name: kel.name, refine_rate: 0.66 },
+    { character_id: rattini.id, character_name: rattini.name, refine_rate: 0.61 },
+]
+const run = ({ id, name }: { id: number, name: string }, jobs: number, hours: number) =>
+    ({ character_id: id, character_name: name, jobs, started_at: from_now(-10), ready_at: from_now(hours) })
+
+/** A saved plan for 20 Sabres, at each of its steps. */
+export const plan_buy = plan_at(0, {
+    lines: lines(
+        [62516, 'Compressed Veldspar', 451_400], [62528, 'Compressed Plagioclase', 158_700], [62463, 'Compressed Zeolites', 5_100],
+        ...Array.from({ length: 29 }, (_, index): [number, string, number] => [16633 + index, `Moon material ${index + 1}`, 1_200 + index]),
+    ),
+})
+/** Part of it, or all, was in the pilot's hangar. */
+export const plan_stock = plan_at(0, { ...plan_buy.current, stock: lines([34, 'Tritanium', 4_200_000], [35, 'Pyerite', 850_000]) })
+export const plan_all_stock: SavedPlan = {
+    ...plan_at(0, { stock: plan_stock.current.stock }),
+    stages: plan_stages.map((stage) => stage.kind === 'buy' ? { ...stage, count: 0 } : stage),
+}
+export const plan_ship = plan_at(1, { destination: 'Amamake', volume_m3: 13_881, collateral_isk: 442_909_084, reward_isk: 26_643_636 })
+export const plan_refine = plan_at(2, { structures: [refinery], ore: plan_ore, refiners, refiner: refiners[0] })
+/** Another member refines, a bit worse than the plan counted on. */
+export const plan_helper = plan_at(2, {
+    structures: [refinery],
+    ore: plan_ore,
+    refiners,
+    refiner: { character_id: hek.id, character_name: hek.name, refine_rate: 0.86 },
+    is_helper: true,
+    minerals: lines([34, 'Tritanium', 44_571_384], [35, 'Pyerite', 22_285_692], [36, 'Mexallon', 3_342_854]),
+    short: lines([36, 'Mexallon', 12_400]),
+})
+export const plan_invent = plan_at(3, {
+    structures: [{ ...refinery, name: 'Police Weapons Facility', type_id: 35827 }],
+    copies: [{ name: 'Sabre', copies: 5, runs: null }],
+    shares: [{ character_id: null, character_name: '', job_count: 9, jobs: [...plan_jobs([[16243, 'Thrasher Blueprint', 1, 8]], 5), ...plan_jobs([[22457, 'Sabre Blueprint', 8, 1]], 8)] }],
+})
+export const plan_react = plan_at(4, {
+    structures: [refinery],
+    shares: [
+        { character_id: kel.id, character_name: kel.name, job_count: 10, jobs: plan_jobs(reactions) },
+        { character_id: rattini.id, character_name: rattini.name, job_count: 12, jobs: plan_jobs([[16679, 'Fullerides', 12, 9]]) },
+    ],
+})
+const runs = [run(kel, 10, 14), run(rattini, 12, 5)]
+export const plan_waiting = plan_at(4, { running: { started_at: from_now(-10), ready_at: from_now(14), runs, seen: false } })
+export const plan_ready = plan_at(4, { running: { started_at: from_now(-10), ready_at: from_now(-1), runs: [run(kel, 10, -1)], seen: true } })
+export const plan_sell = plan_at(7, {
+    selling: [{ type_id: 22456, name: 'Sabre', quantity: 20, system_name: 'Amamake', unit_price_isk: 48_090_000, after_fees_isk: 914 * M }],
+})
+export const saved_plans: SavedPlanSummary[] = [
+    plan_buy,
+    { ...plan_sell, id: 8, items: [{ ...plan_sell.items[0], type_id: 24702, name: 'Hurricane' }], profit_isk: 237 * M },
+    { ...plan_waiting, id: 9, items: [{ ...plan_waiting.items[0], type_id: 11978, name: 'Scimitar', quantity: 5 }], profit_isk: 78 * M, margin_percent: 14 },
+]

@@ -1,0 +1,50 @@
+---
+/** The LP desk's orders from buyers. POST with `action` moves the `purchase` on a step. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { LoyaltyPurchase, LoyaltyPurchaseAction } from '@dtypes/api.minmatar.org'
+import { get_loyalty_purchases, post_loyalty_purchase_action } from '@helpers/api.minmatar.org/loyalty'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+let error = ''
+if (Astro.request.method === 'POST') {
+    try {
+        await post_loyalty_purchase_action(
+            auth_token,
+            parseInt(params.get('purchase') ?? '') || 0,
+            (params.get('action') ?? '') as LoyaltyPurchaseAction,
+        )
+    } catch (e) {
+        error = (e as Error).message || t('industry.loyalty.action.error')
+    }
+}
+
+let purchases: LoyaltyPurchase[] = []
+let fetch_error: Error | null = null
+try {
+    purchases = await get_loyalty_purchases(auth_token)
+} catch (e) {
+    fetch_error = e as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import DeskPurchases from '@components/blocks/loyalty/DeskPurchases.astro'
+---
+
+{fetch_error ?
+    <section id="loyalty-desk-purchases">
+        <ErrorRefetch args={{
+            partial: translatePath('/partials/loyalty_desk_purchases_component/'),
+            error: fetch_error,
+            delay: parseInt(params.get('delay') ?? '0') || 0,
+            target: '#loyalty-desk-purchases',
+        }} />
+    </section> :
+    <DeskPurchases purchases={purchases} error={error} />
+}

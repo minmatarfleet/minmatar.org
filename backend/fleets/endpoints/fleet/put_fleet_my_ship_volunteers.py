@@ -23,6 +23,7 @@ from fleets.endpoints.schemas import (
     EveFleetShipVolunteerResponse,
     SetMyShipVolunteersRequest,
 )
+from fleets.helpers.coming import forget_coming
 from fleets.helpers.composition import (
     academy_keys,
     fleet_composition,
@@ -217,13 +218,17 @@ def set_my_ship_volunteers(
                 )
             )
         EveFleetShipVolunteer.objects.bulk_create(rows)
+        if rows:
+            forget_coming(fleet, request.user)
         # bulk_create sends no signals: picking ships is I'm in on a
         # private fleet (docs/fleets/private-fleets.md).
         sync_answer_from_ships(fleet, request.user.pk)
 
-    forget_fleet_window(fleet.id)
+    # After the commit, also when a caller has its own transaction open: the
+    # window would cache the old roster, and the MOTD is a call to ESI.
+    transaction.on_commit(lambda: forget_fleet_window(fleet.id))
     # Cynos in the MOTD come from ship volunteers.
-    try_refresh_active_fleet_motd(fleet)
+    transaction.on_commit(lambda: try_refresh_active_fleet_motd(fleet))
 
     mine = (
         EveFleetShipVolunteer.objects.filter(

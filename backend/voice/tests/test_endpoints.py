@@ -11,14 +11,20 @@ from django.utils import timezone
 
 from app.testing import make_token
 from eveonline.helpers.characters import set_primary_character
+from users.jwt_auth import encode_jwt
 from voice import connect, store
-from voice.identity import issue_voice_jwt, upsert_identity
+from voice.identity import (
+    decode_voice_jwt,
+    issue_voice_jwt,
+    upsert_identity,
+)
 from voice.tasks import publish_fleet_wing_pilots
 from voice.views import SESSION_KEY, STATE_SESSION_KEY, voice_sso_complete
 from voice.models import (
     MAX_CERTIFICATES,
     VoiceBan,
     VoiceCertificate,
+    VoiceChannelLease,
     VoiceConnectToken,
     VoiceGrant,
 )
@@ -162,6 +168,32 @@ class SignInTest(VoiceApiTestCase):
         self.assertFalse(
             VoiceGrant.objects.filter(expires_at__isnull=True).exists()
         )
+
+    def test_a_voice_sign_in_ends_when_the_character_changes_owner(self):
+        def status(token):
+            return (
+                Client()
+                .get("/api/voice/status", HTTP_AUTHORIZATION=f"Bearer {token}")
+                .status_code
+            )
+
+        identity = upsert_identity(42, "Sold Char", owner_hash="owner-a")
+        token = issue_voice_jwt(identity)
+        self.assertEqual(status(token), 200)
+        self.assertNotIn("owner-a", str(decode_voice_jwt(token)))
+        new_owner = upsert_identity(42, "Sold Char", owner_hash="owner-b")
+        self.assertEqual(status(token), 401)
+        self.assertEqual(status(issue_voice_jwt(new_owner)), 200)
+
+    def test_a_voice_token_that_names_no_owner_is_refused(self):
+        identity = upsert_identity(42, "Old Token", owner_hash="owner-a")
+        payload = decode_voice_jwt(issue_voice_jwt(identity))
+        del payload["owner"]
+        response = Client().get(
+            "/api/voice/status",
+            HTTP_AUTHORIZATION=f"Bearer {encode_jwt(payload)}",
+        )
+        self.assertEqual(response.status_code, 401)
 
 
 class StatusConnectTest(VoiceApiTestCase):
@@ -449,27 +481,46 @@ class FleetToolsTest(VoiceApiTestCase):
             publish_fleet_wing_pilots(self.fleet_.id)
         self.assertEqual(list(publish.call_args.args[0]), [501])
 
-    def test_kick_queues_a_command_and_ends_fleet_access(self):
+    def kick(self, user):
+        response = self.call(
+            "post",
+            f"/fleets/{self.fleet_.id}/kick",
+            make_token(user),
+            {"character_id": self.pilot_char.character_id},
+        )
+        self.assertEqual(response.status_code, 204)
+        return [
+            json.loads(item)
+            for item in store.memory_store().lrange(store.COMMANDS_KEY, 0, -1)
+        ]
+
+    def test_an_fc_kicks_from_their_fleets_branch(self):
         identity = self.identity(self.pilot_char)
+        lease = VoiceChannelLease.active().get(fleet=self.fleet_)
         VoiceGrant.objects.create(
             character_id=self.pilot_char.character_id,
             fleet=self.fleet_,
             source=VoiceGrant.SOURCE_IN_FLEET,
         )
-        response = self.call(
-            "post",
-            f"/fleets/{self.fleet_.id}/kick",
-            make_token(self.fc_user),
-            {"character_id": self.pilot_char.character_id},
-        )
-        self.assertEqual(response.status_code, 204)
-        command = json.loads(
-            store.memory_store().lrange(store.COMMANDS_KEY, 0, -1)[0]
-        )
+        (command,) = self.kick(self.fc_user)
         self.assertEqual(command["identity_id"], identity.id)
+        self.assertEqual(command["branch"], lease.branch)
+        self.assertEqual(command["lease_id"], lease.id)
         self.assertFalse(
             VoiceGrant.objects.filter(expires_at__isnull=True).exists()
         )
+
+    def test_an_fc_without_a_voice_fleet_disconnects_nobody(self):
+        self.identity(self.pilot_char)
+        VoiceChannelLease.objects.filter(fleet=self.fleet_).delete()
+        self.assertEqual(self.kick(self.fc_user), [])
+
+    def test_a_voice_admin_kicks_from_the_server(self):
+        self.identity(self.pilot_char)
+        self.fc_user.is_superuser = True
+        self.fc_user.save()
+        (command,) = self.kick(self.fc_user)
+        self.assertNotIn("branch", command)
 
     def test_only_voice_admins_ban(self):
         data = {"character_id": self.pilot_char.character_id, "reason": "spam"}

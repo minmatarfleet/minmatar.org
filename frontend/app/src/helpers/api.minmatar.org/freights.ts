@@ -1,11 +1,12 @@
 import type {
     FreightContract,
+    FreightContractHistory,
     FreightContractsStats,
     FreightDestinations,
     FreightQuote,
     FreightQuoteError,
     FreightQuoteOptions,
-    FreightPreset,
+    FreightPopularRoute,
     FreightStandardRoute,
     FreightSystem,
     SpaceTruckerStatistics,
@@ -15,8 +16,17 @@ import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/freight`
 
-export async function get_contracts(history:boolean = false, token?: ApiToken) {
-    return await api_request<FreightContract[]>(`${API_ENDPOINT}/contracts${history ? '/history' : ''}`, {
+export async function get_contracts(token?: ApiToken) {
+    return await api_request<FreightContract[]>(`${API_ENDPOINT}/contracts`, {
+        token,
+        error: 'Error fetching freight contracts',
+    })
+}
+
+/** One page of finished contracts, newest delivery first; `q` searches all of them. */
+export async function get_contracts_history({ q, limit, offset }: { q: string, limit: number, offset: number }, token?: ApiToken) {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset), ...(q ? { q } : {}) })
+    return await api_request<FreightContractHistory>(`${API_ENDPOINT}/contracts/history?${params}`, {
         token,
         error: 'Error fetching freight contracts',
     })
@@ -74,14 +84,13 @@ export async function get_freight_standard_routes(origin_system_id: number | nul
 }
 
 /**
- * The alliance's usual stations, offered as one-click From and To: the ends
- * of the standard routes, busiest first, each one a stop the calculator can
- * price from anywhere.
+ * The routes with the most finished contracts in the last 90 days, busiest
+ * first, each between two stops the calculator can price.
  */
-export async function get_freight_presets(token?: ApiToken) {
-    return await api_request<FreightPreset[]>(`${API_ENDPOINT}/presets`, {
+export async function get_freight_popular_routes(token?: ApiToken) {
+    return await api_request<FreightPopularRoute[]>(`${API_ENDPOINT}/popular-routes`, {
         token,
-        error: 'Error fetching freight presets',
+        error: 'Error fetching popular freight routes',
     })
 }
 

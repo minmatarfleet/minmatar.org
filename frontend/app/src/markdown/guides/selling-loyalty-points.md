@@ -54,9 +54,9 @@ Be extremely careful of scams — loyalty point scams are fairly common. Only us
 
 1. Join the [Minmatar Fleet Discord](https://discord.gg/minmatar)
 2. Go to our [loyalty point store page](/industry/loyalty/)
-3. Press **Sell Loyalty Points**
-4. Select the type and amount
-5. Follow the instructions in the thread
+3. Pick your character and how much LP to sell, then press **Sell**
+4. When we have a buyer, the page shows the corporation to send your LP to and the amount
+5. Send it in game, then press **I've sent the LP**
 
 **Important:** There is no loyalty point ledger, so you will need to provide screenshots of the steps for the broker so that they can confirm you sent the loyalty points.
 

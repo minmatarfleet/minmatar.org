@@ -8,6 +8,7 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { can_manage_hub } from '@helpers/manage'
 import { get_my_tasks, get_task_assignees } from '@helpers/api.minmatar.org/tasks'
+import { accept_url } from '@helpers/associates'
 import { get_player_icon } from '@helpers/eve_image'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -51,18 +52,21 @@ const page_title = t('tasks.page_title')
 
 // The subtitle counts what the list below shows: tasks that need the pilot
 // first, else the other open rows (suggestions, still-needed questions and
-// team work up for grabs), so it never says "Nothing open" above open tasks.
+// team work up for grabs), and says nothing when the list is empty.
 const other_open = board ? board.minute.length + board.up_for_grabs.length : 0
-function open_fact(): string {
+function open_fact(): string | undefined {
     if (needs_you === 1) return t('tasks.need_you_one')
     if (needs_you > 1) return t('tasks.need_you').replace('~COUNT', String(needs_you))
     if (other_open === 1) return t('tasks.open_none_need_you_one')
     if (other_open > 1) return t('tasks.open_none_need_you').replace('~COUNT', String(other_open))
-    return t('tasks.nothing_open')
+    return undefined
 }
 const fact = board
     ? (board.paused ? t('tasks.paused_title') : open_fact())
     : undefined
+
+// The link on the help ticket and in a reminder: opens the dialog of one corporation.
+const accept_id = parseInt(Astro.url.searchParams.get('accept') ?? '') || 0
 
 const breadcrumbs = [
     { page_title, accumulated_path: translatePath('/tasks/') },
@@ -85,10 +89,14 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
 
 <Viewport title={page_title} meta_description={t('tasks.description')} components={{ confirm_dialog: true, modal: true }}>
 <PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
+    {accept_id > 0 &&
+        <div x-data x-init={`$nextTick(() => show_modal({ partial: ${JSON.stringify(accept_url(translatePath, { request: accept_id }))} }))`}></div>
+    }
+    <Flexblock gap="var(--space-m)">
         <Flexblock gap="var(--space-m)">
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <ManageHero
+                class="[ tasks-hero ]"
                 title={page_title}
                 image={character_id ? get_player_icon(character_id, 128) : undefined}
                 fact={fact}

@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import MagicMock
 
+from django.contrib.auth.models import Group
 from django.db import connection
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
@@ -18,13 +19,14 @@ from discord.models import (
 from discord.forwarding import registry
 from discord.forwarding.boards import refresh_board
 from discord.forwarding.matching import Event, Owner
+from discord.testing import without_discord_group_sync
 from eveonline.models import EveAlliance, EveCorporation
 from fleets.helpers.channel_board import (
     NO_FLEETS_LINE,
     schedule_payload,
     schedule_standing,
 )
-from fleets.models import EveFleet
+from fleets.models import EveFleet, EveFleetAudience
 
 
 @override_settings(
@@ -68,8 +70,47 @@ class ScheduleBoardTest(TestCase):
             **fields,
         )
 
+    def _audience(self, name, *groups):
+        audience = EveFleetAudience.objects.create(
+            name=name, add_to_schedule=True
+        )
+        audience.groups.set(groups)
+        return audience
+
+    def test_a_restricted_fleets_objective_stays_off_the_alliance_schedule(
+        self,
+    ):
+        with without_discord_group_sync():
+            narrow = Group.objects.create(name="Narrow")
+        self._fleet(
+            campaign=self.campaign,
+            audience=self._audience("Narrow", narrow),
+            objective="Secret target",
+        )
+        alliance = schedule_payload([self.alliance])["content"]
+        self.assertIn(" EVE (<t:", alliance)
+        self.assertNotIn("Secret target", alliance)
+        self.assertIn(
+            "Secret target",
+            schedule_payload([self.coordination])["content"],
+        )
+        # One message for both rules: every alliance pilot reads it.
+        self.assertNotIn(
+            "Secret target",
+            schedule_payload([self.alliance, self.coordination])["content"],
+        )
+
+    def test_an_open_fleets_objective_is_on_the_alliance_schedule(self):
+        self._fleet(audience=self._audience("All"), objective="Home defence")
+        content = schedule_payload([self.alliance])["content"]
+        self.assertIn("Home defence", content)
+
     def test_a_fleet_two_rules_match_is_listed_once(self):
-        self._fleet(campaign=self.campaign, objective="Only once")
+        self._fleet(
+            campaign=self.campaign,
+            audience=self._audience("All"),
+            objective="Only once",
+        )
         content = schedule_payload([self.alliance, self.coordination])[
             "content"
         ]

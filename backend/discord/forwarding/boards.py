@@ -16,6 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 from requests import HTTPError
 
+from discord.channel_exposure import PAUSED_REASON
 from discord.delivery import delivery_error
 from discord.forwarding import registry
 from discord.forwarding.matching import Event
@@ -66,7 +67,9 @@ def refresh_board(channel_id: int, event: str, client):
     # With nothing left to rebuild from, a revoked rule's content
     # must not stay up beside a paused or frozen one.
     revoked = any(state == registry.REVOKED for _, state in standings)
-    if not standings or (revoked and not live):
+    # Nor may a message outsiders can read, while that is why it is paused.
+    exposed = any(row.paused_reason == PAUSED_REASON for row in rows)
+    if not standings or ((revoked or exposed) and not live):
         return _remove(channel_id, event, client)
     rows = live
     builder = registry.BUILDERS.get(event)

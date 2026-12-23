@@ -36,6 +36,8 @@ How a test is named (`scripts/test_plan.py`):
 | e2e (`frontend/app/testing/e2e/specs/`) | `<path> > <title>`; `node testing/e2e/run.mjs --list` prints them |
 | none can show it | `manual: <what was checked, where>` |
 
+A title is cited as it reads: an apostrophe may be straight (`'`) or typographic (`’`), and an escaped one in the source (`'doesn\'t'`) still matches. A vitest file under `testing/e2e/` is read as an e2e spec, so unit tests of the e2e tooling live in `testing/tooling/`.
+
 Edge cases to look for: the refused case (signed out, no access, another corporation's data), empty lists, `None`/`null`, a deleted or missing row, alts of one person counted once, EVE time and week or month boundaries, a double click or a retried task, 390px. The `backend-review` and `frontend-review` skills list more.
 
 **No behaviour changed** is for refactors the existing tests cover, docs and tooling. It needs a reason, and the check refuses it when the pull request adds a page, partial or endpoint.
@@ -65,7 +67,7 @@ It prints a table, also in the workflow summary:
 
 A test that passes on both is fine as an edge case (the refused case often already holds); the rule is that one test shows the change.
 
-In CI the two sides run at the same time, each on its own ports and database (`--side head`, `--side base`), waiting for each other only while npm packages or the browser install, and `--decide` applies the rules to both results. An edit to the description that keeps the plan (the same named tests, the same boxes, still not a draft: `--plan-key`) on a commit whose plan already passed against the same base commit reuses that pass instead of running again. The `CI_TEST_PLAN_REUSE` repository variable set to `false` turns the reuse off.
+In CI the two sides run at the same time, each on its own ports and database (`--side head`, `--side base`), waiting for each other only while npm packages, the bot's virtualenv or the browser install, and `--decide` applies the rules to both results. An edit to the description that keeps the plan (the same named tests, the same boxes, still not a draft: `--plan-key`) on a commit whose plan already passed against the same base commit reuses that pass instead of running again. The `CI_TEST_PLAN_REUSE` repository variable set to `false` turns the reuse off.
 
 Run it yourself:
 

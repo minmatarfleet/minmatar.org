@@ -12,23 +12,18 @@ if (!user)
     return HTTP_403_Forbidden()
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
-// "in": I'm in with no ship yet. Otherwise Sitting out.
-const answer = Astro.url.searchParams.get('answer') === 'in' ? 'in' : 'out'
 
 if (!fleet_id || Astro.request.method !== 'POST')
     return HTTP_404_Not_Found()
 
-import { say_in_fleet, sit_out_fleet } from '@helpers/api.minmatar.org/fleets'
+import { sit_out_fleet } from '@helpers/api.minmatar.org/fleets'
 import { fetch_fleet_access } from '@helpers/fetching/fleets'
 import type { FleetUI } from '@dtypes/layout_components'
 
-// Either answer reloads the page: Sitting out clears the pilot's ships.
+// Sitting out reloads the page: it clears the pilot's ships. I'm coming is on the page itself.
 let error:string | false = false
 try {
-    if (answer === 'in')
-        await say_in_fleet(auth_token as string, fleet_id)
-    else
-        await sit_out_fleet(auth_token as string, fleet_id)
+    await sit_out_fleet(auth_token as string, fleet_id)
     return new Response(null, {
         status: 200,
         headers: { 'HX-Redirect': translatePath(`/fleets/upcoming/${fleet_id}`) },

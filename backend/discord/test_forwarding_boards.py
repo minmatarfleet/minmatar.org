@@ -9,6 +9,7 @@ from requests import HTTPError
 from app.test import TestCase
 from campaigns.tests.helpers import make_campaign
 from discord import tasks
+from discord.channel_exposure import PAUSED_REASON
 from discord.models import (
     DiscordBoard,
     DiscordChannel,
@@ -125,6 +126,21 @@ class BoardTest(TestCase):
         self._refresh()
         self.client.update_message.assert_not_called()
         self.assertTrue(DiscordBoard.objects.exists())
+
+    def test_an_exposure_pause_removes_the_message_until_it_lifts(self):
+        self._refresh()
+        self.row.paused_at = timezone.now()
+        self.row.paused_reason = PAUSED_REASON
+        self.row.save()
+        self._refresh()
+        self.client.delete_message.assert_called_once_with(CHANNEL, 7001)
+        self.assertFalse(DiscordBoard.objects.exists())
+
+        self.row.paused_at = None
+        self.row.paused_reason = ""
+        self.row.save()
+        self._refresh()
+        self.assertEqual(self.client.create_message.call_count, 2)
 
     def test_the_task_retries_when_the_board_is_busy(self):
         with patch.object(

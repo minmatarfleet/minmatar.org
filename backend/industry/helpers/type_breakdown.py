@@ -33,6 +33,7 @@ from eveuniverse.models import (
     EveTypeMaterial,
 )
 
+from industry.helpers.stored_data import only_stored
 from industry.models import IndustryProduct, Strategy
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,8 @@ def _ensure_industry_data_loaded_for_product(
     product_eve_type: EveType,
 ) -> None:
     """Load blueprint/reaction industry data from SDE if this type is a product."""
+    if only_stored():
+        return
     if EveIndustryActivityProduct.objects.filter(
         product_eve_type_id=product_eve_type.id,
         activity_id__in=(ACTIVITY_MANUFACTURING, ACTIVITY_REACTION),

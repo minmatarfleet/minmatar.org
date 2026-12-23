@@ -53,7 +53,9 @@ class SettingsAccount(BaseModel):
 
 
 class SettingsPriceChange(BaseModel):
-    """One ISK/LP change: the corp's standard or express rate, or an account offer."""
+    """One price change: the corp's standard or express rate or an account
+    offer in ISK/LP, or (tier ``conversion_fee``) the blueprint fee in percent.
+    """
 
     tier: str
     account_name: Optional[str]
@@ -72,6 +74,9 @@ class SettingsCurrency(BaseModel):
     is_active: bool
     allow_buy: bool
     allow_sell: bool
+    conversion_fee_percent: int
+    lp_for_sale: Optional[int]
+    purchase_contract_to: str
     notes: str
     accounts: list[SettingsAccount]
     # Enabled accounts; a desk with none has nobody to sell or hold the LP.
@@ -96,6 +101,11 @@ class CurrencyPatchRequest(BaseModel):
     is_active: Optional[bool] = None
     allow_buy: Optional[bool] = None
     allow_sell: Optional[bool] = None
+    conversion_fee_percent: Optional[int] = Field(default=None, ge=0, le=100)
+    # Send ``clear_lp_for_sale`` to stop saying how much LP we have.
+    lp_for_sale: Optional[int] = Field(default=None, ge=0, le=10**12)
+    clear_lp_for_sale: bool = False
+    purchase_contract_to: Optional[str] = Field(default=None, max_length=128)
     notes: Optional[str] = None
 
 
@@ -203,6 +213,9 @@ def currency_schema(currency: IndustryLoyaltyPoint) -> SettingsCurrency:
         is_active=currency.is_active,
         allow_buy=currency.allow_buy,
         allow_sell=currency.allow_sell,
+        conversion_fee_percent=currency.conversion_fee_percent,
+        lp_for_sale=currency.lp_for_sale,
+        purchase_contract_to=currency.purchase_contract_to,
         notes=currency.notes,
         accounts=[account_schema(a) for a in accounts],
         active_account_count=sum(1 for a in accounts if a.is_active),

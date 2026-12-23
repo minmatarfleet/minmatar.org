@@ -19,7 +19,8 @@ from django.db import models
 from django.db.models import Count, Min, Q
 from django.utils import timezone
 
-from applications.models import EveCorporationApplication
+from applications.associates import staff_user_ids
+from applications.models import AssociateRequest, EveCorporationApplication
 from esi_health.models import ScopeRollout
 from esi_health.services import (
     DIRECTOR_MISSING,
@@ -432,6 +433,36 @@ def collect_review_applications(user_ids=None) -> list[Item]:
             )
         )
     return items
+
+
+def collect_accept_associate(user_ids: Optional[set[int]]) -> list[Item]:
+    """One task per corporation for everyone the BUILD ticket mentions; the
+    first to press Accepted closes it for all of them."""
+    staff = [
+        user_id
+        for user_id in staff_user_ids()
+        if user_ids is None or user_id in user_ids
+    ]
+    if not staff:
+        return []
+    return [
+        Item(
+            source_key=f"associate_request:{request.pk}",
+            user_id=user_id,
+            title=f"Accept {request.corporation_name} in EVE",
+            detail="Minmatar Fleet Associates",
+            link_url=(
+                f"/tasks/?accept={request.pk}"
+                f"&corporation={request.corporation_id}"
+            ),
+            link_label="Accept",
+            since=request.status_since,
+        )
+        for request in AssociateRequest.objects.filter(
+            status=AssociateRequest.STATUS_WAITING
+        )
+        for user_id in staff
+    ]
 
 
 def _corporation_item(corporation, **fields) -> Item:
@@ -873,6 +904,15 @@ RULES: dict[str, Rule] = {
             AUDIENCE_PILOT,
             Weight.NEEDS_YOU,
             collect_tribe_invitation,
+        ),
+        Rule(
+            "accept_associate",
+            "Accept a corporation into Associates",
+            "Opens for the people the BUILD help category names when a CEO "
+            "applies to Associates",
+            AUDIENCE_PILOT,
+            Weight.NEEDS_YOU,
+            collect_accept_associate,
         ),
         Rule(
             "set_timezone",

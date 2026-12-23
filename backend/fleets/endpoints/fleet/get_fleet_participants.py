@@ -56,7 +56,7 @@ class FleetParticipantsRoleHull(BaseModel):
 
 
 class FleetParticipantsRole(BaseModel):
-    role: Literal["logi", "links", "cyno"]
+    role: Literal["logi", "links", "bubbles", "cyno"]
     label: str
     pilots: List[FleetParticipantsRolePilot]
     count: int

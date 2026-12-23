@@ -422,6 +422,12 @@
         "publish": true
     },
     {
+        "slug": "corporations.associates.bring",
+        "path": "/alliance/corporations/associates/bring/",
+        "description": "page_finder.corporations.associates.bring.description",
+        "publish": true
+    },
+    {
         "slug": "corporations.applications",
         "path": "/alliance/corporations/applications/",
         "description": "page_finder.corporations.applications.description",

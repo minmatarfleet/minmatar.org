@@ -5,6 +5,7 @@ const { t, translatePath, lang } = i18n(Astro.url)
 import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
+import { freight_tabs } from '@helpers/page_tabs'
 import { query_string } from '@helpers/string'
 
 const { user } = get_request_user(Astro)
@@ -22,7 +23,7 @@ import Viewport from '@layouts/Viewport.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import Button from '@components/blocks/Button.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SettingsLayout from '@components/blocks/SettingsLayout.astro'
 import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
 import ManageHero from '@components/blocks/manage/ManageHero.astro'
@@ -74,12 +75,13 @@ const breadcrumbs = [
     <Flexblock gap="var(--space-xl)">
         <Flexblock gap="var(--space-m)">
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title} role={t('manage.freight.role')} fact={t('manage.freight.fact')}>
-                <Fragment slot="actions">
-                    <Button outline={true} href={translatePath('/market/freight/calculator/')}>{t('manage.freight.open_calculator')}</Button>
-                    <Button outline={true} href={translatePath('/market/freight/contracts/')}>{t('manage.freight.contract_stats')}</Button>
-                </Fragment>
-            </ManageHero>
+            <ManageHero title={page_title} role={t('manage.freight.role')} fact={t('manage.freight.fact')} />
+            <SectionTabs
+                tabs={freight_tabs(t, translatePath, can_manage)}
+                aria_label={t('page_tabs.freight_label')}
+                id_prefix="page-heading"
+                active_tab="settings"
+            />
         </Flexblock>
 
         <SettingsLayout

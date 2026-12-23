@@ -23,6 +23,7 @@ from app.celery import app
 from app.links import site_url
 from app.safe_fetch import UnsafeAddress, pinned_to, public_address
 from discord.outbox import on_commit_enqueue, queue_channel_message
+from fleets.helpers.aar import attached_keys
 from publishing import (
     instagram,
     probe,
@@ -278,10 +279,13 @@ def fetch_into_bucket(url: str, key: str, allowed: dict, limit: int, bucket):
         address = public_address(host)
     except UnsafeAddress as exc:
         raise storage.StorageError(f"That host isn't public: {host}") from exc
-    # Connect to the address just checked, not to a second lookup.
-    with pinned_to(host, address), requests.get(
-        url, stream=True, timeout=FETCH_TIMEOUT, allow_redirects=False
-    ) as reply:
+    # Connect to the address just checked, not to a second lookup. The pin
+    # ends once connected: the bucket upload below goes to another host.
+    with pinned_to(host, address):
+        reply = requests.get(
+            url, stream=True, timeout=FETCH_TIMEOUT, allow_redirects=False
+        )
+    with reply:
         if reply.status_code != 200:
             raise storage.StorageError(
                 f"The link answered {reply.status_code}."
@@ -1206,9 +1210,10 @@ def auto_deny_stale():
 
 @app.task(exclusive=60 * 60, soft_time_limit=20 * 60)
 def sweep_orphan_files():
-    """Objects older than 30 days with no open submission are deleted."""
+    """Objects older than 30 days with no open submission are deleted. A
+    fleet's after action report keeps its screenshots."""
     bucket = storage.storage()
-    live = set()
+    live = set(attached_keys())
     for submission in Submission.objects.filter(
         status__in=OPEN_STATUSES
     ).prefetch_related("images"):

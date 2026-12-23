@@ -1,0 +1,73 @@
+---
+/** Under the header: where to build it, what to build or buy, how to invent it, who refines the ore, and the settings. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildProfit } from '@dtypes/api.minmatar.org'
+import { plan_path } from '@helpers/build_plan'
+import { BUILD_TABS, build_page_url, picked_location, type BuildChoice } from '@helpers/build_profit'
+import type { BuildSettings as Settings } from '@helpers/build_settings'
+
+interface Props {
+    choice:     BuildChoice;
+    /** With at least one location. */
+    profit:     BuildProfit;
+    settings:   Settings;
+    signed_in?: boolean;
+}
+
+const { choice, profit, settings, signed_in = false } = Astro.props
+
+// A part that can only be built, or only be bought, is nothing to decide.
+const parts = profit.parts.filter((part) => part.can_build && part.can_buy)
+const shown = {
+    where: true,
+    parts: parts.length > 0,
+    invention: profit.items.some((item) => item.is_invented),
+    refining: !!picked_location(profit)?.refine_rate,
+}
+const tabs = BUILD_TABS.filter((tab) => shown[tab])
+const active = tabs.includes(choice.tab) ? choice.tab : 'where'
+
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import BuildInvention from '@components/blocks/build_planner/BuildInvention.astro'
+import BuildLocations from '@components/blocks/build_planner/BuildLocations.astro'
+import BuildParts from '@components/blocks/build_planner/BuildParts.astro'
+import BuildRefining from '@components/blocks/build_planner/BuildRefining.astro'
+import BuildSettings from '@components/blocks/build_planner/BuildSettings.astro'
+---
+
+<div class="[ build-tabs ]">
+    <div class="[ build-tabs__bar ]">
+        <SectionTabs
+            id_prefix="build"
+            aria_label={t('industry.planner.title')}
+            active_tab={active}
+            tabs={[
+                ...(choice.plan ? [{ id: 'steps', label: t('industry.planner.tab.steps'), href: translatePath(plan_path(choice.plan)) }] : []),
+                ...tabs.map((tab) => ({ id: tab, label: t(`industry.planner.tab.${tab}`), href: build_page_url(translatePath, { ...choice, tab }) })),
+            ]}
+        />
+        <BuildSettings choice={choice} items={profit.items} settings={settings} signed_in={signed_in} />
+    </div>
+    {active === 'parts' ? <BuildParts choice={choice} parts={parts} /> :
+        active === 'invention' ? <BuildInvention choice={choice} profit={profit} /> :
+        active === 'refining' ? <BuildRefining choice={choice} profit={profit} signed_in={signed_in} /> :
+        <BuildLocations profit={profit} open={choice.open} />
+    }
+</div>
+
+<style lang="scss">
+    .build-tabs {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .build-tabs__bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-s);
+    }
+</style>

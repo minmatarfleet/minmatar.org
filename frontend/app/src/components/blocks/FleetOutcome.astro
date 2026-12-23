@@ -1,0 +1,83 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetKills } from '@helpers/api.minmatar.org/fleets'
+import { ships_and_pods } from '@helpers/fleet_fights'
+import { format_isk } from '@helpers/numbers'
+
+/** What a finished fleet destroyed and lost. Pods count towards ISK, not ships. */
+interface Props {
+    kills:  Pick<FleetKills, 'isk_destroyed' | 'isk_lost' | 'ships_destroyed' | 'ships_lost' | 'pods_destroyed' | 'pods_lost'>;
+}
+
+const { kills } = Astro.props
+
+const total = kills.isk_destroyed + kills.isk_lost
+---
+
+<dl class="[ fleet-outcome ]">
+    <div>
+        <dt>{t('fleets.outcome.destroyed')}</dt>
+        <dd class="[ fleet-outcome__destroyed ]">{format_isk(kills.isk_destroyed)}</dd>
+        <dd>{ships_and_pods(kills.ships_destroyed, kills.pods_destroyed, t)}</dd>
+    </div>
+    <div>
+        <dt>{t('fleets.outcome.lost')}</dt>
+        <dd class="[ fleet-outcome__lost ]">{format_isk(kills.isk_lost)}</dd>
+        <dd>{ships_and_pods(kills.ships_lost, kills.pods_lost, t)}</dd>
+    </div>
+    {total > 0 &&
+        <div class="[ fleet-outcome__efficiency ]">
+            <dt>{t('fleets.history.isk_efficiency')}</dt>
+            <dd>{Math.round(100 * kills.isk_destroyed / total)}%</dd>
+            <dd>{t('fleets.outcome.of_total').replace('{isk}', format_isk(total))}</dd>
+        </div>
+    }
+</dl>
+
+<style lang="scss">
+    .fleet-outcome {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+
+        > div {
+            padding: var(--space-s);
+            border: 1px solid var(--border-color);
+            background-color: var(--component-background);
+        }
+
+        dt {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+
+        dt + dd {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-3);
+            line-height: 1.1;
+        }
+
+        dt + .fleet-outcome__destroyed { color: var(--alliance-blue-300); }
+        dt + .fleet-outcome__lost { color: var(--fleet-red-text); }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-outcome {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .fleet-outcome__efficiency {
+            display: none;
+        }
+    }
+</style>

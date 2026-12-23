@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
 import { login_redirect } from '@helpers/http_responses'
@@ -10,6 +10,8 @@ import PageDefault from '@components/page/PageDefault.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
+import { sneak_picture } from '@helpers/sneak'
+import EmptyState from '@components/blocks/EmptyState.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import Button from '@components/blocks/Button.astro'
@@ -147,12 +149,9 @@ const page_title = 'Community Survey'
             )}
 
             {cards.length === 0 && !can_manage && !data_fetching_error && (
-                <ComponentBlock>
-                    <Flexblock>
-                        <h2>No survey is open right now</h2>
-                        <p>We run a community survey each quarter — it shows up here when one opens.</p>
-                    </Flexblock>
-                </ComponentBlock>
+                <EmptyState title={t('surveys.empty')} hint={t('surveys.empty_hint')}>
+                    <img slot="picture" {...sneak_picture('pencil')} />
+                </EmptyState>
             )}
 
             {can_manage && !has_current_quarter && (

@@ -48,6 +48,9 @@ FLEET_INVITE_IN_PREFIX = "fleet_invite:in:"
 FLEET_INVITE_OUT_PREFIX = "fleet_invite:out:"
 FLEET_INVITE_STOP_PREFIX = "fleet_invite:stop:"
 
+# I'm coming on a fleet's ping (backend: fleets/notifications.py)
+FLEET_COMING_PREFIX = "fleet_coming:"
+
 # Fleet invite feedback DM's Answer button, which opens the Discord form
 # (backend: fleets/helpers/invite_feedback_discord.py)
 INVITE_FEEDBACK_ANSWER_PREFIX = "invite_feedback:answer:"
@@ -69,6 +72,19 @@ MENTOR_CLOSE_PREFIXES = {
     "no_show": "mentor_close:noshow:",
     "moved": "mentor_close:moved:",
 }
+
+# A corporation joining Associates: its help ticket's staff buttons
+# (backend: applications/associate_tickets.py)
+ASSOCIATE_ACCEPT_PREFIX = "associate:accept:"
+ASSOCIATE_MISSING_PREFIX = "associate:missing:"
+
+# An order to buy LP: the LP team's buttons on its help ticket
+# (backend: industry/helpers/lp_purchase_discord.py)
+LP_PURCHASE_TAKE_PREFIX = "lp_purchase:take:"
+LP_PURCHASE_CANT_FILL_PREFIX = "lp_purchase:cant_fill:"
+LP_PURCHASE_ISK_PREFIX = "lp_purchase:isk:"
+LP_PURCHASE_SENT_PREFIX = "lp_purchase:sent:"
+LP_PURCHASE_REFUND_PREFIX = "lp_purchase:refund:"
 
 # Help tickets (bot-only: the bot posts these itself)
 HELP_TICKET_CLOSE_PREFIX = "help_ticket_close:"
@@ -115,6 +131,7 @@ TRIBE_CHIEF_DECLINE_TEMPLATE = template(
 FLEET_INVITE_IN_TEMPLATE = template(FLEET_INVITE_IN_PREFIX, "invite_id")
 FLEET_INVITE_OUT_TEMPLATE = template(FLEET_INVITE_OUT_PREFIX, "invite_id")
 FLEET_INVITE_STOP_TEMPLATE = template(FLEET_INVITE_STOP_PREFIX, "invite_id")
+FLEET_COMING_TEMPLATE = template(FLEET_COMING_PREFIX, "fleet_id")
 INVITE_FEEDBACK_ANSWER_TEMPLATE = template(
     INVITE_FEEDBACK_ANSWER_PREFIX, "round_id"
 )
@@ -129,6 +146,17 @@ MENTOR_CLOSE_TEMPLATES = {
     answer: template(prefix, "request_id")
     for answer, prefix in MENTOR_CLOSE_PREFIXES.items()
 }
+ASSOCIATE_ACCEPT_TEMPLATE = template(ASSOCIATE_ACCEPT_PREFIX, "request_id")
+ASSOCIATE_MISSING_TEMPLATE = template(ASSOCIATE_MISSING_PREFIX, "request_id")
+LP_PURCHASE_TAKE_TEMPLATE = template(LP_PURCHASE_TAKE_PREFIX, "purchase_id")
+LP_PURCHASE_CANT_FILL_TEMPLATE = template(
+    LP_PURCHASE_CANT_FILL_PREFIX, "purchase_id"
+)
+LP_PURCHASE_ISK_TEMPLATE = template(LP_PURCHASE_ISK_PREFIX, "purchase_id")
+LP_PURCHASE_SENT_TEMPLATE = template(LP_PURCHASE_SENT_PREFIX, "purchase_id")
+LP_PURCHASE_REFUND_TEMPLATE = template(
+    LP_PURCHASE_REFUND_PREFIX, "purchase_id"
+)
 HELP_TICKET_CLOSE_TEMPLATE = template(HELP_TICKET_CLOSE_PREFIX, "ticket_id")
 HELP_TICKET_CLOSE_REASON_TEMPLATE = template(
     HELP_TICKET_CLOSE_REASON_PREFIX, "ticket_id"

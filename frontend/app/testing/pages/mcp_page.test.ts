@@ -61,7 +61,7 @@ describe('/mcp/ page', () => {
     test('sends pilots to the AI assistants tab of their account', async () => {
         const { html } = await render_page()
 
-        expect(html).toContain('href="/account/#assistants"')
+        expect(html).toContain('href="/account/?section=assistants#settings"')
     })
 
     test('every tool it lists is a pilot MCP tool', () => {

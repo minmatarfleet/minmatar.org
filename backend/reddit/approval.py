@@ -7,6 +7,7 @@ change requests. Reviewers get a Discord DM once an edit has settled, since
 the CEO's Settings tab autosaves as they type.
 """
 
+import hashlib
 import logging
 from datetime import datetime, timedelta
 
@@ -35,6 +36,26 @@ def same_words(template: RedditPostTemplate, title: str, content: str) -> bool:
     return template.title.strip() == title.strip() and normalize_text(
         template.content
     ) == normalize_text(content)
+
+
+class ChangedSinceReview(Exception):
+    """The words are no longer the ones the reviewer read."""
+
+    def __init__(self):
+        super().__init__(
+            "The post changed while you were reading it. Read it again."
+        )
+
+
+def words_version(title: str, content: str) -> str:
+    """Names these exact words. The queue hands it out with the words and an
+    approval sends it back, so only what was read can be approved."""
+    return hashlib.sha256(f"{title}\0{content}".encode()).hexdigest()
+
+
+def _require_seen(row, seen: str | None) -> None:
+    if seen is not None and seen != words_version(row.title, row.content):
+        raise ChangedSinceReview
 
 
 def pending_change(
@@ -138,15 +159,22 @@ def withdraw(template: RedditPostTemplate) -> int:
     )
 
 
-def approve(change: RedditPostChangeRequest, user) -> bool:
+def approve(
+    change: RedditPostChangeRequest, user, seen: str | None = None
+) -> bool:
     """Put the requested words on the template and approve them. False if
-    the request was no longer pending."""
+    the request was no longer pending.
+
+    ``seen`` is the `words_version` the reviewer read; ChangedSinceReview
+    when the request says something else by now.
+    """
     with transaction.atomic():
         change = RedditPostChangeRequest.objects.select_for_update().get(
             pk=change.pk
         )
         if change.status != RedditPostChangeRequest.PENDING:
             return False
+        _require_seen(change, seen)
         now = timezone.now()
         template = change.template
         template.title = change.title
@@ -176,18 +204,25 @@ def reject(change: RedditPostChangeRequest, user, note: str = "") -> bool:
     )
 
 
-def approve_template(template: RedditPostTemplate, user) -> bool:
+def approve_template(
+    template: RedditPostTemplate, user, seen: str | None = None
+) -> bool:
     """The admin's Approve action: approve the waiting change if there is
-    one, otherwise the template's own words. False if nothing changed."""
+    one, otherwise the template's own words. False if nothing changed.
+    ``seen`` as in `approve`."""
     change = pending_change(template)
     if change is not None:
-        return approve(change, user)
-    if template.approved:
-        return False
-    template.approved = True
-    template.approved_by = user
-    template.approved_at = timezone.now()
-    template.save()
+        return approve(change, user, seen)
+    with transaction.atomic():
+        RedditPostTemplate.objects.select_for_update().get(pk=template.pk)
+        template.refresh_from_db()
+        if template.approved:
+            return False
+        _require_seen(template, seen)
+        template.approved = True
+        template.approved_by = user
+        template.approved_at = timezone.now()
+        template.save()
     return True
 
 

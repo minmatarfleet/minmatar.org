@@ -2,6 +2,7 @@
 
 - Open 7+ days with no taker: weekly digest to the Conversion Team channel.
 - Poster owes the next pre-LP step: one reminder at 24h, cancel at 48h.
+- Buyers' help tickets that never opened, or stayed open (lp-sales.md).
 - Claimer owes a step, or ISK is owed: pinged every 24h, never cancelled.
 """
 
@@ -32,6 +33,7 @@ from industry.helpers.lp_market_orders import (
     TERMINAL_STATUSES,
     auto_cancel_stalled_order,
 )
+from industry.helpers.lp_purchase_discord import sweep_tickets
 from industry.models import IndustryLoyaltyPointMarketOrder
 
 logger = logging.getLogger(__name__)
@@ -221,5 +223,6 @@ def sweep_lp_buyback_orders(now=None) -> dict:
     stats["reminded"] = remind_stalled_orders(now)
     if lp_conversion_alert_channel_id():
         stats["stale_open_flagged"] = flag_stale_open_orders(now)
+    stats.update(sweep_tickets(now))
     logger.info("LP buyback sweep: %s", stats)
     return stats

@@ -1,4 +1,6 @@
+import csv
 import importlib
+import io
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -22,6 +24,7 @@ from eveonline.models import (
     EveCorporationContract,
     EveLocation,
 )
+from freight.helpers.contracts_csv import render_freight_history_csv
 from freight.helpers.pricing import STANDARD_MAX_M3
 from freight.models import (
     EveFreightRoute,
@@ -512,7 +515,7 @@ class FreightContractsEndpointTestCase(TestCase):
         self.assertEqual(200, response.status_code)
         self.assertIn(
             235149960,
-            [row["contract_id"] for row in response.json()],
+            [row["contract_id"] for row in response.json()["items"]],
         )
 
     def test_get_active_contracts_with_issuer(self):
@@ -698,6 +701,41 @@ class FreightContractsEndpointTestCase(TestCase):
         self.assertIn("Hauler Alt", body)
         self.assertIn("12345", body)
         self.assertNotIn("88889", body)
+
+    def test_history_csv_text_is_never_a_formula(self):
+        issuer = EveCharacter.objects.create(
+            character_id=11111,
+            character_name="@Issuer",
+            corporation_id=FREIGHT_CORPORATION_ID,
+        )
+        titles = ["=1+1", "+1", "-1", "@A1", "\tx", "\rx", "To Amamake = home"]
+        for number, title in enumerate(titles):
+            EveCorporationContract.objects.create(
+                contract_id=88000 + number,
+                corporation=self.corp,
+                type=FREIGHT_CONTRACT_TYPE,
+                status="finished",
+                issuer_id=issuer.character_id,
+                issuer_corporation_id=FREIGHT_CORPORATION_ID,
+                assignee_id=FREIGHT_CORPORATION_ID,
+                volume=12345,
+                collateral=-5,
+                reward=75000,
+                date_issued=timezone.now(),
+                date_completed=timezone.now(),
+                title=title,
+            )
+        text = render_freight_history_csv(
+            EveCorporationContract.objects.order_by("contract_id")
+        )
+        rows = list(csv.DictReader(io.StringIO(text, newline="")))
+        self.assertEqual(
+            [f"'{title}" for title in titles[:-1]] + titles[-1:],
+            [row["title"] for row in rows],
+        )
+        self.assertEqual("'@Issuer", rows[0]["issuer_character_name"])
+        # A number stays a number, also a negative one.
+        self.assertEqual("-5.00", rows[0]["collateral_isk"])
 
     def test_get_contracts_history_csv_requires_auth(self):
         response = self.client.get(f"{BASE_URL}/contracts/history/csv")
@@ -1310,6 +1348,12 @@ class ShadowFreightRouteTestCase(TestCase):
             ("/history", 90201, 90101),
         ):
             url = f"{BASE_URL}/contracts{suffix}"
+
+            def ids(response, history=bool(suffix)):
+                rows = response.json()
+                rows = rows["items"] if history else rows
+                return [row["contract_id"] for row in rows]
+
             visitors = (
                 (auth_headers(self.user),)
                 if suffix == ""
@@ -1317,20 +1361,13 @@ class ShadowFreightRouteTestCase(TestCase):
             )
             for headers in visitors:
                 self.assertEqual(
-                    [
-                        row["contract_id"]
-                        for row in self.client.get(url, **headers).json()
-                    ],
-                    [public_id],
+                    ids(self.client.get(url, **headers)), [public_id]
                 )
             member_response = self.client.get(
                 url, **auth_headers(self.alliance_pilot)
             )
             self.assertIn("no-store", member_response["Cache-Control"])
-            self.assertCountEqual(
-                [row["contract_id"] for row in member_response.json()],
-                [public_id, shadow_id],
-            )
+            self.assertCountEqual(ids(member_response), [public_id, shadow_id])
 
         stats_url = f"{BASE_URL}/contracts/stats"
         self.assertEqual(self.client.get(stats_url).json()["active_count"], 1)

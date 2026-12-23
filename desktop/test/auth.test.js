@@ -40,6 +40,23 @@ test('rejects with the backend error code and id', async () => {
     await assert.rejects(flow.promise, err => err instanceof LoginFailed && err.code === 'DENIED' && err.error_id === 'XYZ')
 })
 
+test('the result page shows the error code as text', async () => {
+    let reply
+    const flow = start_login({
+        api_url: 'https://api.example',
+        open_external: async url => {
+            const redirect = new URL(url).searchParams.get('redirect_url')
+            const query = new URLSearchParams({ error: '<b title="x">\'&' })
+            reply = fetch(`${redirect}?${query}`)
+            await reply
+        },
+    })
+    await assert.rejects(flow.promise, LoginFailed)
+    const page = await (await reply).text()
+    assert.ok(page.includes('(&lt;b title=&quot;x&quot;&gt;&#39;&amp;)'))
+    assert.ok(!page.includes('<b title'))
+})
+
 test('ignores requests to any other path', async () => {
     let redirect
     const flow = start_login({
@@ -88,4 +105,15 @@ test('token store keeps the token in memory only when encryption is unavailable'
     assert.equal(store.save('tok'), false)
     assert.equal(store.load(), 'tok')
     assert.equal(fs.existsSync(file), false)
+})
+
+test('the sign-in window says that signing in accepts the terms', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'login.html'), 'utf8')
+    const button = html.indexOf('id="sign-in"')
+    const terms = html.indexOf('By signing in you confirm you are 18 or older and agree to the Terms of Service and Privacy Policy at my.minmatar.org/legal/terms.')
+
+    assert.ok(button > -1)
+    // Shown with the button, before the pilot has signed in.
+    assert.ok(terms > button)
+    assert.ok(terms < html.indexOf('id="pending"'))
 })

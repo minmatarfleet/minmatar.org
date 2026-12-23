@@ -6,6 +6,7 @@ caller is counted by account, anyone else by the client address
 """
 
 from django.conf import settings
+from ninja.errors import Throttled
 from ninja.throttling import SimpleRateThrottle
 
 from app.client_ip import client_ip
@@ -23,6 +24,14 @@ class CallerRateThrottle(SimpleRateThrottle):
         if getattr(settings, "API_THROTTLE_DISABLED", False):
             return True
         return super().allow_request(request)
+
+    def spend(self, request, units: int) -> None:
+        """Count ``units`` of work, for an endpoint whose requests differ in
+        cost. Raises Throttled (429) at the first unit over the rate."""
+        for _ in range(units):
+            if not self.allow_request(request):
+                wait = self.wait()
+                raise Throttled(wait=int(wait) if wait else None)
 
     def get_cache_key(self, request):
         user = getattr(request, "user", None)

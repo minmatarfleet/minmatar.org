@@ -7,6 +7,8 @@ from discord.ext import tasks
 
 from app.settings import settings
 
+from .associates.views import register_associate_buttons
+from .lp_purchases.views import register_lp_purchase_buttons
 from .timer_form import TimerForm
 from .tickets.sync import deploy_or_update_panel
 from .tickets.views import register_close_ticket_buttons
@@ -16,6 +18,7 @@ from .lp_buyback.views import register_lp_buyback_buttons
 from .npsi.views import register_npsi_buttons
 from .tribe_chiefs.views import register_tribe_chief_buttons
 from .tribe_invites.views import register_tribe_invite_buttons
+from .fleet_coming.views import register_fleet_coming_button
 from .fleet_invites.views import register_fleet_invite_buttons
 from .fleet_invites.feedback import register_fleet_invite_feedback
 from .fleet_invites.feedback_form import register_fleet_invite_feedback_form
@@ -73,12 +76,15 @@ class MyClient(discord.Client):
 
     async def setup_hook(self) -> None:
         register_close_ticket_buttons(self)
+        register_associate_buttons(self)
+        register_lp_purchase_buttons(self)
         register_notification_buttons(self)
         register_lp_buyback_buttons(self)
         register_buyback_buttons(self)
         register_npsi_buttons(self)
         register_tribe_invite_buttons(self)
         register_tribe_chief_buttons(self)
+        register_fleet_coming_button(self)
         register_fleet_invite_buttons(self)
         register_fleet_invite_feedback_form(self)
         register_mentor_buttons(self)

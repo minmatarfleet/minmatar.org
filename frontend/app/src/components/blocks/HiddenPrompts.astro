@@ -2,10 +2,10 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 
 import Button from '@components/blocks/Button.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import RifterIcon from '@components/icons/RifterIcon.astro'
@@ -15,9 +15,8 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
 // persisted here under the same keys the prompts themselves use.
 ---
 
-<Flexblock
-    gap="0"
-    class="[ hidden-prompts ][ w-full ]"
+<SettingsGroup
+    title={t('account.hidden_prompts')}
     x-data={`{
         show: false,
         show_rendering_options: $persist(true),
@@ -34,10 +33,7 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
     x-init="show = true"
 >
     <FlexInline justification="space-between" gap="var(--space-s)" class="[ hidden-prompts__head ][ items-center ]">
-        <Flexblock gap="var(--space-3xs)">
-            <h2>{t('account.hidden_prompts')}</h2>
-            <small class="[ hidden-prompts__muted ]">{t('account.hidden_prompts_description')}</small>
-        </Flexblock>
+        <small class="[ hidden-prompts__muted ]">{t('account.hidden_prompts_description')}</small>
         <Button size="sm" color="transparent" type="button" x-show="show && hidden_count > 0" style="display: none" x-on:click="reset_all()">
             {t('account.reset_all')}
         </Button>
@@ -74,11 +70,11 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
             <EmptyState title={t('no_options_to_reset')} />
         </div>
     </div>
-</Flexblock>
+</SettingsGroup>
 
 <style lang="scss">
     .hidden-prompts__head {
-        padding-block-end: var(--space-s);
+        padding-block: var(--space-s);
     }
 
     .hidden-prompts__muted {
@@ -86,7 +82,7 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
     }
 
     .hidden-prompts__none {
-        padding-block-start: var(--space-s);
+        padding-block: var(--space-s);
         border-block-start: 1px solid var(--border-color);
     }
 </style>

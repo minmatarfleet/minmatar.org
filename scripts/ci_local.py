@@ -27,7 +27,8 @@ trigger, the same commands CI runs:
   public/ files or translation edits that remove no key.
 - desktop: the desktop tests and the version check.
 - agent-config: `.cursor/` is generated from `.claude/`.
-- rust-browser (only with --rust): every story in Chromium.
+- rust-browser: every story in Chromium, when stories, .storybook/ or
+  src/components/ changed (or with --rust).
 - e2e (only with --e2e): the end-to-end smoke matrix and specs
   (frontend/app/testing/e2e/), against a seeded backend.
 
@@ -853,13 +854,16 @@ def plan(
             if install:
                 # Run after the install above, not beside it.
                 checks[-1].before = "frontend-tests"
-        if rust:
+        # Stories fail in Chromium in ways vitest can't see (play() steps,
+        # Alpine state), and CI's rust job plays every one.
+        stories = [p for p in frontend if p.startswith(RUST_PATHS)]
+        if rust or stories:
             checks.append(
                 Check(
                     "rust-browser",
                     app,
                     [["bash", "-c", RUST_BROWSER]],
-                    "--rust",
+                    "--rust" if rust else f"{len(stories)} story or component files",
                 )
             )
             checks[-1].before = "frontend-tests"
@@ -919,6 +923,13 @@ def plan(
         )
     return checks
 
+
+# Website paths whose change runs the Rust stories in Chromium.
+RUST_PATHS = (
+    "frontend/app/rust/",
+    "frontend/app/.storybook/",
+    "frontend/app/src/components/",
+)
 
 RUST_BROWSER = """
 set -e

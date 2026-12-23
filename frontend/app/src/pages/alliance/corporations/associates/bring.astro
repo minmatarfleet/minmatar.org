@@ -1,0 +1,50 @@
+---
+/** Bring your corporation into Minmatar Fleet Associates (#3791). Checking it reads EVE, so the screens load after the page. */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { JOIN_ID, join_url } from '@helpers/associates'
+import { login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation') ?? '') || 0
+
+import Viewport from '@layouts/Viewport.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import RifterIcon from '@components/icons/RifterIcon.astro'
+
+const page_title = t('corporations.associates.bring.page_title')
+---
+
+<Viewport
+    title={page_title}
+    meta_description={t('page_finder.corporations.associates.bring.description')}
+    components={{ confirm_dialog: true }}
+>
+    <PageLanding
+        wide={true}
+        lang={lang}
+        cover={{
+            image: "/images/alliance-cover.jpg",
+            image_990: "/images/alliance-cover.jpg",
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+    >
+        <PageBreadcrumbs is_landing_page={true} links_only={true} />
+        <LazyPartial id={JOIN_ID} url={join_url(translatePath, corporation_id > 0 ? { corporation: corporation_id } : {})}>
+            <h1 class="[ visually-hidden ]">{page_title}</h1>
+            <FlexInline class="[ items-center py-(--space-xl) ]" gap="var(--space-3xs)">
+                <RifterIcon class="small" />
+                <p class="[ loading ]">{t('loading')}</p>
+            </FlexInline>
+        </LazyPartial>
+    </PageLanding>
+</Viewport>

@@ -58,6 +58,9 @@ def schedule_payload(rows: list) -> dict:
         fleet.created_by_id for fleet in candidates
     )
     alliance_group = alliance_group_id()
+    # A rule that isn't a campaign's puts the message in front of readers a
+    # narrower audience's objective isn't for.
+    campaign_only = all(r.owner in CAMPAIGN_OWNERS for r in rules)
     fleets = []
     for fleet in candidates:
         commander = commanders.get(fleet.created_by_id)
@@ -65,7 +68,8 @@ def schedule_payload(rows: list) -> dict:
             fleet, commander=commander, alliance_group=alliance_group
         )
         if any(lists(r, facts, now) for r in rules):
-            fleets.append((fleet, commander))
+            show_objective = campaign_only or facts.audience_open_to_alliance
+            fleets.append((fleet, commander, show_objective))
     channel = rows[0].channel
     relay = all(r.owner == Owner.CAMPAIGN_ALLY for r in rules)
     campaign = _shared_campaign(rows)
@@ -165,9 +169,10 @@ def _shared_campaign(rows):
     return found.pop() if len(found) == 1 else None
 
 
-def _line(fleet, commander) -> str:
-    """Emoji, EVE time, local time, FC; then the objective, and whether it
-    is forming now. Replaces the campaign board's line once it moves here."""
+def _line(fleet, commander, show_objective: bool) -> str:
+    """Emoji, EVE time, local time, FC; then the objective where its readers
+    may see it, and whether it is forming now. Replaces the campaign board's line once it moves here.
+    """
     emoji = get_fleet_emoji(fleet.type)
     when = fleet.start_time.strftime("%Y-%m-%d %H:%M")
     stamp = int(fleet.start_time.timestamp())
@@ -175,7 +180,7 @@ def _line(fleet, commander) -> str:
     line = f"- {prefix}{when} EVE (<t:{stamp}>)"
     if commander:
         line += f" {commander.character_name}"
-    if fleet.objective:
+    if fleet.objective and show_objective:
         line += f" · {fleet.objective}"
     if fleet.status == "active":
         line += " · **forming now**"
@@ -186,13 +191,15 @@ def _entries(fleets) -> list[tuple[str, bool]]:
     """(line, is a fleet) in message order."""
     by_location: dict[str, list[str]] = {}
     tribe = []
-    for fleet, commander in fleets:
+    for fleet, commander, show_objective in fleets:
         if fleet.host_group_id:
             tribe.append(_tribe_fleet_line(fleet, commander))
             continue
         location = fleet.formup_location
         name = location.location_name if location else NO_LOCATION
-        by_location.setdefault(name, []).append(_line(fleet, commander))
+        by_location.setdefault(name, []).append(
+            _line(fleet, commander, show_objective)
+        )
     entries = []
     for name in sorted(by_location, key=lambda n: (n == NO_LOCATION, n)):
         entries.append((f"\n**{name}**\n", False))

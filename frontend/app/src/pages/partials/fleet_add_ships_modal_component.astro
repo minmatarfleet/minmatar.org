@@ -18,6 +18,7 @@ import type { FittingItem } from '@dtypes/layout_components'
 import { fetch_fittings } from '@helpers/fetching/ships'
 import { get_fleet_composition, get_my_fleet_fittings, get_fleet_fitting_access, type FleetCompositionEntry, type MyFleetFitting, type FleetFittingAccess } from '@helpers/api.minmatar.org/fleets'
 import { query_string } from '@helpers/string'
+import { CLOSE_WHEN_SAVED, RESULT_ID } from '@helpers/fleet_coming'
 import { get_item_icon } from '@helpers/eve_image'
 import { SHIP_TYPES_SORTED } from '@helpers/eve'
 
@@ -53,12 +54,10 @@ const base_params = {
     fleet_id: fleet_id,
     can_manage: true,
 }
-const add_url = (fitting_id:number) => `${SHIPS_PARTIAL_URL}?${query_string({ ...base_params, add_fitting_id: fitting_id })}`
-const eft_url = `${SHIPS_PARTIAL_URL}?${query_string({ ...base_params, action: 'add_eft' })}`
-const remove_url = (fleet_fitting_id:number) => `${SHIPS_PARTIAL_URL}?${query_string({ ...base_params, remove_fleet_fitting_id: fleet_fitting_id })}`
+const add_url = (fitting_id:number) => `${SHIPS_PARTIAL_URL}?${query_string({ ...base_params, action: 'add_ship', add_fitting_id: fitting_id })}`
+const eft_url = `${SHIPS_PARTIAL_URL}?${query_string({ ...base_params, action: 'add_ship' })}`
+const remove_url = (fleet_fitting_id:number) => `${SHIPS_PARTIAL_URL}?${query_string({ ...base_params, action: 'remove_ship', fleet_fitting_id })}`
 const role_label = (role:string) => t(t_key('fitting_role_', role))
-
-const CLOSE_MODAL = "if (event.detail.successful) close_modal()"
 
 // Custom (EFT) fits are saved in-game under the FC and need the fittings
 // scope; catalog picks only link to their web page and stay available.
@@ -127,12 +126,12 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                             <FleetRowAction
                                 title={t('remove_ship')}
                                 danger={true}
-                                hx-delete={remove_url(entry.fleet_fitting_id as number)}
-                                hx-target="#fleet-ships"
-                                hx-swap="outerHTML transition:true"
+                                hx-post={remove_url(entry.fleet_fitting_id as number)}
+                                hx-target={`#${RESULT_ID}`}
+                                hx-swap="innerHTML"
                                 hx-indicator=".loader"
                                 {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: entry.ship_name, consequence: t('remove_fitting_confirm') })}
-                                hx-on--after-request={CLOSE_MODAL}
+                                {...CLOSE_WHEN_SAVED}
                             >
                                 <TrashIcon />
                             </FleetRowAction>
@@ -179,10 +178,10 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                                         hx-sync="closest .add-ships:drop"
                                         hx-vals={JSON.stringify({ eft_format: fit.eft_format })}
                                         hx-include="#add-ships-role"
-                                        hx-target="#fleet-ships"
-                                        hx-swap="outerHTML transition:true"
+                                        hx-target={`#${RESULT_ID}`}
+                                        hx-swap="innerHTML"
                                         hx-indicator=".loader"
-                                        hx-on--after-request={CLOSE_MODAL}
+                                        {...CLOSE_WHEN_SAVED}
                                     >
                                         <Badge title={fit.name} image={get_item_icon(fit.ship_id, 64)} size={32}>
                                             <small>{fit.ship_name} · {t('composition_source_manual')}</small>
@@ -203,10 +202,10 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                                 hx-post={add_url(fitting.id)}
                                 hx-sync="closest .add-ships:drop"
                                 hx-include="#add-ships-role"
-                                hx-target="#fleet-ships"
-                                hx-swap="outerHTML transition:true"
+                                hx-target={`#${RESULT_ID}`}
+                                hx-swap="innerHTML"
                                 hx-indicator=".loader"
-                                hx-on--after-request={CLOSE_MODAL}
+                                {...CLOSE_WHEN_SAVED}
                             >
                                 <Badge title={fitting.fitting_name} image={get_item_icon(fitting.ship_id, 64)} size={32}>
                                     <small>{fitting.ship_name} · {fitting.ship_type}</small>
@@ -230,10 +229,10 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                 hx-post={eft_url}
                 hx-sync="closest .add-ships:drop"
                 hx-include="#add-ships-role"
-                hx-target="#fleet-ships"
-                hx-swap="outerHTML transition:true"
+                hx-target={`#${RESULT_ID}`}
+                hx-swap="innerHTML"
                 hx-indicator=".loader"
-                hx-on--after-request={CLOSE_MODAL}
+                {...CLOSE_WHEN_SAVED}
             >
                 <Flexblock gap='var(--space-2xs)'>
                     <Textarea name="eft_format" rows="11" class="[ eft ]" placeholder={t('eft_placeholder')} required />

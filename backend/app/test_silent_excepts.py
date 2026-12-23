@@ -76,7 +76,6 @@ SILENT_BASELINE = {
     "eveonline/client.py::EsiClient.get_corporation_wallet_transactions": 1,
     "eveonline/client.py::EsiClient.get_corporation_wallets": 1,
     "eveonline/helpers/corporation_contract_display.py::acceptor_display": 1,
-    "eveonline/helpers/corporation_contract_display.py::display_character": 1,
     "industry/helpers/lp_buyback_discord.py::_user_mention": 1,
     "market/helpers/inferred_sales_monthly_volume.py::_enrich_rows": 1,
     "surveys/helpers/autofill.py::_character_ids": 1,

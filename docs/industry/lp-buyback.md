@@ -1,6 +1,6 @@
 # LP buyback (Conversion desk)
 
-Pilots sell loyalty points to the alliance, and the Conversion Team buys LP, through orders on the site's buyback board (`/industry/loyalty`). Each order gets a Discord forum thread, and an hourly sweep reminds whoever owes the next step and cancels orders their poster abandoned. This page describes the rules as the code applies them. Price sources for LP store conversion are in [market-pricing.md](../market-pricing.md); this page covers the buyback orders only.
+Pilots sell loyalty points to us on **Sell LP** (`/industry/loyalty/`): they pick a character and an amount, and the page then shows the sale's steps and what to do now (`helpers/loyalty_trade.ts` in the frontend). The Conversion Team works the orders on the LP desk (`/industry/loyalty/desk/`) and can post buy orders there. Each order gets a Discord forum thread, and an hourly sweep reminds whoever owes the next step and cancels orders their poster abandoned. This page describes the rules as the code applies them. Price sources for LP store conversion are in [market-pricing.md](../market-pricing.md); this page covers the buyback orders only. Pilots buying LP or blueprints from us are in [lp-sales.md](lp-sales.md).
 
 Code: `backend/industry/helpers/lp_market_orders.py` (orders), `backend/industry/helpers/lp_buyback_sweep.py` (timers), `backend/industry/helpers/lp_buyback_discord.py` (threads and pings), `backend/industry/endpoints/loyalty/` (API), `backend/industry/models/lp_store.py` (models).
 
@@ -8,7 +8,7 @@ Code: `backend/industry/helpers/lp_market_orders.py` (orders), `backend/industry
 
 | Action | Who | Check |
 | --- | --- | --- |
-| Post a sell order | Alliance, Militia, Associate by default | `industry.loyalty.trade` feature |
+| Sell LP | Alliance, Militia, Associate by default | `industry.loyalty.trade` feature |
 | Post a buy order, claim, move an order along | The LP buyback tribe group (`supply.loyalty-points`) | `industry.loyalty.manage` feature, or `is_staff` (`can_manage_buyback` in `backend/industry/endpoints/loyalty/auth_helpers.py`) |
 | Press **LP sent** / **ISK sent** in the Discord thread | The pilot the order is waiting on, or a manager | `post_order_discord_ack.py` |
 | Cancel an order | Its poster while it is still `open`; a manager at any status | `patch_order.py` |
@@ -18,7 +18,7 @@ The site's sell desk only trades Tribal Liberation Force LP (`tlf_currency` in `
 
 ## Pricing tiers
 
-Each currency (`IndustryLoyaltyPoint`, edited in Django admin) has two published prices:
+Each currency (`IndustryLoyaltyPoint`, edited in LP desk settings, `/industry/loyalty/settings/`, or Django admin) has two published prices. Sell LP offers the standard one; express orders can still be posted through the API:
 
 - **Standard** (`default_isk_per_lp`): the order fills as volume and the market allow. A buy order (Conversion Team only) may name its own ISK/LP; otherwise the standard price is used. A sell order always uses the published price: any ISK/LP the seller sends is ignored. The same value prices navy BPCs in the industry planner.
 - **Express** (`express_isk_per_lp`): the alliance settles within 24 hours of posting (`EXPRESS_SLA`). Express orders always use the published express price. Leave the field empty to turn express off for that currency.
@@ -26,6 +26,8 @@ Each currency (`IndustryLoyaltyPoint`, edited in Django admin) has two published
 Every price change is recorded in `IndustryLoyaltyPointPriceHistory` with its tier and the admin who made it.
 
 Sell orders are posted in multiples of `SELL_LP_INCREMENT` (100,000 LP) up to `MAX_SELL_LP` (2,500,000 LP). A pilot can have one sell order in progress at a time, across all currencies (`MAX_ACTIVE_SELL_ORDERS_PER_PILOT`, any status in `ACTIVE_STATUSES`): the next one can be posted once it completes or is cancelled. Buy orders have no cap or limit.
+
+A seller can name the character the LP comes from (`seller_character_id`, one of their own). `GET /api/industry/loyalty/my-lp` reads each character's LP from ESI for the form (`backend/industry/helpers/character_lp.py`, cached 10 minutes); a character whose token lacks `esi-characters.read_loyalty.v1` shows **Show LP** instead, and the pilot can type the amount.
 
 ## Order states
 
@@ -66,7 +68,7 @@ Cancelling from the site, Django admin or the sweep posts who cancelled and why 
 
 ## Stats
 
-`GET /api/industry/loyalty/stats` (`backend/industry/helpers/lp_order_stats.py`) gives the public buyback page its rolling numbers: by default the last 30 days (`DEFAULT_STATS_DAYS`), split into standard and express, plus 12 weeks of completed LP (`WEEKLY_WEEKS`).
+`GET /api/industry/loyalty/stats` (`backend/industry/helpers/lp_order_stats.py`) gives the LP desk, and "Half of sales are paid within..." on Sell LP, their rolling numbers: by default the last 30 days (`DEFAULT_STATS_DAYS`), split into standard and express, plus 12 weeks of completed LP (`WEEKLY_WEEKS`).
 
 ## Admin overrides
 

@@ -46,6 +46,7 @@ from industry.tasks import (
 from industry.models import (
     IndustryContractAssociation,
     IndustryLoyaltyPoint,
+    IndustryLoyaltyPointPurchase,
     IndustryLoyaltyPointAccount,
     IndustryLoyaltyPointContact,
     IndustryLoyaltyPointLedgerEntry,
@@ -213,6 +214,29 @@ class PositiveLpBalanceFilter(admin.SimpleListFilter):
         return queryset
 
 
+@admin.register(IndustryLoyaltyPointPurchase)
+class IndustryLoyaltyPointPurchaseAdmin(admin.ModelAdmin):
+    """Pilots' orders to buy LP. Worked on the LP desk, so read here only."""
+
+    list_display = (
+        "reference",
+        "buyer_character_name",
+        "delivery",
+        "quantity",
+        "total_isk",
+        "status",
+        "created_at",
+    )
+    list_filter = ("status", "delivery", "uses_ticket")
+    search_fields = ("buyer_character_name", "send_to_name")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(IndustryLoyaltyPoint)
 class IndustryLoyaltyPointAdmin(admin.ModelAdmin):
     list_display = (
@@ -249,6 +273,8 @@ class IndustryLoyaltyPointAdmin(admin.ModelAdmin):
                     ("default_isk_per_lp", "express_isk_per_lp"),
                     "is_active",
                     ("allow_buy", "allow_sell"),
+                    ("conversion_fee_percent", "lp_for_sale"),
+                    "purchase_contract_to",
                     "notes",
                 ),
                 "description": (

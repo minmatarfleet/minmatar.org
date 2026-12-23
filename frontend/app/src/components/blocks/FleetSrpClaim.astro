@@ -1,0 +1,163 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { SRP } from '@dtypes/api.minmatar.org'
+import { eve_day_short } from '@helpers/date'
+import { get_player_icon } from '@helpers/eve_image'
+import { format_isk } from '@helpers/numbers'
+import { killmail_link, SRP_DECIDED } from '@helpers/srp_claim'
+import { query_string } from '@helpers/string'
+
+/**
+ * One SRP claim, for whoever decides it: the site's checks, what the pilot
+ * wrote and their combat log, then Approve (SRP team only) and Reject with a
+ * reason. The server says who may reject (`can_deny`). What people wrote is
+ * rendered as text, never as HTML.
+ */
+interface Props {
+    fleet_id:           number;
+    request:            SRP;
+    /** The viewer is on the SRP team; an FC can only reject. */
+    can_approve?:       boolean;
+    /** The pilot submitted this loss again: that claim is the one to decide. */
+    replaced?:          boolean;
+}
+
+const { fleet_id, request, can_approve = false, replaced = false } = Astro.props
+
+const decide_url = (status:'approved' | 'rejected') => `${translatePath('/partials/fleet_srp_review_component/')}?${query_string({ fleet_id, reimbursement_id: request.id, status })}`
+const decides = (status:'approved' | 'rejected') => ({
+    'hx-patch': decide_url(status),
+    'hx-target': '#fleet-srp-review',
+    'hx-swap': 'outerHTML',
+    'hx-indicator': '.loader',
+    [`hx-on:${SRP_DECIDED}`]: 'close_modal()',
+})
+
+const amount = format_isk(request.amount)
+const approvable = can_approve && !replaced && ['pending', 'rejected'].includes(request.status)
+// Paying in game happens before or after Approve.
+const payable = approvable || (can_approve && request.status === 'approved')
+const history = [
+    request.status === 'rejected' && request.denial_reason ? t('srp.fleet_review.reason').replace('{reason}', () => request.denial_reason ?? '') : null,
+    request.status === 'rejected' && request.denied_by_name ?
+        `${t('srp.fleet_review.rejected_by').replace('{name}', request.denied_by_name)}${request.denied_at ? `, ${eve_day_short(lang, request.denied_at)}` : ''}` : null,
+    request.status !== 'rejected' && request.denial_reversed_by_name ? t('srp.fleet_review.reversed_by').replace('{name}', request.denial_reversed_by_name) : null,
+    request.status === 'approved' ? t('srp.fleet_review.status_approved') : null,
+    request.status === 'withdrawn' ? t('srp.fleet_review.status_withdrawn') : null,
+].filter((line) => line !== null)
+
+import Button from '@components/blocks/Button.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import SrpChecks from '@components/blocks/SrpChecks.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<SrpDialog
+    title={t('srp.fleet_review.claim_title').replace('{name}', request.character_name).replace('{ship}', request.ship_name)}
+    picture={get_player_icon(request.character_id, 128)}
+>
+    <div class="[ srp-review ]" x-data="{ rejecting: false, reason: '' }">
+        <SrpChecks
+            ship_name={request.ship_name}
+            in_fleet={!request.not_tracked_in_fleet}
+            killmail_time={request.killmail_time}
+            solar_system_name={request.solar_system_name}
+            fit_check={request.fit_check}
+        />
+
+        {request.comments &&
+            <div>
+                <small>{t('srp.claim.what_happened')}</small>
+                <p>{request.comments}</p>
+            </div>
+        }
+
+        <p class="[ srp-review__links ]">
+            <a href={killmail_link(request.killmail_id)} target="_blank" rel="noopener noreferrer">{t('srp.fleet_review.killmail')}</a>
+            {Boolean(request.combat_log_id) &&
+                <a href={translatePath(`/intel/combatlog/${request.combat_log_id}`)} target="_blank">{t('srp.fleet_review.combat_log')}</a>
+            }
+        </p>
+
+        {history.map((text) => <p>{text}</p>)}
+
+        {payable &&
+            <div class="[ srp-review__pay ]">
+                <span>{t('srp.fleet_review.pay').replace('{name}', request.primary_character_name)}</span>
+                <ClipboardButton id="srp-review-name" type="button" iconed={false} narrow={true} text={t('copy_name')} copied_text={t('name_copied')}>{request.primary_character_name}</ClipboardButton>
+                <ClipboardButton id="srp-review-amount" type="button" iconed={false} narrow={true} text={t('srp.fleet_review.copy_amount')}>{request.amount}</ClipboardButton>
+            </div>
+        }
+
+        {(approvable || request.can_deny) &&
+            <>
+                <div class="[ srp-review__actions ]" x-show="!rejecting">
+                    {approvable &&
+                        <Button type="button" variant="primary" size="sm" {...decides('approved')} hx-disabled-elt="this">{t('srp.fleet_review.approve').replace('{amount}', amount)}</Button>
+                    }
+                    {request.can_deny &&
+                        <StylessButton type="button" x-on:click="rejecting = true; $nextTick(() => document.getElementById('srp-review-reason')?.focus())">{t('srp.fleet_review.reject')}</StylessButton>
+                    }
+                </div>
+                {request.can_deny &&
+                    <form class="[ srp-review__reject ]" x-show="rejecting" style="display: none" {...decides('rejected')} hx-disabled-elt="find button[type='submit']">
+                        <label for="srp-review-reason">{t('srp.fleet_review.reason_label')}</label>
+                        <Textarea id="srp-review-reason" name="reason" rows="3" minlength="10" maxlength="500" required x-model="reason" />
+                        <Button type="submit" variant="danger" size="sm" x-bind:disabled="reason.trim().length < 10">{t('srp.fleet_review.reject')}</Button>
+                    </form>
+                }
+            </>
+        }
+    </div>
+</SrpDialog>
+
+<style lang="scss">
+    .srp-review {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        small {
+            color: var(--faded);
+        }
+
+        p {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        a,
+        .srp-review__actions :global(.styless-button) {
+            display: inline-flex;
+            align-items: center;
+            min-height: 2.75rem;
+            color: var(--fleet-yellow);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    .srp-review__links,
+    .srp-review__pay,
+    .srp-review__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-m);
+    }
+
+    .srp-review__pay span {
+        flex: 1;
+        color: var(--highlight);
+    }
+
+    .srp-review__reject {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+</style>

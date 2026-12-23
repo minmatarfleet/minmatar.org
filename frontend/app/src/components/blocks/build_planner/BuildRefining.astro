@@ -1,0 +1,303 @@
+---
+/**
+ * Who refines the ore: the pilot's characters by yield, and members who offered
+ * to help. Picking a character sends the header's form (`BUILD_FORM_ID`); the
+ * chevron opens the skills its yield comes from.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildProfit } from '@dtypes/api.minmatar.org'
+import { BUILD_FORM_ID, choice_query, picked_location, short_isk, yield_text, type BuildChoice } from '@helpers/build_profit'
+
+interface Props {
+    choice:     BuildChoice;
+    /** With at least one location, and `refiners`. */
+    profit:     BuildProfit;
+    signed_in:  boolean;
+}
+
+const { choice, profit, signed_in } = Astro.props
+const { characters, helpers, can_ask } = profit.refiners ?? { characters: [], helpers: [], can_ask: false }
+const location = picked_location(profit) ?? profit.locations[0]
+const picked = profit.refiner?.character_id
+
+const columns = [
+    { key: 'character', label: t('industry.planner.character') },
+    { key: 'yield', label: t('industry.planner.yield'), numeric: true, class: 'build-refining__wide' },
+    { key: 'profit', label: t('industry.planner.profit'), numeric: true },
+]
+const skills = (row: typeof characters[number]) => [
+    [t('industry.planner.skill.reprocessing'), row.reprocessing_level],
+    [t('industry.planner.skill.efficiency'), row.reprocessing_efficiency_level],
+    [t('industry.planner.skill.simple'), row.simple_ore_processing_level],
+    [t('industry.planner.skill.moon'), row.ubiquitous_moon_ore_processing_level],
+] as const
+const levels = [1, 2, 3, 4, 5]
+
+import Button from '@components/blocks/Button.astro'
+import ButtonAuth from '@components/blocks/ButtonAuth.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import SkillSquare from '@components/blocks/SkillSquare.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import AskRefiner from '@components/blocks/build_planner/AskRefiner.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import RefineForOthers from '@components/blocks/build_planner/RefineForOthers.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<div class="[ build-refining ]" x-data="{ open: 0 }">
+    {characters.length > 0 ?
+        <section aria-labelledby="build-characters">
+            <h2 id="build-characters">{t('industry.planner.your_characters')}</h2>
+            <DataTable
+                columns={[...columns, { key: 'skills', label: t('industry.planner.skills_of').replace('{name}', '').trim(), hidden_label: true }]}
+                caption={t('industry.planner.your_characters')}
+                borders="none"
+                bodies={true}
+            >
+                {characters.map((row) => {
+                    const { character_id: id, character_name: name } = row
+                    return (
+                        <tbody x-bind:class={`{ 'build-refiner--open': open === ${id} }`}>
+                            <tr>
+                                <th scope="row">
+                                    <RadioCheckInput
+                                        type="radio"
+                                        id={`refiner-${id}`}
+                                        name="refiner"
+                                        value={id === picked && !choice.refiner ? '' : id}
+                                        form={BUILD_FORM_ID}
+                                        checked={id === picked}
+                                    >
+                                        <span class="[ build-refiner ]">
+                                            <CharacterPicture character_id={id} character_name={name} size={32} inert={true} />
+                                            <span class="[ build-refiner__name ]">
+                                                <strong>{name}</strong>
+                                                <small>{t('industry.planner.yield_amount').replace('{yield}', yield_text(row.refine_rate))}</small>
+                                            </span>
+                                        </span>
+                                    </RadioCheckInput>
+                                </th>
+                                <td class="data-table__numeric build-refining__wide">{yield_text(row.refine_rate)}</td>
+                                <td class="data-table__numeric"><ProfitAmount chip={true} margin_percent={row.margin_percent}>{short_isk(row.profit_isk)}</ProfitAmount></td>
+                                <td class="data-table__actions">
+                                    <StylessButton
+                                        type="button"
+                                        class="[ build-refiner__toggle ]"
+                                        aria-label={t('industry.planner.skills_of').replace('{name}', name)}
+                                        aria-controls={`refiner-skills-${id}`}
+                                        x-bind:aria-expanded={`(open === ${id}).toString()`}
+                                        x-on:click={`open = open === ${id} ? 0 : ${id}`}
+                                    >
+                                        <CaretIcon />
+                                    </StylessButton>
+                                </td>
+                            </tr>
+                            <tr id={`refiner-skills-${id}`} x-show={`open === ${id}`} style="display: none">
+                                <td colspan={columns.length + 1}>
+                                    <div class="[ build-refiner__details ]">
+                                        <dl>
+                                            {skills(row).map(([skill, level]) =>
+                                                <div>
+                                                    <dt>{skill}</dt>
+                                                    <dd role="img" aria-label={t('industry.planner.skill_level').replace('{level}', String(level))}>
+                                                        {levels.map((step) => <SkillSquare status={step <= level ? 'learned' : 'unlearned'} />)}
+                                                    </dd>
+                                                </div>
+                                            )}
+                                        </dl>
+                                        <div>
+                                            <dl>
+                                                <div>
+                                                    <dt>{t('industry.planner.implant')}</dt>
+                                                    <dd>{row.implant_bonus > 0 ? `+${Math.round(row.implant_bonus * 100)}%` : t('industry.planner.implant_none')}</dd>
+                                                </div>
+                                            </dl>
+                                            {can_ask && <RefineForOthers character_id={id} helps_others={row.helps_others} />}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    )
+                })}
+            </DataTable>
+        </section>
+        :
+        <EmptyState title={t('industry.planner.best_skills_assumed')}>
+            {signed_in ?
+                <Button slot="action" size="sm" href={translatePath('/account/')}>{t('industry.planner.share_your_skills')}</Button> :
+                <ButtonAuth slot="action" size="sm">{t('industry.planner.use_your_skills')}</ButtonAuth>
+            }
+        </EmptyState>
+    }
+
+    {can_ask &&
+        <section aria-labelledby="build-helpers">
+            <h2 id="build-helpers">{t('industry.planner.people_who_help')}</h2>
+            {helpers.length === 0 ?
+                <p>{t('industry.planner.nobody_helps')}</p> :
+                <DataTable
+                    columns={[...columns, { key: 'ask', label: t('industry.planner.ask'), hidden_label: true }]}
+                    caption={t('industry.planner.people_who_help')}
+                    borders="none"
+                >
+                    {helpers.map((row) =>
+                        <tr>
+                            <th scope="row">
+                                <span class="[ build-refiner build-refiner--helper ]">
+                                    <CharacterPicture character_id={row.character_id} character_name={row.character_name} size={32} inert={true} />
+                                    <span class="[ build-refiner__name ]">
+                                        <strong>{row.character_name}</strong>
+                                        <small>{t('industry.planner.yield_amount').replace('{yield}', yield_text(row.refine_rate))}</small>
+                                        {row.character_id === picked && <em>{t('industry.planner.refines_for_you')}</em>}
+                                    </span>
+                                </span>
+                            </th>
+                            <td class="data-table__numeric build-refining__wide">{yield_text(row.refine_rate)}</td>
+                            <td class="data-table__numeric"><ProfitAmount chip={true} margin_percent={row.margin_percent}>{short_isk(row.profit_isk)}</ProfitAmount></td>
+                            <td class="data-table__actions">
+                                <AskRefiner
+                                    helper={row}
+                                    items={profit.items}
+                                    location={location}
+                                    query={choice_query({ ...choice, location: location.key, refiner: row.character_id })}
+                                />
+                            </td>
+                        </tr>
+                    )}
+                </DataTable>
+            }
+        </section>
+    }
+</div>
+
+<style lang="scss">
+    .build-refining {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+
+        h2 {
+            margin-bottom: var(--space-2xs);
+            font-size: var(--step-1);
+        }
+
+        :global(.data-table) {
+            border-spacing: 0;
+        }
+
+        :global(.data-table th),
+        :global(.data-table td) {
+            padding: var(--space-2xs) var(--space-s);
+            color: var(--highlight);
+            vertical-align: middle;
+        }
+
+        :global(.data-table thead th) {
+            color: var(--foreground);
+        }
+
+        :global(.data-table th label) {
+            align-items: center;
+            min-height: var(--space-l);
+        }
+
+        :global(.build-refiner__toggle) {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--space-l-xl);
+            height: var(--space-l-xl);
+            color: var(--highlight);
+        }
+
+        :global(.build-refiner__toggle svg) {
+            transition: var(--fast-transition);
+        }
+
+        :global(.build-refiner--open .build-refiner__toggle svg) {
+            transform: rotate(180deg);
+        }
+    }
+
+    .build-refiner {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    // In line with the names above, which have a radio in front.
+    .build-refiner--helper {
+        padding-inline-start: var(--space-m);
+    }
+
+    .build-refiner__name {
+        display: flex;
+        flex-direction: column;
+        color: var(--highlight);
+
+        strong {
+            font-weight: 600;
+        }
+
+        small {
+            display: none;
+            color: var(--foreground);
+        }
+
+        em {
+            color: var(--green-300);
+            font-size: var(--step--1);
+            font-style: normal;
+        }
+    }
+
+    .build-refiner__details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+        gap: var(--space-2xs) var(--space-l);
+        padding-block: var(--space-2xs) var(--space-s);
+
+        dl {
+            margin: 0;
+        }
+
+        dl > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-s);
+            min-height: var(--space-l);
+        }
+
+        dd {
+            display: flex;
+            gap: 2px;
+            margin: 0;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-refining :global(.data-table th),
+        .build-refining :global(.data-table td) {
+            padding-inline: var(--space-2xs);
+        }
+
+        .build-refining :global(.build-refining__wide) {
+            display: none;
+        }
+
+        .build-refiner--helper {
+            padding-inline-start: 0;
+        }
+
+        .build-refiner__name small {
+            display: block;
+        }
+    }
+</style>

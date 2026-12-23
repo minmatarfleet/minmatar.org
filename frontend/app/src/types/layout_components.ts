@@ -24,6 +24,8 @@ export interface PageHeadingTab {
     meta?:      string;
     /** A dot before `meta`: `attention` (something to do) or `live`. */
     flag?:      'attention' | 'live';
+    /** Drawn as an icon at the end of the row: the group's settings. */
+    icon?:      'cog';
 }
 
 export type EvEImageServiceSize = 32 | 64 | 128 | 256 | 512 | 1024
@@ -309,6 +311,8 @@ export interface CorporationObject {
     requirements_unmet?: string[];
     /** Pilots in the corporation, from ESI; null until it has been fetched. */
     member_count?:          number | null;
+    /** When the site first saw it. */
+    created_at?:            string | null;
 }
 
 export interface CorporationBasic {
@@ -881,7 +885,7 @@ export interface Damage {
     max_to:         number;
 }
 
-import type { SRPStatus, SRPCategory } from '@dtypes/api.minmatar.org'
+import type { SRPStatus, SRPCategory, SrpFitCheck } from '@dtypes/api.minmatar.org'
 
 export interface SRPUI {
     id:                         number;
@@ -906,6 +910,10 @@ export interface SRPUI {
     ship_type:                  string;
     /** The fleet's start time, so a fleet group can be titled by its date; unset for older backends. */
     fleet_start_time?:          string | null;
+    /** Checked when the claim was submitted; null on claims from before December 2026. */
+    killmail_time?:             string | null;
+    solar_system_name?:         string;
+    fit_check?:                 SrpFitCheck | null;
 }
 
 export interface FleetSRPUI {
@@ -988,34 +996,6 @@ export interface ColonyPlanet {
 }
 
 import type { OrderAssignment } from '@dtypes/api.minmatar.org'
-
-export interface SRPTargetValue {
-    name:       string;
-    value:      number;
-    type_id:    number;
-}
-
-import type { CandidateFleet } from '@dtypes/api.minmatar.org'
-
-export const srp_frontend_programs = ['subcapitals', 'dreads', 'carriers'] as const
-export type SRPFrontendPrograms = typeof srp_frontend_programs[number]
-
-export interface KillmailAnalysis {
-    ship_id:            number;
-    ship_name:          string;
-    character_id:       number;
-    character_name:     string;
-    killmail_time:      Date;
-    value:              number;
-    program:            SRPFrontendPrograms | null;
-    candidate_fleets:   CandidateFleet[];
-}
-
-export interface SRPGroupHistory {
-    total:      number;
-    approved:   number;
-    rejected:   number;
-}
 
 export interface Pages {
     accumulated_path:   string;

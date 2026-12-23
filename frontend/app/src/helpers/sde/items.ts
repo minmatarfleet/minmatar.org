@@ -106,7 +106,7 @@ export async function search_buildable_types(query:string, limit = 20):Promise<B
         schema.industryActivityProducts,
         and(
             eq(schema.industryActivityProducts.productTypeId, schema.invTypes.typeId),
-            eq(schema.industryActivityProducts.activityId, 1),
+            inArray(schema.industryActivityProducts.activityId, [1, 11]),
         ),
     )
     .innerJoin(blueprint, eq(blueprint.typeId, schema.industryActivityProducts.typeId))

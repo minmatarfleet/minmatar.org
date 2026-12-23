@@ -67,6 +67,26 @@ class ForwardingRuleSyncTest(TestCase):
             self._channels("campaign_coordination"), {("fleet_schedule", 13)}
         )
 
+    def test_a_stale_status_save_does_not_move_a_rule_back(self):
+        self.campaign.coordination_guild_id = 900_355_650
+        self.campaign.coordination_schedule_channel_id = 11
+        self.campaign.save()
+        stale = Campaign.objects.get(pk=self.campaign.pk)
+        self.campaign.coordination_schedule_channel_id = 12
+        self.campaign.save(update_fields=["coordination_schedule_channel_id"])
+
+        stale.status = "paused"
+        stale.save(update_fields=["status"])
+
+        self.assertEqual(
+            [12],
+            list(
+                DiscordChannelForwardingRule.objects.filter(
+                    campaign=self.campaign
+                ).values_list("channel__channel_id", flat=True)
+            ),
+        )
+
     def test_an_edit_that_skipped_the_save_signal_is_caught_up(self):
         self.campaign.coordination_schedule_channel_id = 15
         self.campaign.save()

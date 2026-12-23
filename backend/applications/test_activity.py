@@ -39,6 +39,7 @@ from eveonline.constants import (
     MINMATAR_FACTION_ID,
     MINMATAR_FLEET_ALLIANCE_ID,
 )
+from eveonline.tests.member_alliance import member_alliance
 from timezones.models import PilotTimezone
 
 HURRICANE = 24702
@@ -72,7 +73,9 @@ class ApplicationActivityTest(TestCase):
         super().setUp()
         self.client = Client()
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98726134, name="Rattini Tribe"
+            corporation_id=98726134,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
         )
         self.recruiter = User.objects.create(username="recruiter")
         self.corporation.recruiters.add(
@@ -442,7 +445,9 @@ class ApplicationActivityTest(TestCase):
 
     def test_recruiter_of_another_corporation_is_refused(self):
         other = EveCorporation.objects.create(
-            corporation_id=98000002, name="Other Corp"
+            corporation_id=98000002,
+            name="Other Corp",
+            alliance=member_alliance(),
         )
         outsider = User.objects.create(username="outsider")
         other.recruiters.add(

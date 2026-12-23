@@ -16,6 +16,7 @@ vi.mock("@helpers/api.minmatar.org/corporations", async (original) => ({
   save_corporation_channel_pause: (...args: unknown[]) => save_pause(...args),
 }));
 
+import { FleetFollowError } from "@helpers/api.minmatar.org/corporations";
 import Rules from "@/pages/partials/corporation_forwarding_rules_component.astro";
 
 const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: "ceo" }).encode();
@@ -145,4 +146,13 @@ test("shows nothing while the bot isn't connected and nothing is set", async () 
 
   expect(html).not.toContain("bot isn&#39;t connected");
   expect(html).not.toContain("Fleet schedule");
+});
+
+test("a save that fails because the bot was disconnected says so", async () => {
+  save_rule.mockRejectedValue(new FleetFollowError("unknown_event"));
+  get_rules.mockResolvedValue({ ...EMPTY, bot_ready: false, channels: [] });
+
+  const html = await render({ action: "save", event: "fleet_schedule", channel_id: "1" });
+
+  expect(html).toContain('role="alert"');
 });

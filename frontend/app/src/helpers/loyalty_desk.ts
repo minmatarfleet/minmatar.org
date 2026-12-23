@@ -54,17 +54,6 @@ export function owed_step(
     return null
 }
 
-export function user_owes_step(
-    order: OrderPeople & Pick<LoyaltyMarketOrder, 'status'>,
-    user_id: number,
-): boolean {
-    if (!user_id) return false
-    const step = owed_step(order)
-    if (step === 'send_lp') return lp_sender_id(order) === user_id
-    if (step === 'pay_isk') return isk_payer_id(order) === user_id
-    return false
-}
-
 /** When the latest claim landed (the clock for sending LP), or null. */
 export function last_claim_at(order: Pick<LoyaltyMarketOrder, 'claims'>): Date | null {
     const times = (order.claims ?? []).map((claim) => new Date(claim.created_at).getTime())
@@ -162,25 +151,6 @@ export function is_partly_claimed(order: LoyaltyMarketOrder): boolean {
     return order.status === 'open'
         && (order.quantity_claimed ?? 0) > 0
         && (order.quantity_remaining ?? 0) > 0
-}
-
-/**
- * Show the first ``visible`` items, but every item when the one we must
- * show (e.g. a highlighted order) sits further down.
- */
-export function initially_expanded<T>(items: T[], visible: number, must_show?: (item: T) => boolean): boolean {
-    if (items.length <= visible) return true
-    return must_show ? items.slice(visible).some(must_show) : false
-}
-
-/** The viewer's own active orders: the ones waiting on them first. */
-export function sort_my_orders(orders: LoyaltyMarketOrder[], user_id: number): LoyaltyMarketOrder[] {
-    return [...orders].sort((a, b) => {
-        const a_move = user_owes_step(a, user_id) ? 0 : 1
-        const b_move = user_owes_step(b, user_id) ? 0 : 1
-        if (a_move !== b_move) return a_move - b_move
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    })
 }
 
 export interface LoyaltyWeekBar {

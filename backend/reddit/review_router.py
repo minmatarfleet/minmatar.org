@@ -46,12 +46,19 @@ class RedditReviewItem(Schema):
     current_content: str
     requested_title: str
     requested_content: str
+    # Names the requested words; approving sends it back.
+    version: str
     submitted_by: Optional[str] = None
     submitted_at: Optional[datetime] = None
 
 
 class RedditReviewQueue(Schema):
     items: list[RedditReviewItem]
+
+
+class RedditApproveRequest(Schema):
+    # The `version` of the queue item the reviewer read.
+    version: str
 
 
 class RedditRejectRequest(Schema):
@@ -105,6 +112,7 @@ def _denied(request):
 
 def _item(template, change) -> dict:
     corporation = template.corporation
+    requested = change or template
     return {
         "template_id": template.id,
         "change_id": change.id if change else None,
@@ -114,8 +122,9 @@ def _item(template, change) -> dict:
         "first_approval": not template.approved,
         "current_title": template.title,
         "current_content": template.content,
-        "requested_title": change.title if change else template.title,
-        "requested_content": change.content if change else template.content,
+        "requested_title": requested.title,
+        "requested_content": requested.content,
+        "version": approval.words_version(requested.title, requested.content),
         "submitted_by": (
             change.submitted_by.username
             if change and change.submitted_by
@@ -185,11 +194,12 @@ def get_queue(request):
         200: RedditReviewDecision,
         403: ErrorResponse,
         404: ErrorResponse,
+        409: ErrorResponse,
     },
     auth=AuthBearer(),
     summary="Approve a requested change; it goes live in the rotation",
 )
-def approve_change(request, change_id: int):
+def approve_change(request, change_id: int, payload: RedditApproveRequest):
     if (denied := _denied(request)) is not None:
         return denied
     change = (
@@ -199,7 +209,10 @@ def approve_change(request, change_id: int):
     )
     if change is None:
         return 404, ErrorResponse(detail="Change not found")
-    changed = approval.approve(change, request.user)
+    try:
+        changed = approval.approve(change, request.user, payload.version)
+    except approval.ChangedSinceReview as error:
+        return 409, ErrorResponse(detail=str(error))
     notified = False
     if changed:
         change.template.refresh_from_db()
@@ -242,11 +255,12 @@ def reject_change(request, change_id: int, payload: RedditRejectRequest):
         200: RedditReviewDecision,
         403: ErrorResponse,
         404: ErrorResponse,
+        409: ErrorResponse,
     },
     auth=AuthBearer(),
     summary="Approve a template (or its waiting change)",
 )
-def approve_template(request, template_id: int):
+def approve_template(request, template_id: int, payload: RedditApproveRequest):
     if (denied := _denied(request)) is not None:
         return denied
     template = (
@@ -256,7 +270,12 @@ def approve_template(request, template_id: int):
     )
     if template is None:
         return 404, ErrorResponse(detail="Post not found")
-    changed = approval.approve_template(template, request.user)
+    try:
+        changed = approval.approve_template(
+            template, request.user, payload.version
+        )
+    except approval.ChangedSinceReview as error:
+        return 409, ErrorResponse(detail=str(error))
     notified = False
     if changed:
         template.refresh_from_db()

@@ -1,0 +1,26 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { KillmailResolve } from '@dtypes/api.minmatar.org'
+import { get_item_icon } from '@helpers/eve_image'
+import { format_isk } from '@helpers/numbers'
+
+/** The claim is in: what it is for, and how to help pay for SRP. */
+interface Props {
+    killmail:   KillmailResolve;
+}
+
+const { killmail } = Astro.props
+
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import SrpSupport from '@components/blocks/SrpSupport.astro'
+---
+
+<SrpDialog
+    title={t('srp.sent.title')}
+    line={t('srp.sent.line').replace('{amount}', format_isk(killmail.amount)).replace('{ship}', killmail.ship_name)}
+    picture={get_item_icon(killmail.ship_type_id, 128)}
+>
+    <SrpSupport />
+</SrpDialog>

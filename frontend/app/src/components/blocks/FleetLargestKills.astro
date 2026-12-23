@@ -1,0 +1,99 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetKills } from '@helpers/api.minmatar.org/fleets'
+import { get_item_icon } from '@helpers/eve_image'
+import { largest_kills } from '@helpers/fleet_aar'
+import { format_isk } from '@helpers/numbers'
+
+/** The four most expensive ships the fleet killed, each linked to its killmail. */
+interface Props {
+    fleet_kills:    Pick<FleetKills, 'killmails'>;
+}
+
+const kills = largest_kills(Astro.props.fleet_kills)
+---
+
+{kills.length > 0 &&
+    <section class="[ largest-kills ]" aria-labelledby="largest-kills-title">
+        <h2 id="largest-kills-title">{t('fleets.outcome.largest_kills')}</h2>
+        <ul role="list">
+            {kills.map((kill) =>
+                <li>
+                    <a href={`https://zkillboard.com/kill/${kill.killmail_id}/`} target="_blank" rel="noopener noreferrer">
+                        <img src={get_item_icon(kill.victim_ship_type_id as number, 512)} alt="" width="512" height="512" loading="lazy" />
+                        <span><b>{kill.victim_ship_name || t('fleets.kills.unknown_ship')}</b><small>{format_isk(kill.isk_value)}</small></span>
+                    </a>
+                </li>
+            )}
+        </ul>
+    </section>
+}
+
+<style lang="scss">
+    .largest-kills {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        a {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            border: 1px solid var(--border-color);
+            background-color: var(--component-background);
+            transition: var(--fast-transition);
+
+            @media (hover: hover) {
+                &:hover {
+                    border-color: var(--border-color-hover);
+                }
+            }
+        }
+
+        img {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 2;
+            object-fit: cover;
+        }
+
+        span {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0 var(--space-2xs);
+            padding: var(--space-2xs) var(--space-xs);
+            font-size: var(--step--1);
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .largest-kills ul {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>

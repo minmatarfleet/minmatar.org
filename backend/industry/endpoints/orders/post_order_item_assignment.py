@@ -14,6 +14,7 @@ from industry.endpoints.orders.schemas import (
     PostOrderItemAssignmentRequest,
 )
 from industry.endpoints.orders.serialization import assignment_to_response
+from industry.helpers.delivery_location import shown_location
 from industry.helpers.notifications import emit_order_assignment
 from industry.helpers.order_assignments import validate_assignment_quantity
 from industry.models import (
@@ -45,7 +46,12 @@ def _dock_error(order, character) -> str | None:
     location = order.location
     if location is None or dock_access.character_can_dock(location, character):
         return None
-    where = location.short_name or location.location_name
+    shown = shown_location(character.user, location)
+    where = (
+        (shown.short_name or shown.location_name)
+        if shown
+        else "the delivery location"
+    )
     tickers = ", ".join(dock_access.dock_tickers(location))
     return (
         f"{character.character_name} can't dock at {where}. "

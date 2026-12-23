@@ -1,10 +1,11 @@
 import { useTranslations } from '@i18n/utils';
 const t = useTranslations('en');
 
-import type { SRPUI, FleetSRPUI, KillmailAnalysis, SRPFrontendPrograms } from '@dtypes/layout_components'
+import type { SRPUI, FleetSRPUI } from '@dtypes/layout_components'
 import { get_all_corporations } from '@helpers/api.minmatar.org/corporations'
 import type { SRP, SRPStatus } from '@dtypes/api.minmatar.org'
-import { get_fleet_srp, resolve_killmail, get_srp_programs } from '@helpers/api.minmatar.org/srp'
+import { get_fleet_srp, get_srp_losses } from '@helpers/api.minmatar.org/srp'
+import { claim_as_loss, type SrpLoss } from '@helpers/srp_claim'
 import { unique_values, get_unique_by_key } from '@helpers/array'
 import { get_ships_type } from '@helpers/sde/ships'
 
@@ -49,6 +50,9 @@ export async function fetch_srps(access_token:string, status:SRPStatus = 'pendin
                 combat_log_id: api_srp.combat_log_id,
                 not_tracked_in_fleet: api_srp.not_tracked_in_fleet ?? false,
             fleet_start_time: api_srp.fleet_start_time ?? null,
+            killmail_time: api_srp.killmail_time ?? null,
+            solar_system_name: api_srp.solar_system_name ?? '',
+            fit_check: api_srp.fit_check ?? null,
             } as SRPUI
         })
 
@@ -93,35 +97,24 @@ export async function fetch_fleet_srps(access_token:string, fleet_id?: number, s
             combat_log_id: api_srp.combat_log_id,
             not_tracked_in_fleet: api_srp.not_tracked_in_fleet ?? false,
             fleet_start_time: api_srp.fleet_start_time ?? null,
+            killmail_time: api_srp.killmail_time ?? null,
+            solar_system_name: api_srp.solar_system_name ?? '',
+            fit_check: api_srp.fit_check ?? null,
         } as SRPUI
     })
 }
 
-export function get_frontend_program(eve_group_name:string) {
-    const FRONTEND_PROGRAMS = {
-        'Dreadnought': 'dreads',
-        'Force Auxiliary': 'carriers',
-        'Carrier': 'carriers',
-    }
+const REJECTED_SHOWN_FOR = 30 * 24 * 60 * 60 * 1000
 
-    return (FRONTEND_PROGRAMS[eve_group_name] ?? 'subcapitals') as SRPFrontendPrograms
-}
-
-export async function analyze_killmail(access_token:string, external_killmail_link:string) {
-    const killmail_resolve = await resolve_killmail(access_token, external_killmail_link)
-    const api_programs = await get_srp_programs(access_token)
-
-    const api_program = api_programs.find(api_program => api_program.eve_type.id === killmail_resolve.ship_type_id)
-    const frontend_program = api_program?.eve_group.name ? get_frontend_program(api_program?.eve_group.name) : null
-
-    return {
-        ship_id: killmail_resolve.ship_type_id,
-        ship_name: killmail_resolve.ship_name,
-        character_id: killmail_resolve.victim_character_id,
-        character_name: killmail_resolve.victim_character_name,
-        killmail_time: killmail_resolve.killmail_time,
-        value: api_program?.current_amount?.srp_value ?? 0,
-        program: frontend_program,
-        candidate_fleets: killmail_resolve?.candidate_fleets ?? [],
-    } as KillmailAnalysis
+/** Your losses on the SRP page: still open, then what the SRP team has, then what it turned down this month. */
+export async function fetch_my_losses(access_token:string, user_id:number):Promise<SrpLoss[]> {
+    const [ open, pending, rejected ] = await Promise.all([
+        get_srp_losses(access_token),
+        get_fleet_srp(access_token, { status: 'pending', user_id }),
+        get_fleet_srp(access_token, { status: 'rejected', user_id }),
+    ])
+    // Submitted again: only the claim that waits counts.
+    const again = new Set(pending.map(({ killmail_id }) => killmail_id))
+    const recent = (claim:SRP) => !again.has(claim.killmail_id) && Boolean(claim.denied_at) && Date.now() - new Date(claim.denied_at ?? 0).getTime() < REJECTED_SHOWN_FOR
+    return [...open, ...[...pending, ...rejected.filter(recent)].map(claim_as_loss)]
 }
