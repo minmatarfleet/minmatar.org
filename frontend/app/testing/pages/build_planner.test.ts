@@ -484,7 +484,7 @@ describe('asking someone to refine', () => {
 describe('saved plans', () => {
     const PAGE = '/industry/planner/plans/7/'
     const STEP = '/partials/build_plan_step_component/?plan=7'
-    const signed = { 'HX-Request': 'true', ...signed_in.headers }
+    const signed = signed_in.headers
     const text = async (response: Response) => (await response.text()).replace(/&#38;|&amp;/g, '&')
     const plan_page = async (path = PAGE, init: RequestInit = signed_in) => {
         const container = await AstroContainer.create()

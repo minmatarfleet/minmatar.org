@@ -68,7 +68,7 @@ A batch that takes over 30 days to sell shows orange, over 60 red. Over 60 the m
 | Ship back | For what sells in Jita. |
 | Sell | Price, and what is left after fees. |
 
-**When jobs are ready.** ESI shows a pilot's and their corporation's jobs only every few hours, so both ways count. Once ESI shows every job of the step running, their real end times show. Before that, "I've started them" estimates the end from each character's slots and skills. Nothing moves on by itself: the pilot always goes to the next step. `follow_build_plans_task` looks every ten minutes, from our own tables only, and sends one Discord message a step when its jobs are ready ([notification](../notifications/README.md) `industry.plan.ready`); each plan has a switch for it.
+**When jobs are ready.** ESI shows a pilot's and their corporation's jobs only every few hours, so both ways count. Once ESI shows every job of the step running, their real end times show. Before that, "I've started them" estimates the end from how many jobs each character can run at once (their slot skills). A job counts for one plan only (`job_ids`): the one that waited longest. Nothing moves on by itself: the pilot always goes to the next step. `follow_build_plans_task` looks every ten minutes, from our own tables only, and sends one Discord message a step when its jobs are ready ([notification](../notifications/README.md) `industry.plan.ready`); each plan has a switch for it. Jobs the pilot already collected are no news, and a plan at the same step for 90 days isn't watched any more.
 
 ## API
 

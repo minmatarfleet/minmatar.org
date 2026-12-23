@@ -22,7 +22,7 @@ const { kind, running, structures } = current
 const here = current.number === plan.stage
 const ready = is_past(running?.ready_at)
 const helper = current.is_helper ? current.refiner?.character_name : undefined
-const isk = (key: string, amount: number) => ({ key, label: t(`industry.planner.${key}` as any), value: number_thousand_separator(amount), copy: String(amount) })
+const isk = (key: 'collateral' | 'reward', amount: number) => ({ key, label: t(`industry.planner.${key}`), value: number_thousand_separator(amount), copy: String(amount) })
 
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import ItemPicture from '@components/blocks/ItemPicture.astro'

@@ -26,7 +26,8 @@ import PlanLines from '@components/blocks/build_planner/PlanLines.astro'
             {type_id && <ItemPicture item_id={type_id} item_name={name} size={32} />}
         </span>
     )}
-    <DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ plan-buy__all ]" aria-label={t('industry.planner.all_items')}>
+    <DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ plan-buy__all ]">
+        <span class="visually-hidden">{t('industry.planner.all_items')}</span>
         {lines.length > FIT.desktop ? <span class="[ plan-buy__desktop ]">+{lines.length - FIT.desktop}</span> : <span class="[ plan-buy__desktop ]">…</span>}
         <span class="[ plan-buy__phone ]">{lines.length > FIT.phone ? `+${lines.length - FIT.phone}` : '…'}</span>
         <div slot="dialog" class="[ plan-buy__list ]">

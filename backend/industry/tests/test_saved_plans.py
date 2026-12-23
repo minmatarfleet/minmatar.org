@@ -3,6 +3,8 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from eveonline.models import (
@@ -14,9 +16,9 @@ from eveonline.models import (
 from industry.helpers import job_slots
 from industry.helpers.build_options import BuildOptions, ItemChoice
 from industry.helpers.build_profit import plan_item
-from industry.helpers.job_slots import Worker, share_jobs
+from industry.helpers.job_slots import Worker, share_jobs, stage_seconds
 from industry.helpers.reported_facilities import get_facility
-from industry.helpers.saved_plans import MAX_PLANS
+from industry.helpers.saved_plans import MAX_PLANS, _same_place
 from industry.helpers.stored_data import stored_data
 from industry.models import InventionOutcome, SavedBuildPlan
 from industry.tasks import follow_build_plans_task
@@ -301,6 +303,18 @@ class OwnPlansTestCase(PlanFixtures):
         )
         self.assertEqual(listed[0]["stages"][0], {"kind": "buy", "count": 2})
 
+    def test_the_list_reads_every_plan_at_once(self):
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                self._send("saved-plans", self.pilot, method="get", body={})
+            return len(captured)
+
+        self._saved()
+        one = queries()
+        self._saved()
+        self._saved()
+        self.assertEqual(queries(), one)
+
     def test_finishing_and_deleting_take_it_off_the_list(self):
         done, gone = self._saved(), self._saved()
         self._patch(done, finished=True)
@@ -369,6 +383,28 @@ class MovingOnTestCase(PlanFixtures):
             settings={"buy_ore": False},
         )
         self.assertEqual(self._plan(plan_id)["current"]["kind"], "build")
+
+    def test_a_changed_plan_never_skips_a_round(self):
+        def rounds(*blueprints):
+            return [{"kind": "buy"}] + [
+                {"kind": "build", "jobs": [{"blueprint_type_id": blueprint}]}
+                for blueprint in blueprints
+            ]
+
+        bracket, engine, hull = 1, 2, 3
+        everything = rounds(bracket, engine, hull)
+        for stage, new, wanted in (
+            # The brackets are bought now: the engines still have to be built.
+            (2, rounds(engine, hull), 1),
+            (2, rounds(bracket, hull), 2),
+            (3, rounds(engine, hull), 2),
+            (3, everything, 3),
+            (1, rounds(hull), 1),
+            # Everything left was built already.
+            (3, rounds(bracket), 1),
+        ):
+            with self.subTest(stage=stage, new=new):
+                self.assertEqual(_same_place(everything, stage, new), wanted)
 
     def test_selling_shows_the_profit_at_todays_price(self):
         plan_id, plan = self._at("sell")
@@ -450,10 +486,9 @@ class JobsTestCase(PlanFixtures):
         shares = share_jobs(jobs, [arda, sif])
         self.assertEqual(
             [(share.worker.name, share.job_count) for share in shares],
-            # One more than there are slots, so everyone may go twice.
-            [("Arda", 14)],
+            # One more than there are slots goes round again.
+            [("Arda", 11), ("Sif", 3)],
         )
-        self.assertEqual(share_jobs(jobs, [arda])[0].seconds, 320)
         jobs[1]["jobs"] = 6
         shares = share_jobs(jobs, [arda, sif])
         self.assertEqual(
@@ -461,6 +496,23 @@ class JobsTestCase(PlanFixtures):
             [("Arda", 10), ("Sif", 1)],
         )
         self.assertEqual({share.seconds for share in shares}, {300})
+
+    def test_a_job_starts_only_when_a_slot_is_free(self):
+        def seconds(able, *rows):
+            jobs = [
+                {"activity_id": 1, "jobs": count, "seconds": long, "runs": 1}
+                for count, long in rows
+            ]
+            return stage_seconds(jobs, able)
+
+        arda = Worker(1, "Arda", 10)
+        self.assertEqual(seconds([arda], (10, 100)), 100)
+        self.assertEqual(seconds([arda], (11, 100)), 200)
+        self.assertEqual(seconds([arda], (31, 100)), 400)
+        # The longest first; short ones queue in the slot that is left.
+        self.assertEqual(seconds([arda], (2, 100), (9, 300)), 300)
+        self.assertEqual(seconds([arda], (5, 100), (9, 300)), 400)
+        self.assertEqual(seconds([Worker(1, "Arda", 1)], (2, 5), (3, 7)), 31)
 
     def test_only_characters_that_can_build_get_jobs(self):
         self._builder("Arda", 101)
@@ -537,6 +589,82 @@ class JobsTestCase(PlanFixtures):
         # The next jobs are news again.
         self._patch(plan_id, stage=plan["stage"] + 1)
         self.assertFalse(SavedBuildPlan.objects.get().pinged)
+
+    def test_jobs_count_for_one_plan_the_one_that_waits_longest(self):
+        arda = self._builder("Arda", 101)
+        first, _ = self._at("build")
+        second, _ = self._at("build")
+        ended = timezone.now() - timedelta(minutes=1)
+        self._esi_job(arda, self.bracket, end_date=ended)
+        self.assertEqual(self._tell(), (1, 1))
+        self.assertIsNotNone(self._plan(first)["ready_at"])
+        self.assertIsNone(self._plan(second)["ready_at"])
+        # Also once the first plan moved on.
+        self._patch(first, stage=0)
+        self.assertEqual(self._tell(), (0, 1))
+        self.assertIsNone(self._plan(second)["ready_at"])
+        # Jobs of its own count.
+        self._esi_job(arda, self.bracket, 2, end_date=ended)
+        self.assertEqual(self._tell(), (1, 2))
+
+    def test_a_page_opened_before_the_task_ran_counts_its_jobs(self):
+        arda = self._builder("Arda", 101)
+        first, plan = self._at("build")
+        second, _ = self._at("build")
+        self._esi_job(arda, self.bracket)
+        self._patch(first, stage=plan["stage"] + 1)
+        self.assertIsNone(self._plan(second)["ready_at"])
+
+    def test_later_jobs_of_the_same_blueprint_are_for_something_else(self):
+        arda = self._builder("Arda", 101)
+        plan_id, _ = self._at("build")
+        first = self._esi_job(arda, self.bracket)
+        self._esi_job(
+            arda,
+            self.bracket,
+            2,
+            start_date=first.start_date + timedelta(hours=1),
+            end_date=first.end_date + timedelta(days=9),
+        )
+        [run] = self._plan(plan_id)["current"]["running"]["runs"]
+        self.assertEqual(run["jobs"], 1)
+
+    def test_the_same_jobs_are_no_news_after_a_step_forward_and_back(self):
+        arda = self._builder("Arda", 101)
+        plan_id, plan = self._at("build")
+        ended = timezone.now() - timedelta(minutes=1)
+        self._esi_job(arda, self.bracket, end_date=ended)
+        self.assertEqual(self._tell(), (1, 1))
+        self._patch(plan_id, stage=plan["stage"] + 1)
+        self._patch(plan_id, stage=plan["stage"])
+        self._tell()
+        self.assertEqual(self._tell()[1], 1)
+
+    def test_no_message_about_jobs_that_were_collected(self):
+        arda = self._builder("Arda", 101)
+        self._at("build")
+        ended = timezone.now() - timedelta(minutes=1)
+        self._esi_job(arda, self.bracket, end_date=ended, status="delivered")
+        self.assertEqual(self._tell(), (0, 0))
+        self.assertTrue(SavedBuildPlan.objects.get().pinged)
+
+    def test_one_plan_that_fails_leaves_the_others_followed(self):
+        broken, _ = self._at("build")
+        plan_id, _ = self._at("build")
+        for each in (broken, plan_id):
+            self._patch(each, jobs_started=True)
+        SavedBuildPlan.objects.filter(pk=broken).update(work={})
+        later = timezone.now() + timedelta(days=30)
+        with patch("django.utils.timezone.now", return_value=later):
+            with self.assertLogs("industry.helpers.saved_plans", "ERROR"):
+                self.assertEqual(self._tell(), (1, 1))
+
+    def test_a_plan_left_for_months_is_not_followed(self):
+        plan_id, _ = self._at("build")
+        self._patch(plan_id, jobs_started=True)
+        later = timezone.now() + timedelta(days=100)
+        with patch("django.utils.timezone.now", return_value=later):
+            self.assertEqual(self._tell(), (0, 0))
 
     def test_no_message_when_switched_off(self):
         plan_id, _ = self._at("build")

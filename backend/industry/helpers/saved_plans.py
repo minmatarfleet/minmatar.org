@@ -7,13 +7,15 @@ of them, else it works out from their job slots when everything is ready.
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from eveuniverse.models import EveType
 
@@ -58,8 +60,13 @@ MAX_PLANS = 20
 JITA = "Jita"
 # Jobs started this long before the pilot moved on to their stage still count.
 STARTED_EARLY = timedelta(days=1)
+# A plan nobody touched for this long isn't watched any more.
+FOLLOWED_FOR = timedelta(days=90)
 # ESI reports reactions as activity 9 or 11.
 ESI_REACTIONS = (9, ACTIVITY_REACTION)
+
+
+logger = logging.getLogger(__name__)
 
 
 class PlanError(ValueError):
@@ -132,14 +139,23 @@ def save_plan(user: User, fields: dict) -> SavedBuildPlan:
         )
 
 
+def _blueprints(*stages: dict) -> Set[int]:
+    return {
+        row["blueprint_type_id"]
+        for stage in stages
+        for row in stage.get("jobs", [])
+    }
+
+
 def _same_place(old: List[dict], stage: int, new: List[dict]) -> int:
     """Where a pilot who got to ``stage`` of the old stages is in the new
-    ones: the same kind and round, else the first one that comes after."""
+    ones: the same kind, else the first one that comes after. Of several
+    rounds, the first with a job the pilot didn't get to yet."""
     kind = old[stage]["kind"]
-    round_number = sum(row["kind"] == kind for row in old[:stage])
     same = [n for n, row in enumerate(new) if row["kind"] == kind]
     if same:
-        return same[min(round_number, len(same) - 1)]
+        done = _blueprints(*old[:stage])
+        return next((n for n in same if _blueprints(new[n]) - done), same[-1])
     return next(
         number
         for number, row in enumerate(new)
@@ -193,6 +209,9 @@ class Running:
     runs: List[JobRun] = field(default_factory=list)
     # Seen in EVE, instead of worked out from when the pilot started them.
     seen: bool = False
+    job_ids: List[int] = field(default_factory=list)
+    # The pilot already collected everything.
+    delivered: bool = False
 
 
 def _last_activity(jobs: List[dict]) -> List[dict]:
@@ -204,7 +223,7 @@ def _last_activity(jobs: List[dict]) -> List[dict]:
 
 def _seen_jobs(plan: SavedBuildPlan, jobs: List[dict]) -> Optional[Running]:
     """The stage's jobs as ESI has them, or None until all of them are
-    there."""
+    there. Jobs that counted for another plan don't count again."""
     wanted: Dict[int, int] = defaultdict(int)
     for row in _last_activity(jobs):
         wanted[row["blueprint_type_id"]] += row["jobs"] * row["runs"]
@@ -214,6 +233,17 @@ def _seen_jobs(plan: SavedBuildPlan, jobs: List[dict]) -> Optional[Running]:
             "character_id", "character_name"
         )
     )
+    since = max(plan.created_at, plan.stage_since - STARTED_EARLY)
+    taken = {
+        job_id
+        for job_ids in SavedBuildPlan.objects.filter(
+            Q(finished_at__isnull=True) | Q(finished_at__gte=since),
+            user_id=plan.user_id,
+        )
+        .exclude(pk=plan.pk)
+        .values_list("job_ids", flat=True)
+        for job_id in job_ids
+    }
     rows = {}
     for model in (EveCharacterIndustryJob, EveCorporationIndustryJob):
         for row in (
@@ -225,9 +255,7 @@ def _seen_jobs(plan: SavedBuildPlan, jobs: List[dict]) -> Optional[Running]:
                     if activity == ACTIVITY_REACTION
                     else (activity,)
                 ),
-                start_date__gte=max(
-                    plan.created_at, plan.stage_since - STARTED_EARLY
-                ),
+                start_date__gte=since,
             )
             .exclude(status="cancelled")
             .values(
@@ -235,17 +263,22 @@ def _seen_jobs(plan: SavedBuildPlan, jobs: List[dict]) -> Optional[Running]:
                 "installer_id",
                 "blueprint_type_id",
                 "runs",
+                "status",
                 "start_date",
                 "end_date",
             )
         ):
-            rows[row["job_id"]] = row
-    found: Dict[int, int] = defaultdict(int)
+            if row["job_id"] not in taken:
+                rows[row["job_id"]] = row
     by_character: Dict[int, List[dict]] = defaultdict(list)
-    for row in rows.values():
-        found[row["blueprint_type_id"]] += row["runs"]
-        by_character[row["installer_id"]].append(row)
-    if any(found[type_id] < runs for type_id, runs in wanted.items()):
+    counted = []
+    for row in sorted(rows.values(), key=lambda row: row["start_date"]):
+        # Later jobs of the same blueprint are for something else.
+        if wanted[row["blueprint_type_id"]] > 0:
+            wanted[row["blueprint_type_id"]] -= row["runs"]
+            by_character[row["installer_id"]].append(row)
+            counted.append(row)
+    if any(left > 0 for left in wanted.values()):
         return None
     runs = [
         JobRun(
@@ -263,6 +296,8 @@ def _seen_jobs(plan: SavedBuildPlan, jobs: List[dict]) -> Optional[Running]:
         ready_at=runs[0].ready_at,
         runs=runs,
         seen=True,
+        job_ids=[row["job_id"] for row in counted],
+        delivered=all(row["status"] == "delivered" for row in counted),
     )
 
 
@@ -322,10 +357,17 @@ def seconds_left(
 # Moving on ------------------------------------------------------------------
 
 
+def _with_jobs(plan: SavedBuildPlan, running: Running) -> List[int]:
+    return sorted({*plan.job_ids, *running.job_ids})
+
+
 def go_to_stage(plan: SavedBuildPlan, stage: int) -> None:
     if not 0 <= stage < len(plan.work["stages"]):
         raise PlanError("The plan has no such step")
     if stage != plan.stage:
+        running = running_jobs(plan)
+        if running is not None:
+            plan.job_ids = _with_jobs(plan, running)
         plan.stage = stage
         _reset_jobs(plan)
 
@@ -356,33 +398,50 @@ def follow_plans() -> int:
     """Notes jobs that were started, and tells pilots whose jobs are ready.
     Returns how many were told."""
     told = 0
-    plans = SavedBuildPlan.objects.filter(
-        finished_at__isnull=True, pinged=False, user__is_active=True
-    ).select_related("user")
     now = timezone.now()
-    for plan in plans.iterator():
-        running = running_jobs(plan)
-        if running is None:
-            continue
-        ready = running.ready_at <= now
-        # Only while the pilot hasn't moved on or started again meanwhile.
-        noted = SavedBuildPlan.objects.filter(
-            pk=plan.pk,
-            stage=plan.stage,
-            stage_since=plan.stage_since,
-            jobs_started_at=plan.jobs_started_at,
+    plans = (
+        SavedBuildPlan.objects.filter(
+            finished_at__isnull=True,
             pinged=False,
-        ).update(
-            jobs_started_at=running.started_at,
-            jobs_ready_at=running.ready_at,
-            pinged=ready,
-        )
-        if noted and ready and plan.ping_on_discord:
-            told += _tell(plan)
+            user__is_active=True,
+            stage_since__gte=now - FOLLOWED_FOR,
+        ).select_related("user")
+        # Jobs that fit two plans count for the one that waits longest.
+        .order_by("stage_since", "pk")
+    )
+    for plan in plans.iterator():
+        try:
+            told += _follow(plan, now)
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception("Could not follow build plan %s", plan.pk)
     return told
 
 
-def _tell(plan: SavedBuildPlan) -> int:
+def _follow(plan: SavedBuildPlan, now: datetime) -> int:
+    running = running_jobs(plan)
+    if running is None:
+        return 0
+    ready = running.ready_at <= now
+    # Only while the pilot hasn't moved on or started again meanwhile.
+    noted = SavedBuildPlan.objects.filter(
+        pk=plan.pk,
+        stage=plan.stage,
+        stage_since=plan.stage_since,
+        jobs_started_at=plan.jobs_started_at,
+        pinged=False,
+    ).update(
+        jobs_started_at=running.started_at,
+        jobs_ready_at=running.ready_at,
+        job_ids=_with_jobs(plan, running),
+        pinged=ready,
+    )
+    if not noted or not ready or not plan.ping_on_discord:
+        return 0
+    # Nothing to tell someone who already collected them.
+    return 0 if running.delivered else _tell(plan, running)
+
+
+def _tell(plan: SavedBuildPlan, running: Running) -> int:
     stage = plan.work["stages"][plan.stage]
     sent = notify_user(
         plan.user,
@@ -394,7 +453,8 @@ def _tell(plan: SavedBuildPlan) -> int:
         },
         idempotency_key=(
             f"{BUILD_PLAN_READY.key}:{plan.pk}:{plan.stage}:"
-            f"{plan.stage_since:%Y%m%d%H%M%S}"
+            # The same jobs are no news after a step forward and back.
+            f"{running.ready_at:%Y%m%d%H%M%S}"
         ),
     )
     return bool(sent)

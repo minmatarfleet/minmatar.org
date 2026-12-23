@@ -45,9 +45,11 @@ delete attributes.class
             }
 
             if (actions.parentElement !== target) {
+                // htmx processes what it swaps in after a moment, still marked as added.
+                // Moved out before that, buttons with hx-* would do nothing.
+                const unprocessed = this.$root.closest('.htmx-added')
                 target.appendChild(actions)
-                // Out of the swapped content before htmx reaches it, buttons with hx-* would do nothing.
-                window.htmx?.process(actions)
+                if (unprocessed) window.htmx.process(actions)
             }
 
             if (is_mobile) {

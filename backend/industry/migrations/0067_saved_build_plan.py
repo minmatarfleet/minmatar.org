@@ -38,6 +38,7 @@ class Migration(migrations.Migration):
                     models.DateTimeField(blank=True, null=True),
                 ),
                 ("jobs_ready_at", models.DateTimeField(blank=True, null=True)),
+                ("job_ids", models.JSONField(default=list)),
                 ("pinged", models.BooleanField(default=False)),
                 ("ping_on_discord", models.BooleanField(default=True)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),

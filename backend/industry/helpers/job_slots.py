@@ -3,7 +3,7 @@ long everything takes. Slots already in use by other jobs aren't known."""
 
 from __future__ import annotations
 
-import math
+import heapq
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -78,30 +78,51 @@ def workers(user) -> Dict[str, List[Worker]]:
     return found
 
 
+def _split(count: int, able: List[Worker]) -> List[int]:
+    """How many of ``count`` jobs each worker starts: every slot as often as
+    the others, and what is left over to the first workers."""
+    rounds, left = divmod(count, sum(worker.slots for worker in able))
+    split = []
+    for worker in able:
+        extra = min(left, worker.slots)
+        left -= extra
+        split.append(rounds * worker.slots + extra)
+    return split
+
+
+def _seconds(jobs: List[dict], slots: int) -> int:
+    """Until the last job ends, when the longest start first and each next one
+    goes in the slot that is free first."""
+    busy = [0] * slots
+    for row in sorted(jobs, key=lambda row: -row["seconds"]):
+        rounds, left = divmod(row["jobs"], slots)
+        busy = [until + rounds * row["seconds"] for until in busy]
+        heapq.heapify(busy)
+        for _ in range(left):
+            heapq.heapreplace(busy, busy[0] + row["seconds"])
+    return max(busy)
+
+
 def share_jobs(jobs: List[dict], able: List[Worker]) -> List[Share]:
     """The jobs split over the characters: each fills its slots before the
     next one starts. More jobs than slots go round again. Rows of an earlier
     activity (copying before inventing) finish first."""
-    shares = {id(worker): Share(worker) for worker in able}
-    slots = sum(worker.slots for worker in able)
+    shares = [Share(worker) for worker in able]
     for activity in dict.fromkeys(row["activity_id"] for row in jobs):
         rows = [dict(row) for row in jobs if row["activity_id"] == activity]
-        rounds = math.ceil(sum(row["jobs"] for row in rows) / slots)
-        for worker in able:
-            left = worker.slots * rounds
-            share = shares[id(worker)]
-            total = longest = 0
+        split = _split(sum(row["jobs"] for row in rows), able)
+        for share, left in zip(shares, split):
+            own = []
             for row in rows:
                 count = min(left, row["jobs"])
                 if not count:
                     continue
                 row["jobs"] -= count
                 left -= count
-                share.jobs.append({**row, "jobs": count})
-                total += count * row["seconds"]
-                longest = max(longest, row["seconds"])
-            share.seconds += max(longest, math.ceil(total / worker.slots))
-    return [share for share in shares.values() if share.jobs]
+                own.append({**row, "jobs": count})
+            share.jobs += own
+            share.seconds += _seconds(own, share.worker.slots)
+    return [share for share in shares if share.jobs]
 
 
 def stage_seconds(jobs: List[dict], able: List[Worker]) -> int:

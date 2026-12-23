@@ -31,6 +31,9 @@ class SavedBuildPlan(models.Model):
     # The stage's jobs: when they were started, and when the last one ends.
     jobs_started_at = models.DateTimeField(null=True, blank=True)
     jobs_ready_at = models.DateTimeField(null=True, blank=True)
+    # EVE's ids of the jobs that counted for this plan, so that another plan of
+    # the pilot's doesn't count them too.
+    job_ids = models.JSONField(default=list)
     # Whether the pilot was told that these jobs are ready.
     pinged = models.BooleanField(default=False)
     ping_on_discord = models.BooleanField(default=True)
