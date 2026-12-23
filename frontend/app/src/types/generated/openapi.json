@@ -88485,6 +88485,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Doctrines",
         "tags": [
           "Ships"
@@ -88778,6 +88783,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Doctrine",
         "tags": [
           "Ships"

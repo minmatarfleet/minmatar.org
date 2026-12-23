@@ -53,6 +53,8 @@ and for academy pilots the ships none of their characters can fly yet. A ship no
 deployments first, then the home staging, then elsewhere, each doctrine once (`backend/fittings/helpers/doctrine_places.py`).
 A deployment the viewer may not know about has no name; the rules are those of `GET /api/structures/locations/stagings`
 (`backend/structures/stagings.py`). Signed in, it also says whether the pilot is ready.
+The doctrines themselves (`GET /api/doctrines` and `/api/doctrines/{id}`) follow the same rules: `location_ids` leaves out
+every location the viewer may not know about.
 
 `GET /api/doctrines/{id}/readiness` has the detail for the signed-in pilot: which ships are ready, and the one thing to
 fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
