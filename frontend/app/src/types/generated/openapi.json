@@ -38359,6 +38359,19 @@
             "title": "Limit",
             "type": "integer"
           },
+          "on_board": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoadedShips"
+            },
+            "title": "On Board",
+            "type": "array"
+          },
+          "removed": {
+            "default": false,
+            "title": "Removed",
+            "type": "boolean"
+          },
           "user_id": {
             "title": "User Id",
             "type": "integer"
@@ -42263,6 +42276,33 @@
           "location_id"
         ],
         "title": "LiveSellOrderSupplyResponse",
+        "type": "object"
+      },
+      "LoadedShips": {
+        "description": "One pilot's ships on board, for a manager to end by hand.",
+        "properties": {
+          "booking_id": {
+            "title": "Booking Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "ships": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "booking_id",
+          "character_name",
+          "ships"
+        ],
+        "title": "LoadedShips",
         "type": "object"
       },
       "LocationAttention": {
@@ -108440,6 +108480,64 @@
           }
         ],
         "summary": "Change the ship hauling limits and fee",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/ships/bookings/{booking_id}/end": {
+      "post": {
+        "operationId": "freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipHaulingOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "End a haul whose ships no contract will bring back",
         "tags": [
           "Freight",
           "Freight"

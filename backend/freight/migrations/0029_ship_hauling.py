@@ -96,6 +96,8 @@ class Migration(migrations.Migration):
                             ("price", "Asks for ISK"),
                             ("cargo", "Holds cargo that isn't allowed"),
                             ("value", "Puts the hauler over the limit"),
+                            ("wants", "Asks for items"),
+                            ("place", "Is somewhere else"),
                         ],
                         default="",
                         max_length=16,
@@ -106,6 +108,10 @@ class Migration(migrations.Migration):
                     models.CharField(blank=True, default="", max_length=255),
                 ),
                 ("contract_checked", models.BooleanField(default=False)),
+                (
+                    "contents_value",
+                    models.BigIntegerField(blank=True, null=True),
+                ),
                 (
                     "ticket_message_id",
                     models.BigIntegerField(blank=True, null=True),
@@ -231,10 +237,6 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
-                (
-                    "haulers_asked_at",
-                    models.DateTimeField(blank=True, null=True),
-                ),
                 (
                     "destination",
                     models.ForeignKey(

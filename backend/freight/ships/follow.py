@@ -10,13 +10,16 @@ from __future__ import annotations
 
 import logging
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from eveuniverse.models import EveType
 
-from eveonline.models import EveCharacterContract
+from app.cache import cache_add
+from eveonline.character_sync import CONTRACTS
+from eveonline.models import EveCharacterContract, EveCharacterSyncState
 from freight.models import (
     FreightSettings,
     ShipBooking,
@@ -41,6 +44,12 @@ CARGO_CATEGORIES = frozenset({7, 8, 18, 32, 87})
 BOOSTER_GROUP = 303
 # Capital pilots are asked about a route once a day at most.
 ASK_AGAIN_AFTER = timedelta(days=1)
+# A wait nobody answered ends by itself.
+WAIT_FOR = timedelta(days=14)
+# Longer than the three days a contract stands.
+ENDED_FOLLOWED_FOR = timedelta(days=4)
+ESI_CONTRACT_CACHE = timedelta(minutes=5)
+STOP_WAITING_AFTER = timedelta(hours=6)
 
 
 def follow_ships() -> int:
@@ -97,26 +106,105 @@ def _hulls(contract, types) -> Counter:
     return hulls
 
 
-def _pick(contracts, title, booked: Counter, types, taken: set):
-    """The contract that is this booking's: the right description and
-    ships first, then the right ships, then the newest."""
-    free = [
-        contract
-        for contract in contracts
-        if contract.contract_id not in taken and _alive(contract)
-    ]
-    if not free:
-        return None
-    free.sort(
+def _exact(contract, booked: Counter, types) -> bool:
+    return (
+        contract.items_fetched_at is not None
+        and _hulls(contract, types) == booked
+    )
+
+
+def _could_be(contract, title: str, types) -> bool:
+    """Not the booked ships, but meant for this haul: worth showing what is
+    wrong with it. One that was accepted moved ships only when it both
+    carries the haul's name and holds some."""
+    titled = _title_matches(contract, title)
+    if contract.items_fetched_at is None:
+        return titled
+    holds_ships = bool(_hulls(contract, types))
+    if contract.status in ACCEPTED:
+        return titled and holds_ships
+    return titled or holds_ships
+
+
+def _best(contracts, title: str):
+    return max(
+        contracts,
         key=lambda contract: (
-            contract.items_fetched_at is not None
-            and _hulls(contract, types) == booked,
+            contract.status in ACCEPTED,
             _title_matches(contract, title),
             contract.date_issued,
         ),
-        reverse=True,
+        default=None,
     )
-    return free[0]
+
+
+def _match(bookings, contracts, types, names) -> dict[int, object]:
+    """Booking -> its contract. Exact ships are matched for every booking
+    before anything looser, so two bookings between the same characters
+    can't swap contracts, and one contract never serves two of them."""
+    back = {b.pk for b in bookings if b.status in ShipBooking.WITH_HAULER}
+    ids = {
+        contract.contract_id
+        for rows in contracts.values()
+        for contract in rows
+    }
+    taken = set()
+    for pk, out_id, back_id in ShipBooking.objects.filter(
+        Q(contract_id__in=ids) | Q(return_contract_id__in=ids)
+    ).values_list("pk", "contract_id", "return_contract_id"):
+        # A booking may keep or change the contract it is waiting on.
+        waiting = pk in {b.pk for b in bookings}
+        if not waiting or pk in back:
+            taken.add(out_id)
+        if not waiting or pk not in back:
+            taken.add(back_id)
+    found: dict[int, object] = {}
+
+    def assign(booking, fits) -> None:
+        free = [
+            contract
+            for contract in _candidates(booking, contracts, pk_back=back)
+            if contract.contract_id not in taken
+            and _alive(contract)
+            and fits(contract)
+        ]
+        best = _best(free, _title(booking, names))
+        if best is not None:
+            found[booking.pk] = best
+            taken.add(best.contract_id)
+
+    live = [b for b in bookings if b.status in ShipBooking.HOLDING]
+    ended = [b for b in bookings if b.status not in ShipBooking.HOLDING]
+    for booking in live:
+        booked = _booked_hulls(booking)
+        assign(booking, lambda c, h=booked: _exact(c, h, types))
+    for booking in ended:
+        booked = _booked_hulls(booking)
+        assign(
+            booking,
+            lambda c, h=booked: c.status in ACCEPTED and _exact(c, h, types),
+        )
+    for booking in live:
+        if booking.pk not in found:
+            title = _title(booking, names)
+            assign(booking, lambda c, t=title: _could_be(c, t, types))
+    return found
+
+
+def _candidates(booking, contracts, pk_back: set[int]) -> list:
+    pilot = booking.character.character_id
+    hauler = booking.run.character.character_id
+    if booking.pk in pk_back:
+        return _since(contracts.get((hauler, pilot), []), booking.accepted_at)
+    return _since(contracts.get((pilot, hauler), []), booking.created_at)
+
+
+def _title(booking, names) -> str:
+    place = names.get(booking.run.destination_id)
+    return rules.contract_title(
+        booking.character.character_name,
+        place.name if place else booking.run.destination.solar_system_name,
+    )
 
 
 def _names(counts: Counter, types) -> str:
@@ -129,51 +217,85 @@ def _names(counts: Counter, types) -> str:
     )
 
 
-def _problem(contract, booking, types, prices, room) -> tuple[str, str, int]:
-    """(problem, what is in it, value of the contents)."""
-    included: Counter = Counter()
+def _counts(contract, included: bool) -> Counter:
+    out: Counter = Counter()
     for item in contract.items.all():
-        if item.is_included:
-            included[item.type_id] += item.quantity
-    value = sum(
-        prices.get(type_id, 0) * count for type_id, count in included.items()
+        if item.is_included == included:
+            out[item.type_id] += item.quantity
+    return out
+
+
+def _known(contract, types) -> bool:
+    """A type the site has never heard of could be anything: not checked."""
+    return all(item.type_id in types for item in contract.items.all())
+
+
+def _value(contract, prices) -> int:
+    return sum(
+        prices.get(type_id, 0) * count
+        for type_id, count in _counts(contract, True).items()
     )
+
+
+def _problem(contract, booking, types, value, room, names) -> tuple[str, str]:
+    """(problem, what is in it)."""
+    included = _counts(contract, True)
     hulls = _hulls(contract, types)
-    booked = Counter(item.type_id for item in booking.items.all())
-    if hulls != booked:
-        return Problem.SHIPS, _names(hulls, types) or "no ships", value
+    if hulls != _booked_hulls(booking):
+        return Problem.SHIPS, _names(hulls, types) or "no ships"
     if (contract.price or 0) > 0:
-        return Problem.PRICE, f"{int(contract.price):,}", value
+        return Problem.PRICE, f"{int(contract.price):,}"
+    wanted = _counts(contract, False)
+    if wanted:
+        return Problem.WANTS, _names(wanted, types)
+    origin_id = booking.run.origin_id
+    if contract.start_location_id not in (None, origin_id):
+        place = names.get(origin_id)
+        return (
+            Problem.PLACE,
+            place.name if place else booking.run.origin.solar_system_name,
+        )
     loose: Counter = Counter()
     for type_id, count in included.items():
-        eve_type = types.get(type_id)
-        if type_id in hulls or eve_type is None:
-            continue
-        group = eve_type.eve_group
+        group = types[type_id].eve_group
         if (
-            group.eve_category_id not in CARGO_CATEGORIES
+            type_id not in hulls
+            and group.eve_category_id not in CARGO_CATEGORIES
             and group.id != BOOSTER_GROUP
         ):
             loose[type_id] += count
     if loose:
-        return Problem.CARGO, _names(loose, types), value
+        return Problem.CARGO, _names(loose, types)
     if value > room:
-        return Problem.VALUE, "", value
-    return Problem.NONE, "", value
+        return Problem.VALUE, ""
+    return Problem.NONE, ""
 
 
-def _bookings():
+def _rows():
+    return ShipBooking.objects.select_related(
+        "run__hauler__user",
+        "run__character",
+        "run__origin",
+        "run__destination",
+        "pilot",
+        "character",
+    ).prefetch_related("items")
+
+
+def _bookings() -> list[ShipBooking]:
+    """Every live booking, and those ended lately without going on board:
+    the site hears of an accepted contract up to half an hour late, and the
+    hauler may have had the ships already."""
     return list(
-        ShipBooking.objects.filter(status__in=ShipBooking.HOLDING)
-        .select_related(
-            "run__hauler__user",
-            "run__character",
-            "run__origin",
-            "run__destination",
-            "pilot",
-            "character",
+        _rows()
+        .filter(
+            Q(status__in=ShipBooking.HOLDING)
+            | Q(
+                status=Booking.CANCELLED,
+                accepted_at__isnull=True,
+                finished_at__gte=timezone.now() - ENDED_FOLLOWED_FOR,
+            )
         )
-        .prefetch_related("items")
         .order_by("created_at", "pk")
     )
 
@@ -202,54 +324,49 @@ def follow_bookings() -> int:
     }
     prices = get_prices_by_type_id(list(type_ids)) if type_ids else {}
     names = rules.places()
-    taken = {
-        contract_id
-        for booking in bookings
-        for contract_id in (booking.contract_id, booking.return_contract_id)
-        if contract_id
-    }
+    found = _match(bookings, contracts, types, names)
     changed = 0
     for booking in bookings:
+        contract = found.get(booking.pk)
+        if contract is None and booking.status not in ShipBooking.HOLDING:
+            continue
         try:
             with transaction.atomic():
-                changed += _follow(
-                    booking.pk, contracts, types, prices, names, taken
-                )
+                changed += _follow(booking, contract, types, prices, names)
         except Exception:  # pylint: disable=broad-exception-caught
             logger.exception("Could not follow ship booking %s", booking.pk)
     return changed
 
 
-def _follow(pk, contracts, types, prices, names, taken) -> bool:
+def _follow(seen, contract, types, prices, names) -> bool:
     # The same lock as booking and cancelling, so a pilot's cancel and this
     # never overwrite each other.
-    settings = FreightSettings.objects.select_for_update().get(
-        pk=FreightSettings.load().pk
-    )
-    booking = (
-        ShipBooking.objects.select_related(
-            "run__hauler__user",
-            "run__character",
-            "run__origin",
-            "run__destination",
-            "pilot",
-            "character",
-        )
-        .prefetch_related("items")
-        .get(pk=pk)
-    )
-    if booking.status not in ShipBooking.HOLDING:
+    settings = rules.locked_settings()
+    booking = _rows().get(pk=seen.pk)
+    if booking.status != seen.status:
+        # Changed since the contracts were matched: the next run has it.
         return False
-    place = names.get(booking.run.destination_id)
-    title = rules.contract_title(
-        booking.character.character_name,
-        place.name if place else booking.run.destination.solar_system_name,
-    )
     if booking.status in ShipBooking.WITH_HAULER:
-        return _follow_back(booking, contracts, title, types, taken)
-    return _follow_out(
-        booking, contracts, title, types, prices, taken, settings
-    )
+        return _follow_back(booking, contract, types)
+    if booking.status == Booking.CANCELLED:
+        _bring_back(booking)
+    return _follow_out(booking, contract, types, prices, names, settings)
+
+
+def _bring_back(booking) -> None:
+    """The hauler had the ships before the booking ended."""
+    booking.finished_at = None
+    run = booking.run
+    if (
+        run.status in ShipRun.LIVE
+        or ShipRun.objects.filter(
+            hauler=run.hauler, status__in=ShipRun.LIVE
+        ).exists()
+    ):
+        return
+    run.status = ShipRun.Status.CLOSED
+    run.finished_at = None
+    run.save(update_fields=["status", "finished_at"])
 
 
 def _since(rows, moment):
@@ -260,91 +377,73 @@ def _booked_hulls(booking) -> Counter:
     return Counter(item.type_id for item in booking.items.all())
 
 
-def _follow_out(
-    booking, contracts, title, types, prices, taken, settings
-) -> bool:
+def _follow_out(booking, contract, types, prices, names, settings) -> bool:
     """Pilot to hauler."""
-    pair = (
-        booking.character.character_id,
-        booking.run.character.character_id,
+    fields = (
+        "status",
+        "contract_id",
+        "problem",
+        "problem_detail",
+        "contract_checked",
+        "contents_value",
+        "accepted_at",
+        "finished_at",
     )
-    contract = _pick(
-        _since(contracts.get(pair, []), booking.created_at),
-        title,
-        _booked_hulls(booking),
-        types,
-        taken - {booking.contract_id},
-    )
-    before = (
-        booking.status,
-        booking.contract_id,
-        booking.problem,
-        booking.contract_checked,
-    )
+    before = [getattr(booking, field) for field in fields[:-2]]
+    was_sent = booking.status == Booking.SENT
     if contract is None:
         # Never sent, or taken back, refused or expired.
         booking.status = Booking.BOOKED
         booking.contract_id = None
-        booking.problem = Problem.NONE
-        booking.problem_detail = ""
-        booking.contract_checked = False
+        _unread(booking)
     else:
         booking.contract_id = contract.contract_id
-        taken.add(contract.contract_id)
-        if contract.items_fetched_at is not None:
-            others = rules.loads([booking.run_id])[booking.run_id].value
-            room = (
-                rules.hauler_limit(booking.run.hauler, settings)
-                - others
-                + booking.value
-            )
-            problem, detail, _ = _problem(
-                contract, booking, types, prices, room
-            )
-            booking.problem = problem
-            booking.problem_detail = detail[:255]
-            booking.contract_checked = True
-        else:
-            booking.contract_checked = False
-        if contract.status in ACCEPTED:
+        _read(booking, contract, types, prices, names, settings)
+        if contract.status in ACCEPTED and contract.items_fetched_at:
             booking.status = Booking.ON_BOARD
             booking.accepted_at = contract.date_completed or timezone.now()
         else:
             booking.status = Booking.SENT
-    after = (
-        booking.status,
-        booking.contract_id,
-        booking.problem,
-        booking.contract_checked,
-    )
-    if after == before:
+    if [getattr(booking, field) for field in fields[:-2]] == before:
         return False
-    booking.save(
-        update_fields=[
-            "status",
-            "contract_id",
-            "problem",
-            "problem_detail",
-            "contract_checked",
-            "accepted_at",
-        ]
-    )
+    booking.save(update_fields=fields)
+    if was_sent and contract is None and booking.run.status in ShipRun.LOADING:
+        messages.tell_contract_gone(booking)
     return True
 
 
-def _follow_back(booking, contracts, title, types, taken) -> bool:
+def _unread(booking) -> None:
+    booking.problem = Problem.NONE
+    booking.problem_detail = ""
+    booking.contract_checked = False
+    booking.contents_value = None
+
+
+def _read(booking, contract, types, prices, names, settings) -> None:
+    if contract.items_fetched_at is None or not _known(contract, types):
+        _unread(booking)
+        return
+    value = _value(contract, prices)
+    load = rules.loads([booking.run_id]).get(booking.run_id, rules.Load())
+    others = load.value
+    if booking.finished_at is None:
+        others -= booking.held_value
+    room = rules.hauler_limit(booking.run.hauler, settings) - others
+    problem, detail = _problem(contract, booking, types, value, room, names)
+    booking.problem = problem
+    booking.problem_detail = detail[:255]
+    booking.contract_checked = True
+    # One the hauler is told to refuse takes no room.
+    booking.contents_value = (
+        value if not problem or contract.status in ACCEPTED else None
+    )
+
+
+def _follow_back(booking, contract, types) -> bool:
     """Hauler to pilot."""
-    pair = (
-        booking.run.character.character_id,
-        booking.character.character_id,
-    )
-    contract = _pick(
-        _since(contracts.get(pair, []), booking.accepted_at),
-        title,
-        _booked_hulls(booking),
-        types,
-        taken - {booking.return_contract_id},
-    )
+    if contract is not None and contract.items_fetched_at is None:
+        # Exact ships are known only once it is read; nothing to say yet.
+        contract = None
     if contract is None:
         if booking.status == Booking.ON_BOARD:
             return False
@@ -352,11 +451,12 @@ def _follow_back(booking, contracts, title, types, taken) -> bool:
         booking.return_contract_id = None
         booking.save(update_fields=["status", "return_contract_id"])
         return True
-    taken.add(contract.contract_id)
     is_new = booking.return_contract_id != contract.contract_id
     booking.return_contract_id = contract.contract_id
+    # Handed back where they were picked up: the haul is off, not done.
+    not_moved = contract.start_location_id == booking.run.origin_id
     if contract.status in ACCEPTED:
-        booking.status = Booking.DELIVERED
+        booking.status = Booking.CANCELLED if not_moved else Booking.DELIVERED
         booking.finished_at = contract.date_completed or timezone.now()
         booking.save(
             update_fields=["status", "return_contract_id", "finished_at"]
@@ -364,36 +464,73 @@ def _follow_back(booking, contracts, title, types, taken) -> bool:
         return True
     if not is_new:
         return False
-    booking.status = Booking.RETURNED
+    price = int(contract.price or 0)
+    wanted = _counts(contract, False)
+    wrong = price > booking.fee or bool(wanted)
+    booking.status = (
+        Booking.ON_BOARD if not_moved or wrong else Booking.RETURNED
+    )
     booking.save(update_fields=["status", "return_contract_id"])
-    messages.tell_to_accept(booking)
+    if wrong:
+        asks = _names(wanted, types) or f"{price:,} ISK"
+        messages.tell_wrong_return(booking, asks)
+    elif not not_moved:
+        messages.tell_to_accept(booking)
     return True
 
 
 # Time
 
 
+def _contracts_read_after(booking, moment) -> bool:
+    """Did the site read the hauler's contracts since ``moment``? Stops
+    waiting after six hours, for a token that no longer works."""
+    ready = moment + ESI_CONTRACT_CACHE
+    if timezone.now() > ready + STOP_WAITING_AFTER:
+        return True
+    return EveCharacterSyncState.objects.filter(
+        character=booking.run.character,
+        section=CONTRACTS,
+        synced_at__gte=ready,
+    ).exists()
+
+
 def drop_unsent() -> int:
-    """No contract by the end of the last day to send it: the room goes to
-    someone else. A contract that is there keeps its place."""
+    """No contract by the end of the last day to send it, or not accepted
+    when the capital arrived: the room is free again."""
     dropped = 0
-    for pk in ShipBooking.objects.filter(
-        status=Booking.BOOKED,
-        run__status__in=ShipRun.LIVE,
-        run__leaves_on__lte=rules.today(),
-    ).values_list("pk", flat=True):
+    waiting = (Booking.BOOKED, Booking.SENT)
+    unsent = Q(status=Booking.BOOKED, run__leaves_on__lte=rules.today())
+    left_behind = Q(status__in=waiting, run__status=ShipRun.Status.ARRIVED)
+    rows = ShipBooking.objects.filter(run__status__in=ShipRun.LIVE).filter(
+        unsent | left_behind
+    )
+    for pk in rows.values_list("pk", flat=True):
         with transaction.atomic():
-            booking = (
-                ShipBooking.objects.select_for_update()
-                .select_related("run__character", "run__destination", "pilot")
-                .get(pk=pk)
-            )
-            if booking.status != Booking.BOOKED:
+            rules.locked_settings()
+            booking = _rows().get(pk=pk)
+            run = booking.run
+            if booking.status not in waiting:
                 continue
+            arrived = run.status == ShipRun.Status.ARRIVED
+            if arrived:
+                moment = run.arrived_at
+            elif booking.status == Booking.BOOKED and (
+                run.leaves_on <= rules.today()
+            ):
+                moment = datetime.combine(run.leaves_on, time.min, tzinfo=UTC)
+            else:
+                continue
+            if not _contracts_read_after(booking, moment):
+                continue
+            was_sent = booking.status == Booking.SENT
             booking.status = Booking.CANCELLED
             booking.finished_at = timezone.now()
             booking.save(update_fields=["status", "finished_at"])
-            messages.tell_not_sent(booking)
+            if was_sent:
+                messages.tell_run_cancelled(run, [booking])
+            else:
+                messages.tell_not_sent(booking)
             dropped += 1
     return dropped
 
@@ -421,7 +558,10 @@ def finish_runs() -> None:
 
 def tell_when_room() -> None:
     settings = FreightSettings.load()
-    if not rules.program_room(settings):
+    # A little room isn't worth a message: wait for a twentieth of it.
+    if rules.program_room(settings) < max(
+        settings.ships_program_limit // 20, 1
+    ):
         return
     waits = ShipHaulWait.objects.filter(origin__isnull=True)
     rows = list(waits.select_related("user"))
@@ -437,11 +577,14 @@ def tell_when_room() -> None:
 def ask_haulers() -> None:
     """Ask capital pilots to take a route pilots are waiting on, unless
     someone already does or they were asked within a day."""
+    now = timezone.now()
+    ShipHaulWait.objects.filter(created_at__lt=now - WAIT_FOR).delete()
     by_route: dict[tuple[int, int], list[ShipHaulWait]] = defaultdict(list)
     for wait in ShipHaulWait.objects.filter(
         origin__isnull=False
     ).select_related("user"):
-        by_route[(wait.origin_id, wait.destination_id)].append(wait)
+        if rules.can_see_ships(wait.user):
+            by_route[(wait.origin_id, wait.destination_id)].append(wait)
     if not by_route:
         return
     names = rules.places()
@@ -451,20 +594,18 @@ def ask_haulers() -> None:
             leaves_on__gt=rules.today(),
         ).values_list("origin_id", "destination_id")
     )
-    now = timezone.now()
     for route, waits in by_route.items():
         if route in offered or not all(place in names for place in route):
             continue
-        asked = [w.haulers_asked_at for w in waits if w.haulers_asked_at]
-        if asked and max(asked) > now - ASK_AGAIN_AFTER:
+        key = f"ship-wanted:{route[0]}:{route[1]}"
+        # Kept by route, not on the waits: those come and go.
+        if not cache_add(
+            f"freight:{key}", 1, int(ASK_AGAIN_AFTER.total_seconds())
+        ):
             continue
-        with transaction.atomic():
-            ShipHaulWait.objects.filter(
-                pk__in=[wait.pk for wait in waits]
-            ).update(haulers_asked_at=now)
-            messages.ask_for_hauler(
-                names[route[0]],
-                names[route[1]],
-                [wait.user_id for wait in waits],
-                f"ship-wanted:{route[0]}:{route[1]}:{now.date().isoformat()}",
-            )
+        messages.ask_for_hauler(
+            names[route[0]],
+            names[route[1]],
+            [wait.user_id for wait in waits],
+            f"{key}:{now.date().isoformat()}",
+        )

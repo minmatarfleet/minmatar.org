@@ -48,6 +48,7 @@ export const picking: ShipsState = {
     waiting_routes: [],
 }
 
+export const run_on_second_route: ShipsState = { ...picking, routes: [{ origin: AMAMAKE, destination: { location_id: 1003, name: 'Kourmonen' } }, OUT] }
 export const nobody_heading: ShipsState = { ...picking, runs: [] }
 export const waiting_for_hauler: ShipsState = { ...nobody_heading, waiting_routes: [OUT] }
 export const no_room: ShipsState = { ...picking, program_room: 0 }
@@ -150,8 +151,12 @@ export const hauling_overview: ShipHaulingOverview = {
         origin: 'Amamake', destination: 'Huola', alliance_days: 440, fleets: 31, capitals: ['Nidhoggur', 'Naglfar'], delivered: 0,
     }],
     haulers: [
-        { user_id: 6, character_id: 90000006, character_name: 'Maeve Kestrel', delivered: 41, days_late: 0, value: 1_980_000_000, limit: 4_000_000_000 },
-        { user_id: 7, character_id: 90000007, character_name: 'Torvald Enn', delivered: 12, days_late: 2, value: 1_650_000_000, limit: 2_000_000_000 },
+        { user_id: 6, character_id: 90000006, character_name: 'Maeve Kestrel', delivered: 41, days_late: 0, value: 1_980_000_000, limit: 4_000_000_000, removed: false, on_board: [] },
+        { user_id: 7, character_id: 90000007, character_name: 'Torvald Enn', delivered: 12, days_late: 2, value: 1_650_000_000, limit: 2_000_000_000, removed: false, on_board: [{ booking_id: 21, character_name: 'Bryn Solvei', ships: ['Loki', 'Muninn'] }] },
     ],
+}
+export const hauling_removed: ShipHaulingOverview = {
+    ...hauling_overview,
+    haulers: [{ ...hauling_overview.haulers[1], days_late: 0, removed: true }],
 }
 export const hauling_nothing: ShipHaulingOverview = { ...hauling_overview, on_the_way: 0, checks: [], haulers: [] }

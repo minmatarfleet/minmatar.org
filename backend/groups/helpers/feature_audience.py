@@ -90,9 +90,19 @@ def audience_is_everyone(code: str) -> bool:
     return FeatureAudience.objects.filter(code=code, everyone=True).exists()
 
 
-def audience_user_ids(code: str) -> set[int]:
+def audience_user_ids(code: str, among=None) -> set[int]:
     """The pilots on the list, for messages about a feature that isn't open
-    to everyone yet."""
+    to everyone yet. With ``among`` (user ids), which of them the setting
+    lets in, also once it is open to everyone."""
+    if among is not None:
+        users = _eligible_users(code).filter(pk__in=list(among))
+        if not audience_is_everyone(code):
+            users = users.filter(
+                pk__in=FeatureAudiencePilot.objects.filter(
+                    audience__code=code
+                ).values("user")
+            )
+        return set(users.values_list("pk", flat=True))
     return set(
         FeatureAudiencePilot.objects.filter(
             audience__code=code, user__in=_eligible_users(code)

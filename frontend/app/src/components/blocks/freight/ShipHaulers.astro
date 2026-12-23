@@ -60,7 +60,7 @@ const settings_fields = [
                     <strong class="[ truncate ]">{check.character_name}</strong>
                     <span>{check.ship_name}</span>
                     <span>{t('ships_tab.leaves').replace('~DAY', haul_day(check.leaves_on, lang))}</span>
-                    <DialogButton size="sm" color="transparent" max_width="28rem" aria-label={t('ship_haulers.check_name').replace('~NAME', check.character_name)}>
+                    <DialogButton size="sm" variant="secondary" max_width="28rem" aria-label={t('ship_haulers.check_name').replace('~NAME', check.character_name)}>
                         {t('ship_haulers.check')}
                         <form slot="dialog" class="[ ship-haulers__dialog ]" {...swap} hx-disabled-elt="find button[type='submit']">
                             <input type="hidden" name="user_id" value={check.user_id} />
@@ -105,38 +105,59 @@ const settings_fields = [
                             <strong class="[ truncate ]">{hauler.character_name}</strong>
                             {hauler.days_late > 0
                                 ? <span class="[ ship-haulers__late ]">{t(hauler.days_late === 1 ? 'ship_haulers.late_one' : 'ship_haulers.late').replace('~DAYS', String(hauler.days_late))}</span>
-                                : <span>{t('ship_haulers.delivered').replace('~COUNT', String(hauler.delivered))}</span>
+                                : <span>{hauler.removed ? t('ship_haulers.removed') : t('ship_haulers.delivered').replace('~COUNT', String(hauler.delivered))}</span>
                             }
                             <span class="[ ship-haulers__load ]">
                                 <span><strong>{short_isk(hauler.value)}</strong> {of(hauler.limit)}</span>
                                 <span class="[ ship-hauls__bar ]" style={share(hauler.value, hauler.limit)} aria-hidden="true" />
                             </span>
                         </summary>
-                        <div class="[ ship-haulers__edit ]">
-                            <form {...swap} hx-disabled-elt="find button[type='submit']">
-                                <input type="hidden" name="action" value="limit" />
-                                <input type="hidden" name="user_id" value={hauler.user_id} />
-                                <label for={`ship-hauler-limit-${hauler.user_id}`}>{t('ship_haulers.can_carry')}</label>
-                                <div>
-                                    <span class="[ market-unit-field ]">
-                                        <Input id={`ship-hauler-limit-${hauler.user_id}`} name="limit" size="sm" width="10rem" value={isk_input_text(hauler.limit)} required />
-                                        <span class="[ market-unit ]" aria-hidden="true">ISK</span>
-                                    </span>
-                                    <Button type="submit" size="sm">{t('ship_haulers.save')}</Button>
-                                </div>
-                            </form>
-                            <StylessButton
-                                type="button"
-                                class="[ ship-hauls__link ]"
-                                {...swap}
-                                hx-vals={JSON.stringify({ action: 'remove', user_id: hauler.user_id })}
-                                {...destructive_confirm_attributes({
-                                    action_label: t('ship_haulers.remove'),
-                                    target: hauler.character_name,
-                                    consequence: t('ship_haulers.remove_consequence'),
-                                })}
-                            >{t('ship_haulers.remove')}</StylessButton>
-                        </div>
+                        {!hauler.removed && <div class="[ ship-haulers__edit ]">
+                                <form {...swap} hx-disabled-elt="find button[type='submit']">
+                                    <input type="hidden" name="action" value="limit" />
+                                    <input type="hidden" name="user_id" value={hauler.user_id} />
+                                    <label for={`ship-hauler-limit-${hauler.user_id}`}>{t('ship_haulers.can_carry')}</label>
+                                    <div>
+                                        <span class="[ market-unit-field ]">
+                                            <Input id={`ship-hauler-limit-${hauler.user_id}`} name="limit" size="sm" width="10rem" value={isk_input_text(hauler.limit)} required />
+                                            <span class="[ market-unit ]" aria-hidden="true">ISK</span>
+                                        </span>
+                                        <Button type="submit" size="sm">{t('ship_haulers.save')}</Button>
+                                    </div>
+                                </form>
+                                <StylessButton
+                                    type="button"
+                                    class="[ ship-hauls__link ]"
+                                    {...swap}
+                                    hx-vals={JSON.stringify({ action: 'remove', user_id: hauler.user_id })}
+                                    {...destructive_confirm_attributes({
+                                        action_label: t('ship_haulers.remove'),
+                                        target: hauler.character_name,
+                                        consequence: t('ship_haulers.remove_consequence'),
+                                    })}
+                                >{t('ship_haulers.remove')}</StylessButton>
+                            </div>}
+                        {hauler.on_board.length > 0 &&
+                            <ul class="[ ship-haulers__on-board ]" role="list" aria-label={t('ship_haulers.on_board')}>
+                                {hauler.on_board.map((loaded) => (
+                                    <li>
+                                        <span><strong>{loaded.character_name}</strong> {loaded.ships.join(', ')}</span>
+                                        <StylessButton
+                                            type="button"
+                                            class="[ ship-hauls__link ]"
+                                            aria-label={t('ship_haulers.end_name').replace('~NAME', loaded.character_name)}
+                                            {...swap}
+                                            hx-vals={JSON.stringify({ action: 'end', booking_id: loaded.booking_id })}
+                                            {...destructive_confirm_attributes({
+                                                action_label: t('ship_haulers.end'),
+                                                target: t('ship_haulers.end_target').replace('~NAME', loaded.character_name),
+                                                consequence: t('ship_haulers.end_consequence'),
+                                            })}
+                                        >{t('ship_haulers.end')}</StylessButton>
+                                    </li>
+                                ))}
+                            </ul>
+                        }
                     </details>
                 </li>
             ))}
@@ -272,6 +293,26 @@ const settings_fields = [
         }
     }
 
+    .ship-haulers__on-board {
+        margin: 0;
+        padding: 0 var(--space-s) var(--space-xs) var(--space-xl);
+        color: var(--faded);
+        font-size: var(--step--1);
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-xs);
+            border-block-start: 1px solid var(--border-color);
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
     .ship-haulers__dialog {
         display: flex;
         flex-direction: column;
@@ -329,6 +370,7 @@ const settings_fields = [
 
         .ship-haulers__row--offer {
             grid-template-columns: auto minmax(0, 1fr) auto;
+            row-gap: 0;
 
             > span {
                 grid-column: 2;
@@ -340,7 +382,8 @@ const settings_fields = [
             }
         }
 
-        .ship-haulers__edit {
+        .ship-haulers__edit,
+        .ship-haulers__on-board {
             padding-inline-start: var(--space-s);
         }
     }

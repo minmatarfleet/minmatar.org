@@ -10,6 +10,7 @@ from freight.endpoints.ships import (
     patch_manage_ships,
     patch_manage_ships_hauler,
     patch_ships_run,
+    post_manage_ships_end,
     post_ships_booking,
     post_ships_booking_again,
     post_ships_booking_help,
@@ -34,6 +35,7 @@ _ENDPOINTS = (
     (post_ships_run, post_ships_run.post_ships_run),
     (post_ships_wait, post_ships_wait.post_ships_wait),
     (get_manage_ships, get_manage_ships.get_manage_ships),
+    (post_manage_ships_end, post_manage_ships_end.post_manage_ships_end),
     (patch_manage_ships, patch_manage_ships.patch_manage_ships),
     (
         patch_manage_ships_hauler,

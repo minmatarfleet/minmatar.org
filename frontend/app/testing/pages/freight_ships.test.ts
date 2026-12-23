@@ -1,7 +1,7 @@
 // Freight › Ships and its settings: what each press sends to the API, and what each viewer sees.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { booked, hauling_overview, offer_options, picking, run_loading } from '../../rust/fixtures/features/freight-ships'
+import { booked, hauling_overview, offer_options, picking, run_loading, run_on_second_route } from '../../rust/fixtures/features/freight-ships'
 
 const viewer = vi.hoisted(() => ({ auth_token: 'token' as string | false, user: { user_id: 1 } }))
 const request = vi.hoisted(() => vi.fn())
@@ -52,6 +52,13 @@ describe('the Ships tab', () => {
         answer({ ...picking, has_capital: false })
         expect(await (await ships()).text()).not.toContain('Offer to haul')
         expect(calls()).toHaveLength(1)
+    })
+
+    test('opens on the route someone is heading along', async () => {
+        answer({ ...run_on_second_route, has_capital: false })
+        const html = await (await ships()).text()
+        expect(html).toMatch(/<option value="1" selected[^>]*>\s*Amamake → Huola/)
+        expect(html).toContain('route: 1,')
     })
 
     test('a pilot taken off the list keeps a booking and gets no picker', async () => {
@@ -144,6 +151,7 @@ describe('Ship haulers in Freight settings', () => {
         [{ action: 'approve', user_id: '5', limit: '1.5B' }, ['PATCH', '/manage/ships/haulers/5', { action: 'approve', limit: 1.5e9 }]],
         [{ action: 'decline', user_id: '5', limit: 'nonsense' }, ['PATCH', '/manage/ships/haulers/5', { action: 'decline' }]],
         [{ action: 'limit', user_id: '6', limit: '4B' }, ['PATCH', '/manage/ships/haulers/6', { action: 'limit', limit: 4e9 }]],
+        [{ action: 'end', booking_id: '21' }, ['POST', '/manage/ships/bookings/21/end', undefined]],
         [{ action: 'remove', user_id: '6' }, ['PATCH', '/manage/ships/haulers/6', { action: 'remove' }]],
     ])('sends %o', async (form, sent) => {
         request.mockResolvedValue(hauling_overview)
@@ -151,7 +159,7 @@ describe('Ship haulers in Freight settings', () => {
         expect(calls()).toEqual([sent])
     })
 
-    test.each([
+    test.each<Record<string, string>>([
         { action: 'approve', user_id: '5', limit: 'lots' },
         { action: 'settings', hauler_limit: '', program_limit: '12B', fee_per_m3: '60', deliver_days: '4' },
     ])('refuses an amount it can\'t read: %o', async (form) => {

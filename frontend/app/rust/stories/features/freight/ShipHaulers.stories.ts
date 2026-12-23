@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import ShipHaulers from '@components/blocks/freight/ShipHaulers.astro'
-import { hauling_nothing, hauling_overview } from '../../../fixtures/features/freight-ships'
+import { hauling_nothing, hauling_overview, hauling_removed } from '../../../fixtures/features/freight-ships'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -39,6 +39,16 @@ export const CheckAnOffer = {
         await waitFor(() => expect(dialog.getByText('Nidhoggur, Naglfar')).toBeVisible())
         await expect(dialog.getByRole('button', { name: 'Approve' })).toBeVisible()
         await expect(dialog.getByRole('button', { name: 'Decline' })).toBeVisible()
+    },
+}
+
+export const RemovedWithShipsOnBoard = {
+    args: { overview: hauling_removed },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByText('Torvald Enn'))
+        await expect(canvas.getByRole('button', { name: 'End Bryn Solvei’s haul' })).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Remove hauler' })).toBeNull()
     },
 }
 

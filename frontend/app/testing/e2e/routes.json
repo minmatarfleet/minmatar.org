@@ -29,7 +29,7 @@
         { "path": "/market/buyback/buy/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/market/buyback/history/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/market/freight/calculator/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 }, "phone": "anonymous" },
-        { "path": "/market/freight/ships/", "expect": { "anonymous": 302, "outsider": 200, "member": 200, "admin": 200 }, "phone": "member" },
+        { "path": "/market/freight/ships/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 }, "phone": "member" },
         { "path": "/market/freight/contracts/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 }, "phone": "member" },
         { "path": "/market/freight/contracts/history/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 }, "phone": "admin" },
         { "path": "/market/fitting_orders/", "expect": { "anonymous": 200, "member": 200 } },

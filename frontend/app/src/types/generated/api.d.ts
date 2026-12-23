@@ -7562,6 +7562,23 @@ export interface paths {
         patch: operations["freight_endpoints_ships_patch_manage_ships_patch_manage_ships"];
         trace?: never;
     };
+    "/api/freight/manage/ships/bookings/{booking_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a haul whose ships no contract will bring back */
+        post: operations["freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/manage/ships/haulers/{user_id}": {
         parameters: {
             query?: never;
@@ -31968,6 +31985,16 @@ export interface components {
             delivered: number;
             /** Limit */
             limit: number;
+            /**
+             * On Board
+             * @default []
+             */
+            on_board?: components["schemas"]["LoadedShips"][];
+            /**
+             * Removed
+             * @default false
+             */
+            removed?: boolean;
             /** User Id */
             user_id: number;
             /** Value */
@@ -33501,6 +33528,18 @@ export interface components {
              * @default 0
              */
             viable_fulfilled?: number;
+        };
+        /**
+         * LoadedShips
+         * @description One pilot's ships on board, for a manager to end by hand.
+         */
+        LoadedShips: {
+            /** Booking Id */
+            booking_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Ships */
+            ships: string[];
         };
         /** LocationAttention */
         LocationAttention: {
@@ -67405,6 +67444,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

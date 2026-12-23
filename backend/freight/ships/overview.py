@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import date, timedelta
 from typing import Optional
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from pydantic import BaseModel
 
@@ -51,6 +52,14 @@ class HaulerCheck(BaseModel):
     delivered: int
 
 
+class LoadedShips(BaseModel):
+    """One pilot's ships on board, for a manager to end by hand."""
+
+    booking_id: int
+    character_name: str
+    ships: list[str]
+
+
 class HaulerRow(BaseModel):
     user_id: int
     character_id: int
@@ -59,6 +68,9 @@ class HaulerRow(BaseModel):
     value: int
     delivered: int
     days_late: int
+    # Removed, but pilots' ships are still on board.
+    removed: bool = False
+    on_board: list[LoadedShips] = []
 
 
 class ShipHaulingOverview(BaseModel):
@@ -141,14 +153,37 @@ def _late(settings) -> dict[int, int]:
     return late
 
 
+def _on_board() -> dict[int, list[LoadedShips]]:
+    """Hauler -> the ships they have with them."""
+    out: dict[int, list[LoadedShips]] = defaultdict(list)
+    for booking in (
+        ShipBooking.objects.filter(status__in=ShipBooking.WITH_HAULER)
+        .select_related("run", "character")
+        .prefetch_related("items")
+        .order_by("accepted_at", "pk")
+    ):
+        out[booking.run.hauler_id].append(
+            LoadedShips(
+                booking_id=booking.pk,
+                character_name=booking.character.character_name,
+                ships=[item.name for item in booking.items.all()],
+            )
+        )
+    return dict(out)
+
+
 def overview() -> ShipHaulingOverview:
     settings = FreightSettings.load()
+    on_board = _on_board()
     haulers = list(
         ShipHauler.objects.filter(
-            status__in=(
-                ShipHauler.Status.CHECKING,
-                ShipHauler.Status.APPROVED,
+            Q(
+                status__in=(
+                    ShipHauler.Status.CHECKING,
+                    ShipHauler.Status.APPROVED,
+                )
             )
+            | Q(status=ShipHauler.Status.REMOVED, pk__in=on_board)
         ).select_related("user")
     )
     mains = primary_characters_for_users([h.user_id for h in haulers])
@@ -182,6 +217,8 @@ def overview() -> ShipHaulingOverview:
                 value=(loads.get(run.pk, rules.Load()).value if run else 0),
                 delivered=delivered.get(hauler.pk, 0),
                 days_late=late.get(hauler.pk, 0),
+                removed=hauler.status == ShipHauler.Status.REMOVED,
+                on_board=on_board.get(hauler.pk, []),
             )
         )
     rows.sort(key=lambda row: (-row.days_late, row.character_name.lower()))

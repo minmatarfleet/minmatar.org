@@ -31,6 +31,8 @@ describe('a booking', () => {
         ['ships', 'Rifter', 'The contract holds Rifter. Arna booked Bhaalgorn, Machariel.'],
         ['price', '5,000,000', 'The contract asks 5,000,000 ISK. It should ask 0.'],
         ['cargo', 'Tritanium', 'The cargo holds Tritanium. Only ammo, modules and boosters can go.'],
+        ['wants', '3 x Tritanium', 'The contract asks for 3 x Tritanium. It should ask for nothing.'],
+        ['place', 'Amamake', 'The contract isn’t in Amamake.'],
         ['value', '', 'What is inside puts the hauler over the 2B limit.'],
         ['', '', ''],
     ])('says why a contract is wrong: %s', (problem, problem_detail, text) => {

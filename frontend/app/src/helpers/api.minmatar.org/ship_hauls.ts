@@ -47,6 +47,10 @@ export const get_ship_hauling = (token: string) => api_request<ShipHaulingOvervi
 export const patch_ship_hauling = (token: string, settings: Partial<ShipHaulingOverview['settings']>) =>
     api_request<ShipHaulingOverview>(MANAGE, { method: 'PATCH', token, body: settings })
 
+/** Ends a haul no contract will finish: the capital died, or the ships went back another way. */
+export const end_ship_haul = (token: string, booking_id: number) =>
+    api_request<ShipHaulingOverview>(`${MANAGE}/bookings/${booking_id}/end`, { method: 'POST', token })
+
 export type ShipHaulerAction = 'approve' | 'decline' | 'limit' | 'remove'
 
 export const decide_ship_hauler = (token: string, user_id: number, action: ShipHaulerAction, limit?: number | null) =>

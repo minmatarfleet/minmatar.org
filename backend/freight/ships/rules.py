@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from typing import Iterable
 
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from eveuniverse.models import EveSolarSystem, EveType, EveTypeDogmaAttribute
 
@@ -29,6 +30,7 @@ from freight.models import (
     ShipRun,
 )
 from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_audience import audience_user_ids
 from market.helpers.pricing import get_prices_by_type_id
 
 FEATURE = "freight.ships"
@@ -264,7 +266,10 @@ def pilot_ships(
             character_id,
             character_name,
         ) in rows
-        if type_id not in capitals and volumes.get(type_id)
+        # Without a price or a size it would slip under the limits.
+        if type_id not in capitals
+        and volumes.get(type_id)
+        and values[type_id] > 0
     ]
     ships.sort(key=lambda ship: (-ship.value, ship.name, ship.item_id))
     return ships
@@ -343,18 +348,24 @@ def capital_owner_ids(user_ids: Iterable[int]) -> set[int]:
 # Room
 
 
-def _held(**filters) -> int:
-    return (
-        ShipBooking.objects.filter(
-            status__in=ShipBooking.HOLDING, **filters
-        ).aggregate(total=Sum("value"))["total"]
-        or 0
-    )
+# ShipBooking.held_value, in the database.
+HELD_VALUE = Greatest("value", Coalesce("contents_value", 0))
+
+
+def locked_settings() -> FreightSettings:
+    """The lock every change that holds or frees room takes first."""
+    row = FreightSettings.load()
+    return FreightSettings.objects.select_for_update().get(pk=row.pk)
 
 
 def value_on_the_way() -> int:
     """ISK of every booked ship that isn't delivered yet."""
-    return _held()
+    return (
+        ShipBooking.objects.filter(status__in=ShipBooking.HOLDING).aggregate(
+            total=Sum(HELD_VALUE)
+        )["total"]
+        or 0
+    )
 
 
 def program_room(settings: FreightSettings) -> int:
@@ -385,7 +396,7 @@ def loads(run_ids: Iterable[int]) -> dict[int, Load]:
         )
         .values("run_id")
         .annotate(
-            value=Sum("value", filter=Q(status__in=ShipBooking.HOLDING)),
+            value=Sum(HELD_VALUE, filter=Q(status__in=ShipBooking.HOLDING)),
             m3=Sum("m3", filter=Q(status__in=ShipBooking.HOLDING)),
             fees=Sum("fee"),
             pilots=Count("pk"),
@@ -412,18 +423,25 @@ def delivered_counts(hauler_ids: Iterable[int]) -> dict[int, int]:
     )
 
 
-def open_runs():
+def open_runs() -> list[ShipRun]:
     """Runs a pilot can still book today: the contract has to be sent the
-    day before the capital leaves."""
-    return (
+    day before the capital leaves, and the hauler still sees Ships."""
+    runs = list(
         ShipRun.objects.filter(
             status=ShipRun.Status.OPEN,
             leaves_on__gt=today(),
             hauler__status=ShipHauler.Status.APPROVED,
         )
-        .select_related("hauler", "character")
+        .select_related("hauler__user", "character")
         .order_by("leaves_on", "pk")
     )
+    haulers = {run.hauler.user_id: run.hauler.user for run in runs}
+    listed = audience_user_ids(FEATURE, haulers)
+    return [
+        run
+        for run in runs
+        if run.hauler.user_id in listed or can_see_ships(run.hauler.user)
+    ]
 
 
 def contract_title(character_name: str, destination: str) -> str:

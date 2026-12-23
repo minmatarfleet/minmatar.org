@@ -11,9 +11,16 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from django.db import transaction
+from django.db.models import Min
 from django.utils import timezone
 
-from eveonline.character_sync import CONTRACTS, SECTIONS_BY_NAME, has_scopes
+from eveonline.character_sync import (
+    CONTRACT_ITEMS,
+    CONTRACTS,
+    SECTIONS_BY_NAME,
+    has_scopes,
+    mark_due,
+)
 from eveonline.models import EveCharacter
 from freight.models import (
     FreightSettings,
@@ -27,6 +34,8 @@ from freight.ships import messages, rules
 
 # A run is offered for the next weeks, not for some day next year.
 FURTHEST_AHEAD = timedelta(days=60)
+# Moving the day also moves when a haul is late.
+FURTHEST_LOADED = timedelta(days=14)
 
 Booking = ShipBooking.Status
 Run = ShipRun.Status
@@ -37,11 +46,6 @@ class ShipsError(Exception):
     """Something a pilot can fix, in words for the page."""
 
 
-def _locked_settings() -> FreightSettings:
-    row = FreightSettings.load()
-    return FreightSettings.objects.select_for_update().get(pk=row.pk)
-
-
 # Pilots
 
 
@@ -49,8 +53,8 @@ def _locked_settings() -> FreightSettings:
 def book(user, run_id: int, item_ids: list[int]) -> list[ShipBooking]:
     """Book ships on a run: one booking for each character that owns some,
     because each character sends its own contract."""
-    settings = _locked_settings()
-    run = rules.open_runs().filter(pk=run_id).first()
+    settings = rules.locked_settings()
+    run = next((row for row in rules.open_runs() if row.pk == run_id), None)
     if run is None:
         raise ShipsError("This run no longer takes bookings.")
     if run.hauler.user_id == user.pk:
@@ -99,6 +103,8 @@ def book(user, run_id: int, item_ids: list[int]) -> list[ShipBooking]:
         )
         bookings.append(booking)
         messages.tell_booked(booking)
+    # Its next contracts read may be hours away; from here on it is minutes.
+    mark_due([run.character_id], [CONTRACTS, CONTRACT_ITEMS])
     ShipHaulWait.objects.filter(user=user).filter(origin__isnull=True).delete()
     ShipHaulWait.objects.filter(
         user=user, origin=run.origin, destination=run.destination
@@ -114,10 +120,12 @@ def _finish(booking: ShipBooking, status: str) -> None:
 
 @transaction.atomic
 def cancel_booking(user, booking_id: int) -> ShipBooking:
-    _locked_settings()
+    rules.locked_settings()
     booking = _booking(booking_id, pilot=user)
     if booking.status not in (Booking.BOOKED, Booking.SENT):
         raise ShipsError("The hauler has your ships already.")
+    if booking.status == Booking.SENT:
+        messages.tell_pilot_cancelled(booking)
     _finish(booking, Booking.CANCELLED)
     return booking
 
@@ -143,7 +151,7 @@ def _booking(booking_id: int, **owner) -> ShipBooking:
 @transaction.atomic
 def ask_for_help(user, booking_id: int) -> ShipBooking:
     """Opens a help ticket with everything about the booking in it."""
-    _locked_settings()
+    rules.locked_settings()
     booking = _booking(booking_id, pilot=user)
     if booking.help_asked_at is None:
         booking.help_asked_at = timezone.now()
@@ -159,7 +167,7 @@ def wait_for(
 ) -> ShipHaulWait:
     """Tell the pilot when someone hauls this route, or when there is room
     again (no route)."""
-    _locked_settings()
+    rules.locked_settings()
     if (origin_id is None) != (destination_id is None) or (
         origin_id is not None and not rules.is_route(origin_id, destination_id)
     ):
@@ -202,7 +210,7 @@ def offer_run(
     destination_id: int,
     leaves_on: date,
 ) -> ShipRun:
-    _locked_settings()
+    rules.locked_settings()
     if live_run(user) is not None:
         raise ShipsError("Finish or cancel your other run first.")
     capital = next(
@@ -274,11 +282,16 @@ def _held(run: ShipRun) -> list[ShipBooking]:
 
 @transaction.atomic
 def change_day(user, leaves_on: date) -> ShipRun:
-    _locked_settings()
+    rules.locked_settings()
     run = _own_run(user)
     if run.status == Run.ARRIVED:
         raise ShipsError("This run has arrived.")
     _check_day(leaves_on)
+    loaded = run.bookings.filter(
+        status__in=ShipBooking.WITH_HAULER, accepted_at__isnull=False
+    ).aggregate(first=Min("accepted_at"))["first"]
+    if loaded and leaves_on > loaded.date() + FURTHEST_LOADED:
+        raise ShipsError("Ships on board can wait two weeks at most.")
     if leaves_on != run.leaves_on:
         run.leaves_on = leaves_on
         run.save(update_fields=["leaves_on"])
@@ -288,10 +301,12 @@ def change_day(user, leaves_on: date) -> ShipRun:
 
 @transaction.atomic
 def set_bookings_open(user, is_open: bool) -> ShipRun:
-    _locked_settings()
+    rules.locked_settings()
     run = _own_run(user)
     if run.status not in ShipRun.LOADING:
         raise ShipsError("Pilots can't book this run now.")
+    if is_open and not rules.can_see_ships(user):
+        raise ShipsError("Ships isn't open to you any more.")
     run.status = Run.OPEN if is_open else Run.CLOSED
     run.save(update_fields=["status"])
     return run
@@ -300,21 +315,26 @@ def set_bookings_open(user, is_open: bool) -> ShipRun:
 @transaction.atomic
 def arrive(user) -> ShipRun:
     """The hauler is at the destination: the ships on board go back to
-    their pilots, and bookings nobody loaded end here."""
-    _locked_settings()
+    their pilots. Bookings nobody loaded end once the site has read the
+    contracts again (``follow.drop_unsent``): it may not know yet that the
+    hauler accepted one."""
+    rules.locked_settings()
     run = _own_run(user)
     if run.status == Run.ARRIVED:
         return run
     held = _held(run)
     if not any(b.status in ShipBooking.WITH_HAULER for b in held):
-        raise ShipsError("No ships are on board yet.")
-    left_behind = [b for b in held if b.status not in ShipBooking.WITH_HAULER]
-    for booking in left_behind:
-        _finish(booking, Booking.CANCELLED)
-    messages.tell_run_cancelled(run, left_behind)
+        raise ShipsError(
+            "We see no ships on board yet. Contracts take up to 20 minutes."
+        )
     run.status = Run.ARRIVED
     run.arrived_at = timezone.now()
     run.save(update_fields=["status", "arrived_at"])
+    mark_due(
+        [run.character_id],
+        [CONTRACTS],
+        when=run.arrived_at + timedelta(minutes=6),
+    )
     return run
 
 
@@ -330,7 +350,7 @@ def _cancel(run: ShipRun) -> None:
 
 @transaction.atomic
 def cancel_run(user) -> ShipRun:
-    _locked_settings()
+    rules.locked_settings()
     run = _own_run(user)
     if any(b.status in ShipBooking.WITH_HAULER for b in _held(run)):
         raise ShipsError("You have ships on board. Contract them back first.")
@@ -372,7 +392,7 @@ def _decide(hauler: ShipHauler, by, **changes) -> None:
 
 @transaction.atomic
 def approve_hauler(by, user_id: int, max_value: int) -> ShipHauler:
-    settings = _locked_settings()
+    settings = rules.locked_settings()
     hauler = _hauler(user_id)
     if hauler.status != Hauler.CHECKING:
         raise ShipsError("This offer is already checked.")
@@ -407,7 +427,7 @@ def _own_limit(max_value: int, settings: FreightSettings) -> int | None:
 
 @transaction.atomic
 def decline_hauler(by, user_id: int) -> ShipHauler:
-    _locked_settings()
+    rules.locked_settings()
     hauler = _hauler(user_id)
     if hauler.status != Hauler.CHECKING:
         raise ShipsError("This offer is already checked.")
@@ -426,7 +446,7 @@ def decline_hauler(by, user_id: int) -> ShipHauler:
 
 @transaction.atomic
 def limit_hauler(by, user_id: int, max_value: int) -> ShipHauler:
-    settings = _locked_settings()
+    settings = rules.locked_settings()
     hauler = _hauler(user_id)
     if hauler.status != Hauler.APPROVED:
         raise ShipsError("This hauler isn't approved.")
@@ -437,7 +457,7 @@ def limit_hauler(by, user_id: int, max_value: int) -> ShipHauler:
 @transaction.atomic
 def remove_hauler(by, user_id: int) -> ShipHauler:
     """No more runs. Ships already on board are still followed home."""
-    _locked_settings()
+    rules.locked_settings()
     hauler = _hauler(user_id)
     if hauler.status != Hauler.APPROVED:
         raise ShipsError("This hauler isn't approved.")
@@ -456,3 +476,16 @@ def remove_hauler(by, user_id: int) -> ShipHauler:
     run.status = Run.CLOSED
     run.save(update_fields=["status"])
     return hauler
+
+
+@transaction.atomic
+def end_booking(booking_id: int) -> ShipBooking:
+    """A haul no contract will ever finish: the capital died, or the ships
+    went back another way. Frees the room and the hauler."""
+    rules.locked_settings()
+    booking = _booking(booking_id)
+    if booking.status not in ShipBooking.WITH_HAULER:
+        raise ShipsError("These ships aren't on board.")
+    _finish(booking, Booking.CANCELLED)
+    messages.tell_ended(booking)
+    return booking

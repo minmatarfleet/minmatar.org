@@ -119,6 +119,62 @@ def tell_send_again(booking: ShipBooking) -> None:
     )
 
 
+def tell_contract_gone(booking: ShipBooking) -> None:
+    run = booking.run
+    _send(
+        [booking.pilot],
+        MOVING,
+        "Send your ship contract again",
+        "Your contract to "
+        f"**{escape_markdown(run.character.character_name)}** expired or "
+        f"was taken back. Send a new one by {day(send_by(run))}.",
+        "Show the contract",
+        SHIPS_URL,
+        None,
+    )
+
+
+def tell_pilot_cancelled(booking: ShipBooking) -> None:
+    run = booking.run
+    name = booking.character.character_name
+    _send(
+        [run.hauler.user],
+        RUN,
+        f"{name} cancelled their booking",
+        "Don't accept their contract.",
+        "Open your run",
+        RUN_URL,
+        f"ship-pilot-cancelled:{booking.pk}",
+    )
+
+
+def tell_wrong_return(booking: ShipBooking, asks: str) -> None:
+    """The contract back asks for more than the pilot agreed to."""
+    name = booking.character.character_name
+    _send(
+        [booking.run.hauler.user],
+        RUN,
+        f"Send {name}'s contract again",
+        f"It asks {asks}. It should ask **{booking.fee:,} ISK**.",
+        "Open your run",
+        RUN_URL,
+        f"ship-wrong-return:{booking.pk}:{booking.return_contract_id}",
+    )
+
+
+def tell_ended(booking: ShipBooking) -> None:
+    _send(
+        [booking.pilot],
+        MOVING,
+        "Your haul was ended",
+        "A freight manager ended it. Open a help ticket if you don't have "
+        "your ships.",
+        "Open Ships",
+        SHIPS_URL,
+        f"ship-ended:{booking.pk}",
+    )
+
+
 def tell_not_sent(booking: ShipBooking) -> None:
     run = booking.run
     _send(

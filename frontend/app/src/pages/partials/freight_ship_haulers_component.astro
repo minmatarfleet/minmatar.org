@@ -5,13 +5,13 @@
  * GET   "Who can see Ships" with the hauler settings under it
  * POST  action=settings (hauler_limit, program_limit, fee_per_m3,
  *       deliver_days), action=approve or limit (user_id, limit), action=decline
- *       or remove (user_id): saves and answers with the hauler settings only
+ *       or remove (user_id), action=end (booking_id): saves and answers with the hauler settings only
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { ShipHaulingOverview } from '@dtypes/api.minmatar.org'
-import { decide_ship_hauler, get_ship_hauling, patch_ship_hauling } from '@helpers/api.minmatar.org/ship_hauls'
+import { decide_ship_hauler, end_ship_haul, get_ship_hauling, patch_ship_hauling } from '@helpers/api.minmatar.org/ship_hauls'
 import type { ShipHaulerAction } from '@helpers/api.minmatar.org/ship_hauls'
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
@@ -47,6 +47,8 @@ if (is_post) {
                 error = t('ship_haulers.bad_amount')
             else
                 overview = await patch_ship_hauling(auth_token, { hauler_limit, program_limit, fee_per_m3, deliver_days })
+        } else if (action === 'end') {
+            overview = await end_ship_haul(auth_token, form_int(form, 'booking_id') ?? 0)
         } else if (user_id && DECISIONS.includes(action as ShipHaulerAction)) {
             const limit = NEEDS_LIMIT.includes(action) ? amount('limit') : undefined
             if (limit === null)

@@ -4,8 +4,11 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
+from django.db import connection
 from django.db.models import signals
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
@@ -74,6 +77,7 @@ class ShipHaulingBase(TestCase):
         super().setUp()
         self.client = Client()
         self.addCleanup(clear_feature_cache)
+        cache.clear()
         self._universe()
         self._places()
         scopes = patch("freight.ships.service.has_scopes", return_value=True)
@@ -289,6 +293,17 @@ class ShipHaulingBase(TestCase):
             )
         return row
 
+    def contracts_read(self):
+        """The site has read the hauler's contracts, after anything so far."""
+        EveCharacterSyncState.objects.update_or_create(
+            character=self.hauler.evecharacter_set.first(),
+            section=CONTRACTS,
+            defaults={
+                "synced_at": timezone.now() + timedelta(minutes=10),
+                "next_due_at": timezone.now() + timedelta(hours=4),
+            },
+        )
+
     def told(self, user):
         return list(
             NotificationDelivery.objects.filter(user=user, channel="discord")
@@ -468,9 +483,6 @@ class PilotTestCase(ShipHaulingBase):
 
     def test_queries_do_not_grow_with_ships_and_runs(self):
         self.book(self.make_run())
-        from django.db import connection
-        from django.test.utils import CaptureQueriesContext
-
         with CaptureQueriesContext(connection) as few:
             self.call("get", "", self.pilot)
         for index in range(4):
@@ -592,6 +604,12 @@ class HaulerTestCase(ShipHaulingBase):
         aboard, left = ShipBooking.objects.order_by("pk")
         ShipBooking.objects.filter(pk=aboard.pk).update(status=Status.ON_BOARD)
         self.assertEqual(self.act("arrive").json()["run"]["status"], "arrived")
+        # The site may not know yet that this one was accepted too.
+        follow.follow_ships()
+        left.refresh_from_db()
+        self.assertEqual(left.status, "booked")
+        self.contracts_read()
+        follow.follow_ships()
         left.refresh_from_db()
         self.assertEqual(left.status, "cancelled")
         self.assertEqual(
@@ -705,11 +723,184 @@ class ContractTestCase(ShipHaulingBase):
 
     def test_two_bookings_never_share_a_contract(self):
         self.book(self.run_row, (2,))
+        # The second booking's contract comes first.
         self.contract(1, 101, 201, [HUGINN])
         follow.follow_ships()
         follow.follow_ships()
-        matched = ShipBooking.objects.exclude(contract_id=None)
-        self.assertEqual(matched.count(), 1)
+        second = ShipBooking.objects.exclude(contract_id=None).get()
+        self.assertNotEqual(second.pk, self.booking.pk)
+        self.assertEqual((second.status, second.problem), ("sent", ""))
+
+    def test_a_used_contract_never_delivers_another_booking(self):
+        self.own(self.pilot, TYPHOON, "Typhoon", 8)
+        self.book(self.run_row, (8,))
+        first, second = ShipBooking.objects.order_by("pk")
+        ShipBooking.objects.update(
+            status=Status.ON_BOARD, accepted_at=timezone.now()
+        )
+        self.contract(5, 201, 101, [TYPHOON], status="finished")
+        for _ in range(3):
+            follow.follow_ships()
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(
+            sorted([first.status, second.status]), ["delivered", "on_board"]
+        )
+
+    def test_other_trades_move_nothing(self):
+        self.contract(1, 101, 201, [ORE], title="thanks", status="finished")
+        self.assertEqual(self.after().status, "booked")
+        ShipBooking.objects.update(
+            status=Status.ON_BOARD, accepted_at=timezone.now()
+        )
+        self.contract(2, 201, 101, [ORE], title="ore", status="finished")
+        self.contract(3, 201, 101, None, title="ore", status="finished")
+        self.assertEqual(self.after().status, "on_board")
+
+    def test_accepted_before_its_items_are_read(self):
+        row = self.contract(1, 101, 201, None)
+        self.after()
+        row.status = "finished"
+        row.save()
+        self.assertEqual(self.after().status, "sent")
+        self.assertEqual(self.told(self.pilot), [])
+
+    def test_an_accepted_contract_wins_over_a_second_one(self):
+        self.contract(1, 101, 201, [TYPHOON], status="finished")
+        self.contract(
+            2,
+            101,
+            201,
+            [TYPHOON],
+            date_issued=timezone.now() + timedelta(seconds=5),
+        )
+        self.assertEqual(self.after().status, "on_board")
+
+    def test_ending_a_booking_the_hauler_already_loaded_brings_it_back(self):
+        row = self.contract(1, 101, 201, [TYPHOON])
+        self.after()
+        self.call("delete", f"/bookings/{self.booking.pk}", self.pilot)
+        self.assertEqual(
+            self.told(self.hauler),
+            ["Rinnulf Fehrnah cancelled their booking"],
+        )
+        self.assertEqual(self.after().status, "cancelled")
+        self.call("patch", "/run", self.hauler, {"action": "cancel"})
+        row.status, row.date_completed = "finished", timezone.now()
+        row.save()
+        self.assertEqual(self.after().status, "on_board")
+        self.run_row.refresh_from_db()
+        self.assertEqual(self.run_row.status, "closed")
+        self.assertIsNone(self.booking.finished_at)
+
+    def test_arriving_right_after_accepting_keeps_the_ships(self):
+        self.book(self.run_row, (2,))
+        self.contract(1, 101, 201, [TYPHOON], status="finished")
+        late = self.contract(2, 101, 201, [HUGINN])
+        self.after()
+        response = self.call(
+            "patch", "/run", self.hauler, {"action": "arrive"}
+        )
+        self.assertEqual(response.status_code, 200)
+        late.status = "finished"
+        late.save()
+        self.contracts_read()
+        self.after()
+        self.assertEqual(
+            set(ShipBooking.objects.values_list("status", flat=True)),
+            {"on_board"},
+        )
+
+    def test_a_contract_that_asks_for_items(self):
+        row = self.contract(1, 101, 201, [TYPHOON])
+        EveCharacterContractItem.objects.create(
+            contract=row,
+            record_id=9,
+            type_id=ORE,
+            quantity=3,
+            is_included=False,
+        )
+        self.after()
+        self.assertEqual(
+            (self.booking.problem, self.booking.problem_detail),
+            ("wants", "3 x Tritanium"),
+        )
+
+    def test_a_contract_somewhere_else(self):
+        self.contract(1, 101, 201, [TYPHOON], start_location_id=HUOLA)
+        self.after()
+        self.assertEqual(
+            (self.booking.problem, self.booking.problem_detail),
+            ("place", "Amamake"),
+        )
+
+    def test_an_unknown_item_is_never_called_fine(self):
+        self.contract(1, 101, 201, [TYPHOON, 123456])
+        self.assertEqual(self.after().status, "sent")
+        self.assertFalse(self.booking.contract_checked)
+
+    def test_what_is_inside_counts_against_the_hauler(self):
+        ShipHauler.objects.update(max_value=800 * MILLION)
+        self.book(self.run_row, (2,))
+        self.prices[TYPHOON] = 440 * MILLION
+        self.prices[HUGINN] = 440 * MILLION
+        self.contract(1, 101, 201, [TYPHOON])
+        self.contract(2, 101, 201, [HUGINN])
+        follow.follow_ships()
+        self.assertEqual(
+            list(
+                ShipBooking.objects.order_by("pk").values_list(
+                    "problem", flat=True
+                )
+            ),
+            ["value", ""],
+        )
+        self.assertEqual(rules.value_on_the_way(), 740 * MILLION)
+
+    def _aboard(self):
+        ShipBooking.objects.update(
+            status=Status.ON_BOARD, accepted_at=timezone.now()
+        )
+
+    def test_a_contract_back_that_asks_too_much(self):
+        self._aboard()
+        self.contract(1, 201, 101, [TYPHOON], price=1_000 * MILLION)
+        self.assertEqual(self.after().status, "on_board")
+        self.after()
+        self.assertEqual(self.told(self.pilot), [])
+        self.assertEqual(
+            self.told(self.hauler), ["Send Rinnulf Fehrnah's contract again"]
+        )
+
+    def test_ships_handed_back_before_leaving_are_not_delivered(self):
+        self._aboard()
+        row = self.contract(1, 201, 101, [TYPHOON], start_location_id=STAGING)
+        self.assertEqual(self.after().status, "on_board")
+        self.assertEqual(self.told(self.pilot), [])
+        row.status = "finished"
+        row.save()
+        self.assertEqual(self.after().status, "cancelled")
+        self.assertEqual(self.after().status, "cancelled")
+
+    def test_booking_brings_the_contracts_read_forward(self):
+        self.contracts_read()
+        state = EveCharacterSyncState.objects.get(section=CONTRACTS)
+        self.assertGreater(state.next_due_at, timezone.now())
+        self.book(self.run_row, (2,))
+        state.refresh_from_db()
+        self.assertLessEqual(state.next_due_at, timezone.now())
+
+    def test_the_day_cannot_move_far_with_ships_on_board(self):
+        self._aboard()
+        for days, status in ((14, 200), (15, 400)):
+            day = rules.today() + timedelta(days=days)
+            response = self.call(
+                "patch",
+                "/run",
+                self.hauler,
+                {"action": "day", "leaves_on": day.isoformat()},
+            )
+            self.assertEqual(response.status_code, status)
 
     def test_a_contract_taken_back_goes_back_to_booked(self):
         row = self.contract(1, 101, 201, [TYPHOON])
@@ -718,6 +909,9 @@ class ContractTestCase(ShipHaulingBase):
         row.save()
         self.assertEqual(self.after().status, "booked")
         self.assertIsNone(self.booking.contract_id)
+        self.assertEqual(
+            self.told(self.pilot), ["Send your ship contract again"]
+        )
 
     def test_the_hauler_asks_for_a_new_contract(self):
         url = f"/bookings/{self.booking.pk}/ask-again"
@@ -739,6 +933,10 @@ class ContractTestCase(ShipHaulingBase):
         ShipRun.objects.update(leaves_on=rules.today() + timedelta(days=1))
         self.assertEqual(self.after().status, "booked")
         ShipRun.objects.update(leaves_on=rules.today())
+        # Sent on the last evening, a contract shows up after midnight.
+        with patch.object(follow, "STOP_WAITING_AFTER", timedelta(days=1)):
+            self.assertEqual(self.after().status, "booked")
+        self.contracts_read()
         self.assertEqual(self.after().status, "cancelled")
         self.assertEqual(
             self.told(self.pilot), ["Your ships aren't on the run"]
@@ -816,6 +1014,9 @@ class WaitingTestCase(ShipHaulingBase):
         self.wait(origin_id=STAGING, destination_id=HUOLA)
         with patch("freight.ships.messages.queue_channel_message") as post:
             follow.follow_ships()
+            # Asked again by hand: still the same day.
+            ShipHaulWait.objects.all().delete()
+            self.wait(origin_id=STAGING, destination_id=HUOLA)
             follow.follow_ships()
         post.assert_not_called()
         title = "Ships to move: Amamake to Huola"
@@ -839,6 +1040,19 @@ class WaitingTestCase(ShipHaulingBase):
         content = post.call_args.kwargs["payload"]["content"]
         self.assertIn("Ships to move: Amamake to Huola", content)
         self.assertIn("1 pilot is waiting", content)
+        self.assertEqual(self.told(self.hauler), [])
+
+    def test_old_waits_and_removed_pilots_ask_nobody(self):
+        self.wait(origin_id=STAGING, destination_id=HUOLA)
+        ShipHaulWait.objects.update(
+            created_at=timezone.now() - timedelta(days=15)
+        )
+        follow.follow_ships()
+        self.assertFalse(ShipHaulWait.objects.exists())
+        self.wait(origin_id=STAGING, destination_id=HUOLA)
+        FeatureAudiencePilot.objects.filter(user=self.pilot).delete()
+        clear_feature_cache()
+        follow.follow_ships()
         self.assertEqual(self.told(self.hauler), [])
 
     def test_not_asked_while_someone_goes_there(self):
@@ -969,7 +1183,9 @@ class ManageTestCase(ShipHaulingBase):
         self.book(run, (1,))
         ShipBooking.objects.update(status=Status.ON_BOARD)
         self.book(run, (2,))
-        self.assertEqual(self.decide("remove").json()["haulers"], [])
+        [row] = self.decide("remove").json()["haulers"]
+        self.assertTrue(row["removed"])
+        self.assertEqual(row["on_board"][0]["ships"], ["Typhoon"])
         run.refresh_from_db()
         self.assertEqual(run.status, "closed")
         self.assertEqual(
@@ -977,6 +1193,51 @@ class ManageTestCase(ShipHaulingBase):
             ["cancelled", "on_board"],
         )
         self.assertEqual(self.call("get", "", self.pilot).json()["runs"], [])
+
+    def test_a_manager_ends_a_stuck_haul(self):
+        run = self.make_run()
+        self.book(run)
+        booking = ShipBooking.objects.get()
+        path = f"/bookings/{booking.pk}/end"
+        self.assertEqual(self.manage("post", path).status_code, 400)
+        ShipBooking.objects.update(
+            status=Status.ON_BOARD, accepted_at=timezone.now()
+        )
+        for user in (self.pilot, self.hauler):
+            response = self.manage("post", path, user=user)
+            self.assertEqual(response.status_code, 403)
+        view = self.manage("post", path).json()
+        self.assertEqual(view["on_the_way"], 0)
+        self.assertEqual(view["haulers"][0]["on_board"], [])
+        self.assertEqual(FreightChangeLog.objects.count(), 1)
+        self.assertIn("Your haul was ended", self.told(self.pilot))
+
+    def test_a_hauler_off_the_list_takes_no_bookings(self):
+        run = self.make_run()
+        FeatureAudiencePilot.objects.filter(user=self.hauler).delete()
+        clear_feature_cache()
+        self.assertEqual(self.call("get", "", self.pilot).json()["runs"], [])
+        self.assertEqual(self.book(run).status_code, 400)
+
+    def test_queries_do_not_grow_with_haulers(self):
+        self.make_run()
+        self.manage()
+        with CaptureQueriesContext(connection) as one:
+            self.manage()
+        for index in range(3):
+            pilot = self.make_pilot(f"Hauler {index}", 700 + index)
+            run = self.make_run(pilot)
+            ShipBooking.objects.create(
+                run=run,
+                pilot=self.pilot,
+                character=self.pilot.evecharacter_set.first(),
+                status=Status.ON_BOARD,
+                fee=1,
+                value=1,
+                m3=1,
+            )
+        with self.assertNumQueries(len(one) + 1):  # the ships on board
+            self.manage()
 
     def test_remove_without_ships_cancels_the_run(self):
         self.make_run()

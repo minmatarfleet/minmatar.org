@@ -12,10 +12,10 @@ matching EVE contracts; `messages.py`, `tickets.py`; `state.py` and `overview.py
 ## A haul
 
 1. **Book.** The pilot picks doctrine ships from their own assets, then a run with room. One booking per character, since each character sends its own contract.
-2. **Send.** The page gives every field of a private item exchange: to the hauler, 0 ISK, 3 days. Each ship and the description are named `{Character} - {Destination}`. The last day to send is the day before the capital leaves; a booking not sent by then ends and its room is free again.
-3. **Check.** The booking is matched to the pilot's contract and its items are read. A wrong ship, a price, cargo other than ammo, modules, boosters, drones, fighters and subsystems, or contents that go over the hauler's limit show "Don't accept" with the reason. "Ask … to send it again" messages the pilot.
-4. **Move.** The hauler accepts in EVE, and presses "I'm in Huola" there. Bookings that aren't on board end.
-5. **Hand back.** The page lists the contracts to send back, asking the fee. When the pilot accepts, the haul is delivered.
+2. **Send.** The page gives every field of a private item exchange: to the hauler, 0 ISK, 3 days. Each ship and the description are named `{Character} - {Destination}`. The last day to send is the day before the capital leaves; a booking not sent by then ends once the site has read the hauler's contracts again, and its room is free.
+3. **Check.** The booking is matched to the pilot's contract and its items are read. A wrong ship, a price, a request for items, another location, cargo other than ammo, modules, boosters, drones, fighters and subsystems, or contents that go over the hauler's limit show "Don't accept" with the reason. "Ask … to send it again" messages the pilot.
+4. **Move.** The hauler accepts in EVE, and presses "I'm in Huola" there. Bookings that aren't on board end after the next contracts read, since one may have just been accepted.
+5. **Hand back.** The page lists the contracts to send back, asking the fee. When the pilot accepts, the haul is delivered. A contract that asks for more than the fee tells the hauler, not the pilot; ships handed back at the origin end the haul without a delivery.
 
 Pilots and haulers see the day a run leaves, never a time or a jump route. Late, or anything wrong, "Get help" opens a
 help ticket with the haul filled in.
@@ -33,11 +33,19 @@ All in Freight settings › Ship haulers, logged in the change log:
 
 A booking counts from the moment it is made until it is delivered. A ship's value is its dearest doctrine fit at Jita
 prices, because assets give the hull alone. Every change that spends room locks the `FreightSettings` row, so two
-bookings can't take the same room, and a hauler can't have two live runs. A hauler's first offer waits for a freight manager.
+bookings can't take the same room, and a hauler can't have two live runs. Once a contract is read, the larger of its contents and
+the booked value counts. A hauler's first offer waits for a freight manager.
 
 Places are active freight locations outside high security space; every route starts or ends at staging.
 
+A haul no contract will finish (the capital died, the ships went back another way) holds its room until a freight manager
+presses "End haul" under the hauler in the settings.
+
 ## Contracts
+
+A contract is matched by its two characters, its date and the exact ships in it, for every booking before anything
+looser, so two bookings can't swap contracts; then by its description. Only a contract whose items were read moves a
+booking on. A booking ended while the hauler already had the ships comes back for four days.
 
 `freight.tasks.follow_ship_hauls` runs every 10 minutes: it matches contracts, ends unsent bookings, finishes runs, asks
 for haulers and tells waiting pilots. It reads contracts character sync stored and makes no ESI calls. Characters in a

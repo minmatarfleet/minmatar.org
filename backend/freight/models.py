@@ -895,6 +895,8 @@ class ShipBooking(models.Model):
         PRICE = "price", "Asks for ISK"
         CARGO = "cargo", "Holds cargo that isn't allowed"
         VALUE = "value", "Puts the hauler over the limit"
+        WANTS = "wants", "Asks for items"
+        PLACE = "place", "Is somewhere else"
 
     run = models.ForeignKey(
         ShipRun, on_delete=models.CASCADE, related_name="bookings"
@@ -914,6 +916,9 @@ class ShipBooking(models.Model):
     fee = models.BigIntegerField()
     value = models.BigIntegerField()
     m3 = models.BigIntegerField()
+    # What the contract holds, once read: cargo can be worth more than the
+    # ships did when booked, and the larger of the two counts.
+    contents_value = models.BigIntegerField(null=True, blank=True)
     # EveCharacterContract ids. No foreign keys: mirrors are pruned.
     contract_id = models.BigIntegerField(null=True, blank=True)
     return_contract_id = models.BigIntegerField(null=True, blank=True)
@@ -945,6 +950,11 @@ class ShipBooking(models.Model):
 
     def __str__(self):
         return f"Ship booking {self.pk} ({self.status})"
+
+    @property
+    def held_value(self) -> int:
+        """What it counts for against the limits."""
+        return max(self.value, self.contents_value or 0)
 
 
 class ShipBookingItem(models.Model):
@@ -986,8 +996,6 @@ class ShipHaulWait(models.Model):
         related_name="+",
     )
     created_at = models.DateTimeField(auto_now_add=True)
-    # When capital pilots were last asked about this wait's route.
-    haulers_asked_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.user_id} waits for a hauler"

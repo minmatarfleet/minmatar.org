@@ -37,6 +37,11 @@ const routes = state.routes.map((route) => ({
     to_name: route.destination.name,
     waiting: state.waiting_routes.some((wait) => wait.origin.location_id === route.origin.location_id && wait.destination.location_id === route.destination.location_id),
 }))
+// Open on a route the pilot has ships for and someone is heading along.
+const has_ships = (route: { from: number }) => state.ships.some((ship) => ship.location_id === route.from)
+const has_run = (route: { from: number, to: number }) => state.runs.some((run) => run.origin_id === route.from && run.destination_id === route.to)
+const start_route = routes.find((route) => has_ships(route) && has_run(route)) ?? routes.find(has_ships) ?? routes[0]
+const start = Math.max(0, routes.indexOf(start_route))
 const route_text = (route: { from_name: string, to_name: string }) =>
     t('ships_tab.route_value').replace('~FROM', route.from_name).replace('~TO', route.to_name)
 const full = state.program_room <= 0
@@ -61,8 +66,8 @@ const data = {
         route: t('ships_tab.route_value'),
     },
 }
-const first_here = state.ships.filter((ship) => ship.location_id === routes[0]?.from).slice(0, SHOWN).map((ship) => ship.item_id)
-const heads_first = (run: ShipsState['runs'][number]) => run.origin_id === routes[0]?.from && run.destination_id === routes[0]?.to
+const first_here = state.ships.filter((ship) => ship.location_id === start_route?.from).slice(0, SHOWN).map((ship) => ship.item_id)
+const heads_first = (run: ShipsState['runs'][number]) => run.origin_id === start_route?.from && run.destination_id === start_route?.to
 const HIDDEN = 'display: none'
 ---
 
@@ -75,7 +80,7 @@ const HIDDEN = 'display: none'
     data-picker={JSON.stringify(data)}
     x-data={`{
         ...JSON.parse($el.dataset.picker),
-        route: 0,
+        route: ${start},
         picked: [],
         run_id: '',
         all: false,
@@ -121,7 +126,7 @@ const HIDDEN = 'display: none'
                     <h2 id="ship-picker-ships"><span class="[ ship-picker__number ]" aria-hidden="true">1</span>{t('ships_tab.your_ships')}</h2>
                     <div class="[ ship-picker__route ]">
                         <Select size="sm" aria-label={t('ships_tab.route')} x-model="route" x-on:change="picked = []; all = false">
-                            {routes.map((route, index) => <option value={index}>{route_text(route)}</option>)}
+                            {routes.map((route, index) => <option value={index} selected={index === start}>{route_text(route)}</option>)}
                         </Select>
                     </div>
                 </div>
@@ -204,7 +209,7 @@ const HIDDEN = 'display: none'
                         <div x-show="heading.length === 0" style={state.runs.some(heads_first) ? HIDDEN : undefined}>
                             <EmptyState>
                                 <img slot="picture" {...sneak_picture('flag')} />
-                                <span x-text="text.nobody.replace('~PLACE', way.to_name)">{t('ships_tab.nobody').replace('~PLACE', routes[0]?.to_name ?? '')}</span>
+                                <span x-text="text.nobody.replace('~PLACE', way.to_name)">{t('ships_tab.nobody').replace('~PLACE', start_route?.to_name ?? '')}</span>
                             </EmptyState>
                         </div>
                     </>
@@ -216,7 +221,7 @@ const HIDDEN = 'display: none'
         <aside class="[ ship-picker__summary ]" aria-labelledby="ship-picker-haul">
             <div class="[ ship-picker__lines ]">
                 <h2 id="ship-picker-haul">{t('ships_tab.your_haul')}</h2>
-                <p x-text="text.route.replace('~FROM', way.from_name).replace('~TO', way.to_name)">{routes[0] && route_text(routes[0])}</p>
+                <p x-text="text.route.replace('~FROM', way.from_name).replace('~TO', way.to_name)">{start_route && route_text(start_route)}</p>
                 <p class="[ ship-picker__muted ]" x-show="chosen.length === 0">{t('ships_tab.pick_ships')}</p>
                 <ul role="list" x-show="chosen.length > 0" style={HIDDEN}>
                     <template x-for="ship in chosen" x-bind:key="ship.id">
