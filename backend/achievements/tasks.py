@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from achievements.helpers import refresh, weekly
 from app.celery import app
+from campaigns.services.awards import award_ever_present
 
 
 @app.task(exclusive=60 * 60)
@@ -12,6 +13,7 @@ def refresh_achievements() -> dict:
     return {
         "deployments": refresh.refresh_deployments(),
         "roles": refresh.refresh_roles(),
+        "ever_present": award_ever_present(),
     }
 
 

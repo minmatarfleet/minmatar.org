@@ -82,7 +82,10 @@ class Deployment:
                 CampaignArea(scope=AreaScope.REGION, region_id=region_id)
             )
         if self.campaign:
-            ids |= set(self.campaign.system_ids())
+            # Retired systems too: what was fought there still counts.
+            ids |= set(
+                self.campaign.systems.values_list("solar_system_id", flat=True)
+            )
             ids |= set(
                 self.campaign.structures.values_list(
                     "solar_system_id", flat=True
@@ -208,7 +211,9 @@ def _count_fleets(deployment, system_ids, part_for) -> int:
     fleets = {
         fleet_id: (campaign_id, start_time)
         for fleet_id, campaign_id, start_time in led_fleets(
-            deployment.start, min(deployment.end, timezone.now())
+            deployment.start,
+            min(deployment.end, timezone.now()),
+            include_campaign=True,
         ).values_list("id", "campaign_id", "start_time")
     }
     crews: dict[int, list[tuple[int, int]]] = defaultdict(list)

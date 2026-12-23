@@ -1,6 +1,7 @@
 """What a pilot's page shows, and who may open it."""
 
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
@@ -47,6 +48,7 @@ class AchievementsApiTests(TestCase):
         self.assertEqual(body["deployments"], [])
 
     def test_members_open_a_page_by_the_main_only(self):
+        self.seed_deployment()
         path = f"/pilots/{self.main.character_id}"
         body = self.get(path, self.viewer).json()
         self.assertEqual(body["character_name"], "Bran")
@@ -57,6 +59,25 @@ class AchievementsApiTests(TestCase):
         nobody = self.get("/pilots/1", self.viewer)
         self.assertEqual(alt.status_code, 404)
         self.assertEqual(alt.json(), nobody.json())
+
+    def test_a_login_that_never_flew_with_us_has_no_page(self):
+        outsider = self.outsider.eveplayer.primary_character.character_id
+        path = f"/pilots/{outsider}"
+        self.assertEqual(self.get(path, self.viewer).status_code, 404)
+        PilotDeployment.objects.create(
+            user=self.outsider, deployment="scalding-pass", days=1, rank=1
+        )
+        self.assertEqual(self.get(path, self.viewer).status_code, 200)
+
+    def test_since_is_only_for_our_pilots(self):
+        self.assertIsNone(self.get("/me", self.outsider).json()["since"])
+        with patch(
+            "achievements.helpers.profile.is_community_member",
+            return_value=True,
+        ):
+            self.assertIsNotNone(
+                self.get("/me", self.outsider).json()["since"]
+            )
 
     def test_every_kind_of_stamp(self):
         self.seed_deployment()

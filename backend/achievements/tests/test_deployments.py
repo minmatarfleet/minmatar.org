@@ -147,12 +147,42 @@ class CampaignDeploymentTests(TestCase):
             ],
         )
 
+    def end_campaign(self, hours_ago):
+        self.campaign.status = "completed"
+        self.campaign.end_at = timezone.now() - timedelta(hours=hours_ago)
+        self.campaign.start_at = self.campaign.end_at - timedelta(days=20)
+        self.campaign.save()
+
     def test_ever_present_goes_to_the_pilot_with_the_most_days(self):
         plexer, _ = make_pilot("Plexer")
         CampaignParticipantStat.objects.create(
             campaign=self.campaign, user=plexer, active_days=6, points=1
         )
-        awards.close_campaign(self.campaign)
+        self.end_campaign(hours_ago=25)
+        make_kill(
+            self.campaign.end_at - timedelta(days=2), self.main, system=KAMELA
+        )
+        self.assertEqual(awards.award_ever_present(), 1)
         award = CampaignAward.objects.get(code="ever_present")
         self.assertEqual(award.user, self.user)
         self.assertEqual(award.payload["value"], 1)
+        self.assertEqual(awards.award_ever_present(), 0)
+
+    def test_ever_present_waits_a_day_for_late_killmails(self):
+        self.end_campaign(hours_ago=23)
+        make_kill(
+            self.campaign.end_at - timedelta(days=2), self.main, system=KAMELA
+        )
+        awards.close_campaign(self.campaign)
+        self.assertEqual(awards.award_ever_present(), 0)
+        self.assertFalse(CampaignAward.objects.exists())
+
+    def test_days_in_a_retired_system_still_count(self):
+        make_kill(timezone.now() - timedelta(days=1), self.main, system=KAMELA)
+        self.campaign.systems.update(retired_at=timezone.now())
+        refresh.refresh_deployments()
+        self.assertTrue(
+            PilotDeployment.objects.filter(
+                user=self.user, deployment="providence-2nd-war"
+            ).exists()
+        )

@@ -26,7 +26,8 @@ top pilot. They show on `/account/` (the Achievements tab, and the three best in
 - **Weekly tops**: solo, small gang, fleet, fleet commander, support and capital, across the whole alliance. A week begins on
   Thursday at 11:00 EVE and is decided a day after it ends, so late killmails are in. A tie goes to the pilot with more kills
   that week. A closed week doesn't change. Weeks go back to 18 April 2024, where our killmails start.
-- **Campaign awards** (Top Scorer, Plexer, Ever Present) are given when a campaign ends (`campaigns.services.awards`).
+- **Campaign awards** (Top Scorer, Plexer, Ever Present) are given when a campaign ends (`campaigns.services.awards`), Ever
+  Present a day later, when late killmails are in.
 - **Positions held** (Strategic FC, tribe chief, group chief) are cards, not stamps: they are given, and go when the position
   does.
 
@@ -34,7 +35,8 @@ top pilot. They show on `/account/` (the Achievements tab, and the three best in
 
 You always see your own. Another pilot's page is for members who can see tribe rosters (feature `tribes.roster.view`), and
 only by the pilot's main: an alt's id answers 404 like an unknown one, so a page never says whose alt a character is. A
-campaign that isn't disclosed has no stamp.
+campaign that isn't disclosed has no stamp. A login that never flew with us has no page; someone who left keeps theirs if
+they fought in a deployment.
 
 ## Adding a deployment
 

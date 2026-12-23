@@ -59,7 +59,7 @@ import Stamp from '@components/blocks/achievements/Stamp.astro'
                     <CorporationPicture corporation_id={profile.corporation.corporation_id} corporation_name={profile.corporation.name} size={32} />
                     <span>{profile.corporation.name}</span>
                 </FlexInline>
-                : since && <span>{t('achievements.since').replace('{date}', since)}</span>
+                : since && <small class="[ text-foreground ]">{t('achievements.since').replace('{date}', since)}</small>
             }
         </Flexblock>
     </div>

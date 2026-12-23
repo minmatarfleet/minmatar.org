@@ -83,6 +83,26 @@ class WeeklyTopTests(TestCase):
         make_kill(opens, self.ada_main)
         self.assertIn("solo", self.winners())
 
+    def test_a_week_that_failed_halfway_is_decided_again(self):
+        make_kill(AT, self.ada_main)
+        make_fleet(AT, self.ada, (self.ada_main, MUNINN))
+        real = WeeklyTop.objects.get_or_create
+        calls = []
+
+        def second_fails(**kwargs):
+            calls.append(kwargs)
+            if len(calls) == 2:
+                raise RuntimeError("database gone")
+            return real(**kwargs)
+
+        with patch.object(
+            type(WeeklyTop.objects), "get_or_create", side_effect=second_fails
+        ):
+            with self.assertRaises(RuntimeError):
+                weekly.close_week(WEEK)
+        self.assertFalse(WeeklyTop.objects.exists())
+        self.assertGreater(len(self.winners()), 1)
+
 
 class ClosingTests(TestCase):
     def close_at(self, moment):

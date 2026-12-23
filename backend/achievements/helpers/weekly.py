@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.utils import timezone
 
 from achievements.constants import (
@@ -104,19 +105,21 @@ def close_week(week_start: date) -> int:
         User.objects.filter(is_active=True).values_list("id", flat=True)
     )
     given = 0
-    for code, counter in counts.items():
-        ranked = [row for row in counter.items() if row[0] in active]
-        if not ranked:
-            continue
-        user_id, value = min(
-            ranked, key=lambda row: (-row[1], -kills[row[0]], row[0])
-        )
-        _, created = WeeklyTop.objects.get_or_create(
-            code=code,
-            week_start=week_start,
-            defaults={"user_id": user_id, "value": value},
-        )
-        given += created
+    # All six or none: the next run starts at the week after the newest row.
+    with transaction.atomic():
+        for code, counter in counts.items():
+            ranked = [row for row in counter.items() if row[0] in active]
+            if not ranked:
+                continue
+            user_id, value = min(
+                ranked, key=lambda row: (-row[1], -kills[row[0]], row[0])
+            )
+            _, created = WeeklyTop.objects.get_or_create(
+                code=code,
+                week_start=week_start,
+                defaults={"user_id": user_id, "value": value},
+            )
+            given += created
     return given
 
 
