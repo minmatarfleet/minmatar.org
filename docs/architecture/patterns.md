@@ -25,7 +25,7 @@ Limits imposed by ESI, Discord, zKillboard and the infrastructure are in [extern
 
 | Pattern | Use it for | Doc / rule | Code | Enforced by |
 | --- | --- | --- | --- | --- |
-| ESI through the client | OpenAPI operations; `results()` for every page | `.claude/rules/django-esi-client.md` | `backend/eveonline/client.py` | review |
+| ESI through the client | OpenAPI operations; `results()` for every page, except structure market orders, which walk pages with `result()` to retry one page (see the rule) | `.claude/rules/django-esi-client.md` | `backend/eveonline/client.py` (`_structure_orders_page`) | review |
 | ESI raw transport | ESI routes the OpenAPI client doesn't cover; never bare `requests` | `.claude/rules/django-esi-client.md` | `esi_request` in `backend/eveonline/esi_http.py` | review |
 | ESI budget | Polling or fan-out that spends a rate-limited ESI group; pauses on 420/429 | [external-limits.md](external-limits.md) | `backend/eveonline/esi_budget.py` | review |
 | zKillboard client | zKill API and R2Z2 calls with the required User-Agent; pacing stays with the caller | [feed-and-rollups.md](feed-and-rollups.md) | `backend/feed/helpers/zkill_client.py` | review |

@@ -29,8 +29,7 @@ if (Astro.request.method === 'POST') {
     try {
         const data = await Astro.request.formData()
         const note = ((data.get('note') as string | null) ?? '').trim()
-        const region = ((data.get('region') as string | null) ?? '').trim() || null
-        await volunteer_for_chief(auth_token, tribe_id, group_id, note, region)
+        await volunteer_for_chief(auth_token, tribe_id, group_id, note)
         alert = { title: t('tribes.chief.volunteer'), content: t('tribes.chief.sent_alert') }
     } catch (error) {
         alert = { title: t('tribes.chief.sending'), content: error.message }

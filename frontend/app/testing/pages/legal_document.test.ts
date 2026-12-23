@@ -130,6 +130,14 @@ test('privacy policy says what the site records that a pilot would not expect', 
     expect(section(html, '5. When we share information')).toMatch(/AI assistant providers/)
 })
 
+test('privacy policy says visits may be used to ask for feedback, and how to stop it', async () => {
+    const html = await render(Privacy, '/legal/privacy/')
+    const use = section(html, '3. How we use information')
+
+    expect(use).toMatch(/the pages you viewed and what you did on the Site to choose whom to ask/)
+    expect(use).toMatch(/Tell us to stop/)
+})
+
 test('privacy policy says what stays after an account is deleted', async () => {
     const html = await render(Privacy, '/legal/privacy/')
     const retention = section(html, '6. Retention and deletion')

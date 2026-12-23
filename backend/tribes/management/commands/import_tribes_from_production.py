@@ -692,7 +692,6 @@ class Command(BaseCommand):
                 continue
             TribeGroupChief.objects.using(local).create(
                 tribe_group_id=prod.tribe_group_id,
-                region=prod.region,
                 user_id=user_id,
             )
             created += 1
@@ -912,10 +911,7 @@ class Command(BaseCommand):
                 f"chief={chief!r}"
             )
         for group in groups:
-            chiefs = [
-                f"{seat.region}:{seat.user.username}"
-                for seat in group.chief_seats.all()
-            ]
+            chiefs = [seat.user.username for seat in group.chief_seats.all()]
             self.stdout.write(
                 f"    Group {group.pk} {group.code} active={group.is_active} "
                 f"chiefs={chiefs!r}"

@@ -38,22 +38,12 @@ from tribes.models import (
 logger = logging.getLogger(__name__)
 
 
-def _seat_for_group(user, tribe_group: TribeGroup, region):
-    seats = TribeGroupChief.objects.select_for_update().filter(
-        tribe_group=tribe_group, user=user
-    )
-    if region:
-        seats = seats.filter(region=region)
-    return seats.first()
-
-
 def step_down(
     user,
     tribe: Tribe,
     tribe_group: TribeGroup | None,
     *,
     successor=None,
-    region: str | None = None,
 ) -> TribeChiefVolunteer | None:
     """Empty the seat ``user`` holds; return the nomination, if any."""
     executor = executor_user()
@@ -66,13 +56,16 @@ def step_down(
             tribe_group = TribeGroup.objects.select_for_update().get(
                 pk=tribe_group.pk
             )
-            seat = _seat_for_group(user, tribe_group, region)
+            seat = (
+                TribeGroupChief.objects.select_for_update()
+                .filter(tribe_group=tribe_group, user=user)
+                .first()
+            )
             if seat is None:
                 raise ChiefVolunteerError(
                     "You don't hold a chief seat in this group.",
                     status_code=403,
                 )
-            seat_region = seat.region
             label = f"{tribe_group.tribe.name} / {tribe_group.name}"
         else:
             tribe = Tribe.objects.select_for_update().get(pk=tribe.pk)
@@ -80,11 +73,10 @@ def step_down(
                 raise ChiefVolunteerError(
                     "You aren't this tribe's chief.", status_code=403
                 )
-            seat_region = ""
             label = tribe.name
         offer = None
         if successor is not None:
-            offer = _nominate(user, successor, tribe, tribe_group, seat_region)
+            offer = _nominate(user, successor, tribe, tribe_group)
         if tribe_group is not None:
             seat.delete()
         else:
@@ -108,7 +100,7 @@ def step_down(
 
 
 def _nominate(
-    chief, successor, tribe: Tribe, tribe_group: TribeGroup | None, region
+    chief, successor, tribe: Tribe, tribe_group: TribeGroup | None
 ) -> TribeChiefVolunteer | None:
     """The pending offer for ``successor``, or an error when they can't hold
     the seat. An offer they already have is kept as it is."""
@@ -132,7 +124,6 @@ def _nominate(
     return TribeChiefVolunteer.objects.create(
         tribe=tribe,
         tribe_group=tribe_group,
-        region=region,
         user=successor,
         nominated_by=chief,
         note=f"Named by {display_name(chief)} on stepping down."[

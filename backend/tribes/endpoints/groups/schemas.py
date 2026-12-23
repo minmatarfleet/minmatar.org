@@ -42,16 +42,20 @@ class AffiliationRefSchema(BaseModel):
 
 
 class TribeGroupChiefSeatSchema(BaseModel):
-    # US or EU; label is the Discord role name (USTZ, EUTZ).
-    region: str
-    label: str
+    # The chief's home timezone (USTZ, EUTZ, AUTZ); empty when it isn't known,
+    # the seat is open or the roster is hidden from the viewer.
+    label: str = ""
+    # Every timezone the chief plays in, home first.
+    timezones: List[str] = []
+    # Names the chief to swap or remove.
+    user_id: Optional[int] = None
     # Empty when the seat is open, or the roster is hidden from the viewer.
     chief: Optional[CharacterRefSchema] = None
     is_open: bool = True
-    # The viewer has a pending offer for this seat.
+    # The viewer has a pending offer; set on the first open seat.
     has_volunteered: bool = False
-    # Waiting offers for this seat; only for viewers who seat chiefs (the
-    # executor, the tribe chief, structure managers), else 0.
+    # The group's waiting offers, on its first open seat; only for viewers who
+    # seat chiefs (the executor, the tribe chief, structure managers), else 0.
     offer_count: int = 0
 
 
@@ -64,10 +68,13 @@ class TribeGroupSchema(BaseModel):
     description: str
     content: str = ""
     discord_channel_id: Optional[int] = None
-    # The first seated chief (US, EU order); ``chiefs`` has every seat.
+    # The longest-seated chief; ``chiefs`` has every one.
     chief: Optional[CharacterRefSchema] = None
-    # One entry per timezone seat (US, EU), filled or open.
+    # Every chief, longest seated first, then one open seat for each chief the
+    # group still wants (chief_target).
     chiefs: List[TribeGroupChiefSeatSchema] = []
+    # How many chiefs the group wants; it can have more.
+    chief_target: int = 0
     # Who the page shows as chief: the first chief, else the tribe chief, else
     # the alliance executor. Interim means the seat is open (Help wanted).
     acting_chief: Optional[CharacterRefSchema] = None

@@ -234,17 +234,17 @@ class MergeProductionGroupsTestCase(TestCase):
 
         TribeGroupChief.objects.create(
             tribe_group=self.capital,
-            region=TribeGroupChief.REGION_US,
+            region="US",
             user=cap_only,
         )
         TribeGroupChief.objects.create(
             tribe_group=self.subcap,
-            region=TribeGroupChief.REGION_EU,
+            region="EU",
             user=sub_only,
         )
         TribeGroupChief.objects.create(
             tribe_group=self.subcap,
-            region=TribeGroupChief.REGION_US,
+            region="US",
             user=both,
         )
 

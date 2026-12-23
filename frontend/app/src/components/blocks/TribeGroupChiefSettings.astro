@@ -5,32 +5,39 @@ const { t, translatePath } = i18n(Astro.url)
 import type { TribeGroup } from '@dtypes/api.minmatar.org'
 
 /**
- * Chiefs tab, the seats: who leads each timezone seat (or the one seat on a
- * backend without seats), with Change chief for superusers and the open
- * seat's volunteers for whoever appoints chiefs.
+ * Settings tab, Chiefs: how many chiefs the group wants (its tribe chief and
+ * superusers set it), who leads it, with Change chief for superusers, and the
+ * volunteers for whoever appoints chiefs.
  */
 interface Props {
     group:              TribeGroup;
-    /** Seats (US, EU) the viewer holds: each gets a Step down button. */
-    step_down_regions?: string[];
+    /** The settings partial for this section, which saves the target. */
+    partial_url:        string;
+    /** The viewer's own seat among the chiefs: it gets a Step down button. */
+    step_down_user_ids?: number[];
+    status?:            { kind: 'success' | 'error', message: string } | null;
     [propName: string]: any;
 }
 
 const {
     group,
-    step_down_regions = [],
+    partial_url,
+    step_down_user_ids = [],
+    status = null,
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
 import { query_string } from '@helpers/string'
-import { needs_chief } from '@helpers/tribe_chiefs'
+import { needs_chief, open_chief_seats } from '@helpers/tribe_chiefs'
 
 const can_set = Boolean(group.can_set_chief)
+const can_set_target = can_set || Boolean(group.can_seat_chief)
+const chief_title = (tz: string) => tz ? t('tribes.chief.seat_chief').replace('{tz}', tz) : t('tribes.chief.seat_chief_no_tz')
 const chief_is_interim = Boolean(group.chief_is_interim)
 const acting_chief = group.acting_chief ?? null
-// Seats come with chief: null while the group runs on an interim chief.
+// The chiefs, then an open seat for each one the group still wants.
 const seats = group.chiefs ?? []
 const volunteers_url = translatePath(`/partials/tribe_chief_volunteers_component?${query_string({
     tribe_id: group.tribe_id,
@@ -38,6 +45,9 @@ const volunteers_url = translatePath(`/partials/tribe_chief_volunteers_component
     seat_name: group.name,
 })}`)
 
+import Input from '@components/blocks/Input.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
@@ -50,12 +60,41 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 ---
 
 <section
+    id="tribe-chief-settings"
     class:list={['[ tribe-settings-section tribe-chief-settings ]', Astro.props.class]}
     aria-labelledby="tribe-chief-settings-title"
     {...attributes}
 >
     <Flexblock gap="var(--space-l)">
         <h2 id="tribe-chief-settings-title">{t('tribes.chiefs.title')}</h2>
+
+        {can_set_target &&
+            <form
+                hx-post={partial_url}
+                hx-target="#tribe-chief-settings"
+                hx-swap="outerHTML"
+                hx-indicator=".loader"
+            >
+                <Flexblock gap="var(--space-s)">
+                    <SettingsGroup>
+                        <SettingRow title={t('tribes.chiefs.target')} description={t('tribes.chiefs.target_help')} for="tribe-chief-target">
+                            <Input
+                                id="tribe-chief-target"
+                                name="chief_target"
+                                type="number"
+                                min="0"
+                                max="20"
+                                required
+                                value={String(group.chief_target)}
+                                class="[ tribe-chief-settings__target ]"
+                            />
+                        </SettingRow>
+                    </SettingsGroup>
+                    <TribeSettingsStatus status={status} />
+                    <SaveBar shown={status?.kind === 'error'} />
+                </Flexblock>
+            </form>
+        }
 
         <SettingsGroup>
             {chief_is_interim && acting_chief &&
@@ -64,56 +103,46 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                 </SettingRow>
             }
 
-            {seats.length > 0 ?
-                seats.map((seat) =>
-                    <SettingRow title={t('tribes.chief.seat_chief').replace('{tz}', seat.label)}>
-                        <FlexInline gap="var(--space-s)" class="[ tribe-chief-settings__control ]">
-                            {seat.chief ?
-                                <PilotBadge character_id={seat.chief.character_id} character_name={seat.chief.character_name} size={32} centered={true} />
-                                :
-                                <Tag text={t('tribes.chiefs.open')} color="fleet-yellow" />
-                            }
-                            {step_down_regions.includes(seat.region) &&
-                                <TribeChiefStepDown
-                                    tribe_id={group.tribe_id}
-                                    group_id={group.id}
-                                    region={seat.region}
-                                    seat_name={`${group.name} (${seat.label})`}
-                                />
-                            }
-                            {can_set &&
-                                <TribeChiefSwap
-                                    tribe_id={group.tribe_id}
-                                    group_id={group.id}
-                                    region={seat.region}
-                                    seat_name={`${group.name} (${seat.label})`}
-                                    can_set={true}
-                                    empty={!seat.chief}
-                                    button={Boolean(seat.chief)}
-                                />
-                            }
-                        </FlexInline>
-                    </SettingRow>
-                )
-                :
-                <SettingRow title={t('group_chief')}>
+            {seats.map((seat, index) =>
+                <SettingRow
+                    title={seat.is_open ? t('tribes.chief.seat_open_title') : chief_title(seat.label)}
+                    description={seat.timezones.length > 1 ? seat.timezones.join(' · ') : undefined}
+                >
                     <FlexInline gap="var(--space-s)" class="[ tribe-chief-settings__control ]">
-                        {!chief_is_interim && acting_chief ?
-                            <PilotBadge character_id={acting_chief.character_id} character_name={acting_chief.character_name} size={32} centered={true} />
+                        {seat.chief ?
+                            <PilotBadge character_id={seat.chief.character_id} character_name={seat.chief.character_name} size={32} centered={true} />
                             :
-                            <Tag text={t('tribes.chiefs.open')} color="fleet-yellow" />
+                            seat.is_open && <Tag text={t('tribes.chiefs.open')} color="fleet-yellow" />
                         }
-                        {can_set &&
+                        {seat.user_id && step_down_user_ids.includes(seat.user_id) &&
+                            <TribeChiefStepDown tribe_id={group.tribe_id} group_id={group.id} seat_name={group.name} />
+                        }
+                        {can_set && (seat.is_open || seat.user_id) &&
                             <TribeChiefSwap
                                 tribe_id={group.tribe_id}
                                 group_id={group.id}
+                                replaces={seat.user_id}
+                                instance={seat.user_id ? `chief-${seat.user_id}` : `open-${index}`}
                                 seat_name={group.name}
                                 can_set={true}
-                                empty={chief_is_interim || !acting_chief}
-                                button={!chief_is_interim && Boolean(acting_chief)}
+                                empty={seat.is_open}
+                                button={!seat.is_open}
                             />
                         }
                     </FlexInline>
+                </SettingRow>
+            )}
+
+            {can_set && open_chief_seats(group) === 0 &&
+                <SettingRow title={t('tribes.chiefs.add')} description={t('tribes.chiefs.add_help')}>
+                    <TribeChiefSwap
+                        tribe_id={group.tribe_id}
+                        group_id={group.id}
+                        instance="add"
+                        seat_name={group.name}
+                        can_set={true}
+                        empty={true}
+                    />
                 </SettingRow>
             }
         </SettingsGroup>
@@ -129,5 +158,9 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 <style lang="scss">
     .tribe-chief-settings__control {
         justify-content: flex-end;
+    }
+
+    .tribe-chief-settings :global(.tribe-chief-settings__target) {
+        width: 6rem;
     }
 </style>

@@ -1,4 +1,7 @@
-"""Which timezone seat a group chief sits in (US, EU).
+"""The timezone seats group chiefs had until migration 0066 (US, EU).
+
+Only migrations and the one-off group moves use this now: a group has any
+number of chiefs, shown with their own timezones.
 
 Kept free of model imports so migrations can use it with historical models.
 Groups had an AU seat until migration 0062; migrations written before it
