@@ -163,6 +163,9 @@ def stagings_for(user) -> ViewerStagings:
 
 def known_location_ids(user, location_ids) -> set[int]:
     """The ones of these locations this user may be told about."""
+    ids = set(location_ids)
+    if not ids:
+        return ids
     stagings = stagings_for(user)
     named = {row["location_id"] for row in stagings.deployments}
     hidden = {
@@ -170,7 +173,6 @@ def known_location_ids(user, location_ids) -> set[int]:
         for row in _flagged()
         if row["deployment"] and not row["staging"]
     } - named
-    ids = set(location_ids)
     visible = set(
         svc.visible_locations(user)
         .filter(location_id__in=ids)
