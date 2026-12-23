@@ -1,162 +1,42 @@
 ---
+/** Ship Reimbursement, Overview: the fleet roles SRP pays for (#3862). */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
-
 import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
 
 const { auth_token, user } = get_request_user(Astro)
 
-if (!user) return login_redirect(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
 
-import { get_gates, can } from '@helpers/gates'
-const gates = await get_gates(Astro)
-
-if (!can(gates, 'srp.view'))
+if (!can(await get_gates(Astro), 'srp.view'))
     return HTTP_403_Forbidden()
 
-const can_claim = can(gates, 'srp.resolve')
-
-import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
+import type { SrpRole } from '@dtypes/api.minmatar.org'
 import { is_srp_onboarding_required_error } from '@helpers/api.minmatar.org/onboarding'
-import { get_srp_programs } from '@helpers/api.minmatar.org/srp'
-import { fetch_my_losses } from '@helpers/fetching/srp'
-import { losses_url, LOSSES_ID, type SrpLoss } from '@helpers/srp_claim'
-import { format_isk } from '@helpers/numbers'
-import type { SRPProgram } from '@dtypes/api.minmatar.org'
+import { get_srp_roles } from '@helpers/api.minmatar.org/srp'
 
-const ONBOARDING_URL = translatePath('/ships/srp/onboarding/')
-
-let programs:SRPProgram[] = []
-let losses:SrpLoss[] = []
-let programs_error:Error | false = false
-let losses_error:Error | false = false
+let roles: SrpRole[] = []
+let fetch_error: Error | false = false
 
 try {
-    if (await should_redirect_to_srp_onboarding(auth_token as string, can(gates, 'srp.process#strict')))
-        return Astro.redirect(ONBOARDING_URL)
+    roles = await get_srp_roles(auth_token)
 } catch (error) {
-    // The lists below answer for themselves.
-    console.log(`Skipping the SRP onboarding check: ${error.message}`)
+    if (is_srp_onboarding_required_error(error))
+        return Astro.redirect(translatePath('/ships/srp/onboarding/'))
+    fetch_error = error as Error
 }
 
-const [ programs_result, losses_result ] = await Promise.allSettled([
-    get_srp_programs(auth_token as string),
-    can_claim ? fetch_my_losses(auth_token as string, user.user_id) : [],
-])
-
-if (programs_result.status === 'fulfilled') programs = programs_result.value
-else programs_error = programs_result.reason
-if (losses_result.status === 'fulfilled') losses = losses_result.value
-else losses_error = losses_result.reason
-
-if (losses_error && is_srp_onboarding_required_error(losses_error))
-    return Astro.redirect(ONBOARDING_URL)
-
-const hulls = programs
-    .map(({ eve_type, current_amount }) => ({ ...eve_type, amount: current_amount?.srp_value ?? 0 }))
-    .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
-
-import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageHeading from '@components/page/PageHeading.astro'
-
-import Button from '@components/blocks/Button.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import MySrpLosses from '@components/blocks/MySrpLosses.astro'
-import SrpRow from '@components/blocks/SrpRow.astro'
-import SrpRules from '@components/blocks/SrpRules.astro'
-import SrpSupport from '@components/blocks/SrpSupport.astro'
-
-const page_title = t('ships.srp.page_title')
+import SrpOverview from '@components/blocks/SrpOverview.astro'
+import SrpPage from '@components/blocks/SrpPage.astro'
 ---
 
-<Viewport
-    title={page_title}
-    meta_description={t('page_finder.ships.srp.description')}
-    components={{
-        alert_dialog: true,
-        confirm_dialog: true,
-        modal: true,
-    }}
->
-    <PageWide
-        cover={{
-            image: "/images/srp-cover.jpg",
-            image_990: "/images/srp-cover.jpg",
-            overlay: true,
-            scrollable: true,
-        }}
-    >
-        <PageHeading slot="header" title={page_title}>
-            <Fragment slot="toolbar">
-                {can(gates, 'srp.programs.manage') &&
-                    <Button href={translatePath('/ships/srp/programs/')} size="sm">{t('srp_programs.manage')}</Button>
-                }
-                <Button href={translatePath('/ships/srp/killmails/')} size="sm">{t('view_killmails')}</Button>
-            </Fragment>
-        </PageHeading>
-
-        <div class="[ srp-page ]">
-            {can_claim && (losses_error ?
-                <ErrorRefetch args={{ partial: losses_url(translatePath), error: losses_error, delay: 0, target: `#${LOSSES_ID}` }} /> :
-                <MySrpLosses losses={losses} />
-            )}
-
-            <section aria-labelledby="srp-pays-title">
-                <h2 id="srp-pays-title">{t('srp.pays.title')}</h2>
-                <SrpRules />
-                {programs_error ?
-                    <p role="alert">{programs_error.message}</p> :
-                hulls.length === 0 ?
-                    <EmptyState title={t('srp_programs.empty')} /> :
-                    <ul class="[ srp-page__hulls ]" role="list">
-                        {hulls.map((hull) =>
-                            <li>
-                                <SrpRow ship_id={hull.id} title={hull.name} amount={hull.amount > 0 ? format_isk(hull.amount) : undefined}>
-                                    {hull.amount <= 0 && <small slot="end">{t('srp.pays.not_covered')}</small>}
-                                </SrpRow>
-                            </li>
-                        )}
-                    </ul>
-                }
-            </section>
-
-            <SrpSupport row={true} />
-        </div>
-    </PageWide>
-</Viewport>
-
-<style lang="scss">
-    .srp-page {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xl);
-        max-width: var(--max-col-width);
-
-        section {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-xs);
-        }
-
-        h2 {
-            font-size: var(--step-2);
-        }
+<SrpPage active_tab="overview">
+    {fetch_error ?
+        <ErrorRefetch args={{ partial: translatePath('/partials/srp_overview_component/'), error: fetch_error, delay: 0 }} /> :
+        <SrpOverview roles={roles} />
     }
-
-    .srp-page__hulls {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
-        gap: var(--space-2xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        small {
-            color: var(--faded);
-        }
-    }
-</style>
+</SrpPage>

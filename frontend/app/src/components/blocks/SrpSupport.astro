@@ -4,15 +4,13 @@ const { t, translatePath } = i18n(Astro.url)
 
 /**
  * How pilots help pay for SRP: PLEX with our Markee Dragon code, or merch.
- * After a claim it is the dialog's main action; on the SRP page a quiet row.
+ * The main action after a claim. The SRP page has SrpSupportBar.
  */
 interface Props {
-    /** One row, with a secondary button. */
-    row?:               boolean;
     [propName: string]: any;
 }
 
-const { row = false, ...attributes } = Astro.props
+const { ...attributes } = Astro.props
 
 delete attributes.class
 
@@ -22,7 +20,7 @@ import Button from '@components/blocks/Button.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 ---
 
-<section class:list={['[ srp-support ]', { 'srp-support--row': row }, Astro.props.class]} {...attributes}>
+<section class:list={['[ srp-support ]', Astro.props.class]} {...attributes}>
     <img src="/images/markeedragon-logo.png" alt="Markee Dragon" width="343" height="115" loading="lazy" />
     <div class="[ srp-support__text ]">
         <h3>{t('srp.support.title')}</h3>
@@ -30,10 +28,10 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
     </div>
     <div class="[ srp-support__code ]">
         <b>{CODE}</b>
-        <ClipboardButton id={`srp-support-code-${row ? 'row' : 'dialog'}`} type="button" variant="tertiary" iconed={false} narrow={true}>{CODE}</ClipboardButton>
+        <ClipboardButton id="srp-support-code-dialog" type="button" variant="tertiary" iconed={false} narrow={true}>{CODE}</ClipboardButton>
     </div>
     <div class="[ srp-support__actions ]">
-        <Button href={translatePath('/markee/')} new_tab={true} variant={row ? 'secondary' : 'primary'} size="sm">{t('srp.support.buy_plex')}</Button>
+        <Button href={translatePath('/markee/')} new_tab={true} variant="primary" size="sm">{t('srp.support.buy_plex')}</Button>
         <a href="https://store.minmatar.org/" target="_blank" rel="noopener noreferrer">{t('srp.support.merch')}</a>
     </div>
 </section>
@@ -92,18 +90,6 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
             font-size: var(--step--1);
             text-decoration: underline;
             text-underline-offset: 0.2em;
-        }
-    }
-
-    @media (min-width: 64rem) {
-        .srp-support--row {
-            flex-direction: row;
-            align-items: center;
-            gap: var(--space-l);
-
-            .srp-support__text {
-                flex: 1;
-            }
         }
     }
 </style>

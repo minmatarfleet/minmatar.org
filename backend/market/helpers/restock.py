@@ -28,6 +28,7 @@ from eveonline.helpers.universe import resolve_types_by_name
 from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 from fittings.eft import item_quantities
+from fittings.models import EveFitting
 from market.helpers.contract_stock import outstanding_stock_q
 from market.helpers.contracts import finished_contract_volume_by_fitting
 from market.helpers.health_common import (
@@ -75,7 +76,8 @@ def restock_location(location_id: int | None = None) -> EveLocation | None:
     locations = EveLocation.objects.filter(market_active=True)
     if location_id is not None:
         locations = locations.filter(location_id=location_id)
-    return locations.order_by("location_id").first()
+    # The home staging first: a deployment's market may be tracked too.
+    return locations.order_by("-staging_active", "location_id").first()
 
 
 def amount_to_bring(slow_week: int, listed: int) -> int:
@@ -91,7 +93,7 @@ def days_until_empty(listed: int, sold_7d: int) -> int | None:
     return listed * VOLUME_DAYS_7 // sold_7d
 
 
-def _weekly_sales(
+def weekly_sales(
     location: EveLocation, type_ids: list[int], now: datetime
 ) -> dict[int, list[int]]:
     """Units sold in each of the last 12 weeks, this week first."""
@@ -120,7 +122,7 @@ def _weekly_sales(
     return {row["item_id"]: [row[week] for week in weeks] for row in rows}
 
 
-def _listed_stock(
+def listed_stock(
     location: EveLocation, type_ids: list[int]
 ) -> dict[int, tuple[int, float]]:
     """Units on sell orders and the cheapest price, by type."""
@@ -134,35 +136,35 @@ def _listed_stock(
     }
 
 
-def _items_on_fits(
+def items_on_fits(
     location: EveLocation,
-) -> tuple[dict[str, EveType], dict[str, set[str]]]:
+) -> tuple[dict[str, EveType], dict[str, dict[int, EveFitting]]]:
     """The items to keep on sell orders here, and the fits that use each.
 
     A fit wanted as a module set needs everything on it; one wanted on
     contract only what it burns through (charges, drones, paste).
     """
-    whole = defaultdict(set)
+    whole = defaultdict(dict)
     for row in EveMarketFittingExpectation.objects.filter(
         location=location
     ).select_related("fitting"):
         for name in row.get_item_quantities():
-            whole[name].add(row.fitting.name)
-    consumed = defaultdict(set)
+            whole[name][row.fitting_id] = row.fitting
+    consumed = defaultdict(dict)
     for row in EveMarketContractExpectation.objects.filter(
         location=location
     ).select_related("fitting"):
         for name in item_quantities(row.fitting.eft_format):
-            consumed[name].add(row.fitting.name)
+            consumed[name][row.fitting_id] = row.fitting
 
     types, fits = {}, {}
     for name, eve_type in resolve_types_by_name({*whole, *consumed}).items():
         if eve_type is None:
             continue
         category = eve_type.eve_group.eve_category.name
-        used_on = set(whole.get(name, ()))
+        used_on = dict(whole.get(name, {}))
         if category not in STRUCTURAL_CATEGORIES:
-            used_on |= consumed.get(name, set())
+            used_on |= consumed.get(name, {})
         if used_on:
             types[name], fits[name] = eve_type, used_on
     return types, fits
@@ -170,10 +172,10 @@ def _items_on_fits(
 
 def build_restock_items(location: EveLocation) -> dict:
     """Every item our fits use, the most valuable restocks first."""
-    types, fits_by_name = _items_on_fits(location)
+    types, fits_by_name = items_on_fits(location)
     type_ids = [eve_type.id for eve_type in types.values()]
-    weekly = _weekly_sales(location, type_ids, timezone.now())
-    stock = _listed_stock(location, type_ids)
+    weekly = weekly_sales(location, type_ids, timezone.now())
+    stock = listed_stock(location, type_ids)
     jita = forge_baseline_by_type(type_ids)
     classified = classify_items(type_ids)
 
@@ -205,7 +207,10 @@ def build_restock_items(location: EveLocation) -> dict:
                     else None
                 ),
                 "sells_for": round(bring * (cheapest or jita_price)),
-                "used_on": sorted(fits_by_name[name], key=str.lower),
+                "used_on": sorted(
+                    {fit.name for fit in fits_by_name[name].values()},
+                    key=str.lower,
+                ),
             }
         )
     # By Jita value: one overpriced listing must not push an item up the list.

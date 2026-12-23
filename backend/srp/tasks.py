@@ -13,6 +13,7 @@ from fleets.helpers.fleet_mail import (
     SPAM_BACKOFF_SECONDS,
     backoff_seconds,
 )
+from srp.coverage import refresh_typical_values
 from srp.helpers import (
     DecisionMailFailed,
     decision_mailed_since,
@@ -80,3 +81,9 @@ def send_blocked_decision_mail(
         )
         return "failed"
     return "sent"
+
+
+@app.task(exclusive=30 * 60)
+def refresh_srp_coverage():
+    """What each ship SRP pays for is worth, for the share it covers."""
+    return refresh_typical_values()

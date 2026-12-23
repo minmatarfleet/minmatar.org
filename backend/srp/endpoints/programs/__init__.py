@@ -6,6 +6,7 @@ from srp.endpoints.programs import (
     get_program_history,
     get_programs,
     get_recalculation_preview,
+    patch_program,
     post_keep_filed_amounts,
     post_program,
     post_program_amount,
@@ -56,6 +57,12 @@ _ROUTES = (
         post_program.PATH,
         post_program.ROUTE_SPEC,
         post_program.post_program,
+    ),
+    (
+        patch_program.METHOD,
+        patch_program.PATH,
+        patch_program.ROUTE_SPEC,
+        patch_program.patch_program,
     ),
 )
 for method, path, spec, view in _ROUTES:

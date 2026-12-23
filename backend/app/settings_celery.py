@@ -1159,6 +1159,17 @@ CELERYBEAT_PUBLISHING = [
     ),
 ]
 
+CELERYBEAT_SRP = [
+    (
+        "[SRP] Refresh what covered ships are worth",
+        {
+            # Hourly for new ships and failed reads; each ship weekly.
+            "task": "srp.tasks.refresh_srp_coverage",
+            "schedule": crontab(minute=25),
+        },
+    ),
+]
+
 CELERYBEAT_SCHEDULE = dict(
     CELERYBEAT_QUEUES
     + CELERYBEAT_MARKET
@@ -1177,4 +1188,5 @@ CELERYBEAT_SCHEDULE = dict(
     + CELERYBEAT_CAPABILITIES
     + CELERYBEAT_OTHER
     + CELERYBEAT_PUBLISHING
+    + CELERYBEAT_SRP
 )

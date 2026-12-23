@@ -76,7 +76,7 @@ import OrdersPage from '@/pages/industry/orders.astro'
 import OrdersHistoryPage from '@/pages/industry/orders/history.astro'
 import FreightPartial from '@/pages/partials/freight_contracts_component.astro'
 import FreightHistoryPartial from '@/pages/partials/freight_history_component.astro'
-import KillmailsPage from '@/pages/ships/srp/killmails.astro'
+import QueuePage from '@/pages/ships/srp/queue.astro'
 import FittingOrdersPage from '@/pages/market/fitting_orders/index.astro'
 import TimersPartial from '@/pages/partials/universe_timers_component.astro'
 import CombatLogPage from '@/pages/intel/combatlog.astro'
@@ -170,8 +170,8 @@ describe('nothing on the page', () => {
         expect(html).not.toContain('/images/sneak/')
     })
 
-    test('SRP killmails: nothing waiting, with no search', async () => {
-        const html = await render(KillmailsPage, '/ships/srp/killmails/')
+    test('SRP queue: nothing waiting, with no search', async () => {
+        const html = await render(QueuePage, '/ships/srp/queue/')
         expect(empty(html, 'coins')).toContain('No killmails waiting.')
         expect(html).not.toContain('x-model="name_filter"')
     })

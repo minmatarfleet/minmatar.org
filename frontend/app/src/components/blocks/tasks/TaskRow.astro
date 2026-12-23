@@ -134,7 +134,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             ? (
                                 <StylessButton
                                     type="button"
-                                    class="[ task-quiet ]"
+                                    class="[ task-quiet task-row__opener ]"
                                     x-on:click="if (!open) $el.closest('.task-row').querySelector('.task-row__title').click()"
                                 >
                                     {task.link_label}

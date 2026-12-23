@@ -1,0 +1,201 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { SrpRole } from '@dtypes/api.minmatar.org'
+import { SRP_PERIODS, SRP_ROLES, srp_isk as isk } from '@helpers/srp_roles'
+
+/**
+ * What SRP pays for one fleet role: the share it covers, the ISK approved and
+ * rejected, and the ships. The ISK follows `period` of the Alpine scope around
+ * it (SrpPeriodSwitch). On a phone the ships open on tap.
+ */
+interface Props {
+    role:               SrpRole;
+    /** Open on a phone when the page loads. */
+    open?:              boolean;
+    [propName: string]: any;
+}
+
+const { role, open = false, ...attributes } = Astro.props
+
+delete attributes.class
+
+const SHOWN = 4
+
+const { label, cover } = SRP_ROLES[role.role]
+const name = t(label)
+const ships_id = `srp-role-${role.role}`
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import Button from '@components/blocks/Button.astro'
+import ItemBadge from '@components/blocks/ItemBadge.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Tile from '@components/blocks/Tile.astro'
+---
+
+<article
+    class:list={['[ srp-role ]', { 'is-open': open }, Astro.props.class]}
+    x-data={`{ open: ${open}, all: false }`}
+    x-bind:class="{ 'is-open': open }"
+    {...attributes}
+>
+    <div class="[ srp-role__head ]">
+        <Tile
+            title={name}
+            description={role.covered_percent ? t('srp.role.covers').replace('{percent}', String(role.covered_percent)) : undefined}
+            cover={cover}
+            alt=""
+            transparent={true}
+            gap="var(--space-3xs)"
+            min_height="0"
+        >
+            <Fragment slot="subtitle">
+                {SRP_PERIODS.map((period) => {
+                    const { approved, rejected } = role[period]
+                    return (
+                        <p class="[ srp-role__isk ]" x-show={`period === '${period}'`} style={period === 'recent' ? undefined : 'display: none'}>
+                            {approved > 0 && <span><i class="[ text-green ]" aria-hidden="true">▲</i> <b>{isk(approved)}</b> {t('srp.role.approved')}</span>}
+                            {rejected > 0 && <span><i class="[ text-red ]" aria-hidden="true">▼</i> <b>{isk(rejected)}</b> {t('srp.role.rejected')}</span>}
+                            {approved <= 0 && rejected <= 0 && t('srp.role.no_claims')}
+                        </p>
+                    )
+                })}
+            </Fragment>
+        </Tile>
+        <StylessButton
+            type="button"
+            class="[ srp-role__toggle ]"
+            aria-label={t('srp.role.ships_of').replace('{role}', name)}
+            aria-controls={ships_id}
+            x-bind:aria-expanded="open.toString()"
+            x-on:click="open = !open"
+        >
+            <CaretIcon />
+        </StylessButton>
+    </div>
+
+    <div id={ships_id} class="[ srp-role__ships ]">
+        <ul role="list">
+            {role.ships.map((ship, index) =>
+                <li x-show={index < SHOWN ? undefined : 'all'} style={index < SHOWN ? undefined : 'display: none'}>
+                    <ItemBadge item_name={ship.name} type_id={ship.type_id} title_el="h3">
+                        <span class="[ srp-role__pays ]">
+                            {isk(ship.amount)} ISK
+                            {ship.covered_percent && <small>{ship.covered_percent}%</small>}
+                        </span>
+                    </ItemBadge>
+                </li>
+            )}
+        </ul>
+        {role.ships.length > SHOWN &&
+            <Button type="button" size="sm" x-show="!all" x-on:click="all = true">
+                {t('srp.role.show_all').replace('{count}', String(role.ships.length))}
+            </Button>
+        }
+    </div>
+</article>
+
+<style lang="scss">
+    .srp-role {
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .srp-role__head {
+        position: relative;
+
+        :global(.tile) {
+            padding: var(--space-3xl) var(--space-s) var(--space-xs) !important;
+        }
+
+        :global(.tile h2) {
+            font-size: var(--step-2);
+        }
+
+        :global(.tile__body p) {
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+
+        :global(.tile__body strong) {
+            color: var(--highlight);
+        }
+    }
+
+    .srp-role__isk {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs) var(--space-s);
+        margin: 0;
+
+        i {
+            font-size: var(--step--2);
+            font-style: normal;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+    }
+
+    .srp-role__ships {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding: var(--space-2xs) var(--space-s) var(--space-s);
+
+        ul {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .srp-role__pays {
+        color: var(--highlight);
+        font-size: var(--step--1);
+
+        small {
+            margin-inline-start: var(--space-2xs);
+            color: var(--fleet-yellow);
+        }
+    }
+
+    :global(html .srp-role__toggle) {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        /* The whole picture opens the card. */
+        :global(html .srp-role__toggle) {
+            display: flex;
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            align-items: flex-start;
+            justify-content: flex-end;
+            padding: var(--space-s);
+        }
+
+        :global(html .srp-role__toggle svg) {
+            transition: var(--fast-transition);
+        }
+
+        .srp-role.is-open :global(.srp-role__toggle svg) {
+            rotate: 180deg;
+        }
+
+        .srp-role:not(.is-open) .srp-role__ships {
+            display: none;
+        }
+    }
+</style>

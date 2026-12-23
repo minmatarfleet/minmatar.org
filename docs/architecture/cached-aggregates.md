@@ -46,6 +46,8 @@ Users today:
 | Build planner batch sizes | `industry/helpers/build_profit.py` | compute, 5 minutes | On request, from the header's hint |
 | Ships worth building | `industry/helpers/build_ideas.py` | queue | `refresh_build_ideas_task`, every hour |
 | What to restock in Amamake (items and contracts) | `market/helpers/restock.py` | compute, 5 minutes | On request |
+| Market seeding: items and fits | `market/helpers/seeding/items.py`, `fits.py` | compute, 5 minutes | On request |
+| Market seeding: the live report (30 full days) | `market/helpers/seeding/report.py` | compute, 1 hour | On request |
 | Buyback wallet balance and 30-day turnover | `buyback/helpers/stock_stats.py` | compute, 5 minutes | On request |
 
 ## Conventions

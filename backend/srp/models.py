@@ -4,6 +4,7 @@ from eveuniverse.models import EveType
 
 from fleets.models import EveFleet
 from combatlog.models import CombatLog
+from srp.fleet_roles import SrpFleetRole
 
 
 class EveFleetShipReimbursement(models.Model):
@@ -117,6 +118,24 @@ class ShipReimbursementProgram(models.Model):
         EveType,
         on_delete=models.CASCADE,
         related_name="srp_reimbursement_programs",
+    )
+    # Its card on the SRP page; empty follows the ship's class
+    # (srp.fleet_roles.program_role).
+    # db_default: containers of the release before insert without it.
+    fleet_role = models.CharField(
+        max_length=32,
+        choices=SrpFleetRole.choices,
+        blank=True,
+        default="",
+        db_default="",
+    )
+    # What a fitted one is worth when we lose it (srp.coverage). The date is
+    # kept when no value was found, so it isn't asked for every hour.
+    typical_value = models.BigIntegerField(
+        null=True, blank=True, editable=False
+    )
+    typical_value_at = models.DateTimeField(
+        null=True, blank=True, editable=False
     )
     created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)

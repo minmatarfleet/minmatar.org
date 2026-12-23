@@ -801,10 +801,24 @@
         }
     },
     {
-        "slug": "ships.srp.killmails",
-        "path": "/ships/srp/killmails/",
+        "slug": "ships.srp.losses",
+        "path": "/ships/srp/losses/",
         "publish": true,
-        "description": "page_finder.ships.srp.killmails.description",
+        "description": "page_finder.ships.srp.losses.description",
+        "keywords": [
+            "srp",
+            "claim",
+            "killmail"
+        ],
+        "permissions": {
+            "gate": "srp.resolve"
+        }
+    },
+    {
+        "slug": "ships.srp.queue",
+        "path": "/ships/srp/queue/",
+        "publish": true,
+        "description": "page_finder.ships.srp.queue.description",
         "keywords": [
             "srp",
             "ship",

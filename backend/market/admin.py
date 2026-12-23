@@ -25,6 +25,8 @@ from market.models import (
     EveMarketOrderBookSync,
     EveTypeWithSellOrders,
     FittingBuyOrder,
+    MarketSeedingOrder,
+    MarketSeedingOrderLine,
     FittingBuyOrderItem,
     FittingBuyOrderLine,
     FittingBuyJitaCheck,
@@ -969,3 +971,18 @@ _MARKET_URLS_PATCHED_ATTR = "market_urls_patched"
 if not getattr(admin.site, _MARKET_URLS_PATCHED_ATTR, False):
     admin.site.get_urls = _patched_get_urls(admin.site.get_urls)
     setattr(admin.site, _MARKET_URLS_PATCHED_ATTR, True)
+
+
+class MarketSeedingOrderLineInline(admin.TabularInline):
+    model = MarketSeedingOrderLine
+    extra = 0
+    raw_id_fields = ("item", "fitting")
+
+
+@admin.register(MarketSeedingOrder)
+class MarketSeedingOrderAdmin(admin.ModelAdmin):
+    list_display = ("id", "owner", "location", "status", "haul", "expires_at")
+    list_filter = ("status", "location")
+    list_select_related = ("owner", "location")
+    raw_id_fields = ("owner",)
+    inlines = [MarketSeedingOrderLineInline]

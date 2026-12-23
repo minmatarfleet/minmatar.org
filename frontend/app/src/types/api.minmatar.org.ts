@@ -2082,6 +2082,9 @@ export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
 export type KillmailResolve = ApiResponse<'ResolveKillmailResponse'>
 
 export type SRPStatsOverview = ApiResponse<'SrpStatsOverviewResponse'>
+export type SrpRole = ApiResponse<'SrpRoleResponse'>
+export type SrpFleetRole = SrpRole['role']
+export type SrpMyTotals = ApiResponse<'SrpStatsMineResponse'>
 
 export interface OnboardingStatusResponse {
     program_type:           string;
@@ -2981,6 +2984,7 @@ export type TaskItem = ApiResponse<'TaskResponse'>
 export type TaskPerson = ApiResponse<'PersonResponse'>
 export type TaskDetail = ApiResponse<'TaskDetailResponse'>
 export type TaskComment = ApiResponse<'TaskCommentResponse'>
+export type TaskRestock = ApiResponse<'RestockResponse'>
 export type MyTasks = ApiResponse<'MyTasksResponse'>
 export type TaskCount = ApiResponse<'TaskCountResponse'>
 export type TaskCreate = ApiRequest<'TaskCreateRequest'>
