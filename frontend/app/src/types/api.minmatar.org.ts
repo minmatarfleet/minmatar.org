@@ -689,10 +689,13 @@ export interface CorporationLeaderRow {
     value:          number;
 }
 
+/** What a typical pilot does in a month: the average over the last three full months. */
+export type CorporationTypicalMonth = ApiResponse<'CorporationTypicalMonth'>
+
 export interface CorporationAbout {
     founded?:       string | null;
     home_system?:   { name: string; share: number } | null;
-    /** 7 rows (Monday first) x 24 EVE-time hours of people on fleets. */
+    /** 7 rows (Monday first) x 24 EVE-time hours of kills. */
     heatmap?:       number[][];
     prime_windows?: CorporationPrimeWindow[];
     tenure?: {
@@ -706,7 +709,7 @@ export interface CorporationAbout {
         kills:      CorporationLeaderRow[];
         fleets_led: CorporationLeaderRow[];
     } | null;
-    tribe_groups?:  { name: string; members: number }[];
+    typical_month?: CorporationTypicalMonth | null;
 }
 
 export type Corporation = ApiResponse<'CorporationResponse'>
@@ -733,6 +736,9 @@ export interface OpenCorporationApplication {
     corporation_name:   string;
     status:             string;
 }
+
+/** The viewer's own application, as a corporation's page shows it. */
+export type MyCorporationApplication = ApiResponse<'MyCorporationApplicationResponse'>
 
 export interface CorporationApplicationDetails {
     status:         string;
@@ -1640,33 +1646,9 @@ export interface BuybackOnHand {
 
 export type BuybackStockStats = ApiResponse<'BuybackStockStatsResponse'>
 
-export type BuybackLedgerReason =
-    | 'in_contract'
-    | 'sold_order'
-    | 'sold_contract'
-    | 'unknown'
-
-export interface BuybackLedgerEntry {
-    id: number;
-    reason: BuybackLedgerReason | string;
-    type_id: number;
-    name: string;
-    quantity: number;
-    occurred_at: string;
-    unit_price: number | null;
-    isk_total: number | null;
-    isk_value?: number | null;
-    source_id: string;
-    location_id: number | null;
-    counterparty_id?: number | null;
-    counterparty_name?: string | null;
-    counterparty_kind?: string | null;
-}
-
-export interface BuybackLedger {
-    entries: BuybackLedgerEntry[];
-    count: number;
-}
+/** One row of buyback History: a sale to buyback or a purchase from it. */
+export type BuybackHistoryRow = ApiResponse<'BuybackHistoryRowResponse'>
+export type BuybackHistory = ApiResponse<'BuybackHistoryResponse'>
 
 export interface BuybackAppraisalLine {
     type_id:            number | null;
@@ -1688,33 +1670,6 @@ export interface BuybackAppraisal {
     accepted_count:     number;
     rejected_count:     number;
     rate_rules:         BuybackRateRules;
-}
-
-export type BuybackContractStatus = FreightContractStatus
-
-export interface BuybackContract {
-    contract_id:                    number;
-    status:                         BuybackContractStatus;
-    location_name:                  string;
-    volume:                         number;
-    price:                          number;
-    title:                          string;
-    date_issued:                    Date;
-    date_completed:                 Date | null;
-    issuer_id:                      number | null;
-    issuer_character_name:          string | null;
-    acceptor_id:                    number | null;
-    acceptor_character_name:        string | null;
-    updated_at:                     Date | null;
-}
-
-export interface BuybackContractsStats {
-    outstanding_count:              number;
-    outstanding_isk:                number;
-    finished_count:                 number;
-    finished_isk:                   number;
-    average_processing_seconds:     number | null;
-    window_days:                    number;
 }
 
 export interface BuybackPurchasePick {
@@ -1779,15 +1734,6 @@ export interface BuybackPurchaseOrder {
     discord_thread_id: number | null;
     discord_thread_url: string | null;
     lines: BuybackPurchaseOrderLine[];
-}
-
-export interface BuybackPurchaseOrderList {
-    orders: BuybackPurchaseOrder[];
-    count: number;
-}
-
-export interface BuybackPurchaseCapabilities {
-    can_manage: boolean;
 }
 
 export const blueprint_owner_entity = [ 'character', 'corporation'  ] as const
@@ -1918,23 +1864,9 @@ export type OrderDeliveryLocation = ApiResponse<'OrderLocationResponse'>
 export type OrderClaimCharacters = ApiResponse<'OrderClaimCharactersResponse'>
 export type OrderPatch = ApiRequest<'PatchOrderRequest'>
 
-export interface OrderLpStockpileContact {
-    character_name:     string;
-    discord_user_id:    number | null;
-    discord_username:   string;
-}
-
-export interface OrderLpStockpile {
-    account_id:             number;
-    account_name:           string;
-    loyalty_point_id:       number;
-    loyalty_point_name:     string;
-    corporation_id:         number;
-    balance:                number;
-    contacts:               OrderLpStockpileContact[];
-    character_id?:          number | null;
-    account_corporation_id?: number | null;
-}
+export type OrderSupply = ApiResponse<'OrderSupplyResponse'>
+export type OrderMaterialNeed = ApiResponse<'OrderMaterialNeedResponse'>
+export type OrderLpNeed = ApiResponse<'OrderLpNeedResponse'>
 
 export interface LoyaltyCurrency {
     id:                 number;

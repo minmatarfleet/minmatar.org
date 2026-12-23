@@ -1,0 +1,22 @@
+---
+/** How much of what an order needs is there. Styles: styles/components/_order-tabs.scss. */
+interface Props {
+    label:  string;
+    value:  number;
+    max:    number;
+}
+
+const { label, value, max } = Astro.props
+const percent = max > 0 ? Math.min(100, value / max * 100) : 0
+---
+
+<div
+    class="[ order-bar ]"
+    role="progressbar"
+    aria-label={label}
+    aria-valuenow={Math.round(percent)}
+    aria-valuemin="0"
+    aria-valuemax="100"
+>
+    <span style={`inline-size: ${percent}%`}></span>
+</div>

@@ -1,0 +1,349 @@
+---
+/**
+ * One sale to buyback, or purchase from it. On a phone the row is two lines,
+ * and a tap opens the rest and the actions. Only a purchase order carries
+ * actions, and the API sends one only to its pilot and the buyback team.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { BuybackHistoryRow } from '@dtypes/api.minmatar.org'
+import type { ButtonVariants } from '@dtypes/layout_components'
+import { format_date_short, format_date_time } from '@helpers/date'
+import { number_name, number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    row:            BuybackHistoryRow;
+    can_manage?:    boolean;
+    linked?:        boolean;
+}
+
+const { row, can_manage = false, linked = false } = Astro.props
+const { order } = row
+
+const kind = t(row.kind === 'sell' ? 'buyback.history.kind_sell' : 'buyback.history.kind_buy')
+const pilot = row.pilot_name || t('unknown_pilot')
+const created = format_date_short(lang, row.created_at)
+const created_tip = t('date_issued').replace('{date}', format_date_time(lang, row.created_at))
+const size = number_thousand_separator(row.volume)
+const price = `${number_thousand_separator(row.price)} ISK`
+const place = row.location_name || '—'
+
+// A closed purchase says how it ended; a market sale has nobody to accept it.
+const order_status = order && order.status !== 'pending'
+    ? t('buyback.history.order_status')
+        .replace('{id}', String(order.id))
+        .replace('{status}', t(t_key('buyback.purchase.orders.status.', order.status)))
+    : null
+const accepted_note = order_status
+    ?? (row.source === 'market' ? t('buyback.history.market_order') : row.accepted_by_name ? null : t('not_taken'))
+
+const items = order?.lines.map((line) => `${line.name} × ${number_thousand_separator(line.quantity)}`).join(', ')
+
+const row_id = `buyback-${row.source}-${row.id}`
+const details_id = `${row_id}-details`
+const toggle_label = t('buyback.history.toggle').replace('~KIND', kind).replace('~NAME', () => pilot).replace('~DATE', created)
+
+type Copy = { label: string, copies: string }
+type Link = { label: string, href: string }
+type Change = { label: string, confirm: string, action: 'complete' | 'cancel', variant: ButtonVariants }
+const copies: Copy[] = order ? [
+    { label: t('buyback.purchase.orders.copy_isk'), copies: `${row_id}-isk` },
+    ...(order.janice_tsv ? [{ label: t('buyback.purchase.copy_janice'), copies: `${row_id}-janice` }] : []),
+] : []
+const links: Link[] = order?.discord_thread_url
+    ? [{ label: t('buyback.purchase.discord_thread'), href: order.discord_thread_url }]
+    : []
+const changes: Change[] = order?.status === 'pending' ? [
+    ...(can_manage ? [{ label: t('buyback.purchase.orders.confirm_complete'), confirm: t('buyback.purchase.orders.confirm_yes_complete').replace('{id}', String(order.id)), action: 'complete' as const, variant: 'secondary' as const }] : []),
+    { label: t('buyback.purchase.orders.confirm_cancel'), confirm: t('buyback.purchase.orders.confirm_yes_cancel').replace('{id}', String(order.id)), action: 'cancel' as const, variant: 'danger' as const },
+] : []
+const action_url = translatePath('/market/buyback/history/')
+const copy_state = (label: string) => `{ label: ${JSON.stringify(label)} }`
+const copy_click = (id: string, label: string) =>
+    `copyFitToClipboard('${id}'); label = ${JSON.stringify(t('copied'))}; setTimeout(() => label = ${JSON.stringify(label)}, 2000)`
+
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import Button from '@components/blocks/Button.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import CorporationPicture from '@components/blocks/CorporationPicture.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<div
+    id={order ? `order-${order.id}` : undefined}
+    class:list={['[ buyback-row ]', { 'buyback-row--linked': linked }]}
+    role="rowgroup"
+    x-data={`{ open: ${linked} }`}
+    x-init={linked ? "$nextTick(() => $el.scrollIntoView({ block: 'center' }))" : undefined}
+>
+    <div class="[ data-grid-row buyback-row__row ]" role="row">
+        <div class="[ buyback-row__wide buyback-row__kind ]" role="cell">{kind}</div>
+        <div class="[ buyback-row__wide buyback-row__date ]" role="cell" data-tippy-content={created_tip}>{created}</div>
+        <div class="[ buyback-row__wide buyback-row__person ]" role="cell">
+            {row.pilot_is_corporation && row.pilot_id ?
+                <CorporationPicture corporation_id={row.pilot_id} corporation_name={pilot} size={32} />
+                :
+                <CharacterPicture character_id={row.pilot_id ?? 0} character_name={pilot} size={32} />
+            }
+            <span class="[ text-highlight ]">{pilot}</span>
+        </div>
+        <div class="[ buyback-row__wide ]" role="cell">{place}</div>
+        <div class="[ buyback-row__wide buyback-row__number ]" role="cell" data-tippy-content={items}>{size}</div>
+        <div class="[ buyback-row__wide buyback-row__number ]" role="cell" data-tippy-content={number_name(row.price, lang)}>{price}</div>
+        <div class="[ buyback-row__wide ]" role="cell">
+            {order ?
+                <div class="[ buyback-row__person ]">
+                    {order_status && <span>{order_status}</span>}
+                    <ActionMenu
+                        class="[ buyback-row__menu ]"
+                        variant="button"
+                        color="transparent"
+                        size="sm"
+                        trigger_label={t('buyback.history.actions_for').replace('{id}', String(order.id))}
+                    >
+                        {copies.map(({ label, copies: id }) =>
+                            <ActionMenuItem
+                                x-data={copy_state(label)}
+                                x-on:click.stop.prevent={`${copy_click(id, label)}; close()`}
+                            >
+                                <span x-text="label">{label}</span>
+                            </ActionMenuItem>
+                        )}
+                        {links.map(({ label, href }) =>
+                            <ActionMenuItem href={href} target="_blank" rel="noopener noreferrer" x-on:click="close()">{label}</ActionMenuItem>
+                        )}
+                        {changes.map(({ label, confirm, action }) =>
+                            <form method="POST" action={action_url}>
+                                <input type="hidden" name="action" value={action} />
+                                <input type="hidden" name="order_id" value={order.id} />
+                                <ActionMenuItem
+                                    type="submit"
+                                    variant={action === 'complete' ? 'success' : 'danger'}
+                                    confirm_label={confirm}
+                                >
+                                    {label}
+                                </ActionMenuItem>
+                            </form>
+                        )}
+                    </ActionMenu>
+                </div>
+            : accepted_note ?
+                <span class="[ text-muted ]">{accepted_note}</span>
+            :
+                <div class="[ buyback-row__person ]">
+                    {row.accepted_by_id && <CharacterPicture character_id={row.accepted_by_id} character_name={row.accepted_by_name} size={24} />}
+                    <span>{row.accepted_by_name}</span>
+                </div>
+            }
+        </div>
+
+        <div class="[ buyback-row__phone ]" role="cell">
+            <StylessButton
+                type="button"
+                class="[ buyback-row__toggle ]"
+                aria-label={toggle_label}
+                aria-controls={details_id}
+                x-bind:aria-expanded="open.toString()"
+                x-on:click="open = !open"
+            >
+                <CaretIcon aria-hidden="true" />
+                {row.pilot_is_corporation && row.pilot_id ?
+                    <CorporationPicture corporation_id={row.pilot_id} corporation_name={pilot} size={32} nested={true} />
+                    :
+                    <CharacterPicture character_id={row.pilot_id ?? 0} character_name={pilot} size={32} nested={true} />
+                }
+                <span class="[ buyback-row__lines ]">
+                    <span class="[ buyback-row__line ]">
+                        <b class="[ buyback-row__name ]">{pilot}</b>
+                        <b>{price}</b>
+                    </span>
+                    <span class="[ buyback-row__line ]">
+                        <span><b class="[ text-highlight ]">{kind}</b> {created}</span>
+                        <span>{size} m³</span>
+                    </span>
+                </span>
+            </StylessButton>
+
+            <div id={details_id} class="[ buyback-row__details ]" x-show="open" style="display: none">
+                <dl class="[ buyback-row__facts ]">
+                    <div><dt>{t('location')}</dt><dd>{place}</dd></div>
+                    <div>
+                        <dt>{t('buyback.table.acceptor')}</dt>
+                        <dd>{order_status ?? (row.source === 'market' ? accepted_note : row.accepted_by_name || t('buyback.history.nobody_yet'))}</dd>
+                    </div>
+                    {items && <div><dt>{t('buyback.history.items')}</dt><dd>{items}</dd></div>}
+                </dl>
+                {order &&
+                    <div class="[ buyback-row__actions ]">
+                        {copies.map(({ label, copies: id }) =>
+                            <Button size="sm" type="button" x-data={copy_state(label)} x-on:click={copy_click(id, label)}>
+                                <span x-text="label">{label}</span>
+                            </Button>
+                        )}
+                        {links.map(({ label, href }) => <Button size="sm" href={href} new_tab={true}>{label}</Button>)}
+                        {changes.map(({ label, confirm, action, variant }) =>
+                            <form
+                                method="POST"
+                                action={action_url}
+                                x-data="{ confirming: false }"
+                            >
+                                <input type="hidden" name="action" value={action} />
+                                <input type="hidden" name="order_id" value={order.id} />
+                                <Button size="sm" type="button" x-show="!confirming" x-on:click="confirming = true; setTimeout(() => confirming = false, 5000)">{label}</Button>
+                                <Button size="sm" type="submit" variant={variant} x-show="confirming" style="display: none">{confirm}</Button>
+                            </form>
+                        )}
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    {order && <Textarea class="[ hidden ]" id={`${row_id}-isk`} readonly>{String(order.contract_total)}</Textarea>}
+    {order?.janice_tsv && <Textarea class="[ hidden ]" id={`${row_id}-janice`} readonly>{order.janice_tsv}</Textarea>}
+</div>
+
+<style lang="scss">
+    .buyback-row {
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .buyback-row .buyback-row__row {
+        border-bottom: 0;
+    }
+
+    .buyback-row--linked {
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+    }
+
+    .buyback-row__kind {
+        color: var(--highlight);
+        font-weight: 700;
+    }
+
+    .buyback-row__person {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    .buyback-row__date,
+    .buyback-row__number {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* A quiet button, not the red one. */
+    .buyback-row__person :global(.buyback-row__menu > button) {
+        background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+        border: solid 1px var(--neutral-700);
+    }
+
+    .buyback-row__phone {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .buyback-row .buyback-row__row {
+            display: block;
+            padding: 0;
+        }
+
+        .buyback-row .buyback-row__wide {
+            display: none;
+        }
+
+        .buyback-row__phone {
+            display: block;
+        }
+
+        .buyback-row__phone :global(.buyback-row__toggle) {
+            display: grid;
+            grid-template-columns: var(--space-s) 32px minmax(0, 1fr);
+            align-items: center;
+            gap: var(--space-2xs);
+            width: 100%;
+            min-height: 44px;
+            padding-block: var(--space-xs);
+            color: var(--foreground);
+            font: inherit;
+            text-align: start;
+
+            > :global(svg) {
+                color: var(--highlight);
+                transform: rotate(-90deg);
+                transition: transform var(--fast-transition);
+            }
+
+            &:global([aria-expanded='true'] > svg) {
+                transform: none;
+            }
+
+            &:focus-visible {
+                outline: solid 1px var(--highlight);
+            }
+        }
+
+        .buyback-row__lines {
+            display: grid;
+            gap: var(--space-3xs);
+        }
+
+        .buyback-row__line {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-xs);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .buyback-row__name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--highlight);
+        }
+
+        .buyback-row__details {
+            /* Under the name, past the arrow and the picture. */
+            padding-inline-start: calc(var(--space-s) + 32px + 2 * var(--space-2xs));
+            padding-block-end: var(--space-s);
+        }
+
+        .buyback-row__facts {
+            display: grid;
+            gap: var(--space-2xs);
+            margin: 0;
+
+            > div {
+                display: flex;
+                justify-content: space-between;
+                gap: var(--space-s);
+            }
+
+            dd {
+                margin: 0;
+                color: var(--highlight);
+                text-align: end;
+            }
+        }
+
+        .buyback-row__actions {
+            display: grid;
+            gap: var(--space-2xs);
+            margin-block-start: var(--space-xs);
+
+            :global(.button) {
+                display: block;
+                width: 100%;
+                max-width: none;
+                min-height: 44px;
+                text-align: center;
+            }
+        }
+    }
+</style>

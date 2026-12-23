@@ -22,6 +22,7 @@ from industry.helpers.lp_catalog import (
     ensure_eve_types,
     expand_with_navy_hull_type_ids,
 )
+from industry.helpers.stored_data import only_stored
 from industry.models import (
     IndustryLoyaltyPoint,
     IndustryLpStoreOffer,
@@ -301,6 +302,8 @@ def ensure_loyalty_store_offers_for_blueprint(
     existing = _pure_offers_for_type(blueprint_type_id)
     if existing:
         return existing[0]
+    if only_stored():
+        return None
     if not live_esi_allowed():
         logger.info(
             "No pure LP store offer for blueprint type %s; "

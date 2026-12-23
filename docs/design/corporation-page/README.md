@@ -1,7 +1,11 @@
 # Corporation page and applying: what changed, and what it builds on
 
-Status: approved design, not built yet ([#3815](https://github.com/minmatarfleet/minmatar.org/issues/3815)). The screens are
-the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
+Status: approved design, built in [#3815](https://github.com/minmatarfleet/minmatar.org/issues/3815). The screens are the
+images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number. How the
+applicant's side works is in [own-application.md](../../applications/own-application.md).
+
+**Built differently from the screens:** a typical month has two figures, without hours in voice (see
+[below](#where-the-data-comes-from)), and the name keeps the size every landing page has.
 
 The applicant, their answers, the dates and the monthly figures are made up. The other names and numbers are on the public
 corporation page.
@@ -77,40 +81,19 @@ corporation page.
 | A missed question | `#ff8070`: a 2px outline 14 outside the question (8 on a phone), and the same colour for the message |
 | Red buttons | One on each screen. "Apply anyway" and "Move it here" are grey |
 
-## What the site has to build on, and what it lacks
+## Where the data comes from
 
-- **Tabs:** `SectionTabs` with `SectionTabPanel`. It is either all panels or all links
-  (`link_mode`), and here Apply is a link beside panels. Make it a real link and not a `role="tab"`, or a screen reader promises
-  a panel that isn't there. Members, directors and the CEO have more tabs: Apply goes after all of them.
-- **Old links:** `corporation_apply_path` builds `#apply`, and the return from signing in reads it back
-  (`helpers/corporations/detail.ts`). Both have to follow Apply to its new page. `#leadership` is linked from the page too.
-- **Heat map:** `_heatmap` in `backend/eveonline/helpers/corporations/about.py` counts people in fleets for each hour. It knows
-  nothing about kills. "Combat activity" needs kills by hour from `EveCharacterKillmailAttacker`, or a different caption.
-- **Typical month:** nothing computes it. `about.py` has the pieces: `person_owners` folds alts into one person, and
-  `private_hidden_q` keeps private fleets out, which matters because this page is public.
-  - Take the median of each full month, then average the three. A few very active pilots pull a mean far above what most do.
-  - Count active pilots with no activity as zero. Leaving them out flatters the corporation.
-  - Use whole months only. The current month always looks like a drop.
-  - Pilots who joined during the window count as zero for the months before, so a corporation that is growing looks quieter.
-    Counting each pilot from the month after they joined fixes that.
-  - Compute it with the rest of the cached `about` facts, not on a page view.
-- **Hours in voice:** `DiscordChannelActivityRecord` has minutes in Discord, by username. Mumble records when a pilot connects
-  (`VoiceAuditEvent`), not for how long. Until it does, the figure drops for every corporation whose fleets move to Mumble.
-- **Requirements:** `backend/applications/requirements/` already checks a pilot's characters, and `CorporationRequirementChecks`
-  draws them. The new step is a new look on the same data.
-- **Steps, answer time and trial length:** `corporation_apply_component` already has all three (`acceptance_days`,
-  `trial_days`). `acceptance_days` covers the last 30 days and is empty when nobody was accepted, so the line needs to work
-  without it.
-- **Reminders:** `backend/applications/nudges.py` already pings recruiters after 24 hours with no reply, and both sides after 48
-  quiet hours. `ApplicationNudge` keeps the date, so "We reminded your recruiters" shows something that happened. Don't add a
-  second reminder.
-- **Kept answers:** only the Academy form keeps a draft, in the browser tab's session storage
-  (`helpers/corporations/application_form.ts`). The panel "Application not sent" needs it for every corporation, and to last after
-  the tab is closed.
-- **Answers that go with the pilot:** an application is stored as one block of text in `description`. Filling a second form from
-  the first needs the separate answers, which a kept draft would have.
-- **Moving an application:** the transfer endpoint in `backend/applications/router.py` works for reviewers only, restarts the
-  recruiters' clock and posts to Discord. A pilot moving their own needs a new permission, and isn't confirmed yet.
-- **After a no:** `rejection_reason` and `rejection_note` are for reviewers. They never reach the applicant.
-- **The form's rules:** one answer for when you are active, not several. `Introduction` allows the length in
-  `L3ARN_APPLICATION_FIELD_LIMITS`, and the whole text has to fit a Discord message.
+- **Tabs:** `CorporationTabs`, with Apply as a real link after all the panels, so a screen reader isn't promised a panel.
+  Old `#apply` addresses go to `/alliance/corporations/{slug}/apply/`.
+- **Page facts:** `backend/eveonline/helpers/corporations/about.py`, computed and cached by the corporation refresh, never on
+  a page view. Private fleets are left out, because the page is public.
+- **Heat map:** kills by hour, from `EveCharacterKillmailAttacker`.
+- **Typical month:** the median pilot of each of the last three full months, then the average of the three. A pilot counts from
+  the month after they joined, and one who did nothing counts as zero.
+- **Hours in voice:** left out. `DiscordChannelActivityRecord` has minutes in Discord, but Mumble only records when a pilot
+  connects (`VoiceAuditEvent`), so the figure would drop for every corporation whose fleets use Mumble. It needs Mumble's
+  minutes first.
+- **Requirements:** `backend/applications/requirements/`, the same check that guards sending an application.
+- **Reminders:** `backend/applications/nudges.py`. The panel shows the date of the last one; it doesn't send any.
+- **Kept answers:** in this browser's local storage (`frontend/app/src/helpers/corporations/application_form.ts`).
+- **After a no:** `rejection_reason` and `rejection_note` are for reviewers, and never reach the applicant.

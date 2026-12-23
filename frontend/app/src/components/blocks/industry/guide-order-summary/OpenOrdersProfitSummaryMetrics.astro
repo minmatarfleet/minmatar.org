@@ -45,7 +45,7 @@ const days_remaining_label =
     included_orders.length > 1
         ? t('soonest_days_remaining')
         : t('days_remaining')
-const days_remaining_tone = is_overdue ? 'danger' : 'info'
+const days_remaining_tone = is_overdue ? 'danger' : undefined
 const days_remaining_display =
     days_remaining === null
         ? '—'
@@ -60,7 +60,7 @@ const days_remaining_display =
     column_gap="var(--space-3xs)"
     min_item_width="200px"
 >
-    <StatCard variant="glass" label="Total order amount" tone="info">
+    <StatCard variant="glass" label="Total order amount">
         {calculating ?
             <span class="[ order-metrics-muted ]">{calculating_text}</span>
             :
@@ -89,7 +89,7 @@ const days_remaining_display =
             </span>
         </StatCard>
     }
-    <StatCard variant="glass" label="Total products" tone="info">
+    <StatCard variant="glass" label="Total products">
         {calculating ?
             <span class="[ order-metrics-muted ]">{calculating_text}</span>
             :

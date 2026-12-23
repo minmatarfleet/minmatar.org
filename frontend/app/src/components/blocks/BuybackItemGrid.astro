@@ -1,0 +1,76 @@
+---
+/**
+ * Buyback items in a column for each category: what Sell accepts, and what
+ * Buy has in stock (items with a `quantity`). A green triangle is in demand,
+ * a grey one surplus; an ore with variants opens them in place.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { DisplayItem } from '@dtypes/layout_components'
+
+interface Props {
+    groups: { label: string, items: DisplayItem[] }[];
+}
+
+const { groups } = Astro.props
+
+import Grid from '@components/compositions/Grid.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astro'
+import BuybackItem from '@components/blocks/BuybackItem.astro'
+import BuybackVariants from '@components/blocks/BuybackVariants.astro'
+import CollapsableButton from '@components/blocks/CollapsableButton.astro'
+---
+
+<Grid
+    row_gap="var(--space-m)"
+    column_gap="var(--space-m)"
+    min_item_width="290px"
+    class="[ grid-fill ][ buyback-item-grid ]"
+>
+    {groups.map((group) =>
+        <Flexblock gap="var(--space-2xs)">
+            <h4>{group.label}</h4>
+            <hr class="[ border-bottom ]" />
+            <Flexblock gap="0">
+                {group.items.map((item) =>
+                    <div
+                        class:list={['[ w-full ]', item.in_demand ? 'demand' : 'surplus']}
+                        x-data="{ expanded: false }"
+                    >
+                        {item.variants && item.variants.length > 0 ?
+                            <Fragment>
+                                <FlexInlineSiblings
+                                    min-shink-width="0"
+                                    shrinkable-sibbling="first"
+                                    gap="0"
+                                    class="[ flex-nowrap! ]"
+                                >
+                                    <BuybackItem item={item} />
+                                    <CollapsableButton
+                                        class="[ px-[12px]! py-[14px]! ]"
+                                        aria-label={t('buyback.info.toggle_variants').replace('~NAME', item.name)}
+                                        x-bind:aria-expanded="expanded.toString()"
+                                        x-on:click="expanded = !expanded"
+                                    />
+                                </FlexInlineSiblings>
+                                <div x-show="expanded" style="display: none">
+                                    <BuybackVariants item={item} />
+                                </div>
+                            </Fragment>
+                            :
+                            <BuybackItem item={item} />
+                        }
+                    </div>
+                )}
+            </Flexblock>
+        </Flexblock>
+    )}
+</Grid>
+
+<style lang="scss">
+    .demand + .surplus {
+        border-top: solid 1px var(--border-color);
+    }
+</style>

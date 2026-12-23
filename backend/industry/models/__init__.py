@@ -33,6 +33,7 @@ from industry.models.order import (
     IndustryOrderItem,
     IndustryOrderItemAssignment,
     IndustryOrderMineralCoordinator,
+    IndustryOrderLpOffer,
     IndustryOrderPiCoordinator,
 )
 from industry.models.product import (
@@ -65,6 +66,7 @@ __all__ = [
     "IndustryOrderItem",
     "IndustryOrderItemAssignment",
     "IndustryOrderMineralCoordinator",
+    "IndustryOrderLpOffer",
     "IndustryOrderPiCoordinator",
     "IndustryProduct",
     "IndustryReactionSnapshot",

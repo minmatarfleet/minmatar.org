@@ -27,4 +27,4 @@ def post_admin_doctrine(request, payload: DoctrineAdminBody):
         doctrine = admin_create_doctrine(request.user, payload)
     except SpecError as exc:
         return 400, {"detail": str(exc)}
-    return admin_response(doctrine.pk)
+    return admin_response(doctrine.pk, request.user)

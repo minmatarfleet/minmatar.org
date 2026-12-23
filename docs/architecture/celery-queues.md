@@ -64,7 +64,7 @@ Every task's base class is `AppTask` (`backend/app/task_base.py`), set as the Ce
 ### What every task gets
 
 - **One queued copy per call.** `delay`/`apply_async` drops a copy when the same task with the same arguments is already waiting (the returned result's state is `REJECTED`). `f(1)` and `f(item_id=1)` count as the same call. The lock is released when a worker starts the copy, so the next call can queue while it runs. It lasts the message's `expires`, or the queue's `dedupe_ttl_seconds` plus any countdown.
-- **One run per message.** Redis hands a message out again when a worker held it past the visibility timeout (an hour), which happens to countdowns and rate-limited tasks. The second delivery is skipped. A worker that is killed holding messages strands them for that hour too, so workers get 60 seconds to stop (`stop_grace_period` in `docker-compose-prod.yml`): one that exits by itself hands them back at once.
+- **One run per message.** Redis hands a message out again when a worker held it past the visibility timeout (an hour), which happens to countdowns and rate-limited tasks. The second delivery is skipped. A worker that is killed holding messages strands them for that hour too, so workers get 3 minutes to stop (`stop_grace_period` in `docker-compose-prod.yml`): one that exits by itself hands them back at once.
 - **An `enqueued_at` header**, which queue health uses to measure waits.
 - **A `celery.queue` tag** on the run's Sentry scope.
 

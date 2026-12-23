@@ -139,7 +139,7 @@ def format_sp(value: int) -> str:
     return f"{millions:g}M"
 
 
-def _age(months: int) -> str:
+def format_age(months: int) -> str:
     if months % 12 == 0:
         years = months // 12
         return "1 year" if years == 1 else f"{years} years"
@@ -191,7 +191,7 @@ def describe(rule, doctrine_names: dict[int, str] | None = None) -> str:
             return f"An alt on another account with {amount}+ skill points"
         return f"A character with {amount}+ skill points"
     if rule.kind == Rule.KIND_CHARACTER_AGE:
-        age = _age(params.get("months", 0))
+        age = format_age(params.get("months", 0))
         if rule.who == Rule.WHO_MAIN:
             return f"Your main is at least {age} old"
         if rule.who == Rule.WHO_OTHER_ACCOUNT:

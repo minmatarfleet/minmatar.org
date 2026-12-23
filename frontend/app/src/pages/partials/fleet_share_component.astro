@@ -1,0 +1,98 @@
+---
+/**
+ * The dialogs that share a video, combat logs or screenshots from a fleet
+ * (docs/fleets/share-the-fight.md), one per `view`. POST saves what was
+ * picked and loads the page again; a refused one leaves the form as it is
+ * and says why.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+// no-error-refetch: a form save; a refusal shows above the button. Only the portraits are fetched to draw it.
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !can(await get_gates(Astro), 'fleets.view'))
+    return HTTP_403_Forbidden()
+
+import { analize_log } from '@helpers/api.minmatar.org/combatlog'
+import { get_characters } from '@helpers/api.minmatar.org/characters'
+import { send_fleet_log_link, share_fleet_screenshots, share_fleet_video, type FleetVideoCheck } from '@helpers/api.minmatar.org/fleets'
+import { as_share_view, LOGS_MAX, LOGS_SENT, media_error } from '@helpers/fleet_media'
+import { forwarded_for } from '@helpers/forwarded_for'
+import { b64_to_Uint8Array } from '@helpers/string'
+
+const token = auth_token as string
+const params = Astro.url.searchParams
+const fleet_id = parseInt(params.get('fleet_id') ?? '') || 0
+const view = as_share_view(params.get('view'))
+if (fleet_id <= 0 || !view)
+    return HTTP_404_Not_Found()
+
+const posted = Astro.request.method === 'POST'
+// While they paste a link: say what is there, share nothing.
+const checking = view === 'video' && params.get('check') === '1'
+const sending_link = view === 'log' && params.get('send') === '1'
+
+let video:FleetVideoCheck | null = null
+let refusal = ''
+let characters:{ character_id: number, character_name: string }[] = []
+
+/** One at a time, in the order they are listed; how many were saved. */
+async function share_logs(logs:string[]) {
+    let sent = 0
+    for (const log of logs) {
+        try {
+            await analize_log(b64_to_Uint8Array(log), true, { access_token: token, fleet_id }, forwarded_for(Astro.request))
+        } catch (error) {
+            if (sent > 0) Astro.response.headers.set('HX-Trigger', JSON.stringify({ [LOGS_SENT]: sent }))
+            throw error
+        }
+        sent++
+    }
+}
+
+if (posted) {
+    const data = await Astro.request.formData()
+    const url = String(data.get('url') ?? '').trim()
+    try {
+        if (sending_link)
+            await send_fleet_log_link(token, fleet_id)
+        else if (view === 'video' && url)
+            video = await share_fleet_video(token, fleet_id, url, checking)
+        else if (view === 'log')
+            await share_logs(data.getAll('logs').map(String).filter(Boolean).slice(0, LOGS_MAX))
+        else if (view === 'screenshots')
+            await share_fleet_screenshots(token, fleet_id, data.getAll('ids').map(Number).filter(Number.isInteger))
+        if (!checking && !sending_link)
+            Astro.response.headers.set('HX-Refresh', 'true')
+    } catch (error) {
+        refusal = media_error(t, error)
+        if (refusal === 'no_dm') refusal = t('fleets.media.log_form.no_dm')
+    }
+} else if (view === 'log') {
+    // Only for the portraits: a log from any character can be shared.
+    characters = await get_characters(token).catch(() => [])
+}
+
+import FleetShareLogs from '@components/blocks/FleetShareLogs.astro'
+import FleetShareScreenshots from '@components/blocks/FleetShareScreenshots.astro'
+import FleetShareVideo from '@components/blocks/FleetShareVideo.astro'
+import FleetShareVideoCheck from '@components/blocks/FleetShareVideoCheck.astro'
+---
+
+{posted && view === 'video' ?
+    <FleetShareVideoCheck video={video} refusal={refusal} /> :
+posted && sending_link ?
+    <p role="status">{refusal || t('fleets.media.log_form.sent')}</p> :
+posted ?
+    refusal :
+view === 'video' ?
+    <FleetShareVideo fleet_id={fleet_id} /> :
+view === 'log' ?
+    <FleetShareLogs fleet_id={fleet_id} characters={characters} /> :
+    <FleetShareScreenshots fleet_id={fleet_id} />
+}

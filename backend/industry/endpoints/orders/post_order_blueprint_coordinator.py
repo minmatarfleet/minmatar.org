@@ -13,7 +13,7 @@ from industry.endpoints.orders.schemas import (
 from industry.endpoints.orders.serialization import (
     blueprint_coordinator_to_response,
 )
-from industry.helpers.order_lp_stockpiles import (
+from industry.helpers.order_coordinator_materials import (
     validate_coordinator_eve_type_ids,
 )
 from industry.models import IndustryOrder, IndustryOrderBlueprintCoordinator

@@ -15,6 +15,8 @@ signs in as:
 - applicant: Teo Harrowind, an invented pilot whose application to
   Capitals / Dreads waits for the chief's membership review; the group's
   other applicants, members and a former member are in _membership_review.py.
+- joiner: a pilot with a main and no corporation of ours, who can apply to
+  one (_corporation_applying.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -78,9 +80,13 @@ from tech import testdata
 
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
+from ._buyback import seed_buyback
+from ._corporation_applying import seed_corporation_applying
+from ._industry_order import seed_order_with_navy_ship
 from ._lp_purchases import seed_lp_purchases
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
+from ._fleet_media import seed_fleet_media
 from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
 
@@ -305,8 +311,17 @@ class Command(BaseCommand):
         review_personas = seed_membership_review(admin)
         seed_srp_losses(admin, member, others=[fc, coordinator])
         seed_fleet_aars([admin, member, fc])
+        seed_fleet_media([admin, member, fc])
         seed_associates(admin, [member, coordinator])
         seed_lp_purchases(admin, member, fc)
+        joiner = seed_corporation_applying(
+            EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
+        )
+        seed_buyback(admin, member, MEMBER_CHARACTER_ID)
+        seed_order_with_navy_ship(
+            user_primary_character(admin),
+            [admin, member, outsider, coordinator, fc],
+        )
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -321,6 +336,7 @@ class Command(BaseCommand):
                 ("coordinator", coordinator),
                 ("fc", fc),
                 ("applicant", review_personas["applicant"]),
+                ("joiner", joiner),
             )
         }
 
@@ -577,6 +593,7 @@ def seed_freight(admin_character_id):
         origin_location=ends[0],
         destination_location=ends[1],
         isk_per_m3=500,
+        min_fee_millions=20,
     )
     jita, amamake = (end.location_id for end in ends)
     now = timezone.now()

@@ -29,8 +29,14 @@ describe('the Market ops line', () => {
 test('each landing page links to its pages', () => {
     const hrefs = (cards: { href: string }[]) => cards.map((card) => card.href)
     expect(hrefs(market_cards(t, translatePath, null))).toEqual(['/market/buyback/', '/market/freight/calculator/', '/industry/loyalty/', '/market/ops/', '/market/fitting_orders/'])
-    expect(hrefs(industry_cards(t, translatePath))).toEqual(['/industry/products/', '/industry/orders/', '/industry/blueprints/'])
+    expect(hrefs(industry_cards(t, translatePath))).toEqual(['/industry/planner/', '/industry/products/', '/industry/orders/', '/industry/blueprints/'])
     expect(hrefs(alliance_cards(t, translatePath))).toEqual(['/alliance/tribes/', '/alliance/corporations/', '/alliance/content/', '/alliance/values/', '/alliance/story/'])
+})
+
+test('Plan a build is the first Industry card', () => {
+    const [first] = industry_cards(t, translatePath)
+    expect(first.title).toBe('Plan a build')
+    expect(first.href).toBe('/industry/planner/')
 })
 
 test('the SRP card is only for pilots who can open it', () => {

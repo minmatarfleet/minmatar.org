@@ -123,7 +123,7 @@ class WorkerStopGraceTestCase(SimpleTestCase):
         (REPO / "docker-compose-prod.yml").exists(),
         "compose files are outside the image",
     )
-    def test_celery_workers_get_a_minute_to_stop(self):
+    def test_celery_workers_get_three_minutes_to_stop(self):
         compose = yaml.safe_load(
             (REPO / "docker-compose-prod.yml").read_text()
         )
@@ -135,7 +135,7 @@ class WorkerStopGraceTestCase(SimpleTestCase):
         self.assertIn("celery-eveonline", workers)
         for name, service in workers.items():
             with self.subTest(service=name):
-                self.assertEqual(service.get("stop_grace_period"), "60s")
+                self.assertEqual(service.get("stop_grace_period"), "180s")
 
 
 class MetabaseSecretsTestCase(SimpleTestCase):

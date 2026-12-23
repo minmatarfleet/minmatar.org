@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
     applications_tabs,
     blueprints_tabs,
+    buyback_tabs,
     freight_tabs,
+    order_tabs,
     orders_tabs,
     posts_tabs,
     products_tabs,
@@ -23,6 +25,7 @@ describe('page tab groups', () => {
             propaganda: propaganda_tabs(t, translatePath),
             blueprints: blueprints_tabs(t, translatePath),
             products: products_tabs(t, translatePath),
+            buyback: buyback_tabs(t, translatePath, true),
             freight: freight_tabs(t, translatePath, true),
             applications: applications_tabs(t, translatePath),
         }
@@ -37,6 +40,20 @@ describe('page tab groups', () => {
         expect(groups.timers.map((tab) => tab.href)).toEqual(['/en/intel/timers/active/', '/en/intel/timers/history/'])
         expect(groups.propaganda[0].href).toBe('/en/alliance/content/')
         expect(groups.applications[1].href).toBe('/en/alliance/corporations/applications/records/')
+    })
+
+    it('buyback settings is a gear at the end, for buyback managers only', () => {
+        expect(buyback_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['sell', 'buy', 'history'])
+        expect(buyback_tabs(t, translatePath, true).at(-1)).toMatchObject({ id: 'settings', icon: 'cog' })
+    })
+
+    it('an order has three tabs, and a gear for its managers', () => {
+        expect(order_tabs(t, translatePath, 57, false).map((tab) => tab.href)).toEqual([
+            '/en/industry/orders/57/',
+            '/en/industry/orders/57/coordinators/',
+            '/en/industry/orders/57/loyalty-points/',
+        ])
+        expect(order_tabs(t, translatePath, 57, true).at(-1)).toMatchObject({ href: '/en/industry/orders/57/settings/', icon: 'cog' })
     })
 
     it('freight settings is a gear at the end, for freight managers only', () => {

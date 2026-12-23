@@ -6235,6 +6235,211 @@
         "title": "BuybackContractsStatsResponse",
         "type": "object"
       },
+      "BuybackHistoryResponse": {
+        "properties": {
+          "can_manage": {
+            "default": false,
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "finished": {
+            "items": {
+              "$ref": "#/components/schemas/BuybackHistoryRowResponse"
+            },
+            "title": "Finished",
+            "type": "array"
+          },
+          "finished_total": {
+            "title": "Finished Total",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "linked_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuybackHistoryRowResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linked_order_missing": {
+            "default": false,
+            "title": "Linked Order Missing",
+            "type": "boolean"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "outstanding": {
+            "items": {
+              "$ref": "#/components/schemas/BuybackHistoryRowResponse"
+            },
+            "title": "Outstanding",
+            "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/BuybackHistoryStatsResponse"
+          }
+        },
+        "required": [
+          "outstanding",
+          "finished",
+          "finished_total",
+          "limit",
+          "offset",
+          "stats"
+        ],
+        "title": "BuybackHistoryResponse",
+        "type": "object"
+      },
+      "BuybackHistoryRowResponse": {
+        "properties": {
+          "accepted_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted By Id"
+          },
+          "accepted_by_name": {
+            "default": "",
+            "title": "Accepted By Name",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "sell or buy, from the pilot's side",
+            "title": "Kind",
+            "type": "string"
+          },
+          "location_name": {
+            "default": "",
+            "title": "Location Name",
+            "type": "string"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuybackPurchaseOrderResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pilot_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pilot Id"
+          },
+          "pilot_is_corporation": {
+            "default": false,
+            "title": "Pilot Is Corporation",
+            "type": "boolean"
+          },
+          "pilot_name": {
+            "default": "",
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "source": {
+            "description": "contract, order or market",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "id",
+          "status",
+          "created_at",
+          "volume",
+          "price"
+        ],
+        "title": "BuybackHistoryRowResponse",
+        "type": "object"
+      },
+      "BuybackHistoryStatsResponse": {
+        "properties": {
+          "average_processing_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Processing Seconds"
+          },
+          "finished_count": {
+            "title": "Finished Count",
+            "type": "integer"
+          },
+          "outstanding_count": {
+            "title": "Outstanding Count",
+            "type": "integer"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "window_days": {
+            "default": 30,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outstanding_count",
+          "finished_count"
+        ],
+        "title": "BuybackHistoryStatsResponse",
+        "type": "object"
+      },
       "BuybackLedgerEntryResponse": {
         "properties": {
           "counterparty_id": {
@@ -13892,6 +14097,16 @@
             },
             "title": "Tribe Groups",
             "type": "array"
+          },
+          "typical_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorporationTypicalMonth"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "CorporationAbout",
@@ -16326,6 +16541,29 @@
         "title": "CorporationMembersTopResponse",
         "type": "object"
       },
+      "CorporationMonth": {
+        "properties": {
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "fleets",
+          "kills"
+        ],
+        "title": "CorporationMonth",
+        "type": "object"
+      },
       "CorporationOpenApplication": {
         "properties": {
           "application_id": {
@@ -17626,6 +17864,33 @@
         ],
         "title": "CorporationType",
         "type": "string"
+      },
+      "CorporationTypicalMonth": {
+        "description": "The median active pilot, averaged over the last full months.",
+        "properties": {
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationMonth"
+            },
+            "title": "Months",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fleets",
+          "kills",
+          "months"
+        ],
+        "title": "CorporationTypicalMonth",
+        "type": "object"
       },
       "CostIndicesSchema": {
         "properties": {
@@ -32384,6 +32649,171 @@
         "title": "FleetMailSender",
         "type": "object"
       },
+      "FleetMediaChangeRequest": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "FleetMediaChangeRequest",
+        "type": "object"
+      },
+      "FleetMediaChangeResponse": {
+        "properties": {
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "title": "FleetMediaChangeResponse",
+        "type": "object"
+      },
+      "FleetMediaItem": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "boolean"
+          },
+          "can_remove": {
+            "title": "Can Remove",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "pilot": {
+            "$ref": "#/components/schemas/FleetMediaPilot"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "video_id": {
+            "default": "",
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "pilot",
+          "mine",
+          "can_remove",
+          "asked"
+        ],
+        "title": "FleetMediaItem",
+        "type": "object"
+      },
+      "FleetMediaPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "ship_name": {
+            "default": "",
+            "title": "Ship Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetMediaPilot",
+        "type": "object"
+      },
+      "FleetMediaResponse": {
+        "description": "What a fleet's pilots shared, and what the viewer still can.",
+        "properties": {
+          "asks_me": {
+            "title": "Asks Me",
+            "type": "boolean"
+          },
+          "can_add_screenshots": {
+            "title": "Can Add Screenshots",
+            "type": "boolean"
+          },
+          "can_share": {
+            "title": "Can Share",
+            "type": "boolean"
+          },
+          "combat_logs": {
+            "title": "Combat Logs",
+            "type": "integer"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "screenshots": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMediaItem"
+            },
+            "title": "Screenshots",
+            "type": "array"
+          },
+          "shared_log": {
+            "title": "Shared Log",
+            "type": "boolean"
+          },
+          "shared_screenshots": {
+            "title": "Shared Screenshots",
+            "type": "boolean"
+          },
+          "shared_video": {
+            "title": "Shared Video",
+            "type": "boolean"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMediaItem"
+            },
+            "title": "Videos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fleet_id",
+          "can_share",
+          "asks_me",
+          "shared_video",
+          "shared_log",
+          "shared_screenshots",
+          "videos",
+          "screenshots",
+          "combat_logs",
+          "pilots",
+          "can_add_screenshots"
+        ],
+        "title": "FleetMediaResponse",
+        "type": "object"
+      },
       "FleetMiningEvent": {
         "properties": {
           "at": {
@@ -34094,6 +34524,110 @@
         ],
         "title": "FleetRole",
         "type": "string"
+      },
+      "FleetScreenshotUpload": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "content_type"
+        ],
+        "title": "FleetScreenshotUpload",
+        "type": "object"
+      },
+      "FleetScreenshotUploadRequest": {
+        "properties": {
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "FleetScreenshotUploadRequest",
+        "type": "object"
+      },
+      "FleetScreenshotsRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "FleetScreenshotsRequest",
+        "type": "object"
+      },
+      "FleetScreenshotsResponse": {
+        "properties": {
+          "shared": {
+            "title": "Shared",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shared"
+        ],
+        "title": "FleetScreenshotsResponse",
+        "type": "object"
+      },
+      "FleetVideoRequest": {
+        "properties": {
+          "check": {
+            "default": false,
+            "title": "Check",
+            "type": "boolean"
+          },
+          "url": {
+            "maxLength": 500,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "FleetVideoRequest",
+        "type": "object"
+      },
+      "FleetVideoResponse": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "title"
+        ],
+        "title": "FleetVideoResponse",
+        "type": "object"
       },
       "FleetVoiceChannelResponse": {
         "properties": {
@@ -50394,6 +50928,138 @@
         "title": "MoonViewResponse",
         "type": "object"
       },
+      "MoveApplicationRequest": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporation_id"
+        ],
+        "title": "MoveApplicationRequest",
+        "type": "object"
+      },
+      "MoveApplicationResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "application_id",
+          "corporation_id"
+        ],
+        "title": "MoveApplicationResponse",
+        "type": "object"
+      },
+      "MyCorporationApplicationResponse": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "can_move": {
+            "default": false,
+            "title": "Can Move",
+            "type": "boolean"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "discord_thread_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Thread Url"
+          },
+          "reminded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminded At"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "open",
+              "open_elsewhere",
+              "accepted",
+              "rejected"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "suggestions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SuggestedCorporation"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "MyCorporationApplicationResponse",
+        "type": "object"
+      },
       "MyCorporationRequirements": {
         "properties": {
           "accounts": {
@@ -51911,14 +52577,6 @@
               }
             ]
           },
-          "lp_stockpiles": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/OrderLpStockpileResponse"
-            },
-            "title": "Lp Stockpiles",
-            "type": "array"
-          },
           "mineral_coordinators": {
             "default": [],
             "items": {
@@ -52460,103 +53118,153 @@
         "title": "OrderLocationResponse",
         "type": "object"
       },
-      "OrderLpStockpileContactResponse": {
-        "description": "Contact person for an LP stockpile shown on an order.",
+      "OrderLpNeedResponse": {
+        "description": "One LP currency an order's navy blueprints cost, and its offers.",
         "properties": {
-          "character_name": {
-            "title": "Character Name",
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
             "type": "string"
           },
-          "discord_user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Discord User Id"
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
           },
-          "discord_username": {
-            "default": "",
-            "title": "Discord Username",
-            "type": "string"
+          "offered": {
+            "title": "Offered",
+            "type": "integer"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLpOfferResponse"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLpShipResponse"
+            },
+            "title": "Ships",
+            "type": "array"
           }
         },
         "required": [
-          "character_name"
+          "corporation_id",
+          "corporation_name",
+          "needed",
+          "offered",
+          "ships",
+          "offers"
         ],
-        "title": "OrderLpStockpileContactResponse",
+        "title": "OrderLpNeedResponse",
         "type": "object"
       },
-      "OrderLpStockpileResponse": {
-        "description": "Active LP stockpile matching navy BPCs on this order.",
+      "OrderLpOfferRequest": {
         "properties": {
-          "account_corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account Corporation Id"
-          },
-          "account_id": {
-            "title": "Account Id",
-            "type": "integer"
-          },
-          "account_name": {
-            "title": "Account Name",
-            "type": "string"
-          },
-          "balance": {
-            "title": "Balance",
-            "type": "integer"
-          },
           "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "contacts": {
-            "items": {
-              "$ref": "#/components/schemas/OrderLpStockpileContactResponse"
-            },
-            "title": "Contacts",
-            "type": "array"
+            "title": "Character Id",
+            "type": "integer"
           },
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
           },
-          "loyalty_point_id": {
-            "title": "Loyalty Point Id",
+          "quantity": {
+            "title": "Quantity",
             "type": "integer"
-          },
-          "loyalty_point_name": {
-            "title": "Loyalty Point Name",
-            "type": "string"
           }
         },
         "required": [
-          "account_id",
-          "account_name",
-          "loyalty_point_id",
-          "loyalty_point_name",
+          "character_id",
           "corporation_id",
-          "balance",
-          "contacts"
+          "quantity"
         ],
-        "title": "OrderLpStockpileResponse",
+        "title": "OrderLpOfferRequest",
+        "type": "object"
+      },
+      "OrderLpOfferResponse": {
+        "description": "LP a pilot says they can put in. The pilots settle the rest.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "character_id",
+          "character_name",
+          "quantity"
+        ],
+        "title": "OrderLpOfferResponse",
+        "type": "object"
+      },
+      "OrderLpShipResponse": {
+        "properties": {
+          "eve_type_id": {
+            "title": "Eve Type Id",
+            "type": "integer"
+          },
+          "eve_type_name": {
+            "title": "Eve Type Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eve_type_id",
+          "eve_type_name",
+          "quantity"
+        ],
+        "title": "OrderLpShipResponse",
+        "type": "object"
+      },
+      "OrderMaterialNeedResponse": {
+        "description": "A mineral or PI material: what the order needs, what buyback has.",
+        "properties": {
+          "eve_type_id": {
+            "title": "Eve Type Id",
+            "type": "integer"
+          },
+          "eve_type_name": {
+            "title": "Eve Type Name",
+            "type": "string"
+          },
+          "in_buyback": {
+            "title": "In Buyback",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eve_type_id",
+          "eve_type_name",
+          "needed",
+          "in_buyback"
+        ],
+        "title": "OrderMaterialNeedResponse",
         "type": "object"
       },
       "OrderMaterialOptionsResponse": {
@@ -52676,6 +53384,39 @@
           "compressed"
         ],
         "title": "OrderProfitBreakdownResponse",
+        "type": "object"
+      },
+      "OrderSupplyResponse": {
+        "description": "Minerals and PI to build every ship on an order.",
+        "properties": {
+          "minerals": {
+            "items": {
+              "$ref": "#/components/schemas/OrderMaterialNeedResponse"
+            },
+            "title": "Minerals",
+            "type": "array"
+          },
+          "missing": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "pi": {
+            "items": {
+              "$ref": "#/components/schemas/OrderMaterialNeedResponse"
+            },
+            "title": "Pi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "minerals",
+          "pi"
+        ],
+        "title": "OrderSupplyResponse",
         "type": "object"
       },
       "OrdersProfitSummaryResponse": {
@@ -69428,6 +70169,37 @@
         "title": "SubstitutionResponse",
         "type": "object"
       },
+      "SuggestedCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "tagline": {
+            "default": "",
+            "title": "Tagline",
+            "type": "string"
+          },
+          "timezones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Timezones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name"
+        ],
+        "title": "SuggestedCorporation",
+        "type": "object"
+      },
       "SuggestedTargetLine": {
         "properties": {
           "name": {
@@ -78672,6 +79444,54 @@
         ]
       }
     },
+    "/api/applications/corporations/{corporation_id}/mine": {
+      "get": {
+        "operationId": "applications_endpoints_get_my_application_get_my_application",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCorporationApplicationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The caller's application, for a corporation's page",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
     "/api/applications/corporations/{corporation_id}/requirements": {
       "get": {
         "operationId": "applications_requirements_router_get_corporation_requirements",
@@ -79036,6 +79856,64 @@
           }
         ],
         "summary": "Change a recruitment requirement (CEO)",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/me/move": {
+      "post": {
+        "operationId": "applications_endpoints_post_move_application_post_move_application",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveApplicationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Move the caller's open application to another corporation",
         "tags": [
           "Applications",
           "Applications"
@@ -80404,6 +81282,90 @@
           }
         },
         "summary": "Get Contracts Stats",
+        "tags": [
+          "Buyback",
+          "Buyback"
+        ]
+      }
+    },
+    "/api/buyback/history": {
+      "get": {
+        "description": "Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.",
+        "operationId": "buyback_endpoints_get_history_get_history",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "",
+              "enum": [
+                "",
+                "sell",
+                "buy"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuybackHistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Get History",
         "tags": [
           "Buyback",
           "Buyback"
@@ -88724,6 +89686,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Doctrines",
         "tags": [
           "Ships"
@@ -89017,6 +89984,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Doctrine",
         "tags": [
           "Ships"
@@ -100823,6 +101795,408 @@
         ]
       }
     },
+    "/api/fleets/{fleet_id}/media": {
+      "get": {
+        "description": "Videos and screenshots shared from the fleet, how many combat logs, and what the viewer has shared, for anyone who can see the fleet.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_media_get_fleet_media",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetMediaResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Media",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/log-link": {
+      "post": {
+        "description": "DM the viewer the link to the combat log form, to open on the PC they play on.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_log_link_post_fleet_log_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Log Link",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/screenshots": {
+      "post": {
+        "description": "Show the viewer's uploaded screenshots on the fleet.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_screenshots_post_fleet_screenshots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetScreenshotsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetScreenshotsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Screenshots",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/screenshots/upload": {
+      "post": {
+        "description": "Start one screenshot's upload: a JPEG of exactly this size, 5 MB at most. It shows once it is shared with its id.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_screenshot_upload_post_fleet_screenshot_upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetScreenshotUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetScreenshotUpload"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Screenshot Upload",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/videos": {
+      "post": {
+        "description": "Share a YouTube link, once per video. With check it is only looked up. The detail is \"private\" when YouTube won't open the video.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_video_post_fleet_video",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetVideoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetVideoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Video",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/{media_id}": {
+      "delete": {
+        "description": "Remove a video or screenshot: whoever shared it, the fleet's managers and the media team.",
+        "operationId": "fleets_endpoints_fleet_delete_fleet_media_delete_fleet_media",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Fleet Media",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/{media_id}/request": {
+      "post": {
+        "description": "Ask to be muted in a video or removed from it. The pilot who shared it, the FC and the media team get a Discord DM, once per pilot and video.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_media_request_post_fleet_media_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetMediaChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetMediaChangeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Media Request",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
     "/api/fleets/{fleet_id}/members": {
       "get": {
         "description": "Get fleet members: the roster. Only the fleet's FC and fleet managers (Strategic FCs) may read it.",
@@ -108064,6 +109438,192 @@
         ]
       }
     },
+    "/api/industry/orders/{order_id}/lp-needs": {
+      "get": {
+        "operationId": "industry_endpoints_orders_get_order_lp_needs_get_order_lp_needs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderLpNeedResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Loyalty points an order needs, and who offered how much",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/lp-offers": {
+      "post": {
+        "description": "Informal: nothing is sold or paid here. The pilot and the contractor agree the price between themselves.",
+        "operationId": "industry_endpoints_orders_post_order_lp_offer_post_order_lp_offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLpOfferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLpOfferResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Offer LP for an order, or change the amount you offered",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/lp-offers/{offer_id}": {
+      "delete": {
+        "operationId": "industry_endpoints_orders_delete_order_lp_offer_delete_order_lp_offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove an LP offer from an order",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
     "/api/industry/orders/{order_id}/material-options": {
       "get": {
         "operationId": "industry_endpoints_orders_get_order_material_options_get_order_material_options",
@@ -109010,6 +110570,49 @@
           }
         ],
         "summary": "Refresh the stored profit/price breakdown for an order (open orders, or when no snapshot exists yet)",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/supply": {
+      "get": {
+        "operationId": "industry_endpoints_orders_get_order_supply_get_order_supply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSupplyResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Minerals and PI an order needs, and what buyback has of each",
         "tags": [
           "Industry",
           "Industry - Orders"

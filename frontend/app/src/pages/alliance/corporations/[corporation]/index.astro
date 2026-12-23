@@ -2,12 +2,12 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
-import type { CorporationInfo } from '@dtypes/api.minmatar.org'
-import type { CorporationObject } from '@dtypes/layout_components'
+import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
-import { CORPORATION_MEMBERS_SLOT_ID, corporation_members_partial_url, corporation_path, corporation_slug, member_view_focus } from '@helpers/corporations/detail'
-import { get_corporation_list_by_id_auth, get_corporations_list, get_user_corporation_id } from '@helpers/fetching/corporations'
+import { get_corporation_requirements, get_my_corporation_application } from '@helpers/api.minmatar.org/applications'
+import { CORPORATION_MEMBERS_SLOT_ID, corporation_apply_path, corporation_members_partial_url, corporation_path, corporation_slug, member_view_focus } from '@helpers/corporations/detail'
+import { get_corporations_list, get_user_corporation_id } from '@helpers/fetching/corporations'
 import { corporation_logo_items, showcase_corporations } from '@helpers/corporations/showcase'
 
 import Viewport from '@layouts/Viewport.astro'
@@ -18,13 +18,16 @@ import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
 import CorporationDetailHero from '@components/blocks/CorporationDetailHero.astro'
 import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro'
-import CorporationLeadership from '@components/blocks/CorporationLeadership.astro'
+import CorporationApplicationDraft from '@components/blocks/CorporationApplicationDraft.astro'
+import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
+import CorporationApplyLink from '@components/blocks/CorporationApplyLink.astro'
 import CorporationMediaGallery from '@components/blocks/CorporationMediaGallery.astro'
 import CorporationAboutIntro from '@components/blocks/CorporationAboutIntro.astro'
 import CorporationFlyHeatmap from '@components/blocks/CorporationFlyHeatmap.astro'
-import CorporationByTheNumbers from '@components/blocks/CorporationByTheNumbers.astro'
+import CorporationHowWeFly from '@components/blocks/CorporationHowWeFly.astro'
 import CorporationHallOfTribe from '@components/blocks/CorporationHallOfTribe.astro'
-import CorporationLeadershipSummary from '@components/blocks/CorporationLeadershipSummary.astro'
+import CorporationPeople from '@components/blocks/CorporationPeople.astro'
+import CorporationSection from '@components/blocks/CorporationSection.astro'
 import CorporationFlyWithUs from '@components/blocks/CorporationFlyWithUs.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
@@ -57,50 +60,41 @@ const meta_description = corporation.introduction || corporation.biography || pa
 const biography = corporation.biography && corporation.biography !== corporation.introduction
     ? corporation.biography
     : ''
-const has_heatmap = (corporation.about?.heatmap ?? []).some((row) => row.some((people) => people > 0))
-// These four only need the corporation id at most, so they start together rather
+const has_heatmap = (corporation.about?.heatmap ?? []).some((row) => row.some((kills) => kills > 0))
+// These only need the corporation id at most, so they start together rather
 // than one after another. Each keeps the failure handling it had.
 // Without the list the page renders without its logo row.
 const showcase_promise = get_corporations_list('alliance').then(showcase_corporations, () => [])
 const user_corporation_id_promise = user ? get_user_corporation_id(user.user_id) : Promise.resolve(null)
-const apply_corporation_promise = auth_token && user
-    ? get_corporation_list_by_id_auth(auth_token, corporation_id, user.user_id)
-        .then((value) => ({ value }), () => ({ value: null }))
-    : null
+// Without an answer the page renders without the application panel.
+const application_promise: Promise<MyCorporationApplication | null> = auth_token && user
+    ? get_my_corporation_application(auth_token, corporation_id).catch(() => null)
+    : Promise.resolve(null)
 const member_access_promise = auth_token
     ? get_corporation_member_access(auth_token, corporation.corporation_id).catch(() => null)
     : Promise.resolve(null)
 
 const user_corporation_id = await user_corporation_id_promise
 const is_user_corporation = user_corporation_id === corporation.corporation_id
-// Members don't get the Fly with us pitch; everyone else does. The header's
-// apply button shows for everyone, disabled for members.
-const apply_href = is_user_corporation ? null : '#apply'
-
-let apply_corporation: CorporationObject = {
-    corporation_id: corporation.corporation_id,
-    corporation_name: corporation.corporation_name,
-    alliance_id: corporation.alliance_id,
-    alliance_name: corporation.alliance_name,
-    corporation_type: corporation.type,
-    active: corporation.active,
-    trial: corporation.trial,
-    status: auth_token ? 'available' : 'unauth',
-    introduction: corporation.introduction,
-    biography: corporation.biography,
-    requirements: corporation.requirements,
-    timezones: corporation.timezones,
-}
-if (apply_corporation_promise) {
-    const apply_result = await apply_corporation_promise
-    apply_corporation = apply_result.value ?? { ...apply_corporation, status: 'error' }
-}
+const application = is_user_corporation ? null : await application_promise
+const application_state = application?.state ?? 'none'
+// Not for members, nor while an application is open or was just accepted.
+const can_apply = Boolean(corporation.active)
+    && !is_user_corporation
+    && (application_state === 'none' || application_state === 'rejected')
+const apply_href = translatePath(corporation_apply_path(corporation.corporation_id, corporation.corporation_name))
+const elsewhere_href = application_state === 'open_elsewhere' && application?.corporation_id
+    ? translatePath(corporation_path(application.corporation_id, application.corporation_name))
+    : null
+const trial_days = application_state === 'open'
+    ? (await get_corporation_requirements(corporation_id).catch(() => null))?.trial_days ?? null
+    : null
 
 const showcase = await showcase_promise
 const logo_items = corporation_logo_items(showcase, translatePath)
 const selected_logo = showcase.findIndex((item) => item.corporation_id === corporation.corporation_id)
 
-type CorporationTab = 'about' | 'activity' | 'leadership' | 'members' | 'projects' | 'departures' | 'graduation' | 'apply' | 'settings'
+type CorporationTab = 'about' | 'activity' | 'members' | 'projects' | 'departures' | 'graduation' | 'people' | 'settings'
 
 const has_activity = Boolean(corporation.activity_summary)
 const has_about = Boolean(biography)
@@ -111,7 +105,8 @@ const has_about = Boolean(biography)
     || Boolean(corporation.discord_invite_url)
     || corporation.public_summary != null
     || corporation.about != null
-const has_leadership = (corporation.leadership ?? []).length > 0
+const has_people = (corporation.leadership ?? []).length > 0
+    || Object.values(corporation.about?.leaderboards ?? {}).some((rows) => rows.length > 0)
 // Roster access is decided by the API; it also hides alts from viewers who
 // may not see which characters belong to whom.
 const member_access = await member_access_promise
@@ -193,11 +188,6 @@ const returned_section = Astro.url.searchParams.has('reddit') || Astro.url.searc
     : Astro.url.searchParams.has('discord_bot') || Astro.url.searchParams.has('discord_bot_error') ? 'discord' : null
 const settings_section = returned_section ?? Astro.url.searchParams.get('section') ?? 'page'
 
-// Personal to the viewer: their characters checked against the corp's requirements.
-const apply_partial = translatePath(`/partials/corporation_apply_component/?${new URLSearchParams({
-    corporation_id: String(corporation_id),
-    ...(is_user_corporation ? { member: '1' } : {}),
-})}`)
 // Leadership tracks the corp's in-game projects; directors put them toward campaigns.
 const can_view_projects = member_access?.can_view_projects ?? false
 const projects_partial = translatePath(`/partials/corporation_projects_component/?${new URLSearchParams({
@@ -221,15 +211,16 @@ const graduation_partial = translatePath(`/partials/corporation_graduation_compo
 const tabs: CorporationTab[] = [
     ...(has_about ? ['about' as const] : []),
     ...(has_activity ? ['activity' as const] : []),
-    'apply' as const,
     ...(can_view_members ? ['members' as const] : []),
     ...(can_view_projects ? ['projects' as const] : []),
     ...(can_view_departures ? ['departures' as const] : []),
     ...(can_view_graduation ? ['graduation' as const] : []),
-    ...(has_leadership ? ['leadership' as const] : []),
+    ...(has_people ? ['people' as const] : []),
     ...(can_edit_settings ? ['settings' as const] : []),
 ]
 const default_tab = tabs[0]
+// With this few, the row stays together at the left, or shares a phone's width.
+const FEW_TABS = 4
 
 function tab_label(tab: CorporationTab) {
     switch (tab) {
@@ -237,8 +228,8 @@ function tab_label(tab: CorporationTab) {
             return t('corporations.detail.about')
         case 'activity':
             return t('corporations.detail.activity')
-        case 'leadership':
-            return t('corporations.detail.leadership')
+        case 'people':
+            return t('corporations.detail.people')
         case 'members':
             return t('corporations.detail.members')
         case 'projects':
@@ -247,8 +238,6 @@ function tab_label(tab: CorporationTab) {
             return t('corporations.detail.departures')
         case 'graduation':
             return t('corporations.detail.graduation')
-        case 'apply':
-            return t('corporations.detail.application_process')
         case 'settings':
             return t('corporations.detail.settings')
         default: {
@@ -289,39 +278,56 @@ const breadcrumbs = [
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <CorporationDetailHero
                 corporation={corporation}
-                apply_corporation={apply_corporation}
-                is_user_corporation={is_user_corporation}
+                application_href={elsewhere_href}
             />
         </Flexblock>
 
+        {user && can_apply &&
+            <CorporationApplicationDraft corporation_id={corporation_id} user_id={user.user_id} href={`${apply_href}#about-you`} />
+        }
+        {user && application &&
+            <CorporationApplicationPanel
+                corporation={corporation}
+                application={application}
+                user_id={user.user_id}
+                trial_days={trial_days}
+            />
+        }
+
+        {tabs.length === 0 && can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
         {tabs.length > 0 &&
             <SectionTabs
                 aria_label={t('corporations.detail.tabs_label')}
                 id_prefix="corporation"
                 tabs={tabs.map((tab) => ({ id: tab, label: tab_label(tab) }))}
+                hash_aliases={{ leadership: 'people' }}
+                class={tabs.length <= FEW_TABS ? 'corporation-tabs has-few' : 'corporation-tabs'}
+                x-on:resize.window="more_fit()"
             >
+                {can_apply && <CorporationApplyLink href={apply_href} />}
                 {has_about &&
                     <SectionTabPanel id="about" id_prefix="corporation" is_default={default_tab === 'about'}>
-                        <Flexblock gap="var(--space-xl)">
-                            <Flexblock gap="var(--space-l)">
-                                <CorporationAboutIntro corporation={corporation} biography={biography} />
-                                {has_heatmap && <CorporationFlyHeatmap corporation={corporation} />}
-                            </Flexblock>
+                        <Flexblock gap="var(--space-2xl)">
+                            <CorporationAboutIntro corporation={corporation} biography={biography} />
+                            {has_heatmap && <CorporationFlyHeatmap corporation={corporation} />}
                             {corporation.highlights &&
-                                <Flexblock gap="var(--space-s)">
-                                    <h2>{t('corporations.detail.notable')}</h2>
+                                <CorporationSection title={t('corporations.detail.notable')}>
                                     <TextBox max_width="100%">
                                         <Markdown markdown={corporation.highlights} />
                                     </TextBox>
-                                </Flexblock>
+                                </CorporationSection>
                             }
-                            <CorporationByTheNumbers corporation={corporation} />
-                            <CorporationHallOfTribe corporation={corporation} />
-                            {has_leadership &&
-                                <CorporationLeadershipSummary leadership={corporation.leadership ?? []} />
+                            <CorporationHowWeFly corporation={corporation} />
+                            {(corporation.leadership ?? []).length > 0 &&
+                                <CorporationSection
+                                    title={t('corporations.detail.people')}
+                                    link={{ href: '#people', label: t('corporations.about.see_everyone') }}
+                                >
+                                    <CorporationPeople leadership={corporation.leadership ?? []} />
+                                </CorporationSection>
                             }
                             <CorporationMediaGallery media={corporation.media ?? []} />
-                            <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />
+                            {can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
                         </Flexblock>
                     </SectionTabPanel>
                 }
@@ -334,15 +340,6 @@ const breadcrumbs = [
                                 <Markdown markdown={corporation.activity_summary ?? ''} />
                             </TextBox>
                         </Flexblock>
-                    </SectionTabPanel>
-                }
-
-                {has_leadership &&
-                    <SectionTabPanel id="leadership" id_prefix="corporation" is_default={default_tab === 'leadership'}>
-                        <CorporationLeadership
-                            leadership={corporation.leadership ?? []}
-                            show_heading={false}
-                        />
                     </SectionTabPanel>
                 }
 
@@ -393,6 +390,15 @@ const breadcrumbs = [
                     </SectionTabPanel>
                 }
 
+                {has_people &&
+                    <SectionTabPanel id="people" id_prefix="corporation" is_default={default_tab === 'people'}>
+                        <Flexblock gap="var(--space-2xl)">
+                            <CorporationPeople leadership={corporation.leadership ?? []} everyone={true} />
+                            <CorporationHallOfTribe corporation={corporation} />
+                        </Flexblock>
+                    </SectionTabPanel>
+                }
+
                 {can_edit_settings &&
                     <SectionTabPanel id="settings" id_prefix="corporation" is_default={default_tab === 'settings'}>
                         <SettingsLayout
@@ -403,12 +409,6 @@ const breadcrumbs = [
                         />
                     </SectionTabPanel>
                 }
-
-                <SectionTabPanel id="apply" id_prefix="corporation" is_default={default_tab === 'apply'}>
-                    <LazyPartial url={apply_partial}>
-                        <p class="corp-loading">{t('corporations.detail.loading_apply')}</p>
-                    </LazyPartial>
-                </SectionTabPanel>
             </SectionTabs>
         }
     </Flexblock>
@@ -427,7 +427,63 @@ const breadcrumbs = [
     }
 
     .corporation-page {
+        width: 100%;
+        max-width: 72rem;
+        margin-inline: auto;
         padding-block: 0 var(--space-2xl);
+
+        // A kept draft has its own button: no other way to apply beside it.
+        &:has(> :global(.application-draft[data-kept='true'])) :global([data-apply-link]) {
+            display: none;
+        }
+    }
+
+    // Apply sits at the end of the tab row, though it isn't a tab.
+    .corporation-page :global(.corporation-tabs) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 0;
+
+        > :global(*) {
+            grid-column: 1 / -1;
+        }
+
+        > :global(.section-tabs-bar) {
+            grid-column: 1;
+        }
+
+        > :global(.corporation-apply-link) {
+            grid-column: 2;
+        }
+    }
+
+    @media (min-width: 768px) {
+        .corporation-page :global(.corporation-tabs.has-few) {
+            grid-template-columns: max-content minmax(0, 1fr);
+        }
+
+        .corporation-page :global(.corporation-tabs:not(:has(> .corporation-apply-link))) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    // On a phone the tabs share the width with Apply; without it they stay left.
+    @media (max-width: 767px) {
+        .corporation-page :global(.corporation-tabs.has-few:not(:has(> .corporation-apply-link)) .section-tab),
+        .corporation-page:has(> :global(.application-draft[data-kept='true'])) :global(.corporation-tabs.has-few .section-tab) {
+            flex-grow: 0;
+            padding-inline: var(--space-s);
+        }
+    }
+
+    // The members table has more columns than the page is wide: it takes the
+    // room beside the page.
+    @media (min-width: 80rem) {
+        .corporation-page :global(#corporation-panel-members) {
+            --room: calc((100vw - var(--neocom-width) - 72rem) / 2 - var(--space-l));
+
+            margin-inline: calc(-1 * max(0rem, var(--room)));
+        }
     }
 
     // The last section clears the logo row fixed over it.
@@ -454,18 +510,6 @@ const breadcrumbs = [
         .corporation-dock {
             inset-inline-start: 0;
             padding-inline: 0;
-        }
-
-        // Submit application, when it can be pressed, is fixed under the logos
-        // (CorporationDetailHero).
-        :global(body:has(.apply-status.can-apply)) {
-            .corporation-dock {
-                inset-block-end: var(--corporation-apply-height);
-            }
-
-            .has-logo-row {
-                padding-block-end: calc(var(--space-3xl) + var(--space-l) + var(--corporation-apply-height));
-            }
         }
     }
 </style>

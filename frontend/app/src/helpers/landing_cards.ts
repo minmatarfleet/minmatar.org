@@ -1,6 +1,7 @@
 /** The cards on the Market, Ships, Industry and Alliance landing pages (#3762). */
 import type { LandingCardData } from '@dtypes/layout_components'
 import type { RestockCount } from '@dtypes/api.minmatar.org'
+import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
 import { counted, fill } from '@helpers/restock_rows'
 
 type Translate = (key: any) => string
@@ -40,6 +41,7 @@ export const ships_cards = (t: Translate, path: TranslatePath, can_view_srp: boo
 ]
 
 export const industry_cards = (t: Translate, path: TranslatePath): LandingCardData[] => [
+    { title: t('landing.planner.title'), line: t('landing.planner.line'), href: path(BUILD_PLANNER_PATH), picture: '/images/subcapital-production-cover.webp', brightness: 0.75 },
     { title: t('industry.products.page_title'), line: t('landing.products.line'), href: path('/industry/products/'), picture: '/images/products-tile-background.webp', brightness: 0.35 },
     { title: t('industry.orders.page_title'), line: t('landing.orders.line'), href: path('/industry/orders/'), picture: '/images/orders-tile-background.webp', brightness: 0.45 },
     { title: t('industry.blueprints.page_title'), line: t('landing.blueprints.line'), href: path('/industry/blueprints/'), picture: '/images/blueprint-card.webp', brightness: 0.85 },

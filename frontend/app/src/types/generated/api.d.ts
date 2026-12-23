@@ -295,6 +295,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/corporations/{corporation_id}/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's application, for a corporation's page */
+        get: operations["applications_endpoints_get_my_application_get_my_application"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications/corporations/{corporation_id}/requirements": {
         parameters: {
             query?: never;
@@ -363,6 +380,23 @@ export interface paths {
         head?: never;
         /** Change a recruitment requirement (CEO) */
         patch: operations["applications_requirements_router_update_corporation_requirement"];
+        trace?: never;
+    };
+    "/api/applications/me/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move the caller's open application to another corporation */
+        post: operations["applications_endpoints_post_move_application_post_move_application"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/applications/me/open": {
@@ -709,6 +743,26 @@ export interface paths {
          * @description Buyback metrics: outstanding contracts/ISK (in), finished contracts/ISK over the last 30 days (out), and average processing time.
          */
         get: operations["buyback_endpoints_get_contracts_stats_get_contracts_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/buyback/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.
+         */
+        get: operations["buyback_endpoints_get_history_get_history"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6211,6 +6265,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Media
+         * @description Videos and screenshots shared from the fleet, how many combat logs, and what the viewer has shared, for anyone who can see the fleet.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_media_get_fleet_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/log-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Log Link
+         * @description DM the viewer the link to the combat log form, to open on the PC they play on.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_log_link_post_fleet_log_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/screenshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Screenshots
+         * @description Show the viewer's uploaded screenshots on the fleet.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_screenshots_post_fleet_screenshots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/screenshots/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Screenshot Upload
+         * @description Start one screenshot's upload: a JPEG of exactly this size, 5 MB at most. It shows once it is shared with its id.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_screenshot_upload_post_fleet_screenshot_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Video
+         * @description Share a YouTube link, once per video. With check it is only looked up. The detail is "private" when YouTube won't open the video.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_video_post_fleet_video"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Fleet Media
+         * @description Remove a video or screenshot: whoever shared it, the fleet's managers and the media team.
+         */
+        delete: operations["fleets_endpoints_fleet_delete_fleet_media_delete_fleet_media"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/{media_id}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Media Request
+         * @description Ask to be muted in a video or removed from it. The pilot who shared it, the FC and the media team get a Discord DM, once per pilot and video.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_media_request_post_fleet_media_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/members": {
         parameters: {
             query?: never;
@@ -8183,6 +8377,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/orders/{order_id}/lp-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loyalty points an order needs, and who offered how much */
+        get: operations["industry_endpoints_orders_get_order_lp_needs_get_order_lp_needs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/lp-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer LP for an order, or change the amount you offered
+         * @description Informal: nothing is sold or paid here. The pilot and the contractor agree the price between themselves.
+         */
+        post: operations["industry_endpoints_orders_post_order_lp_offer_post_order_lp_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/lp-offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an LP offer from an order */
+        delete: operations["industry_endpoints_orders_delete_order_lp_offer_delete_order_lp_offer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/orders/{order_id}/material-options": {
         parameters: {
             query?: never;
@@ -8383,6 +8631,23 @@ export interface paths {
         put?: never;
         /** Refresh the stored profit/price breakdown for an order (open orders, or when no snapshot exists yet) */
         post: operations["industry_endpoints_orders_post_order_profit_breakdown_refresh_post_order_profit_breakdown_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Minerals and PI an order needs, and what buyback has of each */
+        get: operations["industry_endpoints_orders_get_order_supply_get_order_supply"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18030,6 +18295,95 @@ export interface components {
              */
             window_days?: number;
         };
+        /** BuybackHistoryResponse */
+        BuybackHistoryResponse: {
+            /**
+             * Can Manage
+             * @default false
+             */
+            can_manage?: boolean;
+            /** Finished */
+            finished: components["schemas"]["BuybackHistoryRowResponse"][];
+            /** Finished Total */
+            finished_total: number;
+            /** Limit */
+            limit: number;
+            linked_order?: components["schemas"]["BuybackHistoryRowResponse"] | null;
+            /**
+             * Linked Order Missing
+             * @default false
+             */
+            linked_order_missing?: boolean;
+            /** Offset */
+            offset: number;
+            /** Outstanding */
+            outstanding: components["schemas"]["BuybackHistoryRowResponse"][];
+            stats: components["schemas"]["BuybackHistoryStatsResponse"];
+        };
+        /** BuybackHistoryRowResponse */
+        BuybackHistoryRowResponse: {
+            /** Accepted By Id */
+            accepted_by_id?: number | null;
+            /**
+             * Accepted By Name
+             * @default
+             */
+            accepted_by_name?: string;
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @description sell or buy, from the pilot's side
+             */
+            kind: string;
+            /**
+             * Location Name
+             * @default
+             */
+            location_name?: string;
+            order?: components["schemas"]["BuybackPurchaseOrderResponse"] | null;
+            /** Pilot Id */
+            pilot_id?: number | null;
+            /**
+             * Pilot Is Corporation
+             * @default false
+             */
+            pilot_is_corporation?: boolean;
+            /**
+             * Pilot Name
+             * @default
+             */
+            pilot_name?: string;
+            /** Price */
+            price: number;
+            /**
+             * Source
+             * @description contract, order or market
+             */
+            source: string;
+            /** Status */
+            status: string;
+            /** Volume */
+            volume: number;
+        };
+        /** BuybackHistoryStatsResponse */
+        BuybackHistoryStatsResponse: {
+            /** Average Processing Seconds */
+            average_processing_seconds?: number | null;
+            /** Finished Count */
+            finished_count: number;
+            /** Outstanding Count */
+            outstanding_count: number;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Window Days
+             * @default 30
+             */
+            window_days?: number;
+        };
         /** BuybackLedgerEntryResponse */
         BuybackLedgerEntryResponse: {
             /** Counterparty Id */
@@ -21707,6 +22061,7 @@ export interface components {
              * @default []
              */
             tribe_groups?: components["schemas"]["CorporationTribeGroupCount"][];
+            typical_month?: components["schemas"]["CorporationTypicalMonth"] | null;
         };
         /** CorporationActivityFocus */
         CorporationActivityFocus: {
@@ -22630,6 +22985,15 @@ export interface components {
             /** Metric */
             metric: string;
         };
+        /** CorporationMonth */
+        CorporationMonth: {
+            /** Fleets */
+            fleets: number;
+            /** Kills */
+            kills: number;
+            /** Month */
+            month: string;
+        };
         /** CorporationOpenApplication */
         CorporationOpenApplication: {
             /** Application Id */
@@ -23112,6 +23476,18 @@ export interface components {
          * @enum {string}
          */
         CorporationType: "alliance" | "associate" | "militia" | "public";
+        /**
+         * CorporationTypicalMonth
+         * @description The median active pilot, averaged over the last full months.
+         */
+        CorporationTypicalMonth: {
+            /** Fleets */
+            fleets: number;
+            /** Kills */
+            kills: number;
+            /** Months */
+            months: components["schemas"]["CorporationMonth"][];
+        };
         /** CostIndicesSchema */
         CostIndicesSchema: {
             /** Copying */
@@ -28906,6 +29282,86 @@ export interface components {
             /** Character Name */
             character_name: string;
         };
+        /** FleetMediaChangeRequest */
+        FleetMediaChangeRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** FleetMediaChangeResponse */
+        FleetMediaChangeResponse: {
+            /** Sent */
+            sent: boolean;
+        };
+        /** FleetMediaItem */
+        FleetMediaItem: {
+            /** Asked */
+            asked: boolean;
+            /** Can Remove */
+            can_remove: boolean;
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            pilot: components["schemas"]["FleetMediaPilot"];
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+            /**
+             * Video Id
+             * @default
+             */
+            video_id?: string;
+        };
+        /** FleetMediaPilot */
+        FleetMediaPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Ship Name
+             * @default
+             */
+            ship_name?: string;
+        };
+        /**
+         * FleetMediaResponse
+         * @description What a fleet's pilots shared, and what the viewer still can.
+         */
+        FleetMediaResponse: {
+            /** Asks Me */
+            asks_me: boolean;
+            /** Can Add Screenshots */
+            can_add_screenshots: boolean;
+            /** Can Share */
+            can_share: boolean;
+            /** Combat Logs */
+            combat_logs: number;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Pilots */
+            pilots: number;
+            /** Screenshots */
+            screenshots: components["schemas"]["FleetMediaItem"][];
+            /** Shared Log */
+            shared_log: boolean;
+            /** Shared Screenshots */
+            shared_screenshots: boolean;
+            /** Shared Video */
+            shared_video: boolean;
+            /** Videos */
+            videos: components["schemas"]["FleetMediaItem"][];
+        };
         /** FleetMiningEvent */
         FleetMiningEvent: {
             /**
@@ -29543,6 +29999,47 @@ export interface components {
          * @enum {string}
          */
         FleetRole: "damage" | "remote-repair" | "fleet-support" | "capacitor-warfare" | "electronic-warfare" | "fleet-disruption";
+        /** FleetScreenshotUpload */
+        FleetScreenshotUpload: {
+            /** Content Type */
+            content_type: string;
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+        };
+        /** FleetScreenshotUploadRequest */
+        FleetScreenshotUploadRequest: {
+            /** Size */
+            size: number;
+        };
+        /** FleetScreenshotsRequest */
+        FleetScreenshotsRequest: {
+            /** Ids */
+            ids: number[];
+        };
+        /** FleetScreenshotsResponse */
+        FleetScreenshotsResponse: {
+            /** Shared */
+            shared: number;
+        };
+        /** FleetVideoRequest */
+        FleetVideoRequest: {
+            /**
+             * Check
+             * @default false
+             */
+            check?: boolean;
+            /** Url */
+            url: string;
+        };
+        /** FleetVideoResponse */
+        FleetVideoResponse: {
+            /** Title */
+            title: string;
+            /** Video Id */
+            video_id: string;
+        };
         /** FleetVoiceChannelResponse */
         FleetVoiceChannelResponse: {
             /** Category */
@@ -35751,6 +36248,48 @@ export interface components {
             /** System */
             system: string;
         };
+        /** MoveApplicationRequest */
+        MoveApplicationRequest: {
+            /** Corporation Id */
+            corporation_id: number;
+        };
+        /** MoveApplicationResponse */
+        MoveApplicationResponse: {
+            /** Application Id */
+            application_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+        };
+        /** MyCorporationApplicationResponse */
+        MyCorporationApplicationResponse: {
+            /** Application Id */
+            application_id?: number | null;
+            /**
+             * Can Move
+             * @default false
+             */
+            can_move?: boolean;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /** Discord Thread Url */
+            discord_thread_url?: string | null;
+            /** Reminded At */
+            reminded_at?: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "open" | "open_elsewhere" | "accepted" | "rejected";
+            /**
+             * Suggestions
+             * @default []
+             */
+            suggestions?: components["schemas"]["SuggestedCorporation"][];
+        };
         /** MyCorporationRequirements */
         MyCorporationRequirements: {
             /** Accounts */
@@ -36369,11 +36908,6 @@ export interface components {
             items: components["schemas"]["OrderItemResponse"][];
             location: components["schemas"]["OrderLocationResponse"] | null;
             /**
-             * Lp Stockpiles
-             * @default []
-             */
-            lp_stockpiles?: components["schemas"]["OrderLpStockpileResponse"][];
-            /**
              * Mineral Coordinators
              * @default []
              */
@@ -36591,43 +37125,68 @@ export interface components {
             staging?: boolean;
         };
         /**
-         * OrderLpStockpileContactResponse
-         * @description Contact person for an LP stockpile shown on an order.
+         * OrderLpNeedResponse
+         * @description One LP currency an order's navy blueprints cost, and its offers.
          */
-        OrderLpStockpileContactResponse: {
-            /** Character Name */
-            character_name: string;
-            /** Discord User Id */
-            discord_user_id?: number | null;
-            /**
-             * Discord Username
-             * @default
-             */
-            discord_username?: string;
-        };
-        /**
-         * OrderLpStockpileResponse
-         * @description Active LP stockpile matching navy BPCs on this order.
-         */
-        OrderLpStockpileResponse: {
-            /** Account Corporation Id */
-            account_corporation_id?: number | null;
-            /** Account Id */
-            account_id: number;
-            /** Account Name */
-            account_name: string;
-            /** Balance */
-            balance: number;
-            /** Character Id */
-            character_id?: number | null;
-            /** Contacts */
-            contacts: components["schemas"]["OrderLpStockpileContactResponse"][];
+        OrderLpNeedResponse: {
             /** Corporation Id */
             corporation_id: number;
-            /** Loyalty Point Id */
-            loyalty_point_id: number;
-            /** Loyalty Point Name */
-            loyalty_point_name: string;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Needed */
+            needed: number;
+            /** Offered */
+            offered: number;
+            /** Offers */
+            offers: components["schemas"]["OrderLpOfferResponse"][];
+            /** Ships */
+            ships: components["schemas"]["OrderLpShipResponse"][];
+        };
+        /** OrderLpOfferRequest */
+        OrderLpOfferRequest: {
+            /** Character Id */
+            character_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * OrderLpOfferResponse
+         * @description LP a pilot says they can put in. The pilots settle the rest.
+         */
+        OrderLpOfferResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Id */
+            id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /** OrderLpShipResponse */
+        OrderLpShipResponse: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * OrderMaterialNeedResponse
+         * @description A mineral or PI material: what the order needs, what buyback has.
+         */
+        OrderMaterialNeedResponse: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** In Buyback */
+            in_buyback: number;
+            /** Needed */
+            needed: number;
         };
         /**
          * OrderMaterialOptionsResponse
@@ -36686,6 +37245,21 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ProfitSummaryRowResponse"][];
             totals: components["schemas"]["ProfitSummaryTotalsResponse"];
+        };
+        /**
+         * OrderSupplyResponse
+         * @description Minerals and PI to build every ship on an order.
+         */
+        OrderSupplyResponse: {
+            /** Minerals */
+            minerals: components["schemas"]["OrderMaterialNeedResponse"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing?: string[];
+            /** Pi */
+            pi: components["schemas"]["OrderMaterialNeedResponse"][];
         };
         /**
          * OrdersProfitSummaryResponse
@@ -43512,6 +44086,23 @@ export interface components {
             /** Substitute Module Name */
             substitute_module_name: string;
         };
+        /** SuggestedCorporation */
+        SuggestedCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
+            /**
+             * Timezones
+             * @default []
+             */
+            timezones?: string[];
+        };
         /** SuggestedTargetLine */
         SuggestedTargetLine: {
             /** Name */
@@ -47406,6 +47997,37 @@ export interface operations {
             };
         };
     };
+    applications_endpoints_get_my_application_get_my_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCorporationApplicationResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     applications_requirements_router_get_corporation_requirements: {
         parameters: {
             query?: never;
@@ -47636,6 +48258,48 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_post_move_application_post_move_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveApplicationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveApplicationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -48537,6 +49201,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BuybackContractsStatsResponse"];
+                };
+            };
+        };
+    };
+    buyback_endpoints_get_history_get_history: {
+        parameters: {
+            query?: {
+                kind?: "" | "sell" | "buy";
+                limit?: number;
+                offset?: number;
+                order?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuybackHistoryResponse"];
                 };
             };
         };
@@ -62150,6 +62839,317 @@ export interface operations {
             };
         };
     };
+    fleets_endpoints_fleet_get_fleet_media_get_fleet_media: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMediaResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_log_link_post_fleet_log_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_screenshots_post_fleet_screenshots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScreenshotsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScreenshotsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_screenshot_upload_post_fleet_screenshot_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScreenshotUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScreenshotUpload"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_video_post_fleet_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetVideoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_delete_fleet_media_delete_fleet_media: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_media_request_post_fleet_media_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetMediaChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMediaChangeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     fleets_endpoints_fleet_get_fleet_members_get_fleet_members: {
         parameters: {
             query?: never;
@@ -66870,6 +67870,129 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_orders_get_order_lp_needs_get_order_lp_needs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLpNeedResponse"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_post_order_lp_offer_post_order_lp_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderLpOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLpOfferResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_delete_order_lp_offer_delete_order_lp_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_orders_get_order_material_options_get_order_material_options: {
         parameters: {
             query?: never;
@@ -67465,6 +68588,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_get_order_supply_get_order_supply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSupplyResponse"];
                 };
             };
             /** @description Not Found */

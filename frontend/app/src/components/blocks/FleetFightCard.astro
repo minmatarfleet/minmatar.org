@@ -1,0 +1,196 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { opens_modal } from '@helpers/fleet_coming'
+import type { FightTile } from '@helpers/fleet_media'
+
+/**
+ * One card divided into pictures, each a link: what to capture before the
+ * fleet, what to share after it (docs/fleets/share-the-fight.md).
+ */
+interface Props {
+    title:              string;
+    tiles:              FightTile[];
+    /** Beside the heading. */
+    notice?:            string;
+    /** Phones show only the names, so three fit side by side. */
+    short?:             boolean;
+}
+
+const { title, tiles, notice, short = false } = Astro.props
+
+import FleetPlayMark from '@components/blocks/FleetPlayMark.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<section class:list={['[ fight-card ]', { 'fight-card--short': short }]} aria-labelledby="fight-card-title">
+    <header>
+        <h2 id="fight-card-title">{title}</h2>
+        {notice && <p>{notice}</p>}
+    </header>
+    <ul role="list">
+        {tiles.map((tile) =>
+            <li>
+                <StylessButton
+                    class="[ fight-card__tile ]"
+                    href={tile.href}
+                    {...(!tile.href && { type: 'button' })}
+                    {...(tile.modal && opens_modal(tile.modal))}
+                >
+                    <span class="[ fight-card__picture ]">
+                        <img src={tile.image} alt="" width="640" height="176" />
+                        {tile.video && <FleetPlayMark />}
+                    </span>
+                    <span class="[ fight-card__words ]">
+                        <span>
+                            <b>{tile.name}</b>
+                            <small>{tile.line}</small>
+                        </span>
+                        {tile.done ?
+                            <span class="[ fight-card__done ]" role="img" aria-label={t('fleets.media.shared')}>✓</span> :
+                            <CaretIcon class="[ fight-card__arrow ]" aria-hidden="true" />
+                        }
+                    </span>
+                </StylessButton>
+            </li>
+        )}
+    </ul>
+</section>
+
+<style lang="scss">
+    .fight-card {
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0 var(--space-m);
+            padding: var(--space-s) var(--space-m);
+        }
+
+        h2 {
+            font-size: var(--step-2);
+            line-height: 1.05;
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+
+        ul {
+            display: flex;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            flex: 1 1 0;
+            min-width: 0;
+
+            & + li {
+                border-inline-start: 1px solid var(--border-color);
+            }
+        }
+    }
+
+    .fight-card :global(.fight-card__tile) {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+
+        @media (hover: hover) {
+            &:hover img {
+                filter: brightness(1.15);
+            }
+        }
+    }
+
+    .fight-card__picture {
+        position: relative;
+        display: block;
+        height: 11rem;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--fast-transition);
+        }
+    }
+
+    .fight-card__words {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        padding: var(--space-s) var(--space-m);
+
+        b,
+        small {
+            display: block;
+        }
+
+        b {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+
+        :global(.fight-card__arrow) {
+            flex: none;
+            width: 0.75rem;
+            color: var(--highlight);
+            transform: rotate(-90deg);
+        }
+    }
+
+    .fight-card__done {
+        color: var(--fleet-yellow);
+        font-weight: 700;
+    }
+
+    @media (max-width: 48rem) {
+        .fight-card__picture {
+            height: 5.75rem;
+        }
+
+        .fight-card header,
+        .fight-card__words {
+            padding: var(--space-xs) var(--space-s);
+        }
+
+        .fight-card__words :global(.fight-card__arrow) {
+            display: none;
+        }
+
+        .fight-card--short .fight-card__words {
+            padding-inline: var(--space-2xs);
+
+            b {
+                font-size: var(--step--1);
+            }
+
+            small {
+                display: none;
+            }
+        }
+    }
+</style>

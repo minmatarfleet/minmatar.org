@@ -45,17 +45,11 @@ beforeEach(() => {
   get_primary_characters.mockReset();
 });
 
-test("ready doctrines list what recruiters will see", async () => {
+test("says which doctrines the pilot can fly, without a link away from the form", async () => {
   get_training_overview.mockResolvedValue(overview(false, 5_000_000, 2));
   const html = await render("doctrines");
-  expect(html).toContain("Hurricane Fleet · 2");
-  expect(html).not.toContain("Academy fits");
-});
-
-test("an Academy main is told the count is against Academy fits", async () => {
-  get_training_overview.mockResolvedValue(overview(true, 5_000_000, 1));
-  const html = await render("doctrines");
-  expect(html).toContain("Academy fits");
+  expect(html).toContain("You can fly Hurricane Fleet");
+  expect(html).not.toContain("<a ");
 });
 
 test("no skills read yet says nothing rather than none ready", async () => {

@@ -1,0 +1,82 @@
+---
+/**
+ * The LP an order's navy blueprints cost, and who offered how much (#3817).
+ * An offer is informal: the pilots agree the price and move the LP themselves.
+ */
+import { i18n, type TranslationKey } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { format_compact, SHORT_AMOUNT } from '@helpers/numbers'
+import type { OrderLpNeed } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    needs:          OrderLpNeed[];
+    contractor:     string;
+    fulfilled:      boolean;
+    /** The pilot's main; 0 when they can't offer, for `reason`. */
+    character_id:   number;
+    reason?:        TranslationKey | null;
+    partial:        string;
+}
+
+const { needs, contractor, fulfilled, character_id, reason = null, partial } = Astro.props
+const short = (lp: number) => format_compact(lp, SHORT_AMOUNT)
+const ships = (need: OrderLpNeed) => need.ships.map((ship) => `${ship.quantity} ${ship.eve_type_name}`).join(', ')
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import CorporationPicture from '@components/blocks/CorporationPicture.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import OrderBar from '@components/blocks/OrderBar.astro'
+import OrderLpOfferForm from '@components/blocks/OrderLpOfferForm.astro'
+---
+
+<div id="order-loyalty-points">
+    {needs.length === 0 &&
+        <EmptyState title={t('industry.orders.lp.none')} hint={t('industry.orders.lp.none_hint')} />
+    }
+    {needs.map((need) =>
+        <div class="[ order-cards order-cards--lp ]">
+            <section class="[ order-card ]" aria-label={need.corporation_name}>
+                <header class="[ order-card__lp ]">
+                    <CorporationPicture corporation_id={need.corporation_id} corporation_name={need.corporation_name} size={64} />
+                    <div>
+                        <h2 class="[ order-card__figure ]">
+                            {t('industry.orders.lp.offered').replace('{have}', short(need.offered)).replace('{needed}', short(need.needed))}
+                        </h2>
+                        <p class="[ order-card__description ]">
+                            {t('industry.orders.lp.for').replace('{corporation}', () => need.corporation_name).replace('{ships}', () => ships(need))}
+                        </p>
+                    </div>
+                </header>
+                <OrderBar label={need.corporation_name} value={need.offered} max={need.needed} />
+                {need.offers.length > 0 ?
+                    <ul class="[ order-card__rows ]">
+                        {need.offers.map((offer) =>
+                            <li class="[ order-card__row ]">
+                                <CharacterPicture character_id={offer.character_id} character_name={offer.character_name} size={32} icon_quality={32} />
+                                <span class="[ order-card__name ]">{offer.character_name}</span>
+                                <b class="[ text-highlight ]">{offer.quantity.toLocaleString('en-US')} LP</b>
+                            </li>
+                        )}
+                    </ul>
+                    :
+                    <p class="[ order-card__note ]">{t('industry.orders.lp.no_offers')}</p>
+                }
+            </section>
+            <section class="[ order-card ]">
+                {fulfilled ?
+                    <p class="[ order-card__note ]">{t('industry.orders.lp.fulfilled')}</p>
+                : character_id > 0 ?
+                    <OrderLpOfferForm
+                        need={need}
+                        contractor={contractor}
+                        character_id={character_id}
+                        partial={partial}
+                    />
+                :
+                    <p class="[ order-card__note ]">{t(!reason || reason === 'industry.orders.coordinators.login_required' ? 'industry.orders.lp.login' : reason)}</p>
+                }
+            </section>
+        </div>
+    )}
+</div>

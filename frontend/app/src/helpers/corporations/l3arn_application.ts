@@ -42,8 +42,6 @@ export const L3ARN_MAIN_ALLIANCE_CORPORATIONS = [
 
 export const L3ARN_FORM_PREFIX = 'l3arn_';
 
-export const L3ARN_APPLICATION_DRAFT_STORAGE_KEY = 'l3arn_application_draft';
-
 export const L3ARN_APPLICATION_TIMEZONES = [
     'US',
     'US_AP',
@@ -199,32 +197,6 @@ export const L3ARN_APPLICATION_HOW_FOUND_LABELS: Record<
     forum_post_made: 'I made a forum post and received a response from Minmatar Fleet',
     other: 'Other',
 };
-
-export const L3ARN_APPLICATION_STRING_FIELDS = [
-    'introduction',
-    'activity_region',
-    'activity_period',
-    'timezone',
-    'user_timezone',
-    'goals',
-    'how_found',
-    'how_found_other',
-    'main_character_name',
-    'other_alliance_affiliation',
-] as const;
-
-export const L3ARN_APPLICATION_ARRAY_FIELDS = [
-    'roles',
-    'other_corporations',
-] as const;
-
-export const L3ARN_APPLICATION_BOOLEAN_FIELDS = [
-    'is_existing_player_alt',
-    'is_other_alliance_member',
-    'agree_tenets',
-    'confirm_omega',
-    'confirm_auth_chars',
-] as const;
 
 export interface L3arnApplicationAnswers {
     introduction: string;
@@ -400,14 +372,6 @@ export function isL3arnApplicationRole(
     return (L3ARN_APPLICATION_ROLES as readonly string[]).includes(value);
 }
 
-export function normalizeL3arnApplicationRoles(value: unknown): string[] {
-    if (Array.isArray(value)) {
-        return value.map(String).filter(isL3arnApplicationRole);
-    }
-
-    return [];
-}
-
 export function l3arnApplicationRoleLabel(role: string): string {
     if (isL3arnApplicationRole(role)) {
         return L3ARN_APPLICATION_ROLE_LABELS[role];
@@ -469,44 +433,6 @@ export function filterL3arnApplicationAllianceCorporations(
         );
 }
 
-function normalizeL3arnOtherCorporationsFromDraft(value: {
-    only_l3arn?: unknown;
-    other_corporations?: unknown;
-}): string[] {
-    if (value.only_l3arn === true) {
-        return [];
-    }
-
-    if (
-        typeof value.only_l3arn === 'string'
-        && trim(value.only_l3arn).length > 0
-    ) {
-        return [];
-    }
-
-    return normalizeL3arnApplicationOtherCorporations(value.other_corporations);
-}
-
-function normalizeL3arnApplicationDisclosureFields(value: {
-    is_existing_player_alt?: unknown;
-    is_other_alliance_member?: unknown;
-    main_character_name?: unknown;
-    other_alliance_affiliation?: unknown;
-}): Pick<
-    L3arnApplicationAnswers,
-    | 'is_existing_player_alt'
-    | 'is_other_alliance_member'
-    | 'main_character_name'
-    | 'other_alliance_affiliation'
-> {
-    return {
-        is_existing_player_alt: Boolean(value.is_existing_player_alt),
-        is_other_alliance_member: Boolean(value.is_other_alliance_member),
-        main_character_name: String(value.main_character_name ?? ''),
-        other_alliance_affiliation: String(value.other_alliance_affiliation ?? ''),
-    };
-}
-
 export function isL3arnApplicationHowFound(
     value: string,
 ): value is L3arnApplicationHowFound {
@@ -550,17 +476,6 @@ export function formatL3arnApplicationHowFound(
     }
 
     return l3arnApplicationHowFoundLabel(howFound);
-}
-
-export function isL3arnApplicationPayload(
-    value: unknown,
-): value is L3arnApplicationAnswers & { l3arn: true } {
-    return (
-        typeof value === 'object'
-        && value !== null
-        && 'l3arn' in value
-        && (value as { l3arn?: boolean }).l3arn === true
-    );
 }
 
 function trim(value: string): string {
@@ -774,51 +689,8 @@ export function l3arnAnswersFromFormData(formData: FormData): L3arnApplicationAn
     return withResolvedL3arnApplicationTimezone(answers);
 }
 
-export function l3arnAnswersFromPayload(value: unknown): L3arnApplicationAnswers {
-    if (!isL3arnApplicationPayload(value)) {
-        throw new Error('Invalid L3ARN application payload.');
-    }
-
-    const answers: L3arnApplicationAnswers = {
-        introduction: String(value.introduction ?? ''),
-        activity_region: String(value.activity_region ?? ''),
-        activity_period: String(value.activity_period ?? ''),
-        timezone: String(value.timezone ?? ''),
-        user_timezone: String(value.user_timezone ?? ''),
-        roles: normalizeL3arnApplicationRoles(value.roles),
-        goals: String(value.goals ?? ''),
-        how_found: String(value.how_found ?? ''),
-        how_found_other: String(value.how_found_other ?? ''),
-        other_corporations: normalizeL3arnOtherCorporationsFromDraft(value),
-        ...normalizeL3arnApplicationDisclosureFields(value),
-        agree_tenets: Boolean(value.agree_tenets),
-        confirm_omega: Boolean(value.confirm_omega),
-        confirm_auth_chars: Boolean(value.confirm_auth_chars),
-    };
-
-    return withResolvedL3arnApplicationTimezone(answers);
-}
-
 export function descriptionFromL3arnFormData(formData: FormData): string {
     const answers = l3arnAnswersFromFormData(formData);
-
-    if (!areL3arnApplicationFieldsWithinLimits(answers)) {
-        throw new Error('L3ARN application text exceeds the maximum length for one or more fields.');
-    }
-
-    if (!isL3arnApplicationDescriptionWithinLimit(answers)) {
-        throw new Error('L3ARN application text exceeds the maximum length for Discord.');
-    }
-
-    if (!isL3arnApplicationComplete(answers)) {
-        throw new Error('Please complete all required L3ARN application fields.');
-    }
-
-    return formatL3arnApplicationWebDescription(answers);
-}
-
-export function descriptionFromL3arnPayload(value: unknown): string {
-    const answers = l3arnAnswersFromPayload(value);
 
     if (!areL3arnApplicationFieldsWithinLimits(answers)) {
         throw new Error('L3ARN application text exceeds the maximum length for one or more fields.');

@@ -334,6 +334,28 @@ class EvaluateTest(RequirementsTestCase):
             start_date=timezone.now() - timedelta(days=400),
         )
         self.assertEqual(self._status(age).status, MET)
+        self.assertEqual(self._status(age).detail, "13 months")
+
+    def test_character_age_is_said_as_the_rule_says_it(self):
+        def detail(days, months):
+            EveCharacterCorporationHistory.objects.update_or_create(
+                character=self.main,
+                record_id=1,
+                defaults={
+                    "corporation_id": 1000167,
+                    "start_date": timezone.now() - timedelta(days=days),
+                },
+            )
+            rule = self._rule(
+                "character_age", {"months": months}, who=Rule.WHO_MAIN
+            )
+            return self._status(rule).detail
+
+        self.assertEqual("Less than a month", detail(5, 12))
+        self.assertEqual("3 years", detail(1250, 12))
+        # In whole years, 17 and 31 months would both hide the answer.
+        self.assertEqual("17 months", detail(530, 18))
+        self.assertEqual("31 months", detail(960, 30))
 
     def test_member_pass_rates(self):
         member = User.objects.create(username="member")

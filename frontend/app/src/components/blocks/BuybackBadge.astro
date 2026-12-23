@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import { format_isk, number_thousand_separator } from '@helpers/numbers'
 import type { DisplayItem } from '@dtypes/layout_components'
 
 interface Props {
@@ -21,15 +22,22 @@ import NotificationBadge from '@components/blocks/NotificationBadge.astro'
 
 <FixedFluid class="[ buyback-badge ][ items-center! w-full ]" width='10px' gap='var(--space-2xs)'>
     {item.in_demand ?
-        <span class="[ text-green green-glow ]">▲</span> :
-        <span class="[ text-muted ]">▼</span>
+        <span class="[ text-green green-glow ]" role="img" aria-label={t('buyback.info.in_demand')}>▲</span> :
+        <span class="[ text-muted ]" role="img" aria-label={t('buyback.info.surplus')}>▼</span>
     }
-    <FlexInline>
+    <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ flex-nowrap! ]">
         <ItemBadge
             item_name={item.name}
             type_id={item.type_id}
             size={32}
         />
+
+        {item.quantity !== undefined &&
+            <span
+                class="[ buyback-badge__quantity ]"
+                data-tippy-content={item.isk_value == null ? undefined : `${format_isk(item.isk_value)} ISK`}
+            >{number_thousand_separator(item.quantity)}</span>
+        }
 
         {item.in_demand && item.used_in && item.used_in.length > 0 &&
             <NotificationBadge
@@ -46,5 +54,11 @@ import NotificationBadge from '@components/blocks/NotificationBadge.astro'
     .buyback-badge {
         padding-inline: var(--space-3xs);
         min-height: 46px;
+    }
+
+    .buyback-badge__quantity {
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 </style>

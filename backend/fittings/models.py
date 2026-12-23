@@ -1212,3 +1212,38 @@ class ChangeHead(models.Model):
 
     def __str__(self):
         return f"{self.kind} {self.object_id} #{self.number}"
+
+
+class DeployedShip(models.Model):
+    """An assembled doctrine ship in a pilot's hangar at a deployment, and
+    what is inside it.
+
+    From the character's ESI assets, for hulls of the doctrines flown from
+    there only. Rewritten whenever the assets are read
+    (``fittings.helpers.deployed_ships``). Only its pilot is told about it.
+    """
+
+    character = models.ForeignKey(
+        "eveonline.EveCharacter",
+        on_delete=models.CASCADE,
+        related_name="deployed_ships",
+        # The unique constraint's index leads with it.
+        db_index=False,
+    )
+    item_id = models.BigIntegerField()
+    ship_id = models.IntegerField()
+    location_id = models.BigIntegerField()
+    # {type id: units} of everything aboard: fitted, loaded, in its holds
+    # and drone bay. JSON keys, so the ids are strings.
+    contents = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["character", "item_id"],
+                name="fittings_deployed_ship_unique",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.ship_id} ({self.item_id}) at {self.location_id}"

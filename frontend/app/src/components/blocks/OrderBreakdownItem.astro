@@ -1,0 +1,113 @@
+---
+/**
+ * One ship of an order: how many are claimed, by whom, and how many arrived.
+ * On a phone the row is a button that opens the actions. Styles:
+ * styles/components/_order-tabs.scss, since htmx swaps these rows in.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { OrderClaimCharacters, RootSingleItem } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    order_id:               number;
+    item:                   RootSingleItem;
+    claim_character_id:     number;
+    is_users:               (character_id: number) => boolean;
+    claim_disabled_reason:  string | null;
+    /** Who can dock where the order is delivered, when that is limited. */
+    dock_characters:        OrderClaimCharacters['characters'] | null;
+    deliver_to?:            string | null;
+    swap_target_id:         string;
+    claim_render:           'order_item' | 'breakdown';
+}
+
+const { item, is_users, ...rest } = Astro.props
+const { order_id } = rest
+
+import { number_thousand_separator } from '@helpers/numbers'
+
+const delivered = item.assignments.reduce((sum, assignment) => sum + (assignment.delivered_at ? assignment.quantity : 0), 0)
+const user_assignment = item.assignments.find((assignment) => is_users(assignment.character_id))
+const completion = item.quantity > 0 ? delivered / item.quantity * 100 : 0
+const progress_color = completion >= 50 ? '--security-status-point-6' : completion >= 10 ? '--security-status-point-4' : '--fleet-red'
+const claimed = number_thousand_separator(item.quantity - item.unassigned_quantity)
+const total = number_thousand_separator(item.quantity)
+const details_id = `order-row-${order_id}-${item.id}`
+const actions = { ...rest, item, user_assignment }
+
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ItemBadge from '@components/blocks/ItemBadge.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import OrderFitting from '@components/blocks/OrderFitting.astro'
+import OrderItemActions from '@components/blocks/OrderItemActions.astro'
+import OrderProducers from '@components/blocks/OrderProducers.astro'
+import Progress from '@components/blocks/Progress.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Tag from '@components/blocks/Tag.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import IndustrialistIcon from '@components/icons/IndustrialistIcon.astro'
+---
+
+<div class="[ order-row ]">
+    <div class="[ order-row__wide ]">
+        <ItemBadge item_name={item.eve_type_name} type_id={item.eve_type_id} size={32} centered={true}>
+            <small>{t('claimed')} <span class="[ text-highlight ]">{claimed}</span> / {total}</small>
+        </ItemBadge>
+
+        <div class="[ order-row__producers ]">
+            <span class="[ text-highlight ]" data-tippy-content={t('industrialists')}><IndustrialistIcon size={32} /></span>
+            <OrderProducers item={item} />
+            {item.assignments.length === 0 && <Tag text={t('no_producers')} />}
+        </div>
+
+        <Progress
+            max="100"
+            value={completion > 0 ? completion : 0.1}
+            data-tippy-content={item.quantity > 0 ? `${completion.toFixed(0)}%` : t('no_data')}
+            style={`--progress-color: var(${progress_color}); --progress-glow-color: var(${progress_color});`}
+        >
+            {completion.toFixed(2)}%
+        </Progress>
+        <small class="[ order-row__percent ]">{item.quantity > 0 && `${completion.toFixed(0)}%`}</small>
+
+        <ActionMenu class="[ order-row__menu ]" variant="button" color="transparent" size="sm">
+            <OrderItemActions {...actions} />
+        </ActionMenu>
+    </div>
+
+    <div class="[ order-row__phone ]" x-data="{ open: false }">
+        <StylessButton
+            type="button"
+            class="[ order-row__toggle ]"
+            aria-controls={details_id}
+            aria-label={t('industry.orders.row_toggle').replace('{ship}', () => item.eve_type_name).replace('{claimed}', claimed).replace('{total}', total)}
+            x-bind:aria-expanded="open.toString()"
+            x-on:click="open = !open"
+        >
+            <CaretIcon aria-hidden="true" />
+            <ItemPicture item_id={item.eve_type_id} item_name={item.eve_type_name} size={32} />
+            <span class="[ order-row__lines ]">
+                <b class="[ text-highlight ]">{item.eve_type_name}</b>
+                <small>{t('claimed')} <span class="[ text-highlight ]">{claimed}</span> / {total}</small>
+            </span>
+        </StylessButton>
+        <div class="[ order-row__producers ]">
+            <OrderProducers item={item} />
+            {item.assignments.length === 0 && <small>{t('no_producers')}</small>}
+        </div>
+        <div id={details_id} class="[ order-row__actions ]" x-show="open" style="display: none">
+            <OrderItemActions {...actions} phone={true} />
+        </div>
+    </div>
+    {/* Only a pilot who has claimed ships gets the Jita fitting order, for their own ships. */}
+    {item.fitting &&
+        <OrderFitting
+            id={`order-fitting-eft-${order_id}-${item.id}`}
+            hull_name={item.eve_type_name}
+            fitting={item.fitting}
+            hulls={user_assignment?.quantity ?? item.quantity}
+            jita_order={Boolean(user_assignment)}
+        />
+    }
+</div>

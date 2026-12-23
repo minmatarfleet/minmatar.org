@@ -71,39 +71,6 @@ export function rules_as_checks(rules: RequirementRule[]): RequirementCheck[] {
     }))
 }
 
-export interface PrimeTime {
-    label: string;
-    /** EVE time range, e.g. "16:00–20:00"; null when the line has none. */
-    eve_range: string | null;
-    start_minutes: number | null;
-    end_minutes: number | null;
-}
-
-/** The corp's timezone field holds lines or comma-separated entries; split both. */
-export function prime_time_lines(entries: string[]): string[] {
-    return entries
-        .flatMap((entry) => entry.split(/\r?\n/))
-        .map((line) => line.trim())
-        .filter(Boolean)
-}
-
-const PRIME_TIME_PATTERN = /^\s*([^()]+?)\s*\((\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})\)\s*$/
-
-/** "EUTZ (16:00 - 20:00)" → label + EVE range; free text keeps its label only. */
-export function parse_prime_time(line: string): PrimeTime {
-    const match = PRIME_TIME_PATTERN.exec(line)
-    if (!match)
-        return { label: line.trim(), eve_range: null, start_minutes: null, end_minutes: null }
-    const [, label, sh, sm, eh, em] = match
-    const pad = (value: string) => value.padStart(2, '0')
-    return {
-        label,
-        eve_range: `${pad(sh)}:${sm}–${pad(eh)}:${em}`,
-        start_minutes: Number(sh) * 60 + Number(sm),
-        end_minutes: Number(eh) * 60 + Number(em),
-    }
-}
-
 function form_text(form: FormData, key: string) {
     return String(form.get(key) ?? '').trim()
 }

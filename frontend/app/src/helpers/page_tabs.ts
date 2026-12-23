@@ -16,6 +16,17 @@ export function orders_tabs(t: Translate, translatePath: TranslatePath): PageHea
     ]
 }
 
+/** One order (#3817). Its managers also get the gear. */
+export function order_tabs(t: Translate, translatePath: TranslatePath, order_id: number, can_manage: boolean): PageHeadingTab[] {
+    const path = `/industry/orders/${order_id}`
+    return [
+        { id: 'items', label: t('page_tabs.items'), href: translatePath(`${path}/`) },
+        { id: 'coordinators', label: t('industry.orders.coordinators.title'), href: translatePath(`${path}/coordinators/`) },
+        { id: 'loyalty_points', label: t('industry.loyalty.page_title'), href: translatePath(`${path}/loyalty-points/`) },
+        ...(can_manage ? [{ id: 'settings', label: t('industry.orders.manage.title'), href: translatePath(`${path}/settings/`), icon: 'cog' as const }] : []),
+    ]
+}
+
 export function timers_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'active', label: t('page_tabs.active'), href: translatePath('/intel/timers/active/') },
@@ -77,6 +88,16 @@ export function freight_tabs(t: Translate, translatePath: TranslatePath, can_man
         { id: 'contracts', label: t('page_tabs.contracts'), href: translatePath('/market/freight/contracts/') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/freight/contracts/history/') },
         ...(can_manage ? [{ id: 'settings', label: t('freight.routes.link'), href: translatePath('/market/freight/routes/'), icon: 'cog' as const }] : []),
+    ]
+}
+
+/** Buyback settings is the gear at the end, for whoever manages buyback (`buyback.manage`) only. */
+export function buyback_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
+    return [
+        { id: 'sell', label: t('page_tabs.sell'), href: translatePath('/market/buyback/') },
+        { id: 'buy', label: t('page_tabs.buy'), href: translatePath('/market/buyback/buy/') },
+        { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/buyback/history/') },
+        ...(can_manage ? [{ id: 'settings', label: t('manage.buyback.crumb'), href: translatePath('/market/buyback/settings/'), icon: 'cog' as const }] : []),
     ]
 }
 

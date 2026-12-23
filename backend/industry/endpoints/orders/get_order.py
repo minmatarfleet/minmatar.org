@@ -11,7 +11,6 @@ from industry.endpoints.orders.schemas import (
 from industry.endpoints.orders.serialization import (
     order_blueprint_coordinators_response,
     order_item_to_response,
-    order_lp_stockpiles_response,
     order_mineral_coordinators_response,
     order_pi_coordinators_response,
 )
@@ -94,7 +93,6 @@ def get_order(request, order_id: int):
             order_item_to_response(order, item, profit_by_type)
             for item in order.items.all()
         ],
-        lp_stockpiles=order_lp_stockpiles_response(order),
         blueprint_coordinators=order_blueprint_coordinators_response(order),
         mineral_coordinators=order_mineral_coordinators_response(order),
         pi_coordinators=order_pi_coordinators_response(order),

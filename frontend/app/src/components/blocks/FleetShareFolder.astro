@@ -1,0 +1,52 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** Where EVE keeps the files, to paste in the file picker. */
+interface Props {
+    folder:             string;
+}
+
+const { folder } = Astro.props
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div class="[ share-folder ]" x-data="{ copied: false }">
+    <span>{folder}</span>
+    <StylessButton
+        type="button"
+        x-on:click={`navigator.clipboard.writeText(${JSON.stringify(folder)}).then(() => { copied = true; setTimeout(() => copied = false, 2000) })`}
+    >
+        <span aria-live="polite" x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('fleets.media.copy_folder'))}`}>{t('fleets.media.copy_folder')}</span>
+    </StylessButton>
+</div>
+
+<style lang="scss">
+    .share-folder {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+
+        > span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        :global(.styless-button) {
+            flex: none;
+            min-height: 2.75rem;
+            font-weight: 600;
+        }
+    }
+
+    // The folder is on their PC.
+    @media (hover: none) and (pointer: coarse) {
+        .share-folder {
+            display: none;
+        }
+    }
+</style>
