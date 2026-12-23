@@ -1,0 +1,43 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { SRP_PERIODS } from '@helpers/srp_roles'
+
+/** 90 days / All time. Sets `period` of the Alpine scope around it; what it switches is already on the page. */
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+
+delete attributes.class
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+---
+
+<ChipGroup variant="segmented" role="radiogroup" aria_label={t('srp.period.label')} class:list={['[ srp-period ]', Astro.props.class]} {...attributes}>
+    {SRP_PERIODS.map((period) =>
+        <FilterChip type="radio" name="srp_period" value={period} checked={period === 'recent'} input_attributes={{ 'x-model': 'period' }}>
+            {t(`srp.period.${period}`)}
+        </FilterChip>
+    )}
+</ChipGroup>
+
+<style lang="scss">
+    :global(html .srp-period .filter-chip) {
+        min-height: 2.75rem;
+        justify-content: center;
+    }
+
+    @media (max-width: 48rem) {
+        :global(html .srp-period) {
+            display: flex;
+        }
+
+        :global(html .srp-period .filter-chip) {
+            flex: 1;
+        }
+    }
+</style>

@@ -4,7 +4,6 @@ from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
 from freight.helpers.discord_posts import is_freight_group
-from intel.constants import INTEL_SCOUTS_CODE
 from tribes.endpoints.publishing.schemas import (
     PublisherSchema,
     TribeGroupPublishingSchema,
@@ -53,8 +52,6 @@ def serialize_publishing(group: TribeGroup) -> TribeGroupPublishingSchema:
         freight_notifications_available=is_freight_group(group),
         freight_contract_alerts=group.freight_contract_alerts,
         freight_daily_summary=group.freight_daily_summary,
-        intel_task_alerts_available=group.code == INTEL_SCOUTS_CODE,
-        intel_task_alerts=group.intel_task_alerts,
         roundup_enabled=group.roundup_enabled,
         roundup_hour=group.roundup_hour,
         discord_channel_id=_snowflake(group.discord_channel_id),

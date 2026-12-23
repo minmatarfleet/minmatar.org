@@ -1,0 +1,136 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/** How pilots pay for SRP: our Markee Dragon code and one button, always at the bottom of the screen. */
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+
+delete attributes.class
+
+const CODE = 'MINMATAR'
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro'
+---
+
+<aside class:list={['[ srp-bar ]', Astro.props.class]} aria-label={t('srp.support.title')} {...attributes}>
+    <img class="[ srp-bar__logo ]" src="/images/markeedragon-logo.png" alt="Markee Dragon" width="343" height="115" />
+    <StylessButton
+        type="button"
+        class="[ srp-bar__code ]"
+        aria-label={t('srp.bar.copy').replace('{code}', CODE)}
+        x-data="{ copied: false }"
+        x-on:click={`navigator.clipboard.writeText(${JSON.stringify(CODE)}).then(() => { copied = true; setTimeout(() => copied = false, 2000) })`}
+    >
+        <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('srp.bar.code'))}`} aria-live="polite">{t('srp.bar.code')}</span>
+        <span class="[ srp-bar__value ]"><b>{CODE}</b> <ClipboardIcon width={16} height={16} /></span>
+    </StylessButton>
+    <Button href={translatePath('/markee/')} new_tab={true} size="sm">
+        <span class="[ srp-bar__long ]">{t('srp.bar.buy')}</span>
+        <span class="[ srp-bar__short ]">{t('srp.bar.buy_short')}</span>
+    </Button>
+</aside>
+
+<style lang="scss">
+    .srp-bar {
+        position: sticky;
+        inset-block-end: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-height: var(--space-2xl);
+        margin-block-start: auto;
+        padding-block: var(--space-2xs);
+        background-color: var(--background);
+        /* The background and the line over it reach both edges of the screen. */
+        box-shadow: 0 0 0 100vmax var(--background);
+        clip-path: inset(0 -100vmax);
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0 0 auto;
+            height: 1px;
+            /* An image's outset, unlike a wider box, doesn't make the page scroll sideways. */
+            border-image: linear-gradient(var(--border-color) 0 0) fill 0 / 0 / 0 100vmax;
+        }
+
+        > :global(.button) {
+            margin-inline-start: auto;
+        }
+    }
+
+    .srp-bar__logo {
+        width: 7rem;
+        height: auto;
+    }
+
+    :global(html .srp-bar__code) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+    }
+
+    .srp-bar__value {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-weight: 400;
+        }
+    }
+
+    .srp-bar__short {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .srp-bar {
+            gap: var(--space-2xs);
+        }
+
+        :global(html .srp-bar > .button[data-size]) {
+            padding-inline: var(--space-2xs);
+            font-size: var(--step--1);
+            white-space: nowrap;
+        }
+
+        /* The mark alone: the name beside it is cut off. */
+        .srp-bar__logo {
+            width: 1.15rem;
+            height: 1.9rem;
+            object-fit: cover;
+            object-position: left;
+        }
+
+        :global(html .srp-bar__code) {
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 0;
+            font-size: var(--step--2);
+            white-space: nowrap;
+        }
+
+        .srp-bar__long {
+            display: none;
+        }
+
+        .srp-bar__short {
+            display: inline;
+        }
+    }
+</style>

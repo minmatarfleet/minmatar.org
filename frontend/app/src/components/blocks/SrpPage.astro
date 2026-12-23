@@ -1,0 +1,74 @@
+---
+/** The shell of the Ship Reimbursement tabs (#3862): cover, title, tabs and the bar at the bottom. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { can, get_gates } from '@helpers/gates'
+import { srp_tabs } from '@helpers/page_tabs'
+
+interface Props {
+    active_tab:         'overview' | 'losses' | 'queue' | 'amounts';
+    /** The heading stays at the top while the page scrolls. */
+    sticky?:            boolean;
+    /** Off where the page has its own bar at the bottom. */
+    support_bar?:       boolean;
+    [propName: string]: any;
+}
+
+const { active_tab, sticky = false, support_bar = true, ...attributes } = Astro.props
+
+const gates = await get_gates(Astro)
+const tabs = srp_tabs(t, translatePath, {
+    can_claim: can(gates, 'srp.resolve'),
+    can_manage: can(gates, 'srp.programs.manage'),
+})
+
+import Viewport from '@layouts/Viewport.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageWide from '@components/page/PageWide.astro'
+import SrpSupportBar from '@components/blocks/SrpSupportBar.astro'
+
+const title = t('ships.srp.page_title')
+const tab = tabs.find(({ id }) => id === active_tab)
+const heading = { title, tabs, tabs_label: t('page_tabs.srp_label'), active_tab }
+const has_toolbar = Astro.slots.has('toolbar')
+---
+
+<Viewport
+    title={active_tab === 'overview' || !tab ? title : `${tab.label} | ${title}`}
+    meta_description={t('page_finder.ships.srp.description')}
+    components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
+>
+    <PageWide
+        cover={{ image: '/images/srp-cover.jpg', image_990: '/images/srp-cover.jpg', overlay: true, scrollable: true }}
+        sticky={sticky}
+        padding_block={support_bar ? 'var(--space-s) 0' : undefined}
+        data-spacing="compact"
+        {...attributes}
+    >
+        <Fragment slot="header">
+            {has_toolbar ?
+                <PageHeading {...heading}><slot name="toolbar" slot="toolbar" /></PageHeading> :
+                <PageHeading {...heading} />
+            }
+        </Fragment>
+
+        <div class:list={['[ srp-page ]', { 'srp-page--bar': support_bar }]}>
+            <slot />
+            {support_bar && <SrpSupportBar />}
+        </div>
+    </PageWide>
+</Viewport>
+
+<style lang="scss">
+    .srp-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    /* As tall as the screen, so the bar is at its bottom on a short page too. */
+    .srp-page--bar {
+        min-height: 100vh;
+    }
+</style>

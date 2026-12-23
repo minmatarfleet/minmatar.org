@@ -28,10 +28,11 @@ LINKED_PAGES = {
     # Desktop
     "/fleets/upcoming/<id>": "fleets/upcoming/[fleet_id].astro",
     "/fleets/history/<id>": "fleets/history/[fleet_id].astro",
-    "/ships/srp/killmails/": "ships/srp/killmails.astro",
+    "/ships/srp/queue/": "ships/srp/queue.astro",
     "/campaigns/<slug>": "campaigns/[slug]/index.astro",
     "/intel/scans/<id>": "intel/scans/[report_id].astro",
     # Backend (app/links.py)
+    "/ships/srp/losses/": "ships/srp/losses.astro",
     "/fleets/upcoming/": "fleets/upcoming.astro",
     "/fleets/upcoming/edit/<id>": "fleets/upcoming/edit/[fleet_id].astro",
     "/ships/fittings/<id>": "ships/fittings/[fitting_id].astro",

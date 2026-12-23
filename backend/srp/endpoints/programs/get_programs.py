@@ -7,6 +7,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from onboarding.srp_gate import require_current_srp_onboarding
 from srp.endpoints.programs.schemas import ShipReimbursementProgramResponse
+from srp.fleet_roles import program_role
 from srp.helpers import outstanding_counts_by_hull
 from srp.models import ShipReimbursementProgram
 
@@ -62,6 +63,7 @@ def get_srp_programs(request):
                 "id": entry.eve_type.eve_group.eve_category.id,
                 "name": entry.eve_type.eve_group.eve_category.name,
             },
+            "fleet_role": program_role(entry),
             "current_amount": (
                 {
                     "id": latest_amount.id,

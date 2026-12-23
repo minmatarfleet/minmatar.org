@@ -9,6 +9,7 @@ from srp.endpoints.programs.schemas import (
     CreateProgramRequest,
     ShipReimbursementProgramAmountResponse,
 )
+from srp.fleet_roles import role_from_class
 from srp.models import ShipReimbursementProgram, ShipReimbursementProgramAmount
 
 SHIP_CATEGORY_ID = 6
@@ -43,7 +44,10 @@ def post_program(request, payload: CreateProgramRequest):
         return 400, {"detail": "Not a ship"}
     if ShipReimbursementProgram.objects.filter(eve_type=ship).exists():
         return 400, {"detail": f"{ship.name} already has an SRP amount"}
-    program = ShipReimbursementProgram.objects.create(eve_type=ship)
+    program = ShipReimbursementProgram.objects.create(
+        eve_type=ship,
+        fleet_role=payload.fleet_role or role_from_class(ship.eve_group.name),
+    )
     amount = ShipReimbursementProgramAmount.objects.create(
         program=program, srp_value=payload.srp_value
     )

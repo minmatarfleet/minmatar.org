@@ -1,6 +1,7 @@
 # Ship Reimbursement: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3862](https://github.com/minmatarfleet/minmatar.org/issues/3862)). The screens are
+Status: built ([#3862](https://github.com/minmatarfleet/minmatar.org/issues/3862)); how it works is in
+[../../fleets/srp-claims.md](../../fleets/srp-claims.md). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number. Every ISK
 amount, percentage, pilot and claim is made up.
 
@@ -69,14 +70,9 @@ Six are new, cut from the game's ship renders to match the three the site alread
 | Cynos | `covers/11965.webp` |
 | Capacitor Warfare | `covers/17920.webp` |
 
-## What the site has to build on, and what it lacks
+## What it is built on
 
 - **Tabs and gaps:** `helpers/page_tabs.ts`, `SectionTabs`, and `data-spacing="compact"` on `PageWide`, as on the buyback pages.
-- **Cards:** `Tile` and `ItemBadge`. The old page's `SRPTile` is in git, removed in #3811.
+- **Cards:** `SrpRoleCard`, from `Tile` and `ItemBadge`.
 - **Learn more:** `ButtonSRPLearnMore` opens the existing window.
-- **Fleet role:** `ShipReimbursementProgram` has none. The names come from `backend/fittings/fleet_role.py`, plus Dreadnoughts,
-  Carriers, Force Auxiliaries and Cynos.
-- **The share covered:** nothing works it out today. On the boards it was what SRP pays divided by the average zKillboard
-  value of our losses of that ship in 180 days, or the price of our fit when there were none. It leaves out insurance.
-- **Approved and rejected ISK:** `GET /srp/stats/history` has the totals by period, but only counts for each ship.
-- **The pilot's own totals and the average:** no endpoint gives them.
+- **Fleet roles, the share covered and the totals:** see "The numbers on the page" in [../../fleets/srp-claims.md](../../fleets/srp-claims.md).

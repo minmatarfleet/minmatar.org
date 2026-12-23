@@ -142,15 +142,17 @@ class SrpValuesAdmin(admin.ModelAdmin):
         "id",
         "eve_type",
         "ship_class",
+        "fleet_role",
         "current_srp_value",
     )
     list_select_related = ("eve_type__eve_group__eve_category",)
     search_fields = ["eve_type__name", "=eve_type__id"]
     autocomplete_fields = ("eve_type",)
-    list_filter = [ShipClassFilter]
+    list_filter = [ShipClassFilter, "fleet_role"]
     readonly_fields = ("current_srp_value", "price_history")
     fields = (
         "eve_type",
+        "fleet_role",
         "current_srp_value",
         "new_srp_value",
         "price_history",

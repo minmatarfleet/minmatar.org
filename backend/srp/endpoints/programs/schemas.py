@@ -1,5 +1,7 @@
 from pydantic import BaseModel
 
+from srp.fleet_roles import SrpFleetRole
+
 
 class ShipReimbursementProgramAmountResponse(BaseModel):
     id: int
@@ -15,6 +17,17 @@ class SetProgramAmountRequest(BaseModel):
 class CreateProgramRequest(BaseModel):
     eve_type_id: int
     srp_value: int
+    # Left out: the role the ship's class suggests.
+    fleet_role: SrpFleetRole | None = None
+
+
+class UpdateProgramRequest(BaseModel):
+    fleet_role: SrpFleetRole
+
+
+class ProgramFleetRoleResponse(BaseModel):
+    program_id: int
+    fleet_role: SrpFleetRole
 
 
 class RecalculationChangeResponse(BaseModel):
@@ -58,6 +71,7 @@ class ShipReimbursementProgramResponse(BaseModel):
     eve_type: EveTypeResponse
     eve_group: EveGroupResponse
     eve_category: EveCategoryResponse
+    fleet_role: SrpFleetRole
     current_amount: ShipReimbursementProgramAmountResponse | None
     # Outstanding (pending/approved) requests for the hull, and those filed
     # at an amount it no longer pays (helpers.is_filed_at_old_amount).
