@@ -1,0 +1,75 @@
+---
+/**
+ * One page of Freight History: the finished contracts, and a pager over all of
+ * them. The search box is on the page (`#freight-history-search`): it asks the
+ * same partial for the contracts that match, and this says so when none do.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FreightContract } from '@dtypes/api.minmatar.org'
+import { FREIGHT_HISTORY_PAGE_SIZE } from '@helpers/fetching/freights'
+import { sneak_picture } from '@helpers/sneak'
+import { query_string } from '@helpers/string'
+
+interface Props {
+    contracts:  FreightContract[];
+    /** Every contract that matches, not just this page. */
+    total:      number;
+    page?:      number;
+    /** What was searched for; empty for all of them. */
+    q?:         string;
+}
+
+const {
+    contracts,
+    total,
+    page = 1,
+    q = '',
+} = Astro.props
+
+const url_for = (to: number) => translatePath(`/partials/freight_history_component?${query_string({ ...(q ? { q } : {}), page: to })}`)
+const total_pages = Math.max(1, Math.ceil(total / FREIGHT_HISTORY_PAGE_SIZE))
+const first = (page - 1) * FREIGHT_HISTORY_PAGE_SIZE + 1
+const page_status = t('freight_contracts.history.page_status')
+    .replace('{from}', first.toLocaleString())
+    .replace('{to}', (first + contracts.length - 1).toLocaleString())
+    .replace('{total}', total.toLocaleString())
+
+// Empties the page's search box; its input event then loads every contract.
+const clear_search = `const box = document.getElementById('freight-history-search'); box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus()`
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FreightContractsTable from '@components/blocks/FreightContractsTable.astro'
+import HtmxPager from '@components/blocks/HtmxPager.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+{contracts.length > 0 ?
+    <Flexblock gap="var(--space-s)">
+        <FreightContractsTable contracts={contracts} is_history={true} />
+        {total_pages > 1 &&
+            <HtmxPager
+                page={page}
+                total_pages={total_pages}
+                numbered={true}
+                url_for={url_for}
+                target="#freight-history"
+                swap="innerHTML show:window:top"
+            >
+                <small slot="status">{page_status}</small>
+            </HtmxPager>
+        }
+    </Flexblock>
+: q ?
+    <EmptyState hint={t('no_results')}>
+        <img slot="picture" {...sneak_picture('capacitor')} />
+        {t('freight_contracts.no_match').replace('{query}', () => q)}
+        <Button slot="action" type="button" size="sm" onclick={clear_search}>
+            {t('empty.clear_search')}
+        </Button>
+    </EmptyState>
+:
+    <EmptyState title={t('freight_contracts.no_history')} />
+}

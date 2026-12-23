@@ -151,7 +151,8 @@ class FreightContractQueueTestCase(TestCase):
     def _row(self, url=CONTRACTS_URL, **headers):
         response = self.client.get(url, **headers)
         self.assertEqual(response.status_code, 200)
-        (row,) = response.json()
+        body = response.json()
+        (row,) = body["items"] if url == HISTORY_URL else body
         return row
 
     def test_requesters_get_no_amounts_on_their_open_contract(self):

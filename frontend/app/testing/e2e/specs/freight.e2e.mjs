@@ -80,7 +80,7 @@ test('history opens to the details for a hauler, and search narrows it', async (
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('admin', HISTORY, { width, expect_status: 200 })
         await rows(page).first().waitFor()
-        assert.equal(await rows(page).count(), 3)
+        assert.equal(await rows(page).count(), 50)
         await page.getByRole('link', { name: 'Download CSV' }).waitFor()
         const first = rows(page).first()
         await first.getByRole('button', { name: /^Details of/ }).click()
@@ -94,8 +94,31 @@ test('history opens to the details for a hauler, and search narrows it', async (
         await page.getByRole('button', { name: 'Clear search' }).click()
         await page.getByText('No contracts match').waitFor({ state: 'hidden' })
         assert.equal(await page.getByPlaceholder('Search').inputValue(), '')
-        assert.equal(await rows(page).count(), 3)
+        assert.equal(await rows(page).count(), 50)
+        // The same words again, pasted at once.
+        await page.getByPlaceholder('Search').fill('nobody')
+        await page.getByText('No contracts match “nobody”.').waitFor()
         await no_sideways_scroll(page)
+    }
+})
+
+test('history comes in pages, and search looks through all of them', async ({ visit }) => {
+    for (const width of ['desktop', 'phone']) {
+        const { page } = await visit('admin', HISTORY, { width, expect_status: 200 })
+        await page.getByText('1–50 of 53').waitFor()
+        await page.getByRole('button', { name: 'Next' }).click()
+        await page.getByText('51–53 of 53').waitFor()
+        assert.equal(await rows(page).count(), 3)
+        await page.waitForFunction(() => window.scrollY === 0)
+        await no_sideways_scroll(page)
+
+        // On the last page, a search still finds the newest contract.
+        await page.getByPlaceholder('Search').fill('member')
+        await page.waitForFunction(() => document.querySelectorAll('.freight-contract').length === 1)
+        await page.getByPlaceholder('Search').fill('bulk customer 1,049')
+        await page.waitForFunction(() => document.querySelector('.freight-contract')?.textContent.includes('1,049 m³'))
+        assert.equal(await rows(page).count(), 1)
+        assert.equal(await page.getByRole('button', { name: 'Next' }).count(), 0)
     }
 })
 
@@ -103,7 +126,7 @@ test('history has no arrows, routes or amounts for any other pilot', async ({ vi
     for (const [persona, width] of [['member', 'desktop'], ['member', 'phone'], ['anonymous', 'desktop']]) {
         const { page } = await visit(persona, HISTORY, { width, expect_status: 200 })
         await rows(page).first().waitFor()
-        assert.equal(await rows(page).count(), 3)
+        assert.equal(await rows(page).count(), 50)
         assert.equal(await page.getByRole('button', { name: /^Details of/ }).count(), 0)
         assert.equal(await page.getByRole('link', { name: 'Download CSV' }).count(), 0)
         assert.doesNotMatch(await page.locator('.freight-contracts-table').innerHTML(), /ISK|Jita|Amamake/)

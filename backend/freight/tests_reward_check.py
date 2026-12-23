@@ -382,7 +382,9 @@ class RewardCheckApiTests(RewardCheckBase):
     def rows(self, url=CONTRACTS_URL, **headers):
         response = self.client.get(url, **headers)
         self.assertEqual(response.status_code, 200)
-        return {row["contract_id"]: row for row in response.json()}
+        body = response.json()
+        rows = body["items"] if url == HISTORY_URL else body
+        return {row["contract_id"]: row for row in rows}
 
     def test_haulers_see_the_check(self):
         rows = self.rows(**auth_headers(self.hauler))

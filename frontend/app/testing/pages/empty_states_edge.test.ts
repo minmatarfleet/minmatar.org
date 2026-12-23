@@ -32,6 +32,7 @@ vi.mock('@helpers/onboarding/srpRedirect', () => ({ should_redirect_to_srp_onboa
 vi.mock('@helpers/fetching/freights', async (original) => ({
     ...(await original<any>()),
     fetch_freight_contracts: async () => load([]),
+    fetch_freight_history: async () => load({ items: [], total: 0, limit: 50, offset: 0, page: 1 }),
 }))
 vi.mock('@helpers/api.minmatar.org/freights', async (original) => ({
     ...(await original<any>()),
@@ -75,6 +76,7 @@ vi.mock('@helpers/sde/ships', async (original) => ({ ...(await original<any>()),
 import OrdersPage from '@/pages/industry/orders.astro'
 import OrdersHistoryPage from '@/pages/industry/orders/history.astro'
 import FreightPartial from '@/pages/partials/freight_contracts_component.astro'
+import FreightHistoryPartial from '@/pages/partials/freight_history_component.astro'
 import KillmailsPage from '@/pages/ships/srp/killmails.astro'
 import FittingOrdersPage from '@/pages/market/fitting_orders/index.astro'
 import TimersPartial from '@/pages/partials/universe_timers_component.astro'
@@ -192,6 +194,7 @@ describe('empty state edges', () => {
         for (const [component, path] of [
             [OrdersHistoryPage, '/industry/orders/history/'],
             [FreightPartial, '/partials/freight_contracts_component'],
+            [FreightHistoryPartial, '/partials/freight_history_component?q=jita&page=2'],
             [KillmailsPage, '/ships/srp/killmails/'],
             [FittingOrdersPage, '/market/fitting_orders/'],
             [TimersPartial, '/partials/universe_timers_component/'],

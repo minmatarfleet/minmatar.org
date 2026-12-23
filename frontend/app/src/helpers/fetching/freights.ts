@@ -1,5 +1,6 @@
 import type {
     FreightContract,
+    FreightContractHistory,
     FreightDestination,
     FreightDestinations,
     FreightQuote,
@@ -9,7 +10,7 @@ import type {
     FreightSystem,
 } from '@dtypes/api.minmatar.org'
 
-import { get_contracts, get_freight_destinations, get_freight_popular_routes, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
+import { get_contracts, get_contracts_history, get_freight_destinations, get_freight_popular_routes, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 import { query_string } from '@helpers/string'
@@ -29,18 +30,6 @@ export function freight_route_query(route: Pick<FreightStandardRoute, 'origin' |
         to_system_name: route.destination.solar_system_name,
         to_location: String(route.destination.location_id),
     })
-}
-
-/** What History's search box looks through: lower case, with whatever the viewer's row can show. */
-export function freight_contract_search_text(contract: FreightContract, issued_date: string): string {
-    return [
-        issued_date,
-        contract.issuer_character_name ?? contract.issuer_name,
-        contract.completed_by_character_name,
-        contract.start_location_name,
-        contract.end_location_name,
-        contract.volume.toLocaleString(),
-    ].filter(Boolean).join(' ').toLowerCase()
 }
 
 /** When the newest contract last synced, or null when none says. */
@@ -343,14 +332,34 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
 }
 
 /**
- * Freight contracts for the list. The open list keeps the backend's queue
- * order (waiting before in progress, Express and Urgent first, then oldest
- * first) so haulers take contracts from the top; history keeps its order too,
- * newest delivery first (most pilots don't get the delivery date to sort by).
+ * The open contracts, in the backend's queue order (waiting before in
+ * progress, Express and Urgent first, then oldest first) so haulers take
+ * contracts from the top.
  */
-export async function fetch_freight_contracts(history: boolean = false, token?: ApiToken): Promise<FreightContract[]> {
-    const contracts = await get_contracts(history, token)
+export async function fetch_freight_contracts(token?: ApiToken): Promise<FreightContract[]> {
+    const contracts = await get_contracts(token)
     return contracts.filter(contract => (contract.issuer_id ?? 0) > 0)
+}
+
+/** Finished contracts on one page of History. */
+export const FREIGHT_HISTORY_PAGE_SIZE = 50
+
+/** What History's search box and pager ask the partial for. The API takes up to 100 characters. */
+export function freight_history_params(params: URLSearchParams): { q: string, page: number } {
+    return {
+        q: (params.get('q') ?? '').trim().slice(0, 100),
+        page: Math.max(1, parseInt(params.get('page') ?? '') || 1),
+    }
+}
+
+/** One page of finished contracts, or the last one when the list has fewer pages than asked for. */
+export async function fetch_freight_history(q: string, page: number, token?: ApiToken): Promise<FreightContractHistory & { page: number }> {
+    const limit = FREIGHT_HISTORY_PAGE_SIZE
+    const history = await get_contracts_history({ q, limit, offset: (page - 1) * limit }, token)
+    const last_page = Math.max(1, Math.ceil(history.total / limit))
+    if (page <= last_page)
+        return { ...history, page }
+    return { ...await get_contracts_history({ q, limit, offset: (last_page - 1) * limit }, token), page: last_page }
 }
 
 /** An outstanding contract this close to expiring turns red. */

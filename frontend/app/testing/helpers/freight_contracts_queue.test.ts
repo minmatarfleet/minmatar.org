@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { FreightContract } from '@dtypes/api.minmatar.org'
 
-const api = vi.hoisted(() => ({ contracts: [] as unknown[] }))
+const api = vi.hoisted(() => ({ contracts: [] as unknown[], total: 0, asked: [] as { q: string, limit: number, offset: number }[] }))
 
 vi.mock('@helpers/api.minmatar.org/freights', () => ({
     get_contracts: vi.fn(async () => api.contracts),
+    get_contracts_history: vi.fn(async (query) => {
+        api.asked.push(query)
+        return { items: api.contracts.slice(query.offset, query.offset + query.limit), total: api.total, limit: query.limit, offset: query.offset }
+    }),
     get_freight_destinations: vi.fn(),
     get_freight_quote_options: vi.fn(),
     get_freight_systems: vi.fn(),
@@ -13,10 +17,11 @@ vi.mock('@helpers/api.minmatar.org/freights', () => ({
 
 const {
     fetch_freight_contracts,
+    fetch_freight_history,
     filter_freight_contracts_by_location,
     freight_contract_expiry,
-    freight_contract_search_text,
     freight_contracts_updated_at,
+    freight_history_params,
 } = await import('@helpers/fetching/freights')
 
 const HOUR = 60 * 60 * 1000
@@ -57,20 +62,56 @@ describe('fetch_freight_contracts', () => {
             contract(9, { issuer_id: null }),
         ]
 
-        const ids = (await fetch_freight_contracts(false)).map(row => row.contract_id)
+        const ids = (await fetch_freight_contracts()).map(row => row.contract_id)
 
         expect(ids).toEqual([3, 1, 2])
     })
+})
 
-    it('keeps the backend order for history, with or without the delivery date', async () => {
-        api.contracts = [
-            contract(1, { status: 'finished', date_issued: '2026-12-01T00:00:00Z', date_completed: null }),
-            contract(2, { status: 'finished', date_issued: '2026-12-02T00:00:00Z', date_completed: null }),
-        ]
+describe('fetch_freight_history', () => {
+    beforeEach(() => {
+        api.contracts = Array.from({ length: 120 }, (_, index) => contract(index + 1, { status: 'finished' }))
+        api.total = 120
+        api.asked = []
+    })
 
-        const ids = (await fetch_freight_contracts(true)).map(row => row.contract_id)
+    it('asks for one page of 50, in the backend order', async () => {
+        const history = await fetch_freight_history('jita', 2)
 
-        expect(ids).toEqual([1, 2])
+        expect(api.asked).toEqual([{ q: 'jita', limit: 50, offset: 50 }])
+        expect(history.items.map(row => row.contract_id).slice(0, 2)).toEqual([51, 52])
+        expect([history.page, history.total]).toEqual([2, 120])
+    })
+
+    it('gives the last page when asked for one past the end', async () => {
+        const history = await fetch_freight_history('', 9)
+
+        expect(history.page).toBe(3)
+        expect(history.items).toHaveLength(20)
+    })
+
+    it('gives an empty first page when nothing matches', async () => {
+        api.contracts = []
+        api.total = 0
+
+        const history = await fetch_freight_history('nobody', 1)
+
+        expect(api.asked).toHaveLength(1)
+        expect([history.page, history.items]).toEqual([1, []])
+    })
+})
+
+describe('freight_history_params', () => {
+    const params = (query: string) => freight_history_params(new URLSearchParams(query))
+
+    it('reads the search and the page, and falls back to the first', () => {
+        expect(params('q=%20jita%20&page=3')).toEqual({ q: 'jita', page: 3 })
+        for (const query of ['', 'page=0', 'page=-2', 'page=x'])
+            expect(params(query)).toEqual({ q: '', page: 1 })
+    })
+
+    it('cuts a search to what the API takes', () => {
+        expect(params(`q=${'a'.repeat(140)}`).q).toHaveLength(100)
     })
 })
 
@@ -80,12 +121,6 @@ describe('contracts whose details the API left out', () => {
     it('match no location', () => {
         expect(filter_freight_contracts_by_location([hidden, contract(2)], 'jita').map(row => row.contract_id)).toEqual([2])
         expect(filter_freight_contracts_by_location([hidden], null)).toEqual([hidden])
-    })
-
-    it('are searched by pilot, hauler, date and size', () => {
-        const text = freight_contract_search_text({ ...hidden, completed_by_character_name: 'Auga Hauler' }, 'Dec 1, 2026')
-        expect(text).toBe('dec 1, 2026 pilot auga hauler 1,000')
-        expect(freight_contract_search_text(contract(2), 'Dec 1, 2026')).toContain('jita amamake')
     })
 })
 

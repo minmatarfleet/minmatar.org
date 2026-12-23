@@ -28,7 +28,6 @@ try {
 } catch (error) {
     console.log(error)
 }
-const history = Boolean(JSON.parse(Astro.url.searchParams.get('is_history') ?? 'false'))
 const location_name = Astro.url.searchParams.get('location_name')
 
 let fetching_error: Error | false = false
@@ -38,8 +37,8 @@ let contracts_stats: FreightContractsStats | null = null
 
 try {
     // Signed out there is nothing of theirs to list, only the button to log in.
-    contracts = !history && !auth_token ? [] : filter_freight_contracts_by_location(
-        await fetch_freight_contracts(history, auth_token),
+    contracts = !auth_token ? [] : filter_freight_contracts_by_location(
+        await fetch_freight_contracts(auth_token),
         location_name,
     )
 } catch (error) {
@@ -54,13 +53,11 @@ if (fetching_error === false) {
         space_truckers = []
     }
 
-    if (!history) {
-        try {
-            contracts_stats = await get_contracts_stats(auth_token)
-        } catch (error) {
-            console.log(error)
-            contracts_stats = null
-        }
+    try {
+        contracts_stats = await get_contracts_stats(auth_token)
+    } catch (error) {
+        console.log(error)
+        contracts_stats = null
     }
 }
 
@@ -69,10 +66,7 @@ const last_updated = updated_at
     ? t('last_updated_relative').replace('{time}', from_now_diff(lang, updated_at))
     : undefined
 
-const FREIGHT_CONTRACTS_PARTIAL_URL = translatePath(`/partials/freight_contracts_component?${query_string({
-    ...(location_name ? { location_name } : {}),
-    is_history: history,
-})}`)
+const FREIGHT_CONTRACTS_PARTIAL_URL = translatePath(`/partials/freight_contracts_component${location_name ? `?${query_string({ location_name })}` : ''}`)
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
@@ -100,24 +94,21 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     />
     :
     <Flexblock gap='var(--space-l)'>
-        {!history && !auth_token &&
+        {!auth_token &&
             <div class="[ freight-login ]">
                 <Button href={login_url(Astro, login_return_url(Astro.request))}>
                     {t('freight_contracts.login_hint')}
                 </Button>
             </div>
         }
-        {!history && contracts_stats && (contracts.length > 0 || !auth_token) &&
+        {contracts_stats && (contracts.length > 0 || !auth_token) &&
             <FreightContractsMetrics stats={contracts_stats} all_pilots_hint={!can_view_all} last_updated={last_updated} />
         }
         {contracts.length > 0 ?
             <Flexblock gap="var(--space-s)">
-                {!history && <h2>{t(can_view_all ? 'freight_contracts.current_queue' : 'freight_contracts.your_contracts')}</h2>}
-                <FreightContractsTable contracts={contracts} is_history={history} />
+                <h2>{t(can_view_all ? 'freight_contracts.current_queue' : 'freight_contracts.your_contracts')}</h2>
+                <FreightContractsTable contracts={contracts} />
             </Flexblock>
-            :
-            history ?
-                <EmptyState title={t('freight_contracts.no_history')} />
             :
             auth_token &&
                 <EmptyState title={t('freight_contracts.empty')} hint={t('freight_contracts.empty_hint')}>

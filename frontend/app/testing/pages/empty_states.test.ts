@@ -28,6 +28,7 @@ vi.mock('@helpers/onboarding/srpRedirect', () => ({ should_redirect_to_srp_onboa
 vi.mock('@helpers/fetching/freights', async (original) => ({
     ...(await original<any>()),
     fetch_freight_contracts: async () => mocks.contracts,
+    fetch_freight_history: async () => ({ items: [], total: 0, limit: 50, offset: 0, page: 1 }),
 }))
 vi.mock('@helpers/api.minmatar.org/freights', async (original) => ({
     ...(await original<any>()),
@@ -74,6 +75,7 @@ vi.mock('@helpers/sde/ships', async (original) => ({ ...(await original<any>()),
 import OrdersPage from '@/pages/industry/orders.astro'
 import OrdersHistoryPage from '@/pages/industry/orders/history.astro'
 import FreightPartial from '@/pages/partials/freight_contracts_component.astro'
+import FreightHistoryPartial from '@/pages/partials/freight_history_component.astro'
 import KillmailsPage from '@/pages/ships/srp/killmails.astro'
 import FittingOrdersPage from '@/pages/market/fitting_orders/index.astro'
 import TimersPartial from '@/pages/partials/universe_timers_component.astro'
@@ -163,7 +165,7 @@ describe('nothing on the page', () => {
     })
 
     test('Freight history: a plain line', async () => {
-        const html = await render(FreightPartial, '/partials/freight_contracts_component?is_history=true')
+        const html = await render(FreightHistoryPartial, '/partials/freight_history_component')
         expect(html).toContain('No finished freight contracts')
         expect(html).not.toContain('/images/sneak/')
     })

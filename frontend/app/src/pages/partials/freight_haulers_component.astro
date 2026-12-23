@@ -1,0 +1,29 @@
+---
+/**
+ * The bar of pilots who hauled the most lately, for Freight History: apart from
+ * the list, so a search or a new page doesn't reload it.
+ * no-error-refetch: a decoration, History works without it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SpaceTruckerStatistics } from '@dtypes/api.minmatar.org'
+import { get_characters_statistics } from '@helpers/api.minmatar.org/freights'
+import { space_truckers_reel } from '@helpers/ranking_reels'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+let space_truckers: SpaceTruckerStatistics[] = []
+
+try {
+    space_truckers = await get_characters_statistics(auth_token)
+} catch (error) {
+    console.log(error)
+}
+
+import RankingReel from '@components/blocks/RankingReel.astro'
+---
+
+<RankingReel {...space_truckers_reel(space_truckers, t, translatePath)} />

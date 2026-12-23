@@ -612,6 +612,27 @@ def seed_freight(admin_character_id):
                 issued + timedelta(hours=13) if status == "finished" else None
             ),
         )
+    # Older ones, so History has a second page. Past the 90 days that popular
+    # routes count.
+    FreightContract.objects.bulk_create(
+        FreightContract(
+            contract_id=378300 + index,
+            corporation=corporation,
+            type=FREIGHT_CONTRACT_TYPE,
+            assignee_id=freight_corporation_id(),
+            status="finished",
+            issuer_id=99000001,
+            issuer_name="Bulk Customer",
+            acceptor_id=FC_CHARACTER_ID,
+            start_location_id=jita,
+            end_location_id=amamake,
+            volume=1_000 + index,
+            reward=1_000_000,
+            date_issued=now - timedelta(days=100 + index),
+            date_completed=now - timedelta(days=99 + index),
+        )
+        for index in range(50)
+    )
 
 
 def seed_lp_store():
