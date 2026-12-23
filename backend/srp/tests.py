@@ -1588,7 +1588,7 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
 
         with self.assertLogs("srp.tasks", "ERROR") as logs:
             send_blocked_decision_mail.apply(
-                args=[reimbursement.id, "approved", 0]
+                args=[reimbursement.id, "approved", 0], throw=False
             )
 
         self.assertEqual(4, send.call_count)
