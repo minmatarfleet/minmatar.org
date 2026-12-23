@@ -41,7 +41,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
     Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
-14. **Pictures stay behind the words:** one brightness across a set, one head size across a row of people, with every name and arrow easy to see on top.
+14. **Pictures stay behind the words:** one brightness across a set and one head size across a row of people, with every
+    name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
     number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
