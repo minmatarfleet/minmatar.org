@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { build_list, build_list_choice, build_choice, build_loss, build_profit } from '../../rust/fixtures/features/industry'
 import {
-    build_cost_rows, build_page_url, build_plan_url, build_request, choice_query, cut_to_month, days_to_sell, margin_text, one_item,
-    parse_build_choice, picked_location, profit_tone, read_plan_settings, sell_speed, sell_time, short_isk,
+    build_choice, build_help, build_list, build_list_choice, build_loss, build_profit, build_refining, build_sizes,
+} from '../../rust/fixtures/features/industry'
+import {
+    best_hint, build_cost_rows, build_page_url, build_plan_url, build_request, choice_query, cut_to_month, days_to_sell, margin_text,
+    one_item, ore_text, parse_build_choice, picked_location, profit_tone, read_plan_settings, sell_speed, sell_time, short_isk, size_gain,
+    yield_text,
 } from '@helpers/build_profit'
+import type { BuildPickedRefiner } from '@dtypes/api.minmatar.org'
 import { DEFAULT_BUILD_SETTINGS } from '@helpers/build_settings'
 
 const path = (url: string) => url
@@ -86,7 +90,9 @@ test('the API gets a decryptor or an own blueprint, and prices decryptors only o
         build: [9],
         buy: [],
         location: '',
+        refiner: null,
         with_inventions: true,
+        with_refiners: false,
     })
     expect(build_request(build_choice, DEFAULT_BUILD_SETTINGS).with_inventions).toBe(false)
 })
@@ -96,18 +102,28 @@ describe('the step-by-step plan', () => {
     const settings_of = (url: string) => read_plan_settings(new URL(url, 'http://localhost').searchParams)
 
     test('opens at the picked location with the same parts and decryptor', () => {
-        const url = build_plan_url(path, sabre, resbroko, DEFAULT_BUILD_SETTINGS)
+        const url = build_plan_url(path, { item: sabre, location: resbroko, settings: DEFAULT_BUILD_SETTINGS })
         expect(url).toBe('/industry/orders/planner/?type_id=22456&quantity=20&facility=resbroko&build=16670%2C11532&decryptor=34201&source=16241')
         expect(settings_of(url)).toEqual({
-            me: null, te: null, decryptor: '34201', source: 16241, freight: true, buy_ore: true, max_job_hours: null, refining_tax_percent: null,
+            me: null, te: null, decryptor: '34201', source: 16241, freight: true, buy_ore: true, max_job_hours: null, refining_tax_percent: null, character: null, implant: false, refine_rate: null,
         })
     })
 
     test('takes the settings and an own blueprint along', () => {
         const settings = { ...DEFAULT_BUILD_SETTINGS, freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0 }
-        expect(settings_of(build_plan_url(path, sabre, amamake, settings, 'me8-16'))).toEqual({
-            me: 8, te: 16, decryptor: 'auto', source: null, freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0,
+        expect(settings_of(build_plan_url(path, { item: sabre, location: amamake, settings, blueprint: 'me8-16' }))).toEqual({
+            me: 8, te: 16, decryptor: 'auto', source: null, freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0, character: null, implant: false, refine_rate: null,
         })
+    })
+
+    test('takes the refining character, or only the yield of someone who helps', () => {
+        const refined = (refiner: BuildPickedRefiner) => settings_of(build_plan_url(path, {
+            item: sabre, location: { ...amamake, refine_rate: 0.86 }, settings: DEFAULT_BUILD_SETTINGS, refiner,
+        }))
+        const refiner = { character_id: 7, character_name: 'Arda', is_own: true, implant_bonus: 0.04 }
+        expect(refined(refiner)).toMatchObject({ character: 7, implant: true, refine_rate: null })
+        expect(refined({ ...refiner, implant_bonus: 0 })).toMatchObject({ character: 7, implant: false })
+        expect(refined({ ...refiner, is_own: false })).toMatchObject({ character: null, implant: false, refine_rate: 0.86 })
     })
 
     test('reads nonsense as nothing', () => {
@@ -163,4 +179,40 @@ test('costs are compared with the best location, and a blueprint only when it co
     ])
     expect(build_cost_rows(amamake, amamake).map(({ more_isk }) => more_isk)).toEqual([null, null, null])
     expect(build_cost_rows({ ...amamake, blueprint_isk: 5 }, amamake).map(({ cost }) => cost)).toContain('blueprint')
+})
+
+describe('who refines', () => {
+    test('a picked character wins over the hidden one, and none goes back to the best', () => {
+        expect(parse('type_id=5&refiner=7&refiner=8')?.refiner).toBe(8)
+        expect(parse('type_id=5&refiner=7&refiner=')?.refiner).toBeNull()
+        expect(parse("type_id=5&refiner='+alert")?.refiner).toBeNull()
+    })
+
+    test('it stays in the address and is asked for, and the others only on their tab', () => {
+        const choice = parse('type_id=5&refiner=7&tab=refining')!
+        expect(choice_query(choice)).toBe('type_id=5&tab=refining&refiner=7')
+        expect(build_request(choice, DEFAULT_BUILD_SETTINGS)).toMatchObject({ refiner: 7, with_refiners: true, with_inventions: false })
+    })
+
+    test('the ore, the most of it first', () => {
+        expect(ore_text(build_refining.locations[0])).toBe('11M Veldspar, 3.7M Plagioclase, 325K Zeolites')
+        expect(ore_text({ ...amamake, ore: {} })).toBe('')
+        expect(yield_text(0.8574)).toBe('86%')
+    })
+})
+
+describe('the one hint', () => {
+    test('is whichever adds more', () => {
+        expect(size_gain(build_sizes, 20)).toBe(1e6)
+        expect(best_hint(build_sizes, 20)).toBe('size')
+        // The size adds 20M over the batch.
+        expect(best_hint({ ...build_sizes, help_isk: 19e6 }, 20)).toBe('size')
+        expect(best_hint({ ...build_sizes, help_isk: 21e6 }, 20)).toBe('help')
+        expect(best_hint(build_help, 10)).toBe('help')
+    })
+
+    test('is nothing without either', () => {
+        expect(best_hint({ sizes: [], suggested: null, help_isk: null }, 20)).toBeNull()
+        expect(best_hint(build_sizes, 19)).toBeNull()
+    })
 })

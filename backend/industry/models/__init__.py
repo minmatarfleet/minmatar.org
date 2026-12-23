@@ -38,6 +38,7 @@ from industry.models.product import (
     Strategy,
 )
 from industry.models.reactions import IndustryReactionSnapshot
+from industry.models.refining_helper import RefiningHelper
 
 __all__ = [
     "IndustryManageAudit",
@@ -66,5 +67,6 @@ __all__ = [
     "IndustrySystemCostIndex",
     "InventionDecryptor",
     "InventionOutcome",
+    "RefiningHelper",
     "Strategy",
 ]

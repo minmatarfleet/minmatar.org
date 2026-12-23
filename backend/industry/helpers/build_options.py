@@ -31,6 +31,19 @@ class ItemChoice:
 
 
 @dataclass(frozen=True)
+class Refiner:
+    """The skills and implant that refine the ore, the best ones by default.
+    No character in it, so pilots with equal skills share an answer."""
+
+    reprocessing: int = 5
+    efficiency: int = 5
+    # The lower of the two ore skills the planner's ores need.
+    ore: int = 5
+    # The implant's bonus as a fraction: 0.04 for an RX-804.
+    implant: float = 0.0
+
+
+@dataclass(frozen=True)
 class BuildOptions:
     """The settings, and the parts the pilot decided on. They count for every
     item of the batch."""
@@ -44,6 +57,7 @@ class BuildOptions:
     jita_percent: float = 0.0
     # None: the tax the refinery reported.
     refining_tax_percent: Optional[float] = None
+    refiner: Refiner = Refiner()
     # Parts built or bought whatever is cheaper, sorted type ids.
     build: Tuple[int, ...] = ()
     buy: Tuple[int, ...] = ()

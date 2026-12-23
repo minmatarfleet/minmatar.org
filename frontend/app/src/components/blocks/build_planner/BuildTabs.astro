@@ -1,10 +1,10 @@
 ---
-/** Under the header: where to build it, what to build or buy, how to invent it, and the settings. */
+/** Under the header: where to build it, what to build or buy, how to invent it, who refines the ore, and the settings. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildProfit } from '@dtypes/api.minmatar.org'
-import { BUILD_TABS, build_page_url, type BuildChoice } from '@helpers/build_profit'
+import { BUILD_TABS, build_page_url, picked_location, type BuildChoice } from '@helpers/build_profit'
 import type { BuildSettings as Settings } from '@helpers/build_settings'
 
 interface Props {
@@ -12,9 +12,10 @@ interface Props {
     /** With at least one location. */
     profit:     BuildProfit;
     settings:   Settings;
+    signed_in?: boolean;
 }
 
-const { choice, profit, settings } = Astro.props
+const { choice, profit, settings, signed_in = false } = Astro.props
 
 // A part that can only be built, or only be bought, is nothing to decide.
 const parts = profit.parts.filter((part) => part.can_build && part.can_buy)
@@ -22,6 +23,7 @@ const shown = {
     where: true,
     parts: parts.length > 0,
     invention: profit.items.some((item) => item.is_invented),
+    refining: !!picked_location(profit)?.refine_rate,
 }
 const tabs = BUILD_TABS.filter((tab) => shown[tab])
 const active = tabs.includes(choice.tab) ? choice.tab : 'where'
@@ -30,6 +32,7 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import BuildInvention from '@components/blocks/build_planner/BuildInvention.astro'
 import BuildLocations from '@components/blocks/build_planner/BuildLocations.astro'
 import BuildParts from '@components/blocks/build_planner/BuildParts.astro'
+import BuildRefining from '@components/blocks/build_planner/BuildRefining.astro'
 import BuildSettings from '@components/blocks/build_planner/BuildSettings.astro'
 ---
 
@@ -45,6 +48,7 @@ import BuildSettings from '@components/blocks/build_planner/BuildSettings.astro'
     </div>
     {active === 'parts' ? <BuildParts choice={choice} parts={parts} /> :
         active === 'invention' ? <BuildInvention choice={choice} profit={profit} /> :
+        active === 'refining' ? <BuildRefining choice={choice} profit={profit} signed_in={signed_in} /> :
         <BuildLocations profit={profit} open={choice.open} />
     }
 </div>

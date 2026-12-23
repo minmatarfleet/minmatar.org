@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
 import { DEFAULT_BUILD_SETTINGS } from '@helpers/build_settings'
-import { build_choice, build_invention, build_loss, build_profit } from '../../../fixtures/features/industry'
+import { build_choice, build_invention, build_loss, build_profit, build_refining, build_refining_choice } from '../../../fixtures/features/industry'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -11,7 +11,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'Under `BuildHeader`: where to build it, what to build or buy, how to invent it, and the settings. The tabs are links; what is picked in them goes into the header\'s form. A tab with nothing to decide isn\'t there.',
+                component: 'Under `BuildHeader`: where to build it, what to build or buy, how to invent it, who refines the ore, and the settings. The tabs are links; what is picked in them goes into the header\'s form. A tab with nothing to decide isn\'t there.',
             },
         },
     },
@@ -19,6 +19,7 @@ export default {
         choice: { control: 'object', description: 'What the address asks for; `tab` is the one shown.' },
         profit: { control: 'object', description: 'What `get_build_profit()` returned, with at least one location.' },
         settings: { control: 'object', description: 'The pilot\'s settings, from their cookie.' },
+        signed_in: { control: 'boolean', description: 'Signed out, the Refining tab offers to sign in.' },
     },
     args: { choice: build_choice, profit: build_profit, settings: DEFAULT_BUILD_SETTINGS },
 }
@@ -76,5 +77,30 @@ export const Settings = {
     args: { profit: build_loss, settings: { ...DEFAULT_BUILD_SETTINGS, freight: false, max_job_hours: 48 } },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByRole('button', { name: 'Settings (2)' })).toBeVisible()
+    },
+}
+
+/** The best of the pilot's characters refines; members who offered can be asked. */
+export const Refining = {
+    args: { choice: build_refining_choice, profit: build_refining, signed_in: true },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        const [first] = build_refining.refiners!.characters
+        await expect(canvas.getByRole('radio', { name: new RegExp(first.character_name) })).toBeChecked()
+        await userEvent.click(canvas.getByRole('button', { name: `Skills of ${first.character_name}` }))
+        await waitFor(() => expect(canvas.getAllByText('Reprocessing')[0]).toBeVisible())
+        await expect(canvas.getAllByRole('button', { name: /^Ask / })).toHaveLength(2)
+    },
+}
+
+/** Signed out: the best skills are assumed, and signing in uses the pilot's own. */
+export const RefiningSignedOut = {
+    args: {
+        choice: build_refining_choice,
+        profit: { ...build_refining, refiner: null, refiners: { characters: [], helpers: [], can_ask: false } },
+        signed_in: false,
+    },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).getByRole('button', { name: 'Sign in to use yours' })).toBeVisible()
     },
 }

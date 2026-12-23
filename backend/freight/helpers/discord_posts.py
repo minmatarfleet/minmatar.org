@@ -18,7 +18,6 @@ role. URGENT in the description of anyone else's contract is ignored
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime, timedelta
 
 from django.contrib.auth.models import AnonymousUser
@@ -26,6 +25,7 @@ from django.utils import timezone
 
 from app.links import site_url
 from discord.client import DiscordClient
+from notifications.discord_format import escape_markdown
 from tribes.helpers.publishing import group_role_mention
 from freight.helpers.contract_display import (
     display_character,
@@ -200,7 +200,7 @@ def new_contract_payload(
     description = f"{who} needs **{format_m3(volume)}** hauled."
     note = (contract.title or "").strip()
     if note:
-        description += f"\n> {_escape_markdown(note[:200])}"
+        description += f"\n> {escape_markdown(note[:200])}"
 
     fields = [
         {"name": "💰 Reward", "value": f"{format_isk(reward)} ISK"},
@@ -283,11 +283,6 @@ def _capped(lines: list[str], cap: int) -> list[str]:
     if len(lines) <= cap:
         return lines
     return lines[:cap] + [f"- …and {len(lines) - cap} more"]
-
-
-def _escape_markdown(text: str) -> str:
-    """The issuer's own title, shown as text: no masked links or styling."""
-    return re.sub(r"([\\\[\]()*_~`>|])", r"\\\1", text)
 
 
 def _public(contracts):

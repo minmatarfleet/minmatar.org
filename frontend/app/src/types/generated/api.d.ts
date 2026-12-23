@@ -8528,6 +8528,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/planner/improvements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** For the request of POST /profit: a batch size that wastes less, with sizes to compare (one item only), and what a member with better refining skills would add. Saves nothing */
+        post: operations["industry_endpoints_planner_post_improvements_post_improvements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/planner/invention/{type_id}": {
         parameters: {
             query?: never;
@@ -8588,7 +8605,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Profit of building up to ten items at every planner facility that makes them all, best first, with what to build or buy at the picked one. Saves nothing. Omit a quantity for a usual batch */
+        /** Profit of building up to ten items at every planner facility that makes them all, best first, with what to build or buy at the picked one. Signed in, the ore counts with the skills of the caller's best refiner; anyone else gets the best skills. Saves nothing. Omit a quantity for a usual batch */
         post: operations["industry_endpoints_planner_post_profit_post_profit"];
         delete?: never;
         options?: never;
@@ -8607,6 +8624,40 @@ export interface paths {
         put?: never;
         /** Resolve reprocessing yield for a facility using optional character skills and implant toggle (no full build plan). Anonymous callers get max-skill assumptions; character_id requires authentication. */
         post: operations["industry_endpoints_planner_post_refine_rate_post_refine_rate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/planner/refiners/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Show one of the caller's characters, with its refining yield, to members who need ore refined, or stop showing it */
+        put: operations["industry_endpoints_planner_put_refining_help_put_refining_help"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/planner/refiners/{character_id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a member who refines for others a Discord message, in the caller's words, asking them to refine ore */
+        post: operations["industry_endpoints_planner_post_ask_refiner_post_ask_refiner"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16414,6 +16465,11 @@ export interface components {
              */
             video_url?: string;
         };
+        /** AskRefinerRequestSchema */
+        AskRefinerRequestSchema: {
+            /** Message */
+            message: string;
+        };
         /**
          * AssetSummary
          * @description Summary of assets
@@ -17362,6 +17418,23 @@ export interface components {
             /** Source Type Id */
             source_type_id: number;
         };
+        /** BuildHelperSchema */
+        BuildHelperSchema: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Ore */
+            ore: {
+                [key: string]: number;
+            };
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Refine Rate */
+            refine_rate: number;
+        };
         /** BuildIdeaSchema */
         BuildIdeaSchema: {
             /** Margin Percent */
@@ -17376,6 +17449,15 @@ export interface components {
             sold: number;
             /** Type Id */
             type_id: number;
+        };
+        /** BuildImprovementsSchema */
+        BuildImprovementsSchema: {
+            /** Help Isk */
+            help_isk?: number | null;
+            /** Sizes */
+            sizes: components["schemas"]["BuildSizeSchema"][];
+            /** Suggested */
+            suggested?: number | null;
         };
         /** BuildInventionSchema */
         BuildInventionSchema: {
@@ -17485,8 +17567,17 @@ export interface components {
             margin_percent?: number | null;
             /** Materials Isk */
             materials_isk: number;
+            /**
+             * Ore
+             * @default {}
+             */
+            ore?: {
+                [key: string]: number;
+            };
             /** Profit Isk */
             profit_isk?: number | null;
+            /** Refine Rate */
+            refine_rate?: number | null;
             /** Structures */
             structures: components["schemas"]["BuildStructureSchema"][];
             /** System Name */
@@ -17509,6 +17600,34 @@ export interface components {
             system_name?: string | null;
             /** Unit Price Isk */
             unit_price_isk?: number | null;
+        };
+        /**
+         * BuildOwnRefinerSchema
+         * @description One of the pilot's own characters, with what its yield comes from.
+         */
+        BuildOwnRefinerSchema: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Helps Others */
+            helps_others: boolean;
+            /** Implant Bonus */
+            implant_bonus: number;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Refine Rate */
+            refine_rate: number;
+            /** Reprocessing Efficiency Level */
+            reprocessing_efficiency_level: number;
+            /** Reprocessing Level */
+            reprocessing_level: number;
+            /** Simple Ore Processing Level */
+            simple_ore_processing_level: number;
+            /** Ubiquitous Moon Ore Processing Level */
+            ubiquitous_moon_ore_processing_level: number;
         };
         /**
          * BuildPackResponse
@@ -17548,6 +17667,17 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /** BuildPickedRefinerSchema */
+        BuildPickedRefinerSchema: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Implant Bonus */
+            implant_bonus: number;
+            /** Is Own */
+            is_own: boolean;
+        };
         /** BuildProfitRequestSchema */
         BuildProfitRequestSchema: {
             /**
@@ -17567,6 +17697,8 @@ export interface components {
              * @default
              */
             location?: string;
+            /** Refiner */
+            refiner?: number | null;
             /**
              * @default {
              *       "buy_ore": true,
@@ -17583,6 +17715,11 @@ export interface components {
              * @default false
              */
             with_inventions?: boolean;
+            /**
+             * With Refiners
+             * @default false
+             */
+            with_refiners?: boolean;
         };
         /** BuildProfitSchema */
         BuildProfitSchema: {
@@ -17596,6 +17733,17 @@ export interface components {
             locations: components["schemas"]["BuildLocationSchema"][];
             /** Parts */
             parts: components["schemas"]["BuildPartSchema"][];
+            refiner?: components["schemas"]["BuildPickedRefinerSchema"] | null;
+            refiners?: components["schemas"]["BuildRefinersSchema"] | null;
+        };
+        /** BuildRefinersSchema */
+        BuildRefinersSchema: {
+            /** Can Ask */
+            can_ask: boolean;
+            /** Characters */
+            characters: components["schemas"]["BuildOwnRefinerSchema"][];
+            /** Helpers */
+            helpers: components["schemas"]["BuildHelperSchema"][];
         };
         /** BuildSettingsSchema */
         BuildSettingsSchema: {
@@ -17624,6 +17772,22 @@ export interface components {
              * @enum {string}
              */
             sell_in?: "" | "jita";
+        };
+        /**
+         * BuildSizeSchema
+         * @description The one item, made in another amount.
+         */
+        BuildSizeSchema: {
+            /** Each Isk */
+            each_isk: number;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Profit Isk */
+            profit_isk: number;
+            /** Quantity */
+            quantity: number;
+            /** Wasted Isk */
+            wasted_isk: number;
         };
         /** BuildStructureSchema */
         BuildStructureSchema: {
@@ -39340,6 +39504,18 @@ export interface components {
             refine_rate: number;
             /** Refine Rate Source */
             refine_rate_source: string;
+        };
+        /** RefiningHelpRequestSchema */
+        RefiningHelpRequestSchema: {
+            /** Helps Others */
+            helps_others: boolean;
+        };
+        /** RefiningHelpSchema */
+        RefiningHelpSchema: {
+            /** Character Id */
+            character_id: number;
+            /** Helps Others */
+            helps_others: boolean;
         };
         /** RefitAdminResponse */
         RefitAdminResponse: {
@@ -67094,6 +67270,48 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_planner_post_improvements_post_improvements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildProfitRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildImprovementsSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_planner_get_invention_get_invention: {
         parameters: {
             query?: never;
@@ -67308,6 +67526,101 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_put_refining_help_put_refining_help: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefiningHelpRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefiningHelpSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_post_ask_refiner_post_ask_refiner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRefinerRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

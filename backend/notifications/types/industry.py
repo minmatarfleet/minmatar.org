@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 
 from app.links import site_url
+from notifications.discord_format import escape_markdown
 from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
 
@@ -360,6 +361,44 @@ LP_PURCHASE = register(
             NotificationChannel.EVE_MAIL: False,
         },
         render=render_lp_purchase,
+        supports_topic_subscription=False,
+    )
+)
+
+
+def render_refining_asked(ctx: dict) -> dict:
+    asked_by = ctx["asked_by"]
+    discord_id = ctx.get("discord_id")
+    title = f"{asked_by} needs ore refined"
+    # A mention in an embed pings nobody; it is there to open a DM from.
+    answer = f"<@{discord_id}>" if discord_id else "them in game"
+    quoted = "\n".join(
+        f"> {escape_markdown(line)}" for line in ctx["message"].splitlines()
+    )
+    return {
+        "title": title,
+        "body": ctx["message"],
+        "url": f"{_web_base()}/industry/planner/",
+        "discord_message": (
+            f"{quoted}\n\n"
+            f"Answer {answer}. They found {ctx['helper']} in the build "
+            "planner, where you offered to refine for others."
+        ),
+    }
+
+
+REFINING_ASKED = register(
+    NotificationType(
+        key="industry.refining.asked",
+        feature="industry",
+        label="When someone asks me to refine ore",
+        description=(
+            "Only for characters you switched on with Refine for others in "
+            "the build planner."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_refining_asked,
         supports_topic_subscription=False,
     )
 )

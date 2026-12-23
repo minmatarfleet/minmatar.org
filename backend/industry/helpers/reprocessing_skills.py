@@ -149,7 +149,7 @@ def _skill_levels_for_character(
     return {sid: levels.get(sid, 0) for sid in skill_ids}
 
 
-def _implant_type_ids_from_raw(raw) -> List[int]:
+def implant_type_ids_from_raw(raw) -> List[int]:
     """Extract type IDs from JSON list of dicts or ints."""
     out: List[int] = []
     for item in raw or []:
@@ -166,7 +166,7 @@ def _implant_type_ids_from_raw(raw) -> List[int]:
 
 def _implant_type_ids_from_clone(clone: EveCharacterClone) -> List[int]:
     """Extract type IDs from clone.implants JSON (list of dicts or ints)."""
-    return _implant_type_ids_from_raw(clone.implants)
+    return implant_type_ids_from_raw(clone.implants)
 
 
 def reprocessing_implant_from_type_ids(
@@ -206,7 +206,7 @@ def character_reprocessing_implant_type_ids(
     tids: List[int] = []
     for jump in EveCharacterClone.objects.filter(character=character):
         tids.extend(_implant_type_ids_from_clone(jump))
-    tids.extend(_implant_type_ids_from_raw(character.active_implants))
+    tids.extend(implant_type_ids_from_raw(character.active_implants))
     return tids
 
 

@@ -1,4 +1,4 @@
-import type { BuildItem, BuildLocation, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
+import type { BuildImprovements, BuildItem, BuildLocation, BuildPickedRefiner, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
 import { settings_body, type BuildSettings } from '@helpers/build_settings'
 import { format_isk, LP_STORE_AMOUNT } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
@@ -18,7 +18,7 @@ export const MAX_BUILD_ITEMS = 10
 /** An invented copy's ME and TE without a decryptor. */
 export const PLAIN_COPY = { me: 2, te: 4 }
 
-export const BUILD_TABS = ['where', 'parts', 'invention'] as const
+export const BUILD_TABS = ['where', 'parts', 'invention', 'refining'] as const
 export type BuildTab = typeof BUILD_TABS[number]
 
 export interface BuildPick {
@@ -40,6 +40,8 @@ export interface BuildChoice {
     /** Parts built or bought whatever is cheaper. */
     build: number[];
     buy: number[];
+    /** The character that refines the ore: the pilot's own or someone who helps. Null is their best one. */
+    refiner: number | null;
     /** One item, shown as a list to add another to. */
     adding: boolean;
 }
@@ -99,8 +101,9 @@ export function parse_build_choice(params: URLSearchParams): BuildChoice | null 
         buy.delete(part)
         ;(value === 'build' ? build : buy).add(part)
     }
-    // A tab that is gone leaves its hidden location in the header; the picked radio comes after it.
-    const key = (name: string) => (params.getAll(name).at(-1) ?? '').trim().toLowerCase().slice(0, 32)
+    // The header sends the location and the refiner hidden; a picked radio in the tab comes after it.
+    const last = (name: string) => params.getAll(name).at(-1) ?? ''
+    const key = (name: string) => last(name).trim().toLowerCase().slice(0, 32)
     return {
         items,
         location: key('location'),
@@ -108,6 +111,7 @@ export function parse_build_choice(params: URLSearchParams): BuildChoice | null 
         tab: BUILD_TABS.find((tab) => tab === params.get('tab')) ?? 'where',
         build: [...build],
         buy: [...buy],
+        refiner: positive(last('refiner')) || null,
         adding: items.length === 1 && params.get('add') === '1',
     }
 }
@@ -115,7 +119,7 @@ export function parse_build_choice(params: URLSearchParams): BuildChoice | null 
 export const one_item = (type_id: number, quantity: number | null = null): BuildPick => ({ type_id, quantity, blueprint: '' })
 
 /** The query of a choice, without what wasn't chosen. */
-export function choice_query({ items = [], location, tab, build, buy, adding }: Partial<BuildChoice>): string {
+export function choice_query({ items = [], location, tab, build, buy, refiner, adding }: Partial<BuildChoice>): string {
     const [item] = items
     return query_string({
         ...(items.length === 1 ? {
@@ -127,6 +131,7 @@ export function choice_query({ items = [], location, tab, build, buy, adding }: 
         ...(tab && tab !== 'where' ? { tab } : {}),
         ...(build?.length ? { build: build.join(',') } : {}),
         ...(buy?.length ? { buy: buy.join(',') } : {}),
+        ...(refiner ? { refiner } : {}),
         ...(adding && items.length === 1 ? { add: 1 } : {}),
     })
 }
@@ -150,11 +155,23 @@ export const build_request = (choice: BuildChoice, settings: BuildSettings): Bui
     build: choice.build,
     buy: choice.buy,
     location: choice.location,
+    refiner: choice.refiner,
     with_inventions: choice.tab === 'invention',
+    with_refiners: choice.tab === 'refining',
 })
 
+export interface BuildPlanUrl {
+    item: BuildItem;
+    location: BuildLocation;
+    settings: BuildSettings;
+    /** The pilot's own copy or blueprint, as `BuildPick` has it. */
+    blueprint?: string;
+    /** Without one the planner assumes the best skills. */
+    refiner?: BuildPickedRefiner | null;
+}
+
 /** The step-by-step planner for one item, set to what this page worked out: the same location, parts, copy and settings. */
-export function build_plan_url(translatePath: TranslatePath, item: BuildItem, location: BuildLocation, settings: BuildSettings, blueprint = ''): string {
+export function build_plan_url(translatePath: TranslatePath, { item, location, settings, blueprint = '', refiner }: BuildPlanUrl): string {
     const own = read_own_blueprint(blueprint)
     const decryptor = item.here?.invention ? item.here.invention.decryptor_type_id ?? 'none' : null
     return translatePath(`/industry/orders/planner/?${query_string({
@@ -167,6 +184,10 @@ export function build_plan_url(translatePath: TranslatePath, item: BuildItem, lo
         ...(settings.buy_ore ? {} : { ore: 0 }),
         ...(settings.max_job_hours ? { hours: settings.max_job_hours } : {}),
         ...(settings.refining_tax_percent === null ? {} : { refining_tax: settings.refining_tax_percent }),
+        // Someone else's skills are theirs to read, so only the yield goes along.
+        ...(!refiner ? {} : refiner.is_own ?
+            { character: refiner.character_id, ...(refiner.implant_bonus > 0 ? { implant: 1 } : {}) } :
+            { refine: location.refine_rate }),
     })}`)
 }
 
@@ -181,6 +202,11 @@ export interface PlanSettings {
     buy_ore: boolean;
     max_job_hours: number | null;
     refining_tax_percent: number | null;
+    /** The pilot's character that refines the ore. */
+    character: number | null;
+    implant: boolean;
+    /** The yield of someone who helps, as a fraction. */
+    refine_rate: number | null;
 }
 
 /** What `build_plan_url` passed on, as the step-by-step planner reads it. */
@@ -198,6 +224,9 @@ export function read_plan_settings(params: URLSearchParams): PlanSettings {
         buy_ore: params.get('ore') !== '0',
         max_job_hours: Math.round(number('hours', 720) ?? 0) || null,
         refining_tax_percent: number('refining_tax', 50),
+        character: positive(params.get('character')) || null,
+        implant: params.get('implant') === '1',
+        refine_rate: number('refine', 1) || null,
     }
 }
 
@@ -273,3 +302,33 @@ export function build_cost_rows(location: BuildLocation, best: BuildLocation): B
             more_isk: location.key === best.key ? null : here[cost] - there[cost],
         }))
 }
+
+/** 86%. */
+export const yield_text = (rate: number): string => `${Math.round(rate * 100)}%`
+
+/** 11.4M Veldspar, 325K Zeolites: what is refined, without the "Compressed" each name starts with. */
+export const ore_text = (location: Pick<BuildLocation, 'ore'>): string =>
+    Object.entries(location.ore ?? {})
+        .sort(([, one], [, other]) => other - one)
+        .map(([name, units]) => `${short_isk(units)} ${name.replace(/^Compressed /, '')}`)
+        .join(', ')
+
+export type BuildHint = 'size' | 'help'
+
+/** Which way to earn more is worth the one button beside the profit: the one that adds more. Null without any. */
+export function best_hint({ sizes, suggested, help_isk }: BuildImprovements, quantity: number): BuildHint | null {
+    const each = size_gain({ sizes, suggested }, quantity)
+    if (!each && !help_isk) return null
+    return (each ?? 0) * quantity >= (help_isk ?? 0) ? 'size' : 'help'
+}
+
+/** What the suggested size earns more on each unit; null without one. */
+export function size_gain({ sizes, suggested }: Pick<BuildImprovements, 'sizes' | 'suggested'>, quantity: number): number | null {
+    const at = (units: number | null | undefined) => sizes.find((size) => size.quantity === units)
+    const own = at(quantity)
+    const better = at(suggested)
+    return own && better ? better.each_isk - own.each_isk : null
+}
+
+export const improvements_url = (translatePath: TranslatePath, choice: BuildChoice): string =>
+    `${translatePath('/partials/build_improvements_component/')}?${choice_query(choice)}`

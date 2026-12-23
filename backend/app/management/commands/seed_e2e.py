@@ -77,7 +77,7 @@ from groups.management.commands.sync_pilot_features import (
 from tech import testdata
 
 from ._associates import seed_associates
-from ._build_planner import seed_build_planner
+from ._build_planner import seed_build_planner, seed_refiners
 from ._lp_purchases import seed_lp_purchases
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
@@ -292,6 +292,7 @@ class Command(BaseCommand):
         seed_market_restock()
         seed_industry_structure()
         seed_build_planner()
+        seed_refiners(member, fc)
         seed_industry_order(user_primary_character(admin))
         seed_capital_intel()
         seed_media()

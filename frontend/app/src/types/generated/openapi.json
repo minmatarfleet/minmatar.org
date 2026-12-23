@@ -2411,6 +2411,21 @@
         "title": "ApprovalItemOut",
         "type": "object"
       },
+      "AskRefinerRequestSchema": {
+        "properties": {
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "AskRefinerRequestSchema",
+        "type": "object"
+      },
       "AssetSummary": {
         "description": "Summary of assets",
         "properties": {
@@ -4830,6 +4845,59 @@
         "title": "BuildDecryptorSchema",
         "type": "object"
       },
+      "BuildHelperSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "ore": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Ore",
+            "type": "object"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "refine_rate": {
+            "title": "Refine Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "refine_rate",
+          "ore"
+        ],
+        "title": "BuildHelperSchema",
+        "type": "object"
+      },
       "BuildIdeaSchema": {
         "properties": {
           "margin_percent": {
@@ -4872,6 +4940,44 @@
           "market_name"
         ],
         "title": "BuildIdeaSchema",
+        "type": "object"
+      },
+      "BuildImprovementsSchema": {
+        "properties": {
+          "help_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Help Isk"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/BuildSizeSchema"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "sizes"
+        ],
+        "title": "BuildImprovementsSchema",
         "type": "object"
       },
       "BuildInventionSchema": {
@@ -5188,6 +5294,14 @@
             "title": "Materials Isk",
             "type": "integer"
           },
+          "ore": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Ore",
+            "type": "object"
+          },
           "profit_isk": {
             "anyOf": [
               {
@@ -5198,6 +5312,17 @@
               }
             ],
             "title": "Profit Isk"
+          },
+          "refine_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refine Rate"
           },
           "structures": {
             "items": {
@@ -5287,6 +5412,82 @@
           "fees_percent"
         ],
         "title": "BuildMarketSchema",
+        "type": "object"
+      },
+      "BuildOwnRefinerSchema": {
+        "description": "One of the pilot's own characters, with what its yield comes from.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "helps_others": {
+            "title": "Helps Others",
+            "type": "boolean"
+          },
+          "implant_bonus": {
+            "title": "Implant Bonus",
+            "type": "number"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "refine_rate": {
+            "title": "Refine Rate",
+            "type": "number"
+          },
+          "reprocessing_efficiency_level": {
+            "title": "Reprocessing Efficiency Level",
+            "type": "integer"
+          },
+          "reprocessing_level": {
+            "title": "Reprocessing Level",
+            "type": "integer"
+          },
+          "simple_ore_processing_level": {
+            "title": "Simple Ore Processing Level",
+            "type": "integer"
+          },
+          "ubiquitous_moon_ore_processing_level": {
+            "title": "Ubiquitous Moon Ore Processing Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "refine_rate",
+          "reprocessing_level",
+          "reprocessing_efficiency_level",
+          "simple_ore_processing_level",
+          "ubiquitous_moon_ore_processing_level",
+          "implant_bonus",
+          "helps_others"
+        ],
+        "title": "BuildOwnRefinerSchema",
         "type": "object"
       },
       "BuildPackResponse": {
@@ -5396,6 +5597,34 @@
         "title": "BuildPartSchema",
         "type": "object"
       },
+      "BuildPickedRefinerSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "implant_bonus": {
+            "title": "Implant Bonus",
+            "type": "number"
+          },
+          "is_own": {
+            "title": "Is Own",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "is_own",
+          "implant_bonus"
+        ],
+        "title": "BuildPickedRefinerSchema",
+        "type": "object"
+      },
       "BuildProfitRequestSchema": {
         "properties": {
           "build": {
@@ -5431,6 +5660,17 @@
             "title": "Location",
             "type": "string"
           },
+          "refiner": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refiner"
+          },
           "settings": {
             "allOf": [
               {
@@ -5449,6 +5689,11 @@
           "with_inventions": {
             "default": false,
             "title": "With Inventions",
+            "type": "boolean"
+          },
+          "with_refiners": {
+            "default": false,
+            "title": "With Refiners",
             "type": "boolean"
           }
         },
@@ -5498,6 +5743,26 @@
             },
             "title": "Parts",
             "type": "array"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildPickedRefinerSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refiners": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildRefinersSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5507,6 +5772,35 @@
           "inventions"
         ],
         "title": "BuildProfitSchema",
+        "type": "object"
+      },
+      "BuildRefinersSchema": {
+        "properties": {
+          "can_ask": {
+            "title": "Can Ask",
+            "type": "boolean"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/BuildOwnRefinerSchema"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "helpers": {
+            "items": {
+              "$ref": "#/components/schemas/BuildHelperSchema"
+            },
+            "title": "Helpers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "characters",
+          "helpers",
+          "can_ask"
+        ],
+        "title": "BuildRefinersSchema",
         "type": "object"
       },
       "BuildSettingsSchema": {
@@ -5565,6 +5859,46 @@
           }
         },
         "title": "BuildSettingsSchema",
+        "type": "object"
+      },
+      "BuildSizeSchema": {
+        "description": "The one item, made in another amount.",
+        "properties": {
+          "each_isk": {
+            "title": "Each Isk",
+            "type": "integer"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "title": "Profit Isk",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "wasted_isk": {
+            "title": "Wasted Isk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quantity",
+          "wasted_isk",
+          "each_isk",
+          "profit_isk"
+        ],
+        "title": "BuildSizeSchema",
         "type": "object"
       },
       "BuildStructureSchema": {
@@ -59792,6 +60126,37 @@
         "title": "RefineRateResponseSchema",
         "type": "object"
       },
+      "RefiningHelpRequestSchema": {
+        "properties": {
+          "helps_others": {
+            "title": "Helps Others",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "helps_others"
+        ],
+        "title": "RefiningHelpRequestSchema",
+        "type": "object"
+      },
+      "RefiningHelpSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "helps_others": {
+            "title": "Helps Others",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "helps_others"
+        ],
+        "title": "RefiningHelpSchema",
+        "type": "object"
+      },
       "RefitAdminResponse": {
         "properties": {
           "description": {
@@ -107974,6 +108339,64 @@
         ]
       }
     },
+    "/api/industry/planner/improvements": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_improvements_post_improvements",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildImprovementsSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "For the request of POST /profit: a batch size that wastes less, with sizes to compare (one item only), and what a member with better refining skills would add. Saves nothing",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
     "/api/industry/planner/invention/{type_id}": {
       "get": {
         "operationId": "industry_endpoints_planner_get_invention_get_invention",
@@ -108270,7 +108693,12 @@
             "description": "Not Found"
           }
         },
-        "summary": "Profit of building up to ten items at every planner facility that makes them all, best first, with what to build or buy at the picked one. Saves nothing. Omit a quantity for a usual batch",
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Profit of building up to ten items at every planner facility that makes them all, best first, with what to build or buy at the picked one. Signed in, the ore counts with the skills of the caller's best refiner; anyone else gets the best skills. Saves nothing. Omit a quantity for a usual batch",
         "tags": [
           "Industry",
           "Industry - Planner"
@@ -108329,6 +108757,145 @@
           }
         ],
         "summary": "Resolve reprocessing yield for a facility using optional character skills and implant toggle (no full build plan). Anonymous callers get max-skill assumptions; character_id requires authentication.",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/refiners/{character_id}": {
+      "put": {
+        "operationId": "industry_endpoints_planner_put_refining_help_put_refining_help",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefiningHelpRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefiningHelpSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Show one of the caller's characters, with its refining yield, to members who need ore refined, or stop showing it",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/refiners/{character_id}/ask": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_ask_refiner_post_ask_refiner",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRefinerRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Send a member who refines for others a Discord message, in the caller's words, asking them to refine ore",
         "tags": [
           "Industry",
           "Industry - Planner"

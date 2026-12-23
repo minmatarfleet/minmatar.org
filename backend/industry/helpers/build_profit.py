@@ -40,6 +40,7 @@ from industry.helpers.build_options import (
     JITA,
     BuildOptions,
     ItemChoice,
+    Refiner,
     choice_key,
 )
 from industry.helpers.build_planner import (
@@ -54,7 +55,10 @@ from industry.helpers.build_planner import (
 )
 from industry.helpers.compressed_ore import build_compressed_ore_plan
 from industry.helpers.cost_breakdown import jita_sell_unit_prices_by_type_id
-from industry.helpers.facility_profiles import get_facility_reprocessing_tax
+from industry.helpers.facility_profiles import (
+    get_facility_refine_rate,
+    get_facility_reprocessing_tax,
+)
 from industry.helpers.freight_costs import (
     eve_type_volume_m3,
     find_inbound_freight_route,
@@ -71,7 +75,6 @@ from industry.helpers.plan_costing import (
     navy_bpc_isk_for_product,
 )
 from industry.helpers.reported_facilities import Facility, list_facilities
-from industry.helpers.reprocessing_skills import resolve_refine_rate
 from industry.helpers.stored_data import read_once, stored_data
 from industry.helpers.type_breakdown import ACTIVITY_REACTION
 from industry.models import InventionDecryptor
@@ -96,15 +99,27 @@ DEFAULT_REACTION_RUNS = 100
 
 CACHE_SECONDS = 5 * 60
 PROFIT = CachedRollup(
-    key="industry:build_profit:v2:{choice}",
+    key="industry:build_profit:v3:{choice}",
     ttl=CACHE_SECONDS,
     lock_key="industry:build_profit:computing:{choice}",
     lock_ttl=60,
 )
 INVENTIONS = CachedRollup(
-    key="industry:build_inventions:v1:{choice}",
+    key="industry:build_inventions:v2:{choice}",
     ttl=CACHE_SECONDS,
     lock_key="industry:build_inventions:computing:{choice}",
+    lock_ttl=60,
+)
+REFINERS = CachedRollup(
+    key="industry:build_refiners:v1:{choice}",
+    ttl=CACHE_SECONDS,
+    lock_key="industry:build_refiners:computing:{choice}",
+    lock_ttl=60,
+)
+SIZES = CachedRollup(
+    key="industry:build_sizes:v1:{choice}",
+    ttl=CACHE_SECONDS,
+    lock_key="industry:build_sizes:computing:{choice}",
     lock_ttl=60,
 )
 
@@ -195,6 +210,11 @@ class LocationProfit:
     structures: List[BuildStructure] = field(default_factory=list)
     # Things the plan needs that have no price, so they count as free.
     unpriced: List[str] = field(default_factory=list)
+    # Compressed ore to refine, by name, and the yield. None: no ore.
+    ore: Dict[str, int] = field(default_factory=dict)
+    refine_rate: Optional[float] = None
+    # Parts and reactions made and not used, at their Jita price.
+    wasted_isk: int = 0
 
 
 # Freight --------------------------------------------------------------------
@@ -550,6 +570,17 @@ def _structures(plan: BuildPlan, facility: Facility) -> List[BuildStructure]:
     ]
 
 
+def refine_rate(facility: Facility, refiner: Refiner) -> float:
+    """The share of the ore's minerals a refiner gets at a location."""
+    return get_facility_refine_rate(
+        facility.key,
+        reprocessing_level=refiner.reprocessing,
+        reprocessing_efficiency_level=refiner.efficiency,
+        ore_processing_level=refiner.ore,
+        implant=refiner.implant,
+    )
+
+
 def _ore_plan(plan: BuildPlan, facility: Facility, options: BuildOptions):
     """Minerals bought as compressed ore, where something here refines it."""
     if not options.buy_ore or not facility.reprocessing.structure_name:
@@ -559,13 +590,10 @@ def _ore_plan(plan: BuildPlan, facility: Facility, options: BuildOptions):
         if options.refining_tax_percent is None
         else options.refining_tax_percent / 100
     )
-    rate, _, _ = resolve_refine_rate(
-        facility.key, character=None, use_reprocessing_implants=False
-    )
     needs = dict(plan.leaf_materials.values())
     ore = build_compressed_ore_plan(
         needs,
-        refine_rate=rate,
+        refine_rate=refine_rate(facility, options.refiner),
         reprocessing_tax=tax,
     )
     # Ore without a price would count as free, so buy the minerals then.
@@ -615,6 +643,25 @@ def _copy_invention(plan: BuildPlan) -> Optional[CopyInvention]:
     )
 
 
+def _wasted_isk(plan: BuildPlan) -> int:
+    """What the plan's jobs make beyond what it uses: a run makes a fixed
+    amount, and a reaction's is large."""
+    needed = _needed(plan)
+    left_over = {}
+    for job in plan.jobs:
+        type_id = int(job.product_type_id)
+        if type_id != int(plan.product_type_id):
+            made = job.runs * get_recipe(type_id).product_quantity
+            left_over[type_id] = made - needed[type_id]
+    prices = jita_sell_unit_prices_by_type_id(list(left_over))
+    return round(
+        sum(
+            max(units, 0) * float(prices.get(type_id) or 0)
+            for type_id, units in left_over.items()
+        )
+    )
+
+
 def location_profit(
     eve_type: EveType,
     choice: ItemChoice,
@@ -623,15 +670,27 @@ def location_profit(
     options: BuildOptions,
 ) -> Optional[LocationProfit]:
     """Profit at one location, or None when nothing there can make it."""
-    quantity = choice.quantity
     plan, part_costs = _best_plan(eve_type, choice, facility, options)
-    root = _root_job(plan)
-    if not root.facility_name:
+    if not _root_job(plan).facility_name:
         return None
+    return _plan_profit(eve_type, plan, part_costs, facility, market, options)
+
+
+def _plan_profit(
+    eve_type: EveType,
+    plan: BuildPlan,
+    part_costs: Dict[int, _PartCost],
+    facility: Facility,
+    market: SellMarket,
+    options: BuildOptions,
+) -> LocationProfit:
+    quantity = plan.quantity
+    root = _root_job(plan)
+    ore_plan = _ore_plan(plan, facility, options)
     blueprint_isk, blueprint_known = _navy_blueprint(eve_type, quantity)
     cost = cost_build_plan(
         plan,
-        compressed_ore=_ore_plan(plan, facility, options),
+        compressed_ore=ore_plan,
         navy_bpc_isk=blueprint_isk,
         include_line_items=False,
     )
@@ -673,6 +732,16 @@ def location_profit(
     unpriced += _unpriced_invention(plan)
     if not blueprint_known:
         unpriced.insert(0, f"{eve_type.name} Blueprint")
+    refines = ore_plan is not None and ore_plan.includes_compressed_ore
+    ore = (
+        {
+            **ore_plan.belt_ore_compressed,
+            **ore_plan.moon_ore_compressed,
+            **ore_plan.ice_compressed,
+        }
+        if refines
+        else {}
+    )
     return LocationProfit(
         key=facility.key,
         system_name=facility.system_name,
@@ -697,6 +766,11 @@ def location_profit(
         parts=_part_choices(plan, part_costs),
         structures=_structures(plan, facility),
         unpriced=unpriced,
+        ore=ore,
+        refine_rate=(
+            refine_rate(facility, options.refiner) if refines else None
+        ),
+        wasted_isk=_wasted_isk(plan),
     )
 
 
@@ -941,4 +1015,150 @@ def compare_inventions(
             options,
             facility.key,
         ),
+    )
+
+
+# Who refines ---------------------------------------------------------------
+
+
+def compare_refiners(
+    choice: ItemChoice,
+    options: BuildOptions,
+    facility: Facility,
+    refiners: Tuple[Refiner, ...],
+) -> List[dict]:
+    """The item's row at one location with each refiner, in their order.
+    Skills change only the ore, so the item is planned once."""
+
+    def compute() -> List[dict]:
+        with stored_data():
+            item = _load_item(choice, options)
+            plan, parts = _best_plan(
+                item.eve_type, item.choice, facility, options
+            )
+            return [
+                asdict(
+                    _plan_profit(
+                        item.eve_type,
+                        plan,
+                        parts,
+                        facility,
+                        item.market,
+                        replace(options, refiner=refiner),
+                    )
+                )
+                for refiner in refiners
+            ]
+
+    return REFINERS.get_or_compute(
+        compute,
+        choice=choice_key(
+            choice,
+            replace(options, refiner=Refiner()),
+            facility.key,
+            refiners,
+        ),
+    )
+
+
+# How many ------------------------------------------------------------------
+
+# A better batch is at most this much more than the pilot asked for.
+SIZE_REACH = 1.25
+# The sizes up to there that are worked out: each costs a few plans.
+MAX_NEAR_SIZES = 8
+# One smaller and one larger batch show where the profit goes.
+SMALLER, LARGER = 0.8, 1.6
+# What a unit has to earn more before a pilot is told, as a share.
+WORTH_CHANGING = 0.02
+
+
+def _near_runs(runs: int, limit: int) -> List[int]:
+    """The run counts over ``runs`` to try, spread evenly up to ``limit``.
+    ``runs`` are full ones: filling the last run comes first."""
+    count = min(MAX_NEAR_SIZES, limit - runs)
+    return [
+        runs + round((limit - runs) * step / count)
+        for step in range(1, count + 1)
+    ]
+
+
+def _compute_sizes(
+    choice: ItemChoice, options: BuildOptions, facility: Facility
+) -> dict:
+    item = _load_item(choice, options)
+    step = item.recipe.product_quantity
+    runs = math.ceil(item.choice.quantity / step)
+    limit = int(item.choice.quantity * SIZE_REACH / step)
+    if item.market.system_name is not None:
+        # Never more than a month of sales.
+        month = int((item.market.sold or 0) * MONTH_DAYS / SALES_DAYS / step)
+        limit = min(limit, month)
+    limit = min(limit, MAX_QUANTITY // step)
+    full = item.choice.quantity // step
+    near = _near_runs(full, limit) if limit > full else []
+    if not near or not item.market.unit_price_isk:
+        return {"sizes": [], "suggested": None}
+
+    def size(quantity: int) -> Optional[dict]:
+        row = location_profit(
+            item.eve_type,
+            replace(item.choice, quantity=quantity),
+            facility,
+            item.market,
+            options,
+        )
+        return row and {
+            "quantity": quantity,
+            "wasted_isk": row.wasted_isk,
+            "each_isk": round(row.profit_isk / quantity),
+            "profit_isk": row.profit_isk,
+            "margin_percent": row.margin_percent,
+        }
+
+    own = size(item.choice.quantity)
+    if own is None:
+        return {"sizes": [], "suggested": None}
+    rows = sorted(
+        (size(count * step) for count in near),
+        key=lambda row: -row["each_isk"],
+    )
+    better = next(
+        (
+            row
+            for row in rows
+            if row["wasted_isk"] < own["wasted_isk"]
+            and row["profit_isk"] > 0
+            and row["each_isk"] - own["each_isk"]
+            >= WORTH_CHANGING * abs(own["each_isk"])
+            and row["each_isk"] > own["each_isk"]
+        ),
+        None,
+    )
+    if better is None:
+        return {"sizes": [], "suggested": None}
+    others = [row for row in rows if row is not better][:1]
+    around = {
+        max(1, round(runs * SMALLER)) * step,
+        min(round(runs * LARGER), MAX_QUANTITY // step) * step,
+    } - {row["quantity"] for row in (own, better, *others)}
+    shown = [own, better, *others, *(size(quantity) for quantity in around)]
+    return {
+        "sizes": sorted(shown, key=lambda row: row["quantity"]),
+        "suggested": better["quantity"],
+    }
+
+
+def compare_sizes(
+    choice: ItemChoice, options: BuildOptions, facility: Facility
+) -> dict:
+    """The batch up to a quarter larger that wastes less and earns the most
+    each (``suggested``, None without one), and sizes to compare it with."""
+
+    def compute() -> dict:
+        with stored_data():
+            return _compute_sizes(choice, options, facility)
+
+    return SIZES.get_or_compute(
+        compute, choice=choice_key(choice, options, facility.key)
     )

@@ -2,6 +2,7 @@
 // Typed with the blocks' own prop types so `npm run check` fails when the API or the props change.
 import type {
     BuildIdea,
+    BuildImprovements,
     BuildItem,
     BuildLocation,
     BuildPart,
@@ -934,6 +935,8 @@ const build_location = (key: string, system_name: string, [materials, jobs, frei
             { name: `${system_name} Reactions`, type_id: 35836, location_id: 1035000000005 },
         ],
         unpriced: [],
+        ore: {},
+        refine_rate: null,
     }
 }
 
@@ -986,6 +989,8 @@ export const build_profit: BuildProfit = {
         build_part(11549, 'Nanoelectrical Microprocessor', false, -1.2, -3),
     ],
     inventions: [],
+    refiner: null,
+    refiners: null,
 }
 /** What the address asks for: 20 Sabres, everything else as the planner picks. */
 export const build_choice: BuildChoice = {
@@ -995,6 +1000,7 @@ export const build_choice: BuildChoice = {
     tab: 'where',
     build: [],
     buy: [],
+    refiner: null,
     adding: false,
 }
 
@@ -1054,6 +1060,8 @@ export const build_loss: BuildProfit = {
     ],
     parts: [],
     inventions: [],
+    refiner: null,
+    refiners: null,
 }
 
 /** A reaction: it sells in Jita. */
@@ -1077,3 +1085,51 @@ export const build_ideas: BuildIdea[] = [
     { type_id: 22456, name: 'Sabre', profit_each_isk: 13 * M, margin_percent: 29, sold: 35, market_name: 'Amamake' },
     { type_id: 644, name: 'Typhoon', profit_each_isk: 8 * M, margin_percent: 6, sold: 32, market_name: 'Amamake' },
 ]
+
+const ore = { 'Compressed Veldspar': 11_400_000, 'Compressed Plagioclase': 3_700_000, 'Compressed Zeolites': 325_000 }
+const own_refiner = (character_id: number, character_name: string, refine_rate: number, profit: number, [reprocessing, efficiency, simple, moon]: number[]) => ({
+    character_id, character_name, refine_rate,
+    profit_isk: profit * M,
+    margin_percent: profit / 16.6,
+    reprocessing_level: reprocessing,
+    reprocessing_efficiency_level: efficiency,
+    simple_ore_processing_level: simple,
+    ubiquitous_moon_ore_processing_level: moon,
+    implant_bonus: 0,
+    helps_others: false,
+})
+
+/** 10 Maelstroms on the Refining tab: three characters with few skills, and two members who help. */
+export const build_refining: BuildProfit = {
+    ...build_profit,
+    items: [{ ...build_item, type_id: 24694, name: 'Maelstrom', is_invented: false, quantity: 10, here: { ...build_item.here!, invention: null } }],
+    locations: [{ ...build_location('amamake', 'Amamake', [1350, 229, 51], 1862), ore, refine_rate: 0.66 }],
+    refiner: { character_id: kel.id, character_name: kel.name, is_own: true, implant_bonus: 0 },
+    refiners: {
+        characters: [
+            own_refiner(kel.id, kel.name, 0.66, 232, [3, 1, 0, 0]),
+            own_refiner(rattini.id, rattini.name, 0.61, 156, [2, 0, 0, 0]),
+        ],
+        helpers: [
+            { character_id: hek.id, character_name: hek.name, refine_rate: 0.86, profit_isk: 451 * M, margin_percent: 24, ore: { ...ore, 'Compressed Veldspar': 8_700_000 } },
+            { character_id: amamake.id, character_name: amamake.name, refine_rate: 0.81, profit_isk: 408 * M, margin_percent: 22, ore },
+        ],
+        can_ask: true,
+    },
+}
+export const build_refining_choice: BuildChoice = { ...build_choice, items: [{ type_id: 24694, quantity: 10, blueprint: '' }], tab: 'refining' }
+
+/** 25 Sabres leave less over than 20. */
+export const build_sizes: BuildImprovements = {
+    sizes: [
+        { quantity: 16, wasted_isk: 22 * M, each_isk: 13.6 * M, profit_isk: 218 * M, margin_percent: 29 },
+        { quantity: 20, wasted_isk: 38 * M, each_isk: 13.3 * M, profit_isk: 267 * M, margin_percent: 28 },
+        { quantity: 24, wasted_isk: 35 * M, each_isk: 13.9 * M, profit_isk: 334 * M, margin_percent: 30 },
+        { quantity: 25, wasted_isk: 26 * M, each_isk: 14.3 * M, profit_isk: 358 * M, margin_percent: 31 },
+        { quantity: 32, wasted_isk: 29 * M, each_isk: 14.7 * M, profit_isk: 470 * M, margin_percent: 32 },
+    ],
+    suggested: 25,
+    help_isk: null,
+}
+/** Nothing to gain from another size, much from better skills. */
+export const build_help: BuildImprovements = { sizes: [], suggested: null, help_isk: 220 * M }
