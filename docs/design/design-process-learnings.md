@@ -478,6 +478,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Ask for support after the good moment.** A pilot who has just submitted a loss sees what pays for it and how to help. It
   never stands between them and the claim.
 
+- **Ask which actions need a second person, one by one.** List them, and give each its own answer. Put the ones that move
+  prices, reach many pilots or give access behind an approval, and let a person's own decisions go straight through.
+  *Why:* an assistant's changes were drawn as all applying at once, then as all waiting for a chief. Neither was right, and
+  the screens were drawn three times.
+- **Look up what can be undone before you promise Undo.** `docs/operations/reversibility.md` says it for each kind of action.
+  *Why:* freight rates were drawn as safe to change because they had Undo. A quote a pilot has already used can't be taken back.
+- **An approval is one list and one button.** Batch what was asked for together, show every change from and to, and let the
+  approver leave some out.
+
 ## Fleets and doctrines
 
 - **Use the site's own groups.** Roles come from the doctrine (`backend/fittings/helpers/fleet_roles.py`), and fleet types from
