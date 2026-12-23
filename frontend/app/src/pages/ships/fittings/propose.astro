@@ -10,8 +10,7 @@ const { user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { get_gates } from '@helpers/gates'
-import { can_admin_fittings, can_edit_doctrines, FITTING_TAG_SLUGS } from '@helpers/doctrine_editor'
-import { fitting_tag_label } from '@helpers/fitting_tags'
+import { can_admin_fittings, can_edit_doctrines } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
 
@@ -35,7 +34,7 @@ import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import FittingTagInputs from '@components/blocks/FittingTagInputs.astro'
 
 const page_title = t('doctrine_changes.propose_fitting_title')
 ---
@@ -82,14 +81,7 @@ const page_title = t('doctrine_changes.propose_fitting_title')
                         <label for="description">{t('doctrine_changes.description')}</label>
                         <Textarea id="description" name="description" rows="4" maxlength="5000" />
                     </Flexblock>
-                    <fieldset>
-                        <legend>{t('doctrine_changes.tags')}</legend>
-                        <FlexInline gap="var(--space-s)">
-                            {FITTING_TAG_SLUGS.map((slug) =>
-                                <RadioCheckInput type="checkbox" name="tags" value={slug} label={fitting_tag_label(slug, t)} />
-                            )}
-                        </FlexInline>
-                    </fieldset>
+                    <FittingTagInputs />
                     <Flexblock gap="var(--space-3xs)">
                         <label for="note">{t('doctrine_changes.proposal_note')}</label>
                         <Input id="note" type="text" name="note" maxlength="1000" />

@@ -796,17 +796,7 @@ export interface CharacterAsset {
     location_name:  string;
 }
 
-export type FittingTagSlug =
-    | 'highsec'
-    | 'industry'
-    | 'nullsec'
-    | 'faction_warfare'
-    | 'nanogang'
-    | 'fleet_composition'
-    | 'new_player_friendly'
-    | 'capitals'
-    | 'command_bursts'
-    | 'escape_frigate'
+export type FittingTagSlug = Schemas['FittingTag']
 
 export type KnownFittingKey =
     | 'guide.navy-destroyer.cat-blaster'

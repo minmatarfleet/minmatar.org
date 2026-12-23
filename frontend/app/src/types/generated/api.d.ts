@@ -4608,6 +4608,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fittings/{fitting_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether a fitting fits with your skills
+         * @description CPU, power grid and module skills with one of your characters' skills (`character_id`, the main when left out), what to train and the fewest module swaps that make it fit. Signed out, every skill is at V.
+         */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_check_get_fitting_check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fittings/{fitting_id}/history": {
         parameters: {
             query?: never;
@@ -4642,6 +4662,26 @@ export interface paths {
          * @description Restore an earlier version as a new change (directly for admins).
          */
         post: operations["fittings_endpoints_eve_fittings_post_fitting_history_restore_post_fitting_history_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alliance pilots who fly a fitting's hull
+         * @description The five with the most kills in the hull over 90 days, whatever fit they flew. For alliance pilots.
+         */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_pilots_get_fitting_pilots"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4742,6 +4782,26 @@ export interface paths {
          * @description Propose adding or removing a module substitution.
          */
         post: operations["fittings_endpoints_eve_fittings_post_fitting_substitution_proposal_post_fitting_substitution_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a fitting is for sale
+         * @description Contracts for the fitting in the home staging, and in the deployments the viewer may know about.
+         */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_supply_get_fitting_supply"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -26956,6 +27016,13 @@ export interface components {
             /** Size */
             size: number;
         };
+        /** FitCheckCharacter */
+        FitCheckCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Name */
+            name: string;
+        };
         /**
          * FitCheckResponse
          * @description Whether a proposed fit goes together at all skills V.
@@ -26977,6 +27044,37 @@ export interface components {
             power_used: number;
             /** Problems */
             problems: string[];
+        };
+        /** FitCheckSkill */
+        FitCheckSkill: {
+            /** Have */
+            have: number;
+            /** Name */
+            name: string;
+            /** Need */
+            need: number;
+            /** Skill Id */
+            skill_id: number;
+        };
+        /**
+         * FitCheckSwap
+         * @description One kind of module to replace, every copy of it.
+         */
+        FitCheckSwap: {
+            /** Count */
+            count: number;
+            /** Cpu */
+            cpu: number;
+            /** Name */
+            name: string;
+            /** Power */
+            power: number;
+            /** Substitute Id */
+            substitute_id: number;
+            /** Substitute Name */
+            substitute_name: string;
+            /** Type Id */
+            type_id: number;
         };
         /** FittingAddRequest */
         FittingAddRequest: {
@@ -27667,6 +27765,11 @@ export interface components {
          */
         FittingResponse: {
             /**
+             * Areas
+             * @default []
+             */
+            areas?: components["schemas"]["FittingTag"][];
+            /**
              * Created At
              * Format: date-time
              */
@@ -27692,6 +27795,7 @@ export interface components {
             refits: components["schemas"]["RefitResponse"][];
             /** Ship Id */
             ship_id: number;
+            style?: components["schemas"]["FittingTag"] | null;
             /** Tags */
             tags: string[];
             /**
@@ -27717,6 +27821,27 @@ export interface components {
             /** Ship Id */
             ship_id: number;
         };
+        /** FittingSupplyPlace */
+        FittingSupplyPlace: {
+            /** For Sale */
+            for_sale: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "home" | "deployed";
+            /** Location Id */
+            location_id: number;
+            /** Lowest Price */
+            lowest_price?: number | null;
+            /** Name */
+            name: string;
+        };
+        /**
+         * FittingTag
+         * @enum {string}
+         */
+        FittingTag: "highsec" | "nullsec" | "faction_warfare" | "nanogang" | "fleet_composition" | "new_player_friendly" | "capitals" | "command_bursts" | "industry" | "escape_frigate" | "solo" | "small_gang" | "exploration" | "brawl" | "kite" | "scram_kite" | "long_range" | "tackle" | "electronic_warfare" | "logistics" | "area_damage" | "battlefield_points" | "farming" | "hunting" | "bombing" | "bashing" | "cyno" | "entosis" | "carrier" | "anti_capital" | "anti_subcapital" | "triage" | "mining" | "mining_boosts" | "scanning" | "pve";
         /** FlagClearResponse */
         FlagClearResponse: {
             /** Cleared */
@@ -31135,6 +31260,17 @@ export interface components {
             short_name: string;
             /** Solar System Name */
             solar_system_name: string;
+        };
+        /** HullPilot */
+        HullPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Kills */
+            kills: number;
+            /** Losses */
+            losses: number;
+            /** Name */
+            name: string;
         };
         /** HullReadinessResponse */
         HullReadinessResponse: {
@@ -37059,6 +37195,11 @@ export interface components {
          *     the standard fit of.
          */
         PlacedFittingResponse: {
+            /**
+             * Areas
+             * @default []
+             */
+            areas?: components["schemas"]["FittingTag"][];
             capital_class?: components["schemas"]["CapitalClass"] | null;
             capital_order?: components["schemas"]["CapitalOrder"] | null;
             /**
@@ -37098,6 +37239,7 @@ export interface components {
             refits: components["schemas"]["RefitResponse"][];
             /** Ship Id */
             ship_id: number;
+            style?: components["schemas"]["FittingTag"] | null;
             /** Tags */
             tags: string[];
             /**
@@ -58274,6 +58416,39 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_eve_fittings_get_fitting_check_get_fitting_check: {
+        parameters: {
+            query?: {
+                character_id?: number | null;
+            };
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FitCheckResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history: {
         parameters: {
             query?: {
@@ -58388,6 +58563,46 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_fitting_pilots_get_fitting_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HullPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -58667,6 +58882,37 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_fitting_supply_get_fitting_supply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingSupplyPlace"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

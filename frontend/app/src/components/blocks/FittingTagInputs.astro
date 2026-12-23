@@ -1,0 +1,33 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { FITTING_TAG_GROUPS } from '@helpers/doctrine_editor'
+import { fitting_tag_label } from '@helpers/fitting_tags'
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+
+interface Props {
+    selected?:  readonly string[];
+}
+
+const { selected = [] } = Astro.props
+
+const GROUPS = [
+    { legend: t('doctrine_changes.tags_area'), slugs: FITTING_TAG_GROUPS.area },
+    { legend: t('doctrine_changes.tags_style'), slugs: FITTING_TAG_GROUPS.style },
+    { legend: t('doctrine_changes.tags_other'), slugs: FITTING_TAG_GROUPS.other },
+]
+---
+
+{GROUPS.map(({ legend, slugs }) =>
+    <fieldset>
+        <legend>{legend}</legend>
+        <FlexInline gap="var(--space-s)">
+            {slugs.map((slug) =>
+                <RadioCheckInput type="checkbox" name="tags" value={slug} checked={selected.includes(slug)} label={fitting_tag_label(slug, t)} />
+            )}
+        </FlexInline>
+    </fieldset>
+)}

@@ -2,7 +2,13 @@ from fittings.endpoints.eve_fittings.schemas import (
     FittingResponse,
     RefitResponse,
 )
-from fittings.models import EveFitting, EveFittingRefit, FittingTag
+from fittings.models import (
+    FITTING_AREAS,
+    FITTING_STYLES,
+    EveFitting,
+    EveFittingRefit,
+    FittingTag,
+)
 
 
 def make_refit_response(refit: EveFittingRefit) -> RefitResponse:
@@ -23,6 +29,7 @@ def _known_fitting_tags(slugs: list[str]) -> list[str]:
 
 def make_fitting_response(fitting: EveFitting) -> FittingResponse:
     refits = [make_refit_response(refit) for refit in fitting.refits.all()]
+    tags = _known_fitting_tags(fitting.tag_slugs())
     return FittingResponse(
         id=fitting.id,
         name=fitting.name,
@@ -36,6 +43,8 @@ def make_fitting_response(fitting: EveFitting) -> FittingResponse:
         latest_version=fitting.latest_version,
         known_key=fitting.known_key or None,
         fleet_role=fitting.fleet_role or None,
-        tags=_known_fitting_tags(fitting.tag_slugs()),
+        tags=tags,
+        areas=[area for area in FITTING_AREAS if area in tags],
+        style=next((s for s in FITTING_STYLES if s in tags), None),
         refits=refits,
     )

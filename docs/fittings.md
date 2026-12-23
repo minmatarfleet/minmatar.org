@@ -65,6 +65,36 @@ fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
 - **Unknown** (no state on the page) is when the site hasn't read the main character's assets and skills in the last
   seven days, or hasn't rated the pilot for any ship that counts. An alt not read in seven days is left out.
 
+## Where a fit is listed
+
+A fit's tags say what a pilot does with it and how it is flown; nothing else places it. The vocabulary is `FittingTag`
+(`backend/fittings/models.py`), and tags are set on the fitting's edit page, in the Django admin or through the
+MCP. The MCP's `set_fitting_tags` applies at once, with no change request (BearThatCares, December 2026: "Updating
+categories shouldn't require a approval flow"), for whoever may propose or review fits; it is in the fit's history like
+any other edit. A change request waiting on the fit gets the new tags too, so approving it doesn't bring the old ones back.
+
+- **Areas** (`FITTING_AREAS`): Solo, Faction warfare, Small gang, Fleets (the Fleet Composition tag), Capitals, Industry,
+  Exploration and PVE. A fit can be in several. A structure's fit needs no tag: its hull says so.
+- **Style** (`FITTING_STYLES`): Brawl, Kite, Tackle, Remote repair and so on. A fit shows one, the first it has.
+- Highsec, Nullsec, Nanogang and New Player Friendly are neither.
+
+`GET /api/fittings` gives them as `areas` and `style`. Every tag can also be a market category of a location
+(`market_categories`), which decides what its sell orders cover, so tagging fits can change that.
+
+## What an opened fit answers
+
+| Question | Endpoint | Who | Code |
+| --- | --- | --- | --- |
+| Does it fit me? | `GET /api/fittings/{id}/check` | Everyone. Signed out, or with no skills read yet, every skill is at V | `backend/fittings/helpers/pilot_fit.py`, rules in `backend/capabilities/engine/pilot_fit.py` |
+| Can I buy it? | `GET /api/fittings/{id}/supply` | Everyone, but a deployment only shows to those who may know about it (`backend/structures/stagings.py`) | `backend/fittings/helpers/fitting_supply.py` |
+| Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
+
+- **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
+  and drones they can't use yet don't count: those are the skill plan's.
+- **Swaps** are the fewest modules to change so it fits now, three kinds at most. A module may become what is recorded
+  for it on the fit (module swaps), or else its Compact version. A module the character can't use has to change.
+- **Who flies it** counts the hull, not the exact fit: the five with the most kills in it over 90 days.
+
 ## Change history
 
 Every change to a fitting or doctrine is kept as a `ChangeRevision` (`backend/fittings/models.py`): the whole state

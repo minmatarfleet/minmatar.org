@@ -17,6 +17,7 @@ from capabilities.tests.helpers import (
     store_fixture_snapshot,
 )
 from fittings.eft import item_quantities, parse_eft_header
+from fittings.helpers.history import change_history
 from fittings.models import (
     DOCTRINE_TYPE_EXPERIMENTAL,
     DOCTRINE_TYPE_STRATEGIC,
@@ -28,6 +29,8 @@ from fittings.models import (
     EveFittingChangeRequest,
     EveFittingRefit,
 )
+
+from fittings.revisions import FITTING
 
 from .pilot_helpers import PilotTestCase
 
@@ -265,7 +268,7 @@ class FittingProposalsTest(PilotTestCase):
             "can't check this fit",
         )
 
-    def test_missing_fits_and_wrong_tags_are_errors(self):
+    def test_missing_fits_and_empty_edits_are_errors(self):
         self.refused(
             "propose_fitting_change",
             {"fitting_id": 99999, "note": "why"},
@@ -273,14 +276,112 @@ class FittingProposalsTest(PilotTestCase):
         )
         self.refused(
             "propose_fitting_change",
-            {"fitting_id": self.fitting.pk, "tags": "nope", "note": "why"},
-            "nope",
-        )
-        self.refused(
-            "propose_fitting_change",
             {"fitting_id": self.fitting.pk, "note": "why"},
             "Nothing changed",
         )
+
+    # Tags ---------------------------------------------------------------
+
+    def tags(self, fitting=None):
+        return EveFitting.objects.get(
+            pk=(fitting or self.fitting).pk
+        ).tag_slugs()
+
+    def set_tags(self, token=None, **arguments):
+        arguments.setdefault("fitting_ids", str(self.fitting.pk))
+        return self.tool("set_fitting_tags", arguments, token)
+
+    def test_tags_apply_at_once_with_no_request(self):
+        self.fitting.set_tag_slugs(["nullsec", "brawl"])
+        other = EveFitting.objects.create(
+            name="Other", eft_format="[Punisher, Other]", ship_id=597
+        )
+        result = self.set_tags(
+            fitting_ids=f"{self.fitting.pk}, {other.pk}",
+            add="solo, kite",
+            remove="brawl",
+        )
+        self.assertFalse(result["isError"], result)
+        self.assertEqual(["kite", "nullsec", "solo"], self.tags())
+        self.assertEqual(["kite", "solo"], self.tags(other))
+        self.assertFalse(EveFittingChangeRequest.objects.exists())
+        history = change_history(FITTING, self.fitting.pk)
+        self.assertEqual("proposer", history[0]["actor"])
+
+    def test_a_reviewer_sets_tags_too(self):
+        token = self.sign_in(self.chief)["access_token"]
+        self.set_tags(token, add="pve")
+        self.assertEqual(["pve"], self.tags())
+
+    def test_a_wrong_tag_change_changes_nothing(self):
+        for arguments, because in (
+            ({"add": "solo, nope"}, "Unknown tags in add: nope"),
+            ({}, "add or remove"),
+            ({"add": "solo", "remove": "solo"}, "both added and removed"),
+            ({"add": "solo", "fitting_ids": "x"}, "must be fitting ids"),
+            (
+                {"add": "solo", "fitting_ids": f"{self.fitting.pk},99999"},
+                "Fitting not found: 99999",
+            ),
+            (
+                {
+                    "add": "solo",
+                    "fitting_ids": ",".join(map(str, range(1, 102))),
+                },
+                "At most 100",
+            ),
+        ):
+            with self.subTest(because):
+                self.refused(
+                    "set_fitting_tags",
+                    {"fitting_ids": str(self.fitting.pk), **arguments},
+                    because,
+                )
+                self.assertEqual([], self.tags())
+
+    def test_approving_an_older_edit_keeps_the_new_tags(self):
+        self.fitting.set_tag_slugs(["nullsec"])
+        response = Client().post(
+            f"/api/fittings/{self.fitting.pk}/change-requests",
+            json.dumps(
+                {
+                    "eft_format": EFT,
+                    "description": "new guide",
+                    "tags": ["nullsec"],
+                    "note": "why",
+                }
+            ),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(self.proposer)}",
+        )
+        self.assertEqual(200, response.status_code, response.content)
+        self.set_tags(add="solo")
+        request = EveFittingChangeRequest.objects.get()
+        self.site(
+            self.chief,
+            "post",
+            f"fitting/{request.pk}/review",
+            {"action": "approve"},
+        )
+        self.fitting.refresh_from_db()
+        self.assertEqual("new guide", self.fitting.description)
+        self.assertEqual(["nullsec", "solo"], self.tags())
+
+    def test_every_fit_is_listed_and_the_unsorted_ones_are_found(self):
+        EveFitting.objects.create(
+            name="Loose", eft_format="[Punisher, Loose]", ship_id=597
+        ).set_tag_slugs(["solo", "kite"])
+        self.fitting.set_tag_slugs(["nullsec"])
+
+        def names(**arguments):
+            result = self.tool("list_fittings", arguments)
+            rows = result["structuredContent"]["fittings"]
+            return [row["name"] for row in rows]
+
+        self.assertCountEqual(["Loose", NAME], names())
+        self.assertEqual(["Loose"], names(tag="solo"))
+        self.assertEqual([NAME], names(tag="no_area"))
+        self.assertEqual(["Loose"], names(search="loo"))
 
     def test_refits_are_proposed_changed_and_removed(self):
         refit_eft = EFT.replace(NAME, "Punisher refit")

@@ -326,10 +326,11 @@ PILOT_TOOLS = [
             lambda principal, args, meta, _run=handler: _run(
                 principal.user, args
             ),
-            read_only=gate is doctrine_reader,
+            read_only=specs is fitting_tools.READ_SPECS,
         )
         for gate, specs in (
             (doctrine_reader, fitting_tools.READ_SPECS),
+            (doctrine_reader, fitting_tools.TAG_SPECS),
             (doctrine_proposer, fitting_tools.PROPOSE_SPECS),
             (readiness_chief, fitting_tools.REVIEW_SPECS),
         )

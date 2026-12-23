@@ -8,6 +8,8 @@ function the website calls, so the website's rules apply unchanged.
   the queue, and proposes. Every proposal is a pending change request marked
   as submitted by an assistant, never a live change, and a fit is checked by
   the fitting engine before it is filed.
+- Both proposers and reviewers set a fit's tags (`set_fitting_tags`). Tags only
+  place a fit on the site, so that applies at once, with no change request.
 - Whoever has `fittings.doctrine.approve` (the Readiness chief by default,
   and superusers) also reviews. An assistant can get a change wrong, so
   `review_change_request` refuses what an assistant proposed: a person
@@ -84,6 +86,7 @@ from fittings.helpers.change_request_api import (
     unknown_eft_items,
 )
 from fittings.helpers.fit_check import check_eft
+from fittings.helpers.fitting_admin import change_fitting_tags
 from fittings.helpers.fitting_specs import (
     MAX_DESCRIPTION_LENGTH,
     MAX_NAME_LENGTH,
@@ -97,6 +100,7 @@ from fittings.helpers.permissions import (
 )
 from fittings.models import (
     DOCTRINE_FITTING_ROLES,
+    FITTING_AREAS,
     PROTECTION_TIER_NON_STRATEGIC,
     PROTECTION_TIER_STRATEGIC,
     ChangeRequestSource,
@@ -110,6 +114,10 @@ from groups.helpers.feature_access import can_use_feature, feature_batch
 REVIEW_FEATURE = "fittings.doctrine.approve"
 
 REVIEW_PATH = "/ships/doctrines/review/"
+
+# A filter for list_fittings: what nobody has placed yet.
+NO_AREA = "no_area"
+MAX_TAGGED_FITTINGS = 100
 
 ROLES = ("primary", "secondary", "support", "utility", "alts", "capitals")
 
@@ -198,6 +206,24 @@ def fitting_tool(user, args: dict):
     return _answer(
         get_fitting(_site_request(user), args["fitting_id"]), FittingResponse
     )
+
+
+def list_fittings(user, args: dict):  # pylint: disable=unused-argument
+    fittings = (
+        EveFitting.objects.prefetch_related("tags")
+        .filter(name__icontains=args.get("search", "").strip())
+        .order_by("name", "pk")
+    )
+    rows = [
+        {"id": fit.pk, "name": fit.name, "tags": fit.tag_slugs()}
+        for fit in fittings
+    ]
+    tag = args.get("tag")
+    if tag == NO_AREA:
+        rows = [r for r in rows if not set(FITTING_AREAS) & set(r["tags"])]
+    elif tag:
+        rows = [r for r in rows if tag in r["tags"]]
+    return {"fittings": rows}, ""
 
 
 def list_change_requests(user, args: dict):
@@ -372,7 +398,7 @@ def propose_fitting_change(user, args: dict):
     body = FittingChangeRequest(
         eft_format=eft,
         description=args.get("description", fitting.description),
-        tags=(_words(args["tags"]) if "tags" in args else fitting.tag_slugs()),
+        tags=fitting.tag_slugs(),
         note=args["note"],
     )
     check = _checked_fit(eft, fitting.minimum_pod or "")
@@ -381,6 +407,37 @@ def propose_fitting_change(user, args: dict):
         lambda request: post_fitting_change_request(request, fitting.pk, body),
         check,
     )
+
+
+def _tag_words(args: dict, name: str) -> list[str]:
+    words = _words(args.get(name, ""))
+    unknown = sorted(set(words) - set(FittingTag.values))
+    if unknown:
+        raise SpecError(f"Unknown tags in {name}: {', '.join(unknown)}")
+    return words
+
+
+@_proposal
+def set_fitting_tags(user, args: dict):
+    ids = list(dict.fromkeys(_words(args["fitting_ids"])))
+    if not ids or not all(_is_id(word) for word in ids):
+        raise SpecError("fitting_ids must be fitting ids, such as 12, 45")
+    if len(ids) > MAX_TAGGED_FITTINGS:
+        raise SpecError(f"At most {MAX_TAGGED_FITTINGS} fittings at a time")
+    add, remove = _tag_words(args, "add"), _tag_words(args, "remove")
+    if not add and not remove:
+        raise SpecError("Give the tags to add or remove")
+    if set(add) & set(remove):
+        raise SpecError("A tag can't be both added and removed")
+    rows = []
+    # All or none, so a wrong id leaves nothing half done.
+    with transaction.atomic():
+        for fitting_id in map(int, ids):
+            name, tags = change_fitting_tags(
+                user, fitting_id, add=add, remove=remove
+            )
+            rows.append({"id": fitting_id, "name": name, "tags": tags})
+    return {"fittings": rows}, ""
 
 
 @_proposal
@@ -438,6 +495,10 @@ def propose_module_substitution(user, args: dict):
     )
 
 
+def _is_id(word: str) -> bool:
+    return word.isascii() and word.isdigit() and len(word) < 10
+
+
 def _composition(args: dict, current: dict) -> dict:
     """Each role's fitting ids: the ones given, else the current ones."""
     composition = {}
@@ -446,7 +507,7 @@ def _composition(args: dict, current: dict) -> dict:
             composition[role] = current.get(role) or []
             continue
         words = _words(args[role])
-        if not all(word.isascii() and word.isdigit() for word in words):
+        if not all(_is_id(word) for word in words):
             raise SpecError(f"{role} must be fitting ids, such as 12, 45")
         composition[role] = [int(word) for word in words]
     return composition
@@ -561,6 +622,24 @@ READ_SPECS = [
         fitting_tool,
     ),
     (
+        "list_fittings",
+        "Every live fitting, in a doctrine or not: id, name and tags. Tags "
+        "say where a fit is listed (areas: "
+        + ", ".join(FITTING_AREAS)
+        + ") and how it is flown.",
+        {
+            "search": _text("Only names with this text.", 100),
+            "tag": {
+                "type": "string",
+                "enum": [*FittingTag.values, NO_AREA],
+                "description": "Only fittings with this tag, or no_area for "
+                "those that no area tag places yet.",
+            },
+        },
+        [],
+        list_fittings,
+    ),
+    (
         "list_change_requests",
         "Doctrine and fitting changes pilots proposed, newest first, each "
         "with its diff against the live version and whether you may review "
@@ -575,6 +654,26 @@ READ_SPECS = [
         },
         [],
         list_change_requests,
+    ),
+]
+
+TAG_SPECS = [
+    (
+        "set_fitting_tags",
+        "Add or remove tags (categories: areas and styles) on one or more "
+        "fittings. Applies at once, with no review. Tags left out of add "
+        "and remove stay. Only after the pilot agreed to the change.",
+        {
+            "fitting_ids": _text(
+                f"Up to {MAX_TAGGED_FITTINGS} fitting ids, separated by "
+                "commas. All get the same change.",
+                2000,
+            ),
+            "add": _text(_TAGS, 1000),
+            "remove": _text("Tags to take off, separated by commas.", 1000),
+        },
+        ["fitting_ids"],
+        set_fitting_tags,
     ),
 ]
 
@@ -593,7 +692,7 @@ PROPOSE_SPECS = [
             "description": _text(
                 "The guide text pilots read.", MAX_DESCRIPTION_LENGTH
             ),
-            "tags": _text(_TAGS, 500),
+            "tags": _text(_TAGS, 1000),
             "note": _NOTE,
         },
         ["eft_format", "note"],
@@ -601,8 +700,9 @@ PROPOSE_SPECS = [
     ),
     (
         "propose_fitting_change",
-        "Propose an edit to a fitting: its EFT and cargo, name, description "
-        "or tags. What you leave out stays as it is." + _PENDING,
+        "Propose an edit to a fitting: its EFT and cargo, name or "
+        "description. What you leave out stays as it is. For tags, use "
+        "set_fitting_tags." + _PENDING,
         {
             "fitting_id": _FITTING_ID,
             "eft_format": _text(_EFT, MAX_FITTING_CHARS),
@@ -611,7 +711,6 @@ PROPOSE_SPECS = [
                 "The new guide text, replacing all of it.",
                 MAX_DESCRIPTION_CHARS,
             ),
-            "tags": _text(_TAGS + " Replaces all of them.", 500),
             "note": _NOTE,
         },
         ["fitting_id", "note"],
