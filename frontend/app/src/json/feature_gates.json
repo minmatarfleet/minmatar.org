@@ -306,7 +306,7 @@
         "freight.ships": {
             "feature": "freight.ships",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },
-            "note": "Freight's Ships tab: pilots its managers added, or the whole alliance once opened. See docs/auth/authorization.md, Who can see it."
+            "note": "Freight's Ships tab: the Ships Testers group while it is in testing. See docs/freight/ships.md."
         },
         "freight.contracts.view_all": {
             "feature": "freight.contracts.view_all",

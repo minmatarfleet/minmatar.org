@@ -1,13 +1,13 @@
 """Ships tab data for the e2e site (#3883), called by seed_e2e.
 
 A deployment beside the test staging, a doctrine ship of the member's in staging,
-and the fleet commander's capital leaving for the deployment. Nobody is on
-"Who can see Ships" yet: the spec adds the pilots, as a manager would.
+and the fleet commander's capital leaving for the deployment. Both are Ships
+Testers.
 """
 
 from datetime import timedelta
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
@@ -52,6 +52,10 @@ def _low_sec(system_id: int, name: str) -> None:
 
 
 def seed_ship_hauling(member: User, hauler: User) -> None:
+    # sync_pilot_features wires the group to freight.ships afterwards.
+    testers, _ = Group.objects.get_or_create(name="Ships Testers")
+    testers.user_set.add(member, hauler)
+
     staging = EveLocation.objects.get(staging_active=True)
     _low_sec(staging.solar_system_id, staging.solar_system_name)
     system_id, name = DEPLOYMENT_SYSTEM

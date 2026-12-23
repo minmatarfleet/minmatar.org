@@ -20,7 +20,7 @@ test('one press on a popular route fills in From and To', async ({ visit, allow 
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('member', '/market/freight/calculator/', { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Freight', exact: true }).waitFor()
-        assert.deepEqual(await tab_labels(page), ['calculator', 'contracts', 'history'])
+        assert.deepEqual(await tab_labels(page), ['calculator', 'ships', 'contracts', 'history'])
         const popular = page.getByRole('group', { name: 'Popular routes' })
         assert.deepEqual(
             (await popular.getByRole('button').allTextContents()).map((label) => label.trim()),

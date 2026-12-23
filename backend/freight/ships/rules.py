@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Iterable
 
+from django.contrib.auth.models import User
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
@@ -29,8 +30,8 @@ from freight.models import (
     ShipHauler,
     ShipRun,
 )
+from groups.features.registry import FEATURE_DEFINITIONS
 from groups.helpers.feature_access import can_use_feature
-from groups.helpers.feature_audience import audience_user_ids
 from market.helpers.pricing import get_prices_by_type_id
 
 FEATURE = "freight.ships"
@@ -46,6 +47,22 @@ ASSETS_STALE_AFTER = timedelta(days=7)
 
 def can_see_ships(user) -> bool:
     return can_use_feature(user, FEATURE)
+
+
+def pilots_given_ships(among: Iterable[int] | None = None) -> set[int]:
+    """User ids whose group or affiliation is wired to Ships, in one query.
+
+    ``can_see_ships`` decides for one pilot; superusers pass it too.
+    """
+    denied = FEATURE_DEFINITIONS[FEATURE].deny_community_statuses
+    users = User.objects.filter(
+        Q(groups__pilotfeature__code=FEATURE)
+        | Q(useraffiliation__affiliation__pilotfeature__code=FEATURE),
+        is_active=True,
+    ).exclude(community_status__status__in=denied)
+    if among is not None:
+        users = users.filter(pk__in=among)
+    return set(users.values_list("pk", flat=True))
 
 
 def today() -> date:
@@ -435,12 +452,11 @@ def open_runs() -> list[ShipRun]:
         .select_related("hauler__user", "character")
         .order_by("leaves_on", "pk")
     )
-    haulers = {run.hauler.user_id: run.hauler.user for run in runs}
-    listed = audience_user_ids(FEATURE, haulers)
+    given = pilots_given_ships({run.hauler.user_id for run in runs})
     return [
         run
         for run in runs
-        if run.hauler.user_id in listed or can_see_ships(run.hauler.user)
+        if run.hauler.user_id in given or can_see_ships(run.hauler.user)
     ]
 
 

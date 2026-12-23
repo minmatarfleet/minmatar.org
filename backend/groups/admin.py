@@ -15,8 +15,6 @@ from eveonline.models import EveCorporation
 from .models import (
     AffiliationType,
     EveCorporationGroup,
-    FeatureAudience,
-    FeatureAudiencePilot,
     PilotFeature,
     UserCommunityStatus,
     UserCommunityStatusHistory,
@@ -28,22 +26,6 @@ User = get_user_model()
 # Register your models here.
 admin.site.register(AffiliationType)
 admin.site.register(EveCorporationGroup)
-
-
-class FeatureAudiencePilotInline(admin.TabularInline):
-    model = FeatureAudiencePilot
-    fk_name = "audience"
-    extra = 0
-    raw_id_fields = ("user", "added_by")
-
-
-@admin.register(FeatureAudience)
-class FeatureAudienceAdmin(admin.ModelAdmin):
-    """Break-glass only: a change here skips the change log."""
-
-    list_display = ("code", "everyone", "updated_at")
-    search_fields = ("code",)
-    inlines = (FeatureAudiencePilotInline,)
 
 
 @admin.register(PilotFeature)

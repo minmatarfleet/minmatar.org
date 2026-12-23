@@ -54,8 +54,7 @@ from freight.tests_contract_queue import make_hauler
 from groups.helpers.feature_access import clear_feature_cache
 from groups.models import (
     AffiliationType,
-    FeatureAudience,
-    FeatureAudiencePilot,
+    PilotFeature,
     UserAffiliation,
 )
 from help_tickets.models import HelpRequestCategory, HelpTicketPanel
@@ -106,7 +105,10 @@ class ShipHaulingBase(TestCase):
         )
         # Also makes the Freighters group and links every feature.
         make_hauler(User.objects.create(username="member"))
-        self.audience = FeatureAudience.objects.create(code="freight.ships")
+        self.testers = Group.objects.create(name="Ships Testers")
+        PilotFeature.objects.get(code="freight.ships").auth_groups.set(
+            [self.testers]
+        )
         self.pilot = self.make_pilot("Rinnulf Fehrnah", 101)
         self.hauler = self.make_pilot("Sigrun Dahl", 201)
         self.chief = User.objects.create(username="chief")
@@ -206,9 +208,7 @@ class ShipHaulingBase(TestCase):
             synced_at=timezone.now(),
         )
         if listed:
-            FeatureAudiencePilot.objects.create(
-                audience=self.audience, user=user
-            )
+            user.groups.add(self.testers)
         return user
 
     def own(self, user, type_id, name, item_id, location=STAGING):
@@ -356,7 +356,7 @@ class PilotTestCase(ShipHaulingBase):
 
     def test_a_removed_pilot_keeps_their_booking(self):
         self.book(self.make_run())
-        FeatureAudiencePilot.objects.filter(user=self.pilot).delete()
+        self.pilot.groups.remove(self.testers)
         clear_feature_cache()
         state = self.call("get", "", self.pilot).json()
         self.assertFalse(state["can_book"])
@@ -1024,7 +1024,11 @@ class WaitingTestCase(ShipHaulingBase):
         self.assertEqual(self.told(outsider), [])
 
     def test_everyone_asks_in_the_channel(self):
-        FeatureAudience.objects.update(everyone=True)
+        feature = PilotFeature.objects.get(code="freight.ships")
+        feature.scope = "affiliation"
+        feature.save()
+        feature.affiliations.set([self.alliance])
+        clear_feature_cache()
         guild = DiscordGuild.objects.create(guild_id=987, name="g")
         DiscordChannel.objects.create(
             guild=guild,
@@ -1050,7 +1054,7 @@ class WaitingTestCase(ShipHaulingBase):
         follow.follow_ships()
         self.assertFalse(ShipHaulWait.objects.exists())
         self.wait(origin_id=STAGING, destination_id=HUOLA)
-        FeatureAudiencePilot.objects.filter(user=self.pilot).delete()
+        self.pilot.groups.remove(self.testers)
         clear_feature_cache()
         follow.follow_ships()
         self.assertEqual(self.told(self.hauler), [])
@@ -1214,7 +1218,7 @@ class ManageTestCase(ShipHaulingBase):
 
     def test_a_hauler_off_the_list_takes_no_bookings(self):
         run = self.make_run()
-        FeatureAudiencePilot.objects.filter(user=self.hauler).delete()
+        self.hauler.groups.remove(self.testers)
         clear_feature_cache()
         self.assertEqual(self.call("get", "", self.pilot).json()["runs"], [])
         self.assertEqual(self.book(run).status_code, 400)

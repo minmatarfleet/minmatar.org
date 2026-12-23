@@ -1,6 +1,6 @@
-// Freight › Ships (#3883) end to end: a manager adds a pilot to "Who can see
-// Ships", who books their doctrine ship on a capital's run; the hauler sees
-// it, and the manager sees the run. Nobody else gets the tab.
+// Freight › Ships (#3883) end to end: a Ships Tester books their doctrine ship
+// on a capital's run; the hauler sees it, and the manager sees the run. Nobody
+// else gets the tab.
 // Data: `seed_ship_hauling` in backend/app/management/commands/_ship_hauling.py.
 
 import { assert, test } from '../harness.mjs'
@@ -8,22 +8,15 @@ import { assert, test } from '../harness.mjs'
 const SHIPS = '/market/freight/ships/'
 const SETTINGS = '/market/freight/routes/?section=ships'
 
-test('a pilot on the list books a haul and its hauler sees it', async ({ visit }) => {
-    const before = await visit('member', '/market/freight/calculator/', { expect_status: 200 })
-    assert.equal(await before.page.getByRole('link', { name: 'Ships', exact: true }).count(), 0)
-    const closed = await visit('member', SHIPS, { expect_status: 200 })
+test('a tester books a haul and its hauler sees it', async ({ visit }) => {
+    const closed = await visit('outsider', SHIPS, { expect_status: 200 })
     await closed.page.getByText('Ships is only open to a few pilots').waitFor()
+    const calculator = await visit('outsider', '/market/freight/calculator/', { expect_status: 200 })
+    assert.equal(await calculator.page.getByRole('link', { name: 'Ships', exact: true }).count(), 0)
 
     const { page: settings } = await visit('admin', SETTINGS, { expect_status: 200 })
     await settings.getByRole('heading', { name: 'Ship haulers' }).waitFor()
     await settings.getByText('No offers to check').waitFor()
-    const audience = settings.locator('.feature-audience')
-    await audience.waitFor()
-    for (const name of ['Member Pilot', 'Fleet Commander']) {
-        await settings.getByRole('combobox', { name: 'Add a pilot' }).fill(name)
-        await settings.getByRole('option', { name }).click()
-        await settings.getByRole('button', { name: `Remove ${name}` }).waitFor()
-    }
 
     const { page } = await visit('member', SHIPS, { expect_status: 200 })
     await page.getByRole('checkbox', { name: /Brutix Navy Issue/ }).check({ force: true })

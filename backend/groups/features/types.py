@@ -11,4 +11,3 @@ class FeatureScope(models.TextChoices):
     RESOURCE_MATCH = "resource_match", "Resource match"
     AUTH_GROUP = "auth_group", "Auth group"
     STAFF = "staff", "Staff"
-    AUDIENCE = "audience", "Who can see it"

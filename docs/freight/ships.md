@@ -53,13 +53,20 @@ live haul are in the `ship_haulers` audience ([character sync](../architecture/c
 
 ## Who can see it
 
-`freight.ships` is an audience feature: "Who can see Ships" on the same settings screen, only added pilots until it is
-opened to the alliance ([authorization](../auth/authorization.md)). A pilot taken off the list keeps seeing ships they
-have on the way. Asking for haulers goes by direct message to added pilots with a capital; once everyone can see Ships it
-goes to the capitals channel, at most once a day for each route.
+While the tab is in testing, `freight.ships` is an `auth_group` feature wired to the auth group `Ships Testers`
+([authorization](../auth/authorization.md)), like any other group-based feature. In the Django admin:
+
+- Create the group `Ships Testers` once (Groups), then wire it to `freight.ships` (Pilot features). `sync_pilot_features`
+  wires it by itself on the next deploy. Saving the group also makes its Discord role.
+- Add or remove a pilot on their user page (Groups). It covers all their characters. The site can take a minute to show it.
+  Leaving the alliance doesn't take a pilot out of the group: remove them by hand.
+
+A pilot taken out keeps seeing ships they have on the way. Asking for haulers goes by direct message to testers with a
+capital; once everyone can see Ships it goes to the capitals channel, at most once a day for each route.
 
 ## Before opening it to everyone
 
 - Flag the capitals channel "receive ship haul requests" in the admin (Discord › Channels).
 - Decide who pays when a capital dies. Until then the page says it isn't decided, before pilots book.
 - Agree the fee: 50 ISK/m³ is a placeholder.
+- Open it in a pull request: give `freight.ships` the `affiliation` scope with Alliance in `backend/groups/features/registry.py`.

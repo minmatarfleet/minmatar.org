@@ -139,12 +139,6 @@ describe('Ship haulers in Freight settings', () => {
         expect(request).not.toHaveBeenCalled()
     })
 
-    test('opens with who can see Ships, and answers a save without it', async () => {
-        request.mockResolvedValue(hauling_overview)
-        expect(await (await haulers()).text()).toContain('/partials/feature_audience_component/?code=freight.ships')
-        expect(await (await haulers({ action: 'decline', user_id: '5' })).text()).not.toContain('feature_audience_component')
-    })
-
     test.each([
         [{ action: 'settings', hauler_limit: '3B', program_limit: '12B', fee_per_m3: '60', deliver_days: '4' },
             ['PATCH', '/manage/ships', { hauler_limit: 3e9, program_limit: 12e9, fee_per_m3: 60, deliver_days: 4 }]],

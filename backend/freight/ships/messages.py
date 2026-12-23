@@ -15,13 +15,11 @@ from freight.ships.rules import (
     Place,
     capital_owner_ids,
     contract_title,
+    pilots_given_ships,
     places,
     send_by,
 )
-from groups.helpers.feature_audience import (
-    audience_is_everyone,
-    audience_user_ids,
-)
+from groups.helpers.feature_access import feature_configured
 from notifications.discord_buttons import link_button_components
 from notifications.discord_format import escape_markdown
 from notifications.service import notify_users
@@ -313,19 +311,19 @@ def ask_for_hauler(
     origin: Place, destination: Place, waiting: list[int], key: str
 ) -> None:
     """Ask capital pilots to take a route: in the capitals channel once
-    everyone can see Ships, by direct message to the pilots on the list
+    everyone can see Ships, by direct message to the testers
     before that, so the channel never names a page most can't open."""
     count = len(waiting)
     pilots = "1 pilot is" if count == 1 else f"{count} pilots are"
     title = f"Ships to move: {origin.name} to {destination.name}"
     body = f"{pilots} waiting for a hauler."
-    if audience_is_everyone(FEATURE):
+    # Wired to an affiliation: out of testing.
+    if feature_configured(FEATURE):
         _post_request(title, body, key)
         return
-    listed = audience_user_ids(FEATURE) - set(waiting)
-    owners = capital_owner_ids(listed)
+    owners = capital_owner_ids(pilots_given_ships() - set(waiting))
     _send(
-        list(User.objects.filter(pk__in=owners, is_active=True)),
+        list(User.objects.filter(pk__in=owners)),
         WANTED,
         title,
         body,

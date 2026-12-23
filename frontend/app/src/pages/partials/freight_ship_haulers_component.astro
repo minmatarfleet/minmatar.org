@@ -2,10 +2,10 @@
 /**
  * Freight settings › Ship haulers (pages/market/freight/routes.astro).
  *
- * GET   "Who can see Ships" with the hauler settings under it
+ * GET   the hauler settings
  * POST  action=settings (hauler_limit, program_limit, fee_per_m3,
  *       deliver_days), action=approve or limit (user_id, limit), action=decline
- *       or remove (user_id), action=end (booking_id): saves and answers with the hauler settings only
+ *       or remove (user_id), action=end (booking_id): saves and answers with the hauler settings
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -24,7 +24,6 @@ if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'freight.manage')) return HTTP_403_Forbidden()
 
 const url = translatePath('/partials/freight_ship_haulers_component/')
-const is_post = Astro.request.method === 'POST'
 const DECISIONS: ShipHaulerAction[] = ['approve', 'decline', 'limit', 'remove']
 const NEEDS_LIMIT = ['approve', 'limit']
 
@@ -32,7 +31,7 @@ let overview: ShipHaulingOverview | null = null
 let error: string | undefined
 let fetching_error: Error | false = false
 
-if (is_post) {
+if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     const action = form_text(form, 'action')
     const user_id = form_int(form, 'user_id')
@@ -69,18 +68,11 @@ if (overview === null) {
     }
 }
 
-import Flexblock from '@components/compositions/Flexblock.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import LazyPartial from '@components/blocks/LazyPartial.astro'
 import ShipHaulers from '@components/blocks/freight/ShipHaulers.astro'
 ---
 
 {fetching_error !== false || overview === null
     ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0 }} />
-    : is_post
-    ? <ShipHaulers overview={overview} url={url} error={error} />
-    : <Flexblock gap="var(--space-l)">
-        <LazyPartial url={translatePath('/partials/feature_audience_component/?code=freight.ships')} />
-        <ShipHaulers overview={overview} url={url} />
-    </Flexblock>
+    : <ShipHaulers overview={overview} url={url} error={error} />
 }

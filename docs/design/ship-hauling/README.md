@@ -3,6 +3,9 @@
 Status: approved design, built ([#3883](https://github.com/minmatarfleet/minmatar.org/issues/3883), [how it works](../../freight/ships.md)). The screens are the images in this folder. Sizes are measured on the boards,
 in pixels: use the nearest token, not the number. Every pilot, route, date and amount is made up.
 
+**Not built:** "Who can see it", the setting in the settings image. BearThatCares chose to reuse the site's existing access groups
+instead (Dec 23, 2026): see "Who can see it" in the page linked above.
+
 Freight gets a **Ships** tab. Capital pilots offer a run, pilots book room on it for their fitted doctrine ships, and limits cap how
 much one person can hold until it is delivered. A setting decides who can see it.
 

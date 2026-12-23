@@ -163,11 +163,7 @@ INTEGRATION_MODELS = _labels(
     "tribes.TribeExternalGuildSeat",
 )
 INTEGRATION_APPS = frozenset({"discord", "reddit", "agent_access", "voice"})
-PLATFORM_MODELS = _labels(
-    "groups.PilotFeature",
-    "groups.FeatureAudience",
-    "esi_health.ScopeRollout",
-)
+PLATFORM_MODELS = _labels("groups.PilotFeature", "esi_health.ScopeRollout")
 PLATFORM_APPS = frozenset({"auth", "django_celery_beat", "eveuniverse"})
 
 SUPPORT_SECTION = "Support"

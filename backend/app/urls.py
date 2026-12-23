@@ -80,7 +80,6 @@ from campaigns.router import router as campaigns_router
 from battlereports.router import router as battlereports_router
 from capabilities.endpoints import router as training_router
 from intel.router import router as intel_router
-from groups.endpoints import router as features_router
 from manage_hub.router import router as manage_router
 from taskboard.router import router as tasks_router
 from exits.router import router as exits_router
@@ -98,7 +97,6 @@ api.add_router("doctrines/", doctrines_router)
 api.add_router("change-requests/", change_requests_router)
 api.add_router("structures/", structures_router)
 api.add_router("fleets", fleets_router)
-api.add_router("features", features_router)
 api.add_router("freight", freight_router)
 api.add_router("buyback", buyback_router)
 api.add_router("blog", posts_router)

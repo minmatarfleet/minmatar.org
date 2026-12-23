@@ -256,8 +256,8 @@ class FeatureCodesTestCase(TestCase):
         get_user_feature_codes(user)  # warm the feature row cache
         user = User.objects.get(pk=user.pk)
         # affiliation, community status, auth groups, active memberships,
-        # chiefships, user permissions, group permissions, audiences.
-        with self.assertNumQueries(8):
+        # chiefships, user permissions, group permissions.
+        with self.assertNumQueries(7):
             get_user_feature_codes(user)
 
     def test_lookups_are_not_memoized_outside_a_batch(self):

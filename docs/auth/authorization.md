@@ -93,7 +93,6 @@ The `scope` on a feature selects the evaluation strategy (`backend/groups/featur
 | `resource_match` | User's auth groups overlap the resource's audience groups (e.g. `fleet.audience.groups`; an allied FC's fleet uses its campaign's `ally_fleet_audience`, see `docs/campaigns/ally-fleets.md`), or affiliation matches | `fleets.view`, `srp.submit` |
 | `auth_group` | User is in one of the wired `auth.Group` rows | `tech.ops` (Technology Team) |
 | `staff` | User holds `staff_permission` (or the legacy permission) | `srp.process`, `applications.manage`, `moons.manage` |
-| `audience` | User holds the feature's `managed_by` feature, or has a wired affiliation and is on the feature's list (anyone with the affiliation once it is open to everyone) | `freight.ships` |
 
 Context kwargs (`fleet=`, `tribe_group=`, `tribe=`) are consumed by the relevant scope:
 
@@ -103,17 +102,6 @@ Context kwargs (`fleet=`, `tribe_group=`, `tribe=`) are consumed by the relevant
 - `tribe_chief` without a target checks chief-ship of any wired tribe group
 
 Pass the resource whenever you have it.
-
-### Who can see it
-
-A new feature can start with a few pilots and open to the alliance later, without a deploy. Give it the `audience` scope, wire it to Alliance, and set `managed_by` to the feature whose holders run it:
-
-- **Only added pilots** (the default, with an empty list) or **Everyone in the alliance**. Switching back keeps the list. Adding a pilot covers all their characters.
-- Holders of `managed_by` and superusers always see it. A listed pilot who leaves the alliance, or goes on leave, doesn't.
-- The list is read on every check, so a change applies to the API at once. The website keeps each pilot's gates for up to a minute (`docs/auth/frontend-feature-gating.md`).
-- The API is `/api/features/{code}/audience` (`backend/groups/endpoints/`), for holders of `managed_by`. The setting is `FeatureAudience` and `FeatureAudiencePilot`, changed through `groups/helpers/feature_audience.py`.
-- Every change goes to the audit log and is sent as `feature_audience_changed`. A feature with its own change log saves it from there, as `backend/freight/signals.py` does.
-- On the feature's settings page, load `/partials/feature_audience_component/?code=<code>`, and gate its pages with an `or_feature` gate.
 
 ### Member-only reads
 
