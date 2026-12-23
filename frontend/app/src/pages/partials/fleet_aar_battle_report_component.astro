@@ -1,0 +1,69 @@
+---
+/**
+ * The "Make a battle report" dialog of a finished fleet. POST makes it from
+ * the picked fights, then opens it, or with `editor=1` puts it in the open
+ * report's side panel.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found, partial_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+import {
+    get_fleet_fights,
+    make_fleet_battle_report,
+    type FleetAarBattleReport as BattleReport,
+    type FleetFights,
+} from '@helpers/api.minmatar.org/fleets'
+import { battle_report_url } from '@helpers/fleet_aar'
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
+const editor = Astro.url.searchParams.get('editor') === '1'
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+if (!fleet_id)
+    return HTTP_404_Not_Found()
+
+const posted = Astro.request.method === 'POST'
+let fetch_error:Error | false = false
+let fights:FleetFights | null = null
+let made:BattleReport | null = null
+let failed = ''
+
+if (posted) {
+    try {
+        const starts = (await Astro.request.formData()).getAll('start').map(String)
+        made = await make_fleet_battle_report(auth_token as string, fleet_id, starts)
+        if (!editor) return partial_redirect(Astro.request, translatePath(`/brs/${made.slug}/`))
+        Astro.response.headers.set('HX-Trigger', 'fleet-aar-battle-report')
+    } catch (error) {
+        failed = [400, 403, 429].includes(error.cause) ? error.message : t('fleets.aar.battle_report_failed')
+    }
+} else {
+    try {
+        fights = await get_fleet_fights(auth_token as string, fleet_id)
+        if (!fights?.can_edit) return HTTP_403_Forbidden()
+    } catch (error) {
+        fetch_error = error
+    }
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetAarBattleReport from '@components/blocks/FleetAarBattleReport.astro'
+import FleetBattleReportForm from '@components/blocks/FleetBattleReportForm.astro'
+---
+
+{posted ?
+    made ?
+        <FleetAarBattleReport fleet_id={fleet_id} battle_report={made} hx-swap-oob="true" x-init="close_modal()" /> :
+        failed :
+fetch_error ?
+    <ErrorRefetch args={{ partial: battle_report_url(translatePath, fleet_id, editor), error: fetch_error, delay }} /> :
+    <FleetBattleReportForm fights={fights as FleetFights} fleet_id={fleet_id} editor={editor} />
+}

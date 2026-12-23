@@ -562,7 +562,6 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             'src/components/blocks/structures/StructureRigChip.astro': 'a rig tile: use icon, tier steps and a tooltip anchor, not a filter or status chip',
             'src/components/blocks/TribeGroupChip.astro': 'a crest + group name link (Tag takes text only); a tribe identity badge, not a filter or status chip',
             'src/components/blocks/FleetBattleReport.astro': 'saved-segment scope chip: a link plus its own delete form (hx-post with hidden fields), which FilterChip removable cannot express',
-            'src/components/blocks/FleetParticipantsPilots.astro': 'pilot roster entry (portrait, name, kill and loss badges), not a filter or status chip',
         },
         find: (file) => {
             if (!is_astro(file)) return []

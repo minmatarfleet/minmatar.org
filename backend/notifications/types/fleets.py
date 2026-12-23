@@ -166,9 +166,9 @@ def _reports(ctx: dict) -> list[str]:
     if len(reports) > REPORTS_LISTED:
         lines.append(
             f"{len(reports) - REPORTS_LISTED} more on the "
-            f"{_link(f'{fleet_url}#aar', 'Fights tab')}"
+            f"{_link(f'{fleet_url}#aar', 'Fights')}"
         )
-    elsewhere = [_link(f"{fleet_url}#aar", "Fights tab")] if fleet_url else []
+    elsewhere = [_link(f"{fleet_url}#aar", "Fights")] if fleet_url else []
     links = ctx.get("links") or {}
     for key, label in (
         ("zkillboard", "zKillboard"),
@@ -183,12 +183,12 @@ def _reports(ctx: dict) -> list[str]:
 
 
 def _aar(ctx: dict) -> list[str]:
-    line = f"Write it up in {_link(ctx.get('aar_url') or '', '#aars')}"
+    forum = _link(ctx.get("aar_url") or "", "#aars")
     if ctx.get("fleet_url"):
-        line += (
-            ", then add the link on the "
-            f"{_link(ctx['fleet_url'] + '#aar', 'Fights tab')}"
-        )
+        page = _link(f"{ctx['fleet_url'].rstrip('/')}/aar", "fleet page")
+        line = f"Write it on the {page}; the bot posts it in {forum}"
+    else:
+        line = f"Write it up in {forum}"
     return ["<b>Your AAR</b>", line + "."]
 
 

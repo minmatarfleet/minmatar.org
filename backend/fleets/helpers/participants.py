@@ -11,8 +11,8 @@ the member row holds the last ship the poller saw.
   into logi counts as logi. Hulls are matched to roles the same way a pilot
   in a live fleet is (``role_coverage.hull_roles``): the fleet's
   composition fit for that hull, else logi from a logi hull group. The fit
-  a pilot actually flew is not known, so an off-doctrine links or cyno hull
-  is not counted.
+  a pilot actually flew is not known, so an off-doctrine links, bubble or
+  cyno hull is not counted.
 - No-shows are ship sign-ups whose character never joined any instance.
 
 An engagement (a round or skirmish of the fight timeline, by its 1-based
@@ -57,6 +57,7 @@ CAPSULE_NAME = "Capsule"
 ROLES_FLOWN = (
     ("logi", "Logistics", lambda roles: roles.logi),
     ("links", "Links", lambda roles: roles.links),
+    ("bubbles", "Bubbles", lambda roles: roles.interdiction),
     ("cyno", "Cyno", lambda roles: roles.cyno),
 )
 OPSEC_ROLES = frozenset({"cyno"})

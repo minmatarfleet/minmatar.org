@@ -774,6 +774,55 @@ export async function reset_fleet_fights(access_token: string, fleet_id: number)
     })
 }
 
+// --- After action reports (docs/fleets/after-action-reports.md) ------------
+
+export type FleetAar = ApiResponse<'FleetAarResponse'>
+export type FleetAarMoment = ApiResponse<'FleetAarMoment'>
+export type FleetAarBattleReport = ApiResponse<'FleetAarBattleReport'>
+export type FleetAarRequest = ApiRequest<'FleetAarRequest'>
+export type FleetAarImageUpload = ApiResponse<'FleetAarImageUpload'>
+
+/** The posted report; null when there is none, or the viewer may not see the fleet. */
+export async function get_fleet_aar(access_token: string, fleet_id: number): Promise<FleetAar | null> {
+    return await api_request<FleetAar | null>(`${API_ENDPOINT}/${fleet_id}/aar`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** What the FC writes from: the saved report, or the times and numbers to start with. Managers only. */
+export async function get_fleet_aar_draft(access_token: string, fleet_id: number): Promise<FleetAar> {
+    return await api_request<FleetAar>(`${API_ENDPOINT}/${fleet_id}/aar/draft`, {
+        token: access_token,
+    })
+}
+
+export async function save_fleet_aar(access_token: string, fleet_id: number, report: FleetAarRequest): Promise<FleetAar> {
+    return await api_request<FleetAar>(`${API_ENDPOINT}/${fleet_id}/aar`, {
+        method: 'PUT',
+        token: access_token,
+        body: report,
+    })
+}
+
+/** A signed link for one screenshot: a JPEG of exactly this many bytes. */
+export async function start_fleet_aar_image(access_token: string, fleet_id: number, size: number): Promise<FleetAarImageUpload> {
+    return await api_request<FleetAarImageUpload>(`${API_ENDPOINT}/${fleet_id}/aar/images`, {
+        method: 'POST',
+        token: access_token,
+        body: { size },
+    })
+}
+
+/** A /brs battle report of the fights that start at these times, put on the fleet's report. */
+export async function make_fleet_battle_report(access_token: string, fleet_id: number, starts: string[]): Promise<FleetAarBattleReport> {
+    return await api_request<FleetAarBattleReport>(`${API_ENDPOINT}/${fleet_id}/aar/battle-report`, {
+        method: 'POST',
+        token: access_token,
+        body: { starts },
+    })
+}
+
 // --- Overview: where the viewer's characters are ---------------------------
 
 /** One of the viewer's characters; no location when its token lacks esi-location.read_location.v1. */

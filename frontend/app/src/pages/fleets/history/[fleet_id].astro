@@ -20,10 +20,6 @@ const can_view_fleets = can(gates, 'fleets.view')
 if (!can_view_fleets)
     return HTTP_403_Forbidden()
 
-import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
-// Resolved alongside the page's own loads below; it never rejects.
-const can_schedule_promise = can_schedule_fleets(auth_token as string, gates)
-
 const fleet_id = parseInt(Astro.params.fleet_id ?? '0')
 
 if (isNaN(fleet_id))
@@ -41,9 +37,9 @@ import {
     get_fleet_my_srp,
     get_fleet_fights,
     get_fleet_participants,
-    get_fleet_composition,
+    get_fleet_aar,
+    type FleetAar,
     type FleetParticipants,
-    type FleetCompositionEntry,
 } from '@helpers/api.minmatar.org/fleets'
 import { settled_value } from '@helpers/settled'
 import { get_fleet_srp_review } from '@helpers/api.minmatar.org/srp'
@@ -104,15 +100,15 @@ let fleet_kills:FleetKills | null = null
 let srp_losses:FleetSrpLoss[] | null = null
 let fights:FleetFights | null = null
 let participants:FleetParticipants | null = null
-// The fits the FC set, for the read-only Ships tab.
-let composition:FleetCompositionEntry[] = []
+// The after action report written on the site; null until it's posted.
+let aar:FleetAar | null = null
 
-const composition_promise = fleet && !restricted ?
-    get_fleet_composition(auth_token as string, fleet_id).catch((error) => {
-        console.log(`Skipping fleet composition: ${error.message}`)
-        return []
+const aar_promise = fleet && !restricted ?
+    get_fleet_aar(auth_token as string, fleet_id).catch((error) => {
+        console.log(`Skipping after action report: ${error.message}`)
+        return null
     }) :
-    Promise.resolve([])
+    Promise.resolve(null)
 
 if (fleet?.tracking) {
     const [kills_result, fights_result, participants_result] = await Promise.allSettled([
@@ -152,8 +148,10 @@ if (fleet && !restricted && (await can_custom(gates, 'srp.fleet_deny', () => fal
     }
 }
 
-composition = await composition_promise
-const can_schedule = await can_schedule_promise
+aar = await aar_promise
+// Once, by whoever ran it; a report in Discord counts.
+const can_write_aar = Boolean(fleet?.can_manage && !aar && !fleet.aar_link && fleet.status !== 'cancelled' &&
+    (fleet.tracking ? fleet.tracking.end_time : new Date(fleet.start_time).getTime() < Date.now()))
 
 const can_remove_fleet = can(gates, 'fleets.delete') ||
                          user_character?.character_id === fleet?.fleet_commander_id
@@ -176,11 +174,8 @@ import PageTitle from '@components/page/PageTitle.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import FleetDetails from '@components/blocks/FleetDetails.astro';
-import Button from '@components/blocks/Button.astro';
+import FleetAarAction from '@components/blocks/FleetAarAction.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-
-import AddIcon from '@components/icons/buttons/AddIcon.astro';
-import FleetIcon from '@components/icons/buttons/FleetIcon.astro';
 
 import FleetSrpAction from '@components/blocks/FleetSrpAction.astro';
 import FleetHostStrip from '@components/blocks/FleetHostStrip.astro';
@@ -235,16 +230,7 @@ const breadcrumbs = [
             </Flexblock>
             <PageActions>
                 {srp_losses && <FleetSrpAction losses={srp_losses} fleet_id={fleet_id} />}
-                <Button href={translatePath('/fleets/history/')}>
-                    <FleetIcon slot="icon" />
-                    {t('fleet_history')}
-                </Button>
-                {can_schedule &&
-                    <Button href={translatePath('/fleets/add/')}>
-                        <AddIcon slot="icon" />
-                        {t('schedule_fleet')}
-                    </Button>
-                }
+                {can_write_aar && <FleetAarAction fleet_id={fleet_id} />}
             </PageActions>
         </FlexInline>
 
@@ -270,7 +256,7 @@ const breadcrumbs = [
                 srp_review={srp_review}
                 fights={fights}
                 participants={participants}
-                composition={composition}
+                aar={aar}
             />
         }
     </PageWide>

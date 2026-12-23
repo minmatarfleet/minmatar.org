@@ -84,7 +84,7 @@ const page_url = translatePath(`/fleets/history/${fleet_id}/report`)
 Astro.response.headers.set('HX-Push-Url', params ? `${page_url}?${params}` : page_url)
 
 const RETRY_URL = `${translatePath('/partials/fleet_battle_report_component')}?${query_string({ fleet_id, ...scope_params(scope) })}`
-const back_href = translatePath(fights?.live ? `/fleets/upcoming/${fleet_id}#aar` : `/fleets/history/${fleet_id}#aar`)
+const back_href = translatePath(fights?.live ? `/fleets/upcoming/${fleet_id}#fights` : `/fleets/history/${fleet_id}`)
 
 import FleetBattleReport from '@components/blocks/FleetBattleReport.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'

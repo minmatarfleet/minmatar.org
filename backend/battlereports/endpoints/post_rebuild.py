@@ -11,7 +11,7 @@ from authentication import AuthBearer
 from battlereports.endpoints import schemas, serializers
 from battlereports.endpoints.base import router
 from battlereports.endpoints.helpers import managed
-from battlereports.endpoints.post_report import (
+from battlereports.services.create import (
     MAX_BUILDING,
     building_count,
     claim_daily_build,

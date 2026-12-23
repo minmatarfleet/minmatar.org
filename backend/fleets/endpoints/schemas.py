@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -1161,3 +1161,116 @@ class FleetBattleSegment(BaseModel):
     name: str
     start: datetime
     end: datetime
+
+
+class FleetAarMoment(BaseModel):
+    # The engagement's start, for a moment the site filled in; else empty.
+    at: str = ""
+    time: str
+    # What the site knows: "Siseide, 38 killed, 12 lost".
+    label: str = ""
+    text: str = ""
+    auto: bool = False
+
+
+class FleetAarGroup(BaseModel):
+    id: int
+    name: str
+    kind: Optional[str] = None
+
+
+class FleetAarBattleReport(BaseModel):
+    slug: str
+    title: str
+    systems: List[str]
+    groups: List[FleetAarGroup]
+
+
+class FleetAarImage(BaseModel):
+    id: int
+    # Signed, for ten minutes.
+    url: str
+
+
+class FleetAarTotals(BaseModel):
+    ships_destroyed: int
+    isk_destroyed: int
+    ships_lost: int
+    isk_lost: int
+
+
+class FleetAarPilot(BaseModel):
+    character_id: int
+    character_name: str
+
+
+class FleetAarResponse(BaseModel):
+    """A fleet's after action report. ``posted_at`` is null for a draft."""
+
+    fleet_id: int
+    title: str
+    prologue: str
+    moments: List[FleetAarMoment]
+    went_well: List[str]
+    next_time: List[str]
+    closing: str
+    battle_report: Optional[FleetAarBattleReport] = None
+    images: List[FleetAarImage]
+    # Pilots the text names with @.
+    mentions: List[str]
+    totals: Optional[FleetAarTotals] = None
+    posted_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    can_edit: bool
+    # "private", "group" or "campaign": the report stays out of #aars.
+    site_only: str
+    # Empty, "posting", "posted", "failed" or "gone".
+    discord: str
+    # Who the writer can name; empty for readers.
+    pilots: List[FleetAarPilot]
+    can_add_screenshots: bool
+
+
+class FleetAarMomentRequest(BaseModel):
+    at: str = Field(default="", max_length=40)
+    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    text: str = Field(default="", max_length=2000)
+    auto: bool = False
+
+
+class FleetAarRequest(BaseModel):
+    # A Discord thread's name holds 100 characters.
+    title: str = Field(default="", max_length=100)
+    prologue: str = Field(default="", max_length=6000)
+    moments: List[FleetAarMomentRequest] = Field(
+        default_factory=list, max_length=60
+    )
+    went_well: List[Annotated[str, Field(max_length=500)]] = Field(
+        default_factory=list, max_length=30
+    )
+    next_time: List[Annotated[str, Field(max_length=500)]] = Field(
+        default_factory=list, max_length=30
+    )
+    closing: str = Field(default="", max_length=6000)
+    # False takes the battle report off the AAR.
+    battle_report: bool = True
+    # In order; a screenshot left out is taken off.
+    image_ids: List[int] = Field(default_factory=list, max_length=40)
+    # False saves a draft only the fleet's managers see.
+    post: bool = False
+
+
+class FleetAarImageRequest(BaseModel):
+    size: int
+
+
+class FleetAarImageUpload(BaseModel):
+    id: int
+    # Signed: the browser PUTs the file here with this content type.
+    url: str
+    content_type: str
+
+
+class FleetAarBattleReportRequest(BaseModel):
+    # The start of each fight that goes in, as /fights sends it.
+    starts: List[datetime]

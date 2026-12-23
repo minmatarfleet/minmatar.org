@@ -1,5 +1,6 @@
 """Client wrapper for interacting with Discord API"""
 
+import json
 import logging
 from urllib.parse import quote
 
@@ -44,6 +45,27 @@ def with_default_mentions(payload: dict) -> dict:
     if "allowed_mentions" in payload:
         return payload
     return {**payload, "allowed_mentions": TEXT_ALLOWED_MENTIONS}
+
+
+def _with_attachments(payload: dict, files) -> dict:
+    """The payload naming exactly these uploads as its attachments."""
+    return {
+        **with_default_mentions(payload),
+        "attachments": [
+            {"id": index, "filename": name}
+            for index, (name, _, _) in enumerate(files)
+        ],
+    }
+
+
+def _multipart(body: dict, files) -> dict:
+    """requests keywords for a body, multipart only when it has files."""
+    if not files:
+        return {"json": body}
+    return {
+        "data": {"payload_json": json.dumps(body)},
+        "files": {f"files[{index}]": file for index, file in enumerate(files)},
+    }
 
 
 # Default giveup_log_level is ERROR and creates Sentry issues (CELERY-JT).
@@ -444,6 +466,46 @@ class DiscordClient(DiscordBaseClient):
             f"{BASE_URL}/channels/{channel_id}/threads",
             json=payload,
         )
+
+    def create_forum_post(
+        self, channel_id, title: str, payload: dict, files=(), applied_tags=()
+    ):
+        """Start a forum thread with a full message payload and attachments.
+
+        files: (filename, bytes, content type) for each attachment.
+        """
+        body = {
+            "name": title[:100],
+            "message": _with_attachments(payload, files),
+        }
+        if applied_tags:
+            body["applied_tags"] = [str(tag) for tag in applied_tags]
+        return self.post(
+            f"{BASE_URL}/channels/{channel_id}/threads",
+            **_multipart(body, files),
+        )
+
+    def create_message_with_files(self, channel_id, payload: dict, files=()):
+        """Post a message with attachments; see create_forum_post."""
+        return self.post(
+            f"{BASE_URL}/channels/{channel_id}/messages",
+            **_multipart(_with_attachments(payload, files), files),
+        )
+
+    def replace_message(self, channel_id, message_id, payload: dict, files=()):
+        """Edit a message, its attachments replaced by ``files``."""
+        return self.patch(
+            f"{BASE_URL}/channels/{channel_id}/messages/{message_id}",
+            **_multipart(_with_attachments(payload, files), files),
+        )
+
+    def reopen_thread(self, thread_id, name: str = ""):
+        """Unarchive a thread, which its messages can't be edited without,
+        and rename it when ``name`` is given."""
+        body: dict = {"archived": False}
+        if name:
+            body["name"] = name[:100]
+        return self.patch(f"{BASE_URL}/channels/{thread_id}", json=body)
 
     def get_messages(self, channel_id, limit=100):
         """Get messages from a discord channel"""

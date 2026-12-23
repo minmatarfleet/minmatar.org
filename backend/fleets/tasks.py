@@ -835,3 +835,20 @@ def send_fleet_mail_batch(self, batch_id: int):
     if wait:
         raise self.retry(countdown=wait)
     return reason
+
+
+# Not deduped: a copy dropped while another runs would lose the newest save.
+@app.task(bind=True, dedupe=False, ignore_result=True, max_retries=5)
+def sync_fleet_aar_post(self, aar_id: int) -> None:
+    """Start the report's #aars thread, or edit it to match the report."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers import aar_post
+
+    try:
+        aar_post.sync(aar_id)
+    except aar_post.TryLater as error:
+        if self.request.retries >= self.max_retries:
+            aar_post.give_up(aar_id)
+            return
+        # 1, 2, 4, 8, 16 minutes.
+        raise self.retry(exc=error, countdown=60 * 2**self.request.retries)

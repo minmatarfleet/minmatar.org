@@ -1,0 +1,221 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetAar } from '@helpers/api.minmatar.org/fleets'
+import { get_player_icon } from '@helpers/eve_image'
+import { highlight_mentions } from '@helpers/fleet_aar'
+import { safe_href } from '@helpers/safe_html'
+
+/**
+ * A posted after action report, as everyone reads it. Pilots named with @
+ * stand out; an empty section isn't shown.
+ */
+interface Props {
+    report:         FleetAar;
+    fc:             { id: number, name: string };
+    /** The page's own title: the report's shows when the FC gave it another. */
+    fleet_title?:   string;
+    /** The #aars thread. */
+    discord_url?:   string | null;
+}
+
+const { report, fc, fleet_title = '', discord_url } = Astro.props
+
+const thread = safe_href(discord_url)
+const words = (text: string) => highlight_mentions(text, report.mentions)
+const moments = report.moments.map((moment) => ({ time: moment.time, text: moment.text || moment.label }))
+const learnings = [
+    { title: t('fleets.aar.went_well'), lines: report.went_well },
+    { title: t('fleets.aar.next_time'), lines: report.next_time },
+].filter((list) => list.lines.length > 0)
+const discord_note = !report.can_edit ? '' :
+    report.discord === 'posting' ? t('fleets.aar.posting') :
+    report.discord === 'failed' ? t('fleets.aar.failed') :
+    report.discord === 'gone' ? t('fleets.aar.gone') : ''
+
+import Markdown from '@components/blocks/Markdown.astro'
+---
+
+<article class="[ fleet-aar ]" aria-label={report.title}>
+    <header>
+        <img src={get_player_icon(fc.id, 128)} alt="" width="40" height="40" loading="lazy" />
+        <b>{fc.name}</b>
+        <span class="[ fleet-aar__links ]">
+            {report.battle_report && <a href={translatePath(`/brs/${report.battle_report.slug}/`)}>{t('fleets.fights.battle_report')}</a>}
+            {thread && <a href={thread} target="_blank" rel="noopener noreferrer">{t('fleets.aar.discord_thread')}</a>}
+            {report.can_edit && <a href={translatePath(`/fleets/history/${report.fleet_id}/aar/`)}>{t('fleets.aar.edit')}</a>}
+        </span>
+    </header>
+    {discord_note && <p class="[ fleet-aar__note ]" role="status">{discord_note}</p>}
+
+    {!fleet_title.startsWith(report.title.replace(/^\d{4}-\d\d-\d\d /, '')) && <p class="[ fleet-aar__title ]">{report.title}</p>}
+
+    <section>
+        <h2>{t('fleets.aar.prologue')}</h2>
+        <Markdown markdown={words(report.prologue)} class="[ fleet-aar__words ]" />
+    </section>
+
+    {moments.length > 0 &&
+        <section>
+            <h2>{t('fleets.fights.battle_report')}</h2>
+            <dl class="[ fleet-aar__moments ]">
+                {moments.map((moment) =>
+                    <div>
+                        <dt>{moment.time}</dt>
+                        <dd><Markdown markdown={words(moment.text)} class="[ fleet-aar__words ]" /></dd>
+                    </div>
+                )}
+            </dl>
+        </section>
+    }
+
+    {learnings.length > 0 &&
+        <section>
+            <h2>{t('fleets.aar.learnings')}</h2>
+            <div class="[ fleet-aar__learnings ]">
+                {learnings.map((list) =>
+                    <div>
+                        <h3>{list.title}</h3>
+                        <ul>
+                            {list.lines.map((line) => <li><Markdown markdown={words(line)} inline={true} inline_element="span" /></li>)}
+                        </ul>
+                    </div>
+                )}
+            </div>
+        </section>
+    }
+
+    {report.closing &&
+        <section>
+            <h2>{t('fleets.aar.closing')}</h2>
+            <Markdown markdown={words(report.closing)} class="[ fleet-aar__words ]" />
+        </section>
+    }
+
+    {report.images.map((image, index) =>
+        <a class="[ fleet-aar__image ]" href={image.url} target="_blank" rel="noopener noreferrer">
+            <img src={image.url} alt={t('fleets.aar.screenshot').replace('{number}', (index + 1).toString())} loading="lazy" />
+        </a>
+    )}
+</article>
+
+<style lang="scss">
+    .fleet-aar {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        padding: var(--space-m);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2xs) var(--space-xs);
+
+            b {
+                color: var(--highlight);
+            }
+        }
+
+        section {
+            max-width: 42rem;
+            color: var(--highlight);
+        }
+
+        h2 {
+            margin-block-end: var(--space-2xs);
+            color: var(--fleet-yellow);
+            font-size: var(--step-1);
+        }
+
+        h3 {
+            color: var(--highlight);
+            font-family: inherit;
+            font-size: var(--step--1);
+            font-weight: 600;
+            text-transform: none;
+        }
+
+        ul {
+            margin: 0;
+            padding-inline-start: var(--space-s);
+            list-style: disc;
+        }
+
+        :global(.aar-mention) {
+            color: var(--fleet-yellow);
+            font-weight: 600;
+        }
+
+        // A heading the FC put inside a section stays under the section's own.
+        :global(.fleet-aar__words :is(h1, h2, h3, h4)) {
+            color: var(--highlight);
+            font-size: var(--step-0);
+        }
+    }
+
+    .fleet-aar__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-s);
+        margin-inline-start: auto;
+        font-size: var(--step--1);
+
+        a {
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    .fleet-aar__title {
+        margin: 0;
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        line-height: 1.15;
+        text-transform: uppercase;
+    }
+
+    .fleet-aar__note {
+        margin: 0;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+    }
+
+    .fleet-aar__moments {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        margin: 0;
+
+        > div {
+            display: grid;
+            grid-template-columns: 3.5rem minmax(0, 1fr);
+        }
+
+        dt {
+            color: var(--fleet-yellow);
+            font-family: var(--heading-font);
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    .fleet-aar__learnings {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: var(--space-s) var(--space-m);
+    }
+
+    .fleet-aar__image img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--border-color);
+    }
+</style>

@@ -39,15 +39,18 @@ HOSTILE_GROUPS_LISTED = 3
 REPORT_WINDOW_PAD = timedelta(minutes=1)
 
 
-def aars_forum_url() -> str:
-    channel_id = getattr(
+def aars_channel_id() -> int:
+    return getattr(
         settings,
         "DISCORD_AARS_FORUM_CHANNEL_ID",
         DEFAULT_AARS_FORUM_CHANNEL_ID,
     )
+
+
+def aars_forum_url() -> str:
     return (
         f"https://discord.com/channels/{settings.DISCORD_GUILD_ID}"
-        f"/{channel_id}"
+        f"/{aars_channel_id()}"
     )
 
 

@@ -150,7 +150,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
             }
 
             {summary_only ?
-                <a class="[ fleet-kills__to-fights ]" href="#aar">{t('fleets.kills.see_fights')}</a>
+                null
                 :
                 <>
             <section class="[ fleet-kills__hulls ]" aria-labelledby="fleet-hulls-title">
@@ -226,10 +226,6 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 </Flexblock>
 
 <style lang="scss">
-    .fleet-kills__to-fights {
-        align-self: flex-start;
-        font-weight: 700;
-    }
 
     .fleet-kills h3 {
         font-size: var(--step-1);

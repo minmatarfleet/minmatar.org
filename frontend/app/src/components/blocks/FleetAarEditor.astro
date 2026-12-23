@@ -1,0 +1,517 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetAar } from '@helpers/api.minmatar.org/fleets'
+import { editor_scope, IMAGES_MAX, PARTIAL } from '@helpers/fleet_aar'
+import { format_isk } from '@helpers/numbers'
+
+/**
+ * Where the FC writes the fleet's after action report. It starts with the
+ * times, places and numbers the site knows. A draft saves itself; a posted
+ * report changes only when the FC saves it (docs/fleets/after-action-reports.md).
+ */
+interface Props {
+    report:             FleetAar;
+    /** The fleet has fights to make a battle report from. */
+    has_fights?:        boolean;
+    /** A report already written in Discord. */
+    aar_link?:          string | null;
+    /** The FC and fleet managers change that link. */
+    can_edit_link?:     boolean;
+}
+
+const { report, has_fights = false, aar_link, can_edit_link = false } = Astro.props
+
+const posted = Boolean(report.posted_at)
+const save_label = posted ? t('fleets.aar.save') : report.site_only ? t('fleets.aar.publish') : t('fleets.aar.post')
+const why_site_only = { private: 'fleets.aar.site_only.private', group: 'fleets.aar.site_only.group', campaign: 'fleets.aar.site_only.campaign' } as const
+const note = report.site_only ? t(why_site_only[report.site_only as keyof typeof why_site_only]) :
+    report.discord === 'failed' ? t('fleets.aar.failed') :
+    report.discord === 'gone' ? t('fleets.aar.gone') :
+    posted ? t('fleets.aar.edits_post') : ''
+const words = {
+    image_failed: t('fleets.aar.image_failed'),
+    image_type: t('fleets.aar.image_type'),
+    image_max: t('fleets.aar.image_max').replace('{count}', IMAGES_MAX.toString()),
+}
+const totals = report.totals
+const ships = (count: number) => count === 1 ? t('fleets.outcome.ship_one') : t('fleets.outcome.ships').replace('{count}', count.toString())
+const lists = [
+    { key: 'went_well', title: t('fleets.aar.went_well') },
+    { key: 'next_time', title: t('fleets.aar.next_time') },
+]
+
+import AARLinkButton from '@components/blocks/AARLinkButton.astro'
+import Button from '@components/blocks/Button.astro'
+import FleetAarBattleReport from '@components/blocks/FleetAarBattleReport.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<div
+    class="[ aar-editor ]"
+    x-data={editor_scope(report, { image: '/api/fleet_aar_image' + `?fleet_id=${report.fleet_id}` }, words)}
+    x-on:beforeunload.window="(dirty || uploading > 0) && $event.preventDefault()"
+    x-on:fleet-aar-battle-report.window="battle_report = true"
+>
+    <form
+        x-ref="form"
+        hidden
+        hx-post={`${translatePath(PARTIAL)}?fleet_id=${report.fleet_id}`}
+        hx-trigger="save"
+        hx-target="#aar-status"
+        hx-swap="innerHTML"
+        hx-sync="this:replace"
+        x-on:submit.prevent=""
+        x-on:htmx:after-request="sent($event)"
+    >
+        <input type="hidden" name="report" x-bind:value="body" />
+        <input type="hidden" name="post" x-bind:value="post ? '1' : ''" />
+    </form>
+
+    <div class="[ aar-editor__title ]">
+        <Textarea variant="bare" rows="1" maxlength="100" aria-label={t('fleets.aar.title')} x-model="title" x-on:keydown.enter.prevent="" />
+    </div>
+
+    <div
+        class="[ aar-editor__words ]"
+        x-ref="words"
+        x-on:focusin="if ($event.target.matches('[data-words]')) field = $event.target; else if (!$event.target.closest('[role=listbox]')) naming.open = false"
+        x-on:input="look_for_name($event.target)"
+        x-on:keydown.capture="name_key($event)"
+    >
+        <div class="[ aar-editor__toolbar ]" role="toolbar" aria-label={t('fleets.aar.toolbar')}>
+            <StylessButton type="button" aria-label={t('fleets.aar.bold')} title={t('fleets.aar.bold')} x-on:click="bold()"><b>B</b></StylessButton>
+            <StylessButton type="button" aria-label={t('fleets.aar.heading')} title={t('fleets.aar.heading')} x-on:click="heading()"><b>H</b></StylessButton>
+            <StylessButton type="button" aria-label={t('fleets.aar.name_pilot')} title={t('fleets.aar.name_pilot')} x-on:click="mention()"><b>@</b></StylessButton>
+            {report.can_add_screenshots &&
+                <>
+                    <StylessButton type="button" class="[ aar-editor__add-image ]" x-on:click="$refs.files.querySelector('input').click()" x-bind:disabled="uploading > 0">
+                        <span x-text={`uploading > 0 ? ${JSON.stringify(t('fleets.aar.uploading'))} : ${JSON.stringify(t('fleets.aar.add_screenshots'))}`}>{t('fleets.aar.add_screenshots')}</span>
+                    </StylessButton>
+                    <span x-ref="files" hidden><Input type="file" accept="image/*" multiple aria-label={t('fleets.aar.add_screenshots')} x-on:change="add_images($event.target)" /></span>
+                </>
+            }
+        </div>
+
+        <section>
+            <h2 id="aar-prologue">{t('fleets.aar.prologue')}</h2>
+            <Textarea variant="bare" rows="3" maxlength="6000" data-words aria-labelledby="aar-prologue" placeholder={t('fleets.aar.why_form')} x-model="prologue" />
+        </section>
+
+        <section>
+            <header>
+                <h2>{t('fleets.fights.battle_report')}</h2>
+                <StylessButton type="button" class="[ aar-editor__link ]" x-on:click="add_moment()">{t('fleets.aar.add_moment')}</StylessButton>
+            </header>
+            <ol class="[ aar-editor__moments ]" role="list">
+                <template x-for="(moment, index) in moments" x-bind:key="moment.key">
+                    <li>
+                        <b x-show="moment.auto" x-text="moment.time"></b>
+                        <template x-if="!moment.auto">
+                            <div class="[ aar-editor__time ]">
+                                <Input type="text" size="sm" inputmode="numeric" maxlength="5" placeholder="19:00" pattern="([01]\d|2[0-3]):[0-5]\d" required data-moment-time aria-label={t('fleets.aar.moment_time')} x-model="moment.time" x-on:change="tidy_time(moment)" />
+                            </div>
+                        </template>
+                        <div>
+                            <small x-show="moment.label" x-text="moment.label"></small>
+                            <Textarea variant="bare" rows="1" maxlength="2000" data-words placeholder={t('fleets.aar.what_happened')} x-bind:aria-label={`${JSON.stringify(t('fleets.aar.what_happened_at'))}.replace('{time}', moment.time)`} x-model="moment.text" />
+                        </div>
+                        <StylessButton type="button" class="[ aar-editor__remove ]" x-bind:aria-label={`${JSON.stringify(t('fleets.aar.remove_moment'))}.replace('{time}', moment.time)`} x-on:click="moments.splice(index, 1)">×</StylessButton>
+                    </li>
+                </template>
+            </ol>
+        </section>
+
+        <section>
+            <h2>{t('fleets.aar.learnings')}</h2>
+            <div class="[ aar-editor__learnings ]">
+                {lists.map((list) =>
+                    <div>
+                        <h3 id={`aar-${list.key}`}>{list.title}</h3>
+                        <ul>
+                            <template x-for={`(line, index) in ${list.key}`} x-bind:key="index">
+                                <li x-bind:class="{ 'is-empty': !line.trim() }">
+                                    <Textarea
+                                        variant="bare"
+                                        rows="1"
+                                        maxlength="500"
+                                        data-words
+                                        aria-labelledby={`aar-${list.key}`}
+                                        placeholder={t('fleets.aar.add_one')}
+                                        x-model={`${list.key}[index]`}
+                                        x-on:input={`grow(${list.key})`}
+                                        x-on:keydown.enter={`next_line($event, ${list.key}, index)`}
+                                    />
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                )}
+            </div>
+        </section>
+
+        <section>
+            <h2 id="aar-closing">{t('fleets.aar.closing')}</h2>
+            <Textarea variant="bare" rows="1" maxlength="6000" data-words aria-labelledby="aar-closing" placeholder={t('fleets.aar.optional')} x-model="closing" />
+            <p class="[ aar-editor__error ]" role="alert" x-text="image_error" x-bind:hidden="!image_error" hidden></p>
+            <ul class="[ aar-editor__images ]" role="list" x-bind:hidden="images.length === 0" hidden>
+                <template x-for="(image, index) in images" x-bind:key="image.id">
+                    <li>
+                        <img x-bind:src="image.url" x-bind:alt={`${JSON.stringify(t('fleets.aar.screenshot'))}.replace('{number}', index + 1)`} />
+                        <StylessButton type="button" x-bind:aria-label={`${JSON.stringify(t('fleets.aar.remove_screenshot'))}.replace('{number}', index + 1)`} x-on:click="images.splice(index, 1)">×</StylessButton>
+                    </li>
+                </template>
+            </ul>
+        </section>
+
+        <ul class="[ aar-editor__names ]" role="listbox" aria-label={t('fleets.aar.name_pilot')} x-cloak x-show="naming.open" x-bind:style="{ top: naming.top + 'px' }">
+            <template x-for="(name, index) in names" x-bind:key="name">
+                <li role="option" x-text="name" x-bind:aria-selected="(index === naming.active).toString()" x-on:mousedown.prevent="pick_name(name)"></li>
+            </template>
+        </ul>
+    </div>
+
+    <aside class="[ aar-editor__side ]" x-bind:hidden={totals || report.battle_report || has_fights ? undefined : 'true'} hidden={!totals && !report.battle_report && !has_fights}>
+        {totals &&
+            <dl>
+                <div>
+                    <dt>{t('fleets.outcome.destroyed')}</dt>
+                    <dd class="[ aar-editor__destroyed ]">{format_isk(totals.isk_destroyed)}</dd>
+                    <dd>{ships(totals.ships_destroyed)}</dd>
+                </div>
+                <div>
+                    <dt>{t('fleets.outcome.lost')}</dt>
+                    <dd class="[ aar-editor__lost ]">{format_isk(totals.isk_lost)}</dd>
+                    <dd>{ships(totals.ships_lost)}</dd>
+                </div>
+            </dl>
+        }
+        <FleetAarBattleReport fleet_id={report.fleet_id} battle_report={report.battle_report} can_make={has_fights} />
+    </aside>
+
+    <div class="[ aar-editor__post ]">
+        <Button type="button" variant="primary" x-on:click="send(true)" x-bind:disabled="!ready || post" disabled off_disable={true} aria-describedby="aar-status">{save_label}</Button>
+        <p id="aar-status" x-ref="status" role="status"></p>
+    </div>
+
+    <div class="[ aar-editor__more ]">
+        {note && <p>{note}</p>}
+        {!posted && can_edit_link && <AARLinkButton aarlink={aar_link ?? undefined} fleet_id={report.fleet_id} can_edit={true} />}
+    </div>
+</div>
+
+<style lang="scss">
+    .aar-editor {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 17rem;
+        grid-template-rows: auto auto auto 1fr;
+        grid-template-areas:
+            'title side'
+            'words side'
+            'words post'
+            'words more';
+        gap: var(--space-2xs);
+        max-width: var(--max-col-width);
+
+        [hidden],
+        &[hidden] {
+            display: none;
+        }
+
+        h2 {
+            color: var(--fleet-yellow);
+            font-size: var(--step-1);
+        }
+
+        h3 {
+            color: var(--highlight);
+            font-family: inherit;
+            font-size: var(--step--1);
+            font-weight: 600;
+            text-transform: none;
+        }
+
+        :global(textarea) {
+            max-height: none;
+            padding: 0;
+            color: var(--highlight);
+            vertical-align: top;
+        }
+
+        :global(textarea::placeholder) {
+            color: var(--faded);
+        }
+    }
+
+    .aar-editor__title,
+    .aar-editor__words,
+    .aar-editor__side {
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .aar-editor__title {
+        grid-area: title;
+        padding: var(--space-xs) var(--space-s);
+
+        :global(textarea) {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            line-height: 1.15;
+            text-transform: uppercase;
+        }
+    }
+
+    .aar-editor__words {
+        position: relative;
+        grid-area: words;
+
+        > section {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            padding: var(--space-s);
+            border-block-start: 1px solid var(--border-color);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+    }
+
+    .aar-editor__toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        padding-inline: var(--space-3xs);
+        background-color: var(--component-background);
+        color: var(--highlight);
+
+        :global(button) {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+
+        :global(.aar-editor__add-image) {
+            margin-inline-start: auto;
+            padding-inline: var(--space-xs);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+    }
+
+    .aar-editor :global(.aar-editor__link) {
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .aar-editor__moments {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: 4rem minmax(0, 1fr) auto;
+            gap: var(--space-2xs);
+            padding-block: var(--space-2xs);
+            border-block-start: 1px solid var(--border-color);
+        }
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-weight: 400;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+    }
+
+    .aar-editor__time :global(input) {
+        padding: var(--space-3xs);
+        font-family: var(--heading-font);
+    }
+
+    .aar-editor :global(.aar-editor__remove) {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        margin-block: calc(-1 * var(--space-3xs));
+        color: var(--faded);
+
+        &:hover,
+        &:focus-visible {
+            color: var(--highlight);
+        }
+    }
+
+    .aar-editor__learnings {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s);
+
+        ul {
+            margin: 0;
+            padding-inline-start: var(--space-s);
+            color: var(--highlight);
+            list-style: disc;
+        }
+
+        .is-empty {
+            margin-inline-start: calc(-1 * var(--space-s));
+            list-style: none;
+        }
+    }
+
+    .aar-editor__images {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            position: relative;
+        }
+
+        img {
+            display: block;
+            width: 11rem;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+
+        :global(button) {
+            position: absolute;
+            top: 0;
+            right: 0;
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+            background-color: var(--background);
+            color: var(--highlight);
+        }
+    }
+
+    .aar-editor__names {
+        position: absolute;
+        left: var(--space-s);
+        z-index: 2;
+        min-width: 14rem;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--background);
+        list-style: none;
+
+        li {
+            padding: var(--space-2xs) var(--space-s);
+            cursor: pointer;
+
+            &[aria-selected='true'],
+            &:hover {
+                background-color: var(--border-color);
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .aar-editor__side {
+        grid-area: side;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+
+        dl {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin: 0;
+        }
+
+        dt {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+
+        dt + dd {
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            line-height: 1.1;
+        }
+
+        dt + .aar-editor__destroyed { color: var(--alliance-blue-300); }
+        dt + .aar-editor__lost { color: var(--fleet-red-text); }
+    }
+
+    .aar-editor__post {
+        grid-area: post;
+
+        :global(.button) {
+            width: 100%;
+        }
+
+        p {
+            min-height: 1lh;
+            margin-block-start: var(--space-2xs);
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+    }
+
+    .aar-editor__post :global([role='alert']),
+    .aar-editor__error {
+        color: var(--fleet-red-text);
+    }
+
+    .aar-editor__more {
+        grid-area: more;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        font-size: var(--step--1);
+    }
+
+    @media (max-width: 64rem) {
+        .aar-editor {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: none;
+            grid-template-areas: 'title' 'words' 'side' 'more' 'post';
+        }
+
+        // In reach while the FC writes.
+        .aar-editor__post {
+            position: sticky;
+            bottom: 0;
+            z-index: 1;
+            padding-block: var(--space-xs) var(--space-3xs);
+            background-color: var(--background);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .aar-editor__learnings {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
