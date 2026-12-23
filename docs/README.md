@@ -27,6 +27,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/learning-center/README.md](design/learning-center/README.md) | current | The approved Learning Center design (#3804): what changes from the live page, the structure and sizes, and what the site has to build on |
 | [design/doctrines/README.md](design/doctrines/README.md) | current | The approved doctrines list and doctrine page, not built yet (#3806): each small change and why, structure, phone layout and what it builds on |
 | [design/share-the-fight/README.md](design/share-the-fight/README.md) | current | The approved call on every fleet for a video, combat logs and screenshots, not built yet (#3809): what changed while designing it, structure, phone layout, style and what it builds on |
+| [design/corporation-page/README.md](design/corporation-page/README.md) | current | The approved corporation page and application flow, not built yet (#3815): what changes and why, structure, phone layout, style and what it builds on |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |

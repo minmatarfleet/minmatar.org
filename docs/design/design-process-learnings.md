@@ -34,7 +34,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
     ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. The longest looks as calm as
     the shortest.
-11. **What it replaces:** name the live pages, and where each of their actions goes.
+11. **What it replaces:** name the live pages, and where each of their actions goes. For a form, list every question it asks
+    today, text fields included, and tick each one off on the board.
 12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
@@ -107,6 +108,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   with a key above the list, when the site already had an outline with its label set into the border.
 - **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
   *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
+- **Start from the live form's questions.** Open the form's code and write out every question, in order, with its kind (one
+  answer, several, text) and the fields that only appear after an answer. Draw them all, or say which one goes and why.
+  *Why:* a redrawn application had only its buttons and lists. Both text boxes were gone without a word, and one question
+  that takes a single answer said "pick at least one".
+- **Show the whole page.** Capture and draw the full height, not the first screen. Put production today in one row of the canvas
+  and the proposals in the row under it.
+  *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too.
 - **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
   earlier one.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back.
@@ -146,7 +154,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   names, deployment stations and anything else the site only shows to members, and look at the signed-out board for the
   same things.
   *Why:* a fitting page showed the deployment station in every state, signed out too. It was found while exporting the
-  screens, after the design was approved.
+  screens, after the design was approved. Figures you worked out from the database for the boards, such as what a typical
+  member does in a month, aren't public either: use made-up ones in the exported screens and say so.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
   what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
@@ -227,6 +236,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **A call to action sits above the tabs.** It is about the whole page, so it doesn't belong inside Overview. Use one card, tick off
   what is done, and take the card away when nothing is left to do. What people hand in gets a tab of its own.
   *Why:* the ask was drawn as part of Overview, and had to be moved.
+- **An action in a row of tabs goes last and looks different.** Give it an outbound icon, and let it open the job at once.
+  Don't put a page about the action behind the tab first.
+  *Why:* Apply sat between two tabs, opened a page about applying, and had a second button in the header.
+- **No bar fixed to the end of a form.** The button comes after the last question. What is missing shows on the question itself:
+  an outline and one line that says what to do.
+  *Why:* a bar that counted the answers left was questioned at first sight.
 - **Keep the same layout for the same job.** Members uses the same queue-and-review layout as Requests, with
   different filters, header buttons and tab names.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
@@ -289,6 +304,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Cutting words can leave a page looking unfinished.** Use large ship renders, picture cards and rows that fill their
   width. A thin row with a small thumbnail looks like a placeholder.
   *Why:* the simplified planner came back as "primitive", and its list of plans as "very low quality".
+- **A large number on its own looks unfinished.** Give it something to compare with, such as the same figure for each of the
+  last three months in small bars. If the panel then outgrows its neighbours, give it a row of its own.
+  *Why:* three bare numbers in a card were "primitive". With charts, the card left the two beside it half empty until it
+  took the full width.
+- **One set of columns for the whole page.** Every section uses the same column edges, not only the cards within one section.
+  *Why:* each section was tidy alone, and the page still came back as not lined up.
 
 ## Content
 
@@ -315,6 +336,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
   they were shared.
+- **Say what a number counts, in its label.** If the label can't say it in a few words, the number is probably the wrong one.
+  *Why:* "123 fleets" on a corporation's page read as its own fleets. It was alliance fleets that any member had joined.
+- **Show what is normal for one person, in a month.** Totals and shares say how big a group is. Someone deciding whether to join
+  wants to know what a typical member does. Use the median and whole months, and count quiet members as zero.
+  *Why:* a chart of pilots by fleets flown was replaced by fleets, kills and voice for a typical pilot, first over 90 days
+  and then by month.
+- **When a label changes, check the data behind it.** Write what is missing in the issue.
+  *Why:* "Fleet turnout by hour" became "Combat activity by hour", and the chart has no kills in it. Hours in voice turned out
+  to cover only one of the two places pilots talk.
 - **Keep warnings apart from small print.** The line about losing your account sits on its own, not among the terms.
 - **Put one fact on each line.** "Corp · tenure · applied date · waiting" on one line was "too much in one little
   line". Keep the line that drives the decision (how long they've waited) and move the rest to hover text.
@@ -371,6 +401,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Show every step from the start.** A tracker lists what is done, what is happening now and what comes next, including the
   steps that are ours.
   *Why:* a page that only showed the current step was the first thing sent back.
+- **Look for what already does part of the job.** Read the live page's other tabs and what the bot sends before you add a
+  reminder, a step or a figure. Then show what already happened ("We reminded your recruiters on Dec 20").
+  *Why:* a design for waiting applicants began with a button to nudge recruiters. The bot had been doing it, and the steps and
+  the answer time were already on the Apply tab.
 - **Let pilots pick instead of paste.** Offer what we already know, such as their losses during the fleet. A pasted link is the
   fallback.
   *Why:* a pilot on a phone doesn't have the link.
