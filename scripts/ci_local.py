@@ -948,7 +948,8 @@ RUST_BROWSER = """
 set -e
 node testing/helpers/ensure_chromium.mjs >/dev/null
 npm run rust:build
-PORT=6017 npm run rust:serve-local > /tmp/ci_local_rust.log 2>&1 &
+# Not through npm: killing npm leaves the server running, and the next run then fails on its port.
+(export $(cat .env.BUILDONLY); PORT=6017 RUST_SERVE_PUBLIC=1 exec node rust/server.mjs) > /tmp/ci_local_rust.log 2>&1 &
 server=$!
 trap 'kill $server' EXIT
 for i in $(seq 1 90); do
