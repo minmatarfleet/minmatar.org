@@ -1,0 +1,46 @@
+---
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { BuybackHistory as BuybackHistoryData } from '@dtypes/api.minmatar.org'
+import { get_buyback_history } from '@helpers/api.minmatar.org/buybacks'
+import { BUYBACK_HISTORY_PAGE_SIZE, buyback_history_params, buyback_history_query } from '@helpers/buyback_history'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+const params = buyback_history_params(Astro.url.searchParams)
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let fetching_error: Error | false = false
+let history: BuybackHistoryData | null = null
+
+try {
+    history = await get_buyback_history(
+        {
+            kind: params.kind,
+            order: params.order,
+            limit: BUYBACK_HISTORY_PAGE_SIZE,
+            offset: (params.page - 1) * BUYBACK_HISTORY_PAGE_SIZE,
+        },
+        auth_token,
+    )
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import BuybackHistory from '@components/blocks/buyback/BuybackHistory.astro'
+---
+
+{fetching_error !== false &&
+    <ErrorRefetch
+        args={{
+            partial: translatePath(`/partials/buyback_history_component/${buyback_history_query(params)}`),
+            error: fetching_error,
+            delay: delay,
+        }}
+    />
+}
+{history && <BuybackHistory history={history} {...params} />}

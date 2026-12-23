@@ -80,6 +80,16 @@ export function freight_tabs(t: Translate, translatePath: TranslatePath, can_man
     ]
 }
 
+/** Buyback settings is the gear at the end, for whoever manages buyback (`buyback.manage`) only. */
+export function buyback_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
+    return [
+        { id: 'sell', label: t('page_tabs.sell'), href: translatePath('/market/buyback/') },
+        { id: 'buy', label: t('page_tabs.buy'), href: translatePath('/market/buyback/buy/') },
+        { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/buyback/history/') },
+        ...(can_manage ? [{ id: 'settings', label: t('manage.buyback.crumb'), href: translatePath('/market/buyback/settings/'), icon: 'cog' as const }] : []),
+    ]
+}
+
 /** The LP team also gets the desk, and whoever sets the prices the gear at the end, which opens them over `path`. */
 export function loyalty_tabs(
     t: Translate,

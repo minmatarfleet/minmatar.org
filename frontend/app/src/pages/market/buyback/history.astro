@@ -1,0 +1,115 @@
+---
+import { escape_html } from '@helpers/string'
+import { i18n } from '@helpers/i18n'
+import { login_redirect } from '@helpers/http_responses'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Alert } from '@dtypes/layout_components'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+import { buyback_tabs } from '@helpers/page_tabs'
+import { buyback_history_params, buyback_history_query } from '@helpers/buyback_history'
+import {
+    post_buyback_purchase_order_cancel,
+    post_buyback_purchase_order_complete,
+} from '@helpers/api.minmatar.org/buybacks'
+
+const { auth_token, user } = get_request_user(Astro)
+const is_logged_in = !!(user && auth_token)
+
+const HISTORY_PATH = translatePath('/market/buyback/history/')
+const params = buyback_history_params(Astro.url.searchParams)
+
+// A link to one purchase, or a change to one, is only for whoever may see it.
+if (!is_logged_in && (params.order || Astro.request.method === 'POST'))
+    return login_redirect(Astro)
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+if (Astro.request.method === 'POST') {
+    const data = await Astro.request.formData()
+    const action = String(data.get('action') ?? '').trim()
+    const order_id = parseInt(String(data.get('order_id') ?? ''), 10)
+    let done = ''
+    try {
+        if (order_id > 0 && action === 'complete') {
+            await post_buyback_purchase_order_complete(auth_token as string, order_id)
+            done = action
+        } else if (order_id > 0 && action === 'cancel') {
+            await post_buyback_purchase_order_cancel(auth_token as string, order_id)
+            done = action
+        }
+    } catch {
+        Astro.cookies.set('buyback_order_error', t('buyback.purchase.orders.mutation_error'), { path: '/' })
+    }
+    const query = new URLSearchParams()
+    if (done) query.set('done', done)
+    if (order_id > 0) query.set('order', String(order_id))
+    return Astro.redirect(`${HISTORY_PATH}?${query}`)
+}
+
+const page_title = t('buyback_history.page_title')
+const alert_of = (content: string): Alert => ({ title: t('buyback.page_title'), content })
+
+let alert: Alert | null = null
+const done_action = Astro.url.searchParams.get('done')
+if (done_action === 'complete') alert = alert_of(t('buyback.purchase.orders.done_complete'))
+if (done_action === 'cancel') alert = alert_of(t('buyback.purchase.orders.done_cancel'))
+if (Astro.cookies.has('buyback_order_error')) {
+    alert = alert_of(escape_html(Astro.cookies.get('buyback_order_error')?.value as string))
+    Astro.cookies.delete('buyback_order_error', { path: '/' })
+}
+
+const can_manage = await get_gates(Astro).then((gates) => can(gates, 'buyback.manage')).catch(() => false)
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('buyback.page_title'), accumulated_path: '/market/buyback/' },
+    { page_title: t('page_tabs.history'), accumulated_path: Astro.url.pathname },
+]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import BuybackHistorySkeleton from '@components/blocks/buyback/BuybackHistorySkeleton.astro'
+---
+
+<Viewport
+    title={page_title}
+    meta_description={t('buyback.history.meta_description')}
+    components={{
+        alert_dialog: true,
+    }}
+>
+    <PageWide
+        cover={{
+            image: '/images/buyback-cover.jpg',
+            image_990: '/images/buyback-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        breadcrumbs={breadcrumbs}
+        data-spacing="compact"
+        x-data={`{
+            init() {
+                ${alert ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
+            }
+        }`}
+    >
+        <PageHeading
+            slot="header"
+            title={t('buyback.page_title')}
+            tabs={buyback_tabs(t, translatePath, can_manage)}
+            tabs_label={t('page_tabs.buyback_label')}
+            active_tab="history"
+        />
+
+        <LazyPartial
+            id="buyback-history"
+            url={translatePath(`/partials/buyback_history_component/${buyback_history_query(params)}`)}
+        >
+            <BuybackHistorySkeleton />
+        </LazyPartial>
+    </PageWide>
+</Viewport>

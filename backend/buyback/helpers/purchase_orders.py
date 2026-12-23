@@ -152,6 +152,29 @@ def _match_entity_ids(order: BuybackPurchaseOrder) -> set[int]:
     return ids
 
 
+def pending_order_entity_ids() -> set[int]:
+    """Characters and corps any pending purchase could be contracted to:
+    ``_match_entity_ids`` over all of them, in three queries."""
+    pending = list(
+        BuybackPurchaseOrder.objects.filter(
+            status=BuybackPurchaseOrder.Status.PENDING
+        ).values_list("character_id", "created_by_id")
+    )
+    user_ids = {user_id for _, user_id in pending}
+    ids = {character_id for character_id, _ in pending}
+    for pair in EveCharacter.objects.filter(user_id__in=user_ids).values_list(
+        "character_id", "corporation_id"
+    ):
+        ids.update(pair)
+    ids.update(
+        EveCorporation.objects.filter(ceo__user_id__in=user_ids).values_list(
+            "corporation_id", flat=True
+        )
+    )
+    ids.discard(None)
+    return ids
+
+
 def _sold_by_type_since(entity_ids: set[int], since) -> dict[int, int]:
     if not entity_ids:
         return {}

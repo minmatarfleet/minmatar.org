@@ -78,6 +78,7 @@ from tech import testdata
 
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
+from ._buyback import seed_buyback
 from ._lp_purchases import seed_lp_purchases
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
@@ -309,6 +310,7 @@ class Command(BaseCommand):
         seed_fleet_media([admin, member, fc])
         seed_associates(admin, [member, coordinator])
         seed_lp_purchases(admin, member, fc)
+        seed_buyback(admin, member, MEMBER_CHARACTER_ID)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
