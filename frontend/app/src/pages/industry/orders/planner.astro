@@ -11,7 +11,7 @@ const is_logged_in = !!(user && auth_token)
 
 import { get_order_by_id, get_planner_facilities, get_planner_invention } from '@helpers/api.minmatar.org/industry'
 import { get_characters } from '@helpers/api.minmatar.org/characters'
-import { build_page_url } from '@helpers/build_profit'
+import { build_page_url, read_plan_settings } from '@helpers/build_profit'
 import { get_ship_info } from '@helpers/sde/ships'
 import { get_item_name } from '@helpers/sde/items'
 import type { IndustrySingleOrder, RootSingleItem, Character } from '@dtypes/api.minmatar.org'
@@ -55,6 +55,8 @@ if (!asks_product)
 
 // The parts that page found worth building (?build=<type ids>); every other part is bought.
 const build_param = Astro.url.searchParams.get('build')
+// The copy and settings that page worked with.
+const plan_settings = read_plan_settings(Astro.url.searchParams)
 const build_type_ids = build_param === null ? null : build_param.split(',').map(Number).filter((id) => Number.isInteger(id) && id > 0)
 
 try {
@@ -305,21 +307,21 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         x-data={`{
                             quantity: ${product.quantity},
                             max_runs_per_job: '',
-                            blueprint_me: ${default_blueprint_me},
-                            blueprint_te: ${default_blueprint_te},
+                            blueprint_me: ${is_invented ? default_blueprint_me : plan_settings.me ?? default_blueprint_me},
+                            blueprint_te: ${is_invented ? default_blueprint_te : plan_settings.te ?? default_blueprint_te},
                             facility_key: '${default_facility}',
-                            compressed: true,
+                            compressed: ${plan_settings.buy_ore},
                             character_id: '',
                             use_reprocessing_implants: false,
                             is_navy_hull: ${is_navy_hull ? 'true' : 'false'},
                             is_invented: ${is_invented ? 'true' : 'false'},
-                            blueprint_source: 'invent',
-                            decryptor: 'auto',
+                            blueprint_source: '${is_invented && plan_settings.me !== null ? 'supplied_bpc' : 'invent'}',
+                            decryptor: '${plan_settings.decryptor}',
                             invention_source_type_id: '',
-                            bpc_me: 2,
-                            bpc_te: 4,
+                            bpc_me: ${plan_settings.me ?? 2},
+                            bpc_te: ${plan_settings.te ?? 4},
                             isk_per_lp: '',
-                            include_freight: true,
+                            include_freight: ${plan_settings.freight},
                             own_freight: '',
                             price_adjust: '',
                             build_fuel_blocks: false,
@@ -979,6 +981,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         exclude_type_ids: this.excludeTypeIds(),
                                         exclude_strictly: ${build_type_ids !== null},
                                         include_freight: !!this.include_freight,
+                                        max_job_hours: ${plan_settings.max_job_hours},
+                                        refining_tax_percent: ${plan_settings.refining_tax_percent},
                                     }
                                     const own_freight = parseFloat(this.own_freight)
                                     if (own_freight >= 0)

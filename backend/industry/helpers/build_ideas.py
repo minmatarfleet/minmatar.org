@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from app.cache import CachedRollup
 from industry.helpers.build_planner import CATEGORY_SHIP
+from industry.helpers.build_options import ItemChoice
 from industry.helpers.build_profit import SALES_DAYS, build_profit
 from market.helpers.restock import restock_location
 from market.models import EveMarketInferredSale
@@ -49,7 +50,7 @@ def _best_sellers() -> list[int]:
 def _idea(type_id: int) -> dict | None:
     """The ship at its best location, or None when it isn't worth making."""
     try:
-        result = build_profit(type_id)
+        result = build_profit(ItemChoice(type_id))
     except LookupError:
         return None
     best = next(iter(result["locations"]), None)

@@ -1,0 +1,80 @@
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
+import { DEFAULT_BUILD_SETTINGS } from '@helpers/build_settings'
+import { build_choice, build_invention, build_loss, build_profit } from '../../../fixtures/features/industry'
+
+type Ctx = { canvasElement: HTMLElement }
+
+export default {
+    title: 'Features/Industry/BuildTabs',
+    component: BuildTabs,
+    parameters: {
+        docs: {
+            description: {
+                component: 'Under `BuildHeader`: where to build it, what to build or buy, how to invent it, and the settings. The tabs are links; what is picked in them goes into the header\'s form. A tab with nothing to decide isn\'t there.',
+            },
+        },
+    },
+    argTypes: {
+        choice: { control: 'object', description: 'What the address asks for; `tab` is the one shown.' },
+        profit: { control: 'object', description: 'What `get_build_profit()` returned, with at least one location.' },
+        settings: { control: 'object', description: 'The pilot\'s settings, from their cookie.' },
+    },
+    args: { choice: build_choice, profit: build_profit, settings: DEFAULT_BUILD_SETTINGS },
+}
+
+export const Where = {
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).getByRole('radio', { name: /Amamake/ })).toBeChecked()
+    },
+}
+
+/** The cheaper way is picked until the pilot switches a part over. */
+export const BuildOrBuy = {
+    args: { choice: { ...build_choice, tab: 'parts' } },
+    play: async ({ canvasElement }: Ctx) => {
+        const thruster = within(within(canvasElement).getByRole('group', { name: 'Ion Thruster' }))
+        await expect(thruster.getByRole('radio', { name: 'Build' })).toBeChecked()
+        await userEvent.click(thruster.getByRole('radio', { name: 'Buy' }))
+        await expect(thruster.getByRole('radio', { name: 'Buy' })).toBeChecked()
+    },
+}
+
+/** A long list starts with the parts that save most. */
+export const ManyParts = {
+    args: {
+        choice: { ...build_choice, tab: 'parts' },
+        profit: { ...build_profit, parts: Array.from({ length: 11 }, (_, index) => ({ ...build_profit.parts[3], type_id: 11530 + index, name: `Part ${index + 1}` })) },
+    },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('button', { name: 'All 11' }))
+        await waitFor(() => expect(canvas.getByRole('group', { name: 'Part 11' })).toBeVisible())
+    },
+}
+
+export const Invention = {
+    args: { choice: { ...build_choice, tab: 'invention' }, profit: build_invention },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).getByRole('radio', { name: /Accelerant/ })).toBeChecked()
+    },
+}
+
+/** The pilot's own copies: nothing to invent, only their ME and TE. */
+export const OwnCopies = {
+    args: {
+        choice: { ...build_choice, items: [{ type_id: 22456, quantity: 20, blueprint: 'me3-6' }], tab: 'invention' },
+        profit: build_invention,
+    },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).getByLabelText('ME')).toHaveValue(3)
+    },
+}
+
+/** Settings changed: their number shows. This item has a blueprint of its own to set. */
+export const Settings = {
+    args: { profit: build_loss, settings: { ...DEFAULT_BUILD_SETTINGS, freight: false, max_job_hours: 48 } },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).getByRole('button', { name: 'Settings (2)' })).toBeVisible()
+    },
+}

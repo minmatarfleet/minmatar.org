@@ -32,23 +32,29 @@ from industry.endpoints.planner.get_invention_quote import (
     ROUTE_SPEC as get_invention_quote_spec,
     get_invention_quote,
 )
-from industry.endpoints.planner.get_profit import (
-    METHOD as get_profit_method,
-    PATH as get_profit_path,
-    ROUTE_SPEC as get_profit_spec,
-    get_profit,
-)
 from industry.endpoints.planner.get_system_industry import (
     METHOD as get_system_industry_method,
     PATH as get_system_industry_path,
     ROUTE_SPEC as get_system_industry_spec,
     get_system_industry,
 )
+from industry.endpoints.planner.post_build_list import (
+    METHOD as post_build_list_method,
+    PATH as post_build_list_path,
+    ROUTE_SPEC as post_build_list_spec,
+    post_build_list,
+)
 from industry.endpoints.planner.post_plan import (
     METHOD as post_plan_method,
     PATH as post_plan_path,
     ROUTE_SPEC as post_plan_spec,
     post_plan,
+)
+from industry.endpoints.planner.post_profit import (
+    METHOD as post_profit_method,
+    PATH as post_profit_path,
+    ROUTE_SPEC as post_profit_spec,
+    post_profit,
 )
 from industry.endpoints.planner.post_refine_rate import (
     METHOD as post_refine_rate_method,
@@ -86,7 +92,13 @@ _ROUTES = (
         get_invention_quote,
     ),
     (get_ideas_method, get_ideas_path, get_ideas_spec, get_ideas),
-    (get_profit_method, get_profit_path, get_profit_spec, get_profit),
+    (
+        post_build_list_method,
+        post_build_list_path,
+        post_build_list_spec,
+        post_build_list,
+    ),
+    (post_profit_method, post_profit_path, post_profit_spec, post_profit),
     (post_plan_method, post_plan_path, post_plan_spec, post_plan),
     (
         post_refine_rate_method,

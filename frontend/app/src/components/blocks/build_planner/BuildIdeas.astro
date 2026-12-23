@@ -4,7 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildIdea } from '@dtypes/api.minmatar.org'
-import { build_page_url, short_isk } from '@helpers/build_profit'
+import { build_page_url, one_item, short_isk } from '@helpers/build_profit'
 import { get_type_render } from '@helpers/eve_image'
 
 interface Props {
@@ -23,7 +23,7 @@ import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
     <ul role="list">
         {ideas.map((idea) =>
             <li>
-                <a href={build_page_url(translatePath, { type_id: idea.type_id, location })}>
+                <a href={build_page_url(translatePath, { items: [one_item(idea.type_id)], location })}>
                     <img src={get_type_render(idea.type_id, 512)} alt="" width="512" height="512" loading="lazy" />
                     <span class="[ build-ideas__text ]">
                         <strong>{idea.name}</strong>

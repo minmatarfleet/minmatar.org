@@ -1,0 +1,79 @@
+---
+/** What everything together earns at the picked location, what it takes, and how long it sells. */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { BuildItem, BuildLocation } from '@dtypes/api.minmatar.org'
+import { days_to_sell, sell_time, short_isk } from '@helpers/build_profit'
+
+interface Props {
+    items:      BuildItem[];
+    location:   BuildLocation;
+}
+
+const { items, location } = Astro.props
+// Reactions sell in Jita, where nothing takes long.
+const market = items.find((item) => item.market.system_name)?.market ?? items[0].market
+const days = days_to_sell(items)
+
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import ProfitHelp from '@components/blocks/build_planner/ProfitHelp.astro'
+import SellTime from '@components/blocks/build_planner/SellTime.astro'
+---
+
+<dl class="[ build-totals ]">
+    <div>
+        <dt>{t('industry.planner.profit')} <ProfitHelp market={market} /></dt>
+        <dd><ProfitAmount margin_percent={location.margin_percent}>{short_isk(location.profit_isk)}</ProfitAmount></dd>
+    </div>
+    <div>
+        <dt>{t('industry.planner.isk_required')}</dt>
+        <dd>{short_isk(location.cost_isk)}</dd>
+    </div>
+    <div>
+        <dt>{t(market.system_name ? 'industry.planner.sells_in' : 'industry.planner.sell_in')}</dt>
+        <dd>{
+            !market.system_name ? 'Jita' :
+            days === null ? t('industry.planner.no_sales') :
+            <SellTime days={days}>{sell_time(days, lang)}</SellTime>
+        }</dd>
+    </div>
+</dl>
+
+<style lang="scss">
+    .build-totals {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-l);
+        margin: 0;
+
+        dt {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: var(--space-m);
+            color: var(--foreground);
+            font-size: var(--step--1);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-size: var(--step-1);
+            font-weight: 600;
+        }
+
+        :global(.page-help) {
+            width: var(--space-m);
+            height: var(--space-m);
+            font-size: var(--step--2);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-totals {
+            justify-content: space-between;
+            gap: var(--space-xs);
+        }
+    }
+</style>

@@ -1,22 +1,25 @@
 ---
 /**
  * The build planner. Without an item: search, and ships worth building. With
- * `?type_id=` (`&quantity=`, `&location=`): what it earns at each location,
- * and on to the step-by-step plan (`/industry/orders/planner/`).
+ * `?type_id=` or `?items=` (docs/industry/build-profit.md has the rest): what
+ * they earn at each location, what to build, buy and invent, and on to the
+ * step-by-step plan (`/industry/orders/planner/`).
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildIdea, BuildProfit } from '@dtypes/api.minmatar.org'
 import { get_build_ideas, get_build_profit } from '@helpers/api.minmatar.org/industry'
-import { BUILD_PROFIT_ID, build_partial_url, parse_build_choice, picked_location } from '@helpers/build_profit'
+import { BUILD_PROFIT_ID, MAX_BUILD_ITEMS, build_partial_url, build_request, parse_build_choice } from '@helpers/build_profit'
+import { read_build_settings } from '@helpers/build_settings'
 import { forwarded_for } from '@helpers/forwarded_for'
 import { get_item_name } from '@helpers/sde/items'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 
 const params = Astro.url.searchParams
 const choice = parse_build_choice(params)
-if (!choice && params.has('type_id')) return HTTP_404_Not_Found()
+const settings = read_build_settings(Astro.cookies)
+if (!choice && (params.has('type_id') || params.has('items'))) return HTTP_404_Not_Found()
 
 let ideas: BuildIdea[] = []
 let profit: BuildProfit | null = null
@@ -25,12 +28,14 @@ let name = ''
 
 if (choice) {
     try {
-        profit = await get_build_profit(choice.type_id, choice.quantity, forwarded_for(Astro.request))
+        profit = await get_build_profit(build_request(choice, settings), forwarded_for(Astro.request))
     } catch (error) {
         fetch_error = error as Error
     }
-    name = profit?.name ?? await get_item_name(choice.type_id).catch(() => '') ?? ''
-    if (!name && !fetch_error) return HTTP_404_Not_Found()
+    const [item] = choice.items
+    if (choice.items.length === 1)
+        name = profit?.items[0].name ?? await get_item_name(item.type_id).catch(() => '') ?? ''
+    if (!profit && !fetch_error && (!name || choice.items.length > 1)) return HTTP_404_Not_Found()
 } else {
     // Never worth an error page: the search works without them.
     ideas = await get_build_ideas().catch(() => [])
@@ -38,7 +43,7 @@ if (choice) {
 
 const planner = t('industry.planner.title')
 const wanted_location = (params.get('location') ?? '').trim().toLowerCase().slice(0, 32)
-const location = profit && choice ? picked_location(profit, choice.location) : undefined
+const is_list = !!choice && (choice.items.length > 1 || choice.adding)
 
 import Viewport from '@layouts/Viewport.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -46,8 +51,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Button from '@components/blocks/Button.astro'
 import BuildHeader from '@components/blocks/build_planner/BuildHeader.astro'
 import BuildIdeas from '@components/blocks/build_planner/BuildIdeas.astro'
-import BuildLocations from '@components/blocks/build_planner/BuildLocations.astro'
 import BuildSearch from '@components/blocks/build_planner/BuildSearch.astro'
+import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import PageHeading from '@components/page/PageHeading.astro'
 import PageWide from '@components/page/PageWide.astro'
@@ -63,7 +68,10 @@ import PageWide from '@components/page/PageWide.astro'
         breadcrumb_page_title={planner}
     >
         {choice ?
-            <BuildHeader slot="header" choice={choice} name={name || planner} profit={location ? profit : null} location={location} /> :
+            <Flexblock slot="header" gap="var(--space-s)" class="[ w-full ]">
+                {is_list && choice.items.length < MAX_BUILD_ITEMS && <BuildSearch choice={choice} />}
+                <BuildHeader choice={choice} name={name || planner} profit={profit} settings={settings} />
+            </Flexblock> :
             <PageHeading slot="header" title={t('industry.planner.search_label')} />
         }
 
@@ -71,10 +79,10 @@ import PageWide from '@components/page/PageWide.astro'
             <div id={BUILD_PROFIT_ID}>
                 {fetch_error ?
                     <ErrorRefetch args={{ partial: build_partial_url(translatePath, choice), error: fetch_error, delay: 0, target: `#${BUILD_PROFIT_ID}` }} />
-                    : profit && location ?
-                    <BuildLocations profit={profit} location={location} />
+                    : profit?.location ?
+                    <BuildTabs choice={choice} profit={profit} settings={settings} />
                     :
-                    <EmptyState title={t('industry.planner.nowhere')}>
+                    <EmptyState title={t(is_list ? 'industry.planner.nowhere_all' : 'industry.planner.nowhere')}>
                         <Button slot="action" href={translatePath('/industry/planner/')}>{t('industry.planner.pick_another')}</Button>
                     </EmptyState>
                 }

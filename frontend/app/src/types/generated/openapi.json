@@ -4729,6 +4729,97 @@
         "title": "BringResponse",
         "type": "object"
       },
+      "BuildCopySchema": {
+        "description": "One way to invent the item's blueprint copies.",
+        "properties": {
+          "chance": {
+            "title": "Chance",
+            "type": "number"
+          },
+          "decryptor_name": {
+            "title": "Decryptor Name",
+            "type": "string"
+          },
+          "decryptor_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decryptor Type Id"
+          },
+          "runs_per_copy": {
+            "title": "Runs Per Copy",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "decryptor_name",
+          "chance",
+          "runs_per_copy"
+        ],
+        "title": "BuildCopySchema",
+        "type": "object"
+      },
+      "BuildDecryptorSchema": {
+        "properties": {
+          "chance": {
+            "title": "Chance",
+            "type": "number"
+          },
+          "decryptor_name": {
+            "title": "Decryptor Name",
+            "type": "string"
+          },
+          "decryptor_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decryptor Type Id"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "runs_per_copy": {
+            "title": "Runs Per Copy",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "decryptor_name",
+          "chance",
+          "runs_per_copy"
+        ],
+        "title": "BuildDecryptorSchema",
+        "type": "object"
+      },
       "BuildIdeaSchema": {
         "properties": {
           "margin_percent": {
@@ -4773,12 +4864,97 @@
         "title": "BuildIdeaSchema",
         "type": "object"
       },
-      "BuildLocationSchema": {
-        "description": "Profit of the batch when it is built in one system.",
+      "BuildInventionSchema": {
         "properties": {
-          "blueprint_isk": {
-            "default": 0,
-            "title": "Blueprint Isk",
+          "decryptors": {
+            "items": {
+              "$ref": "#/components/schemas/BuildDecryptorSchema"
+            },
+            "title": "Decryptors",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "decryptors"
+        ],
+        "title": "BuildInventionSchema",
+        "type": "object"
+      },
+      "BuildItemChoiceSchema": {
+        "properties": {
+          "decryptor": {
+            "default": "auto",
+            "pattern": "^(auto|none|\\d{1,9})$",
+            "title": "Decryptor",
+            "type": "string"
+          },
+          "me": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Me"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "te": {
+            "anyOf": [
+              {
+                "maximum": 20,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Te"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id"
+        ],
+        "title": "BuildItemChoiceSchema",
+        "type": "object"
+      },
+      "BuildItemHereSchema": {
+        "description": "One item's share at the picked location.",
+        "properties": {
+          "blueprint_me": {
+            "title": "Blueprint Me",
+            "type": "integer"
+          },
+          "blueprint_te": {
+            "title": "Blueprint Te",
             "type": "integer"
           },
           "build_type_ids": {
@@ -4787,6 +4963,189 @@
             },
             "title": "Build Type Ids",
             "type": "array"
+          },
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "invention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildCopySchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          }
+        },
+        "required": [
+          "cost_isk",
+          "blueprint_me",
+          "blueprint_te",
+          "build_type_ids"
+        ],
+        "title": "BuildItemHereSchema",
+        "type": "object"
+      },
+      "BuildItemSchema": {
+        "properties": {
+          "here": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildItemHereSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_invented": {
+            "title": "Is Invented",
+            "type": "boolean"
+          },
+          "is_reaction": {
+            "title": "Is Reaction",
+            "type": "boolean"
+          },
+          "is_ship": {
+            "title": "Is Ship",
+            "type": "boolean"
+          },
+          "market": {
+            "$ref": "#/components/schemas/BuildMarketSchema"
+          },
+          "month_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month Quantity"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "quantity_step": {
+            "title": "Quantity Step",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "is_ship",
+          "is_reaction",
+          "is_invented",
+          "quantity",
+          "quantity_step",
+          "market"
+        ],
+        "title": "BuildItemSchema",
+        "type": "object"
+      },
+      "BuildListItemSchema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "BuildListItemSchema",
+        "type": "object"
+      },
+      "BuildListRequestSchema": {
+        "properties": {
+          "paste": {
+            "maxLength": 200000,
+            "title": "Paste",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paste"
+        ],
+        "title": "BuildListRequestSchema",
+        "type": "object"
+      },
+      "BuildListSchema": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildListItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "left_out"
+        ],
+        "title": "BuildListSchema",
+        "type": "object"
+      },
+      "BuildLocationSchema": {
+        "description": "Profit of everything together when it is built in one system.",
+        "properties": {
+          "blueprint_isk": {
+            "default": 0,
+            "title": "Blueprint Isk",
+            "type": "integer"
           },
           "cost_isk": {
             "title": "Cost Isk",
@@ -4856,7 +5215,6 @@
           "materials_isk",
           "jobs_and_tax_isk",
           "freight_isk",
-          "build_type_ids",
           "structures",
           "unpriced"
         ],
@@ -4962,21 +5320,35 @@
         "title": "BuildPackResponse",
         "type": "object"
       },
-      "BuildProfitSchema": {
+      "BuildPartSchema": {
+        "description": "A part of the plan at the picked location.",
         "properties": {
-          "is_ship": {
-            "title": "Is Ship",
+          "build": {
+            "title": "Build",
             "type": "boolean"
           },
-          "locations": {
-            "items": {
-              "$ref": "#/components/schemas/BuildLocationSchema"
-            },
-            "title": "Locations",
-            "type": "array"
+          "can_build": {
+            "title": "Can Build",
+            "type": "boolean"
           },
-          "market": {
-            "$ref": "#/components/schemas/BuildMarketSchema"
+          "can_buy": {
+            "title": "Can Buy",
+            "type": "boolean"
+          },
+          "is_reaction": {
+            "title": "Is Reaction",
+            "type": "boolean"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
           },
           "name": {
             "title": "Name",
@@ -4986,9 +5358,16 @@
             "title": "Quantity",
             "type": "integer"
           },
-          "quantity_step": {
-            "title": "Quantity Step",
-            "type": "integer"
+          "saving_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saving Isk"
           },
           "type_id": {
             "title": "Type Id",
@@ -4998,13 +5377,183 @@
         "required": [
           "type_id",
           "name",
-          "is_ship",
+          "is_reaction",
           "quantity",
-          "quantity_step",
-          "market",
-          "locations"
+          "build",
+          "can_build",
+          "can_buy"
+        ],
+        "title": "BuildPartSchema",
+        "type": "object"
+      },
+      "BuildProfitRequestSchema": {
+        "properties": {
+          "build": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "title": "Build",
+            "type": "array"
+          },
+          "buy": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "title": "Buy",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildItemChoiceSchema"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Location",
+            "type": "string"
+          },
+          "settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BuildSettingsSchema"
+              }
+            ],
+            "default": {
+              "buy_ore": true,
+              "freight": true,
+              "jita_percent": 0.0,
+              "max_job_hours": null,
+              "refining_tax_percent": null,
+              "sell_in": ""
+            }
+          },
+          "with_inventions": {
+            "default": false,
+            "title": "With Inventions",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BuildProfitRequestSchema",
+        "type": "object"
+      },
+      "BuildProfitSchema": {
+        "properties": {
+          "inventions": {
+            "items": {
+              "$ref": "#/components/schemas/BuildInventionSchema"
+            },
+            "title": "Inventions",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/BuildLocationSchema"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/BuildPartSchema"
+            },
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "locations",
+          "parts",
+          "inventions"
         ],
         "title": "BuildProfitSchema",
+        "type": "object"
+      },
+      "BuildSettingsSchema": {
+        "properties": {
+          "buy_ore": {
+            "default": true,
+            "title": "Buy Ore",
+            "type": "boolean"
+          },
+          "freight": {
+            "default": true,
+            "title": "Freight",
+            "type": "boolean"
+          },
+          "jita_percent": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": -50,
+            "title": "Jita Percent",
+            "type": "number"
+          },
+          "max_job_hours": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Job Hours"
+          },
+          "refining_tax_percent": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refining Tax Percent"
+          },
+          "sell_in": {
+            "default": "",
+            "enum": [
+              "",
+              "jita"
+            ],
+            "title": "Sell In",
+            "type": "string"
+          }
+        },
+        "title": "BuildSettingsSchema",
         "type": "object"
       },
       "BuildStructureSchema": {
@@ -54202,6 +54751,19 @@
             ],
             "title": "Isk Per Lp"
           },
+          "max_job_hours": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Job Hours"
+          },
           "max_runs_per_job": {
             "anyOf": [
               {
@@ -54239,6 +54801,19 @@
               }
             ],
             "title": "Refine Rate"
+          },
+          "refining_tax_percent": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refining Tax Percent"
           },
           "stock_paste": {
             "anyOf": [
@@ -107248,6 +107823,39 @@
         ]
       }
     },
+    "/api/industry/planner/build-list": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_build_list_post_build_list",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildListRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildListSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The items of an EVE paste that can be built, ten at most, and the names left out. Saves nothing",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
     "/api/industry/planner/facilities": {
       "get": {
         "operationId": "industry_endpoints_planner_get_facilities_get_facilities",
@@ -107605,36 +108213,20 @@
         ]
       }
     },
-    "/api/industry/planner/profit/{type_id}": {
-      "get": {
-        "operationId": "industry_endpoints_planner_get_profit_get_profit",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "type_id",
-            "required": true,
-            "schema": {
-              "title": "Type Id",
-              "type": "integer"
+    "/api/industry/planner/profit": {
+      "post": {
+        "operationId": "industry_endpoints_planner_post_profit_post_profit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
             }
           },
-          {
-            "in": "query",
-            "name": "quantity",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Quantity"
-            }
-          }
-        ],
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -107667,7 +108259,7 @@
             "description": "Not Found"
           }
         },
-        "summary": "Profit of building an item at every planner facility, best first: cheaper parts bought, freight and selling fees taken off. Omit quantity for a usual batch",
+        "summary": "Profit of building up to ten items at every planner facility that makes them all, best first, with what to build or buy at the picked one. Saves nothing. Omit a quantity for a usual batch",
         "tags": [
           "Industry",
           "Industry - Planner"

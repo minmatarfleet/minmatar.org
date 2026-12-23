@@ -1,48 +1,135 @@
-import type { BuildLocation, BuildProfit } from '@dtypes/api.minmatar.org'
+import type { BuildItem, BuildLocation, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
+import { settings_body, type BuildSettings } from '@helpers/build_settings'
 import { format_isk, LP_STORE_AMOUNT } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
 
 type TranslatePath = (path: string) => string
 
 export const BUILD_PLANNER_PATH = '/industry/planner/'
-/** The table under the header; `build_profit_component` swaps it. */
+/** The tabs and what they show; `build_profit_component` swaps it. */
 export const BUILD_PROFIT_ID = 'build-profit'
-/** The item, its amount and its totals; swapped out of band with the table. */
+/** The items, their amounts and their totals; swapped out of band with the tabs. */
 export const BUILD_HEADER_ID = 'build-header'
-/** The amount and the location, sent together. */
+/** The items and every choice about them, sent together. */
 export const BUILD_FORM_ID = 'build-form'
 /** What the API accepts. */
 export const MAX_BUILD_QUANTITY = 10_000_000
+export const MAX_BUILD_ITEMS = 10
+/** An invented copy's ME and TE without a decryptor. */
+export const PLAIN_COPY = { me: 2, te: 4 }
 
-/** What the planner shows: `quantity` null is a usual batch, `location` '' the best one. */
-export interface BuildChoice {
+export const BUILD_TABS = ['where', 'parts', 'invention'] as const
+export type BuildTab = typeof BUILD_TABS[number]
+
+export interface BuildPick {
     type_id: number;
+    /** Null is a usual batch. */
     quantity: number | null;
+    /** '' as the planner picks; 'none' or a decryptor's type id; 'me8-16' for the pilot's own blueprint. */
+    blueprint: string;
+}
+
+/** What the planner shows. `location` '' is the best one. */
+export interface BuildChoice {
+    /** At least one. */
+    items: BuildPick[];
     location: string;
     /** The location whose costs are open. */
     open: string;
+    tab: BuildTab;
+    /** Parts built or bought whatever is cheaper. */
+    build: number[];
+    buy: number[];
+    /** One item, shown as a list to add another to. */
+    adding: boolean;
+}
+
+const BLUEPRINT = /^(none|\d{1,9}|me(?:\d|10)-(?:1?\d|20))$/
+const positive = (text: string | null | undefined): number => Math.max(0, parseInt(text ?? '') || 0)
+const amount = (text: string | null | undefined): number | null => Math.min(positive(text), MAX_BUILD_QUANTITY) || null
+const blueprint = (text: string | null | undefined): string => text && BLUEPRINT.test(text) ? text : ''
+const type_ids = (text: string | null): number[] => [...new Set((text ?? '').split(',').map(positive).filter(Boolean))].slice(0, 500)
+
+/** `me8-16`, held to what a blueprint can have. */
+export const own_blueprint = (me: string | number | null | undefined, te: string | number | null | undefined): string =>
+    `me${Math.min(10, positive(String(me ?? '')))}-${Math.min(20, positive(String(te ?? '')))}`
+
+/** The ME and TE of the pilot's own blueprint; null when it isn't one. */
+export function read_own_blueprint(text: string): { me: number, te: number } | null {
+    const [, me, te] = text.match(/^me(\d+)-(\d+)$/) ?? []
+    return me === undefined ? null : { me: Number(me), te: Number(te) }
+}
+
+export const item_token = ({ type_id, quantity, blueprint }: BuildPick): string =>
+    [type_id, quantity ?? '', blueprint].join(':').replace(/:+$/, '')
+
+function read_items(params: URLSearchParams): BuildPick[] {
+    const tokens = params.has('items')
+        ? (params.get('items') ?? '').split(',').map((token) => token.split(':'))
+        : [[params.get('type_id') ?? '', params.get('quantity') ?? '', params.get('blueprint') ?? '']]
+    const items = new Map<number, BuildPick>()
+    for (const [id, quantity, copy] of tokens) {
+        const type_id = positive(id)
+        if (type_id && !items.has(type_id))
+            items.set(type_id, { type_id, quantity: amount(quantity), blueprint: blueprint(copy) })
+    }
+    return [...items.values()].slice(0, MAX_BUILD_ITEMS)
+}
+
+/** The Invention tab's fields win over the item's own: `source-<id>`, `blueprint-<id>`, `me-<id>` and `te-<id>`. */
+function read_copy(params: URLSearchParams, item: BuildPick): BuildPick {
+    const field = (name: string) => params.get(`${name}-${item.type_id}`)
+    if (field('source') === 'copies')
+        return { ...item, blueprint: own_blueprint(field('me') ?? PLAIN_COPY.me, field('te') ?? PLAIN_COPY.te) }
+    return field('source') === 'invent' ? { ...item, blueprint: blueprint(field('blueprint')) } : item
 }
 
 /** Reads the choice from the page's or the partial's URL; null without an item. */
 export function parse_build_choice(params: URLSearchParams): BuildChoice | null {
-    const type_id = parseInt(params.get('type_id') ?? '') || 0
-    if (type_id <= 0)
-        return null
-    const quantity = parseInt(params.get('quantity') ?? '') || 0
-    const key = (name: string) => (params.get(name) ?? '').trim().toLowerCase().slice(0, 32)
+    const items = read_items(params).map((item) => read_copy(params, item))
+    if (items.length === 0) return null
+
+    const build = new Set(type_ids(params.get('build')))
+    const buy = new Set(type_ids(params.get('buy')))
+    // `part-<id>` is empty while the planner decides.
+    for (const [name, value] of params) {
+        const part = positive(name.match(/^part-(\d+)$/)?.[1])
+        if (!part || !['build', 'buy'].includes(value)) continue
+        build.delete(part)
+        buy.delete(part)
+        ;(value === 'build' ? build : buy).add(part)
+    }
+    // A tab that is gone leaves its hidden location in the header; the picked radio comes after it.
+    const key = (name: string) => (params.getAll(name).at(-1) ?? '').trim().toLowerCase().slice(0, 32)
     return {
-        type_id,
-        quantity: quantity > 0 ? Math.min(quantity, MAX_BUILD_QUANTITY) : null,
+        items,
         location: key('location'),
         open: key('open'),
+        tab: BUILD_TABS.find((tab) => tab === params.get('tab')) ?? 'where',
+        build: [...build],
+        buy: [...buy],
+        adding: items.length === 1 && params.get('add') === '1',
     }
 }
 
-const choice_query = (choice: Partial<BuildChoice>): string => query_string({
-    ...(choice.type_id ? { type_id: choice.type_id } : {}),
-    ...(choice.quantity ? { quantity: choice.quantity } : {}),
-    ...(choice.location ? { location: choice.location } : {}),
-})
+export const one_item = (type_id: number, quantity: number | null = null): BuildPick => ({ type_id, quantity, blueprint: '' })
+
+/** The query of a choice, without what wasn't chosen. */
+export function choice_query({ items = [], location, tab, build, buy, adding }: Partial<BuildChoice>): string {
+    const [item] = items
+    return query_string({
+        ...(items.length === 1 ? {
+            type_id: item.type_id,
+            ...(item.quantity ? { quantity: item.quantity } : {}),
+            ...(item.blueprint ? { blueprint: item.blueprint } : {}),
+        } : items.length > 1 ? { items: items.map(item_token).join(',') } : {}),
+        ...(location ? { location } : {}),
+        ...(tab && tab !== 'where' ? { tab } : {}),
+        ...(build?.length ? { build: build.join(',') } : {}),
+        ...(buy?.length ? { buy: buy.join(',') } : {}),
+        ...(adding && items.length === 1 ? { add: 1 } : {}),
+    })
+}
 
 export function build_page_url(translatePath: TranslatePath, choice: Partial<BuildChoice> = {}): string {
     const query = choice_query(choice)
@@ -52,18 +139,85 @@ export function build_page_url(translatePath: TranslatePath, choice: Partial<Bui
 export const build_partial_url = (translatePath: TranslatePath, choice: BuildChoice): string =>
     `${translatePath('/partials/build_profit_component/')}?${choice_query(choice)}`
 
-/** The step-by-step planner, set to what this page worked out: the same location, and the same parts built. */
-export const build_plan_url = (translatePath: TranslatePath, profit: BuildProfit, location: BuildLocation): string =>
-    translatePath(`/industry/orders/planner/?${query_string({
-        type_id: profit.type_id,
-        quantity: profit.quantity,
-        facility: location.key,
-        build: location.build_type_ids.join(','),
-    })}`)
+/** What the API is asked for. */
+export const build_request = (choice: BuildChoice, settings: BuildSettings): BuildProfitRequest => ({
+    items: choice.items.map(({ type_id, quantity, blueprint }) => ({
+        type_id,
+        quantity,
+        ...(read_own_blueprint(blueprint) ?? (blueprint ? { decryptor: blueprint } : {})),
+    })),
+    settings: settings_body(settings),
+    build: choice.build,
+    buy: choice.buy,
+    location: choice.location,
+    with_inventions: choice.tab === 'invention',
+})
 
-/** The picked location, or the best one. */
-export const picked_location = (profit: BuildProfit, key: string): BuildLocation | undefined =>
-    profit.locations.find((location) => location.key === key) ?? profit.locations[0]
+/** The step-by-step planner for one item, set to what this page worked out: the same location, parts, copy and settings. */
+export function build_plan_url(translatePath: TranslatePath, item: BuildItem, location: BuildLocation, settings: BuildSettings, blueprint = ''): string {
+    const own = read_own_blueprint(blueprint)
+    const decryptor = item.here?.invention ? item.here.invention.decryptor_type_id ?? 'none' : null
+    return translatePath(`/industry/orders/planner/?${query_string({
+        type_id: item.type_id,
+        quantity: item.quantity,
+        facility: location.key,
+        build: (item.here?.build_type_ids ?? []).join(','),
+        ...(own ? own : decryptor ? { decryptor } : {}),
+        ...(settings.freight ? {} : { freight: 0 }),
+        ...(settings.buy_ore ? {} : { ore: 0 }),
+        ...(settings.max_job_hours ? { hours: settings.max_job_hours } : {}),
+        ...(settings.refining_tax_percent === null ? {} : { refining_tax: settings.refining_tax_percent }),
+    })}`)
+}
+
+export interface PlanSettings {
+    /** Of the blueprint: the original, or the invented item's copy. */
+    me: number | null;
+    te: number | null;
+    decryptor: string;
+    freight: boolean;
+    buy_ore: boolean;
+    max_job_hours: number | null;
+    refining_tax_percent: number | null;
+}
+
+/** What `build_plan_url` passed on, as the step-by-step planner reads it. */
+export function read_plan_settings(params: URLSearchParams): PlanSettings {
+    const number = (name: string, max: number) => {
+        const value = parseFloat(params.get(name) ?? '')
+        return value >= 0 ? Math.min(max, value) : null
+    }
+    return {
+        me: number('me', 10),
+        te: number('te', 20),
+        decryptor: params.get('decryptor')?.match(/^(none|\d{1,9})$/)?.[0] ?? 'auto',
+        freight: params.get('freight') !== '0',
+        buy_ore: params.get('ore') !== '0',
+        max_job_hours: Math.round(number('hours', 720) ?? 0) || null,
+        refining_tax_percent: number('refining_tax', 50),
+    }
+}
+
+/** The choice with each item that is more than a month of sales cut to one; null when none is. */
+export function cut_to_month(choice: BuildChoice, items: BuildItem[]): BuildChoice | null {
+    const month = new Map(items.map((item) => [item.type_id, item.month_quantity]))
+    if (![...month.values()].some(Boolean)) return null
+    return { ...choice, items: choice.items.map((item) => ({ ...item, quantity: month.get(item.type_id) ?? item.quantity })) }
+}
+
+export type SellSpeed = 'slow' | 'stuck'
+
+/** Over a month to sell is slow, over two is more than the market takes. */
+export const sell_speed = (days: number | null | undefined): SellSpeed | null =>
+    !days || days <= 30 ? null : days <= 60 ? 'slow' : 'stuck'
+
+/** The longest any of the items takes to sell; null without recent sales. */
+export const days_to_sell = (items: BuildItem[]): number | null =>
+    Math.max(0, ...items.map(({ market }) => market.days_to_sell ?? 0)) || null
+
+/** The picked location, as the API settled it. */
+export const picked_location = (profit: BuildProfit): BuildLocation | undefined =>
+    profit.locations.find((location) => location.key === profit.location)
 
 export type ProfitTone = 'good' | 'fair' | 'thin' | 'loss'
 

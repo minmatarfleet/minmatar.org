@@ -3,13 +3,20 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 // Name search over items a blueprint can manufacture (GET ?q=, 2+ characters).
-// Each match links to what building it earns.
+// Each match links to what building it earns, or is added to the items in the query.
 import { search_buildable_types } from '@helpers/sde/items'
 import type { BuildableTypeMatch } from '@helpers/sde/items'
-import { build_page_url } from '@helpers/build_profit'
+import { build_page_url, one_item, parse_build_choice } from '@helpers/build_profit'
 
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100)
 const location = (Astro.url.searchParams.get('location') ?? '').trim().toLowerCase().slice(0, 32)
+
+const choice = parse_build_choice(Astro.url.searchParams)
+const link = (type_id: number) => {
+    const others = choice?.items.filter((item) => item.type_id !== type_id) ?? []
+    const had = choice?.items.find((item) => item.type_id === type_id)
+    return build_page_url(translatePath, { ...choice, location, items: [...others, had ?? one_item(type_id)] })
+}
 
 let matches: BuildableTypeMatch[] = []
 let search_failed = false
@@ -36,7 +43,7 @@ import ItemBadge from '@components/blocks/ItemBadge.astro'
     <ul class="[ planner-search-results ]" role="list">
         {matches.map(match =>
             <li>
-                <a href={build_page_url(translatePath, { type_id: match.type_id, location })}>
+                <a href={link(match.type_id)}>
                     <ItemBadge
                         item_name={match.type_name}
                         type_id={match.type_id}

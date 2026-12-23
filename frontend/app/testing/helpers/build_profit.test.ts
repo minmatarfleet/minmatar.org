@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { build_profit } from '../../rust/fixtures/features/industry'
+import { build_list, build_list_choice, build_choice, build_loss, build_profit } from '../../rust/fixtures/features/industry'
 import {
-    build_cost_rows, build_page_url, build_plan_url, margin_text, parse_build_choice, picked_location, profit_tone,
-    sell_time, short_isk,
+    build_cost_rows, build_page_url, build_plan_url, build_request, choice_query, cut_to_month, days_to_sell, margin_text, one_item,
+    parse_build_choice, picked_location, profit_tone, read_plan_settings, sell_speed, sell_time, short_isk,
 } from '@helpers/build_profit'
+import { DEFAULT_BUILD_SETTINGS } from '@helpers/build_settings'
 
 const path = (url: string) => url
 const [amamake, resbroko] = build_profit.locations
@@ -11,35 +12,128 @@ const parse = (query: string) => parse_build_choice(new URLSearchParams(query))
 
 describe('what the address asks for', () => {
     test('an item, with a usual batch and the best location unless it says', () => {
-        expect(parse('type_id=22456')).toEqual({ type_id: 22456, quantity: null, location: '', open: '' })
-        expect(parse('type_id=22456&quantity=20&location=Huola&open=huola'))
-            .toEqual({ type_id: 22456, quantity: 20, location: 'huola', open: 'huola' })
+        expect(parse('type_id=22456')).toEqual({ ...build_choice, items: [one_item(22456)] })
+        expect(parse('type_id=22456&quantity=20&location=Huola&open=huola&tab=parts&build=5&buy=6,7'))
+            .toEqual({ ...build_choice, location: 'huola', open: 'huola', tab: 'parts', build: [5], buy: [6, 7] })
+    })
+
+    test('several items, each with its amount and its blueprint', () => {
+        expect(parse('items=22456:20:34201,24694:10,644::me8-16')?.items).toEqual([
+            { type_id: 22456, quantity: 20, blueprint: '34201' },
+            { type_id: 24694, quantity: 10, blueprint: '' },
+            { type_id: 644, quantity: null, blueprint: 'me8-16' },
+        ])
+    })
+
+    test('an item counts once and a list stops at ten', () => {
+        expect(parse('items=5:1,5:9,6')?.items.map(({ type_id, quantity }) => [type_id, quantity])).toEqual([[5, 1], [6, null]])
+        expect(parse(`items=${Array.from({ length: 12 }, (_, i) => i + 1).join(',')}`)?.items).toHaveLength(10)
     })
 
     test('nonsense is no item, a usual batch, or the most the API takes', () => {
         expect(parse('')).toBeNull()
         expect(parse('type_id=sabre')).toBeNull()
         expect(parse('type_id=-4')).toBeNull()
-        expect(parse('type_id=1&quantity=-3')?.quantity).toBeNull()
-        expect(parse('type_id=1&quantity=99999999999')?.quantity).toBe(10_000_000)
+        expect(parse('items=,:,x:4')).toBeNull()
+        expect(parse('type_id=1&quantity=-3')?.items[0].quantity).toBeNull()
+        expect(parse('type_id=1&quantity=99999999999')?.items[0].quantity).toBe(10_000_000)
+        expect(parse('type_id=1&blueprint=me99-1')?.items[0].blueprint).toBe('')
+        expect(parse('type_id=1&tab=nope&build=x,-1')).toMatchObject({ tab: 'where', build: [] })
     })
 
     test('the page address leaves out what was not chosen', () => {
         expect(build_page_url(path)).toBe('/industry/planner/')
-        expect(build_page_url(path, { type_id: 5, quantity: null, location: '' })).toBe('/industry/planner/?type_id=5')
-        expect(build_page_url(path, { type_id: 5, quantity: 2, location: 'huola' })).toBe('/industry/planner/?type_id=5&quantity=2&location=huola')
+        expect(build_page_url(path, { items: [one_item(5)], location: '' })).toBe('/industry/planner/?type_id=5')
+        expect(build_page_url(path, { items: [one_item(5, 2)], location: 'huola' })).toBe('/industry/planner/?type_id=5&quantity=2&location=huola')
+    })
+
+    test('reading back an address gives the same choice', () => {
+        const choice = {
+            ...build_choice, items: [{ type_id: 5, quantity: 2, blueprint: 'me3-4' }, one_item(6)],
+            location: 'huola', tab: 'parts' as const, build: [7], buy: [8, 9],
+        }
+        expect(parse(choice_query(choice))).toEqual(choice)
+        expect(parse(choice_query({ ...build_choice, adding: true }))).toEqual({ ...build_choice, adding: true })
     })
 })
 
-test('the plan opens at the picked location with the same parts built', () => {
-    expect(build_plan_url(path, build_profit, resbroko))
-        .toBe('/industry/orders/planner/?type_id=22456&quantity=20&facility=resbroko&build=16670%2C11532')
+describe('what the tabs send', () => {
+    test('a part switched over wins over the address, an untouched one stays the planner\'s', () => {
+        expect(parse('type_id=1&build=5,6&buy=7&part-6=buy&part-7=build&part-8=')).toMatchObject({ build: [5, 7], buy: [6] })
+    })
+
+    test('own copies start at ME 2 and TE 4, and keep what is typed', () => {
+        expect(parse('items=5:1:34201&source-5=copies')?.items[0].blueprint).toBe('me2-4')
+        expect(parse('items=5:1&source-5=copies&me-5=99&te-5=16')?.items[0].blueprint).toBe('me10-16')
+    })
+
+    test('a decryptor, or none, or back to the planner\'s pick', () => {
+        expect(parse('items=5:1&source-5=invent&blueprint-5=34201')?.items[0].blueprint).toBe('34201')
+        expect(parse('items=5:1&source-5=invent&blueprint-5=none')?.items[0].blueprint).toBe('none')
+        expect(parse('items=5:1:me2-4&source-5=invent')?.items[0].blueprint).toBe('')
+    })
+
+    test('a location picked now wins over the one carried along', () => {
+        expect(parse('type_id=5&location=huola&location=auner')?.location).toBe('auner')
+    })
 })
 
-test('an unknown location falls back to the best one', () => {
-    expect(picked_location(build_profit, 'resbroko')).toBe(resbroko)
-    expect(picked_location(build_profit, 'jita')).toBe(amamake)
-    expect(picked_location({ ...build_profit, locations: [] }, '')).toBeUndefined()
+test('the API gets a decryptor or an own blueprint, and prices decryptors only on their tab', () => {
+    const choice = parse('items=5:2:34201,6::me8-16,7&tab=invention&build=9')!
+    expect(build_request(choice, DEFAULT_BUILD_SETTINGS)).toEqual({
+        items: [{ type_id: 5, quantity: 2, decryptor: '34201' }, { type_id: 6, quantity: null, me: 8, te: 16 }, { type_id: 7, quantity: null }],
+        settings: DEFAULT_BUILD_SETTINGS,
+        build: [9],
+        buy: [],
+        location: '',
+        with_inventions: true,
+    })
+    expect(build_request(build_choice, DEFAULT_BUILD_SETTINGS).with_inventions).toBe(false)
+})
+
+describe('the step-by-step plan', () => {
+    const [sabre] = build_profit.items
+    const settings_of = (url: string) => read_plan_settings(new URL(url, 'http://localhost').searchParams)
+
+    test('opens at the picked location with the same parts and decryptor', () => {
+        const url = build_plan_url(path, sabre, resbroko, DEFAULT_BUILD_SETTINGS)
+        expect(url).toBe('/industry/orders/planner/?type_id=22456&quantity=20&facility=resbroko&build=16670%2C11532&decryptor=34201')
+        expect(settings_of(url)).toEqual({
+            me: null, te: null, decryptor: '34201', freight: true, buy_ore: true, max_job_hours: null, refining_tax_percent: null,
+        })
+    })
+
+    test('takes the settings and an own blueprint along', () => {
+        const settings = { ...DEFAULT_BUILD_SETTINGS, freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0 }
+        expect(settings_of(build_plan_url(path, sabre, amamake, settings, 'me8-16'))).toEqual({
+            me: 8, te: 16, decryptor: 'auto', freight: false, buy_ore: false, max_job_hours: 48, refining_tax_percent: 0,
+        })
+    })
+
+    test('reads nonsense as nothing', () => {
+        expect(settings_of("/?me=x&te=-2&decryptor='+alert&hours=0")).toMatchObject({ me: null, te: null, decryptor: 'auto', max_job_hours: null })
+    })
+})
+
+test('the picked location is the one the API settled on', () => {
+    expect(picked_location({ ...build_profit, location: 'resbroko' })).toBe(resbroko)
+    expect(picked_location({ ...build_profit, location: null, locations: [] })).toBeUndefined()
+})
+
+describe('too many to sell', () => {
+    test.each([[null, null], [30, null], [31, 'slow'], [60, 'slow'], [61, 'stuck']])('%s days is %s', (days, speed) => {
+        expect(sell_speed(days)).toBe(speed)
+    })
+
+    test('the slowest item decides, and cutting leaves the others alone', () => {
+        expect(days_to_sell(build_list.items)).toBe(228)
+        expect(cut_to_month(build_list_choice, build_list.items)?.items.map(({ quantity }) => quantity)).toEqual([20, 10, 32])
+    })
+
+    test('nothing to cut without a month of sales', () => {
+        expect(cut_to_month(build_choice, build_profit.items)).toBeNull()
+        expect(days_to_sell([{ ...build_loss.items[0], market: { ...build_loss.items[0].market, days_to_sell: null } }])).toBeNull()
+    })
 })
 
 test.each([

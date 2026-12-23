@@ -191,7 +191,11 @@ def _build_compressed_ore_section(plan, facility_key, character, payload):
     ore_plan = build_compressed_ore_plan(
         materials,
         refine_rate=refine,
-        reprocessing_tax=get_facility_reprocessing_tax(facility_key),
+        reprocessing_tax=(
+            get_facility_reprocessing_tax(facility_key)
+            if payload.refining_tax_percent is None
+            else payload.refining_tax_percent / 100
+        ),
     )
     compressed_payload = _compressed_payload_from_ore_plan(
         ore_plan, rate_source, skills, ore_yields
@@ -600,6 +604,9 @@ def _execute_plan_build(
         "exclude_type_ids": exclude_type_ids,
         "buy_type_ids": exclude_type_ids if payload.exclude_strictly else None,
         "max_runs_per_job": payload.max_runs_per_job,
+        "max_job_seconds": (
+            payload.max_job_hours * 3600 if payload.max_job_hours else None
+        ),
     }
     try:
         if invention_request is not None:
@@ -628,6 +635,7 @@ def _step_savings_cache_key(payload, key, me, te) -> str:
         key,
         int(bool(payload.build_fuel_blocks)),
         payload.max_runs_per_job or 0,
+        payload.max_job_hours or 0,
         # T2/T3: the root copy changes the root's demand for every step.
         payload.blueprint_source or "",
         payload.decryptor or "",
@@ -646,7 +654,7 @@ def _step_savings_cache_key(payload, key, me, te) -> str:
             for job_class, bonuses in get_facility_profile(key).items()
         ),
     ]
-    return "industry_plan_step_savings:v3:" + ":".join(str(p) for p in parts)
+    return "industry_plan_step_savings:v4:" + ":".join(str(p) for p in parts)
 
 
 def _step_savings(

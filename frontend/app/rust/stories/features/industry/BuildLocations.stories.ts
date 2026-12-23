@@ -15,11 +15,10 @@ export default {
         },
     },
     argTypes: {
-        profit: { control: 'object', description: 'What `get_build_profit()` returned.' },
-        location: { control: 'object', description: 'The picked location.' },
+        profit: { control: 'object', description: 'What `get_build_profit()` returned, with the picked location.' },
         open: { control: 'text', description: 'Key of the location whose costs are open.' },
     },
-    args: { profit: build_profit, location: build_profit.locations[0] },
+    args: { profit: build_profit },
 }
 
 export const Locations = {
@@ -34,14 +33,14 @@ export const Locations = {
 
 /** Opened by the partial, after picking the location whose costs were open. */
 export const CostsOpen = {
-    args: { location: build_profit.locations[1], open: 'resbroko' },
+    args: { profit: { ...build_profit, location: 'resbroko' }, open: 'resbroko' },
     play: async ({ canvasElement }: Ctx) => {
         await waitFor(() => expect(within(canvasElement).getByText('Resbroko Freeport')).toBeVisible())
     },
 }
 
 export const Loss = {
-    args: { profit: build_loss, location: build_loss.locations[0] },
+    args: { profit: build_loss },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByText('No price, so counted as free: Gel-Matrix Biopaste.')).toBeVisible()
     },

@@ -1,33 +1,53 @@
 ---
-/** Name search for something to build; `planner_product_search_component` answers with links to its profit. */
+/**
+ * Search for something to build; `planner_product_search_component` answers
+ * with links. A pasted list of several lines goes to `build_list_component`.
+ * With a `choice`, what is found is added to it.
+ */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { choice_query, type BuildChoice } from '@helpers/build_profit'
 import { query_string } from '@helpers/string'
 
 interface Props {
     /** The location the pilot came to build at, kept in the links. */
     location?:  string;
+    choice?:    BuildChoice;
 }
 
-const { location = '' } = Astro.props
+const { location = '', choice } = Astro.props
+const label = t(choice ? 'industry.planner.add_another' : 'industry.planner.search_label')
+const context = choice ? choice_query(choice) : location ? query_string({ location }) : ''
+const query = context ? `?${context}` : ''
 
 import Input from '@components/blocks/Input.astro'
 ---
 
-<div class="[ build-search ]">
+<div
+    class="[ build-search ]"
+    x-data={`{
+        paste(event) {
+            const list = event.clipboardData?.getData('text') ?? ''
+            if (!list.trim().includes('\\n')) return
+            event.preventDefault()
+            htmx.ajax('POST', ${JSON.stringify(translatePath(`/partials/build_list_component/${query}`))}, { target: '#build-search-results', swap: 'innerHTML', values: { paste: list } })
+        },
+    }`}
+>
     <Input
         type="search"
         name="q"
         maxlength="100"
         autocomplete="off"
-        aria-label={t('industry.planner.search_label')}
-        placeholder={t('search')}
-        hx-get={translatePath(`/partials/planner_product_search_component/${location ? `?${query_string({ location })}` : ''}`)}
+        aria-label={label}
+        placeholder={t(choice ? 'industry.planner.add_another' : 'industry.planner.search_or_paste')}
+        hx-get={translatePath(`/partials/planner_product_search_component/${query}`)}
         hx-trigger="input changed delay:300ms, search"
         hx-target="#build-search-results"
         hx-swap="innerHTML"
         hx-sync="this:replace"
+        x-on:paste="paste($event)"
     />
     <div id="build-search-results" aria-live="polite"></div>
 </div>

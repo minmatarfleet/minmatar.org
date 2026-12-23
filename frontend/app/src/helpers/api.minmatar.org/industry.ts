@@ -22,7 +22,9 @@ import type {
     PlannerInvention,
     PlannerInventionInfo,
     BuildIdea,
+    BuildList,
     BuildProfit,
+    BuildProfitRequest,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
@@ -196,14 +198,24 @@ export async function get_planner_invention_quote(type_id: number, params: Plann
     })
 }
 
-/** Profit of building an item at every location; null when nothing makes it. Without a quantity, a usual batch. */
-export async function get_build_profit(type_id: number, quantity: number | null, headers?: Record<string, string>) {
-    const query = quantity ? `?${query_string({ quantity })}` : ''
-
-    return await api_request<BuildProfit | null>(`${API_ENDPOINT}/planner/profit/${type_id}${query}`, {
+/** What the items earn at every location that makes them all; null when nothing makes one of them. */
+export async function get_build_profit(body: BuildProfitRequest, headers?: Record<string, string>) {
+    return await api_request<BuildProfit | null>(`${API_ENDPOINT}/planner/profit`, {
+        method: 'POST',
+        body,
         headers,
         error: 'Error fetching build profit',
         allow: [404],
+    })
+}
+
+/** The items of a pasted list that can be built, and the names left out. */
+export async function read_build_list(paste: string, headers?: Record<string, string>) {
+    return await api_request<BuildList>(`${API_ENDPOINT}/planner/build-list`, {
+        method: 'POST',
+        body: { paste },
+        headers,
+        error: 'Error reading the list',
     })
 }
 

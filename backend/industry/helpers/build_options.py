@@ -1,0 +1,63 @@
+"""What a pilot changed about a build, next to what the planner assumes."""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from typing import Optional, Tuple
+
+from industry.helpers.invention import AUTO
+
+JITA = "jita"
+
+
+@dataclass(frozen=True)
+class ItemChoice:
+    """One item to build. The defaults are a usual batch, invented the
+    cheapest way or built from a researched blueprint."""
+
+    type_id: int
+    # None: a usual batch.
+    quantity: Optional[int] = None
+    # "auto", "none" or a decryptor's type id, for an invented item.
+    decryptor: str = AUTO
+    # The pilot's own blueprint or copy, in percent. Set, nothing is invented.
+    me: Optional[int] = None
+    te: Optional[int] = None
+
+    @property
+    def own_blueprint(self) -> bool:
+        return self.me is not None or self.te is not None
+
+
+@dataclass(frozen=True)
+class BuildOptions:
+    """The settings, and the parts the pilot decided on. They count for every
+    item of the batch."""
+
+    # "" sells where the item usually sells, "jita" always there.
+    sell_in: str = ""
+    freight: bool = True
+    buy_ore: bool = True
+    max_job_hours: Optional[int] = None
+    # What materials cost next to Jita sell: -5 is 5% under it.
+    jita_percent: float = 0.0
+    # None: the tax the refinery reported.
+    refining_tax_percent: Optional[float] = None
+    # Parts built or bought whatever is cheaper, sorted type ids.
+    build: Tuple[int, ...] = ()
+    buy: Tuple[int, ...] = ()
+
+    @property
+    def material_factor(self) -> float:
+        return 1 + self.jita_percent / 100
+
+    @property
+    def max_job_seconds(self) -> Optional[float]:
+        return self.max_job_hours * 3600.0 if self.max_job_hours else None
+
+
+def choice_key(*choices) -> str:
+    """A cache key for choices made of the dataclasses above and plain
+    values."""
+    return hashlib.sha256(repr(choices).encode()).hexdigest()

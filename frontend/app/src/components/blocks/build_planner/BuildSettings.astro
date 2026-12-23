@@ -1,0 +1,121 @@
+---
+/**
+ * The settings behind every number: a text button that opens them.
+ * `build_settings_component` keeps them in a cookie and reloads the page.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildItem } from '@dtypes/api.minmatar.org'
+import { choice_query, type BuildChoice } from '@helpers/build_profit'
+import { changed_settings, type BuildSettings } from '@helpers/build_settings'
+
+interface Props {
+    choice:     BuildChoice;
+    items:      BuildItem[];
+    settings:   BuildSettings;
+}
+
+const { choice, items, settings } = Astro.props
+const changed = changed_settings(settings)
+// An invented item's copies are on the Invention tab, and a reaction has no blueprint to research.
+const blueprint = items.length === 1 && !items[0].is_invented && !items[0].is_reaction ? items[0].here : null
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import Switch from '@components/blocks/Switch.astro'
+---
+
+<DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ build-settings__open ]">
+    {t('industry.planner.settings')}{changed > 0 && ` (${changed})`}
+    <form
+        slot="dialog"
+        class="[ build-settings ]"
+        hx-post={translatePath('/partials/build_settings_component/')}
+        hx-swap="none"
+    >
+        <h2>{t('industry.planner.settings')}</h2>
+        <input type="hidden" name="query" value={choice_query(choice)} />
+        <div class="[ build-settings__fields ]">
+            {blueprint &&
+                <>
+                    {/* As shown now, so saving without touching them changes nothing. */}
+                    <input type="hidden" name="was" value={`${blueprint.blueprint_me}-${blueprint.blueprint_te}`} />
+                    <label>
+                        {t('industry.planner.blueprint_me')}
+                        <Input type="number" name="me" min={0} max={10} value={blueprint.blueprint_me} />
+                    </label>
+                    <label>
+                        {t('industry.planner.blueprint_te')}
+                        <Input type="number" name="te" min={0} max={20} value={blueprint.blueprint_te} />
+                    </label>
+                </>
+            }
+            <label>
+                {t('industry.planner.sell_in')}
+                <Select name="sell_in">
+                    <option value="" selected={settings.sell_in === ''}>{t('industry.planner.usual_market')}</option>
+                    <option value="jita" selected={settings.sell_in === 'jita'}>Jita</option>
+                </Select>
+            </label>
+            <label>
+                {t('industry.planner.longest_job')}
+                <Input type="number" name="max_job_hours" min={1} max={720} value={settings.max_job_hours ?? ''} placeholder={t('industry.planner.no_limit')} />
+            </label>
+            <label>
+                {t('industry.planner.freight')}
+                <Select name="freight">
+                    <option value="" selected={settings.freight}>{t('industry.planner.alliance_price')}</option>
+                    <option value="none" selected={!settings.freight}>{t('industry.planner.haul_it')}</option>
+                </Select>
+            </label>
+            <label>
+                {t('industry.planner.jita_percent')}
+                <Input type="number" name="jita_percent" min={-50} max={100} step="any" value={settings.jita_percent} />
+            </label>
+            <label>
+                {t('industry.planner.refining_tax')}
+                <Input type="number" name="refining_tax_percent" min={0} max={50} step="any" value={settings.refining_tax_percent ?? ''} placeholder={t('industry.planner.as_reported')} />
+            </label>
+        </div>
+        <Switch name="buy_ore" checked={settings.buy_ore}>{t('industry.planner.buy_ore')}</Switch>
+        <Button type="submit" variant="primary" size="sm">{t('save')}</Button>
+    </form>
+</DialogButton>
+
+<style lang="scss">
+    :global(.build-settings__open) {
+        min-height: var(--space-l);
+        color: var(--foreground);
+        font-size: var(--step--1);
+        text-decoration: underline;
+    }
+
+    .build-settings {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-m);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+    }
+
+    .build-settings__fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-s);
+        width: 100%;
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            color: var(--foreground);
+            font-size: var(--step--1);
+        }
+    }
+</style>

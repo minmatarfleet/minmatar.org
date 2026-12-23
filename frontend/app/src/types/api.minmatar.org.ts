@@ -1436,9 +1436,15 @@ export type PlannerInventionInfo = ApiResponse<'PlannerInventionInfoSchema'>
 export type PlannerInvention = ApiResponse<'PlanInventionSchema'>
 export type PlannerInventionOption = ApiResponse<'PlanInventionOptionSchema'>
 
-/** What building an item earns at each location, best first (build planner). */
+/** What building one or several items earns at each location, best first (build planner). */
 export type BuildProfit = ApiResponse<'BuildProfitSchema'>
+export type BuildProfitRequest = ApiRequest<'BuildProfitRequestSchema'>
+export type BuildSettingsBody = ApiRequest<'BuildSettingsSchema'>
 export type BuildLocation = ApiResponse<'BuildLocationSchema'>
+export type BuildItem = ApiResponse<'BuildItemSchema'>
+export type BuildPart = ApiResponse<'BuildPartSchema'>
+/** The items of a pasted list that can be built, and the names left out. */
+export type BuildList = ApiResponse<'BuildListSchema'>
 /** A ship selling at our staging market that is worth building. */
 export type BuildIdea = ApiResponse<'BuildIdeaSchema'>
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from ninja import Schema
 from pydantic import Field
@@ -133,6 +133,8 @@ class PlanRequestSchema(Schema):
     # Eve character_id whose stored skills drive refine rate (when compressed).
     # Omit for max skills (V). Implant is controlled separately.
     character_id: Optional[int] = None
+    # The refinery's tax in percent, instead of the one it reported.
+    refining_tax_percent: Optional[float] = Field(default=None, ge=0, le=50)
     # When true, apply RX implant bonus (character fitted, or RX-804 if max skills).
     use_reprocessing_implants: bool = False
     # ISK per LP for navy/faction BPC acquisition cost (omit to skip).
@@ -144,6 +146,8 @@ class PlanRequestSchema(Schema):
     # Cap each job at this many runs (blueprint copy limit). Omit for one job.
     # Materials and install cost are rounded per job, then summed.
     max_runs_per_job: Optional[int] = None
+    # Split jobs that would run longer than this.
+    max_job_hours: Optional[int] = Field(default=None, ge=1, le=720)
     # T2/T3 products only. "invent" (default) prices inventing the copy;
     # "supplied_bpc" builds from a copy you already have at bpc_me/bpc_te.
     # blueprint_me/te stay the BPOs for the rest of the tree.
@@ -483,7 +487,7 @@ class BuildStructureSchema(Schema):
 
 
 class BuildLocationSchema(Schema):
-    """Profit of the batch when it is built in one system."""
+    """Profit of everything together when it is built in one system."""
 
     key: str
     system_name: str
@@ -497,23 +501,144 @@ class BuildLocationSchema(Schema):
     freight_isk: int
     profit_isk: Optional[int] = None
     margin_percent: Optional[float] = None
-    # Parts cheaper to build here than to buy. Everything else is bought.
-    build_type_ids: List[int]
     structures: List[BuildStructureSchema]
     # Things the plan needs that have no price, so they count as free.
     unpriced: List[str]
 
 
-class BuildProfitSchema(Schema):
+class BuildCopySchema(Schema):
+    """One way to invent the item's blueprint copies."""
+
+    # Null: no decryptor.
+    decryptor_type_id: Optional[int] = None
+    decryptor_name: str
+    chance: float
+    runs_per_copy: int
+
+
+class BuildItemHereSchema(Schema):
+    """One item's share at the picked location."""
+
+    cost_isk: int
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+    # The blueprint or copy it is built from, in percent.
+    blueprint_me: int
+    blueprint_te: int
+    # Null when nothing is invented.
+    invention: Optional[BuildCopySchema] = None
+    # Its parts that are built. Everything else is bought.
+    build_type_ids: List[int]
+
+
+class BuildItemSchema(Schema):
     type_id: int
     name: str
     is_ship: bool
+    is_reaction: bool
+    # Its blueprint copies come from invention (tech 2 and 3).
+    is_invented: bool
     quantity: int
     # Units one run makes: the smallest sensible change in quantity.
     quantity_step: int
+    # What sells in a month, when the quantity is more than that.
+    month_quantity: Optional[int] = None
     market: BuildMarketSchema
+    # Null when no location makes all the items.
+    here: Optional[BuildItemHereSchema] = None
+
+
+class BuildPartSchema(Schema):
+    """A part of the plan at the picked location."""
+
+    type_id: int
+    name: str
+    is_reaction: bool
+    quantity: int
+    build: bool
+    # False when no structure there makes it, or when it has no price.
+    can_build: bool
+    can_buy: bool
+    # What building saves over buying; below zero, buying is cheaper.
+    saving_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+
+
+class BuildDecryptorSchema(BuildCopySchema):
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+
+
+class BuildInventionSchema(Schema):
+    type_id: int
+    name: str
+    # Best profit first.
+    decryptors: List[BuildDecryptorSchema]
+
+
+class BuildProfitSchema(Schema):
+    items: List[BuildItemSchema]
+    # The picked location's key. Null when none makes all the items.
+    location: Optional[str] = None
     # Best profit first.
     locations: List[BuildLocationSchema]
+    # Largest saving first.
+    parts: List[BuildPartSchema]
+    # Only when asked for.
+    inventions: List[BuildInventionSchema]
+
+
+class BuildItemChoiceSchema(Schema):
+    type_id: int
+    # Omit for a usual batch.
+    quantity: Optional[int] = None
+    # Invented items: "auto" (cheapest), "none" or a decryptor type id.
+    decryptor: str = Field(default="auto", pattern=r"^(auto|none|\d{1,9})$")
+    # The builder's own blueprint or copy, in percent. Set, nothing is
+    # invented.
+    me: Optional[int] = Field(default=None, ge=0, le=10)
+    te: Optional[int] = Field(default=None, ge=0, le=20)
+
+
+class BuildSettingsSchema(Schema):
+    # "" sells where the item usually sells.
+    sell_in: Literal["", "jita"] = ""
+    freight: bool = True
+    # Buy compressed ore for the minerals.
+    buy_ore: bool = True
+    # Split jobs that would run longer.
+    max_job_hours: Optional[int] = Field(default=None, ge=1, le=720)
+    # What materials cost next to Jita sell: -5 is 5% under it.
+    jita_percent: float = Field(default=0, ge=-50, le=100)
+    # Omit for the tax the refinery reported.
+    refining_tax_percent: Optional[float] = Field(default=None, ge=0, le=50)
+
+
+class BuildProfitRequestSchema(Schema):
+    items: List[BuildItemChoiceSchema] = Field(min_length=1)
+    settings: BuildSettingsSchema = BuildSettingsSchema()
+    # Parts to build or to buy whatever is cheaper; buy wins.
+    build: List[int] = Field(default=[], max_length=500)
+    buy: List[int] = Field(default=[], max_length=500)
+    # A facility key; the best location when it can't make the items.
+    location: str = Field(default="", max_length=64)
+    with_inventions: bool = False
+
+
+class BuildListRequestSchema(Schema):
+    paste: str = Field(max_length=MAX_PASTE_CHARS)
+
+
+class BuildListItemSchema(Schema):
+    type_id: int
+    name: str
+    quantity: int
+
+
+class BuildListSchema(Schema):
+    items: List[BuildListItemSchema]
+    # Not recognised, not made by anything, or past the tenth.
+    left_out: List[str]
 
 
 class BuildIdeaSchema(Schema):

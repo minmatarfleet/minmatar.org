@@ -1,0 +1,143 @@
+---
+/** Several items built together: each with its amount, its own profit, and a way out of the list. */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { BuildItem } from '@dtypes/api.minmatar.org'
+import { build_page_url, sell_speed, sell_time, short_isk, type BuildChoice } from '@helpers/build_profit'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    choice:     BuildChoice;
+    items:      BuildItem[];
+}
+
+const { choice, items } = Astro.props
+
+const without = (type_id: number) => {
+    const left = choice.items.filter((pick) => pick.type_id !== type_id)
+    return build_page_url(translatePath, left.length ? { ...choice, items: left, adding: false } : {})
+}
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
+import BuildForm from '@components/blocks/build_planner/BuildForm.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import SellTime from '@components/blocks/build_planner/SellTime.astro'
+---
+
+<BuildForm choice={choice} items={items} class="[ build-items ]">
+    <h1 class="[ visually-hidden ]">{t('industry.planner.title')}</h1>
+    <ul role="list">
+        {items.map((item, index) =>
+            <li class="[ build-item ]">
+                <ItemPicture item_id={item.type_id} item_name="" size={32} />
+                <span class="[ build-item__name ]">
+                    <strong>{item.name}</strong>
+                    {sell_speed(item.market.days_to_sell) &&
+                        <small><SellTime days={item.market.days_to_sell}>{t('industry.planner.sells_in_time').replace('{time}', sell_time(item.market.days_to_sell!, lang))}</SellTime></small>
+                    }
+                </span>
+                <span class="[ build-item__amount ]">
+                    <AmountStepper
+                        id={`build-amount-${item.type_id}`}
+                        label={t('industry.planner.amount_of').replace('{item}', item.name)}
+                        initial={number_thousand_separator(item.quantity)}
+                        value={`items[${index}].quantity`}
+                        less={`change(${index}, less(items[${index}]))`}
+                        more={`change(${index}, more(items[${index}]))`}
+                        typed={`change(${index}, digits)`}
+                        size="sm"
+                    />
+                </span>
+                <span class="[ build-item__profit ]">
+                    {item.here && <ProfitAmount chip={true} margin_percent={item.here.margin_percent}>{short_isk(item.here.profit_isk)}</ProfitAmount>}
+                </span>
+                <a class="[ build-item__remove ]" href={without(item.type_id)} aria-label={t('industry.planner.remove').replace('{item}', item.name)}>
+                    <span aria-hidden="true">×</span>
+                </a>
+            </li>
+        )}
+    </ul>
+</BuildForm>
+
+<style lang="scss">
+    ul {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+        list-style: none;
+    }
+
+    .build-item {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 9.5rem auto auto;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        padding: var(--space-2xs) var(--space-s);
+
+        & + & {
+            border-top: 1px solid var(--border-color-hover);
+        }
+    }
+
+    .build-item__name {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        color: var(--highlight);
+
+        strong {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .build-item__remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        color: var(--highlight);
+    }
+
+    @media (max-width: 48rem) {
+        .build-item {
+            grid-template-columns: auto minmax(0, 1fr) 8.5rem auto;
+            grid-template-areas: 'picture name amount remove' 'picture profit amount remove';
+            gap: 0 var(--space-2xs);
+            padding-inline: var(--space-2xs);
+
+            > :global(:first-child) {
+                grid-area: picture;
+            }
+        }
+
+        .build-item__name {
+            grid-area: name;
+        }
+
+        .build-item__amount {
+            grid-area: amount;
+        }
+
+        .build-item__profit {
+            grid-area: profit;
+
+            :global(.profit-amount--chip) {
+                padding: 0;
+                min-width: 0;
+                background: none;
+                font-size: var(--step--1);
+            }
+        }
+
+        .build-item__remove {
+            grid-area: remove;
+        }
+    }
+</style>
