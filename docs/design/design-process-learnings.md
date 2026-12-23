@@ -57,9 +57,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
 - **Write out the categories in order, and check them.** When a page is sorted into areas, list every one in the order pilots
-  think of them, small to large, including any that is empty today. Then check that the site has the data to sort by.
+  think of them, small to large, including any that is empty today. Look for the ones between two opposites. Then check that the
+  site has the data to sort by.
   *Why:* the order of the fittings tabs and a missing one (structures) took three comments, and the site turned out to
-  have no tag for the most asked-for area.
+  have no tag for the most asked-for area. Other groups were sorted into allies, enemies and neutral, when most relations are
+  somewhere in between.
 - **Check for work already on the page.** Search the open issues, the approved designs in `docs/design/` and what merged this
   month before you draw it, and look for a list someone has just cleaned up that you can reuse.
   *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
@@ -123,6 +125,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw real alliances with their real logos.** Make up the pilots and the numbers, not the groups, and say so beside the
   screens.
   *Why:* made-up alliances with made-up logos were sent back.
+- **When the subject is sensitive, make a second set for GitHub.** Where we stand with a real group, or where it lives, stays on the
+  private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
+  search fields and the quotes for the old ones, and look at each sheet.
+  *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
   the fleet pages use.
@@ -430,6 +436,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the badges were liked, and nobody could tell which was which.
 - **Look at a new emblem for old meanings.** Check it against extremist and military symbols: a dark shape in a pale disc on red, or
   bent arms round a hub. Change it if someone could take it for one.
+- **Assume there can be several.** For each thing a page shows one of, ask whether there can be more. Draw two, and say what tells
+  them apart.
+  *Why:* a group's page had room for one staging. Many groups have one for capitals and another for the rest.
+- **Next to a person, show how to reach them.** Use the Discord name when we have it, and let it open a message.
+  *Why:* contacts at other groups were drawn as a name and a role, which nobody can write to.
+- **Call a guess a recommendation.** Name it after what the reader does with it, and show the evidence behind it.
+  *Why:* a tab of guesses was called "Likely", which says how sure we are and not what to do.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
@@ -523,6 +536,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   what someone outside the alliance does.
   *Why:* buying LP was drawn with payment last and for members only. Both were wrong, and every screen after the order
   changed.
+- **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
+  several parties, one evening only, or some things allowed and others not. Until you have them, the list of kinds is an open question.
+  *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have.
 - **Show every step from the start.** A tracker lists what is done, what is happening now and what comes next, including the
   steps that are ours.
   *Why:* a page that only showed the current step was the first thing sent back.
