@@ -6,8 +6,7 @@ from ninja import Field, Router, Schema
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
-from intel.services.tasks import can_manage
-from universe.access import can_see_structure
+from universe.access import can_mark_targets, can_see_structure
 from universe.router import (
     STRUCTURES_FEATURE,
     UniverseStructure,
@@ -32,9 +31,9 @@ class StructureTargetRequest(Schema):
 def put_structure_target(
     request, structure_id: int, payload: StructureTargetRequest
 ):
-    if not can_use_feature(request.user, STRUCTURES_FEATURE) or not can_manage(
-        request.user
-    ):
+    if not can_use_feature(
+        request.user, STRUCTURES_FEATURE
+    ) or not can_mark_targets(request.user):
         return 403, ErrorResponse(detail="You cannot mark targets")
     structure = visible_rows(request.user).filter(id=structure_id).first()
     if structure is None or not can_see_structure(request.user, structure):

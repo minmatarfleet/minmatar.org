@@ -51,12 +51,10 @@ file disagree, fix one of them in the same change.
 | `allow_open_fleets` | bool | `False` | publishers may open fleets to the alliance |
 | `freight_contract_alerts` | bool | `False` | freight group only: post each new courier contract |
 | `freight_daily_summary` | bool | `False` | freight group only: post the daily contract board |
-| `intel_task_alerts` | bool | `False` | intel group only: post intel tasks |
 
-The intel switch is in the same Discord section, shown and accepted only for
-the intel group (`intel.scouts`, `intel.constants.INTEL_SCOUTS_CODE`); the
-publishing API returns `intel_task_alerts_available` for it. The Intel tribe
-and its Scouts group are seeded by migration `tribes.0061_intel_tribe`;
+Recon (`intel.scouts`, `intel.constants.INTEL_SCOUTS_CODE`) has no switch:
+what FCs ask it to scout goes to its channel ([scouting](../fleets/scouting.md)).
+Migration `tribes.0061_intel_tribe` seeds the Intel tribe and its Scouts group;
 `tribes.0063_support_tribe` folds the group into the Support tribe as Recon.
 
 The two freight switches are in the Discord section of the Settings tab,

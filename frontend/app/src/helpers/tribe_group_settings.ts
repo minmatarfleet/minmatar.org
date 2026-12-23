@@ -49,8 +49,6 @@ export function discord_settings_patch(form: FormValues): TribeGroupPublishingPa
         patch.freight_contract_alerts = form.get('freight_contract_alerts') === 'on'
         patch.freight_daily_summary = form.get('freight_daily_summary') === 'on'
     }
-    if (form.get('intel_posts') === 'on')
-        patch.intel_task_alerts = form.get('intel_task_alerts') === 'on'
     // The daily roundup (docs/tribes/group-fleet-roundup.md): only when the
     // form has its fields, so a form without them changes nothing.
     if (form.get('roundup_hour') !== null) {
