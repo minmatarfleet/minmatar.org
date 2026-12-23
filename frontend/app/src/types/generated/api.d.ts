@@ -8702,6 +8702,24 @@ export interface paths {
         patch: operations["industry_endpoints_planner_patch_saved_plan_patch_saved_plan"];
         trace?: never;
     };
+    "/api/industry/planner/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The stock the caller pasted for the build planner. Empty while it counts what their characters have at each location */
+        get: operations["industry_endpoints_planner_get_stock_get_stock"];
+        /** Replace what the build planner counts as the caller's stock with an EVE paste. An empty paste goes back to what their characters have; one without a known item changes nothing */
+        put: operations["industry_endpoints_planner_put_stock_put_stock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/planner/systems/{system_id}": {
         parameters: {
             query?: never;
@@ -17503,6 +17521,7 @@ export interface components {
             decryptors: components["schemas"]["BuildDecryptorSchema"][];
             /** Name */
             name: string;
+            own_copies?: components["schemas"]["BuildOwnCopiesSchema"] | null;
             /** Type Id */
             type_id: number;
         };
@@ -17521,6 +17540,11 @@ export interface components {
             te?: number | null;
             /** Type Id */
             type_id: number;
+            /**
+             * Use Own
+             * @default true
+             */
+            use_own?: boolean;
         };
         /**
          * BuildItemHereSchema
@@ -17538,6 +17562,11 @@ export interface components {
             invention?: components["schemas"]["BuildCopySchema"] | null;
             /** Margin Percent */
             margin_percent?: number | null;
+            /**
+             * Own Blueprint
+             * @default false
+             */
+            own_blueprint?: boolean;
             /** Profit Isk */
             profit_isk?: number | null;
         };
@@ -17616,6 +17645,11 @@ export interface components {
             profit_isk?: number | null;
             /** Refine Rate */
             refine_rate?: number | null;
+            /**
+             * Stock Isk
+             * @default 0
+             */
+            stock_isk?: number;
             /** Structures */
             structures: components["schemas"]["BuildStructureSchema"][];
             /** System Name */
@@ -17638,6 +17672,13 @@ export interface components {
             system_name?: string | null;
             /** Unit Price Isk */
             unit_price_isk?: number | null;
+        };
+        /** BuildOwnCopiesSchema */
+        BuildOwnCopiesSchema: {
+            /** Me */
+            me: number;
+            /** Te */
+            te: number;
         };
         /**
          * BuildOwnRefinerSchema
@@ -17744,7 +17785,8 @@ export interface components {
              *       "jita_percent": 0,
              *       "max_job_hours": null,
              *       "refining_tax_percent": null,
-             *       "sell_in": ""
+             *       "sell_in": "",
+             *       "use_stock": true
              *     }
              */
             settings?: components["schemas"]["BuildSettingsSchema"];
@@ -17810,6 +17852,11 @@ export interface components {
              * @enum {string}
              */
             sell_in?: "" | "jita";
+            /**
+             * Use Stock
+             * @default true
+             */
+            use_stock?: boolean;
         };
         /**
          * BuildSizeSchema
@@ -36690,6 +36737,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PastedStockSchema */
+        PastedStockSchema: {
+            /** Left Out */
+            left_out: string[];
+            /** Lines */
+            lines: components["schemas"]["StockLineSchema"][];
+        };
         /**
          * PatchBlueprintCoordinatorRequest
          * @description Replace the types a coordinator covers.
@@ -37837,6 +37891,11 @@ export interface components {
              * @default []
              */
             short?: components["schemas"]["PlanLineSchema"][];
+            /**
+             * Stock
+             * @default []
+             */
+            stock?: components["schemas"]["PlanLineSchema"][];
             /**
              * Structures
              * @default []
@@ -42569,6 +42628,15 @@ export interface components {
              * @default true
              */
             stepped_down?: boolean;
+        };
+        /** StockLineSchema */
+        StockLineSchema: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
         };
         /** StopInvitesResponse */
         StopInvitesResponse: {
@@ -68175,6 +68243,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_get_stock_get_stock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastedStockSchema"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_put_stock_put_stock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildListRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastedStockSchema"];
                 };
             };
         };

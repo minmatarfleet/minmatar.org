@@ -26,10 +26,10 @@ export function plan_name({ items }: Pick<SavedPlanSummary, 'items'>, t: Transla
 
 /** The plan as the planner's own page reads it, to change it there. */
 export const plan_choice = ({ id, choice }: Pick<SavedPlan, 'id' | 'choice'>): BuildChoice => ({
-    items: choice.items.map(({ type_id, quantity, decryptor, me, te }) => ({
+    items: choice.items.map(({ type_id, quantity, decryptor, me, te, use_own }) => ({
         type_id,
         quantity: quantity ?? null,
-        blueprint: me != null || te != null ? own_blueprint(me, te) : decryptor && decryptor !== 'auto' ? decryptor : '',
+        blueprint: me != null || te != null ? own_blueprint(me, te) : decryptor && decryptor !== 'auto' ? decryptor : use_own ? '' : 'invent',
     })),
     location: choice.location,
     open: '',
@@ -70,6 +70,7 @@ export function plan_steps({ stage: at, stages }: Pick<SavedPlanSummary, 'stage'
 /** What to do in a stage: "Buy 32 items in Jita". */
 export function stage_text(plan: Pick<SavedPlanSummary, 'items' | 'stages' | 'system_name'>, number: number, t: Translate): string {
     const { kind, count } = plan.stages[number]
+    if (kind === 'buy' && count === 0) return t('industry.planner.do.buy.none')
     const places = [...new Set(plan.items.map(({ sells_in }) => sells_in))]
     if (kind === 'ship' || kind === 'return')
         return t('industry.planner.do.ship').replace('{place}', kind === 'ship' ? plan.system_name : 'Jita')

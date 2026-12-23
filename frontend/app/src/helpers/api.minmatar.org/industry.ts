@@ -26,6 +26,7 @@ import type {
     BuildList,
     BuildProfit,
     BuildProfitRequest,
+    PastedStock,
     SavedPlan,
     SavedPlanPatch,
     SavedPlanSummary,
@@ -250,6 +251,24 @@ export async function read_build_list(paste: string, headers?: Record<string, st
         body: { paste },
         headers,
         error: 'Error reading the list',
+    })
+}
+
+/** The stock the pilot pasted; without lines the planner counts what their characters have. */
+export async function get_pasted_stock(access_token: string) {
+    return await api_request<PastedStock>(`${API_ENDPOINT}/planner/stock`, {
+        token: access_token,
+        error: 'Error fetching your stock',
+    })
+}
+
+/** Replaces the pasted stock; an empty paste goes back to what the characters have. */
+export async function paste_stock(access_token: string, paste: string) {
+    return await api_request<PastedStock>(`${API_ENDPOINT}/planner/stock`, {
+        method: 'PUT',
+        token: access_token,
+        body: { paste },
+        error: 'Error saving your stock',
     })
 }
 

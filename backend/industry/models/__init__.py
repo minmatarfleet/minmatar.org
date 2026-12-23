@@ -2,6 +2,7 @@
 #   from industry.models import SomeModel
 # continues to work when models are split across files in this package.
 
+from industry.models.build_stock import CharacterStock, PastedStock
 from industry.models.contract_association import IndustryContractAssociation
 from industry.models.cost_index import (
     IndustrySystemCostBonus,
@@ -42,6 +43,7 @@ from industry.models.refining_helper import RefiningHelper
 from industry.models.saved_build_plan import SavedBuildPlan
 
 __all__ = [
+    "CharacterStock",
     "IndustryManageAudit",
     "IndustryContractAssociation",
     "IndustryLoyaltyPoint",
@@ -68,6 +70,7 @@ __all__ = [
     "IndustrySystemCostIndex",
     "InventionDecryptor",
     "InventionOutcome",
+    "PastedStock",
     "RefiningHelper",
     "SavedBuildPlan",
     "Strategy",

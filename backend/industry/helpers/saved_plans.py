@@ -95,8 +95,10 @@ def plan_fields(request: BatchRequest, refiner: Optional[int]) -> dict:
                 "type_id": choice.type_id,
                 "quantity": choice.quantity,
                 "decryptor": choice.decryptor,
-                "me": choice.me,
-                "te": choice.te,
+                # Their own blueprint is looked up again.
+                "me": None if choice.owned else choice.me,
+                "te": None if choice.owned else choice.te,
+                "use_own": choice.use_own,
             }
             for choice in choices
         ],

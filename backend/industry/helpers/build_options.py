@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Optional, Tuple
 
-from industry.helpers.invention import AUTO
+from industry.helpers.invention import AUTO, InventionSkills
 
 JITA = "jita"
+
+# (type id, name, quantity) of what a pilot has somewhere.
+StockLine = Tuple[int, str, int]
 
 
 @dataclass(frozen=True)
@@ -24,6 +27,15 @@ class ItemChoice:
     # The pilot's own blueprint or copy, in percent. Set, nothing is invented.
     me: Optional[int] = None
     te: Optional[int] = None
+    # Look for the pilot's own blueprint when they didn't say. Only decides
+    # what `own_blueprints` fills in below, so it isn't part of a cache key.
+    use_own: bool = field(default=True, repr=False)
+    # me and te are of a blueprint or copies the pilot has.
+    owned: bool = False
+    # Runs on each of those copies. None for an original.
+    copy_runs: Optional[int] = None
+    # Who invents it, the best skills by default.
+    invention_skills: InventionSkills = InventionSkills()
 
     @property
     def own_blueprint(self) -> bool:
@@ -61,6 +73,13 @@ class BuildOptions:
     # Parts built or bought whatever is cheaper, sorted type ids.
     build: Tuple[int, ...] = ()
     buy: Tuple[int, ...] = ()
+    # The pilot's own originals of parts: (product's type id, ME, TE).
+    blueprints: Tuple[Tuple[int, int, int], ...] = ()
+    # What the pilot has, per location key.
+    stock: Tuple[Tuple[str, Tuple[StockLine, ...]], ...] = ()
+
+    def stock_at(self, facility_key: str) -> Tuple[StockLine, ...]:
+        return dict(self.stock).get(facility_key, ())
 
     def rounded(self) -> BuildOptions:
         """Percentages to one decimal, so near-equal ones share an answer."""

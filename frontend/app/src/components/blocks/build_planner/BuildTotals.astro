@@ -4,16 +4,18 @@ import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
 import type { BuildItem, BuildLocation, BuildPickedRefiner } from '@dtypes/api.minmatar.org'
-import { days_to_sell, sell_time, short_isk } from '@helpers/build_profit'
+import { days_to_sell, sell_time, short_isk, type OwnCounts } from '@helpers/build_profit'
 
 interface Props {
     items:      BuildItem[];
     location:   BuildLocation;
     /** Whose skills refine the ore; the best skills without one. */
     refiner?:   BuildPickedRefiner | null;
+    /** What of the pilot's own counts; null signed out. */
+    own?:       OwnCounts;
 }
 
-const { items, location, refiner } = Astro.props
+const { items, location, refiner, own } = Astro.props
 // Reactions sell in Jita, where nothing takes long.
 const market = items.find((item) => item.market.system_name)?.market ?? items[0].market
 const days = days_to_sell(items)
@@ -26,7 +28,7 @@ import SellTime from '@components/blocks/build_planner/SellTime.astro'
 
 <BuildFigures>
     <div>
-        <dt>{t('industry.planner.profit')} <ProfitHelp market={market} refiner={refiner?.character_name} /></dt>
+        <dt>{t('industry.planner.profit')} <ProfitHelp market={market} refiner={refiner?.character_name} own={own} /></dt>
         <dd><ProfitAmount margin_percent={location.margin_percent}>{short_isk(location.profit_isk)}</ProfitAmount></dd>
     </div>
     <div>

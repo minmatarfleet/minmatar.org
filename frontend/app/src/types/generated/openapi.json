@@ -4993,6 +4993,16 @@
             "title": "Name",
             "type": "string"
           },
+          "own_copies": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildOwnCopiesSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -5054,6 +5064,11 @@
           "type_id": {
             "title": "Type Id",
             "type": "integer"
+          },
+          "use_own": {
+            "default": true,
+            "title": "Use Own",
+            "type": "boolean"
           }
         },
         "required": [
@@ -5104,6 +5119,11 @@
               }
             ],
             "title": "Margin Percent"
+          },
+          "own_blueprint": {
+            "default": false,
+            "title": "Own Blueprint",
+            "type": "boolean"
           },
           "profit_isk": {
             "anyOf": [
@@ -5324,6 +5344,11 @@
             ],
             "title": "Refine Rate"
           },
+          "stock_isk": {
+            "default": 0,
+            "title": "Stock Isk",
+            "type": "integer"
+          },
           "structures": {
             "items": {
               "$ref": "#/components/schemas/BuildStructureSchema"
@@ -5412,6 +5437,24 @@
           "fees_percent"
         ],
         "title": "BuildMarketSchema",
+        "type": "object"
+      },
+      "BuildOwnCopiesSchema": {
+        "properties": {
+          "me": {
+            "title": "Me",
+            "type": "integer"
+          },
+          "te": {
+            "title": "Te",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "me",
+          "te"
+        ],
+        "title": "BuildOwnCopiesSchema",
         "type": "object"
       },
       "BuildOwnRefinerSchema": {
@@ -5683,7 +5726,8 @@
               "jita_percent": 0.0,
               "max_job_hours": null,
               "refining_tax_percent": null,
-              "sell_in": ""
+              "sell_in": "",
+              "use_stock": true
             }
           },
           "with_inventions": {
@@ -5856,6 +5900,11 @@
             ],
             "title": "Sell In",
             "type": "string"
+          },
+          "use_stock": {
+            "default": true,
+            "title": "Use Stock",
+            "type": "boolean"
           }
         },
         "title": "BuildSettingsSchema",
@@ -52942,6 +52991,30 @@
         "title": "PasteRequest",
         "type": "object"
       },
+      "PastedStockSchema": {
+        "properties": {
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StockLineSchema"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines",
+          "left_out"
+        ],
+        "title": "PastedStockSchema",
+        "type": "object"
+      },
       "PatchBlueprintCoordinatorRequest": {
         "description": "Replace the types a coordinator covers.",
         "properties": {
@@ -55963,6 +56036,14 @@
               "$ref": "#/components/schemas/PlanLineSchema"
             },
             "title": "Short",
+            "type": "array"
+          },
+          "stock": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Stock",
             "type": "array"
           },
           "structures": {
@@ -67597,6 +67678,29 @@
           }
         },
         "title": "StepDownOut",
+        "type": "object"
+      },
+      "StockLineSchema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "StockLineSchema",
         "type": "object"
       },
       "StopInvitesResponse": {
@@ -110031,6 +110135,70 @@
           }
         ],
         "summary": "Change what one of the caller's build plans makes, and where. It stays at the stage it was at",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/stock": {
+      "get": {
+        "operationId": "industry_endpoints_planner_get_stock_get_stock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastedStockSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The stock the caller pasted for the build planner. Empty while it counts what their characters have at each location",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "put": {
+        "operationId": "industry_endpoints_planner_put_stock_put_stock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildListRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastedStockSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Replace what the build planner counts as the caller's stock with an EVE paste. An empty paste goes back to what their characters have; one without a known item changes nothing",
         "tags": [
           "Industry",
           "Industry - Planner"

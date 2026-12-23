@@ -25,7 +25,7 @@ export interface BuildPick {
     type_id: number;
     /** Null is a usual batch. */
     quantity: number | null;
-    /** '' as the planner picks; 'none' or a decryptor's type id; 'me8-16' for the pilot's own blueprint. */
+    /** '' as the planner picks, which is the pilot's own blueprint when they have one; 'invent' never theirs; 'none' or a decryptor's type id; 'me8-16' for a blueprint of theirs. */
     blueprint: string;
 }
 
@@ -48,7 +48,7 @@ export interface BuildChoice {
     plan: number | null;
 }
 
-const BLUEPRINT = /^(none|\d{1,9}|me(?:\d|10)-(?:1?\d|20))$/
+const BLUEPRINT = /^(none|invent|\d{1,9}|me(?:\d|10)-(?:1?\d|20))$/
 const positive = (text: string | null | undefined): number => Math.max(0, parseInt(text ?? '') || 0)
 const amount = (text: string | null | undefined): number | null => Math.min(positive(text), MAX_BUILD_QUANTITY) || null
 const blueprint = (text: string | null | undefined): string => text && BLUEPRINT.test(text) ? text : ''
@@ -80,12 +80,18 @@ function read_items(params: URLSearchParams): BuildPick[] {
     return [...items.values()].slice(0, MAX_BUILD_ITEMS)
 }
 
-/** The Invention tab's fields win over the item's own: `source-<id>`, `blueprint-<id>`, `me-<id>` and `te-<id>`. */
+/**
+ * The Invention tab's fields win over the item's own: `source-<id>`, `blueprint-<id>`, `me-<id>` and `te-<id>`.
+ * `own-<id>` has the ME and TE of copies the pilot has in EVE: with those the planner builds unless told to invent.
+ */
 function read_copy(params: URLSearchParams, item: BuildPick): BuildPick {
     const field = (name: string) => params.get(`${name}-${item.type_id}`)
-    if (field('source') === 'copies')
-        return { ...item, blueprint: own_blueprint(field('me') ?? PLAIN_COPY.me, field('te') ?? PLAIN_COPY.te) }
-    return field('source') === 'invent' ? { ...item, blueprint: blueprint(field('blueprint')) } : item
+    const in_eve = field('own')
+    if (field('source') === 'copies') {
+        const copies = field('me') === null && in_eve ? in_eve : own_blueprint(field('me') ?? PLAIN_COPY.me, field('te') ?? PLAIN_COPY.te)
+        return { ...item, blueprint: copies === in_eve ? '' : copies }
+    }
+    return field('source') === 'invent' ? { ...item, blueprint: blueprint(field('blueprint') ?? (in_eve ? 'invent' : '')) } : item
 }
 
 /** Reads the choice from the page's or the partial's URL; null without an item. */
@@ -153,7 +159,7 @@ export const build_request = (choice: BuildChoice, settings: BuildSettings): Bui
     items: choice.items.map(({ type_id, quantity, blueprint }) => ({
         type_id,
         quantity,
-        ...(read_own_blueprint(blueprint) ?? (blueprint ? { decryptor: blueprint } : {})),
+        ...(blueprint === 'invent' ? { use_own: false } : read_own_blueprint(blueprint) ?? (blueprint ? { decryptor: blueprint } : {})),
     })),
     settings: settings_body(settings),
     build: choice.build,
@@ -273,7 +279,7 @@ export function sell_time(days: number, lang: string): string {
         .format(Math.max(1, Math.round(days / size)))
 }
 
-export type BuildCost = 'materials' | 'jobs' | 'blueprint' | 'freight'
+export type BuildCost = 'materials' | 'stock' | 'jobs' | 'blueprint' | 'freight'
 
 export interface BuildCostRow {
     cost: BuildCost;
@@ -282,10 +288,12 @@ export interface BuildCostRow {
     more_isk: number | null;
 }
 
-/** What a location costs, line by line, next to the best location. A blueprint line only when it costs something. */
+/** What a location costs, line by line, next to the best location. What the pilot has there comes off the materials. A blueprint or stock line only when there is one. */
 export function build_cost_rows(location: BuildLocation, best: BuildLocation): BuildCostRow[] {
     const costs = (at: BuildLocation): Record<BuildCost, number> => ({
-        materials: at.materials_isk,
+        materials: at.materials_isk + at.stock_isk,
+        // Not -0, which would show as −0.
+        stock: 0 - at.stock_isk,
         jobs: at.jobs_and_tax_isk,
         blueprint: at.blueprint_isk ?? 0,
         freight: at.freight_isk,
@@ -293,7 +301,7 @@ export function build_cost_rows(location: BuildLocation, best: BuildLocation): B
     const here = costs(location)
     const there = costs(best)
     return (Object.keys(here) as BuildCost[])
-        .filter((cost) => cost !== 'blueprint' || here.blueprint > 0)
+        .filter((cost) => cost === 'stock' ? here.stock || there.stock : cost !== 'blueprint' || here.blueprint > 0)
         .map((cost) => ({
             cost,
             isk: here[cost],
@@ -327,6 +335,12 @@ export function size_gain({ sizes, suggested }: Pick<BuildImprovements, 'sizes' 
     const better = at(suggested)
     return own && better ? better.each_isk - own.each_isk : null
 }
+
+/** What the pilot's profit counts with: their blueprints and skills, and their stock unless it is switched off. */
+export type OwnCounts = 'own_stock' | 'own' | null
+
+export const own_counts = (signed_in: boolean, settings: BuildSettings): OwnCounts =>
+    !signed_in ? null : settings.use_stock ? 'own_stock' : 'own'
 
 export const improvements_url = (translatePath: TranslatePath, choice: BuildChoice): string =>
     `${translatePath('/partials/build_improvements_component/')}?${choice_query(choice)}`

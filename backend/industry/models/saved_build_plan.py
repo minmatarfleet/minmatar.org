@@ -15,7 +15,7 @@ class SavedBuildPlan(models.Model):
         User, on_delete=models.CASCADE, related_name="build_plans"
     )
     # What was asked for, to open the plan in the planner again:
-    # type_id, quantity, decryptor, me and te of each item.
+    # type_id, quantity, decryptor, me, te and use_own of each item.
     items = models.JSONField()
     # Type ids of parts the pilot decided to build or to buy.
     build = models.JSONField(default=list)

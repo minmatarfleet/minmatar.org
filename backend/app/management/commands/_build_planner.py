@@ -4,8 +4,9 @@ A Hurricane, a Typhoon and a Stabber sell in Amamake. Amamake and Huola can
 build them: Huola's jobs are cheaper, but nothing is delivered there on a
 route, so it pays for a whole trip. A Sabre has to be invented and sells in
 Jita. Tritanium comes as ore: the member refines badly, the fleet commander
-well and for others. Twelve Stabbers waste less than ten. Recipes and prices
-are invented.
+well and for others. Twelve Stabbers waste less than ten. The fleet commander
+also has Sabre copies and Tritanium in Amamake. Recipes and prices are
+invented.
 """
 
 from datetime import timedelta
@@ -24,9 +25,14 @@ from eveuniverse.models import (
 )
 
 from eveonline.helpers.characters import user_primary_character
-from eveonline.models import EveCharacterSkill, EveLocation
+from eveonline.models import (
+    EveCharacterBlueprint,
+    EveCharacterSkill,
+    EveLocation,
+)
 from industry.helpers.refiners import SKILL_IDS
 from industry.models import (
+    CharacterStock,
     IndustrySystemCostIndex,
     InventionDecryptor,
     InventionOutcome,
@@ -228,4 +234,29 @@ def seed_refiners(member: User, helper: User) -> None:
         )
     RefiningHelper.objects.create(
         character=user_primary_character(helper), user=helper
+    )
+
+
+def seed_own(builder: User) -> None:
+    """Copies and Tritanium of the builder's own; nobody else has any."""
+    character = user_primary_character(builder)
+    EveCharacterBlueprint.objects.bulk_create(
+        EveCharacterBlueprint(
+            item_id=990000000000 + number,
+            character=character,
+            type_id=SABRE + 2_000_000,
+            location_id=1035000000004,
+            location_flag="Hangar",
+            material_efficiency=5,
+            time_efficiency=14,
+            quantity=-2,
+            runs=10,
+        )
+        for number in range(3)
+    )
+    CharacterStock.objects.create(
+        character=character,
+        location_id=1035000000004,
+        type_id=TRITANIUM,
+        quantity=1_000_000,
     )

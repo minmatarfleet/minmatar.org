@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import PlanStep from '@components/blocks/build_planner/PlanStep.astro'
 import {
-    plan_buy, plan_helper, plan_invent, plan_react, plan_ready, plan_refine, plan_sell, plan_ship, plan_waiting,
+    plan_all_stock, plan_buy, plan_helper, plan_invent, plan_react, plan_ready, plan_refine, plan_sell, plan_ship, plan_stock, plan_waiting,
 } from '../../../fixtures/features/industry'
 
 type Ctx = { canvasElement: HTMLElement }
@@ -29,6 +29,24 @@ export const Buy = {
         await expect(heading(canvasElement, 'Buy 32 items in Jita')).toBeVisible()
         await expect(within(canvasElement).getByRole('button', { name: 'Copy Multibuy' })).toBeVisible()
         await expect(within(canvasElement).getByRole('link', { name: 'Buy' })).toHaveAttribute('aria-current', 'step')
+    },
+}
+
+/** Part of it was in the pilot's hangar, so it isn't on the list. */
+export const BuySomeFromStock = {
+    args: { plan: plan_stock },
+    play: async ({ canvasElement }: Ctx) => {
+        await userEvent.click(within(canvasElement).getByRole('button', { name: '2 from your stock' }))
+        await waitFor(() => expect(within(document.body).getByText('4,200,000')).toBeVisible())
+    },
+}
+
+/** All of it was. */
+export const NothingToBuy = {
+    args: { plan: plan_all_stock },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(heading(canvasElement, 'Nothing to buy')).toBeVisible()
+        await expect(within(canvasElement).queryByRole('button', { name: 'Copy Multibuy' })).toBeNull()
     },
 }
 

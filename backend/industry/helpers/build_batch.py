@@ -9,8 +9,19 @@ trips, and several items fit in one.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import (
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+)
 
+from app.cache import CachedRollup
+from buyback.helpers.ore_names import buyback_ore_family
 from buyback.helpers.paste import parse_eve_paste
 from eveonline.helpers.universe import resolve_types_by_name
 from industry.helpers.build_options import BuildOptions, ItemChoice, Refiner
@@ -19,20 +30,23 @@ from industry.helpers.build_profit import (
     MAX_QUANTITY,
     Shipment,
     build_profit,
+    cached_profit,
     compare_inventions,
     compare_refiners,
     compare_sizes,
     freight_in_isk,
     freight_out_isk,
-    is_cached,
     margin_percent,
 )
+from industry.helpers.build_supplies import stock_left
+from industry.helpers.invention_planner import invention_outcomes
 from industry.helpers.reported_facilities import (
     Facility,
     get_facility,
     list_facilities,
 )
 from industry.helpers.stored_data import stored_data
+from industry.models import InventionDecryptor
 
 # Each item costs a few dozen plans the first time it is looked at.
 MAX_ITEMS = 10
@@ -41,6 +55,14 @@ MAX_PASTE_ITEMS = 100
 
 # What a helper has to add to the profit before we suggest one, as a share.
 WORTH_ASKING = 0.05
+
+# Recipes only change with a game update.
+TREE = CachedRollup(
+    key="industry:build_tree:v1:{type_id}",
+    ttl=60 * 60,
+    lock_key="industry:build_tree:computing:{type_id}",
+    lock_ttl=60,
+)
 
 COSTS = ("materials_isk", "jobs_and_tax_isk", "blueprint_isk")
 
@@ -107,6 +129,7 @@ def _location(rows: List[dict]) -> dict:
         **{cost: sum(row[cost] for row in rows) for cost in COSTS},
         "cost_isk": sum(row["cost_isk"] for row in rows),
         "freight_isk": sum(row["freight_isk"] for row in rows),
+        "stock_isk": sum(row["stock_isk"] for row in rows),
         "profit_isk": profit,
         "margin_percent": margin_percent(
             profit, _add(row["revenue_isk"] for row in rows)
@@ -184,38 +207,126 @@ def _check(items: Sequence[ItemChoice]) -> None:
         raise ValueError("Each item counts once: add the quantities up")
 
 
-def _tree(type_id: int) -> Set[int]:
-    """Every part under an item."""
-    found: Set[int] = set()
+def _read_tree(type_id: int) -> Dict[int, Optional[int]]:
+    tree: Dict[int, Optional[int]] = {}
     left = [type_id]
     while left:
-        recipe = get_recipe(left.pop())
-        parts = {row[0] for row in recipe.materials} if recipe else set()
-        left += parts - found
-        found |= parts
+        part = left.pop()
+        if part in tree:
+            continue
+        recipe = get_recipe(part)
+        tree[part] = recipe.blueprint_type_id if recipe else None
+        left += [row[0] for row in recipe.materials] if recipe else []
+    return tree
+
+
+def build_tree(type_id: int) -> Dict[int, Optional[int]]:
+    """The item and everything under it, each with the blueprint or formula
+    that makes it, None for what nothing makes."""
+
+    def compute() -> Dict[int, Optional[int]]:
+        with stored_data():
+            return _read_tree(type_id)
+
+    return TREE.get_or_compute(compute, type_id=type_id)
+
+
+def _invention_inputs(type_id: int) -> Set[int]:
+    """Datacores and relics of the item's invention, and every decryptor."""
+    outcomes = invention_outcomes(type_id)
+    if not outcomes:
+        return set()
+    found = set(InventionDecryptor.objects.values_list("type_id", flat=True))
+    for outcome in outcomes:
+        found.add(outcome.source_type_id)
+        found.update(int(material) for material, _ in outcome.materials)
     return found
 
 
 def item_options(choice: ItemChoice, options: BuildOptions) -> BuildOptions:
-    """The options without the parts this item doesn't use, so picking one
-    for another item leaves this one's answer cached."""
-    if not options.build and not options.buy:
+    """The options without the parts, blueprints and stock this item doesn't
+    use. Picking a part for another item then leaves this one's answer
+    cached, and a pilot who has nothing for it shares everyone's."""
+    if not (
+        options.build or options.buy or options.blueprints or options.stock
+    ):
         return options
-    tree = _tree(choice.type_id)
+    # Never the item itself, which only a recipe that needs itself would use.
+    tree = set(build_tree(choice.type_id)) - {choice.type_id}
+    usable = tree | (
+        _invention_inputs(choice.type_id) if options.stock else set()
+    )
+    stock = (
+        (
+            key,
+            tuple(
+                line
+                for line in lines
+                if line[0] in usable
+                or (options.buy_ore and buyback_ore_family(line[1]))
+            ),
+        )
+        for key, lines in options.stock
+    )
     return replace(
         options,
         build=tuple(part for part in options.build if part in tree),
         buy=tuple(part for part in options.buy if part in tree),
+        blueprints=tuple(row for row in options.blueprints if row[0] in tree),
+        stock=tuple(place for place in stock if place[1]),
     )
+
+
+def _after(options: BuildOptions, item: dict) -> BuildOptions:
+    """The options for the items after this one: what it takes from stock at
+    a location, they can't."""
+    if not options.stock:
+        return options
+    used = {row["key"]: row["stock_used"] for row in item["locations"]}
+    return replace(
+        options,
+        stock=tuple(
+            (key, stock_left(lines, used.get(key, {})))
+            for key, lines in options.stock
+        ),
+    )
+
+
+def _profits(
+    request: BatchRequest,
+) -> Iterator[Tuple[ItemChoice, BuildOptions, dict]]:
+    """Each item with its own options and what it earns everywhere."""
+    options = request.options
+    for choice in request.items:
+        own = item_options(choice, options)
+        item = build_profit(choice, own)
+        yield choice, own, item
+        options = _after(options, item)
+
+
+def options_by_item(request: BatchRequest) -> List[BuildOptions]:
+    """Each item's own options, with the stock the items before it leave."""
+    if len(request.items) > 1 and request.options.stock:
+        return [own for _, own, _ in _profits(request)]
+    return [item_options(choice, request.options) for choice in request.items]
 
 
 def uncached_items(request: BatchRequest) -> int:
     """How many of the items still have to be worked out."""
+    options = request.options
+    missing = 0
     with stored_data():
-        return sum(
-            not is_cached(choice, item_options(choice, request.options))
-            for choice in request.items
-        )
+        for number, choice in enumerate(request.items):
+            own = item_options(choice, options)
+            item = cached_profit(choice, own)
+            if item is not None:
+                options = _after(options, item)
+            elif own.stock:
+                # What this one leaves for the others isn't known yet.
+                return missing + len(request.items) - number
+            else:
+                missing += 1
+    return missing
 
 
 def build_batch(request: BatchRequest) -> dict:
@@ -227,13 +338,9 @@ def build_batch(request: BatchRequest) -> dict:
     """
     request.checked()
     with stored_data():
-        options = [
-            item_options(choice, request.options) for choice in request.items
-        ]
-        items = [
-            build_profit(choice, own)
-            for choice, own in zip(request.items, options)
-        ]
+        planned = list(_profits(request))
+        options = [own for _, own, _ in planned]
+        items = [item for _, _, item in planned]
         facilities = {facility.key: facility for facility in list_facilities()}
         at: Dict[str, List[dict]] = {}
         for item in items:
@@ -295,11 +402,11 @@ def with_refiners(
         by_item = [
             compare_refiners(
                 choice,
-                item_options(choice, request.options),
+                own,
                 facility,
                 wanted,
             )
-            for choice in request.items
+            for choice, own in zip(request.items, options_by_item(request))
         ]
         return {
             refiner: _location(

@@ -1,0 +1,96 @@
+---
+/**
+ * The pilot's pasted stock, in the settings dialog: GET shows it to change,
+ * POST `paste` saves it and reloads the planner on the choice in the query.
+ * no-error-refetch: the list stays in the dialog, under an alert.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { PastedStock } from '@dtypes/api.minmatar.org'
+import type { Alert } from '@dtypes/layout_components'
+import { get_pasted_stock, paste_stock } from '@helpers/api.minmatar.org/industry'
+import { build_page_url, choice_query, parse_build_choice } from '@helpers/build_profit'
+import { read_build_settings, save_build_settings } from '@helpers/build_settings'
+import { HTTP_403_Forbidden, HTTP_404_Not_Found, partial_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const choice = parse_build_choice(Astro.url.searchParams)
+if (!choice) return HTTP_404_Not_Found()
+const url = build_page_url(translatePath, choice)
+
+const sent = Astro.request.method === 'POST'
+const paste = sent ? String((await Astro.request.formData()).get('paste') ?? '').replace(/\r\n/g, '\n') : ''
+
+let stock: PastedStock | null = null
+let alert: Alert | null = null
+try {
+    stock = sent ? await paste_stock(auth_token, paste) : await get_pasted_stock(auth_token)
+} catch (error) {
+    alert = { title: t(sent ? 'industry.planner.stock_failed' : 'industry.planner.stock_unavailable'), content: (error as Error).message }
+    // The list stays in the dialog, to send again.
+    Astro.response.headers.set('HX-Reswap', 'beforeend')
+}
+
+const lines = stock?.lines ?? []
+const left_out = stock?.left_out ?? []
+const saved = sent && !!stock && (lines.length > 0 || !paste.trim())
+if (saved) {
+    // Someone who pastes their stock wants it to count.
+    if (lines.length > 0) save_build_settings(Astro.cookies, { ...read_build_settings(Astro.cookies), use_stock: true })
+    if (left_out.length === 0) return partial_redirect(Astro.request, url)
+}
+
+import Button from '@components/blocks/Button.astro'
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+{alert ? <ShowAlert alert={alert} /> :
+    saved ?
+        <div class="[ build-stock ]" role="status">
+            <h2>{t('industry.planner.your_stock')}</h2>
+            <p>{t('industry.planner.left_out').replace('{items}', left_out.join(', '))}</p>
+            <Button size="sm" variant="primary" href={url}>{t('industry.planner.stock_go_on')}</Button>
+        </div>
+        :
+        <form
+            class="[ build-stock ]"
+            hx-post={`${translatePath('/partials/build_stock_component/')}?${choice_query(choice)}`}
+            hx-swap="outerHTML"
+            hx-disabled-elt="find button[type=submit]"
+            hx-indicator=".loader"
+        >
+            <h2>{t('industry.planner.paste_stock')}</h2>
+            <p id="build-stock-text">{t('industry.planner.paste_stock_text')}</p>
+            <Textarea
+                name="paste"
+                rows="10"
+                placeholder={t('industry.planner.paste_stock_placeholder')}
+                aria-label={t('industry.planner.your_stock')}
+                aria-describedby="build-stock-text"
+            >{sent ? paste : lines.map(({ name, quantity }) => `${name} ${quantity}`).join('\n')}</Textarea>
+            {sent && <p role="alert">{t('industry.planner.stock_unread')}</p>}
+            <Button type="submit" variant="primary" size="sm">{t('save')}</Button>
+        </form>
+}
+
+<style lang="scss">
+    .build-stock {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        :global(textarea) {
+            width: 100%;
+        }
+    }
+</style>

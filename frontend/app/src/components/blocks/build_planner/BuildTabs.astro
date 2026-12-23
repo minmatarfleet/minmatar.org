@@ -48,7 +48,7 @@ import BuildSettings from '@components/blocks/build_planner/BuildSettings.astro'
                 ...tabs.map((tab) => ({ id: tab, label: t(`industry.planner.tab.${tab}`), href: build_page_url(translatePath, { ...choice, tab }) })),
             ]}
         />
-        <BuildSettings choice={choice} items={profit.items} settings={settings} />
+        <BuildSettings choice={choice} items={profit.items} settings={settings} signed_in={signed_in} />
     </div>
     {active === 'parts' ? <BuildParts choice={choice} parts={parts} /> :
         active === 'invention' ? <BuildInvention choice={choice} profit={profit} /> :

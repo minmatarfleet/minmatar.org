@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
 import { DEFAULT_BUILD_SETTINGS } from '@helpers/build_settings'
-import { build_choice, build_invention, build_loss, build_profit, build_refining, build_refining_choice } from '../../../fixtures/features/industry'
+import { build_choice, build_invention, build_loss, build_own, build_profit, build_refining, build_refining_choice } from '../../../fixtures/features/industry'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -19,7 +19,7 @@ export default {
         choice: { control: 'object', description: 'What the address asks for; `tab` is the one shown.' },
         profit: { control: 'object', description: 'What `get_build_profit()` returned, with at least one location.' },
         settings: { control: 'object', description: 'The pilot\'s settings, from their cookie.' },
-        signed_in: { control: 'boolean', description: 'Signed out, the Refining tab offers to sign in.' },
+        signed_in: { control: 'boolean', description: 'Signed out, the Refining tab offers to sign in, and the settings leave out the pilot\'s stock.' },
     },
     args: { choice: build_choice, profit: build_profit, settings: DEFAULT_BUILD_SETTINGS },
 }
@@ -69,6 +69,36 @@ export const OwnCopies = {
     },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByLabelText('ME')).toHaveValue(3)
+    },
+}
+
+/** Copies the pilot has in EVE count until they choose to invent. */
+export const CopiesInEve = {
+    args: { choice: { ...build_choice, tab: 'invention' }, profit: build_own, signed_in: true },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('radio', { name: 'Use my copies' })).toBeChecked()
+        await expect(canvas.getByLabelText('ME')).toHaveValue(5)
+    },
+}
+
+/** What the pilot has at a location comes off its materials. */
+export const OwnStock = {
+    args: { choice: { ...build_choice, open: 'amamake' }, profit: build_own, signed_in: true },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).getByRole('row', { name: /Your stock .240M/ })).toBeVisible()
+    },
+}
+
+/** Signed in, the settings also have the pilot's stock. */
+export const StockSettings = {
+    args: { profit: build_own, signed_in: true },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('button', { name: 'Settings' }))
+        const dialog = within(document.body)
+        await waitFor(() => expect(dialog.getByRole('button', { name: 'Paste stock' })).toBeVisible())
+        await expect(dialog.getByRole('checkbox', { name: 'Use my stock' })).toBeChecked()
     },
 }
 

@@ -508,6 +508,9 @@ class BuildLocationSchema(Schema):
     ore: Dict[str, int] = {}
     # Null when nothing is refined.
     refine_rate: Optional[float] = None
+    # What the caller already has there of the materials, at what that costs
+    # in Jita. Not part of cost_isk.
+    stock_isk: int = 0
 
 
 class BuildCopySchema(Schema):
@@ -531,6 +534,8 @@ class BuildItemHereSchema(Schema):
     # The blueprint or copy it is built from, in percent.
     blueprint_me: int
     blueprint_te: int
+    # That is the caller's own blueprint, or copies they have enough of.
+    own_blueprint: bool = False
     # Null when nothing is invented.
     invention: Optional[BuildCopySchema] = None
     # Its parts that are built. Everything else is bought.
@@ -575,11 +580,18 @@ class BuildDecryptorSchema(BuildCopySchema):
     margin_percent: Optional[float] = None
 
 
+class BuildOwnCopiesSchema(Schema):
+    me: int
+    te: int
+
+
 class BuildInventionSchema(Schema):
     type_id: int
     name: str
     # Best profit first.
     decryptors: List[BuildDecryptorSchema]
+    # The caller's own copies. Null when they don't have enough.
+    own_copies: Optional[BuildOwnCopiesSchema] = None
 
 
 class BuildRefinerSchema(Schema):
@@ -675,6 +687,9 @@ class BuildItemChoiceSchema(Schema):
     # invented.
     me: Optional[int] = Field(default=None, ge=0, le=10)
     te: Optional[int] = Field(default=None, ge=0, le=20)
+    # Without a decryptor, me or te: build from the caller's own blueprint
+    # when they have one.
+    use_own: bool = True
 
 
 class BuildSettingsSchema(Schema):
@@ -689,6 +704,8 @@ class BuildSettingsSchema(Schema):
     jita_percent: float = Field(default=0, ge=-50, le=100)
     # Omit for the tax the refinery reported.
     refining_tax_percent: Optional[float] = Field(default=None, ge=0, le=50)
+    # Count what the caller has at the location as free.
+    use_stock: bool = True
 
 
 class BuildProfitRequestSchema(Schema):
@@ -732,6 +749,18 @@ class BuildListItemSchema(Schema):
 class BuildListSchema(Schema):
     items: List[BuildListItemSchema]
     # Not recognised, not made by anything, or past the tenth.
+    left_out: List[str]
+
+
+class StockLineSchema(Schema):
+    type_id: int
+    name: str
+    quantity: int
+
+
+class PastedStockSchema(Schema):
+    lines: List[StockLineSchema]
+    # Names that weren't recognised.
     left_out: List[str]
 
 
@@ -857,6 +886,8 @@ class PlanStageSchema(Schema):
     structures: List[BuildStructureSchema] = []
     # buy
     lines: List[PlanLineSchema] = []
+    # buy: what the plan needs and the pilot already had when it was made
+    stock: List[PlanLineSchema] = []
     # buy (faction blueprints) and invent
     copies: List[PlanCopiesSchema] = []
     # ship and return

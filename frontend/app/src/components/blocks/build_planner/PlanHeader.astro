@@ -38,7 +38,7 @@ import PageTitle from '@components/page/PageTitle.astro'
     <PageTitle no_link={true}>{plan_name(plan, t)}</PageTitle>
     <BuildFigures>
         <div>
-            <dt>{t('industry.planner.profit')} <ProfitHelp market={market} /></dt>
+            <dt>{t('industry.planner.profit')} <ProfitHelp market={market} own="own_stock" /></dt>
             <dd><ProfitAmount margin_percent={plan.margin_percent}>{short_isk(plan.profit_isk)}</ProfitAmount></dd>
         </div>
         <div>

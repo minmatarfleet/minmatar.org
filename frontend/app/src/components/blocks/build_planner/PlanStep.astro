@@ -57,7 +57,7 @@ import PlanValues from '@components/blocks/build_planner/PlanValues.astro'
                 {step_buttons(plan).map(({ label, main, ...button }) =>
                     <PlanButton plan_id={plan.id} variant={main ? 'primary' : 'secondary'} {...button}>{t(`industry.planner.${label}`)}</PlanButton>
                 )}
-                {here && kind === 'buy' && <ClipboardButton id="copy-multibuy" variant="primary" text={t('industry.planner.copy_multibuy')}>{multibuy(current.lines)}</ClipboardButton>}
+                {here && kind === 'buy' && current.lines.length > 0 && <ClipboardButton id="copy-multibuy" variant="primary" text={t('industry.planner.copy_multibuy')}>{multibuy(current.lines)}</ClipboardButton>}
             </PageActions>
         </header>
         {kind === 'buy' && <PlanBuy stage={current} />}

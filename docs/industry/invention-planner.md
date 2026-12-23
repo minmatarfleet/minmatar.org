@@ -77,4 +77,4 @@ Costs are expected values and amortise copy runs. One unit from a 10-run copy is
 - **Unconfirmed mechanics:** check these against an in-game Industry window: SCC on the 2% invention base, Advanced Industry on invention time, and T3 copies starting at ME 2 / TE 4.
 - **Root only:** nested invented inputs (a T2 item used inside another build) stay leaves priced at Jita.
 - **Copy sourcing:** buying T1 copies or T2 BPOs on the market is not modelled. The planner assumes you copy from your own T1 BPO, or that the copy is supplied.
-- **Skills:** pricing uses fixed skills (Science V/V, Encryption IV). It doesn't read a character's skills.
+- **Skills:** pricing uses fixed skills (Science V/V, Encryption IV). The build planner uses the skills of the pilot's best inventor when they are signed in ([build-profit.md](build-profit.md)); this page doesn't read a character's skills.

@@ -32,7 +32,7 @@ import BuildSettings from '@components/blocks/build_planner/BuildSettings.astro'
             ...BUILD_TABS.filter((tab) => shown[tab]).map((tab) => ({ id: tab, label: t(`industry.planner.tab.${tab}`), href: build_page_url(translatePath, { ...choice, tab }) })),
         ]}
     />
-    <BuildSettings choice={choice} items={[]} settings={settings} />
+    <BuildSettings choice={choice} items={[]} settings={settings} signed_in={true} />
 </div>
 
 <style lang="scss">

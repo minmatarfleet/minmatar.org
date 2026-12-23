@@ -201,7 +201,7 @@ def reprocessing_output_value_isk(
     outputs: Dict[str, int] = dict(ore_plan.expected_minerals)
     for name, qty in ore_plan.expected_ice_products.items():
         outputs[name] = outputs.get(name, 0) + int(qty)
-    if not ore_plan.includes_compressed_ore or not outputs:
+    if not ore_plan.refines_ore or not outputs:
         return 0
     if prices_by_name is None:
         prices_by_name = _prices_by_name(outputs.keys())

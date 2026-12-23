@@ -938,6 +938,7 @@ const build_location = (key: string, system_name: string, [materials, jobs, frei
         unpriced: [],
         ore: {},
         refine_rate: null,
+        stock_isk: 0,
     }
 }
 
@@ -957,6 +958,7 @@ const build_item: BuildItem = {
         margin_percent: 29.2,
         blueprint_me: 2,
         blueprint_te: 4,
+        own_blueprint: false,
         invention: { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2 },
         build_type_ids: [16670, 11532],
     },
@@ -1012,12 +1014,23 @@ export const build_invention: BuildProfit = {
     inventions: [{
         type_id: 22456,
         name: 'Sabre',
+        own_copies: null,
         decryptors: [
             { source_type_id: 16241, decryptor_type_id: 34201, decryptor_name: 'Accelerant Decryptor', chance: 0.41, runs_per_copy: 2, profit_isk: 267 * M, margin_percent: 29.2 },
             { source_type_id: 16241, decryptor_type_id: 34202, decryptor_name: 'Attainment Decryptor', chance: 0.61, runs_per_copy: 5, profit_isk: 251 * M, margin_percent: 27.5 },
             { source_type_id: 16241, decryptor_type_id: null, decryptor_name: 'No decryptor', chance: 0.34, runs_per_copy: 1, profit_isk: 128 * M, margin_percent: 14 },
         ],
     }],
+}
+
+/** The pilot has a dozen copies in EVE, and half the materials in Amamake. */
+export const build_own: BuildProfit = {
+    ...build_invention,
+    items: [{ ...build_item, here: { ...build_item.here!, blueprint_me: 5, blueprint_te: 14, own_blueprint: true, invention: null } }],
+    locations: build_profit.locations.map((location, index) => index > 0 ? location : {
+        ...location, materials_isk: 231 * M, stock_isk: 240 * M, cost_isk: 407 * M, profit_isk: 507 * M, margin_percent: 55.5,
+    }),
+    inventions: build_invention.inventions.map((invention) => ({ ...invention, own_copies: { me: 5, te: 14 } })),
 }
 
 /** Three items, one of them more than the market takes. */
@@ -1053,7 +1066,7 @@ export const build_loss: BuildProfit = {
         quantity: 10_000,
         quantity_step: 10,
         market: { ...build_item.market, sold: 280_000, days_to_sell: 1 },
-        here: { cost_isk: 289 * M, profit_isk: -18 * M, margin_percent: -6.6, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [] },
+        here: { cost_isk: 289 * M, profit_isk: -18 * M, margin_percent: -6.6, blueprint_me: 10, blueprint_te: 20, own_blueprint: false, invention: null, build_type_ids: [] },
     }],
     location: 'amamake',
     locations: [
@@ -1077,7 +1090,7 @@ export const build_reaction: BuildProfit = {
         quantity: 100_000,
         quantity_step: 200,
         market: { system_name: null, unit_price_isk: 14_500, sold: null, days_to_sell: null, fees_percent: 5 },
-        here: { cost_isk: 1210 * M, profit_isk: 168 * M, margin_percent: 12.2, blueprint_me: 0, blueprint_te: 0, invention: null, build_type_ids: [] },
+        here: { cost_isk: 1210 * M, profit_isk: 168 * M, margin_percent: 12.2, blueprint_me: 0, blueprint_te: 0, own_blueprint: false, invention: null, build_type_ids: [] },
     }],
     locations: [build_location('amamake', 'Amamake', [1100, 60, 50], 1378)],
 }
@@ -1143,7 +1156,7 @@ const reactions: [number, string, number, number][] = [[16673, 'Fernite Carbide'
 const plan_jobs = (rows: [number, string, number, number][], activity_id = 11) => rows.map(([type_id, name, jobs, runs]) => ({ type_id, name, activity_id, jobs, runs }))
 
 const empty_stage: Omit<PlanStage, 'kind' | 'number'> = {
-    structures: [], lines: [], copies: [], destination: null, volume_m3: 0, collateral_isk: 0, reward_isk: null,
+    structures: [], lines: [], stock: [], copies: [], destination: null, volume_m3: 0, collateral_isk: 0, reward_isk: null,
     ore: [], refiners: [], refiner: null, is_helper: false, minerals: [], short: [], shares: [], running: null, selling: [],
 }
 const plan_stages: SavedPlan['stages'] = [
@@ -1161,7 +1174,7 @@ const plan_at = (number: number, stage: Partial<PlanStage>): SavedPlan => ({
     stages: plan_stages,
     ready_at: stage.running?.ready_at ?? null,
     seconds_left: 8 * 24 * 3600,
-    choice: { items: [{ type_id: 22456, quantity: 20, decryptor: 'auto', me: null, te: null }], build: [], buy: [], location: 'amamake', refiner: null },
+    choice: { items: [{ type_id: 22456, quantity: 20, decryptor: 'auto', me: null, te: null, use_own: true }], build: [], buy: [], location: 'amamake', refiner: null },
     ping_on_discord: true,
     fees_percent: 5,
     current: { ...empty_stage, kind: plan_stages[number].kind, number, ...stage },
@@ -1182,6 +1195,12 @@ export const plan_buy = plan_at(0, {
         ...Array.from({ length: 29 }, (_, index): [number, string, number] => [16633 + index, `Moon material ${index + 1}`, 1_200 + index]),
     ),
 })
+/** Part of it, or all, was in the pilot's hangar. */
+export const plan_stock = plan_at(0, { ...plan_buy.current, stock: lines([34, 'Tritanium', 4_200_000], [35, 'Pyerite', 850_000]) })
+export const plan_all_stock: SavedPlan = {
+    ...plan_at(0, { stock: plan_stock.current.stock }),
+    stages: plan_stages.map((stage) => stage.kind === 'buy' ? { ...stage, count: 0 } : stage),
+}
 export const plan_ship = plan_at(1, { destination: 'Amamake', volume_m3: 13_881, collateral_isk: 442_909_084, reward_isk: 26_643_636 })
 export const plan_refine = plan_at(2, { structures: [refinery], ore: plan_ore, refiners, refiner: refiners[0] })
 /** Another member refines, a bit worse than the plan counted on. */
