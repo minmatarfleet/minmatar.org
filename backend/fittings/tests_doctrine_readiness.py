@@ -470,6 +470,43 @@ class PlacesTests(DoctrineReadinessTestCase):
                 ],
             )
 
+    def location_ids(self, doctrine, signed_in=True):
+        """What the list and the doctrine itself say, which must agree."""
+        headers = auth_headers(self.user) if signed_in else {}
+        listed = self.client.get("/api/doctrines/", **headers).json()
+        one = self.client.get(
+            f"/api/doctrines/{doctrine.pk}", **headers
+        ).json()
+        row = next(row for row in listed if row["id"] == doctrine.pk)
+        self.assertEqual(row["location_ids"], one["location_ids"])
+        return sorted(one["location_ids"])
+
+    def test_a_campaigns_deployment_is_left_out_of_the_locations(self):
+        for signed_in in (True, False):
+            self.assertEqual(self.location_ids(self.away, signed_in), [])
+            self.assertEqual(self.location_ids(self.both, signed_in), [HOME])
+
+    def test_the_campaigns_members_get_the_deployments_location(self):
+        self._enlist()
+        self.assertEqual(self.location_ids(self.away), [FORWARD])
+        self.assertEqual(self.location_ids(self.both), [HOME, FORWARD])
+        self.assertEqual(self.location_ids(self.both, False), [HOME])
+
+    def test_an_alliance_location_is_left_out_for_everyone_else(self):
+        self.forward.deployment_active = False
+        self.forward.deployment_campaign = None
+        self.forward.audience = EveLocation.AUDIENCE_ALLIANCE
+        self.forward.save()
+        for signed_in in (True, False):
+            self.assertEqual(self.location_ids(self.both, signed_in), [HOME])
+
+    def test_a_stale_sign_in_still_gets_the_public_doctrines(self):
+        for path in ("/api/doctrines/", f"/api/doctrines/{self.both.pk}"):
+            response = self.client.get(
+                path, HTTP_AUTHORIZATION="Bearer expired"
+            )
+            self.assertEqual(response.status_code, 200)
+
     def test_the_page_does_not_name_a_hidden_deployment_either(self):
         self.add_ship(self.away, "Sacrilege", 12019)
         sacrilege = self.add_ship(self.both, "Typhoon", 644)
@@ -491,6 +528,16 @@ class PlacesTests(DoctrineReadinessTestCase):
             self.listed(),
             [("home", "Amamake", [self.doctrine.pk, self.both.pk])],
         )
+
+    def test_more_doctrines_in_the_list_cost_no_more_queries(self):
+        self.client.get("/api/doctrines/")
+        with CaptureQueriesContext(connection) as few:
+            self.client.get("/api/doctrines/")
+        for index in range(5):
+            self.make_doctrine(f"More {index}", self.home, self.forward)
+        with CaptureQueriesContext(connection) as many:
+            self.client.get("/api/doctrines/")
+        self.assertEqual(len(few), len(many))
 
     def test_more_doctrines_cost_no_more_queries(self):
         self.rate(self.guardian, ready=True)

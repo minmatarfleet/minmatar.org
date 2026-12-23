@@ -5,6 +5,7 @@ import { renderer } from '@helpers/marked'
 import { strip_markdown } from '@helpers/string'
 
 import LegalDocument from '@components/page/LegalDocument.astro'
+import AnalyticsConsentSwitch from '@components/blocks/AnalyticsConsentSwitch.astro'
 
 const page_title = page.frontmatter.title as string
 const page_description = page.frontmatter.excerpt as string
@@ -16,4 +17,7 @@ const html = await marked.parse(page.rawContent(), { renderer })
     page_description={await strip_markdown(page_description)}
     html={html}
     current="privacy"
-/>
+    slot_after_list_in="section-8"
+>
+    <AnalyticsConsentSwitch />
+</LegalDocument>
