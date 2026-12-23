@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { fetch_freight_calculator, type FreightCalculatorData } from '@helpers/fetching/freights'
+import { fetch_freight_calculator, read_freight_cargo, type FreightCalculatorData } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
 import { escape_html, query_string } from '@helpers/string'
 import { freight_tabs } from '@helpers/page_tabs'
@@ -19,6 +19,8 @@ try {
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
 // `?to=<location_id>` (the structure page's Send freight) opens on that end.
+// `?m3=&collateral=` (a seeding order's Order freight) fills in the cargo.
+const cargo = read_freight_cargo(Astro.url.searchParams)
 const to = parseInt(Astro.url.searchParams.get('to') ?? '') || null
 let calculator_data: FreightCalculatorData | null = null
 let fetch_calculator_error: Error | false = false
@@ -29,7 +31,11 @@ try {
     fetch_calculator_error = error as Error
 }
 
-const FREIGHT_FORM_PARTIAL_URL = translatePath(`/partials/freight_form_component?${query_string(to ? { to: String(to) } : {})}`)
+const FREIGHT_FORM_PARTIAL_URL = translatePath(`/partials/freight_form_component?${query_string({
+    ...(to ? { to } : {}),
+    ...(cargo.m3 ? { m3: cargo.m3 } : {}),
+    ...(cargo.collateral ? { collateral: cargo.collateral } : {}),
+})}`)
 
 import type { Alert } from '@dtypes/layout_components'
 
@@ -104,7 +110,7 @@ const breadcrumbs = [
                         }}
                     />
                     :
-                    <FreightCalculatorPanels data={calculator_data} signed_in={!!auth_token} />
+                    <FreightCalculatorPanels data={calculator_data} signed_in={!!auth_token} cargo={cargo} />
                 }
 
                 <ComponentBlock>

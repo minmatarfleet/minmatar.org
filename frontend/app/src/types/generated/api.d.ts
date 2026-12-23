@@ -11157,7 +11157,7 @@ export interface paths {
         };
         /**
          * Get Restock Count
-         * @description How many items and ships need restocking. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
+         * @description How many items and ships are worth bringing, as the Basic lists on Market seeding show them. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
          */
         get: operations["market_endpoints_restock_get_restock_count_get_restock_count"];
         put?: never;

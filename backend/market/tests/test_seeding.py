@@ -195,6 +195,20 @@ class SeedingItemsTestCase(SeedingFixtures):
         self.assertTrue(row["to_bring"])
         self.assertFalse(row["loses_isk"])
 
+    def test_the_landing_card_counts_what_basic_shows(self):
+        def count():
+            cache.clear()
+            url = "/api/market/restock/count"
+            return self.client.get(url).json()["items"]
+
+        self.assertEqual(count(), 0)
+        self._sell(self.gyro, *[70] * 12)
+        self.assertEqual(count(), 1)
+        # One that would lose ISK is folded away.
+        self._list(self.gyro, 40, 1000)
+        self.assertTrue(self._items()["Gyrostabilizer II"]["loses_isk"])
+        self.assertEqual(count(), 0)
+
     def test_not_on_the_list(self):
         cases = {
             "stocked": {"weeks": [70] * 12, "listed": 200},

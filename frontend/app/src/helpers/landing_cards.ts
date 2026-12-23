@@ -2,12 +2,12 @@
 import type { LandingCardData } from '@dtypes/layout_components'
 import type { RestockCount } from '@dtypes/api.minmatar.org'
 import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
-import { counted, fill } from '@helpers/restock_rows'
+import { counted, fill } from '@helpers/text'
 
 type Translate = (key: any) => string
 type TranslatePath = (path: string) => string
 
-/** The Market ops line: what Amamake is short of, or a fixed line when the count can't be loaded. */
+/** The Market seeding line: what Amamake is short of, or a fixed line when the count can't be loaded. */
 export function restock_line(t: Translate, count: RestockCount | null): string {
     if (!count)
         return t('landing.market_ops.line')

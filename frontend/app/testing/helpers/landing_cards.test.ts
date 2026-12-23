@@ -22,7 +22,7 @@ describe('the Market ops line', () => {
     })
 
     test('is a fixed line when the count is missing', () => {
-        expect(restock_line(t, null)).toBe('See what needs restocking.')
+        expect(restock_line(t, null)).toBe('See what to bring to Amamake.')
     })
 })
 

@@ -116,9 +116,11 @@ export function loyalty_tabs(
     ]
 }
 
-export function market_ops_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+/** Pass a `translatePath` that adds the market and the view, so switching tabs keeps them. */
+export function market_seeding_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
-        { id: 'sell_orders', label: t('market_ops.tab.sell_orders'), href: translatePath('/market/ops/') },
-        { id: 'contracts', label: t('market_ops.tab.contracts'), href: translatePath('/market/ops/contracts/') },
+        { id: 'items', label: t('seeding.tab.items'), href: translatePath('/market/ops/') },
+        { id: 'fits', label: t('seeding.tab.fits'), href: translatePath('/market/ops/contracts/') },
+        { id: 'report', label: t('seeding.tab.report'), href: translatePath('/market/ops/report/') },
     ]
 }

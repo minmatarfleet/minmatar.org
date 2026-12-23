@@ -22,7 +22,7 @@
  * refills the field hints, errors and standard routes out of band.
  */
 import type { FreightPopularRoute, FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
-import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
+import type { FreightCalculatorEnd, FreightCargo } from '@helpers/fetching/freights'
 
 interface Props {
     systems:    FreightSystem[];
@@ -32,6 +32,8 @@ interface Props {
     signed_in:  boolean;
     /** The popular routes, as chips at the foot of the Route card. */
     popular?:   FreightPopularRoute[];
+    /** Filled in already, from a link (a seeding order's). */
+    cargo?:     FreightCargo;
 }
 
 const {
@@ -41,6 +43,7 @@ const {
     options,
     signed_in,
     popular = [],
+    cargo = {},
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -111,7 +114,7 @@ const one_corporation = several_corporations
             {t('freight.calculator.cargo')}
         </h2>
         <div class="[ freight-step__fields ]">
-            <FreightVolumeField />
+            <FreightVolumeField m3={cargo.m3} />
             <div class="[ freight-amount ]">
                 <label for="freight-collateral">{t('freight.calculator.collateral')}</label>
                 <div class="[ freight-amount__field ]">
@@ -122,6 +125,7 @@ const one_corporation = several_corporations
                         inputmode="decimal"
                         autocomplete="off"
                         placeholder={t('freight.calculator.collateral_placeholder')}
+                        value={cargo.collateral ? number_thousand_separator(cargo.collateral) : undefined}
                         data-freight-amount="isk"
                         aria-describedby="freight-collateral-hint"
                     />

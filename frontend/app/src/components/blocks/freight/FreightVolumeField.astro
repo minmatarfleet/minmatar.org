@@ -17,6 +17,8 @@ import type { FreightMinimum } from '@helpers/fetching/freights'
 interface Props {
     locked?:    boolean;
     /** The full load the locked field shows. */
+    /** The volume it opens with. */
+    m3?:        number;
     max_m3?:    number | null;
     hint?:      string | null;
     /** The haul is under the route's minimum fee: shown instead of the hint. */
@@ -29,6 +31,7 @@ interface Props {
 
 const {
     locked = false,
+    m3,
     max_m3 = null,
     hint = null,
     minimum = null,
@@ -71,6 +74,7 @@ import FreightFieldError from '@components/blocks/freight/FreightFieldError.astr
                         inputmode="decimal"
                         autocomplete="off"
                         placeholder={t('freight.volume_placeholder')}
+                        value={m3 ? number_thousand_separator(m3) : undefined}
                         data-freight-amount="volume"
                         aria-describedby="freight-m3-minimum freight-m3-hint"
                     />

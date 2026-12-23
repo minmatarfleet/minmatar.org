@@ -2,9 +2,7 @@ import type {
     InferredSalesMonthlyVolumePage,
     MarketHealth,
     MarketOperatorStatistics,
-    RestockContracts,
     RestockCount,
-    RestockItems,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
@@ -60,24 +58,6 @@ export async function get_market_character_statistics() {
 
     return await api_request<MarketOperatorStatistics[]>(ENDPOINT, {
         error: 'Error fetching market character statistics',
-    })
-}
-
-/** What to bring to the staging market; `every_item` adds what needs no restock. */
-export async function get_restock_items(every_item: boolean = false) {
-    const ENDPOINT = `${API_ENDPOINT}/restock/items${every_item ? '?every_item=true' : ''}`
-
-    return await api_request<RestockItems>(ENDPOINT, {
-        error: 'Error fetching what to restock',
-    })
-}
-
-/** The fits nobody has on contract at the staging market. */
-export async function get_restock_contracts() {
-    const ENDPOINT = `${API_ENDPOINT}/restock/contracts`
-
-    return await api_request<RestockContracts>(ENDPOINT, {
-        error: 'Error fetching the fits to put on contract',
     })
 }
 

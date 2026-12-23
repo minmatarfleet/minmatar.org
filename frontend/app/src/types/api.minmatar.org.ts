@@ -3095,10 +3095,26 @@ export type DoctrineProposalBody = ApiRequest<'DoctrineProposalBody'>
 export type RefitProposalBody = ApiRequest<'RefitProposalBody'>
 export type SubstitutionProposalBody = ApiRequest<'SubstitutionProposalBody'>
 export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>
-export type RestockItems = ApiResponse<'RestockItemsResponse'>
-export type RestockItem = RestockItems['items'][number]
-export type RestockContracts = ApiResponse<'RestockContractsResponse'>
 export type RestockCount = ApiResponse<'RestockCountResponse'>
+
+// Market seeding (/api/market/seeding)
+export type SeedingMarket = ApiResponse<'SeedingMarket'>
+export type SeedingItems = ApiResponse<'SeedingItemsResponse'>
+export type SeedingItem = SeedingItems['items'][number]
+export type SeedingItemDetail = ApiResponse<'SeedingItemDetail'>
+export type SeedingFits = ApiResponse<'SeedingFitsResponse'>
+export type SeedingFit = SeedingFits['fits'][number]
+export type SeedingFitDetail = ApiResponse<'SeedingFitDetail'>
+export type SeedingReport = ApiResponse<'SeedingReportResponse'>
+export type SeedingOrder = ApiResponse<'SeedingOrder'>
+export type SeedingQuote = ApiResponse<'SeedingQuoteResponse'>
+export type SeedingQuoteBody = ApiRequest<'SeedingQuoteRequest'>
+export type SeedingOrderBody = ApiRequest<'SaveSeedingOrderRequest'>
+export type SeedingOrderSaved = ApiResponse<'SaveSeedingOrderResponse'>
+export type SeedingOrderPatch = ApiRequest<'PatchSeedingOrderRequest'>
+export type SeedingChance = SeedingQuote['lines'][number]['chance']
+export type SeedingHaul = SeedingOrderBody['haul']
+export type SeedingMarketKey = SeedingMarket['key']
 
 // Bringing a corporation into Associates (/api/applications/associates)
 export type AssociateRequest = ApiResponse<'AssociateRequestResponse'>

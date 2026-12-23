@@ -24,6 +24,7 @@
         { "path": "/market/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
         { "path": "/market/ops/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
         { "path": "/market/ops/contracts/", "expect": { "anonymous": 200, "member": 200 } },
+        { "path": "/market/ops/report/", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },
         { "path": "/market/ops/history/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/market/buyback/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/market/buyback/buy/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },

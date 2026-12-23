@@ -12,6 +12,7 @@ import {
 } from '@/data/amamake-market'
 import { percent } from '@/data/amamake-market/format'
 import { get_inferred_sales_monthly_types } from '@helpers/api.minmatar.org/market'
+import { SEEDING_PATHS, seeding_url } from '@helpers/seeding'
 import { query_string } from '@helpers/string'
 import { number_thousand_separator } from '@helpers/numbers'
 
@@ -48,6 +49,7 @@ const {
     panel_only = false,
 } = Astro.props
 
+const ITEMS_PATH = translatePath(SEEDING_PATHS.items)
 const page = Math.max(1, Number(page_param) || 1)
 const sold_class = (sold_class_param || SOLD_CLASS_ALL).trim() || SOLD_CLASS_ALL
 const q = (q_param || '').trim()
@@ -210,7 +212,7 @@ const hx_body = {
                                                         <ItemPicture item_id={row.type_id} item_name={row.name} size={32} icon_quality={64} />
                                                     </span>
                                                     <span>
-                                                        <span class="[ mk-table__system ]">{row.name}</span>
+                                                        <a class="[ mk-table__system ]" href={seeding_url(ITEMS_PATH, { view: 'advanced', item: row.type_id })}>{row.name}</a>
                                                         <span class="[ mk-table__front ]">{row.category}</span>
                                                     </span>
                                                 </span>
@@ -304,6 +306,7 @@ const hx_body = {
                     <span class="[ mk-volume__search-status visually-hidden ]" aria-live="polite">
                         Searching…
                     </span>
+                    <a href={seeding_url(ITEMS_PATH, { view: 'advanced' })}>Live prices</a>
                 </div>
 
                 <div class="[ mk-volume__stage ]">
@@ -368,7 +371,7 @@ const hx_body = {
                                                                 <ItemPicture item_id={row.type_id} item_name={row.name} size={32} icon_quality={64} />
                                                             </span>
                                                             <span>
-                                                                <span class="[ mk-table__system ]">{row.name}</span>
+                                                                <a class="[ mk-table__system ]" href={seeding_url(ITEMS_PATH, { view: 'advanced', item: row.type_id })}>{row.name}</a>
                                                                 <span class="[ mk-table__front ]">{row.category}</span>
                                                             </span>
                                                         </span>

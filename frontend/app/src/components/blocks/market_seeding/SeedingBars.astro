@@ -1,0 +1,111 @@
+---
+/** Bars over time: sales each week, or each day. The highest and the last one carry their number. */
+export interface SeedingBar {
+    value:      number
+    label:      string
+    /** What a pointer over the bar says. */
+    title:      string
+    /** The number is known to be too low: the bar is hatched. */
+    missing?:   boolean
+}
+
+interface Props {
+    bars:       SeedingBar[]
+    start:      string
+    end:        string
+    /** What the chart says, for a screen reader. */
+    summary:    string
+    /** Which bar stands out: the last one, or the highest. */
+    lit?:       'last' | 'highest'
+    tall?:      boolean
+}
+
+const { bars, start, end, summary, lit = 'last', tall = false } = Astro.props
+const highest = Math.max(...bars.map(({ value }) => value), 0)
+const highest_at = bars.findIndex(({ value }) => value === highest)
+const lit_at = lit === 'last' ? bars.length - 1 : highest_at
+const labelled = new Set([highest_at, lit_at])
+const height = (value: number) => highest > 0 ? `${Math.max(1, value / highest * 100).toFixed(1)}%` : '1%'
+---
+
+<figure class:list={['[ seeding-bars ]', { 'seeding-bars--tall': tall }]}>
+    <div class="[ seeding-bars__plot ]" role="img" aria-label={summary}>
+        {bars.map((bar, index) => (
+            <div class="[ seeding-bars__slot ]" title={bar.title}>
+                {highest > 0 && labelled.has(index) && <small>{bar.label}</small>}
+                <i
+                    class:list={{ 'is-lit': index === lit_at, 'is-missing': bar.missing }}
+                    style={`height: ${height(bar.value)}`}
+                ></i>
+            </div>
+        ))}
+    </div>
+    <figcaption aria-hidden="true"><span>{start}</span><span>{end}</span></figcaption>
+</figure>
+
+<style lang="scss">
+    .seeding-bars {
+        --bars_height: 5.5rem;
+        --bar_color: color-mix(in srgb, var(--fleet-yellow) 70%, var(--background));
+
+        margin: 0;
+        min-width: 0;
+        font-size: var(--step--2);
+
+        figcaption {
+            display: flex;
+            justify-content: space-between;
+            margin-top: var(--space-3xs);
+            color: var(--faded);
+        }
+    }
+
+    .seeding-bars--tall {
+        --bars_height: 11rem;
+    }
+
+    .seeding-bars__plot {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        // Room for the number over the highest bar.
+        padding-top: 1.5em;
+    }
+
+    .seeding-bars__slot {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        min-width: 0;
+        height: var(--bars_height);
+
+        small {
+            // The number may be wider than its bar.
+            position: relative;
+            width: 0;
+            height: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            font-weight: 600;
+            white-space: nowrap;
+            color: var(--highlight);
+        }
+
+        i {
+            flex: none;
+            width: 100%;
+            background-color: var(--bar_color);
+        }
+
+        .is-lit {
+            background-color: var(--fleet-yellow);
+        }
+
+        .is-missing {
+            background: repeating-linear-gradient(135deg, var(--bar_color) 0 2px, transparent 2px 5px);
+        }
+    }
+</style>

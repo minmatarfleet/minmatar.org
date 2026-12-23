@@ -1,0 +1,64 @@
+---
+/**
+ * A tick box drawn as in the design: outlined, then filled with a tick. The
+ * default slot is its label; attributes (`x-model`, `value`) go to the input.
+ */
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+
+interface Props {
+    [propName: string]: any
+}
+
+const attributes = Astro.props
+---
+
+<span class="[ seeding-tick ]">
+    <RadioCheckInput type="checkbox" bare={true} {...attributes}>
+        <span class="[ seeding-tick__box ]" aria-hidden="true"></span>
+        <slot />
+    </RadioCheckInput>
+</span>
+
+<style lang="scss" is:global>
+    .seeding-tick {
+        display: flex;
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            // The input is hidden with position: absolute.
+            position: relative;
+            width: 100%;
+        }
+    }
+
+    .seeding-tick__box {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: var(--space-xs);
+        height: var(--space-xs);
+        border: 1px solid var(--foreground);
+
+        :checked ~ & {
+            border-color: var(--fleet-yellow);
+            background-color: var(--fleet-yellow);
+
+            &::before {
+                content: '';
+                width: 30%;
+                height: 60%;
+                margin-top: -15%;
+                border: solid var(--background);
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+        }
+
+        :focus-visible ~ & {
+            outline: 2px solid var(--highlight);
+            outline-offset: 2px;
+        }
+    }
+</style>

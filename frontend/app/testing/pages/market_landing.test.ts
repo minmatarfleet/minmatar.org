@@ -17,6 +17,6 @@ test('the Market ops card says how much to restock', async () => {
 test('the page still loads when the count fails', async () => {
     get_restock_count.mockRejectedValue(new Error('timed out'))
     const html = await render()
-    expect(html).toContain('See what needs restocking.')
+    expect(html).toContain('See what to bring to Amamake.')
     expect(html.match(/class="[^"]*\blanding-card\b[^_"]*"/g)).toHaveLength(5)
 })

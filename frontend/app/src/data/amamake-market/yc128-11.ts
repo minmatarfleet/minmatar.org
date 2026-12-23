@@ -82,7 +82,7 @@ export const YC128_11: AmamakeMarketIssue = {
         steps: [
             {
                 title: 'Find the holes',
-                text: 'Market ops shows demand, coverage, and gaps on the keepstar book. Last month\'s movers are in All Items Sold above.',
+                text: 'Market seeding shows what is running out on the keepstar book. Last month\'s movers are in All Items Sold above.',
                 href: '/market/ops/sell_orders/',
                 label: 'Coverage and gaps',
             },
