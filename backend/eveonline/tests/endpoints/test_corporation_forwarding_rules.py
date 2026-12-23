@@ -212,6 +212,10 @@ class CorporationForwardingRuleTests(TestCase):
         )
         self.corporation.alliance = None
         self.corporation.save()
+        # Its CEO's role no longer counts (#3774); a superuser gets this far.
+        self.assertEqual(self.register().status_code, 403)
+        self.user.is_superuser = True
+        self.user.save()
         self.assertEqual(self.register().json()["detail"], "not_eligible")
 
     @patch(CLIENT)
