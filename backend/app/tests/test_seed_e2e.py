@@ -33,7 +33,15 @@ class SeedE2eTest(TestCase):
         personas = _seed()
         self.assertEqual(
             set(personas),
-            {"admin", "member", "outsider", "coordinator", "fc", "applicant"},
+            {
+                "admin",
+                "member",
+                "outsider",
+                "coordinator",
+                "fc",
+                "applicant",
+                "joiner",
+            },
         )
         for persona in personas.values():
             claims = decode_user_jwt(persona["token"])

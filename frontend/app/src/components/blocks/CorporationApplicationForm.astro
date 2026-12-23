@@ -21,6 +21,7 @@ import {
 } from '@helpers/corporations/corporation_application'
 
 import Input from '@components/blocks/Input.astro'
+import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
@@ -101,7 +102,7 @@ const written = [
     }
 
     <ApplicationQuestion id={id('active-title')} title={t('l3arn_application_activity_period')} answers="activity_period" message={one_message}>
-        <div class="[ chips ]">
+        <div class="[ choices ]">
             {L3ARN_APPLICATION_ACTIVITY_PERIODS.map((period) =>
                 <ApplicationChoice id={id(`active-${period}`)} type="radio" name={name('activity_period')} value={period} x-model="activity_period" x-on:change="answer_changed()">
                     {t(t_key('l3arn_application_activity_period_', period))}
@@ -111,7 +112,7 @@ const written = [
     </ApplicationQuestion>
 
     <ApplicationQuestion id={id('roles-title')} title={t('l3arn_application_roles')} answers="roles" message={some_message}>
-        <div class="[ chips ]">
+        <div class="[ choices ]">
             {L3ARN_APPLICATION_ROLES.map((role) =>
                 <ApplicationChoice id={id(`role-${role}`)} type="checkbox" name={name('roles')} value={role} x-model="roles" x-on:change="answer_changed()">
                     {t(t_key('l3arn_application_role_', role))}
@@ -122,7 +123,7 @@ const written = [
 
     {academy && other_corporations.length > 0 &&
         <ApplicationQuestion id={id('other-title')} title={t('l3arn_application_other_corps')}>
-            <div class="[ chips ]">
+            <div class="[ choices ]">
                 {other_corporations.map((other, index) =>
                     <ApplicationChoice id={id(`other-${index}`)} type="checkbox" name={name('other_corporations')} value={other} x-model="other_corporations" x-on:change="answer_changed()">
                         {other}
@@ -139,7 +140,7 @@ const written = [
         message={fill_message}
     >
         <LazyPartial url={translatePath('/partials/corporation_application_prefill_component/?part=identity')} trigger="reveal" indicator={false} />
-        <div class="[ chips ]">
+        <div class="[ choices ]">
             <ApplicationChoice id={id('alt')} type="checkbox" name={name('is_existing_player_alt')} x-model="is_existing_player_alt" x-on:change="onExistingPlayerAltChange()">
                 {t('l3arn_application_is_existing_player_alt')}
             </ApplicationChoice>
@@ -179,7 +180,7 @@ const written = [
         answers={['agree_tenets', academy && 'confirm_omega', 'confirm_auth_chars'].filter(Boolean).join(' ')}
         message={tick_message}
     >
-        <div class="[ chips chips--column ]">
+        <div class="[ choices choices--column ]">
             <ApplicationChoice id={id('values')} type="checkbox" name={name('agree_tenets')} data-answer="agree_tenets" x-model="agree_tenets" x-on:change="answer_changed()">
                 <span>{values_label} <a href={translatePath('/alliance/values/')} target="_blank" rel="noreferrer noopener">{values_link}<span class="[ visually-hidden ]"> {t('opens_in_new_tab')}</span></a></span>
             </ApplicationChoice>
@@ -216,6 +217,13 @@ const written = [
             />
         </div>
     </ApplicationQuestion>
+
+    <div class="[ send ]">
+        <p class="[ application-error ]" role="alert"></p>
+        <p class="[ error ]" role="alert" x-show="failed" x-cloak>{t('corporations.application.not_sent_try_again')}</p>
+        <p class="[ error ]" data-question="length" x-show="is_missing('length')" x-cloak>{t('corporations.application.too_long')}</p>
+        <Button type="submit" variant="primary" x-bind:disabled="sending">{t('corporations.application.send')}</Button>
+    </div>
 </div>
 
 <style lang="scss">
@@ -225,13 +233,13 @@ const written = [
         gap: var(--space-l);
     }
 
-    .chips {
+    .choices {
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-2xs);
     }
 
-    .chips--column {
+    .choices--column {
         flex-direction: column;
         align-items: flex-start;
     }
@@ -254,6 +262,30 @@ const written = [
             position: absolute;
             inset-inline-end: var(--space-2xs);
             inset-block-end: var(--space-3xs);
+        }
+    }
+
+    .send {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-xs);
+    }
+
+    .application-error,
+    .error {
+        margin: 0;
+        font-weight: 600;
+        color: var(--fleet-red-text);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .send {
+            align-items: stretch;
         }
     }
 </style>

@@ -8,6 +8,7 @@ MegaCorp asks for nothing. Everything here is invented.
 from django.contrib.auth.models import User
 
 from applications.models import CorporationRequirement
+from discord.models import DiscordUser
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import (
     EveAlliance,
@@ -39,6 +40,11 @@ def seed_corporation_applying(alliance: EveAlliance) -> User:
         importance=CorporationRequirement.IMPORTANCE_REQUIRED,
     )
     joiner = User.objects.create(id=JOINER_ID, username="Joiner")
+    DiscordUser.objects.create(
+        id=900000000000000000 + joiner.id,
+        user=joiner,
+        discord_tag=f"{joiner.username}#0",
+    )
     character = EveCharacter.objects.create(
         character_id=JOINER_CHARACTER_ID,
         character_name="Ash Corvalis",

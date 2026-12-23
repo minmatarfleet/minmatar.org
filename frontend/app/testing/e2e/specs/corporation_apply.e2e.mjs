@@ -10,7 +10,7 @@ const MEGACORP = '/alliance/corporations/megacorp/'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const link = (page, name) => page.getByRole('link', { name, exact: true }).filter({ visible: true })
 const heading = (page, name) => page.getByRole('heading', { name, exact: true }).filter({ visible: true })
-const chip = (page, name) => page.locator('label').filter({ hasText: name })
+const choice = (page, name) => page.locator('label').filter({ hasText: name })
 
 async function no_sideways_scroll(page) {
     const { scroll, client } = await page.evaluate(() => ({
@@ -51,7 +51,9 @@ test('members have nothing to apply for', async ({ visit }) => {
     await page.getByRole('tablist').waitFor()
     assert.equal(await link(page, 'Apply').count(), 0)
     await page.goto(`${MEGACORP}apply/`)
-    assert.equal(new URL(page.url()).pathname, MEGACORP)
+    await heading(page, 'See if you can apply').waitFor()
+    assert.equal(await button(page, 'Continue').count(), 0)
+    assert.equal(await button(page, 'Send application').count(), 0)
 })
 
 test('a pilot applies, comes back to finish it, and moves it (phone)', async ({ visit }) => {
@@ -67,10 +69,10 @@ test('a pilot applies, comes back to finish it, and moves it (phone)', async ({ 
     assert.ok(await introduction.evaluate((el) => el === document.activeElement), 'the first question has the focus')
 
     await introduction.fill('Small gangs with the same people every week.')
-    await chip(page, 'Evenings').click()
-    await chip(page, 'Remote repair').click()
-    await chip(page, 'I agree to the').locator('.chip').click({ position: { x: 20, y: 20 } })
-    await chip(page, "I've added all my characters").click()
+    await choice(page, 'Evenings').click()
+    await choice(page, 'Remote repair').click()
+    await choice(page, 'I agree to the').locator('.choice').click({ position: { x: 20, y: 20 } })
+    await choice(page, "I've added all my characters").click()
     await no_sideways_scroll(page)
 
     // Closing keeps the answers, and the page says so instead of Apply.

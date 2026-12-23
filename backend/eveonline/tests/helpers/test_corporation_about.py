@@ -35,6 +35,7 @@ from eveonline.tests.helpers.test_corporation_public_summary import (
 )
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 CORP_ID = 98726134
 NOW = datetime(2026, 9, 21, 12, 0, tzinfo=dt_timezone.utc)
@@ -298,6 +299,18 @@ class CorporationAboutTestCase(TestCase):
             self._kill(1000 + index, [main], august)
             self._kill(1100 + index, [main], august)
         self.assertIsNone(self._about()["typical_month"])
+
+    def test_tribe_groups_count_people_once(self):
+        pilot = self._user("tribal")
+        self._character(501, "Tribal", pilot, main=True)
+        tribe = Tribe.objects.create(name="Capitals", slug="capitals")
+        dreads = TribeGroup.objects.create(tribe=tribe, name="Dreads")
+        TribeGroupMembership.objects.create(
+            user=pilot, tribe_group=dreads, status="active"
+        )
+        self.assertEqual(
+            [{"name": "Dreads", "members": 1}], self._about()["tribe_groups"]
+        )
 
     def test_member_facts_weekly_last_fleet_and_top_hull(self):
         pilot = self._user("weekly")

@@ -21816,6 +21816,11 @@ export interface components {
              */
             prime_windows?: components["schemas"]["CorporationPrimeWindow"][];
             tenure?: components["schemas"]["CorporationTenure"] | null;
+            /**
+             * Tribe Groups
+             * @default []
+             */
+            tribe_groups?: components["schemas"]["CorporationTribeGroupCount"][];
             typical_month?: components["schemas"]["CorporationTypicalMonth"] | null;
         };
         /** CorporationActivityFocus */
@@ -23218,6 +23223,13 @@ export interface components {
             count: number;
             /** Key */
             key: string;
+        };
+        /** CorporationTribeGroupCount */
+        CorporationTribeGroupCount: {
+            /** Members */
+            members: number;
+            /** Name */
+            name: string;
         };
         /**
          * CorporationType

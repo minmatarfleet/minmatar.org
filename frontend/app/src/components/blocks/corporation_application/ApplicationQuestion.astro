@@ -38,7 +38,7 @@ const { title, answers, message, for: field, id } = Astro.props
 <style lang="scss">
     // The design's colour for a missing answer: --fleet-red is too dark for text here.
     .question {
-        --missing: #ff8070;
+        --missing: var(--fleet-red-text);
 
         display: flex;
         flex-direction: column;

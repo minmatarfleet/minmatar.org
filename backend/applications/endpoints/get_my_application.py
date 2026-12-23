@@ -15,6 +15,7 @@ from applications.viewer import (
     current_application,
     move_refusal,
     suggested_corporations,
+    with_corporation_since,
 )
 from authentication import AuthBearer
 from discord.forum_threads import discord_thread_url
@@ -39,6 +40,7 @@ class MyCorporationApplicationResponse(Schema):
     # Where the application is: another corporation when "open_elsewhere".
     corporation_id: Optional[int] = None
     corporation_name: Optional[str] = None
+    # When that corporation got it: a move starts the wait again.
     sent_at: Optional[datetime] = None
     # When the site last reminded this corporation's recruiters about it.
     reminded_at: Optional[datetime] = None
@@ -69,13 +71,16 @@ def get_my_application(request, corporation_id: int):
     response.application_id = application.id
     response.corporation_id = application.corporation_id
     response.corporation_name = corporation_name_for_application(application)
-    response.sent_at = application.created_at
+    response.sent_at = with_corporation_since(application)
     response.discord_thread_url = discord_thread_url(
         application.discord_thread_id
     )
     if state == STATE_OPEN:
         response.reminded_at = (
-            application.nudges.filter(corporation_id=corporation_id)
+            application.nudges.filter(
+                corporation_id=corporation_id,
+                created_at__gte=response.sent_at,
+            )
             .values_list("created_at", flat=True)
             .first()
         )

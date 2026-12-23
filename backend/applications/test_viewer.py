@@ -6,8 +6,10 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import connection
 from django.db.models import signals
 from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
@@ -122,6 +124,9 @@ class MyApplicationTest(ViewerApplicationTestCase):
 
     def test_waiting_here_with_the_last_reminder(self):
         application = self._application(HERE, discord_thread_id=55)
+        EveCorporationApplication.objects.filter(pk=application.pk).update(
+            created_at=timezone.now() - timedelta(days=4)
+        )
         self.assertIsNone(self._mine()["reminded_at"])
         for days, corporation_id in ((3, HERE), (1, HERE), (0, ELSEWHERE)):
             nudge = ApplicationNudge.objects.create(
@@ -143,6 +148,29 @@ class MyApplicationTest(ViewerApplicationTestCase):
         yesterday = (timezone.now() - timedelta(days=1)).date().isoformat()
         self.assertTrue(mine["reminded_at"].startswith(yesterday))
         self.assertFalse(mine["can_move"])
+
+    def test_a_move_starts_the_wait_again(self):
+        moved_at = timezone.now() - timedelta(days=1)
+        application = self._application(HERE, transferred_at=moved_at)
+        nudge = ApplicationNudge.objects.create(
+            application=application,
+            step=ApplicationNudge.STEP_NO_REPLY,
+            quiet_since=moved_at,
+            corporation_id=HERE,
+        )
+        now = timezone.now()
+        EveCorporationApplication.objects.filter(pk=application.pk).update(
+            created_at=now - timedelta(days=10)
+        )
+        # From the first time it was here.
+        ApplicationNudge.objects.filter(pk=nudge.pk).update(
+            created_at=now - timedelta(days=8)
+        )
+        mine = self._mine()
+        self.assertTrue(
+            mine["sent_at"].startswith(moved_at.date().isoformat())
+        )
+        self.assertIsNone(mine["reminded_at"])
 
     def test_waiting_elsewhere_wins_over_a_no_here(self):
         self._application(HERE, "rejected")
@@ -219,6 +247,17 @@ class MyApplicationTest(ViewerApplicationTestCase):
                 for suggestion in self._mine()["suggestions"]
             ],
         )
+
+    def test_suggesting_takes_the_same_queries_for_more_corporations(self):
+        self._application(HERE, "rejected")
+        self._require_age(self.elsewhere)
+        with CaptureQueriesContext(connection) as few:
+            self._mine()
+        for number in range(6):
+            self._require_age(self._corporation(10 + number, f"C{number}"))
+        with CaptureQueriesContext(connection) as many:
+            self.assertEqual([], self._mine()["suggestions"])
+        self.assertLessEqual(len(many), len(few))
 
 
 @patch("applications.endpoints.post_move_application.alert_application")

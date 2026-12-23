@@ -175,6 +175,11 @@ class CorporationLeaderboards(Schema):
     fleets_led: List[CorporationLeader] = []
 
 
+class CorporationTribeGroupCount(Schema):
+    name: str
+    members: int
+
+
 class CorporationMonth(Schema):
     # "2026-11", an EVE month.
     month: str
@@ -203,6 +208,7 @@ class CorporationAbout(Schema):
     # None with too few pilots to say.
     typical_month: Optional[CorporationTypicalMonth] = None
     leaderboards: Optional[CorporationLeaderboards] = None
+    tribe_groups: List[CorporationTribeGroupCount] = []
 
 
 class CorporationSlugResponse(Schema):

@@ -23,6 +23,9 @@ import { application_draft_members } from '@helpers/corporations/application_dra
 
 type FieldInitial = "''" | '[]' | 'false';
 
+/** On the answer to a sent application. A session that ended redirects too, and must not drop the draft. */
+export const APPLICATION_SENT_HEADER = 'X-Application-Sent'
+
 export interface ApplicationFormConfig {
     fields: ReadonlyArray<readonly [name: string, initial: FieldInitial]>;
     field_limits: Readonly<Record<string, number>>;

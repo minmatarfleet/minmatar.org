@@ -30,7 +30,9 @@ const keep = (drafts: object) => () => {
     localStorage.setItem(application_drafts_key(USER), JSON.stringify({ drafts, last: null }))
 }
 
+// The answers are put in the browser before it renders, which only the browser run does.
 export const Kept = {
+    tags: ['browser'],
     beforeEach: keep({ [CORPORATION]: { answers: {}, left: 1 } }),
     play: async ({ canvasElement }: Play) => {
         await waitFor(() => expect(within(canvasElement).getByText("We kept your answers. There's 1 left.")).toBeVisible())

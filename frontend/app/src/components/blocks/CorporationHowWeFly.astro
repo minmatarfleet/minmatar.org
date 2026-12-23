@@ -8,6 +8,7 @@ import { percent_of, ranked_mix_rows } from '@helpers/corporations/about'
 import { get_type_render } from '@helpers/eve_image'
 import { number_thousand_separator } from '@helpers/numbers'
 
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 import CorporationSection from '@components/blocks/CorporationSection.astro'
 import CorporationPhoneTabs from '@components/blocks/CorporationPhoneTabs.astro'
 
@@ -82,17 +83,19 @@ const panels = [
 {(ships.length > 0 || metrics.length > 0 || panels.length > 0) &&
     <CorporationSection title={t('corporations.detail.how_we_fly')} caption={t('corporations.about.last_90_days_caption')}>
         {ships.length > 0 &&
-            <ul class="[ ships ]" role="list">
-                {ships.map((ship) =>
-                    <li class="[ ship ]">
-                        <img src={get_type_render(ship.type_id, 256)} alt="" width="256" height="256" loading="lazy" />
-                        <span class="[ ship-name ]" title={ship.name}>{ship.name}</span>
-                        <span class="[ ship-pilots ]">
-                            {(ship.pilots === 1 ? t('corporations.about.count_pilot') : t('corporations.about.count_pilots')).replace('~COUNT', String(ship.pilots))}
-                        </span>
-                    </li>
-                )}
-            </ul>
+            <XFadeScroll class="[ ships-row ]" below="48rem">
+                <ul class="[ ships ]" role="list">
+                    {ships.map((ship) =>
+                        <li class="[ ship ]">
+                            <img src={get_type_render(ship.type_id, 256)} alt="" width="256" height="256" loading="lazy" />
+                            <span class="[ ship-name ]" title={ship.name}>{ship.name}</span>
+                            <span class="[ ship-pilots ]">
+                                {(ship.pilots === 1 ? t('corporations.about.count_pilot') : t('corporations.about.count_pilots')).replace('~COUNT', String(ship.pilots))}
+                            </span>
+                        </li>
+                    )}
+                </ul>
+            </XFadeScroll>
         }
 
         {metrics.length > 0 &&
@@ -335,12 +338,14 @@ const panels = [
         }
 
         // Slides sideways; the ship cut off at the edge says there are more.
-        .ships {
-            display: flex;
+        .ships-row {
             margin-inline-end: calc(-1 * var(--space-2xs));
-            overflow-x: auto;
             scroll-snap-type: x proximity;
             scrollbar-width: none;
+        }
+
+        .ships {
+            display: flex;
         }
 
         .ship {

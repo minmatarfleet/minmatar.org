@@ -26,6 +26,19 @@ export const Default = {
         const kills = canvasElement.querySelectorAll<HTMLButtonElement>('.phone-tabs button')[1]
         kills.click()
         await waitFor(() => expect(kills).toHaveAttribute('aria-pressed', 'true'))
-        await expect(canvasElement.querySelectorAll('.board')[1]).toHaveAttribute('data-shown', 'true')
+        await expect(canvasElement.querySelectorAll('.phone-tabs button')[0]).toHaveAttribute('aria-pressed', 'false')
+    },
+}
+
+/** Nobody has led a fleet or has a kill yet: one list, and nothing to switch. */
+export const OneList = {
+    args: {
+        corporation: corporation_page({
+            about: { ...corporation_page().about!, leaderboards: { ...corporation_page().about!.leaderboards!, kills: [], fleets_led: [] } },
+        }),
+    },
+    play: async ({ canvasElement }: Play) => {
+        await expect(within(canvasElement).getByText('Most fleets')).toBeInTheDocument()
+        await expect(canvasElement.querySelector('.phone-tabs')).toBeNull()
     },
 }

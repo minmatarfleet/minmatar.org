@@ -1,6 +1,7 @@
 """Rollups for the corporation About tab and the Members roster.
 
-Everything here scans fleet attendance, corporation history and killmails, so it only runs inside the Celery stats refresh (see
+Everything here scans fleet attendance, corporation history, killmails and
+tribe memberships, so it only runs inside the Celery stats refresh (see
 stats_cache) and never in a page request.
 
 Names shown are mains only: alts fold into their owner and are never named.
@@ -12,7 +13,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
-from django.db.models import Max
+from django.db.models import Count, Max
 from django.utils import timezone
 from eveuniverse.models import EveType
 
@@ -38,6 +39,7 @@ from eveonline.models import (
 from fleets.helpers.metrics import fleets_led_by_user, led_fleets
 from fleets.helpers.private_visibility import private_hidden_q
 from fleets.models import EveFleetInstanceMember
+from tribes.models import TribeGroupMembership
 
 # Private fleets stay out of corp pages until declassified.
 _FLEET = "eve_fleet_instance__eve_fleet__"
@@ -45,6 +47,7 @@ _FLEET = "eve_fleet_instance__eve_fleet__"
 WEEKS = 13
 TOP_HULLS = 6
 TOP_PILOTS = 5
+TOP_TRIBE_GROUPS = 8
 
 TENURE_BANDS = (
     ("two_years", 730),
@@ -103,6 +106,8 @@ def corporation_about(
         "hulls": _top_hulls(recent, owners),
         "typical_month": typical_month(owners, stints, kills, now),
         "leaderboards": _leaderboards(characters, owners, mains, now),
+        # Not on the page: the corporation quiz matches on it (#3838).
+        "tribe_groups": _tribe_groups({o for o in owners.values() if o > 0}),
     }
 
 
@@ -368,6 +373,26 @@ def _ranked(values: dict[int, int], mains) -> list[dict]:
             "value": value,
         }
         for value, owner in rows[:TOP_PILOTS]
+    ]
+
+
+def _tribe_groups(user_ids: set[int]) -> list[dict]:
+    if not user_ids:
+        return []
+    rows = (
+        TribeGroupMembership.objects.filter(
+            user_id__in=user_ids,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+            # Groups with a hidden roster are not counted per corporation.
+            tribe_group__roster_hidden=False,
+        )
+        .values("tribe_group_id", "tribe_group__name")
+        .annotate(members=Count("user_id", distinct=True))
+        .order_by("-members", "tribe_group__name")[:TOP_TRIBE_GROUPS]
+    )
+    return [
+        {"name": row["tribe_group__name"], "members": row["members"]}
+        for row in rows
     ]
 
 

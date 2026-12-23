@@ -13885,6 +13885,14 @@
               }
             ]
           },
+          "tribe_groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CorporationTribeGroupCount"
+            },
+            "title": "Tribe Groups",
+            "type": "array"
+          },
           "typical_month": {
             "anyOf": [
               {
@@ -17622,6 +17630,24 @@
           "count"
         ],
         "title": "CorporationTenureBand",
+        "type": "object"
+      },
+      "CorporationTribeGroupCount": {
+        "properties": {
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "members"
+        ],
+        "title": "CorporationTribeGroupCount",
         "type": "object"
       },
       "CorporationType": {

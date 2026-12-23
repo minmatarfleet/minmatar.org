@@ -11,7 +11,10 @@ from django.utils import timezone
 
 from applications.l3arn import validate_application_description
 from applications.models import EveCorporationApplication
-from applications.requirements.services import apply_blockers
+from applications.requirements.services import (
+    apply_blockers,
+    blocked_corporations,
+)
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.helpers.characters import user_characters
 from eveonline.models import EveCorporation
@@ -100,19 +103,18 @@ def suggested_corporations(user, corporation_id: int) -> list[EveCorporation]:
         user=user, status="rejected"
     ).values_list("corporation_id", flat=True)
     skip = {corporation_id, *rejected_by, *own_corporation_ids(user)}
-    candidates = (
+    candidates = list(
         EveCorporation.objects.filter(
             alliance__alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
             recruitment_active=True,
         )
         .exclude(corporation_id__in=skip)
-        .select_related("alliance")
         .order_by("trial", F("member_count").desc(nulls_last=True), "name")
     )
-    suggested = []
-    for corporation in candidates:
-        if not apply_blockers(corporation, user.id):
-            suggested.append(corporation)
-        if len(suggested) == SUGGESTIONS:
-            break
-    return suggested
+    blocked = blocked_corporations(candidates, user.id)
+    return [c for c in candidates if c.pk not in blocked][:SUGGESTIONS]
+
+
+def with_corporation_since(application: EveCorporationApplication):
+    """When this corporation got the application: sent, or moved to it."""
+    return application.transferred_at or application.created_at

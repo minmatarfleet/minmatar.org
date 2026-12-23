@@ -13,6 +13,7 @@ import { create_corporation_application } from '@helpers/api.minmatar.org/applic
 import { corporation_path } from '@helpers/corporations/detail'
 import { descriptionFromL3arnFormData, isL3arnCorporation } from '@helpers/corporations/l3arn_application'
 import { descriptionFromCorporationFormData } from '@helpers/corporations/corporation_application'
+import { APPLICATION_SENT_HEADER } from '@helpers/corporations/application_form'
 import { applicant_doctrine_readiness } from '@helpers/fetching/doctrine_readiness'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -44,7 +45,11 @@ try {
     error = reason instanceof Error ? reason.message : t('create_corporation_application_error')
 }
 
-if (sent_to) return partial_redirect(Astro.request, sent_to)
+if (sent_to) {
+    const response = partial_redirect(Astro.request, sent_to)
+    response.headers.set(APPLICATION_SENT_HEADER, '1')
+    return response
+}
 ---
 
 {error}

@@ -414,10 +414,12 @@ class _Data:
         )
         born = min(dates)
         months = int((timezone.now() - born).days / DAYS_PER_MONTH)
+        # "3 years", not "41 months", when the rule is in whole years too.
+        if months >= 24 and params["months"] % 12 == 0:
+            months -= months % 12
         return _Outcome(
             MET if born <= cutoff else UNMET,
-            # Whole years once there is one: "3 years", not "41 months".
-            R.format_age(months - months % 12 if months > 12 else months),
+            R.format_age(months) if months else "Less than a month",
         )
 
 

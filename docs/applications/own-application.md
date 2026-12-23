@@ -11,7 +11,12 @@ A corporation's page and its apply page show the signed-in pilot their own appli
 | `accepted` | Accepted in the last 7 days, and no character is in the corporation yet | How to join in EVE |
 | `rejected` | Denied in the last 14 days | Up to three other corporations. Never why ([rejection reasons](rejection-reasons.md)) |
 
-A pending application wins over any decision, because a pilot can have only one open at a time.
+A pending application wins over any decision, because a pilot can have only one open at a time. `sent_at` is when it
+reached these recruiters: after a move, that is the time of the move, and older nudges don't count as reminders.
+
+The apply page is for pilots who can still apply. One with an open application goes to the corporation's page, and so does
+everyone else when the corporation isn't recruiting. The corporation's own members see the requirements as an applicant does,
+without a way to send anything.
 
 ## Moving it
 

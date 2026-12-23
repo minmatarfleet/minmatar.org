@@ -1,5 +1,5 @@
 ---
-/** A choice drawn as a chip: outlined with a tick once picked. The answer goes in the slot. */
+/** A choice drawn as a small box: outlined with a tick once picked. The answer goes in the slot. */
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 
 interface Props {
@@ -12,14 +12,14 @@ const { id, type, ...attributes } = Astro.props
 ---
 
 <RadioCheckInput id={id} type={type} bare={true} {...attributes}>
-    <span class="[ chip ]">
+    <span class="[ choice ]">
         <svg class="[ tick ]" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1" stroke="currentColor" stroke-width="1.8" /></svg>
         <span><slot /></span>
     </span>
 </RadioCheckInput>
 
 <style lang="scss">
-    .chip {
+    .choice {
         display: inline-flex;
         align-items: center;
         gap: var(--space-2xs);
@@ -40,7 +40,7 @@ const { id, type, ...attributes } = Astro.props
         color: var(--fleet-yellow);
     }
 
-    :global(input:checked) ~ .chip {
+    :global(input:checked) ~ .choice {
         border-color: var(--fleet-yellow);
         background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), var(--component-background));
 
@@ -49,13 +49,13 @@ const { id, type, ...attributes } = Astro.props
         }
     }
 
-    :global(input:focus-visible) ~ .chip {
+    :global(input:focus-visible) ~ .choice {
         outline: 2px solid var(--fleet-yellow);
         outline-offset: 2px;
     }
 
     @media (hover: hover) {
-        .chip:hover {
+        .choice:hover {
             border-color: var(--fleet-yellow);
         }
     }

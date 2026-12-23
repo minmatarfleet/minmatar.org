@@ -294,6 +294,7 @@ const breadcrumbs = [
             />
         }
 
+        {tabs.length === 0 && can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
         {tabs.length > 0 &&
             <SectionTabs
                 aria_label={t('corporations.detail.tabs_label')}

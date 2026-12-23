@@ -10,15 +10,14 @@ const { t, translatePath, lang } = i18n(Astro.url)
 import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
 import { days_since, shown_days, takes_longer, waits_for_chat } from '@helpers/corporations/application_panel'
 import { application_draft_members } from '@helpers/corporations/application_drafts'
-import { corporation_apply_path, corporation_path } from '@helpers/corporations/detail'
+import { corporation_apply_path } from '@helpers/corporations/detail'
 import { people_by_role } from '@helpers/corporations/people'
-import { confirm_attributes } from '@helpers/confirm_dialog'
 import { eve_clock, eve_day_short } from '@helpers/date'
 import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
 import { safe_href } from '@helpers/safe_html'
-import { escape_html } from '@helpers/string'
 
 import Button from '@components/blocks/Button.astro'
+import CorporationApplicationElsewhere from '@components/blocks/CorporationApplicationElsewhere.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
 
 interface Props {
@@ -85,16 +84,16 @@ const title = state === 'accepted'
         ? t('corporations.application.rejected_title').replace('~NAME', name)
         : late ? t('corporations.application.late_title') : t('corporations.application.sent_title')
 
-const elsewhere = state === 'open_elsewhere' && application.corporation_id
-    ? {
-        id: application.corporation_id,
-        name: application.corporation_name ?? '',
-        href: translatePath(corporation_path(application.corporation_id, application.corporation_name)),
-        sent: days_waited === 0
-            ? t('corporations.application.sent_today')
-            : count_text(days_waited, t('corporations.application.sent_day_ago'), t('corporations.application.sent_days_ago')),
-    }
-    : null
+// The one thing to do now. The accepted one copies the name to search for in EVE.
+const action = state === 'open' && chat_url
+    ? { href: chat_url, external: true, new_tab: true }
+    : state === 'accepted'
+        ? {
+            type: 'button',
+            'data-name': name,
+            'x-on:click': "navigator.clipboard.writeText($el.closest('[data-name]').dataset.name); copied = true; setTimeout(() => copied = false, 2000)",
+        }
+        : null
 
 // The chat isn't there yet: this block is read again until it is.
 const refresh = state === 'open' && waits_for_chat(application)
@@ -109,38 +108,8 @@ const refresh = state === 'open' && waits_for_chat(application)
 
 {state !== 'none' &&
     <section id={PANEL_ID} class="[ application-panel ]" aria-labelledby={`${PANEL_ID}-title`} {...refresh}>
-        {elsewhere ?
-            <div class="[ elsewhere ]">
-                <img src={get_corporation_logo(elsewhere.id, 128)} alt="" width="128" height="128" />
-                <div class="[ words ]">
-                    <h2 id={`${PANEL_ID}-title`}>{t('corporations.application.elsewhere_title').replace('~NAME', elsewhere.name)}</h2>
-                    <p>{elsewhere.sent}</p>
-                </div>
-                <div class="[ action ]">
-                    <span class="[ phone-only ]">
-                        <Button variant="primary" href={elsewhere.href}>{t('corporations.application.see_yours')}</Button>
-                    </span>
-                    {application.can_move &&
-                        <Button
-                            type="button"
-                            hx-post={translatePath(`/partials/corporation_application_move_component/?corporation_id=${corporation.corporation_id}`)}
-                            hx-target={`#${PANEL_ID} .move-error`}
-                            hx-swap="innerHTML"
-                            {...confirm_attributes({
-                                title: t('corporations.application.move_title').replace('~NAME', name),
-                                content: t('corporations.application.move_text')
-                                    .replace('~FROM', escape_html(elsewhere.name))
-                                    .replace('~TO', escape_html(name)),
-                                accept_label: t('corporations.application.move_accept'),
-                                cancel_label: t('corporations.application.move_cancel').replace('~NAME', elsewhere.name),
-                            })}
-                        >
-                            {t('corporations.application.move')}
-                        </Button>
-                    }
-                </div>
-                <p class="[ move-error ]" role="alert"></p>
-            </div>
+        {state === 'open_elsewhere' ?
+            <CorporationApplicationElsewhere corporation={corporation} application={application} panel_id={PANEL_ID} />
         :
             <>
                 <div class="[ words ]">
@@ -202,23 +171,17 @@ const refresh = state === 'open' && waits_for_chat(application)
                     </div>
                 }
 
-                {state === 'open' && chat_url &&
-                    <div class="[ action ]">
-                        <Button variant="primary" href={chat_url} external={true} new_tab={true}>{t('corporations.application.open_chat')}</Button>
-                    </div>
-                }
-                {state === 'accepted' &&
+                {action &&
                     <div class="[ action ]" x-data="{ copied: false }">
-                        <Button
-                            type="button"
-                            variant="primary"
-                            data-name={name}
-                            x-on:click="navigator.clipboard.writeText($el.closest('[data-name]').dataset.name); copied = true; setTimeout(() => copied = false, 2000)"
-                        >
-                            <span x-show="!copied">{t('corporations.application.copy_name').replace('~NAME', name)}</span>
-                            <span x-show="copied" x-cloak>{t('copied')}</span>
+                        <Button variant="primary" {...action}>
+                            {state === 'accepted'
+                                ? <><span x-show="!copied">{t('corporations.application.copy_name').replace('~NAME', name)}</span><span x-show="copied" x-cloak>{t('copied')}</span></>
+                                : t('corporations.application.open_chat')
+                            }
                         </Button>
-                        <span class="[ visually-hidden ]" aria-live="polite" x-text={`copied ? ${JSON.stringify(t('copied'))} : ''`}></span>
+                        {state === 'accepted' &&
+                            <span class="[ visually-hidden ]" aria-live="polite" x-text={`copied ? ${JSON.stringify(t('copied'))} : ''`}></span>
+                        }
                     </div>
                 }
 
@@ -411,32 +374,6 @@ const refresh = state === 'open' && waits_for_chat(application)
         }
     }
 
-    .elsewhere {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        align-items: center;
-        gap: var(--space-s);
-
-        img {
-            width: var(--space-xl);
-            height: var(--space-xl);
-        }
-    }
-
-    .move-error {
-        grid-column: 1 / -1;
-        margin: 0;
-        color: #ff8070;
-
-        &:empty {
-            display: none;
-        }
-    }
-
-    .phone-only {
-        display: none;
-    }
-
     .suggestions {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -527,14 +464,9 @@ const refresh = state === 'open' && waits_for_chat(application)
             flex-direction: column;
             gap: var(--space-2xs);
 
-            :global(> *),
-            .phone-only :global(> *) {
+            :global(> *) {
                 width: 100%;
             }
-        }
-
-        .phone-only {
-            display: block;
         }
 
         .steps {
@@ -565,14 +497,6 @@ const refresh = state === 'open' && waits_for_chat(application)
             li + li {
                 padding-inline-start: 0;
                 border-inline-start: 0;
-            }
-        }
-
-        .elsewhere {
-            grid-template-columns: auto minmax(0, 1fr);
-
-            .action {
-                grid-column: 1 / -1;
             }
         }
 
