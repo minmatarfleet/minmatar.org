@@ -35,7 +35,7 @@ export const AllTime = {
         await expect(canvas.getByText('12B')).toBeVisible()
         await userEvent.click(canvas.getByRole('radio', { name: 'All time' }))
         await waitFor(() => expect(canvas.getByText('30B')).toBeVisible())
-        await expect(canvas.getByText('12B')).not.toBeVisible()
+        await waitFor(() => expect(canvas.getByText('12B')).not.toBeVisible())
     },
 }
 

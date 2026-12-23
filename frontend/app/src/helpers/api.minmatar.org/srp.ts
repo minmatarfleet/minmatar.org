@@ -167,7 +167,7 @@ export async function keep_srp_filed_amounts(access_token:string, ship_type_id:n
     })
 }
 
-/** Add a hull to SRP with its first amount. */
+/** Put a hull on another fleet role's card. */
 export async function set_srp_program_role(access_token:string, program_id:number, fleet_role:SrpFleetRole) {
     return await api_request<{ program_id:number, fleet_role:SrpFleetRole }>(`${API_ENDPOINT}/programs/${program_id}`, {
         method: 'PATCH',
@@ -191,6 +191,7 @@ export async function get_my_srp_totals(access_token:string) {
     })
 }
 
+/** Add a hull to SRP with its first amount. */
 export async function add_srp_program(access_token:string, eve_type_id:number, srp_value:number, fleet_role?:SrpFleetRole) {
     return await api_request<SRPProgramAmount>(`${API_ENDPOINT}/programs`, {
         method: 'POST',

@@ -27,7 +27,7 @@ export const BesideTheAverage = {
         await expect(canvas.getByText('60%')).toBeVisible()
         await userEvent.click(canvas.getByRole('radio', { name: 'All time' }))
         await waitFor(() => expect(canvas.getByText('85%')).toBeVisible())
-        await expect(canvas.getByText('60%')).not.toBeVisible()
+        await waitFor(() => expect(canvas.getByText('60%')).not.toBeVisible())
     },
 }
 
