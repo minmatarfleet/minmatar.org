@@ -8,6 +8,7 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { can_manage_hub } from '@helpers/manage'
 import { get_my_tasks, get_task_assignees } from '@helpers/api.minmatar.org/tasks'
+import { accept_url } from '@helpers/associates'
 import { get_player_icon } from '@helpers/eve_image'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -64,6 +65,9 @@ const fact = board
     ? (board.paused ? t('tasks.paused_title') : open_fact())
     : undefined
 
+// The link on the help ticket and in a reminder: opens the dialog of one corporation.
+const accept_id = parseInt(Astro.url.searchParams.get('accept') ?? '') || 0
+
 const breadcrumbs = [
     { page_title, accumulated_path: translatePath('/tasks/') },
 ]
@@ -85,6 +89,9 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
 
 <Viewport title={page_title} meta_description={t('tasks.description')} components={{ confirm_dialog: true, modal: true }}>
 <PageLanding wide={true} lang={lang}>
+    {accept_id > 0 &&
+        <div x-data x-init={`$nextTick(() => show_modal({ partial: ${JSON.stringify(accept_url(translatePath, { request: accept_id }))} }))`}></div>
+    }
     <Flexblock gap="var(--space-m)">
         <Flexblock gap="var(--space-m)">
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />

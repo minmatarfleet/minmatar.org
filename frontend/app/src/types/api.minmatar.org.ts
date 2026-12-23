@@ -3152,3 +3152,9 @@ export type RestockItems = ApiResponse<'RestockItemsResponse'>
 export type RestockItem = RestockItems['items'][number]
 export type RestockContracts = ApiResponse<'RestockContractsResponse'>
 export type RestockCount = ApiResponse<'RestockCountResponse'>
+
+// Bringing a corporation into Associates (/api/applications/associates)
+export type AssociateRequest = ApiResponse<'AssociateRequestResponse'>
+export type AssociateCorporation = ApiResponse<'AssociateCorporationResponse'>
+export type AssociateChecks = ApiResponse<'AssociateChecksResponse'>
+export type AssociateActionBody = ApiRequest<'AssociateActionRequest'>

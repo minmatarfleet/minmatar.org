@@ -72,6 +72,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/associates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporations the caller could bring into Associates */
+        get: operations["applications_endpoints_get_associates_get_associates"];
+        put?: never;
+        /** Ask to bring a corporation into Associates */
+        post: operations["applications_endpoints_post_associate_post_associate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/associates/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One request to join Associates */
+        get: operations["applications_endpoints_get_associate_request_get_associate_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/associates/requests/{request_id}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One step on a request to join Associates */
+        post: operations["applications_endpoints_post_associate_action_post_associate_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/associates/requests/{request_id}/discord-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A staff button on an Associates help ticket (bot) */
+        post: operations["applications_endpoints_post_associate_discord_action_post_associate_discord_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/associates/{corporation_id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check a corporation before it joins Associates */
+        get: operations["applications_endpoints_get_associate_checks_get_associate_checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications/corporations/{corporation_id}/applications": {
         parameters: {
             query?: never;
@@ -16272,6 +16358,104 @@ export interface components {
             /** Mcp Url */
             mcp_url: string;
         };
+        /** AssociateActionRequest */
+        AssociateActionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "fixed" | "withdraw" | "accept" | "send_back";
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Reason */
+            reason?: ("no_application" | "transfers_on" | "other") | null;
+        };
+        /** AssociateChecksResponse */
+        AssociateChecksResponse: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /** Alliance Name */
+            alliance_name: string;
+            corporation: components["schemas"]["AssociateCorporationResponse"];
+            /** Ready */
+            ready: boolean;
+            /** Structures */
+            structures: components["schemas"]["AssociateStructureResponse"][];
+            /** Structures Checked */
+            structures_checked: boolean;
+        };
+        /** AssociateCorporationResponse */
+        AssociateCorporationResponse: {
+            /** Ceo Character Id */
+            ceo_character_id: number;
+            /** Ceo Name */
+            ceo_name: string;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            request?: components["schemas"]["AssociateRequestResponse"] | null;
+        };
+        /** AssociateDiscordActionRequest */
+        AssociateDiscordActionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "send_back";
+            /** Discord User Id */
+            discord_user_id: number;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Reason */
+            reason?: ("no_application" | "transfers_on" | "other") | null;
+        };
+        /** AssociateRequestCreate */
+        AssociateRequestCreate: {
+            /** Corporation Id */
+            corporation_id: number;
+        };
+        /** AssociateRequestResponse */
+        AssociateRequestResponse: {
+            /** Ceo Character Id */
+            ceo_character_id: number;
+            /** Ceo Name */
+            ceo_name: string;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Fix Note */
+            fix_note: string;
+            /** Fix Reason */
+            fix_reason: string;
+            /** Id */
+            id: number;
+            /** Joins At */
+            joins_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "fixing" | "accepted" | "withdrawn";
+            /** Ticket Url */
+            ticket_url: string;
+        };
+        /** AssociateStructureResponse */
+        AssociateStructureResponse: {
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
         /** AttachProjectRequest */
         AttachProjectRequest: {
             /**
@@ -22090,6 +22274,8 @@ export interface components {
             corporation_id: number;
             /** Corporation Name */
             corporation_name: string;
+            /** Created At */
+            created_at?: string | null;
             /**
              * Directors
              * @default []
@@ -45138,6 +45324,263 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrialStatusResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_get_associates_get_associates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssociateCorporationResponse"][];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_post_associate_post_associate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssociateRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssociateRequestResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_get_associate_request_get_associate_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssociateRequestResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_post_associate_action_post_associate_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssociateActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssociateRequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_post_associate_discord_action_post_associate_discord_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssociateDiscordActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssociateRequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_get_associate_checks_get_associate_checks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssociateChecksResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

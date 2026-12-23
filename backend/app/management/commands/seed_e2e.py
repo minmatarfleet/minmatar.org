@@ -76,6 +76,7 @@ from groups.management.commands.sync_pilot_features import (
 )
 from tech import testdata
 
+from ._associates import seed_associates
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._srp_losses import seed_srp_losses
@@ -299,6 +300,7 @@ class Command(BaseCommand):
         review_personas = seed_membership_review(admin)
         seed_srp_losses(admin, member, others=[fc, coordinator])
         seed_fleet_aars([admin, member, fc])
+        seed_associates(admin, [member, coordinator])
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()

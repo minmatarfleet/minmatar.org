@@ -11,6 +11,8 @@ from django.db import transaction
 
 from app.celery import app
 
+from .associate_tickets import finish_ticket, open_ticket, post_update
+from .associates import sweep_requests
 from .discord import (
     create_application_thread,
     notify_application_accepted,
@@ -172,3 +174,44 @@ def nudge_stalled_applications_task():
     posted = nudge_stalled_applications()
     if posted:
         logger.info("Application stall nudges posted: %s", posted)
+
+
+@app.task(bind=True, max_retries=THREAD_CREATE_MAX_RETRIES, exclusive=5 * 60)
+def open_associate_ticket_task(self, request_id: int):
+    """Open the help ticket of a corporation joining Associates. What a
+    failed run already did is saved, so a retry carries on from there."""
+    try:
+        open_ticket(request_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.exception("Could not open associate ticket %s", request_id)
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=exc, countdown=15 * 2**self.request.retries)
+
+
+@app.task(bind=True, max_retries=THREAD_CREATE_MAX_RETRIES)
+def update_associate_ticket_task(
+    self, request_id: int, event: str, posted: bool = False
+):
+    """Post what happened in the ticket, then close it when it is over.
+    ``posted`` keeps a retry from saying it twice."""
+    try:
+        if not posted:
+            post_update(request_id, event)
+            posted = True
+        finish_ticket(request_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.exception("Could not update associate ticket %s", request_id)
+        if self.request.retries < self.max_retries:
+            raise self.retry(
+                exc=exc,
+                args=(request_id, event, posted),
+                countdown=15 * 2**self.request.retries,
+            )
+
+
+@app.task(expires=30 * 60, exclusive=10 * 60)
+def sweep_associate_requests_task():
+    """Finish the Associates requests nobody pressed a button for."""
+    counts = sweep_requests()
+    if any(counts.values()):
+        logger.info("Associate requests swept: %s", counts)

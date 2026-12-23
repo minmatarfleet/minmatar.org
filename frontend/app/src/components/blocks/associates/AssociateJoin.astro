@@ -1,0 +1,403 @@
+---
+/**
+ * The CEO's side of bringing a corporation into Associates, one screen at a
+ * time: sign in, pick a corporation, what to do in EVE, what is in the way,
+ * the open help ticket, one thing to fix, and when it joins. On phones the
+ * main action is pinned to the bottom.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import {
+    ceo_sign_in_url,
+    join_title,
+    join_url,
+    MAX_TICKET_TRIES,
+    turns_screen,
+    type JoinScreen,
+} from '@helpers/associates'
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { get_alliance_logo, get_corporation_logo, get_item_icon } from '@helpers/eve_image'
+
+interface Props {
+    screen: JoinScreen;
+    /** Why the last press didn't work. */
+    error?: string;
+}
+
+const { screen, error } = Astro.props
+
+/** Long lists open to the rest. */
+const FIRST_STRUCTURES = 4
+
+const checks = screen.view === 'checks' ? screen.checks : null
+const request = screen.view === 'request' ? screen.request : null
+const corporation = checks?.corporation ?? request
+const name = corporation?.corporation_name ?? ''
+const named = (text:string) => text.replaceAll('{corporation}', () => name)
+
+const structures = checks?.structures ?? []
+const waiting = request?.status === 'waiting'
+const opening = waiting && !request.ticket_url
+const looking = opening && screen.view === 'request' && screen.tries < MAX_TICKET_TRIES
+
+const request_url = (action:'fixed' | 'withdraw') => join_url(translatePath, { request: request?.id ?? 0, action })
+
+const transfers = {
+    title: t('associates.step.transfers'),
+    menu: [t('associates.step.menu_corporation'), t('associates.step.menu_details')],
+    line: t('associates.step.transfers_line'),
+}
+const apply = {
+    title: t('associates.step.apply'),
+    menu: [t('associates.step.menu_corporation'), t('associates.step.menu_alliances'), t('associates.step.menu_all_alliances')],
+    line: t('associates.step.apply_line'),
+}
+// Without a CEO token the site can't list structures, so the CEO is asked.
+const ask_structures = checks ? !checks.structures_checked : false
+
+const FIXES = {
+    no_application: { line: named(t('associates.bring.fix_no_application')), step: apply },
+    transfers_on: { line: named(t('associates.bring.fix_transfers_on')), step: transfers },
+}
+const fix = request?.status === 'fixing' ? FIXES[request.fix_reason as keyof typeof FIXES] ?? null : null
+
+// One main action per screen.
+const primary =
+    screen.view === 'sign_in' ? { label: t('associates.bring.sign_in'), href: ceo_sign_in_url(translatePath) } :
+    checks?.ready ? {
+        label: t(ask_structures ? 'associates.bring.done_three' : 'associates.bring.done_two'),
+        ...turns_screen(join_url(translatePath, { corporation: checks.corporation.corporation_id, action: 'start' }), 'post'),
+    } :
+    checks ? { label: t('associates.bring.check_again'), ...turns_screen(join_url(translatePath, { corporation: checks.corporation.corporation_id })) } :
+    request?.status === 'fixing' ? { label: t('associates.bring.fixed'), ...turns_screen(request_url('fixed'), 'post') } :
+    waiting && request.ticket_url ? { label: t('associates.bring.open_ticket'), href: request.ticket_url, external: true } :
+    null
+const { label, ...primary_attributes } = primary ?? { label: '' }
+
+const art =
+    screen.view === 'sign_in' || screen.view === 'which' ? 'ceos' :
+    waiting ? 'mackinaw' :
+    request?.status === 'accepted' ? 'nomad' :
+    null
+
+import Button from '@components/blocks/Button.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import EveStep from '@components/blocks/associates/EveStep.astro'
+import JoinPictures from '@components/blocks/associates/JoinPictures.astro'
+---
+
+<section class:list={['[ associate-join ]', { 'associate-join--art': art }]}>
+    <div class="[ associate-join__main ]">
+        {checks?.alliance_id ?
+            <img src={get_alliance_logo(checks.alliance_id, 128)} alt="" width="96" height="96" /> :
+        corporation &&
+            <JoinPictures corporation_id={corporation.corporation_id} accepted={request?.status === 'accepted'} />
+        }
+
+        {error && <p class="[ associate-join__error ]" role="alert">{error}</p>}
+
+        {screen.view === 'sign_in' && <>
+            <h1>{t('corporations.associates.bring.page_title')}</h1>
+            <p>{t('associates.bring.sign_in_line')}</p>
+        </>}
+
+        {screen.view === 'which' && <>
+            <h1>{t('associates.bring.which')}</h1>
+            <ul class="[ associate-join__rows ]" role="list">
+                {screen.corporations.map((row) =>
+                    <li>
+                        <StylessButton
+                            type="button"
+                            class="[ associate-join__row associate-join__row--press ]"
+                            {...turns_screen(join_url(translatePath, { corporation: row.corporation_id }))}
+                        >
+                            <img src={get_corporation_logo(row.corporation_id, 64)} alt="" width="48" height="48" loading="lazy" />
+                            <span><b>{row.corporation_name}</b><small>{row.ceo_name}</small></span>
+                            <span class="[ associate-join__chevron ]" aria-hidden="true">›</span>
+                        </StylessButton>
+                    </li>
+                )}
+            </ul>
+            <a class="[ associate-join__other ]" href={ceo_sign_in_url(translatePath)}>{t('associates.bring.add_ceo')}</a>
+        </>}
+
+        {checks?.alliance_id && <>
+            <h1>{t('associates.bring.alliance_title')}</h1>
+            <p>{checks.alliance_name ?
+                named(t('associates.bring.alliance_line')).replace('{alliance}', () => checks.alliance_name) :
+                named(t('associates.bring.alliance_line_unnamed'))
+            }</p>
+        </>}
+
+        {checks && !checks.alliance_id && structures.length > 0 && <>
+            <h1>{structures.length === 1 ?
+                named(t('associates.bring.structures_title_one')) :
+                named(t('associates.bring.structures_title')).replace('{count}', String(structures.length))
+            }</h1>
+            <p>{t('associates.bring.structures_line')}</p>
+            <div x-data="{ all: false }">
+                <ul class="[ associate-join__rows ]" role="list">
+                    {structures.map((structure, index) =>
+                        <li
+                            class="[ associate-join__row ]"
+                            x-show={index >= FIRST_STRUCTURES ? 'all' : undefined}
+                            style={index >= FIRST_STRUCTURES ? 'display: none' : undefined}
+                        >
+                            <img src={get_item_icon(structure.type_id, 64)} alt="" width="48" height="48" loading="lazy" />
+                            <span><b>{structure.name || structure.type_name}</b>{structure.name && structure.name !== structure.type_name && <small>{structure.type_name}</small>}</span>
+                        </li>
+                    )}
+                </ul>
+                {structures.length > FIRST_STRUCTURES &&
+                    <StylessButton type="button" class="[ associate-join__other ]" x-show="!all" x-on:click="all = true">
+                        {t('associates.bring.show_all').replace('{count}', String(structures.length))}
+                    </StylessButton>
+                }
+            </div>
+        </>}
+
+        {checks?.ready && <>
+            <h1>{t(ask_structures ? 'associates.bring.three_things' : 'associates.bring.two_things')}</h1>
+            <p>{named(t('associates.bring.as_ceo')).replace('{ceo}', () => checks.corporation.ceo_name)}</p>
+            <ol class="[ associate-join__steps ]" role="list">
+                {ask_structures &&
+                    <li>
+                        <EveStep number={1} title={t('associates.step.structures')} line={t('associates.step.structures_line')}>
+                            <a class="[ associate-join__other ]" href={ceo_sign_in_url(translatePath, checks.corporation.corporation_id)}>{t('associates.step.structures_check')}</a>
+                        </EveStep>
+                    </li>
+                }
+                <li><EveStep number={ask_structures ? 2 : 1} {...transfers} /></li>
+                <li><EveStep number={ask_structures ? 3 : 2} {...apply} /></li>
+            </ol>
+        </>}
+
+        {request?.status === 'accepted' && request.joins_at && <>
+            <h1>{join_title(t, lang, request.joins_at)}</h1>
+            <p>{t('associates.bring.join_line')}</p>
+            <small>{t('associates.bring.your_time')} <LocalTime eve_time={new Date(request.joins_at)} /></small>
+        </>}
+
+        {request && (waiting || request.status === 'fixing') && <>
+            <h1>{t(waiting ? (opening ? 'associates.bring.ticket_opening' : 'associates.bring.ticket_open') : 'associates.bring.fix_title')}</h1>
+            <p class="[ associate-join__line ]">{waiting ?
+                (opening && !looking ? t('associates.bring.ticket_slow') : named(t('associates.bring.ticket_line'))) :
+                fix?.line ?? request.fix_note
+            }</p>
+            {looking && screen.view === 'request' &&
+                <div
+                    {...turns_screen(join_url(translatePath, { request: request.id, tries: screen.tries + 1 }))}
+                    hx-trigger="load delay:2s"
+                    hx-disabled-elt={undefined}
+                    hx-swap="innerHTML"
+                />
+            }
+            {fix && <div class="[ associate-join__step ]"><EveStep {...fix.step} /></div>}
+        </>}
+
+        {(primary || waiting) &&
+            <div class="[ associate-join__actions ]">
+                {primary &&
+                    <div class="[ associate-join__primary ]">
+                        <Button type={'href' in primary ? undefined : 'button'} variant="primary" {...primary_attributes}>{label}</Button>
+                    </div>
+                }
+                {checks?.ready &&
+                    <a class="[ associate-join__other ]" href={ceo_sign_in_url(translatePath)}>{t('associates.bring.other_corporation')}</a>
+                }
+                {request?.status === 'fixing' && request.ticket_url &&
+                    <a class="[ associate-join__other ]" href={request.ticket_url} target="_blank" rel="noopener noreferrer">{t('associates.bring.open_ticket')}</a>
+                }
+                {request &&
+                    <StylessButton
+                        type="button"
+                        class="[ associate-join__other ]"
+                        {...turns_screen(request_url('withdraw'), 'post')}
+                        {...confirm_attributes({
+                            title: named(t('associates.bring.withdraw_title')),
+                            content: t('associates.bring.withdraw_text'),
+                            accept_label: t('associates.bring.withdraw'),
+                            cancel_label: t('associates.bring.withdraw_keep'),
+                        })}
+                    >
+                        {t('associates.bring.withdraw')}
+                    </StylessButton>
+                }
+            </div>
+        }
+    </div>
+
+    {art && <img class:list={['[ associate-join__art ]', `associate-join__art--${art}`]} src={`/images/corporations/associates/${art}.png`} alt="" />}
+</section>
+
+<style lang="scss">
+    .associate-join {
+        display: grid;
+        gap: var(--space-l);
+        align-items: end;
+        padding-block-start: var(--space-l);
+
+        h1 {
+            font-size: var(--step-4);
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .associate-join__main {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        align-self: start;
+        gap: var(--space-xs);
+        min-width: 0;
+
+        > * {
+            max-width: 100%;
+        }
+    }
+
+    .associate-join__line {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .associate-join__error {
+        color: var(--fleet-red-text);
+    }
+
+    .associate-join__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s);
+        margin-block-start: var(--space-xs);
+    }
+
+    .associate-join :global(.associate-join__other) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .associate-join__rows {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        width: 32rem;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .associate-join :global(.associate-join__row) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        width: 100%;
+        padding: var(--space-xs) var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--dark-transparency-background);
+        text-align: start;
+
+        b {
+            display: block;
+            color: var(--highlight);
+            overflow-wrap: anywhere;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .associate-join :global(.associate-join__row--press:hover) {
+        border-color: var(--fleet-yellow);
+    }
+
+    .associate-join__chevron {
+        margin-inline-start: auto;
+        color: var(--highlight);
+        font-size: var(--step-2);
+        line-height: 1;
+    }
+
+    .associate-join__steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: var(--space-3xs);
+        width: 100%;
+        margin: var(--space-2xs) 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .associate-join__step {
+        width: 32rem;
+        max-width: 100%;
+    }
+
+    .associate-join__art {
+        justify-self: center;
+        width: auto;
+        max-width: 100%;
+        max-height: 32rem;
+    }
+
+    @media (min-width: 64rem) {
+        // The picture stands to the right, under the end of a long title.
+        .associate-join--art > * {
+            grid-area: 1 / 1;
+        }
+
+        .associate-join__main {
+            z-index: 1;
+        }
+
+        .associate-join__art {
+            align-self: start;
+            justify-self: end;
+            max-width: 22rem;
+            margin-block-start: var(--space-2xl);
+        }
+
+        // Its bow would reach into the time.
+        .associate-join__art--nomad {
+            margin-block-start: calc(3 * var(--space-2xl));
+        }
+    }
+
+    @media (max-width: 48rem) {
+        // Room for the pinned action.
+        .associate-join {
+            padding-block-end: var(--space-2xl);
+        }
+
+        .associate-join__art {
+            max-height: 18rem;
+        }
+
+        .associate-join__primary {
+            position: fixed;
+            inset-inline: 0;
+            inset-block-end: 0;
+            z-index: 1;
+            padding: var(--space-xs);
+            border-block-start: 1px solid var(--border-color-hover);
+            background-color: var(--component-background);
+
+            :global(.button) {
+                width: 100%;
+            }
+        }
+    }
+</style>

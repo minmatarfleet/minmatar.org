@@ -1,0 +1,90 @@
+---
+/**
+ * The dialog behind the "Accept {corporation} in EVE" task: what to press in
+ * EVE, then either it is accepted, or what its CEO has to fix first.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { AssociateRequest } from '@dtypes/api.minmatar.org'
+import { accept_url, saves_decision } from '@helpers/associates'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { turns_modal } from '@helpers/fleet_coming'
+
+interface Props {
+    request:    AssociateRequest;
+    /** `fix` asks what the CEO needs to do. */
+    view?:      'accept' | 'fix';
+}
+
+const { request, view = 'accept' } = Astro.props
+
+const named = (text:string) => text.replaceAll('{corporation}', () => request.corporation_name)
+
+import Button from '@components/blocks/Button.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import AssociateSendBack from '@components/blocks/associates/AssociateSendBack.astro'
+---
+
+{request.status !== 'waiting' ?
+    <SrpDialog title={request.corporation_name} picture={get_corporation_logo(request.corporation_id, 128)}>
+        <p>{t('associates.accept.gone')}</p>
+    </SrpDialog> :
+view === 'accept' ?
+    <SrpDialog title={named(t('associates.accept.title'))} picture={get_corporation_logo(request.corporation_id, 128)}>
+        <div>
+            <p class="[ associate-accept__menu ]">{t('associates.step.menu_alliances')}<span aria-hidden="true">{' › '}</span>{t('associates.step.menu_applications')}</p>
+            <p class="[ associate-accept__line ]">{named(t('associates.accept.line'))}</p>
+        </div>
+        <div id="associate-accept-error" class="[ associate-accept__error ]" role="alert"></div>
+        <div class="[ associate-accept__actions ]">
+            <Button type="button" variant="primary" hx-disabled-elt="this" {...saves_decision(translatePath, request.id, 'accept')}>{t('associates.accept.accepted')}</Button>
+            <StylessButton
+                type="button"
+                class="[ srp-dialog__other ]"
+                {...turns_modal(accept_url(translatePath, { request: request.id, view: 'fix' }))}
+            >
+                {t('associates.accept.not_ready')}
+            </StylessButton>
+        </div>
+    </SrpDialog> :
+    <AssociateSendBack request={request} />
+}
+
+<style lang="scss">
+    .associate-accept__menu {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .associate-accept__line {
+        color: var(--fleet-yellow);
+    }
+
+    .associate-accept__error {
+        color: var(--fleet-red-text);
+        font-size: var(--step--1);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .associate-accept__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    @media (max-width: 48rem) {
+        .associate-accept__actions {
+            flex-direction: column;
+
+            :global(.button) {
+                width: 100%;
+            }
+        }
+    }
+</style>

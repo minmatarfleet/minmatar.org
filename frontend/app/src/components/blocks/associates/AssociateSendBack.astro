@@ -1,0 +1,73 @@
+---
+/** What a CEO has to fix before their corporation can be accepted into Associates. */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { AssociateRequest } from '@dtypes/api.minmatar.org'
+import { saves_decision } from '@helpers/associates'
+
+interface Props {
+    request: AssociateRequest;
+}
+
+const { request } = Astro.props
+
+const REASONS = ['no_application', 'transfers_on', 'other'] as const
+const title = t('associates.accept.what_to_fix').replace('{ceo}', () => request.ceo_name)
+
+import Button from '@components/blocks/Button.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<SrpDialog title={title}>
+    <form
+        class="[ associate-send-back ]"
+        x-data="{ reason: 'no_application' }"
+        hx-disabled-elt="find button[type='submit']"
+        {...saves_decision(translatePath, request.id, 'send_back')}
+    >
+        <div role="radiogroup" aria-label={title} class="[ associate-send-back__reasons ]">
+            {REASONS.map((reason) =>
+                <OptionCard name="reason" value={reason} checked={reason === 'no_application'} input_attributes={{ 'x-model': 'reason' }}>
+                    <b>{t(t_key('associates.accept.reason_', reason))}</b>
+                </OptionCard>
+            )}
+        </div>
+        <div x-show="reason === 'other'" style="display: none">
+            <label for="associate-accept-note">{t('associates.accept.note')}</label>
+            <Textarea id="associate-accept-note" name="note" rows="3" maxlength="300" x-bind:required="reason === 'other'" />
+        </div>
+        <div id="associate-accept-error" class="[ associate-send-back__error ]" role="alert"></div>
+        <Button type="submit" variant="primary">{t('associates.accept.tell')}</Button>
+    </form>
+</SrpDialog>
+
+<style lang="scss">
+    .associate-send-back,
+    .associate-send-back__reasons {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .associate-send-back {
+        gap: var(--space-s);
+
+        label[for] {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+    }
+
+    .associate-send-back__error {
+        color: var(--fleet-red-text);
+        font-size: var(--step--1);
+
+        &:empty {
+            display: none;
+        }
+    }
+</style>

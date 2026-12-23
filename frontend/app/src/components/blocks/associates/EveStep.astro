@@ -1,0 +1,63 @@
+---
+/** One thing to do in the EVE client: what it is, the menu it is under, and what to press there. */
+interface Props {
+    title:      string;
+    /** The windows and tabs that lead there, in order. */
+    menu?:      string[];
+    line:       string;
+    /** Its place in a list of steps. */
+    number?:    number;
+}
+
+const { title, menu = [], line, number } = Astro.props
+---
+
+<div class="[ eve-step ]">
+    {number !== undefined && <span class="[ eve-step__number ]" aria-hidden="true">{number}</span>}
+    <div>
+        <h2>{title}</h2>
+        {menu.length > 0 &&
+            <p class="[ eve-step__menu ]">
+                {menu.map((item, index) => <>{index > 0 && <span aria-hidden="true"> › </span>}<span>{item}</span></>)}
+            </p>
+        }
+        <p class="[ eve-step__line ]">{line}</p>
+        <slot />
+    </div>
+</div>
+
+<style lang="scss">
+    .eve-step {
+        display: flex;
+        gap: var(--space-s);
+        height: 100%;
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--dark-transparency-background);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        p {
+            margin: var(--space-3xs) 0 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .eve-step__number {
+        color: var(--fleet-yellow);
+        font-family: var(--heading-font);
+        font-size: var(--step-3);
+        line-height: 1;
+    }
+
+    .eve-step__menu {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .eve-step__line {
+        color: var(--fleet-yellow);
+    }
+</style>

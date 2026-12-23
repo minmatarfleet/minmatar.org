@@ -70,6 +70,11 @@ MENTOR_CLOSE_PREFIXES = {
     "moved": "mentor_close:moved:",
 }
 
+# A corporation joining Associates: its help ticket's staff buttons
+# (backend: applications/associate_tickets.py)
+ASSOCIATE_ACCEPT_PREFIX = "associate:accept:"
+ASSOCIATE_MISSING_PREFIX = "associate:missing:"
+
 # Help tickets (bot-only: the bot posts these itself)
 HELP_TICKET_CLOSE_PREFIX = "help_ticket_close:"
 HELP_TICKET_CLOSE_REASON_PREFIX = "help_ticket_close_reason:"
@@ -129,6 +134,8 @@ MENTOR_CLOSE_TEMPLATES = {
     answer: template(prefix, "request_id")
     for answer, prefix in MENTOR_CLOSE_PREFIXES.items()
 }
+ASSOCIATE_ACCEPT_TEMPLATE = template(ASSOCIATE_ACCEPT_PREFIX, "request_id")
+ASSOCIATE_MISSING_TEMPLATE = template(ASSOCIATE_MISSING_PREFIX, "request_id")
 HELP_TICKET_CLOSE_TEMPLATE = template(HELP_TICKET_CLOSE_PREFIX, "ticket_id")
 HELP_TICKET_CLOSE_REASON_TEMPLATE = template(
     HELP_TICKET_CLOSE_REASON_PREFIX, "ticket_id"

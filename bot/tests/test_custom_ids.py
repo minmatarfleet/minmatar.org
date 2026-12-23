@@ -30,6 +30,8 @@ HISTORICAL_TEMPLATES = {
     "NPSI_POST_ALIAS_TEMPLATE": r"npsi:post:(?P<event_id>[0-9]+)",
     "NPSI_PREPING_TEMPLATE": r"npsi:preping:(?P<event_id>[0-9]+)",
     "NPSI_TRACK_TEMPLATE": r"npsi:track:(?P<event_id>[0-9]+)",
+    "ASSOCIATE_ACCEPT_TEMPLATE": r"associate:accept:(?P<request_id>[0-9]+)",
+    "ASSOCIATE_MISSING_TEMPLATE": r"associate:missing:(?P<request_id>[0-9]+)",
     "TRIBE_INVITE_DECLINE_TEMPLATE": (
         r"tribe_invite:decline:(?P<invitation_id>[0-9]+)"
     ),
