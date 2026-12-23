@@ -1,0 +1,53 @@
+"""GET /market/seeding/fits/{fitting_id}"""
+
+from ninja import Router, Schema
+from ninja.errors import HttpError
+
+from market.endpoints.seeding.schemas import Chance, SeedingFit
+from market.helpers.seeding.fits import seeding_fit_detail
+from market.helpers.seeding.markets import (
+    MARKET_HOME,
+    MarketKey,
+    seeding_location_or_404,
+)
+
+router = Router(tags=["Market"])
+
+
+class SeedingFitPart(Schema):
+    type_id: int
+    item_name: str
+    quantity: int
+
+
+class SeedingSeller(Schema):
+    entity_id: int
+    # "character", "corporation", or empty when we don't know the seller.
+    entity_type: str
+    name: str
+    contracts: int
+
+
+class SeedingFitDetail(SeedingFit):
+    sold_7d: int
+    sold_90d: int
+    sold_365d: int
+    cheapest: int | None = None
+    usual_price: int | None = None
+    # The whole fit in Jita. Null: a part has no price.
+    jita_price: int | None = None
+    chance: Chance
+    parts: list[SeedingFitPart]
+    sellers: list[SeedingSeller]
+
+
+@router.get(
+    "/seeding/fits/{int:fitting_id}",
+    description="One fit: what sold, what is in it, and who sells it.",
+    response=SeedingFitDetail,
+)
+def get_seeding_fit(request, fitting_id: int, market: MarketKey = MARKET_HOME):
+    detail = seeding_fit_detail(seeding_location_or_404(market), fitting_id)
+    if detail is None:
+        raise HttpError(404, "Fit not found")
+    return detail

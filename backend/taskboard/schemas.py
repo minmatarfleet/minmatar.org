@@ -79,8 +79,41 @@ class TaskCommentResponse(Schema):
     created_at: datetime
 
 
+class RestockItemResponse(Schema):
+    name: str
+    units: int
+
+
+class RestockNeedResponse(Schema):
+    name: str
+    add: int
+    # A module for an empty slot; otherwise supplies, ``left`` of ``wanted``.
+    empty_slot: bool
+    left: int
+    wanted: int
+
+
+class RestockShipResponse(Schema):
+    hull: str
+    pilot: str
+    # Ships of this hull and pilot that need the same; ``needs`` is for each.
+    count: int
+    needs: list[RestockNeedResponse]
+
+
+class RestockResponse(Schema):
+    place: str
+    # When the pilot's hangars were last read.
+    read_at: datetime
+    # Everything to buy.
+    items: list[RestockItemResponse]
+    ships: list[RestockShipResponse]
+
+
 class TaskDetailResponse(TaskResponse):
     comments: list[TaskCommentResponse]
+    # The pilot's own open ``restock_ships`` task: what to buy and load.
+    restock: Optional[RestockResponse] = None
 
 
 class MyTasksResponse(Schema):

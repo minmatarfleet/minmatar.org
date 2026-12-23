@@ -42,6 +42,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/fleet-scouting/README.md](design/fleet-scouting/README.md) | current | The approved Scouting tab on the fleet page, not built yet (#3871), which replaces Intel > Tasks: what changed while designing it, structure, phone layout, style, Discord and what it builds on |
 | [design/ship-hauling/README.md](design/ship-hauling/README.md) | current | The approved Ships tab in Freight for moving fitted ships by capital, not built yet (#3883), and the shared "Who can see it" setting: what changed while designing it, structure, phone layout, style, contract limits and what it builds on |
 | [design/idle-assets/README.md](design/idle-assets/README.md) | current | The approved idle assets pages, not built yet (#3880): pilots, organizers, directors and freighter exports, who sees what, why it launches hidden, phone layout and what it builds on |
+| [design/restock-task/README.md](design/restock-task/README.md) | current | The approved restock task: what to buy, then which ship gets what, on desktop and phone |
 | [design/sourcing/README.md](design/sourcing/README.md) | current | The approved Sourcing tab on Fitting orders, not built yet (#3889): items that spike or run out, posted for pilots to buy ahead at a fixed price: what changed while designing it, structure, how the numbers work, phone layout and what it builds on |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
@@ -65,6 +66,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/deploys.md](architecture/deploys.md) | current | Production deploys without downtime: `docker rollout`, the Traefik `edge` proxy, healthchecks, migration rules |
 | [architecture/nav-click-latency-plan.md](architecture/nav-click-latency-plan.md) | current | Faster nav clicks: gates cache, parallel backend calls, Campaigns and Fleets skeletons, and what was measured |
 | [market-pricing.md](market-pricing.md) | current | Which market price source to use where |
+| [market-seeding.md](market-seeding.md) | current | What to bring to a staging market, seeding orders, the live market report |
 | [freight/pricing.md](freight/pricing.md) | current | Freight quotes: freeform formula, core routes, system bank, blocked stations, discount codes, PushX check |
 | [industry/lp-buyback.md](industry/lp-buyback.md) | current | LP buyback orders: tiers, states, timers, Discord threads |
 | [industry/orders.md](industry/orders.md) | current | An industry order's page: its tabs, informal LP offers, and how what it needs is worked out |

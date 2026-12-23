@@ -2975,6 +2975,7 @@ export type TaskItem = ApiResponse<'TaskResponse'>
 export type TaskPerson = ApiResponse<'PersonResponse'>
 export type TaskDetail = ApiResponse<'TaskDetailResponse'>
 export type TaskComment = ApiResponse<'TaskCommentResponse'>
+export type TaskRestock = ApiResponse<'RestockResponse'>
 export type MyTasks = ApiResponse<'MyTasksResponse'>
 export type TaskCount = ApiResponse<'TaskCountResponse'>
 export type TaskCreate = ApiRequest<'TaskCreateRequest'>
