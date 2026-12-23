@@ -26,6 +26,7 @@ from eveonline.models import (
     EveCharacterSkill,
     EveSkillset,
 )
+from fittings.helpers.deployed_ships import store_deployed_ships
 from industry.helpers.own_stock import store_character_stock
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ def update_character_assets(eve_character_id: int) -> tuple[int, int, int]:
     assets = response.results()
     created, updated, deleted = create_character_assets(character, assets)
     store_character_stock(character, assets)
+    store_deployed_ships(character, assets)
     elapsed = time.perf_counter() - start
     logger.info(
         "Updated assets for %s in %.6f (%.6f) seconds (%d, %d, %d)",

@@ -43,6 +43,7 @@ from eveonline.models import (
 )
 from exits.models import STATUS_CONFIRMED as DEPARTURE_CONFIRMED
 from exits.models import Departure, FlaggedJoin, RejoinFlag
+from fittings.helpers.restock import ships_to_restock
 from fittings.models import EveDoctrineChangeRequest, EveFittingChangeRequest
 from fleets.models import EveFleetInvite, NpsiEventSource
 from manage_hub.summary import npsi_feeds, payout_codes, reddit_posts
@@ -69,6 +70,8 @@ class Item:
     source_key: str
     title: str
     detail: str = ""
+    # Shown when the row is opened.
+    body: str = ""
     link_url: str = ""
     link_label: str = ""
     # A pilot's own task...
@@ -375,6 +378,40 @@ def collect_set_timezone(user_ids: Optional[set[int]]) -> list[Item]:
         )
         for user_id in players
     ]
+
+
+def _units(needs: dict[str, int]) -> list[str]:
+    return [f"{units:,} {name}" for name, units in needs.items()]
+
+
+def collect_restock_ships(user_ids: Optional[set[int]]) -> list[Item]:
+    """One task per deployment, however many of the pilot's ships there are
+    short of something. The row says what to buy, the body for which ship."""
+    items = []
+    for restock in ships_to_restock(user_ids):
+        ships = restock.ships
+        count = sum(ship.count for ship in ships)
+        items.append(
+            Item(
+                source_key=f"location:{restock.location_id}",
+                user_id=restock.user_id,
+                title=(
+                    f"Restock your {ships[0].hull} in {restock.place}"
+                    if count == 1
+                    else f"Restock {count} ships in {restock.place}"
+                )[:200],
+                detail=f"Bring {_names(_units(restock.total()))}"[:300],
+                body="\n".join(
+                    (f"{ship.count} × " if ship.count > 1 else "")
+                    + f"{ship.hull} ({ship.pilot}): "
+                    + ", ".join(_units(ship.needs))
+                    + (" each" if ship.count > 1 else "")
+                    for ship in ships
+                ),
+                link_label="See list",
+            )
+        )
+    return items
 
 
 # --- Team rules ----------------------------------------------------------
@@ -921,6 +958,16 @@ RULES: dict[str, Rule] = {
             AUDIENCE_PILOT,
             Weight.SUGGESTION,
             collect_set_timezone,
+            stop_after_days=30,
+        ),
+        Rule(
+            "restock_ships",
+            "Restock deployed ships",
+            "Opens when a doctrine ship in a pilot's hangar at a deployment "
+            "is missing modules, or most of its ammo, drones or other cargo",
+            AUDIENCE_PILOT,
+            Weight.SUGGESTION,
+            collect_restock_ships,
             stop_after_days=30,
         ),
         Rule(
