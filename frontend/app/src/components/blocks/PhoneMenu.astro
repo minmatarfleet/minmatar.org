@@ -1,7 +1,7 @@
 ---
 /**
  * The site menu below 890px, where the Neocom sidebar is hidden: a top bar
- * ("Menu", logo, room for the page's breadcrumbs) and the full-screen menu it
+ * ("Menu", room for the page's breadcrumbs, logo) and the full-screen menu it
  * opens, with its close button where "Menu" was.
  *
  * - The bar scrolls away with the page and comes back, solid, on the way up.
@@ -219,7 +219,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
     .phone-menu__top {
         display: flex;
         align-items: center;
-        gap: var(--space-xs);
+        justify-content: space-between;
         flex-shrink: 0;
         height: var(--phone-bar-height);
         padding-inline: var(--space-2xs);

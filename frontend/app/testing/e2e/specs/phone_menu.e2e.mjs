@@ -114,15 +114,15 @@ test('the phone bar scrolls away going down and comes back solid going up', asyn
 })
 
 // Buyback lays them out above its header; Tasks inside its landing wrapper.
-for (const path of ['/market/buyback/', '/tasks/']) test(`breadcrumbs sit after Menu and the logo on ${path} @390px`, async ({ visit }) => {
+for (const path of ['/market/buyback/', '/tasks/']) test(`breadcrumbs sit between Menu and the logo on ${path} @390px`, async ({ visit }) => {
     const { page } = await visit('member', path, { width: 'phone', expect_status: 200 })
     const crumbs = await page.locator('.breadcrumbs').first().boundingBox()
     const scroller = await page.locator('.component .mobile-padding > *').first().boundingBox()
     const logo = await page.locator('.phone-bar__logo').first().boundingBox()
     const button = await menu_button(page).boundingBox()
-    assert.ok(crumbs.x >= logo.x + logo.width, 'the breadcrumbs run under the logo')
-    assert.ok(button.x + button.width <= logo.x, 'Menu is not left of the logo')
-    assert.ok(scroller.x + scroller.width <= 390, 'the breadcrumbs run off the screen')
+    assert.ok(crumbs.x >= button.x + button.width, 'the breadcrumbs run under Menu')
+    assert.ok(logo.x + logo.width >= 370, `the logo ends at ${logo.x + logo.width}px, not at the right edge`)
+    assert.ok(scroller.x + scroller.width <= logo.x, 'the breadcrumbs run under the logo')
     const middle = (box) => box.y + box.height / 2
     assert.ok(Math.abs(middle(crumbs) - middle(logo)) <= 2, `the breadcrumbs sit ${middle(crumbs) - middle(logo)}px off the logo's centre`)
 })
