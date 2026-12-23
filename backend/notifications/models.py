@@ -166,3 +166,29 @@ class NotificationFeedback(models.Model):
     def __str__(self):
         answer = "yes" if self.helpful else "no"
         return f"{self.notification_type} → user {self.user_id}: {answer}"
+
+
+class NotificationFormResponse(models.Model):
+    """A recipient's written answers on one delivery that carries a form.
+
+    Types registered with ask_form put their questions in the delivery's
+    payload (`form`); `answers` holds one text per question, in that order,
+    empty for a question they skipped. Answering again updates the row.
+    """
+
+    delivery = models.OneToOneField(
+        NotificationDelivery,
+        on_delete=models.CASCADE,
+        related_name="form_response",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notification_form_responses",
+    )
+    answers = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"form on delivery {self.delivery_id} → user {self.user_id}"

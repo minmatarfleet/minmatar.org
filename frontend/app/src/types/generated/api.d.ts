@@ -11031,6 +11031,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/deliveries/{delivery_id}/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The form on a Discord notification (bot / user)
+         * @description Called by the Discord bot when the recipient clicks Answer. Same
+         *     ownership rules as Mark as read. Carries their saved answers, if any.
+         */
+        get: operations["notifications_router_get_delivery_form"];
+        put?: never;
+        /**
+         * Answer the form on a Discord notification (bot / user)
+         * @description One answer per question, in order; empty for a skipped one. Answering
+         *     again replaces the earlier answers.
+         */
+        post: operations["notifications_router_post_delivery_form"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/preferences": {
         parameters: {
             query?: never;
@@ -24060,6 +24086,31 @@ export interface components {
             delivery_id: number;
             /** Helpful */
             helpful: boolean;
+        };
+        /** DeliveryFormQuestion */
+        DeliveryFormQuestion: {
+            /** Answer */
+            answer: string;
+            /** Description */
+            description: string;
+            /** Label */
+            label: string;
+        };
+        /** DeliveryFormRequest */
+        DeliveryFormRequest: {
+            /** Answers */
+            answers: string[];
+            /** Discord User Id */
+            discord_user_id: number;
+        };
+        /** DeliveryFormResponse */
+        DeliveryFormResponse: {
+            /** Delivery Id */
+            delivery_id: number;
+            /** Questions */
+            questions: components["schemas"]["DeliveryFormQuestion"][];
+            /** Title */
+            title: string;
         };
         /** DepartureAnswerRequest */
         DepartureAnswerRequest: {
@@ -74493,6 +74544,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveryFeedbackResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_router_get_delivery_form: {
+        parameters: {
+            query: {
+                discord_user_id: number;
+            };
+            header?: never;
+            path: {
+                delivery_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryFormResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_router_post_delivery_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delivery_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryFormRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryFormResponse"];
                 };
             };
             /** @description Bad Request */

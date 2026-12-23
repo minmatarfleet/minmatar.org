@@ -19851,6 +19851,78 @@
         "title": "DeliveryFeedbackResponse",
         "type": "object"
       },
+      "DeliveryFormQuestion": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "description",
+          "answer"
+        ],
+        "title": "DeliveryFormQuestion",
+        "type": "object"
+      },
+      "DeliveryFormRequest": {
+        "properties": {
+          "answers": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Answers",
+            "type": "array"
+          },
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "answers"
+        ],
+        "title": "DeliveryFormRequest",
+        "type": "object"
+      },
+      "DeliveryFormResponse": {
+        "properties": {
+          "delivery_id": {
+            "title": "Delivery Id",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryFormQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delivery_id",
+          "title",
+          "questions"
+        ],
+        "title": "DeliveryFormResponse",
+        "type": "object"
+      },
       "DepartureAnswerRequest": {
         "properties": {
           "can_rejoin": {
@@ -119211,6 +119283,149 @@
           }
         ],
         "summary": "Answer Was this helpful? on a Discord notification (bot / user)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/deliveries/{delivery_id}/form": {
+      "get": {
+        "description": "Called by the Discord bot when the recipient clicks Answer. Same\nownership rules as Mark as read. Carries their saved answers, if any.",
+        "operationId": "notifications_router_get_delivery_form",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "delivery_id",
+            "required": true,
+            "schema": {
+              "title": "Delivery Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discord_user_id",
+            "required": true,
+            "schema": {
+              "title": "Discord User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryFormResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The form on a Discord notification (bot / user)",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "post": {
+        "description": "One answer per question, in order; empty for a skipped one. Answering\nagain replaces the earlier answers.",
+        "operationId": "notifications_router_post_delivery_form",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "delivery_id",
+            "required": true,
+            "schema": {
+              "title": "Delivery Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryFormResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Answer the form on a Discord notification (bot / user)",
         "tags": [
           "Notifications"
         ]
