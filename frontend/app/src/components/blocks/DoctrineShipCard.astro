@@ -127,7 +127,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 
     .doctrine-ship__academy {
         left: var(--space-3xs);
-        background: color-mix(in srgb, var(--background) 70%, transparent);
+        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
     }
 
     // Said to a screen reader always, shown on hover.
@@ -142,7 +142,7 @@ import Textarea from '@components/blocks/Textarea.astro'
     .doctrine-ship__ready {
         right: var(--space-3xs);
         padding-inline: var(--space-3xs);
-        background: color-mix(in srgb, var(--background) 80%, transparent);
+        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
     }
 
     .doctrine-ship--faded {
@@ -172,7 +172,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         min-height: 2.25rem;
         margin: calc((100cqi / 1.84 - 2.25rem) / 2) auto 0;
         padding-inline: var(--space-2xs);
-        background: color-mix(in srgb, var(--background) 85%, transparent);
+        background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
         color: var(--highlight);
         font-size: var(--step--1);
         font-weight: 600;

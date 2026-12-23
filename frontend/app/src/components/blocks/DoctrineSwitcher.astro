@@ -23,8 +23,7 @@ const { places, current_id } = Astro.props
 
 // The open doctrine in the middle, or the closest to it that leaves one half off the edge.
 const row_state = `{
-    settle() {
-        const row = this.$el
+    settle(row) {
         const max = row.scrollWidth - row.clientWidth
         if (max <= 0) return
         const start = row.getBoundingClientRect().left - row.scrollLeft
@@ -37,12 +36,13 @@ const row_state = `{
 }`
 
 import Wrapper from '@components/compositions/Wrapper.astro'
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 ---
 
-<nav class="[ doctrine-switcher ]" aria-label={t('doctrines.switcher')}>
+<nav class="[ doctrine-switcher ]" aria-label={t('doctrines.switcher')} x-data={row_state}>
     <Wrapper max_width="var(--max-content-width)" padding_block="0" neocom={true} centered={true}>
         <Wrapper max_width="var(--max-col-width)" padding_inline="0" padding_block="0" class="[ w-full ]">
-            <div class="[ doctrine-switcher__row ]" x-data={row_state} x-init="$nextTick(() => settle())">
+            <XFadeScroll class="[ doctrine-switcher__row ]" x-init="$nextTick(() => settle($el))">
                 {places.map(({ kind, name, items }) => {
                     const label = name ?? t(t_key('doctrines.place.', kind))
                     const is_current = items.some(({ doctrine }) => doctrine.id === current_id)
@@ -65,7 +65,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                         </div>
                     )
                 })}
-            </div>
+            </XFadeScroll>
         </Wrapper>
     </Wrapper>
 </nav>
@@ -79,11 +79,10 @@ import Wrapper from '@components/compositions/Wrapper.astro'
         background: var(--background);
     }
 
-    .doctrine-switcher__row {
+    .doctrine-switcher :global(.doctrine-switcher__row) {
         display: flex;
         gap: var(--space-m);
         width: 100%;
-        overflow-x: auto;
         scrollbar-width: none;
 
         &::-webkit-scrollbar {
@@ -120,17 +119,17 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                 content: '';
                 align-self: flex-end;
                 height: 0.5rem;
-                border-top: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+                border-top: 1px solid color-mix(in srgb, currentColor var(--tint-bold), transparent);
             }
 
             &::before {
                 width: 0.5rem;
-                border-inline-start: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+                border-inline-start: 1px solid color-mix(in srgb, currentColor var(--tint-bold), transparent);
             }
 
             &::after {
                 flex: 1;
-                border-inline-end: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+                border-inline-end: 1px solid color-mix(in srgb, currentColor var(--tint-bold), transparent);
             }
 
             // Stays in sight while its doctrines slide under it.
@@ -197,7 +196,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
 
     @media (max-width: 48rem) {
         // To the edges of the screen, where it is cut off.
-        .doctrine-switcher__row {
+        .doctrine-switcher :global(.doctrine-switcher__row) {
             gap: var(--space-s);
             width: auto;
             margin-inline: calc(-1 * var(--space-2xs));

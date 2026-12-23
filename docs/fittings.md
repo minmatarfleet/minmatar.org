@@ -58,7 +58,7 @@ A deployment the viewer may not know about has no name; the rules are those of `
 fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
 
 - **Ready** is one ship of the doctrine that one of their characters can fly (`doctrine_ready` in the
-  [capability engine](capability-engine.md)) and that any of them has at one of the doctrine's locations. The Academy's
+  [capability engine](capabilities/capability-engine-design.md)) and that any of them has at one of the doctrine's locations. The Academy's
   ships count only for its pilots; capitals and alts don't count.
 - **Not ready** gives the first of these that is true: a ship they can fly is somewhere else, they have no such ship, or
   their skills are short.
