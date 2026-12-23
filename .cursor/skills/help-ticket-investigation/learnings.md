@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-23 — Hourly triage: fleet screenshots never upload
+
+**Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
+**Verdict:** bug in production settings (issue, needs a person)
+**Discord:** one reply: not the file or its folder, broken for everyone, with the issue link and the maintainer tagged for the bucket setting
+**PR:** skill only
+**Symptom vs cause:** Every screenshot failed with the generic retry message and the pilot suspected the capture folder. All signed links were issued, but no file was ever stored: the bucket had no CORS rules, so the browser's preflight got a 403. Every earlier submission came from the agent uploader, which needs no CORS. Filed as #3867.
+**Durable rule:** when a direct-to-bucket upload fails, replay the preflight before reading more code, and check whether any browser upload has ever worked.
+**Skill update:** added the upload row.
+
 ## 2026-12-23 — Hourly triage: Market ops lost sorting and sales windows
 
 **Category:** pulse.technology (one new ticket; a maintainer-handled ticket, a recruiter-handled ticket and the maintainer's note-to-self skipped)
