@@ -34,6 +34,7 @@ HOME, FORWARD = 60000001, 60000002
 ONEIROS, GUARDIAN = 11989, 11987
 MWD, OTHER_MWD, SMALL_MWD, DCU, TRIMARK, BOOSTER = 101, 102, 103, 104, 105, 106
 PASTE, DRONE, SCRIPT, PLATE, WEB = 201, 202, 203, 107, 108
+DEPOT = 204
 
 EFT = """[Oneiros, [FL33T] 50mn Oneiros]
 
@@ -51,6 +52,8 @@ Medium Armor Maintenance Bot I x5
 
 Nanite Repair Paste x50
 ECCM Script x1
+Mobile Depot x1
+Stasis Webifier II x4
 """
 
 
@@ -60,9 +63,22 @@ class RestockTestCase(TestCase):
     def setUp(self):
         super().setUp()
         cache.clear()
-        category = EveCategory.objects.create(
-            id=7, name="Module", published=True
+        module, charge, drone, deployable = (
+            EveCategory.objects.create(id=pk, name=name, published=True)
+            for pk, name in (
+                (7, "Module"),
+                (8, "Charge"),
+                (18, "Drone"),
+                (22, "Deployable"),
+            )
         )
+        # Everything else is a module.
+        others = {
+            8: ("Nanite Repair Paste", charge),
+            9: ("Logistic Drone", drone),
+            10: ("Sensor Booster Script", charge),
+            11: ("Mobile Depot", deployable),
+        }
         self.groups = {}
         for type_id, name, group in (
             (ONEIROS, "Oneiros", 1),
@@ -78,11 +94,15 @@ class RestockTestCase(TestCase):
             (PASTE, "Nanite Repair Paste", 8),
             (DRONE, "Medium Armor Maintenance Bot I", 9),
             (SCRIPT, "ECCM Script", 10),
+            (DEPOT, "Mobile Depot", 11),
         ):
             if group not in self.groups:
+                group_name, category = others.get(
+                    group, (f"Group {group}", module)
+                )
                 self.groups[group] = EveGroup.objects.create(
                     id=group,
-                    name=f"Group {group}",
+                    name=group_name,
                     published=True,
                     eve_category=category,
                 )
@@ -220,6 +240,14 @@ class RestockTestCase(TestCase):
         self.assertEqual(
             self.task(self.ship(1, {PASTE: 24})).detail,
             "Bring 26 Nanite Repair Paste",
+        )
+
+    def test_spare_refit_gear_is_never_asked_for(self):
+        # The fit carries a script, a depot and four webs; none is aboard.
+        self.assertIsNone(self.task(self.ship(1, {SCRIPT: 0})))
+        self.assertEqual(
+            self.task(self.ship(1, {SCRIPT: 0, BOOSTER: 0, PASTE: 0})).detail,
+            "Bring 1 Sensor Booster II, 50 Nanite Repair Paste",
         )
 
     def test_a_sibling_module_counts_but_another_size_does_not(self):
