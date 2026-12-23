@@ -63,7 +63,7 @@ for (const width of ['desktop', 'phone'])
 
 test('a recruitment link follows the pilot to the application', async ({ visit, allow }) => {
     allow(/fetched \/partials\/\S+ \d times/)
-    const { page } = await visit('joiner', '/go/apply/quiz/', { width: 'phone', expect_status: 200 })
+    const { page } = await visit('anonymous', '/go/apply/quiz/', { width: 'phone', expect_status: 200 })
     await page.waitForURL(`**${QUIZ}?via=apply`)
     await button(page, 'A bit of everything').click()
     await button(page, /^Evenings/).click()
