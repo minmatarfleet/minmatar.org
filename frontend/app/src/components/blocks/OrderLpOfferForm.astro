@@ -1,0 +1,58 @@
+---
+/** How much LP a pilot can put into an order. Sending it again changes the amount. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { OrderLpNeed } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    need:           OrderLpNeed;
+    contractor:     string;
+    character_id:   number;
+    partial:        string;
+}
+
+const { need, contractor, character_id, partial } = Astro.props
+const mine = need.offers.find((offer) => offer.character_id === character_id)
+const id = `order-lp-${need.corporation_id}`
+const swap = { 'hx-target': '#order-loyalty-points', 'hx-swap': 'outerHTML', 'hx-indicator': '.loader' }
+const button = t(mine ? 'industry.orders.lp.change' : 'industry.orders.lp.offer')
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+---
+
+<form
+    class="[ order-lp-form ]"
+    hx-post={partial}
+    {...swap}
+    hx-disabled-elt="find button[type='submit']"
+    x-data={`{
+        lp: ${mine?.quantity ?? 0},
+        fmt(n) { return n ? n.toLocaleString('en-US') : '' },
+        type(value) { this.lp = Math.min(${need.needed}, Number(value.replace(/\\D/g, '')) || 0) },
+    }`}
+>
+    <input type="hidden" name="corporation_id" value={need.corporation_id} />
+    <input type="hidden" name="character_id" value={character_id} />
+    <input type="hidden" name="quantity" x-bind:value="lp" />
+    <label for={id}>{t('industry.orders.lp.yours')}</label>
+    <Input
+        id={id}
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        x-bind:value="fmt(lp)"
+        x-on:input="type($el.value); $el.value = fmt(lp)"
+    />
+    <p class="[ order-card__description ]">{t('industry.orders.lp.agree').replace('{name}', () => contractor)}</p>
+    <Button type="submit" variant="primary" size="sm" disabled x-bind:disabled="!lp">
+        <span x-text={`${JSON.stringify(button)}.replace('{lp}', lp ? fmt(lp) + ' LP' : 'LP')`}>{button.replace('{lp}', 'LP')}</span>
+    </Button>
+    {/* Its own hx-disabled-elt: the form's looks inside the element that sends, and crashes here. */}
+    {mine &&
+        <Button type="button" size="sm" hx-delete={`${partial}&offer_id=${mine.id}`} {...swap} hx-disabled-elt="this">
+            {t('industry.orders.lp.take_back')}
+        </Button>
+    }
+</form>

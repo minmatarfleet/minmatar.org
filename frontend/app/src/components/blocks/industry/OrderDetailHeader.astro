@@ -1,390 +1,51 @@
 ---
+/** Who ordered, where the ships go and by when. */
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
-import type { CampaignListItem, Location, OrderDeliveryLocation, OrderLpStockpile } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { OrderDeliveryLocation } from '@dtypes/api.minmatar.org'
 import { format_date_short } from '@helpers/date'
-import { query_string } from '@helpers/string'
 
 interface Props {
-    order_id: number
-    character_id: number | null
-    character_name: string
-    location_name?: string | null
-    /** The delivery location; away from the staging (or restricted) the
-     * header names it by short name with a link and a dock note. */
-    location?: OrderDeliveryLocation | null
-    needed_by?: Date | string | null
-    /**
-     * LP stockpiles for the stockpiles dialog. Empty until the header partial
-     * loads; coordinators load their own content inside the modal.
-     */
-    lp_stockpiles?: OrderLpStockpile[] | null
-    /** Edit form for order managers; null hides it. */
-    manage?: {
-        location_id: number | null
-        contract_to: string
-        campaign_id: number | null
-        fulfilled: boolean
-        locations: Location[]
-        campaigns: CampaignListItem[]
-    } | null
+    character_id:   number | null;
+    character_name: string;
+    location?:      OrderDeliveryLocation | null;
+    needed_by?:     Date | string | null;
 }
 
-const {
-    order_id,
-    character_id,
-    character_name,
-    location_name = null,
-    location = null,
-    needed_by = null,
-    lp_stockpiles = null,
-    manage = null,
-} = Astro.props
-
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import PilotBadge from '@components/blocks/PilotBadge.astro'
-import DialogButton from '@components/blocks/DialogButton.astro'
-import Button from '@components/blocks/Button.astro'
-import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
-import Textarea from '@components/blocks/Textarea.astro'
-import OrderLpStockpiles from '@components/blocks/OrderLpStockpiles.astro'
-import Select from '@components/blocks/Select.astro'
-import Input from '@components/blocks/Input.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
-import LazyPartial from '@components/blocks/LazyPartial.astro'
-
-const COORDINATORS_PARTIAL = translatePath(
-    `/partials/order_coordinators_component?${query_string({
-        order_id: String(order_id),
-    })}`,
-)
-const MANAGE_PARTIAL = translatePath(
-    `/partials/order_manage_component?${query_string({
-        order_id: String(order_id),
-    })}`,
-)
-const CANCEL_PARTIAL = translatePath(
-    `/partials/order_cancel_component?${query_string({
-        order_id: String(order_id),
-    })}`,
-)
-const manage_form_id = `order-manage-form-${order_id}`
-const needed_by_value = needed_by ? String(needed_by).slice(0, 10) : ''
+const { character_id, character_name, location = null, needed_by = null } = Astro.props
 const dock_tickers = location?.dock_tickers ?? []
-const show_delivery = Boolean(location && (!location.staging || dock_tickers.length > 0))
+
+import PilotBadge from '@components/blocks/PilotBadge.astro'
 ---
 
-<FlexInline
-    id="order-detail-header"
-    justification="space-between"
-    class="[ w-full order-detail-meta ]"
->
-    <Flexblock gap="var(--space-s)" class="[ order-detail-meta__contractor ]">
-        {character_id ? (
-            <PilotBadge
-                character_id={character_id}
-                character_name={character_name}
-                heading={true}
-            >
-                <small>{t('contractor')}</small>
-            </PilotBadge>
-        ) : (
-            <p>{character_name}</p>
-        )}
-        <FlexInline gap="var(--space-s)" class="[ order-detail-meta__actions ]">
-            <DialogButton
-                variant="secondary"
-                size="sm"
-                narrow={false}
-                max_width="640px"
-            >
-                {t('industry.orders.lp_stockpiles.view')}
-                <Flexblock slot="header" gap="var(--space-3xs)">
-                    <h3>
-                        {t('industry.orders.lp_stockpiles.title')}
-                    </h3>
-                    <small>
-                        {t(
-                            'industry.orders.lp_stockpiles.description',
-                        )}
-                    </small>
-                </Flexblock>
-                <OrderLpStockpiles
-                    slot="dialog"
-                    stockpiles={lp_stockpiles ?? []}
-                    show_heading={false}
-                />
-                <FlexInline
-                    slot="footer"
-                    justification="flex-start"
-                    gap="var(--space-xs)"
-                >
-                    <Button
-                        type="button"
-                        size="sm"
-                        color="transparent"
-                        x-on:click="close_dialog()"
-                    >
-                        {t('close')}
-                    </Button>
-                </FlexInline>
-            </DialogButton>
-            <DialogButton
-                variant="secondary"
-                size="sm"
-                narrow={false}
-                max_width="720px"
-            >
-                {t('industry.orders.coordinators.view')}
-                <Flexblock slot="header" gap="var(--space-3xs)">
-                    <h3>
-                        {t('industry.orders.coordinators.title')}
-                    </h3>
-                    <small>
-                        {t(
-                            'industry.orders.coordinators.description',
-                        )}
-                    </small>
-                </Flexblock>
-                <LazyPartial
-                    slot="dialog"
-                    class="[ order-coordinators-lazy w-full ]"
-                    url={COORDINATORS_PARTIAL}
-                    trigger="reveal"
-                    indicator={false}
-                >
-                    <Flexblock
-                        gap="var(--space-s)"
-                        class="[ order-coordinators-skel ]"
-                        aria-busy="true"
-                        aria-live="polite"
-                    >
-                        <p class="[ order-coordinators-skel__status ]">
-                            {t(
-                                'industry.orders.coordinators.calculating_build_requirements',
-                            )}
-                        </p>
-                        <div class="[ order-coordinators-skel__tabs ]">
-                            <div class="[ skel skel-tab ]"></div>
-                            <div class="[ skel skel-tab ]"></div>
-                            <div class="[ skel skel-tab ]"></div>
-                        </div>
-                        <div class="[ skel skel-row ]"></div>
-                        <div class="[ skel skel-row ]"></div>
-                        <div class="[ skel skel-row skel-row--short ]"></div>
-                        <div class="[ skel skel-row ]"></div>
-                        <div class="[ skel skel-row skel-row--short ]"></div>
-                    </Flexblock>
-                </LazyPartial>
-            </DialogButton>
-        </FlexInline>
-    </Flexblock>
-    <Flexblock gap="var(--space-3xs)" class="[ order-detail-meta__aside ]">
-        {manage && (
-            <div class="[ order-detail-meta__manage ]">
-                <DialogButton
-                    variant="secondary"
-                    size="sm"
-                    narrow={false}
-                    max_width="560px"
-                >
-                    {t('industry.orders.manage.view')}
-                    <Flexblock slot="header" gap="var(--space-3xs)">
-                        <h3>{t('industry.orders.manage.title')}</h3>
-                        <small>{t('industry.orders.manage.description')}</small>
-                    </Flexblock>
-                    <form
-                        slot="dialog"
-                        id={manage_form_id}
-                        class="[ order-manage-form ]"
-                        hx-post={MANAGE_PARTIAL}
-                        hx-target="find .order-manage-form__status"
-                        hx-swap="innerHTML"
-                    >
-                        <Flexblock gap="var(--space-s)">
-                            <label for={`${manage_form_id}-needed_by`}>{t('needed_by')}</label>
-                            <Input
-                                id={`${manage_form_id}-needed_by`}
-                                type="date"
-                                name="needed_by"
-                                value={needed_by_value}
-                                required
-                            />
-                            <label for={`${manage_form_id}-location`}>{t('location')}</label>
-                            <Select id={`${manage_form_id}-location`} name="location_id">
-                                <option value="" selected={manage.location_id === null}>
-                                    {t('industry.orders.manage.no_location')}
-                                </option>
-                                {manage.locations.map((location) => (
-                                    <option
-                                        value={location.location_id}
-                                        selected={location.location_id === manage.location_id}
-                                    >
-                                        {location.location_name}
-                                    </option>
-                                ))}
-                            </Select>
-                            <label for={`${manage_form_id}-contract_to`}>{t('contract_to')}</label>
-                            <Input
-                                id={`${manage_form_id}-contract_to`}
-                                type="text"
-                                name="contract_to"
-                                value={manage.contract_to}
-                                maxlength="255"
-                            />
-                            <label for={`${manage_form_id}-campaign`}>{t('campaign')}</label>
-                            <Select id={`${manage_form_id}-campaign`} name="campaign_id">
-                                <option value="" selected={manage.campaign_id === null}>
-                                    {t('no_campaign')}
-                                </option>
-                                {manage.campaigns.map((campaign) => (
-                                    <option
-                                        value={campaign.id}
-                                        selected={campaign.id === manage.campaign_id}
-                                    >
-                                        {campaign.name}
-                                    </option>
-                                ))}
-                            </Select>
-                            <RadioCheckInput type="checkbox" name="fulfilled" checked={manage.fulfilled} label={t('industry.orders.manage.fulfilled')} />
-                            <div class="[ order-manage-form__status ]" aria-live="polite"></div>
-                        </Flexblock>
-                    </form>
-                    <FlexInline
-                        slot="footer"
-                        justification="flex-start"
-                        gap="var(--space-xs)"
-                    >
-                        <Button variant="primary" type="submit" form={manage_form_id} size="sm">
-                            {t('save')}
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            color="transparent"
-                            x-on:click="close_dialog()"
-                        >
-                            {t('cancel')}
-                        </Button>
-                    </FlexInline>
-                </DialogButton>
-                <ConfirmAction
-                    label={t('industry.orders.cancel.view')}
-                    title={t('industry.orders.cancel.title').replace('{id}', String(order_id))}
-                    consequence={t('industry.orders.cancel.consequence').replace('{name}', character_name).replace('{id}', String(order_id))}
-                    confirm_label={t('industry.orders.cancel.confirm')}
-                    url={CANCEL_PARTIAL}
-                    target="#order-detail-header"
-                    swap="none"
-                >
-                    <Fragment slot="fields">
-                        <label for={`order-cancel-reason-${order_id}`}>{t('industry.orders.cancel.reason')}</label>
-                        <Textarea
-                            id={`order-cancel-reason-${order_id}`}
-                            name="reason"
-                            rows="3"
-                            minlength="10"
-                            maxlength="500"
-                            required
-                        />
-                    </Fragment>
-                </ConfirmAction>
-            </div>
-        )}
-        {
-            show_delivery && location ? (
-                <>
-                    <small class="[ order-detail-meta__label ]">{t('industry.orders.deliver_to')}</small>
-                    <small>
-                        <a class="[ text-highlight ]" href={translatePath(`/structures/${location.location_id}/`)} data-tippy-content={location.location_name}>
-                            {location.short_name || location.location_name}
-                        </a>
-                    </small>
+<div id="order-detail-header" class="[ order-header ]">
+    {character_id ?
+        <PilotBadge character_id={character_id} character_name={character_name} heading={true}>
+            <small>{t('contractor')}</small>
+        </PilotBadge>
+        :
+        <p>{character_name}</p>
+    }
+    <dl class="[ order-header__facts ]">
+        {location &&
+            <div>
+                <dt>{t('industry.orders.deliver_to')}</dt>
+                <dd>
+                    <a class="[ text-highlight ]" href={translatePath(`/structures/${location.location_id}/`)} data-tippy-content={location.location_name}>
+                        {location.short_name || location.location_name}
+                    </a>
                     {dock_tickers.length > 0 &&
                         <small class="[ text-fleet-yellow ]">{t('industry.orders.dock_only').replace('{tickers}', dock_tickers.join(', '))}</small>
                     }
-                </>
-            ) : location_name && (
-                <small class="[ text-highlight ]">{location_name}</small>
-            )
+                </dd>
+            </div>
         }
-        {
-            needed_by && (
-                <small>
-                    {t('needed_by')}: {format_date_short(lang, needed_by)}
-                </small>
-            )
+        {needed_by &&
+            <div>
+                <dt>{t('needed_by')}</dt>
+                <dd class="[ text-highlight ]">{format_date_short(lang, needed_by)}</dd>
+            </div>
         }
-    </Flexblock>
-</FlexInline>
-
-<style lang="scss">
-    @use '../../../styles/mixins/skeleton';
-
-    .order-coordinators-skel__status {
-        margin: 0;
-        font-size: var(--step--1);
-        color: var(--highlight);
-    }
-
-    .order-coordinators-skel__tabs {
-        display: flex;
-        gap: var(--space-3xs);
-        margin-block-end: var(--space-2xs);
-    }
-
-    .order-coordinators-skel .skel {
-        border-radius: 2px;
-        @include skeleton.shimmer;
-    }
-
-    .order-coordinators-skel .skel-tab {
-        width: 5.5rem;
-        height: 1.75rem;
-    }
-
-    .order-coordinators-skel .skel-row {
-        width: 100%;
-        height: 2.5rem;
-    }
-
-    .order-coordinators-skel .skel-row--short {
-        width: 70%;
-    }
-
-    .order-detail-meta__actions {
-        flex-wrap: wrap;
-    }
-
-    .order-detail-meta__aside {
-        align-items: flex-end;
-        text-align: right;
-    }
-
-    .order-detail-meta__label {
-        color: var(--faded);
-    }
-
-    /* Phones: location / needed-by read left-aligned with the manage button beside them. */
-    @media (max-width: 48rem) {
-        .order-detail-meta__aside {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            align-items: center;
-            column-gap: var(--space-s);
-            width: 100%;
-            text-align: left;
-
-            > :global(.order-detail-meta__manage) {
-                grid-column: 2;
-                grid-row: 1 / span 2;
-            }
-
-            > :global(small) {
-                grid-column: 1;
-            }
-        }
-    }
-</style>
+    </dl>
+</div>

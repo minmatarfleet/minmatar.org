@@ -1,5 +1,5 @@
 """
-Mineral / PI supply options for industry order coordinators.
+What order coordinators may pick, and mineral / PI supply options for industry order coordinators.
 
 Uses fixed catalogs (basic minerals + navy-hull PI) so volunteering does not
 require a per-order BOM / plan_build pass.
@@ -116,6 +116,25 @@ def validate_pi_coordinator_eve_type_ids(
     invalid = requested - allowed
     if invalid:
         return "These types are not navy-hull PI materials: " + ", ".join(
+            str(t) for t in sorted(invalid)
+        )
+    return None
+
+
+def validate_coordinator_eve_type_ids(
+    order: IndustryOrder,
+    eve_type_ids: Sequence[int],
+) -> Optional[str]:
+    """
+    Return an error detail if any type is missing from the order; else None.
+    """
+    if not eve_type_ids:
+        return "Select at least one ship type from this order."
+    order_type_ids = set(order.items.values_list("eve_type_id", flat=True))
+    requested = {int(t) for t in eve_type_ids}
+    invalid = requested - order_type_ids
+    if invalid:
+        return "These types are not on this order: " + ", ".join(
             str(t) for t in sorted(invalid)
         )
     return None

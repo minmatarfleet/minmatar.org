@@ -58,6 +58,7 @@ from industry.models import (
     IndustryOrderItem,
     IndustryOrderItemAssignment,
     IndustryOrderMineralCoordinator,
+    IndustryOrderLpOffer,
     IndustryOrderPiCoordinator,
     IndustryProduct,
     IndustrySystemCostBonus,
@@ -809,6 +810,15 @@ class IndustryOrderPiCoordinatorInline(admin.TabularInline):
     readonly_fields = ("created_at",)
 
 
+class IndustryOrderLpOfferInline(admin.TabularInline):
+    """LP pilots said they can put into this order."""
+
+    model = IndustryOrderLpOffer
+    extra = 0
+    autocomplete_fields = ("character",)
+    readonly_fields = ("created_at",)
+
+
 @admin.register(IndustrySystemCostBonus)
 class IndustrySystemCostBonusAdmin(admin.ModelAdmin):
     """Faction warfare facility pricing the planner costs with."""
@@ -847,6 +857,7 @@ class IndustryOrderAdmin(admin.ModelAdmin):
         IndustryOrderBlueprintCoordinatorInline,
         IndustryOrderMineralCoordinatorInline,
         IndustryOrderPiCoordinatorInline,
+        IndustryOrderLpOfferInline,
     ]
     readonly_fields = (
         "created_at",

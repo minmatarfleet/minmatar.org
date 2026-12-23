@@ -22,6 +22,8 @@ interface Props {
     /** Characters that can dock at a location that limits docking: the
      * dialog asks which one builds. Null claims with character_id. */
     characters?:    OrderClaimCharacters['characters'] | null;
+    /** Starts the dialog's field ids, where a page draws the same claim twice. */
+    id_prefix?:     string;
     /** Short name of the delivery location, with characters. */
     deliver_to?:    string | null;
 }
@@ -41,6 +43,7 @@ const {
     styless = false,
     characters = null,
     deliver_to = null,
+    id_prefix = '',
 } = Astro.props
 
 import { hours_diff } from '@helpers/date'
@@ -147,8 +150,8 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
 
                 {characters &&
                     <Flexblock gap="var(--space-3xs)">
-                        <label for={`claim-character-${order_id}-${item.id}`}>{t('industry.orders.claim_with')}</label>
-                        <Select id={`claim-character-${order_id}-${item.id}`} name="character_id" size="sm">
+                        <label for={`${id_prefix}claim-character-${order_id}-${item.id}`}>{t('industry.orders.claim_with')}</label>
+                        <Select id={`${id_prefix}claim-character-${order_id}-${item.id}`} name="character_id" size="sm">
                             {characters.map((character) => (
                                 <option value={character.character_id} selected={character.character_id === character_id}>
                                     {character.character_name}
@@ -187,7 +190,7 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
 
                         {item.fitting &&
                             <OrderFitting
-                                id={`order-fitting-eft-claim-${order_id}-${item.id}`}
+                                id={`${id_prefix}order-fitting-eft-claim-${order_id}-${item.id}`}
                                 hull_name={item.eve_type_name}
                                 fitting={item.fitting}
                                 jita_order={false}

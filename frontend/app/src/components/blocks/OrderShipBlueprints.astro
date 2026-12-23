@@ -1,0 +1,38 @@
+---
+/** Each ship on an order, and who has its blueprint. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { OrderBlueprintCoordinator, OrderBlueprintCoordinatorEveType } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    ships:          OrderBlueprintCoordinatorEveType[];
+    coordinators:   OrderBlueprintCoordinator[];
+}
+
+const { ships, coordinators } = Astro.props
+const rows = ships.map((ship) => ({
+    ship,
+    owners: coordinators.filter((coordinator) => coordinator.eve_types.some((type) => type.eve_type_id === ship.eve_type_id)),
+}))
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+---
+
+<ul class="[ order-card__rows ]">
+    {rows.map(({ ship, owners }) =>
+        <li class="[ order-card__row ]">
+            <ItemPicture item_id={ship.eve_type_id} item_name={ship.eve_type_name} size={32} icon_quality={32} />
+            <span class="[ order-card__name ]">{ship.eve_type_name}</span>
+            {owners.length === 0 ?
+                <span class="[ text-muted ]">{t('industry.orders.coordinators.nobody_yet')}</span>
+                :
+                <span class="[ order-card__people ]">
+                    {owners.map((owner) => <CharacterPicture character_id={owner.character_id} character_name={owner.character_name} size={24} icon_quality={32} />)}
+                    {owners.length === 1 && <span>{owners[0].character_name}</span>}
+                </span>
+            }
+        </li>
+    )}
+</ul>

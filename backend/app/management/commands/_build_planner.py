@@ -74,7 +74,7 @@ SHIPS = {
 }
 
 
-def _type(type_id, name, category_id, group_id, volume) -> EveType:
+def seed_type(type_id, name, category_id, group_id, volume) -> EveType:
     category, _ = EveCategory.objects.get_or_create(
         id=category_id,
         defaults={"name": f"Category {category_id}", "published": True},
@@ -100,8 +100,8 @@ def _type(type_id, name, category_id, group_id, volume) -> EveType:
     return eve_type
 
 
-def _recipe(product: EveType, materials: dict, quantity: int = 1) -> None:
-    blueprint = _type(
+def seed_recipe(product: EveType, materials: dict, quantity: int = 1) -> None:
+    blueprint = seed_type(
         product.id + 2_000_000, f"{product.name} Blueprint", 9, 105, 0.01
     )
     EveIndustryActivityProduct.objects.create(
@@ -156,7 +156,7 @@ def seed_build_planner() -> None:
         defaults={"name": "Manufacturing", "description": "Manufacturing"},
     )
     for type_id, (name, category, group, price, volume) in PARTS.items():
-        _type(type_id, name, category, group, volume)
+        seed_type(type_id, name, category, group, volume)
         EveMarketPrice.objects.update_or_create(
             eve_type_id=type_id,
             defaults={"adjusted_price": price, "average_price": price},
@@ -173,16 +173,16 @@ def seed_build_planner() -> None:
                 "volume": 1000,
             },
         )
-    _recipe(EveType.objects.get(id=REGULATOR), {TRITANIUM: 100_000})
+    seed_recipe(EveType.objects.get(id=REGULATOR), {TRITANIUM: 100_000})
     # A run makes 100, more than ten Stabbers need.
-    _recipe(EveType.objects.get(id=TOOL), {TRITANIUM: 1_250_000}, 100)
+    seed_recipe(EveType.objects.get(id=TOOL), {TRITANIUM: 1_250_000}, 100)
 
     for type_id, (name, price, sold, *materials) in SHIPS.items():
-        ship = _type(type_id, name, 6, 419, 15_000)
+        ship = seed_type(type_id, name, 6, 419, 15_000)
         recipe = dict(zip((TRITANIUM, PYERITE, REGULATOR), materials))
         if name == "Stabber":
             recipe[TOOL] = 35
-        _recipe(ship, recipe)
+        seed_recipe(ship, recipe)
         EveMarketItemOrder.objects.create(
             location=market, item=ship, quantity=5, price=price
         )
@@ -195,7 +195,7 @@ def seed_build_planner() -> None:
             reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
         )
 
-    _recipe(
+    seed_recipe(
         EveType.objects.get(id=SABRE), {TRITANIUM: 1_000_000, REGULATOR: 20}
     )
     InventionOutcome.objects.create(
