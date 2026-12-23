@@ -17,7 +17,7 @@
 
 Things without a price count as free and are named under the table (`unpriced`). A location that can't make the item, or has no cost index yet, is left out. Without a quantity the batch is ten runs (one for capital ships, a hundred for reactions).
 
-Results are cached for five minutes per item and quantity (`PROFIT`, a [`CachedRollup`](../architecture/cached-aggregates.md)).
+Results are cached for five minutes per item and quantity (`PROFIT`, a [`CachedRollup`](../architecture/cached-aggregates.md)). One answer costs dozens of plans, so it runs under `stored_data()` (`backend/industry/helpers/stored_data.py`): it calls neither ESI nor the SDE host, and reads each recipe, price and ore yield once. Something we hold no recipe for is bought, or answers 404 when it is the item itself.
 
 ## API
 

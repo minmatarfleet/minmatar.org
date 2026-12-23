@@ -39,6 +39,7 @@ from industry.helpers.industry_formulas import (
     material_efficiency_total,
     time_efficiency_multiplier,
 )
+from industry.helpers.stored_data import read_once
 from industry.helpers.type_breakdown import (
     ACTIVITY_MANUFACTURING,
     ACTIVITY_REACTION,
@@ -220,6 +221,12 @@ def resolve_product(name_or_id: str) -> EveType:
 
 
 def _get_recipe(product_type_id: int) -> Optional[Recipe]:
+    return read_once(
+        ("recipe", product_type_id), lambda: _load_recipe(product_type_id)
+    )
+
+
+def _load_recipe(product_type_id: int) -> Optional[Recipe]:
     product = (
         EveType.objects.select_related("eve_group")
         .filter(id=product_type_id)
@@ -430,8 +437,7 @@ def _assign_buckets(
         elif pid in second_stage:
             buckets[pid] = JobBucket.SECOND_STAGE_REACTIONS
         elif (
-            _product_group_category(recipe)[0]
-            == GROUP_CONSTRUCTION_COMPONENTS
+            _product_group_category(recipe)[0] == GROUP_CONSTRUCTION_COMPONENTS
         ):
             buckets[pid] = JobBucket.ADVANCED_COMPONENTS
         else:
@@ -627,15 +633,18 @@ def _collect_leaf_materials(
     demand: Dict[int, int],
     is_buildable,
 ) -> Dict[int, Tuple[str, int]]:
-    leaf_materials: Dict[int, Tuple[str, int]] = {}
-    for type_id, qty in demand.items():
-        if is_buildable(type_id) or qty <= 0:
-            continue
-        name = EveType.objects.filter(id=type_id).values_list(
-            "name", flat=True
-        ).first() or str(type_id)
-        leaf_materials[type_id] = (name, qty)
-    return leaf_materials
+    leaves = {
+        type_id: qty
+        for type_id, qty in demand.items()
+        if qty > 0 and not is_buildable(type_id)
+    }
+    names = dict(
+        EveType.objects.filter(id__in=leaves).values_list("id", "name")
+    )
+    return {
+        type_id: (names.get(type_id) or str(type_id), qty)
+        for type_id, qty in leaves.items()
+    }
 
 
 def _cached_recipe(
@@ -753,7 +762,6 @@ def plan_build(
     max_runs_per_job: Optional[int] = None,
     root_blueprint: Optional[RootBlueprint] = None,
     buy_type_ids: Optional[Iterable[int]] = None,
-    recipe_cache: Optional[Dict[int, Optional[Recipe]]] = None,
 ) -> BuildPlan:
     """
     Expand `product` into a full job tree at the given facility profile.
@@ -781,9 +789,6 @@ def plan_build(
 
     ``buy_type_ids`` are always bought, even when something below them is
     built for another part. ``exclude_type_ids`` gives way there instead.
-
-    ``recipe_cache`` is filled as recipes load. Pass one dict to several
-    plans to read each recipe once.
     """
     if quantity <= 0:
         raise ValueError("quantity must be positive")
@@ -808,10 +813,13 @@ def plan_build(
         )
     )
 
-    fuel_type_ids: Set[int] = set(
-        EveType.objects.filter(eve_group_id=GROUP_FUEL_BLOCK).values_list(
-            "id", flat=True
-        )
+    fuel_type_ids: Set[int] = read_once(
+        "fuel_block_ids",
+        lambda: set(
+            EveType.objects.filter(eve_group_id=GROUP_FUEL_BLOCK).values_list(
+                "id", flat=True
+            )
+        ),
     )
     excluded: Set[int] = {int(tid) for tid in (exclude_type_ids or [])}
     excluded.discard(int(root.id))
@@ -820,8 +828,7 @@ def plan_build(
     bought: Set[int] = {int(tid) for tid in (buy_type_ids or [])}
     bought.discard(root_id)
 
-    if recipe_cache is None:
-        recipe_cache = {}
+    recipe_cache: Dict[int, Optional[Recipe]] = {}
     wanted_descendant_cache: Dict[int, bool] = {}
     job_cache: Dict[int, Tuple[JobClass, FacilityBonuses]] = {}
 

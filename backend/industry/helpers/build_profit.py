@@ -62,6 +62,7 @@ from industry.helpers.plan_costing import (
 )
 from industry.helpers.reported_facilities import Facility, list_facilities
 from industry.helpers.reprocessing_skills import resolve_refine_rate
+from industry.helpers.stored_data import read_once, stored_data
 from industry.helpers.type_breakdown import ACTIVITY_REACTION
 from market.helpers.pricing import baseline_location
 from market.helpers.restock import restock_location
@@ -155,13 +156,13 @@ def _trip_isk(
 ) -> int:
     """The freight calculator's price between two systems with no route of
     their own: whole jump freighter trips. 0 when we don't deliver there."""
-    systems = bank_systems()
+    systems = read_once("freight_systems", bank_systems)
     origin = systems.get(origin_system_id)
     destination = systems.get(destination_system_id)
     if origin is None or destination is None or origin == destination:
         return 0
-    settings = FreightPricingSettings.load()
-    price = isotope_price()
+    settings = read_once("freight_settings", FreightPricingSettings.load)
+    price = read_once("isotope_price", isotope_price)
     try:
         path = jump_path(
             origin, destination, settings, price=price, systems=systems
@@ -290,7 +291,6 @@ def _best_plan(
     eve_type: EveType,
     quantity: int,
     facility: Facility,
-    recipes: Dict[int, Optional[Recipe]],
 ) -> BuildPlan:
     """The cheapest plan here: only the parts worth building are built."""
     me, te = default_blueprint_me_te_percent(eve_type)
@@ -300,7 +300,6 @@ def _best_plan(
         "blueprint_te": te / 100.0,
         "facility": facility.key,
         "build_fuel_blocks": False,
-        "recipe_cache": recipes,
     }
     if is_invented_product(eve_type.id) and not is_faction_navy_hull(eve_type):
         plan = plan_invented_build(eve_type, **kwargs)
@@ -391,10 +390,9 @@ def _location_profit(
     quantity: int,
     facility: Facility,
     market: SellMarket,
-    recipes: Dict[int, Optional[Recipe]],
 ) -> Optional[LocationProfit]:
     """Profit at one location, or None when nothing there can make it."""
-    plan = _best_plan(eve_type, quantity, facility, recipes)
+    plan = _best_plan(eve_type, quantity, facility)
     if not _root_job(plan).facility_name:
         return None
     blueprint_isk, blueprint_known = _navy_blueprint(eve_type, quantity)
@@ -515,16 +513,21 @@ def _default_quantity(eve_type: EveType, recipe: Recipe) -> int:
     return runs * recipe.product_quantity
 
 
-def _compute(eve_type: EveType, recipe: Recipe, quantity: int) -> dict:
+def _compute(type_id: int, quantity: Optional[int]) -> dict:
+    eve_type = (
+        EveType.objects.select_related("eve_group").filter(id=type_id).first()
+    )
+    recipe = get_recipe(type_id) if eve_type is not None else None
+    if recipe is None:
+        raise LookupError(f"Nothing makes type {type_id}")
+    if quantity is None:
+        quantity = _default_quantity(eve_type, recipe)
     is_reaction = recipe.activity_id == ACTIVITY_REACTION
     market = sell_market(eve_type, is_reaction=is_reaction)
-    recipes: Dict[int, Optional[Recipe]] = {}
     locations = []
     for facility in list_facilities():
         try:
-            row = _location_profit(
-                eve_type, quantity, facility, market, recipes
-            )
+            row = _location_profit(eve_type, quantity, facility, market)
         except ValueError:
             # No cost index for the system yet: leave the location out.
             logger.warning(
@@ -567,18 +570,14 @@ def build_profit(type_id: int, quantity: Optional[int] = None) -> dict:
     Raises LookupError when nothing makes the type, ValueError for a
     quantity out of range.
     """
-    eve_type = (
-        EveType.objects.select_related("eve_group").filter(id=type_id).first()
-    )
-    recipe = get_recipe(type_id) if eve_type is not None else None
-    if recipe is None:
-        raise LookupError(f"Nothing makes type {type_id}")
-    if quantity is None:
-        quantity = _default_quantity(eve_type, recipe)
-    if not 1 <= quantity <= MAX_QUANTITY:
+    if quantity is not None and not 1 <= quantity <= MAX_QUANTITY:
         raise ValueError(f"quantity must be 1 to {MAX_QUANTITY}")
+
+    def compute() -> dict:
+        with stored_data():
+            return _compute(type_id, quantity)
+
+    # Quantity 0 in the key is the usual batch.
     return PROFIT.get_or_compute(
-        lambda: _compute(eve_type, recipe, quantity),
-        type_id=type_id,
-        quantity=quantity,
+        compute, type_id=type_id, quantity=quantity or 0
     )

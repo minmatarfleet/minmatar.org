@@ -10,7 +10,7 @@ from industry.helpers.build_profit import build_profit
 PATH = "profit/{int:type_id}"
 METHOD = "get"
 ROUTE_SPEC = {
-    "throttle": [CallerRateThrottle("60/m", scope="build-profit")],
+    "throttle": [CallerRateThrottle("30/m", scope="build-profit")],
     "summary": (
         "Profit of building an item at every planner facility, best first: "
         "cheaper parts bought, freight and selling fees taken off. Omit "

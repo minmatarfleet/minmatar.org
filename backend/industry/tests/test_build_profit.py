@@ -61,7 +61,10 @@ class BuildProfitFixtures(TestCase):
         ):
             category, _ = EveCategory.objects.get_or_create(
                 id=category_id,
-                defaults={"name": f"Category {category_id}", "published": True},
+                defaults={
+                    "name": f"Category {category_id}",
+                    "published": True,
+                },
             )
             self.groups[name], _ = EveGroup.objects.get_or_create(
                 id=group_id,
@@ -419,22 +422,28 @@ class LocationsTestCase(BuildProfitFixtures):
             self._get(self.hull.id, quantity=3)
         plan.assert_not_called()
 
-    def test_another_location_reads_no_recipe_again(self):
+    def test_more_locations_cost_few_queries_and_no_calls_outside(self):
         def queries():
             cache.clear()
             with CaptureQueriesContext(connection) as captured:
                 build_profit(self.hull.id, 3)
-            return [query["sql"].lower() for query in captured]
+            return len(captured)
 
-        before = queries()
-        report_structure(HUOLA_SYSTEM_ID, "Huola", "Yard", SOTIYO_TYPE_ID)
-        after = queries()
+        with patch(
+            "industry.helpers.type_breakdown.EveIndustryActivityProduct"
+            ".objects._fetch_sde_data_cached"
+        ) as sde, patch(
+            "industry.helpers.compressed_ore.EveType.objects"
+            ".get_or_create_esi"
+        ) as esi:
+            before = queries()
+            report_structure(HUOLA_SYSTEM_ID, "Huola", "Yard", SOTIYO_TYPE_ID)
+            after = queries()
+        sde.assert_not_called()
+        esi.assert_not_called()
 
-        def recipes(rows):
-            return sum("industryactivitymaterial" in sql for sql in rows)
-
-        self.assertEqual(recipes(after), recipes(before))
-        self.assertLess(len(after) - len(before), 60)
+        self.assertLess(before, 120)
+        self.assertLess(after - before, 40)
 
 
 class ReactionTestCase(BuildProfitFixtures):
