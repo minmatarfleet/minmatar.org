@@ -33,6 +33,7 @@ from industry.helpers.order_profit_breakdown import (
     refresh_order_profit_breakdown,
 )
 from industry.helpers.reaction_profit import rebuild_reaction_snapshots
+from industry.helpers.saved_plans import follow_plans
 from industry.models import (
     IndustryLoyaltyPointMarketOrder,
     IndustryLoyaltyPointMarketOrderClaim,
@@ -496,6 +497,12 @@ def refresh_build_ideas_task() -> int:
     )
 
     return refresh_build_ideas()
+
+
+@app.task(exclusive=10 * 60)
+def follow_build_plans_task() -> int:
+    """Every 10 minutes: tell pilots whose build plan has jobs ready."""
+    return follow_plans()
 
 
 @app.task(exclusive=60 * 60, cooldown=60 * 60)

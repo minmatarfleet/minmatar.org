@@ -1,0 +1,27 @@
+---
+/** Moves a saved plan on: posts `send` to `build_plan_step_component`, which swaps the step. With `href` it opens a page beside the plan. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { plan_request } from '@helpers/build_plan'
+
+interface Props {
+    plan_id:    number;
+    /** What the partial reads: `stage`, `started`, or `finish`. */
+    send?:      Record<string, string | number>;
+    href?:      string;
+    variant?:   'primary' | 'secondary';
+}
+
+const { plan_id, send, href, variant = 'secondary' } = Astro.props
+
+import Button from '@components/blocks/Button.astro'
+---
+
+<Button
+    size="sm"
+    variant={variant}
+    {...(href ? { href: translatePath(href), new_tab: true } : { type: 'button', ...plan_request(translatePath, plan_id, send ?? {}) })}
+>
+    <slot />
+</Button>

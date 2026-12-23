@@ -7,7 +7,6 @@ import {
     one_item, ore_text, parse_build_choice, picked_location, profit_tone, read_plan_settings, sell_speed, sell_time, short_isk, size_gain,
     yield_text,
 } from '@helpers/build_profit'
-import type { BuildPickedRefiner } from '@dtypes/api.minmatar.org'
 import { DEFAULT_BUILD_SETTINGS } from '@helpers/build_settings'
 
 const path = (url: string) => url
@@ -15,6 +14,12 @@ const [amamake, resbroko] = build_profit.locations
 const parse = (query: string) => parse_build_choice(new URLSearchParams(query))
 
 describe('what the address asks for', () => {
+    test('a saved plan to change stays in the address', () => {
+        expect(parse('type_id=22456&plan=7')?.plan).toBe(7)
+        expect(parse('type_id=22456&plan=x')?.plan).toBeNull()
+        expect(choice_query(parse('type_id=22456&plan=7')!)).toBe('type_id=22456&plan=7')
+    })
+
     test('an item, with a usual batch and the best location unless it says', () => {
         expect(parse('type_id=22456')).toEqual({ ...build_choice, items: [one_item(22456)] })
         expect(parse('type_id=22456&quantity=20&location=Huola&open=huola&tab=parts&build=5&buy=6,7'))
@@ -116,14 +121,9 @@ describe('the step-by-step plan', () => {
         })
     })
 
-    test('takes the refining character, or only the yield of someone who helps', () => {
-        const refined = (refiner: BuildPickedRefiner) => settings_of(build_plan_url(path, {
-            item: sabre, location: { ...amamake, refine_rate: 0.86 }, settings: DEFAULT_BUILD_SETTINGS, refiner,
-        }))
-        const refiner = { character_id: 7, character_name: 'Arda', is_own: true, implant_bonus: 0.04 }
-        expect(refined(refiner)).toMatchObject({ character: 7, implant: true, refine_rate: null })
-        expect(refined({ ...refiner, implant_bonus: 0 })).toMatchObject({ character: 7, implant: false })
-        expect(refined({ ...refiner, is_own: false })).toMatchObject({ character: null, implant: false, refine_rate: 0.86 })
+    test('reads who refines from links made before plans were saved', () => {
+        expect(settings_of('/?character=7&implant=1')).toMatchObject({ character: 7, implant: true, refine_rate: null })
+        expect(settings_of('/?refine=0.86')).toMatchObject({ character: null, implant: false, refine_rate: 0.86 })
     })
 
     test('reads nonsense as nothing', () => {

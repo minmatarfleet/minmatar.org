@@ -1,0 +1,89 @@
+---
+/** Refining: the pilot's characters by yield with the ore, or the member who does it with what comes back. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SavedPlan } from '@dtypes/api.minmatar.org'
+import { multibuy, plan_choice, plan_request } from '@helpers/build_plan'
+import { build_page_url, yield_text } from '@helpers/build_profit'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    /** At a refining stage. */
+    plan:   SavedPlan;
+}
+
+const { plan } = Astro.props
+const { ore, refiners, refiner, is_helper, minerals, short } = plan.current
+const short_text = short.map(({ name, quantity }) => `${number_thousand_separator(quantity)} ${name}`).join(', ')
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import PlanLines from '@components/blocks/build_planner/PlanLines.astro'
+import PlanPeople from '@components/blocks/build_planner/PlanPeople.astro'
+---
+
+{is_helper && refiner ?
+    <>
+        <div class="[ plan-helper ]">
+            <CharacterPicture character_id={refiner.character_id} character_name={refiner.character_name} size={32} inert={true} />
+            <span>
+                <strong>{refiner.character_name}</strong>
+                {refiner.refine_rate && <small>{t('industry.planner.yield_amount').replace('{yield}', yield_text(refiner.refine_rate))}</small>}
+            </span>
+            <ClipboardButton id="copy-ore" variant="secondary" text={t('industry.planner.copy_ore')}>{multibuy(ore)}</ClipboardButton>
+        </div>
+        {minerals.length > 0 && <PlanLines lines={minerals} label={t('industry.planner.you_get_back')} />}
+    </>
+    :
+    <>
+        {refiners.length > 0 &&
+            <PlanPeople
+                label={t('industry.planner.who_refines')}
+                name="refiner"
+                people={refiners.map(({ character_id, character_name, refine_rate }) => ({
+                    id: character_id,
+                    name: character_name,
+                    detail: refine_rate ? yield_text(refine_rate) : '',
+                    checked: character_id === refiner?.character_id,
+                    input_attributes: plan_request(translatePath, plan.id, { step: plan.current.number }),
+                }))}
+            />
+        }
+        <PlanLines lines={ore} label={t('industry.planner.ore')} />
+    </>
+}
+{short_text && <p>{t('industry.planner.short_of').replace('{items}', short_text)}</p>}
+{!is_helper && <a class="[ plan-refine__help ]" href={build_page_url(translatePath, { ...plan_choice(plan), tab: 'refining' })}>{t('industry.planner.get_help_link')}</a>}
+
+<style lang="scss">
+    .plan-helper {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        > span {
+            flex: 1;
+            min-width: 0;
+        }
+
+        strong,
+        small {
+            display: block;
+        }
+
+        strong {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .plan-refine__help {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        min-height: var(--space-l);
+        color: var(--foreground);
+        text-decoration: underline;
+    }
+</style>

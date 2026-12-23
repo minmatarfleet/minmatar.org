@@ -1,4 +1,4 @@
-import type { BuildImprovements, BuildItem, BuildLocation, BuildPickedRefiner, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
+import type { BuildImprovements, BuildItem, BuildLocation, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
 import { settings_body, type BuildSettings } from '@helpers/build_settings'
 import { format_isk, LP_STORE_AMOUNT } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
@@ -44,6 +44,8 @@ export interface BuildChoice {
     refiner: number | null;
     /** One item, shown as a list to add another to. */
     adding: boolean;
+    /** The saved plan this changes; null for a new one. */
+    plan: number | null;
 }
 
 const BLUEPRINT = /^(none|\d{1,9}|me(?:\d|10)-(?:1?\d|20))$/
@@ -113,13 +115,14 @@ export function parse_build_choice(params: URLSearchParams): BuildChoice | null 
         buy: [...buy],
         refiner: positive(last('refiner')) || null,
         adding: items.length === 1 && params.get('add') === '1',
+        plan: positive(params.get('plan')) || null,
     }
 }
 
 export const one_item = (type_id: number, quantity: number | null = null): BuildPick => ({ type_id, quantity, blueprint: '' })
 
 /** The query of a choice, without what wasn't chosen. */
-export function choice_query({ items = [], location, tab, build, buy, refiner, adding }: Partial<BuildChoice>): string {
+export function choice_query({ items = [], location, tab, build, buy, refiner, adding, plan }: Partial<BuildChoice>): string {
     const [item] = items
     return query_string({
         ...(items.length === 1 ? {
@@ -133,6 +136,7 @@ export function choice_query({ items = [], location, tab, build, buy, refiner, a
         ...(buy?.length ? { buy: buy.join(',') } : {}),
         ...(refiner ? { refiner } : {}),
         ...(adding && items.length === 1 ? { add: 1 } : {}),
+        ...(plan ? { plan } : {}),
     })
 }
 
@@ -166,12 +170,10 @@ export interface BuildPlanUrl {
     settings: BuildSettings;
     /** The pilot's own copy or blueprint, as `BuildPick` has it. */
     blueprint?: string;
-    /** Without one the planner assumes the best skills. */
-    refiner?: BuildPickedRefiner | null;
 }
 
 /** The step-by-step planner for one item, set to what this page worked out: the same location, parts, copy and settings. */
-export function build_plan_url(translatePath: TranslatePath, { item, location, settings, blueprint = '', refiner }: BuildPlanUrl): string {
+export function build_plan_url(translatePath: TranslatePath, { item, location, settings, blueprint = '' }: BuildPlanUrl): string {
     const own = read_own_blueprint(blueprint)
     const decryptor = item.here?.invention ? item.here.invention.decryptor_type_id ?? 'none' : null
     return translatePath(`/industry/orders/planner/?${query_string({
@@ -184,10 +186,6 @@ export function build_plan_url(translatePath: TranslatePath, { item, location, s
         ...(settings.buy_ore ? {} : { ore: 0 }),
         ...(settings.max_job_hours ? { hours: settings.max_job_hours } : {}),
         ...(settings.refining_tax_percent === null ? {} : { refining_tax: settings.refining_tax_percent }),
-        // Someone else's skills are theirs to read, so only the yield goes along.
-        ...(!refiner ? {} : refiner.is_own ?
-            { character: refiner.character_id, ...(refiner.implant_bonus > 0 ? { implant: 1 } : {}) } :
-            { refine: location.refine_rate }),
     })}`)
 }
 
@@ -209,7 +207,7 @@ export interface PlanSettings {
     refine_rate: number | null;
 }
 
-/** What `build_plan_url` passed on, as the step-by-step planner reads it. */
+/** What `build_plan_url` passed on, and links from before plans were saved, as the step-by-step planner reads it. */
 export function read_plan_settings(params: URLSearchParams): PlanSettings {
     const number = (name: string, max: number) => {
         const value = parseFloat(params.get(name) ?? '')

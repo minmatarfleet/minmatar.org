@@ -1,8 +1,15 @@
 """Planner router: facilities, system industry, job plans, invention, profit,
-and who refines."""
+who
+refines, and saved plans."""
 
 from ninja import Router
 
+from industry.endpoints.planner.delete_saved_plan import (
+    METHOD as delete_saved_plan_method,
+    PATH as delete_saved_plan_path,
+    ROUTE_SPEC as delete_saved_plan_spec,
+    delete_saved_plan,
+)
 from industry.endpoints.planner.get_facilities import (
     METHOD as get_facilities_method,
     PATH as get_facilities_path,
@@ -33,11 +40,29 @@ from industry.endpoints.planner.get_invention_quote import (
     ROUTE_SPEC as get_invention_quote_spec,
     get_invention_quote,
 )
+from industry.endpoints.planner.get_saved_plan import (
+    METHOD as get_saved_plan_method,
+    PATH as get_saved_plan_path,
+    ROUTE_SPEC as get_saved_plan_spec,
+    get_saved_plan,
+)
+from industry.endpoints.planner.get_saved_plans import (
+    METHOD as get_saved_plans_method,
+    PATH as get_saved_plans_path,
+    ROUTE_SPEC as get_saved_plans_spec,
+    get_saved_plans,
+)
 from industry.endpoints.planner.get_system_industry import (
     METHOD as get_system_industry_method,
     PATH as get_system_industry_path,
     ROUTE_SPEC as get_system_industry_spec,
     get_system_industry,
+)
+from industry.endpoints.planner.patch_saved_plan import (
+    METHOD as patch_saved_plan_method,
+    PATH as patch_saved_plan_path,
+    ROUTE_SPEC as patch_saved_plan_spec,
+    patch_saved_plan,
 )
 from industry.endpoints.planner.post_ask_refiner import (
     METHOD as post_ask_refiner_method,
@@ -75,11 +100,23 @@ from industry.endpoints.planner.post_refine_rate import (
     ROUTE_SPEC as post_refine_rate_spec,
     post_refine_rate,
 )
+from industry.endpoints.planner.post_saved_plan import (
+    METHOD as post_saved_plan_method,
+    PATH as post_saved_plan_path,
+    ROUTE_SPEC as post_saved_plan_spec,
+    post_saved_plan,
+)
 from industry.endpoints.planner.put_refining_help import (
     METHOD as put_refining_help_method,
     PATH as put_refining_help_path,
     ROUTE_SPEC as put_refining_help_spec,
     put_refining_help,
+)
+from industry.endpoints.planner.put_saved_plan import (
+    METHOD as put_saved_plan_method,
+    PATH as put_saved_plan_path,
+    ROUTE_SPEC as put_saved_plan_spec,
+    put_saved_plan,
 )
 
 router = Router(tags=["Industry - Planner"])
@@ -135,6 +172,42 @@ _ROUTES = (
         put_refining_help_path,
         put_refining_help_spec,
         put_refining_help,
+    ),
+    (
+        get_saved_plans_method,
+        get_saved_plans_path,
+        get_saved_plans_spec,
+        get_saved_plans,
+    ),
+    (
+        post_saved_plan_method,
+        post_saved_plan_path,
+        post_saved_plan_spec,
+        post_saved_plan,
+    ),
+    (
+        get_saved_plan_method,
+        get_saved_plan_path,
+        get_saved_plan_spec,
+        get_saved_plan,
+    ),
+    (
+        put_saved_plan_method,
+        put_saved_plan_path,
+        put_saved_plan_spec,
+        put_saved_plan,
+    ),
+    (
+        patch_saved_plan_method,
+        patch_saved_plan_path,
+        patch_saved_plan_spec,
+        patch_saved_plan,
+    ),
+    (
+        delete_saved_plan_method,
+        delete_saved_plan_path,
+        delete_saved_plan_spec,
+        delete_saved_plan,
     ),
     (post_plan_method, post_plan_path, post_plan_spec, post_plan),
     (

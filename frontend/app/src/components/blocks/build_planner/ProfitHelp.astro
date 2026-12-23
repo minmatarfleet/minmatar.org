@@ -6,7 +6,7 @@ const { t } = i18n(Astro.url)
 import type { BuildItem } from '@dtypes/api.minmatar.org'
 
 interface Props {
-    market:     BuildItem['market'];
+    market:     Pick<BuildItem['market'], 'system_name' | 'fees_percent'>;
     /** Who refines the ore; the best skills without a name. */
     refiner?:   string;
 }

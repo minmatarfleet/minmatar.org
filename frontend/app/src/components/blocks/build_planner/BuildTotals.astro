@@ -18,12 +18,13 @@ const { items, location, refiner } = Astro.props
 const market = items.find((item) => item.market.system_name)?.market ?? items[0].market
 const days = days_to_sell(items)
 
+import BuildFigures from '@components/blocks/build_planner/BuildFigures.astro'
 import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
 import ProfitHelp from '@components/blocks/build_planner/ProfitHelp.astro'
 import SellTime from '@components/blocks/build_planner/SellTime.astro'
 ---
 
-<dl class="[ build-totals ]">
+<BuildFigures>
     <div>
         <dt>{t('industry.planner.profit')} <ProfitHelp market={market} refiner={refiner?.character_name} /></dt>
         <dd><ProfitAmount margin_percent={location.margin_percent}>{short_isk(location.profit_isk)}</ProfitAmount></dd>
@@ -40,42 +41,4 @@ import SellTime from '@components/blocks/build_planner/SellTime.astro'
             <SellTime days={days}>{sell_time(days, lang)}</SellTime>
         }</dd>
     </div>
-</dl>
-
-<style lang="scss">
-    .build-totals {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-xs) var(--space-l);
-        margin: 0;
-
-        dt {
-            display: flex;
-            align-items: center;
-            gap: var(--space-2xs);
-            min-height: var(--space-m);
-            color: var(--foreground);
-            font-size: var(--step--1);
-        }
-
-        dd {
-            margin: 0;
-            color: var(--highlight);
-            font-size: var(--step-1);
-            font-weight: 600;
-        }
-
-        :global(.page-help) {
-            width: var(--space-m);
-            height: var(--space-m);
-            font-size: var(--step--2);
-        }
-    }
-
-    @media (max-width: 48rem) {
-        .build-totals {
-            justify-content: space-between;
-            gap: var(--space-xs);
-        }
-    }
-</style>
+</BuildFigures>

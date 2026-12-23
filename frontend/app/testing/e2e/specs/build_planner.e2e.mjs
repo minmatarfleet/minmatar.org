@@ -13,6 +13,14 @@ const STABBER = 622
 const REGULATOR = 57478
 const SDE = { needs_sde: true }
 
+/** What "Plan it" saves, as the planner's address has it. */
+const planned = async (page) => {
+    const sent = await page.locator('.page-actions-slot button[hx-post*="build_plan_component"]').first().getAttribute('hx-vals')
+    return JSON.parse(sent).query
+}
+const planned_has = (page, text) => page.waitForFunction((wanted) =>
+    [...document.querySelectorAll('.page-actions-slot button[hx-vals]')].some((button) => button.getAttribute('hx-vals').includes(wanted)), text)
+
 const fits = async (page) => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`)
@@ -22,7 +30,7 @@ for (const width of ['desktop', 'phone']) {
     test(`the planner opens on ships that sell in Amamake @${width}`, async ({ visit }) => {
         const { page } = await visit('anonymous', '/industry/planner/', { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Selling in Amamake' }).waitFor()
-        const cards = page.locator('.build-ideas a')
+        const cards = page.locator('.build-cards a')
         assert.equal(await cards.count(), 3)
         assert.match(await cards.first().textContent(), /M each/)
         assert.match(await cards.filter({ hasText: 'Hurricane' }).textContent(), /39 sold in 4 weeks/)
@@ -34,12 +42,11 @@ for (const width of ['desktop', 'phone']) {
 
     test(`picking a location or an amount moves the profit and the plan @${width}`, async ({ visit }) => {
         const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}`, { width, expect_status: 200 })
-        const profit = page.locator('.build-totals dd').first()
-        const plan = page.getByRole('link', { name: 'Plan it' })
+        const profit = page.locator('.build-figures dd').first()
         const rows = page.locator('.build-location')
         assert.equal(await rows.count(), 2)
         assert.equal(await page.locator('input[name="location"]:checked').getAttribute('value'), 'amamake')
-        assert.match(await plan.getAttribute('href'), /quantity=10&facility=amamake/)
+        assert.match(await planned(page), /quantity=10&location=amamake/)
         const at_best = await profit.textContent()
 
         // Huola's costs, next to Amamake's.
@@ -48,7 +55,7 @@ for (const width of ['desktop', 'phone']) {
 
         // Picked, it moves the header and the address, and its costs stay open.
         await rows.filter({ hasText: 'Huola' }).locator('label').click()
-        await page.waitForFunction(() => document.querySelector('.build-header a.button, .page-actions-slot a')?.href.includes('facility=huola'))
+        await planned_has(page, 'location=huola')
         assert.notEqual(await profit.textContent(), at_best)
         assert.match(page.url(), /location=huola/)
         assert.equal(await page.getByRole('columnheader', { name: 'vs Amamake' }).isVisible(), true)
@@ -58,7 +65,7 @@ for (const width of ['desktop', 'phone']) {
         await more.click()
         await more.click()
         await page.waitForURL(/quantity=12/)
-        await page.waitForFunction(() => document.querySelector('.page-actions-slot a')?.href.includes('quantity=12&facility=huola'))
+        await planned_has(page, 'quantity=12&location=huola')
         assert.equal(await page.getByLabel('Amount', { exact: true }).inputValue(), '12')
 
         await page.getByRole('button', { name: 'How we work it out' }).click()
@@ -69,17 +76,16 @@ for (const width of ['desktop', 'phone']) {
 
     test(`buying a part instead of building it moves the profit and the plan @${width}`, async ({ visit }) => {
         const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}`, { width, expect_status: 200 })
-        const at_best = await page.locator('.build-totals dd').first().textContent()
+        const at_best = await page.locator('.build-figures dd').first().textContent()
         await page.getByRole('link', { name: 'Build or buy' }).click()
         const regulator = page.getByRole('group', { name: 'Core Temperature Regulator' })
         assert.equal(await regulator.getByRole('radio', { name: 'Build' }).isChecked(), true)
-        assert.match(await page.locator('.page-actions-slot a').first().getAttribute('href'), new RegExp(`build=${REGULATOR}`))
         await fits(page)
 
         await regulator.getByText('Buy', { exact: true }).click()
         await page.waitForURL(new RegExp(`buy=${REGULATOR}`))
-        await page.waitForFunction((was) => document.querySelector('.build-totals dd')?.textContent !== was, at_best)
-        assert.match(await page.locator('.page-actions-slot a').first().getAttribute('href'), /build=(&|$)/)
+        await page.waitForFunction((was) => document.querySelector('.build-figures dd')?.textContent !== was, at_best)
+        await planned_has(page, `buy=${REGULATOR}`)
 
         // The choice stays when the location changes.
         await page.getByRole('link', { name: 'Where' }).click()
@@ -93,7 +99,7 @@ for (const width of ['desktop', 'phone']) {
         await fits(page)
         await page.locator('tr').filter({ hasText: 'No decryptor' }).locator('label').click()
         await page.waitForURL(/blueprint=none/)
-        await page.waitForFunction(() => document.querySelector('.page-actions-slot a')?.href.includes('decryptor=none'))
+        await planned_has(page, 'blueprint=none')
 
         await page.getByText('Use my copies').click()
         await page.waitForURL(/blueprint=me2-4/)
@@ -101,7 +107,7 @@ for (const width of ['desktop', 'phone']) {
         await me.fill('4')
         await me.press('Tab')
         await page.waitForURL(/blueprint=me4-4/)
-        await page.waitForFunction(() => document.querySelector('.page-actions-slot a')?.href.includes('me=4&te=4'))
+        await planned_has(page, 'blueprint=me4-4')
 
         // Back to inventing, the planner picks again.
         await page.getByText('Invent', { exact: true }).click()
@@ -110,7 +116,7 @@ for (const width of ['desktop', 'phone']) {
 
     test(`settings count for everything planned after them @${width}`, async ({ visit }) => {
         const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}&location=huola`, { width, expect_status: 200 })
-        const before = await page.locator('.build-totals dd').first().textContent()
+        const before = await page.locator('.build-figures dd').first().textContent()
         await page.getByRole('button', { name: 'Settings' }).click()
         const dialog = page.locator('.build-settings')
         await dialog.getByLabel('Freight').selectOption({ label: 'I haul it' })
@@ -120,16 +126,15 @@ for (const width of ['desktop', 'phone']) {
         await page.waitForURL(/blueprint=me5-20/)
         await page.getByRole('button', { name: 'Settings (1)' }).waitFor()
         assert.match(page.url(), /location=huola/)
-        assert.notEqual(await page.locator('.build-totals dd').first().textContent(), before)
+        assert.notEqual(await page.locator('.build-figures dd').first().textContent(), before)
 
         await page.goto(new URL(`/industry/planner/?type_id=${TYPHOON}`, page.url()).href)
         await page.getByRole('button', { name: 'Settings (1)' }).waitFor()
-        assert.match(await page.locator('.page-actions-slot a').first().getAttribute('href'), /freight=0/)
     })
 
     test(`someone with better skills refines @${width}`, async ({ visit }) => {
         const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}`, { width, expect_status: 200 })
-        const profit = page.locator('.build-totals dd').first()
+        const profit = page.locator('.build-figures dd').first()
         const alone = await profit.textContent()
         const hint = page.locator('a.build-hint')
         await hint.waitFor()
@@ -165,8 +170,8 @@ for (const width of ['desktop', 'phone']) {
         await page.getByText('Sent to Fleet Commander').waitFor()
         await page.getByRole('link', { name: /Plan with \d+% yield/ }).click()
         await page.waitForURL(/refiner=123460/)
-        await page.waitForFunction((was) => document.querySelector('.build-totals dd')?.textContent !== was, alone)
-        assert.match(await page.locator('.page-actions-slot a').first().getAttribute('href'), /refine=0\.\d+/)
+        await page.waitForFunction((was) => document.querySelector('.build-figures dd')?.textContent !== was, alone)
+        assert.match(await planned(page), /refiner=123460/)
     })
 
     test(`a batch that wastes less @${width}`, async ({ visit }) => {
@@ -222,15 +227,111 @@ for (const width of ['desktop', 'phone']) {
     })
 }
 
-test('the old planner without an item sends pilots to the new page', async ({ visit }) => {
-    const { page } = await visit('member', '/industry/orders/planner/?facility=huola', { expect_status: 200 })
-    assert.match(page.url(), /\/industry\/planner\/\?location=huola/)
-    assert.match(await page.locator('.build-ideas a').first().getAttribute('href'), /location=huola/)
+for (const width of ['desktop', 'phone']) {
+    test(`a plan, one step at a time @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', `/industry/planner/?type_id=${TYPHOON}&quantity=3&location=amamake`, { width, expect_status: 200 })
+        await page.getByRole('button', { name: 'Plan it' }).click()
+        await page.waitForURL(/\/industry\/planner\/plans\/\d+\/$/)
+        await page.getByRole('heading', { name: '3 Typhoon' }).waitFor()
+        await page.getByRole('heading', { name: /^Buy \d+ items? in Jita$/ }).waitFor()
+        await page.getByRole('button', { name: 'Copy Multibuy' }).waitFor()
+        await page.getByRole('button', { name: 'All items' }).click()
+        await page.getByRole('cell', { name: 'Compressed Veldspar' }).or(page.getByRole('rowheader', { name: 'Compressed Veldspar' })).waitFor()
+        await page.keyboard.press('Escape')
+        await fits(page)
+
+        await page.getByRole('button', { name: 'I’ve bought it' }).click()
+        await page.getByRole('heading', { name: 'Ship to Amamake' }).waitFor()
+        await page.getByText('Collateral').waitFor()
+        await fits(page)
+        await page.getByRole('button', { name: 'I’ve shipped it' }).click()
+
+        // A better refiner changes nothing that was bought.
+        await page.getByRole('heading', { name: 'Refine 1 ore' }).waitFor()
+        await page.getByText('Compressed Veldspar').waitFor()
+        await fits(page)
+        await page.getByRole('button', { name: 'I’ve refined it' }).click()
+
+        // The regulators first, then the ships that take them.
+        await page.getByRole('heading', { name: /^Start \d+ builds?$/ }).waitFor()
+        await page.getByText('Core Temperature Regulator').waitFor()
+        await page.getByRole('button', { name: 'I’ve started them' }).click()
+        await page.getByRole('heading', { name: /^Ready \d\d:\d\d/ }).waitFor()
+        const ping = page.getByRole('checkbox', { name: 'Ping me on Discord' })
+        assert.equal(await ping.isChecked(), true)
+        await Promise.all([
+            page.waitForResponse((response) => response.url().includes('build_plan_step_component')),
+            page.getByText('Ping me on Discord').click(),
+        ])
+        await page.waitForFunction(() => document.querySelector('[name=ping]')?.checked === false)
+        await fits(page)
+
+        // Looking back at the shopping list moves nothing.
+        await page.getByRole('link', { name: 'Buy, done' }).click()
+        await page.getByRole('button', { name: 'I’m at this step' }).waitFor()
+        await page.goto(page.url().split('?')[0])
+        await page.getByRole('button', { name: 'Not started yet' }).click()
+        await page.getByRole('button', { name: 'I’ve started them' }).click()
+        await page.getByRole('button', { name: 'They’re done' }).click()
+        await page.getByRole('button', { name: 'I’ve started them' }).click()
+        await page.getByText('Your jobs').or(page.getByText('Member Pilot')).first().waitFor()
+
+        // The planner lists it, and a change keeps the step.
+        const plan_url = page.url()
+        await page.goto(new URL('/industry/planner/', plan_url).href)
+        await page.getByRole('heading', { name: 'Your plans' }).waitFor()
+        await fits(page)
+        await page.getByRole('link', { name: /3 Typhoon/ }).first().click()
+        await page.getByRole('link', { name: 'Where', exact: true }).click()
+        await page.getByRole('button', { name: 'More Amount' }).click()
+        await planned_has(page, 'quantity=4')
+        await page.getByRole('button', { name: 'Update the plan' }).click()
+        await page.waitForURL(plan_url)
+        await page.getByRole('heading', { name: '4 Typhoon' }).waitFor()
+
+        await page.getByRole('link', { name: 'Sell', exact: true }).click()
+        await page.getByRole('button', { name: 'I’m at this step' }).click()
+        await page.getByText('After fees').waitFor()
+        await fits(page)
+        await page.getByRole('button', { name: 'Finish' }).click()
+        await page.waitForURL(/\/industry\/planner\/$/)
+        await page.goto(plan_url)
+        await page.getByText('This plan is finished or deleted.').waitFor()
+    })
+
+    test(`someone refines for you, and a deleted plan @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}&location=amamake&refiner=123460`, { width, expect_status: 200 })
+        await page.getByRole('button', { name: 'Plan it' }).click()
+        await page.waitForURL(/\/plans\/\d+\/$/)
+        await page.getByRole('link', { name: 'Refine', exact: true }).click()
+        await page.getByRole('heading', { name: 'Send your ore to Fleet Commander' }).waitFor()
+        await page.getByRole('button', { name: 'Copy ore' }).waitFor()
+        await page.getByText('You get back').first().waitFor()
+        await fits(page)
+
+        await page.getByRole('button', { name: 'Delete plan' }).click()
+        await page.getByText('Its steps are gone. Nothing in EVE changes.').waitFor()
+        await page.getByRole('dialog').getByRole('button', { name: 'Delete plan' }).or(page.locator('[data-accept]')).first().click()
+        await page.waitForURL(/\/industry\/planner\/$/)
+    })
+}
+
+test('someone else’s plan, and no login', async ({ visit }) => {
+    const { page } = await visit('member', '/industry/planner/plans/999999/', { expect_status: 200 })
+    await page.getByText('This plan is finished or deleted.').waitFor()
+    const { page: signed_out } = await visit('anonymous', '/industry/planner/plans/1/')
+    await signed_out.getByRole('link', { name: 'Sign in with EVE Online' }).or(signed_out.getByRole('button', { name: /EVE/ })).first().waitFor()
 })
 
-test('Plan it builds the parts worth building and buys the rest', async ({ visit, allow }) => {
+test('the old planner without an item sends pilots to the new page', async ({ visit }) => {
+    const { page } = await visit('anonymous', '/industry/orders/planner/?facility=huola', { expect_status: 200 })
+    assert.match(page.url(), /\/industry\/planner\/\?location=huola/)
+    assert.match(await page.locator('.build-cards a').first().getAttribute('href'), /location=huola/)
+})
+
+test('without a login, Plan it builds the parts worth building and buys the rest', async ({ visit, allow }) => {
     allow(/planner\/(facilities|plans)|Failed to load resource/)
-    const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}`, { expect_status: 200 })
+    const { page } = await visit('anonymous', `/industry/planner/?type_id=${HURRICANE}`, { expect_status: 200 })
     const asked = page.waitForRequest((request) => request.url().includes('/planner/plans') && (request.postDataJSON().exclude_type_ids ?? []).length === 0)
     await page.getByRole('link', { name: 'Plan it' }).click()
     const body = (await asked).postDataJSON()

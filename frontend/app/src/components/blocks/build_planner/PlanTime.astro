@@ -1,0 +1,32 @@
+---
+/** When something is ready, in the pilot's own time: 18:40, 18:40 tomorrow, or 18:40 Sat 26 Dec. */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+interface Props {
+    /** ISO time. */
+    time:   string;
+}
+
+const { time } = Astro.props
+const eve_time = `${time.slice(11, 16)} EVE`
+---
+
+<time
+    datetime={time}
+    x-data={`{
+        text: ${JSON.stringify(eve_time)},
+        init() {
+            const lang = ${JSON.stringify(lang)}
+            const at = new Date(${JSON.stringify(time)})
+            const clock = at.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: false })
+            const midnight = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
+            const days = Math.round((midnight(at) - midnight(new Date())) / 86400000)
+            const day = Math.abs(days) === 1 ?
+                new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(days, 'day') :
+                at.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+            this.text = days === 0 ? clock : ${JSON.stringify(t('industry.planner.ready_day'))}.replace('{time}', clock).replace('{day}', day)
+        },
+    }`}
+    x-text="text"
+>{eve_time}</time>

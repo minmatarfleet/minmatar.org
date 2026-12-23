@@ -23,6 +23,10 @@ class PlannerRequest:
     # None counts with the best skills.
     picked: Optional[RefiningCharacter]
 
+    @property
+    def refiner_id(self) -> Optional[int]:
+        return self.picked.character.character_id if self.picked else None
+
 
 def read_batch(user, payload: BuildProfitRequestSchema) -> PlannerRequest:
     """Raises ValueError for a list we don't take."""

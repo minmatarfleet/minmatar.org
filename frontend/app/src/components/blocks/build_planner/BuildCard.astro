@@ -1,0 +1,115 @@
+---
+/** One of `BuildCards`: an item's picture, a name, its profit, and a line under them in the slot. */
+import { get_type_icon, get_type_render } from '@helpers/eve_image'
+
+interface Props {
+    href:               string;
+    type_id:            number;
+    is_ship?:           boolean;
+    name:               string;
+    margin_percent?:    number | null;
+}
+
+const { href, type_id, is_ship = true, name, margin_percent } = Astro.props
+
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+---
+
+<li class="[ build-card ]">
+    <a href={href}>
+        <img
+            src={is_ship ? get_type_render(type_id, 512) : get_type_icon(type_id, 64)}
+            data-icon={is_ship ? undefined : ''}
+            alt=""
+            width="512"
+            height="512"
+            loading="lazy"
+        />
+        <span class="[ build-card__text ]">
+            <strong>{name}</strong>
+            <ProfitAmount margin_percent={margin_percent}><slot name="amount" /></ProfitAmount>
+            <slot />
+        </span>
+    </a>
+</li>
+
+<style lang="scss">
+    .build-card {
+        a {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            border: 1px solid var(--border-color-hover);
+            background-color: var(--component-background);
+            text-decoration: none;
+            transition: var(--fast-transition);
+
+            &:focus-visible {
+                outline: 1px solid var(--foreground);
+                outline-offset: 2px;
+            }
+        }
+
+        @media (hover: hover) {
+            a:hover {
+                border-color: var(--foreground);
+            }
+        }
+
+        img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+
+            &[data-icon] {
+                padding: var(--space-m);
+                object-fit: contain;
+            }
+        }
+
+        strong {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-weight: 400;
+            text-transform: uppercase;
+        }
+
+        :global(small) {
+            grid-column: 1 / -1;
+            color: var(--highlight);
+        }
+    }
+
+    .build-card__text {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        align-content: center;
+        gap: var(--space-3xs) var(--space-xs);
+        flex: 1;
+        padding: var(--space-xs) var(--space-s);
+        font-size: var(--step--1);
+        font-weight: 600;
+
+        :global(small) {
+            font-weight: 400;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-card a {
+            flex-direction: row;
+        }
+
+        .build-card img {
+            width: 6rem;
+            aspect-ratio: 1;
+
+            &[data-icon] {
+                padding: var(--space-s);
+            }
+        }
+    }
+</style>

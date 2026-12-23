@@ -743,3 +743,178 @@ class BuildIdeaSchema(Schema):
     # Units sold in the last four weeks.
     sold: int
     market_name: str
+
+
+class PlanItemSchema(Schema):
+    type_id: int
+    name: str
+    is_ship: bool
+    quantity: int
+    # The staging market's system, or Jita.
+    sells_in: str
+    # At the pace of the last four weeks. Null without recent sales.
+    days_to_sell: Optional[int] = None
+
+
+class PlanStageSummarySchema(Schema):
+    # Some plans have a kind twice: parts first, then what uses them.
+    kind: Literal[
+        "buy", "ship", "refine", "invent", "react", "build", "return", "sell"
+    ]
+    # Lines to buy, ores to refine, copies to invent or jobs to start.
+    count: int
+
+
+class SavedPlanSummarySchema(Schema):
+    """A plan the caller is working through."""
+
+    id: int
+    items: List[PlanItemSchema]
+    system_name: str
+    cost_isk: int
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+    # The stage the pilot is at, an index into stages.
+    stage: int
+    stages: List[PlanStageSummarySchema]
+    # When the stage's jobs are ready. Null while none are running.
+    ready_at: Optional[datetime] = None
+
+
+class PlanLineSchema(Schema):
+    # Null when we don't know the type.
+    type_id: Optional[int] = None
+    name: str
+    quantity: int
+
+
+class PlanCopiesSchema(Schema):
+    name: str
+    # Invented copies, or null for ones to buy.
+    copies: Optional[int] = None
+    # Runs of a faction blueprint to get from an LP store.
+    runs: Optional[int] = None
+
+
+class PlanStageJobSchema(Schema):
+    type_id: int
+    name: str
+    activity_id: int
+    jobs: int
+    # In each job.
+    runs: int
+
+
+class PlanShareSchema(Schema):
+    """The jobs one character starts."""
+
+    # Null when we know none of the pilot's characters that can.
+    character_id: Optional[int] = None
+    character_name: str
+    job_count: int
+    jobs: List[PlanStageJobSchema]
+
+
+class PlanJobRunSchema(Schema):
+    character_id: Optional[int] = None
+    character_name: str
+    jobs: int
+    started_at: datetime
+    ready_at: datetime
+
+
+class PlanRunningSchema(Schema):
+    started_at: datetime
+    ready_at: datetime
+    runs: List[PlanJobRunSchema]
+    # Seen in EVE; false while it is our estimate.
+    seen: bool = False
+
+
+class PlanRefinerSchema(Schema):
+    character_id: int
+    character_name: str
+    # Null when the location no longer has a refinery.
+    refine_rate: Optional[float] = None
+
+
+class PlanSellingSchema(Schema):
+    type_id: int
+    name: str
+    quantity: int
+    # Null: Jita.
+    system_name: Optional[str] = None
+    unit_price_isk: Optional[float] = None
+    after_fees_isk: Optional[int] = None
+
+
+class PlanStageSchema(Schema):
+    """One stage. Each kind fills in its own fields."""
+
+    kind: str
+    # Its index in the plan's stages.
+    number: int
+    structures: List[BuildStructureSchema] = []
+    # buy
+    lines: List[PlanLineSchema] = []
+    # buy (faction blueprints) and invent
+    copies: List[PlanCopiesSchema] = []
+    # ship and return
+    destination: Optional[str] = None
+    volume_m3: int = 0
+    collateral_isk: int = 0
+    # Null where the alliance doesn't deliver.
+    reward_isk: Optional[int] = None
+    # refine
+    ore: List[PlanLineSchema] = []
+    refiners: List[PlanRefinerSchema] = []
+    # Null counts with the best skills.
+    refiner: Optional[PlanRefinerSchema] = None
+    # Another member refines it.
+    is_helper: bool = False
+    # What the ore gives.
+    minerals: List[PlanLineSchema] = []
+    # What it gives too little of, for the jobs after it.
+    short: List[PlanLineSchema] = []
+    # invent, react and build
+    shares: List[PlanShareSchema] = []
+    # Null while the jobs aren't started.
+    running: Optional[PlanRunningSchema] = None
+    # sell
+    selling: List[PlanSellingSchema] = []
+
+
+class PlanChoiceSchema(Schema):
+    """What the plan was made from, to open it in the planner."""
+
+    items: List[BuildItemChoiceSchema]
+    build: List[int]
+    buy: List[int]
+    location: str
+    refiner: Optional[int] = None
+
+
+class SavedPlanSchema(SavedPlanSummarySchema):
+    # Until everything is built.
+    seconds_left: int
+    choice: PlanChoiceSchema
+    ping_on_discord: bool
+    # Taken off what everything sells for.
+    fees_percent: float
+    current: PlanStageSchema
+
+
+class SavedPlanIdSchema(Schema):
+    id: int
+
+
+class PatchSavedPlanSchema(Schema):
+    # Go to this stage, an index into the plan's stages.
+    stage: Optional[int] = Field(default=None, ge=0)
+    # Whether the jobs of the stage the plan is at are running.
+    jobs_started: Optional[bool] = None
+    # Eve character id of who refines.
+    refiner: Optional[int] = None
+    ping_on_discord: Optional[bool] = None
+    # Done: the plan leaves the list.
+    finished: bool = False

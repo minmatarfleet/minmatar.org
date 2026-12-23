@@ -21,6 +21,7 @@ import type {
     ProductInsights,
     ProductOrderLine,
     ProductRunningJob,
+    PlanStage, SavedPlan, SavedPlanSummary,
 } from '@dtypes/api.minmatar.org'
 import type { BuildChoice } from '@helpers/build_profit'
 import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
@@ -1002,6 +1003,7 @@ export const build_choice: BuildChoice = {
     buy: [],
     refiner: null,
     adding: false,
+    plan: null,
 }
 
 /** Answered on the Invention tab: the decryptors, best profit first. */
@@ -1133,3 +1135,85 @@ export const build_sizes: BuildImprovements = {
 }
 /** Nothing to gain from another size, much from better skills. */
 export const build_help: BuildImprovements = { sizes: [], suggested: null, help_isk: 220 * M }
+
+/** Around now, so a story always shows jobs that run. */
+const from_now = (hours: number): string => new Date(Date.now() + hours * HOUR).toISOString()
+const lines = (...rows: [number, string, number][]): PlanStage['lines'] => rows.map(([type_id, name, quantity]) => ({ type_id, name, quantity }))
+const reactions: [number, string, number, number][] = [[16673, 'Fernite Carbide', 5, 15], [16670, 'Crystalline Carbonide', 1, 14], [16683, 'Ferrogel', 4, 17]]
+const plan_jobs = (rows: [number, string, number, number][], activity_id = 11) => rows.map(([type_id, name, jobs, runs]) => ({ type_id, name, activity_id, jobs, runs }))
+
+const empty_stage: Omit<PlanStage, 'kind' | 'number'> = {
+    structures: [], lines: [], copies: [], destination: null, volume_m3: 0, collateral_isk: 0, reward_isk: null,
+    ore: [], refiners: [], refiner: null, is_helper: false, minerals: [], short: [], shares: [], running: null, selling: [],
+}
+const plan_stages: SavedPlan['stages'] = [
+    { kind: 'buy', count: 32 }, { kind: 'ship', count: 0 }, { kind: 'refine', count: 3 }, { kind: 'invent', count: 5 },
+    { kind: 'react', count: 22 }, { kind: 'build', count: 14 }, { kind: 'build', count: 2 }, { kind: 'sell', count: 0 },
+]
+const plan_at = (number: number, stage: Partial<PlanStage>): SavedPlan => ({
+    id: 7,
+    items: [{ type_id: 22456, name: 'Sabre', is_ship: true, quantity: 20, sells_in: 'Amamake', days_to_sell: 21 }],
+    system_name: 'Amamake',
+    cost_isk: 619 * M,
+    profit_isk: 267 * M,
+    margin_percent: 28,
+    stage: number,
+    stages: plan_stages,
+    ready_at: stage.running?.ready_at ?? null,
+    seconds_left: 8 * 24 * 3600,
+    choice: { items: [{ type_id: 22456, quantity: 20, decryptor: 'auto', me: null, te: null }], build: [], buy: [], location: 'amamake', refiner: null },
+    ping_on_discord: true,
+    fees_percent: 5,
+    current: { ...empty_stage, kind: plan_stages[number].kind, number, ...stage },
+})
+const refinery = { name: 'Reactions & Reprocessing', type_id: 35836, location_id: null }
+const plan_ore = lines([62516, 'Compressed Veldspar', 451_400], [62528, 'Compressed Plagioclase', 158_700], [62463, 'Compressed Zeolites', 5_100])
+const refiners = [
+    { character_id: kel.id, character_name: kel.name, refine_rate: 0.66 },
+    { character_id: rattini.id, character_name: rattini.name, refine_rate: 0.61 },
+]
+const run = ({ id, name }: { id: number, name: string }, jobs: number, hours: number) =>
+    ({ character_id: id, character_name: name, jobs, started_at: from_now(-10), ready_at: from_now(hours) })
+
+/** A saved plan for 20 Sabres, at each of its steps. */
+export const plan_buy = plan_at(0, {
+    lines: lines(
+        [62516, 'Compressed Veldspar', 451_400], [62528, 'Compressed Plagioclase', 158_700], [62463, 'Compressed Zeolites', 5_100],
+        ...Array.from({ length: 29 }, (_, index): [number, string, number] => [16633 + index, `Moon material ${index + 1}`, 1_200 + index]),
+    ),
+})
+export const plan_ship = plan_at(1, { destination: 'Amamake', volume_m3: 13_881, collateral_isk: 442_909_084, reward_isk: 26_643_636 })
+export const plan_refine = plan_at(2, { structures: [refinery], ore: plan_ore, refiners, refiner: refiners[0] })
+/** Another member refines, a bit worse than the plan counted on. */
+export const plan_helper = plan_at(2, {
+    structures: [refinery],
+    ore: plan_ore,
+    refiners,
+    refiner: { character_id: hek.id, character_name: hek.name, refine_rate: 0.86 },
+    is_helper: true,
+    minerals: lines([34, 'Tritanium', 44_571_384], [35, 'Pyerite', 22_285_692], [36, 'Mexallon', 3_342_854]),
+    short: lines([36, 'Mexallon', 12_400]),
+})
+export const plan_invent = plan_at(3, {
+    structures: [{ ...refinery, name: 'Police Weapons Facility', type_id: 35827 }],
+    copies: [{ name: 'Sabre', copies: 5, runs: null }],
+    shares: [{ character_id: null, character_name: '', job_count: 9, jobs: [...plan_jobs([[16243, 'Thrasher Blueprint', 1, 8]], 5), ...plan_jobs([[22457, 'Sabre Blueprint', 8, 1]], 8)] }],
+})
+export const plan_react = plan_at(4, {
+    structures: [refinery],
+    shares: [
+        { character_id: kel.id, character_name: kel.name, job_count: 10, jobs: plan_jobs(reactions) },
+        { character_id: rattini.id, character_name: rattini.name, job_count: 12, jobs: plan_jobs([[16679, 'Fullerides', 12, 9]]) },
+    ],
+})
+const runs = [run(kel, 10, 14), run(rattini, 12, 5)]
+export const plan_waiting = plan_at(4, { running: { started_at: from_now(-10), ready_at: from_now(14), runs, seen: false } })
+export const plan_ready = plan_at(4, { running: { started_at: from_now(-10), ready_at: from_now(-1), runs: [run(kel, 10, -1)], seen: true } })
+export const plan_sell = plan_at(7, {
+    selling: [{ type_id: 22456, name: 'Sabre', quantity: 20, system_name: 'Amamake', unit_price_isk: 48_090_000, after_fees_isk: 914 * M }],
+})
+export const saved_plans: SavedPlanSummary[] = [
+    plan_buy,
+    { ...plan_sell, id: 8, items: [{ ...plan_sell.items[0], type_id: 24702, name: 'Hurricane' }], profit_isk: 237 * M },
+    { ...plan_waiting, id: 9, items: [{ ...plan_waiting.items[0], type_id: 11978, name: 'Scimitar', quantity: 5 }], profit_isk: 78 * M, margin_percent: 14 },
+]

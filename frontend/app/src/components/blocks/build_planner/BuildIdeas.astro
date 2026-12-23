@@ -5,7 +5,6 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildIdea } from '@dtypes/api.minmatar.org'
 import { build_page_url, one_item, short_isk } from '@helpers/build_profit'
-import { get_type_render } from '@helpers/eve_image'
 
 interface Props {
     /** At least one: without any, leave the block out. */
@@ -15,112 +14,20 @@ interface Props {
 
 const { ideas, location = '' } = Astro.props
 
-import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import BuildCard from '@components/blocks/build_planner/BuildCard.astro'
+import BuildCards from '@components/blocks/build_planner/BuildCards.astro'
 ---
 
-<section class="[ build-ideas ]" aria-labelledby="build-ideas">
-    <h2 id="build-ideas">{t('industry.planner.selling_in').replace('{place}', ideas[0].market_name)}</h2>
-    <ul role="list">
-        {ideas.map((idea) =>
-            <li>
-                <a href={build_page_url(translatePath, { items: [one_item(idea.type_id)], location })}>
-                    <img src={get_type_render(idea.type_id, 512)} alt="" width="512" height="512" loading="lazy" />
-                    <span class="[ build-ideas__text ]">
-                        <strong>{idea.name}</strong>
-                        <ProfitAmount margin_percent={idea.margin_percent}>{t('industry.planner.each').replace('{isk}', short_isk(idea.profit_each_isk))}</ProfitAmount>
-                        <small>{t('industry.planner.sold').replace('{count}', idea.sold.toLocaleString('en-US'))}</small>
-                    </span>
-                </a>
-            </li>
-        )}
-    </ul>
-</section>
-
-<style lang="scss">
-    .build-ideas {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-
-        h2 {
-            font-size: var(--step-1);
-        }
-
-        ul {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-            gap: var(--space-s);
-            margin: 0;
-            padding: 0;
-            list-style: none;
-        }
-
-        a {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            border: 1px solid var(--border-color-hover);
-            background-color: var(--component-background);
-            text-decoration: none;
-            transition: var(--fast-transition);
-
-            &:focus-visible {
-                outline: 1px solid var(--foreground);
-                outline-offset: 2px;
-            }
-        }
-
-        @media (hover: hover) {
-            a:hover {
-                border-color: var(--foreground);
-            }
-        }
-
-        img {
-            width: 100%;
-            height: auto;
-            aspect-ratio: 4 / 3;
-            object-fit: cover;
-        }
-
-        strong {
-            color: var(--highlight);
-            font-family: var(--heading-font);
-            font-size: var(--step-0);
-            font-weight: 400;
-            text-transform: uppercase;
-        }
-
-        small {
-            grid-column: 1 / -1;
-            color: var(--highlight);
-        }
-    }
-
-    .build-ideas__text {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: baseline;
-        align-content: center;
-        gap: var(--space-3xs) var(--space-xs);
-        flex: 1;
-        padding: var(--space-xs) var(--space-s);
-        font-size: var(--step--1);
-        font-weight: 600;
-
-        small {
-            font-weight: 400;
-        }
-    }
-
-    @media (max-width: 48rem) {
-        .build-ideas a {
-            flex-direction: row;
-        }
-
-        .build-ideas img {
-            width: 6rem;
-            aspect-ratio: 1;
-        }
-    }
-</style>
+<BuildCards id="build-ideas" title={t('industry.planner.selling_in').replace('{place}', ideas[0].market_name)}>
+    {ideas.map((idea) =>
+        <BuildCard
+            href={build_page_url(translatePath, { items: [one_item(idea.type_id)], location })}
+            type_id={idea.type_id}
+            name={idea.name}
+            margin_percent={idea.margin_percent}
+        >
+            <Fragment slot="amount">{t('industry.planner.each').replace('{isk}', short_isk(idea.profit_each_isk))}</Fragment>
+            <small>{t('industry.planner.sold').replace('{count}', idea.sold.toLocaleString('en-US'))}</small>
+        </BuildCard>
+    )}
+</BuildCards>

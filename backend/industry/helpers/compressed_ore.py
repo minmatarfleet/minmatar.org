@@ -1136,6 +1136,24 @@ def _top_up_ice_floor_coverage(
         ice_compressed[name] = ice_compressed.get(name, 0) + add
 
 
+def refined_output(
+    compressed: Dict[str, int], refine_rate: float
+) -> Dict[str, int]:
+    """Everything a pile of compressed ore and ice refines into."""
+    ice = {
+        name: units
+        for name, units in compressed.items()
+        if base_ore_name(name) in BASE_COMPRESSION_ICES
+    }
+    ore = {
+        name: units for name, units in compressed.items() if name not in ice
+    }
+    totals = _sum_reprocess_outputs(ore, refine_rate)
+    for name, units in _sum_ice_reprocess_outputs(ice, refine_rate).items():
+        totals[name] = totals.get(name, 0) + units
+    return totals
+
+
 def _mineral_delta(
     needs: Dict[str, int],
     expected: Dict[str, int],

@@ -67,6 +67,10 @@ def doctrine_url(doctrine_id: int) -> str:
     return site_url(f"/ships/doctrines/list/{int(doctrine_id)}")
 
 
+def build_plan_url(plan_id: int) -> str:
+    return site_url(f"/industry/planner/plans/{int(plan_id)}/")
+
+
 def voice_url() -> str:
     """The Mumble page: download, sign in, connect (linked from fleet MOTDs)."""
     return site_url("/voice")

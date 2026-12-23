@@ -44,8 +44,11 @@ delete attributes.class
                 })
             }
 
-            if (actions.parentElement !== target)
+            if (actions.parentElement !== target) {
                 target.appendChild(actions)
+                // Out of the swapped content before htmx reaches it, buttons with hx-* would do nothing.
+                window.htmx?.process(actions)
+            }
 
             if (is_mobile) {
                 document.querySelectorAll('.post-header [data-size="lg"]').forEach(element => {

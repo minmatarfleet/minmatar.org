@@ -53200,6 +53200,62 @@
         "title": "PatchOrderResponse",
         "type": "object"
       },
+      "PatchSavedPlanSchema": {
+        "properties": {
+          "finished": {
+            "default": false,
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "jobs_started": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobs Started"
+          },
+          "ping_on_discord": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ping On Discord"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refiner"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          }
+        },
+        "title": "PatchSavedPlanSchema",
+        "type": "object"
+      },
       "PayoutCodeOut": {
         "properties": {
           "confirmed": {
@@ -54001,6 +54057,55 @@
         "title": "PlanCharacterSkillsSchema",
         "type": "object"
       },
+      "PlanChoiceSchema": {
+        "description": "What the plan was made from, to open it in the planner.",
+        "properties": {
+          "build": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Build",
+            "type": "array"
+          },
+          "buy": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Buy",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildItemChoiceSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refiner"
+          }
+        },
+        "required": [
+          "items",
+          "build",
+          "buy",
+          "location"
+        ],
+        "title": "PlanChoiceSchema",
+        "type": "object"
+      },
       "PlanCompressedOreSchema": {
         "properties": {
           "belt_ore_compressed": {
@@ -54141,6 +54246,41 @@
           "mineral_delta"
         ],
         "title": "PlanCompressedOreSchema",
+        "type": "object"
+      },
+      "PlanCopiesSchema": {
+        "properties": {
+          "copies": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copies"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PlanCopiesSchema",
         "type": "object"
       },
       "PlanCostBreakdownSchema": {
@@ -54590,6 +54730,91 @@
         "title": "PlanInventionSkillsSchema",
         "type": "object"
       },
+      "PlanItemSchema": {
+        "properties": {
+          "days_to_sell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Sell"
+          },
+          "is_ship": {
+            "title": "Is Ship",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "sells_in": {
+            "title": "Sells In",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "is_ship",
+          "quantity",
+          "sells_in"
+        ],
+        "title": "PlanItemSchema",
+        "type": "object"
+      },
+      "PlanJobRunSchema": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "ready_at": {
+            "format": "date-time",
+            "title": "Ready At",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_name",
+          "jobs",
+          "started_at",
+          "ready_at"
+        ],
+        "title": "PlanJobRunSchema",
+        "type": "object"
+      },
       "PlanJobSchema": {
         "properties": {
           "activity_id": {
@@ -54722,6 +54947,35 @@
           "quantity"
         ],
         "title": "PlanLeafMaterialSchema",
+        "type": "object"
+      },
+      "PlanLineSchema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "PlanLineSchema",
         "type": "object"
       },
       "PlanMaterialSchema": {
@@ -54931,6 +55185,35 @@
           "characters"
         ],
         "title": "PlanProgress",
+        "type": "object"
+      },
+      "PlanRefinerSchema": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "refine_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refine Rate"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "PlanRefinerSchema",
         "type": "object"
       },
       "PlanRequestSchema": {
@@ -55393,6 +55676,342 @@
           "leaf_materials"
         ],
         "title": "PlanResponseSchema",
+        "type": "object"
+      },
+      "PlanRunningSchema": {
+        "properties": {
+          "ready_at": {
+            "format": "date-time",
+            "title": "Ready At",
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanJobRunSchema"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "seen": {
+            "default": false,
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "started_at",
+          "ready_at",
+          "runs"
+        ],
+        "title": "PlanRunningSchema",
+        "type": "object"
+      },
+      "PlanSellingSchema": {
+        "properties": {
+          "after_fees_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Fees Isk"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "PlanSellingSchema",
+        "type": "object"
+      },
+      "PlanShareSchema": {
+        "description": "The jobs one character starts.",
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "job_count": {
+            "title": "Job Count",
+            "type": "integer"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStageJobSchema"
+            },
+            "title": "Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "character_name",
+          "job_count",
+          "jobs"
+        ],
+        "title": "PlanShareSchema",
+        "type": "object"
+      },
+      "PlanStageJobSchema": {
+        "properties": {
+          "activity_id": {
+            "title": "Activity Id",
+            "type": "integer"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "activity_id",
+          "jobs",
+          "runs"
+        ],
+        "title": "PlanStageJobSchema",
+        "type": "object"
+      },
+      "PlanStageSchema": {
+        "description": "One stage. Each kind fills in its own fields.",
+        "properties": {
+          "collateral_isk": {
+            "default": 0,
+            "title": "Collateral Isk",
+            "type": "integer"
+          },
+          "copies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanCopiesSchema"
+            },
+            "title": "Copies",
+            "type": "array"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "is_helper": {
+            "default": false,
+            "title": "Is Helper",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "minerals": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Minerals",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "ore": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Ore",
+            "type": "array"
+          },
+          "refiner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanRefinerSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refiners": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanRefinerSchema"
+            },
+            "title": "Refiners",
+            "type": "array"
+          },
+          "reward_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Isk"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanRunningSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selling": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanSellingSchema"
+            },
+            "title": "Selling",
+            "type": "array"
+          },
+          "shares": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanShareSchema"
+            },
+            "title": "Shares",
+            "type": "array"
+          },
+          "short": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanLineSchema"
+            },
+            "title": "Short",
+            "type": "array"
+          },
+          "structures": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BuildStructureSchema"
+            },
+            "title": "Structures",
+            "type": "array"
+          },
+          "volume_m3": {
+            "default": 0,
+            "title": "Volume M3",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "number"
+        ],
+        "title": "PlanStageSchema",
+        "type": "object"
+      },
+      "PlanStageSummarySchema": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "ship",
+              "refine",
+              "invent",
+              "react",
+              "build",
+              "return",
+              "sell"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "PlanStageSummarySchema",
         "type": "object"
       },
       "PlanStepResponse": {
@@ -63714,6 +64333,199 @@
           "open_now"
         ],
         "title": "RuleSettingResponse",
+        "type": "object"
+      },
+      "SavedPlanIdSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SavedPlanIdSchema",
+        "type": "object"
+      },
+      "SavedPlanSchema": {
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/PlanChoiceSchema"
+          },
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PlanStageSchema"
+          },
+          "fees_percent": {
+            "title": "Fees Percent",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "ping_on_discord": {
+            "title": "Ping On Discord",
+            "type": "boolean"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "seconds_left": {
+            "title": "Seconds Left",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStageSummarySchema"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "items",
+          "system_name",
+          "cost_isk",
+          "stage",
+          "stages",
+          "seconds_left",
+          "choice",
+          "ping_on_discord",
+          "fees_percent",
+          "current"
+        ],
+        "title": "SavedPlanSchema",
+        "type": "object"
+      },
+      "SavedPlanSummarySchema": {
+        "description": "A plan the caller is working through.",
+        "properties": {
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStageSummarySchema"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "items",
+          "system_name",
+          "cost_isk",
+          "stage",
+          "stages"
+        ],
+        "title": "SavedPlanSummarySchema",
         "type": "object"
       },
       "ScheduleChange": {
@@ -108896,6 +109708,329 @@
           }
         ],
         "summary": "Send a member who refines for others a Discord message, in the caller's words, asking them to refine ore",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/saved-plans": {
+      "get": {
+        "operationId": "industry_endpoints_planner_get_saved_plans_get_saved_plans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedPlanSummarySchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The caller's own unfinished build plans, newest first",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "post": {
+        "operationId": "industry_endpoints_planner_post_saved_plan_post_saved_plan",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanIdSchema"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Save a build of up to ten items at the picked location as the caller's own plan, with what to buy, ship, refine, invent, react, build and sell",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/saved-plans/{plan_id}": {
+      "delete": {
+        "operationId": "industry_endpoints_planner_delete_saved_plan_delete_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete one of the caller's unfinished build plans",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "get": {
+        "operationId": "industry_endpoints_planner_get_saved_plan_get_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One of the caller's own build plans, with everything about the stage it is at, or about the asked stage",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "patch": {
+        "operationId": "industry_endpoints_planner_patch_saved_plan_patch_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSavedPlanSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Move one of the caller's build plans to a stage, say its jobs are running, pick who refines, switch its Discord message, or finish it",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      },
+      "put": {
+        "operationId": "industry_endpoints_planner_put_saved_plan_put_saved_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildProfitRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlanIdSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change what one of the caller's build plans makes, and where. It stays at the stage it was at",
         "tags": [
           "Industry",
           "Industry - Planner"

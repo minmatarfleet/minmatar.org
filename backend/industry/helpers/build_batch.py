@@ -196,7 +196,7 @@ def _tree(type_id: int) -> Set[int]:
     return found
 
 
-def _own_options(choice: ItemChoice, options: BuildOptions) -> BuildOptions:
+def item_options(choice: ItemChoice, options: BuildOptions) -> BuildOptions:
     """The options without the parts this item doesn't use, so picking one
     for another item leaves this one's answer cached."""
     if not options.build and not options.buy:
@@ -213,7 +213,7 @@ def uncached_items(request: BatchRequest) -> int:
     """How many of the items still have to be worked out."""
     with stored_data():
         return sum(
-            not is_cached(choice, _own_options(choice, request.options))
+            not is_cached(choice, item_options(choice, request.options))
             for choice in request.items
         )
 
@@ -228,7 +228,7 @@ def build_batch(request: BatchRequest) -> dict:
     request.checked()
     with stored_data():
         options = [
-            _own_options(choice, request.options) for choice in request.items
+            item_options(choice, request.options) for choice in request.items
         ]
         items = [
             build_profit(choice, own)
@@ -295,7 +295,7 @@ def with_refiners(
         by_item = [
             compare_refiners(
                 choice,
-                _own_options(choice, request.options),
+                item_options(choice, request.options),
                 facility,
                 wanted,
             )
@@ -318,7 +318,7 @@ def better_sizes(request: BatchRequest, location: str) -> dict:
     with stored_data():
         return compare_sizes(
             choice,
-            _own_options(choice, request.options),
+            item_options(choice, request.options),
             get_facility(location),
         )
 

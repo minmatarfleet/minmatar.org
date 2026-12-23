@@ -44,7 +44,7 @@ import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
             <BuildTabs choice={choice} profit={profit} settings={settings} signed_in={!!auth_token} /> :
             <EmptyState title={t(profit.items.length > 1 ? 'industry.planner.nowhere_all' : 'industry.planner.nowhere')} />
         }
-        <BuildHeader choice={choice} name={profit.items[0].name} profit={profit} settings={settings} oob={true} />
+        <BuildHeader choice={choice} name={profit.items[0].name} profit={profit} settings={settings} signed_in={!!auth_token} oob={true} />
     </>
     :
     <EmptyState title={t('industry.planner.nowhere')} />

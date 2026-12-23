@@ -53,7 +53,10 @@ from industry.helpers.build_planner import (
     get_recipe,
     plan_build,
 )
-from industry.helpers.compressed_ore import build_compressed_ore_plan
+from industry.helpers.compressed_ore import (
+    CompressedOrePlan,
+    build_compressed_ore_plan,
+)
 from industry.helpers.cost_breakdown import jita_sell_unit_prices_by_type_id
 from industry.helpers.facility_profiles import (
     get_facility_refine_rate,
@@ -605,6 +608,31 @@ def _ore_plan(plan: BuildPlan, facility: Facility, options: BuildOptions):
     if sum(1 for price in priced.values() if price) < len(ore_names):
         return None
     return ore
+
+
+@dataclass(frozen=True)
+class PlannedItem:
+    """An item's jobs and materials at one location."""
+
+    eve_type: EveType
+    market: SellMarket
+    plan: BuildPlan
+    # None: the minerals are bought as they are.
+    ore: Optional[CompressedOrePlan]
+
+
+def plan_item(
+    choice: ItemChoice, options: BuildOptions, facility: Facility
+) -> PlannedItem:
+    """The plan behind the item's row at a location."""
+    item = _load_item(choice, options)
+    plan, _ = _best_plan(item.eve_type, item.choice, facility, options)
+    return PlannedItem(
+        eve_type=item.eve_type,
+        market=item.market,
+        plan=plan,
+        ore=_ore_plan(plan, facility, options),
+    )
 
 
 def _navy_blueprint(eve_type: EveType, quantity: int) -> Tuple[int, bool]:

@@ -1451,6 +1451,12 @@ export type BuildList = ApiResponse<'BuildListSchema'>
 /** A ship selling at our staging market that is worth building. */
 export type BuildIdea = ApiResponse<'BuildIdeaSchema'>
 
+/** A plan a pilot is working through, as its card shows it, and in full with one of its stages. */
+export type SavedPlanSummary = ApiResponse<'SavedPlanSummarySchema'>
+export type SavedPlan = ApiResponse<'SavedPlanSchema'>
+export type PlanStage = ApiResponse<'PlanStageSchema'>
+export type SavedPlanPatch = ApiRequest<'PatchSavedPlanSchema'>
+
 // Reactions tracker (GET /api/industry/reactions)
 export type Reactions = ApiResponse<'ReactionsResponse'>
 export type ReactionRow = ApiResponse<'ReactionRowResponse'>

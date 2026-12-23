@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 
-from app.links import site_url
+from app.links import build_plan_url, site_url
 from notifications.discord_format import escape_markdown
 from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
@@ -399,6 +399,43 @@ REFINING_ASKED = register(
         channels=(NotificationChannel.DISCORD,),
         defaults={NotificationChannel.DISCORD: True},
         render=render_refining_asked,
+        supports_topic_subscription=False,
+    )
+)
+
+
+_READY = {
+    "invent": "blueprint copies",
+    "react": "reactions",
+    "build": "builds",
+}
+
+
+def render_build_plan_ready(ctx: dict) -> dict:
+    title = f"Your {_READY[ctx['kind']]} are ready"
+    url = build_plan_url(ctx["plan_id"])
+    return {
+        "title": title,
+        "body": ctx["title"],
+        "url": url,
+        "discord_message": (
+            f"{escape_markdown(ctx['title'])}: collect them, then open "
+            f"[your plan]({url}) for the next step."
+        ),
+    }
+
+
+BUILD_PLAN_READY = register(
+    NotificationType(
+        key="industry.plan.ready",
+        feature="industry",
+        label="When the jobs of my build plan are ready",
+        description=(
+            "Only for plans with Ping me on Discord on, in the build planner."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_build_plan_ready,
         supports_topic_subscription=False,
     )
 )

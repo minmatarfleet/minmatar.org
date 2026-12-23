@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
 import {
-    build_help, build_ideas, build_invention, build_list, build_loss, build_profit, build_refining, build_sizes,
+    build_help, build_ideas, build_invention, build_list, build_loss, build_profit, build_refining, build_sizes, plan_buy, plan_refine, plan_ship, saved_plans,
 } from '../../rust/fixtures/features/industry'
 
 const mocks = vi.hoisted(() => ({
@@ -15,6 +15,11 @@ const mocks = vi.hoisted(() => ({
     improvements: vi.fn(),
     help: vi.fn(),
     ask: vi.fn(),
+    plans: vi.fn(),
+    plan: vi.fn(),
+    save: vi.fn(),
+    change: vi.fn(),
+    remove: vi.fn(),
 }))
 vi.mock('@helpers/api.minmatar.org/industry', async (original) => ({
     ...(await original<any>()),
@@ -24,6 +29,11 @@ vi.mock('@helpers/api.minmatar.org/industry', async (original) => ({
     get_build_improvements: mocks.improvements,
     set_refining_help: mocks.help,
     ask_refiner: mocks.ask,
+    get_saved_plans: mocks.plans,
+    get_saved_plan: mocks.plan,
+    save_plan: mocks.save,
+    change_saved_plan: mocks.change,
+    delete_saved_plan: mocks.remove,
 }))
 vi.mock('@helpers/sde/items', async (original) => ({
     ...(await original<any>()),
@@ -33,8 +43,11 @@ vi.mock('@helpers/sde/items', async (original) => ({
 
 import OldPlanner from '@/pages/industry/orders/planner.astro'
 import PlannerPage from '@/pages/industry/planner/index.astro'
+import PlanPage from '@/pages/industry/planner/plans/[plan_id].astro'
 import AskPartial from '@/pages/partials/ask_refiner_component.astro'
 import ImprovementsPartial from '@/pages/partials/build_improvements_component.astro'
+import SavePlanPartial from '@/pages/partials/build_plan_component.astro'
+import StepPartial from '@/pages/partials/build_plan_step_component.astro'
 import ListPartial from '@/pages/partials/build_list_component.astro'
 import ProfitPartial from '@/pages/partials/build_profit_component.astro'
 import HelpPartial from '@/pages/partials/refining_help_component.astro'
@@ -63,6 +76,11 @@ beforeEach(() => {
     mocks.ideas.mockReset().mockResolvedValue(build_ideas)
     mocks.search.mockReset().mockResolvedValue([{ type_id: 22456, type_name: 'Sabre' }])
     mocks.name.mockReset().mockResolvedValue('Sabre')
+    mocks.plans.mockReset().mockResolvedValue([])
+    mocks.plan.mockReset().mockResolvedValue(plan_buy)
+    mocks.save.mockReset().mockResolvedValue(7)
+    mocks.change.mockReset().mockResolvedValue(plan_ship)
+    mocks.remove.mockReset().mockResolvedValue(undefined)
 })
 
 describe('without an item', () => {
@@ -347,11 +365,9 @@ describe('who refines', () => {
         expect(tag(page, `refiner-${characters[1].character_id}`)).toContain(`value="${characters[1].character_id}"`)
         expect(page).toContain(`Ask ${helpers[0].character_name}`)
         expect(page).toContain('Could you refine ore for 10 Maelstrom for me in Amamake? All compressed: 8.7M Veldspar, 3.7M Plagioclase, 325K Zeolites.')
-        // The plan refines with the picked character.
-        expect(page).toContain(`character=${characters[0].character_id}`)
     })
 
-    test('a helper picked shows, and the plan takes only their yield', async () => {
+    test('a helper picked shows, and the plan is saved with them', async () => {
         const helper = build_refining.refiners!.helpers[0]
         mocks.profit.mockResolvedValue({
             ...build_refining,
@@ -360,9 +376,7 @@ describe('who refines', () => {
         })
         const page = (await (await render(PlannerPage, `${PATH}&refiner=${helper.character_id}`, signed_in)).text()).replace(/&#38;|&amp;/g, '&')
         expect(page).toContain('Refines for you')
-        const plan = page.match(/orders\/planner\/\?[^"]*/)![0]
-        expect(plan).toContain('refine=0.86')
-        expect(plan).not.toContain(`character=${helper.character_id}`)
+        expect(page).toContain(`refiner=${helper.character_id}&quot;}`)
     })
 
     test('signed out it says the best skills are assumed, and shows nobody', async () => {
@@ -464,5 +478,129 @@ describe('asking someone to refine', () => {
         expect((await post(AskPartial, PATH, { ...FORM, character_id: '' }, signed_in.headers)).status).toBe(404)
         expect((await post(AskPartial, PATH, { ...FORM, query: '' }, signed_in.headers)).status).toBe(404)
         expect((await render(AskPartial, PATH, signed_in)).status).toBe(404)
+    })
+})
+
+describe('saved plans', () => {
+    const PAGE = '/industry/planner/plans/7/'
+    const STEP = '/partials/build_plan_step_component/?plan=7'
+    const signed = { 'HX-Request': 'true', ...signed_in.headers }
+    const text = async (response: Response) => (await response.text()).replace(/&#38;|&amp;/g, '&')
+    const plan_page = async (path = PAGE, init: RequestInit = signed_in) => {
+        const container = await AstroContainer.create()
+        return await container.renderToResponse(PlanPage as any, { request: new Request(`http://localhost${path}`, init), params: { plan_id: '7' } })
+    }
+
+    test('the first screen shows them instead of the ships that sell', async () => {
+        mocks.plans.mockResolvedValue(saved_plans)
+        const page = await text(await render(PlannerPage, '/industry/planner/', signed_in))
+        expect(page).toContain('Your plans')
+        expect(page).toContain('/industry/planner/plans/7/')
+        expect(page).not.toContain('Selling in Amamake')
+        expect(mocks.ideas).not.toHaveBeenCalled()
+    })
+
+    test('without any, or when they cannot be read, the ships that sell show', async () => {
+        expect(await text(await render(PlannerPage, '/industry/planner/', signed_in))).toContain('Selling in Amamake')
+        mocks.plans.mockRejectedValue(new Error('down'))
+        expect(await text(await render(PlannerPage, '/industry/planner/', signed_in))).toContain('Selling in Amamake')
+        await render(PlannerPage, '/industry/planner/')
+        expect(mocks.plans).toHaveBeenCalledTimes(2)
+    })
+
+    test('Plan it saves with a login, and opens the step-by-step planner without', async () => {
+        const path = '/industry/planner/?type_id=22456'
+        const member = await text(await render(PlannerPage, path, signed_in))
+        expect(member).toContain('/partials/build_plan_component/')
+        expect(member).not.toContain('/industry/orders/planner/')
+        const guest = await html(PlannerPage, path)
+        expect(guest).toContain('/industry/orders/planner/')
+        expect(guest).not.toContain('/partials/build_plan_component/')
+    })
+
+    test('changing a saved plan leads back to its steps', async () => {
+        const page = await text(await render(PlannerPage, '/industry/planner/?type_id=22456&plan=7', signed_in))
+        expect(page).toContain('Update the plan')
+        expect(page).toContain('name="plan" value="7"')
+        expect(page).toContain('href="/industry/planner/plans/7/"')
+    })
+
+    test('saving goes to the plan; a new one and a changed one', async () => {
+        const response = await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=22456&quantity=20&location=amamake' }, signed)
+        expect(response.headers.get('HX-Redirect')).toBe(PAGE)
+        expect(mocks.save.mock.calls[0]).toMatchObject([TOKEN, { items: [{ type_id: 22456, quantity: 20 }], location: 'amamake' }, null])
+        await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=22456&plan=7' }, signed)
+        expect(mocks.save.mock.calls[1][2]).toBe(7)
+    })
+
+    test('a plan that is not saved says why; nothing to save, or no login, saves nothing', async () => {
+        mocks.save.mockRejectedValue(new Error('You have 20 plans. Finish or delete one first'))
+        const failed = await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=5' }, signed)
+        expect(failed.headers.get('HX-Redirect')).toBeNull()
+        expect(await failed.text()).toContain('You have 20 plans')
+        mocks.save.mockClear()
+        expect((await post(SavePlanPartial, '/partials/build_plan_component/', { query: '' }, signed)).status).toBe(404)
+        expect((await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=5' })).headers.get('HX-Redirect')).toContain('auth_init')
+        expect(mocks.save).not.toHaveBeenCalled()
+    })
+
+    test('the page shows the step it is at, or the one asked for', async () => {
+        const page = await text(await plan_page())
+        expect(page).toContain('Buy 32 items in Jita')
+        expect(page).toContain('type_id=22456&quantity=20&location=amamake&plan=7')
+        expect(page).toContain('Delete plan')
+        expect(mocks.plan).toHaveBeenLastCalledWith(TOKEN, 7, null)
+        await plan_page(`${PAGE}?step=2`)
+        expect(mocks.plan).toHaveBeenLastCalledWith(TOKEN, 7, 2)
+    })
+
+    test('a plan that is gone, one that cannot be read, and no login', async () => {
+        mocks.plan.mockResolvedValue(null)
+        expect(await text(await plan_page())).toContain('This plan is finished or deleted.')
+        mocks.plan.mockRejectedValue(new Error('down'))
+        expect(await text(await plan_page())).toContain(STEP)
+        expect((await plan_page(PAGE, {})).status).toBe(302)
+    })
+
+    test('a button moves the plan on, and the header follows', async () => {
+        const response = await post(StepPartial, STEP, { stage: '1' }, signed)
+        expect(mocks.change).toHaveBeenCalledWith(TOKEN, 7, { finished: false, stage: 1 })
+        expect(response.headers.get('HX-Replace-Url')).toBe(PAGE)
+        const page = await text(response)
+        expect(page).toContain('Ship to Amamake')
+        expect(page).toContain('hx-swap-oob="true"')
+    })
+
+    test('looking at a step, and picking who refines there', async () => {
+        mocks.plan.mockResolvedValue({ ...plan_refine, stage: 4 })
+        const looked = await render(StepPartial, `${STEP}&step=2`, signed_in)
+        expect(mocks.plan).toHaveBeenLastCalledWith(TOKEN, 7, 2)
+        expect(looked.headers.get('HX-Replace-Url')).toBe(`${PAGE}?step=2`)
+
+        mocks.change.mockResolvedValue({ ...plan_ship, stage: 4 })
+        expect(await text(await post(StepPartial, STEP, { refiner: '5', step: '2' }, signed))).toContain('Refine 3 ores')
+        expect(mocks.change).toHaveBeenLastCalledWith(TOKEN, 7, { finished: false, refiner: 5 })
+    })
+
+    test('finished and deleted plans go back to the planner', async () => {
+        expect((await post(StepPartial, STEP, { finish: '1' }, signed)).headers.get('HX-Redirect')).toBe('/industry/planner/')
+        expect(mocks.remove).not.toHaveBeenCalled()
+        expect((await post(StepPartial, `${STEP}&delete=1`, {}, signed)).headers.get('HX-Redirect')).toBe('/industry/planner/')
+        expect(mocks.remove).toHaveBeenCalledWith(TOKEN, 7)
+        // A link never deletes.
+        mocks.remove.mockClear()
+        await render(StepPartial, `${STEP}&delete=1`, signed_in)
+        expect(mocks.remove).not.toHaveBeenCalled()
+    })
+
+    test('a change that fails leaves the step under an alert', async () => {
+        mocks.change.mockRejectedValue(new Error('They can\'t refine this. Pick someone else'))
+        const response = await post(StepPartial, STEP, { refiner: '5' }, signed)
+        expect(response.headers.get('HX-Reswap')).toBe('beforeend')
+        expect(await text(response)).toContain('Pick someone else')
+        mocks.plan.mockResolvedValue(null)
+        expect(await text(await render(StepPartial, STEP, signed_in))).toContain('This plan is finished or deleted.')
+        expect((await render(StepPartial, '/partials/build_plan_step_component/', signed_in)).status).toBe(404)
+        expect((await render(StepPartial, STEP)).status).toBe(302)
     })
 })

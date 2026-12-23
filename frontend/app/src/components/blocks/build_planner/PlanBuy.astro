@@ -1,0 +1,84 @@
+---
+/** What to buy, as pictures; the last one opens the whole list. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { PlanStage } from '@dtypes/api.minmatar.org'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    stage:  PlanStage;
+}
+
+const { stage: { lines, copies } } = Astro.props
+/** How many pictures fit in one row. */
+const FIT = { desktop: 12, phone: 5 }
+const pictures = lines.slice(0, FIT.desktop)
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import PlanLines from '@components/blocks/build_planner/PlanLines.astro'
+---
+
+<div class="[ plan-buy ]">
+    {pictures.map(({ type_id, name, quantity }) =>
+        <span class="[ plan-buy__item ]" title={`${number_thousand_separator(quantity)} ${name}`}>
+            {type_id && <ItemPicture item_id={type_id} item_name={name} size={32} />}
+        </span>
+    )}
+    <DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ plan-buy__all ]" aria-label={t('industry.planner.all_items')}>
+        {lines.length > FIT.desktop ? <span class="[ plan-buy__desktop ]">+{lines.length - FIT.desktop}</span> : <span class="[ plan-buy__desktop ]">…</span>}
+        <span class="[ plan-buy__phone ]">{lines.length > FIT.phone ? `+${lines.length - FIT.phone}` : '…'}</span>
+        <div slot="dialog" class="[ plan-buy__list ]">
+            <h2>{t('industry.planner.all_items')}</h2>
+            <PlanLines lines={lines} label={t('industry.planner.item')} />
+        </div>
+    </DialogButton>
+</div>
+{copies.map(({ name, runs }) => runs && <p>{t('industry.planner.faction_copies').replace('{runs}', number_thousand_separator(runs)).replace('{name}', name)}</p>)}
+
+<style lang="scss">
+    .plan-buy {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+
+        :global(.plan-buy__all) {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--border-color-hover);
+            color: var(--highlight);
+        }
+    }
+
+    .plan-buy__phone {
+        display: none;
+    }
+
+    .plan-buy__list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .plan-buy {
+            gap: var(--space-3xs);
+        }
+
+        .plan-buy__item:nth-of-type(n + 6),
+        .plan-buy__desktop {
+            display: none;
+        }
+
+        .plan-buy__phone {
+            display: inline;
+        }
+    }
+</style>

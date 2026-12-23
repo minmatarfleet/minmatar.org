@@ -20,10 +20,12 @@ interface Props {
     /** Null while the profit can't be worked out: only the item and the amount show. */
     profit:     BuildProfit | null;
     settings:   BuildSettings;
+    /** "Plan it" saves a plan. */
+    signed_in?: boolean;
     oob?:       boolean;
 }
 
-const { choice, name, profit, settings, oob = false } = Astro.props
+const { choice, name, profit, settings, signed_in = false, oob = false } = Astro.props
 
 const is_list = choice.items.length > 1 || choice.adding
 const items = profit?.items ?? []
@@ -85,7 +87,7 @@ import PageTitle from '@components/page/PageTitle.astro'
                     <LazyPartial url={improvements_url(translatePath, { ...choice, items: shown, location: location.key })} indicator={false} class="[ build-header__hint ]" />
                 }
             </div>
-            <BuildActions choice={choice} items={items} location={location} settings={settings} refiner={profit.refiner} />
+            <BuildActions choice={{ ...choice, items: shown }} signed_in={signed_in} items={items} location={location} settings={settings} />
         </>
     }
 </div>

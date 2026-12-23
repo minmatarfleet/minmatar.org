@@ -31,3 +31,10 @@ test("PageActions moves the live node after Alpine init instead of gating on vie
   expect(result).toContain("appendChild");
   expect(result).toContain("page-actions-slot");
 });
+
+test("PageActions hands a moved node to htmx, which only processes the swapped content", async () => {
+  const container = await AstroContainer.create();
+  const result = await container.renderToString(PageActions, { slots: { default: "<button>Go</button>" } });
+
+  expect(result).toContain("window.htmx?.process(actions)");
+});

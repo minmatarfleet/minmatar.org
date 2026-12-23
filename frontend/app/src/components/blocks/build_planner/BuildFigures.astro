@@ -1,0 +1,43 @@
+---
+/** The figures under a build's name: a `<div>` with a `<dt>` and a `<dd>` for each. */
+---
+
+<dl class="[ build-figures ]"><slot /></dl>
+
+<style lang="scss">
+    .build-figures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-l);
+        margin: 0;
+
+        :global(dt) {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: var(--space-m);
+            color: var(--foreground);
+            font-size: var(--step--1);
+        }
+
+        :global(dd) {
+            margin: 0;
+            color: var(--highlight);
+            font-size: var(--step-1);
+            font-weight: 600;
+        }
+
+        :global(.page-help) {
+            width: var(--space-m);
+            height: var(--space-m);
+            font-size: var(--step--2);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-figures {
+            justify-content: space-between;
+            gap: var(--space-xs);
+        }
+    }
+</style>
