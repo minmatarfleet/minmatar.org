@@ -36,3 +36,11 @@ export const OutsideTheTopTen = {
         await expect(canvasElement.querySelector('.stamp__mark')).toBeNull()
     },
 }
+
+export const SomeoneWhoLeft = {
+    args: { deployment: { ...deployment_detail, top: [] } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(canvasElement).toHaveTextContent('of 21 fleets')
+        await expect(canvasElement).not.toHaveTextContent('Most days fought')
+    },
+}

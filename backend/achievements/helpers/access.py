@@ -10,6 +10,12 @@ from groups.helpers.feature_access import is_community_member, require_feature
 VIEW_FEATURE = "tribes.roster.view"
 
 
+def can_see_pilots(viewer) -> bool:
+    """The names of other pilots. Somebody who left still has their own page,
+    without them."""
+    return require_feature(viewer, VIEW_FEATURE) is None
+
+
 def _flies_with_us(user) -> bool:
     """Ours now, on leave, or fought in a deployment before they left. Any
     other login answers like an unknown one."""

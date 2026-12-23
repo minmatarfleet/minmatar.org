@@ -276,11 +276,18 @@ def deployment_parts(
     return ranked, fleets
 
 
+class AreaUnknown(Exception):
+    """The campaign's systems can't be worked out right now."""
+
+
 def most_days_fought(campaign: Campaign) -> tuple[int, int] | None:
-    """``(user_id, days)`` of the pilot who fought on the most days."""
+    """``(user_id, days)`` of the pilot who fought on the most days, or None
+    when nobody did."""
     result = deployment_parts(deployment_for_campaign(campaign))
+    if result is None:
+        raise AreaUnknown(campaign.slug)
     active = User.objects.filter(is_active=True)
-    for user_id, part in result[0] if result else ():
+    for user_id, part in result[0]:
         if active.filter(id=user_id).exists():
             return user_id, len(part.days)
     return None

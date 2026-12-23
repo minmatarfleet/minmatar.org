@@ -142,6 +142,15 @@ class AchievementsApiTests(TestCase):
         self.assertEqual(body["top"][0]["character_name"], "Bran")
         self.assertEqual(self.get(path, self.outsider).status_code, 403)
 
+    def test_someone_who_left_sees_their_part_but_no_other_names(self):
+        self.seed_deployment()
+        path = (
+            f"/pilots/{self.main.character_id}/deployments/providence-2nd-war"
+        )
+        body = self.get(path, self.user).json()
+        self.assertEqual(body["days"], 1)
+        self.assertEqual(body["top"], [])
+
     def test_hiding_a_campaign_hides_its_stamp_at_once(self):
         self.seed_deployment()
         self.campaign.undisclosed = True

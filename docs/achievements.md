@@ -36,7 +36,7 @@ top pilot. They show on `/account/` (the Achievements tab, and the three best in
 You always see your own. Another pilot's page is for members who can see tribe rosters (feature `tribes.roster.view`), and
 only by the pilot's main: an alt's id answers 404 like an unknown one, so a page never says whose alt a character is. A
 campaign that isn't disclosed has no stamp. A login that never flew with us has no page; someone who left keeps theirs if
-they fought in a deployment.
+they fought in a deployment. In their own deployments they see their part, but not the names of the ten who fought most.
 
 ## Adding a deployment
 

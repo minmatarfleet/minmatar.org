@@ -2,7 +2,7 @@ from ninja import Router
 
 from achievements.constants import TOP_PILOTS
 from achievements.endpoints.schemas import PilotDeploymentDetail
-from achievements.helpers.access import pilot_by_main
+from achievements.helpers.access import can_see_pilots, pilot_by_main
 from achievements.helpers.deployments import all_deployments
 from achievements.models import DeploymentTotals, PilotDeployment
 from app.errors import ErrorResponse
@@ -35,10 +35,14 @@ def get_pilot_deployment(request, character_id: int, code: str):
     if deployment is None or mine is None:
         return 404, {"detail": "This pilot has no stamp for that deployment."}
     totals = DeploymentTotals.objects.filter(deployment=code).first()
-    leaders = list(
-        PilotDeployment.objects.filter(
-            deployment=code, rank__lte=TOP_PILOTS
-        ).order_by("rank")
+    leaders = (
+        list(
+            PilotDeployment.objects.filter(
+                deployment=code, rank__lte=TOP_PILOTS
+            ).order_by("rank")
+        )
+        if can_see_pilots(request.user)
+        else []
     )
     mains = primary_refs_for_users([row.user_id for row in leaders])
     return {

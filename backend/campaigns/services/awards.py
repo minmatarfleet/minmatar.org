@@ -38,8 +38,13 @@ def close_campaign(campaign: Campaign) -> int:
 
 
 def award_ever_present() -> int:
-    """Ever Present, a day after each campaign ends. Runs with every stamp
+    """Ever Present, a day after each campaign ends, by the days its stamps
+    are ranked on. Runs with every stamp
     refresh, so one that failed is tried again."""
+    # achievements reads campaigns, so import it late.
+    # pylint: disable-next=import-outside-toplevel
+    from achievements.helpers.deployments import AreaUnknown, most_days_fought
+
     now = timezone.now()
     label, metric = next(
         (label, metric)
@@ -57,10 +62,13 @@ def award_ever_present() -> int:
     )
     awarded = 0
     for campaign in ended:
-        # Nobody fought (a plexing campaign): the days they were active.
-        winner = _most_days_fought(campaign) or _best_stat(
-            campaign, "active_days"
-        )
+        try:
+            winner = most_days_fought(campaign)
+        except AreaUnknown:
+            continue  # the next refresh tries again
+        if winner is None:
+            # Nobody fought (a plexing campaign): the days they were active.
+            winner = _best_stat(campaign, "active_days")
         awarded += _give(campaign, EVER_PRESENT, label, metric, winner)
     return awarded
 
@@ -92,13 +100,3 @@ def _best_stat(campaign: Campaign, metric: str) -> tuple[int, int] | None:
     )
     value = getattr(best, metric, 0)
     return (best.user_id, value) if value else None
-
-
-def _most_days_fought(campaign: Campaign) -> tuple[int, int] | None:
-    """The same days the campaign's stamps are ranked on, so Ever Present is
-    the pilot shown first there."""
-    # achievements reads campaigns, so import it late.
-    # pylint: disable-next=import-outside-toplevel
-    from achievements.helpers.deployments import most_days_fought
-
-    return most_days_fought(campaign)

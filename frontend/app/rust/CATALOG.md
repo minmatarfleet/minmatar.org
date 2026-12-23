@@ -981,7 +981,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 
 - **Account/AchievementSheets**: `frontend/app/rust/stories/features/account/AchievementSheets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Few Stamps, New Pilot, Another Pilot With None, Not In Our Corporations
 - **Account/CharacterRolesGrid**: `frontend/app/rust/stories/features/account/CharacterRolesGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/account`. Scenarios: Default, Filled In From Skills, Role Added In The Admin, No Characters
-- **Account/DeploymentWindow**: `frontend/app/rust/stories/features/account/DeploymentWindow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Outside The Top Ten
+- **Account/DeploymentWindow**: `frontend/app/rust/stories/features/account/DeploymentWindow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Outside The Top Ten, Someone Who Left
 - **Account/DiscordLoginNotice**: `frontend/app/rust/stories/features/account/DiscordLoginNotice.stories.ts`. Scenarios: Sign In, To Apply, Failed
 - **Account/PilotMasthead**: `frontend/app/rust/stories/features/account/PilotMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Another Pilot, On Trial
 - **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link

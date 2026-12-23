@@ -177,6 +177,17 @@ class CampaignDeploymentTests(TestCase):
         self.assertEqual(awards.award_ever_present(), 0)
         self.assertFalse(CampaignAward.objects.exists())
 
+    def test_ever_present_waits_for_an_area_it_can_read(self):
+        CampaignParticipantStat.objects.create(
+            campaign=self.campaign, user=self.user, active_days=6, points=1
+        )
+        self.end_campaign(hours_ago=25)
+        with patch.object(
+            deployments.Deployment, "system_ids", return_value=set()
+        ):
+            self.assertEqual(awards.award_ever_present(), 0)
+        self.assertEqual(awards.award_ever_present(), 1)
+
     def test_days_in_a_retired_system_still_count(self):
         make_kill(timezone.now() - timedelta(days=1), self.main, system=KAMELA)
         self.campaign.systems.update(retired_at=timezone.now())

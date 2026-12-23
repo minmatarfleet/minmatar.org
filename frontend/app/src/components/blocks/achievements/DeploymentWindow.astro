@@ -55,19 +55,21 @@ import Stamp from '@components/blocks/achievements/Stamp.astro'
             )}
         </dl>
 
-        <h3>{t('achievements.deployment.top')}</h3>
-        <ol class="[ deployment-window__top ]" role="list">
-            {deployment.top.map((pilot) =>
-                <li class:list={{ 'is-pilot': pilot.character_id === character_id }}>
-                    <a href={translatePath(`/alliance/pilots/${pilot.character_id}/`)}>
-                        <span class="[ deployment-window__rank ]">{pilot.rank}</span>
-                        <CharacterPicture character_id={pilot.character_id} character_name={pilot.character_name} size={32} inert />
-                        <span class="[ deployment-window__name ]">{pilot.character_name}</span>
-                        <span>{days(pilot.days)}</span>
-                    </a>
-                </li>
-            )}
-        </ol>
+        {deployment.top.length > 0 && <>
+            <h3>{t('achievements.deployment.top')}</h3>
+            <ol class="[ deployment-window__top ]" role="list">
+                {deployment.top.map((pilot) =>
+                    <li class:list={{ 'is-pilot': pilot.character_id === character_id }}>
+                        <a href={translatePath(`/alliance/pilots/${pilot.character_id}/`)}>
+                            <span class="[ deployment-window__rank ]">{pilot.rank}</span>
+                            <CharacterPicture character_id={pilot.character_id} character_name={pilot.character_name} size={32} inert />
+                            <span class="[ deployment-window__name ]">{pilot.character_name}</span>
+                            <span>{days(pilot.days)}</span>
+                        </a>
+                    </li>
+                )}
+            </ol>
+        </>}
 
         <Button class="[ deployment-window__button ]" href={translatePath(deployment.path)} color="fleet-red">{t('achievements.deployment.see_campaign')}</Button>
     </div>
