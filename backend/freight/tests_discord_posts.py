@@ -384,7 +384,7 @@ class FreightUrgentPingTests(FreightPostsBase):
             "Jita",
             "Amamake",
             "Issuer Pilot",
-            "777",
+            "/777/",
             "200M",
             "1.25B",
             "120,000",
