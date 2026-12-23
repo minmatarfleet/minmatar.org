@@ -123,6 +123,9 @@ class PlanRequestSchema(Schema):
     build_fuel_blocks: bool = False
     # Intermediate product type ids to import instead of manufacturing/reacting.
     exclude_type_ids: Optional[List[int]] = None
+    # True: every excluded part is bought, even when something below it is
+    # built for another part. False keeps building it then.
+    exclude_strictly: bool = False
     # Convert leaf BOM → compressed ore + freighter imports.
     compressed: bool = False
     # Manual refine yield override (fraction). Wins over character/facility.
@@ -456,3 +459,68 @@ class PlanResponseSchema(Schema):
     step_savings: List[PlanStepSavingSchema] = []
     # Jita sell, split and buy, in that order.
     profit: List[PlanProfitSchema] = []
+
+
+class BuildMarketSchema(Schema):
+    """Where the finished item sells, and how fast."""
+
+    # The staging market's system. Null: it sells in Jita.
+    system_name: Optional[str] = None
+    # Null when the item has no price.
+    unit_price_isk: Optional[float] = None
+    # Units sold there in the last four weeks. Null in Jita.
+    sold: Optional[int] = None
+    # Days to sell the batch at that pace. Null without recent sales.
+    days_to_sell: Optional[int] = None
+    # Already taken off every profit.
+    fees_percent: float
+
+
+class BuildStructureSchema(Schema):
+    name: str
+    type_id: int
+    location_id: Optional[int] = None
+
+
+class BuildLocationSchema(Schema):
+    """Profit of the batch when it is built in one system."""
+
+    key: str
+    system_name: str
+    # ISK required: materials, jobs and tax, blueprint and freight together.
+    cost_isk: int
+    materials_isk: int
+    jobs_and_tax_isk: int
+    # Faction hulls: the LP and ISK their blueprint copies cost.
+    blueprint_isk: int = 0
+    # From Jita, plus the way back when the item sells in Jita.
+    freight_isk: int
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
+    # Parts cheaper to build here than to buy. Everything else is bought.
+    build_type_ids: List[int]
+    structures: List[BuildStructureSchema]
+    # Things the plan needs that have no price, so they count as free.
+    unpriced: List[str]
+
+
+class BuildProfitSchema(Schema):
+    type_id: int
+    name: str
+    is_ship: bool
+    quantity: int
+    # Units one run makes: the smallest sensible change in quantity.
+    quantity_step: int
+    market: BuildMarketSchema
+    # Best profit first.
+    locations: List[BuildLocationSchema]
+
+
+class BuildIdeaSchema(Schema):
+    type_id: int
+    name: str
+    profit_each_isk: int
+    margin_percent: Optional[float] = None
+    # Units sold in the last four weeks.
+    sold: int
+    market_name: str

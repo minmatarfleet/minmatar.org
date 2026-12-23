@@ -6,7 +6,7 @@ import { build } from "./product_fixtures";
 const render = async (overrides = {}) => {
     const container = await AstroContainer.create();
     return container.renderToString(ProductBuildCost, {
-        props: { build: build(overrides), planner_path: "/industry/orders/planner?type_id=24692" },
+        props: { build: build(overrides), planner_path: "/industry/planner/?type_id=24692" },
     });
 };
 
@@ -17,7 +17,7 @@ test("shows one run's value, cost, margin and time", async () => {
     expect(result).toContain("150M");
     expect(result).toContain("17M");
     expect(result).toContain("1d 6h");
-    expect(result).toContain("/industry/orders/planner?type_id=24692");
+    expect(result).toContain("/industry/planner/?type_id=24692");
 });
 
 test("an unknown price leaves the margin blank and says why", async () => {

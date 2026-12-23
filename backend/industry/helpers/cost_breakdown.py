@@ -17,6 +17,7 @@ from eveuniverse.models import EveType
 
 from industry.helpers.build_planner import BuildPlan
 from industry.helpers.compressed_ore import CompressedOrePlan
+from industry.helpers.stored_data import read_once
 from market.helpers.pricing import (
     baseline_book,
     get_history_averages_by_type_id,
@@ -89,9 +90,17 @@ def jita_sell_unit_prices_by_type_id(
     price_baseline LocationPrice when present, else the regional guide
     (history, then EveMarketPrice) via get_history_averages_by_type_id.
     """
-    unique = list({int(tid) for tid in type_ids if tid})
-    if not unique:
-        return {}
+    wanted = {int(tid) for tid in type_ids if tid}
+    # None marks a type we looked up that has no price.
+    known: Dict[int, Optional[Decimal]] = read_once("jita_sell", dict)
+    unread = sorted(wanted - set(known))
+    if unread:
+        found = _read_jita_sell(unread)
+        known.update({tid: found.get(tid) for tid in unread})
+    return {tid: known[tid] for tid in wanted if known[tid] is not None}
+
+
+def _read_jita_sell(unique: List[int]) -> Dict[int, Decimal]:
     prices: Dict[int, Decimal] = {
         tid: row.sell
         for tid, row in baseline_book(unique).items()
@@ -122,10 +131,15 @@ def _prices_by_name(names: Iterable[str]) -> Dict[str, int]:
     unique = sorted({n for n in names if n})
     if not unique:
         return {}
-    type_rows = EveType.objects.filter(name__in=unique).values_list(
-        "id", "name"
+    id_to_name = read_once(
+        ("type_ids", *unique),
+        lambda: {
+            int(tid): name
+            for tid, name in EveType.objects.filter(
+                name__in=unique
+            ).values_list("id", "name")
+        },
     )
-    id_to_name = {int(tid): name for tid, name in type_rows}
     prices = jita_sell_prices_by_type_id(list(id_to_name.keys()))
     return {
         id_to_name[tid]: int(price)

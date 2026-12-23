@@ -1,0 +1,161 @@
+"""Ships worth building, for the build planner's spec (#3783).
+
+A Hurricane, a Typhoon and a Stabber sell in Amamake. Amamake and Huola can
+build them: Huola's jobs are cheaper, but nothing is delivered there on a
+route, so it pays for a whole trip. Recipes and prices are invented.
+"""
+
+from datetime import timedelta
+
+from django.utils import timezone
+from eveuniverse.models import (
+    EveCategory,
+    EveGroup,
+    EveIndustryActivity,
+    EveIndustryActivityDuration,
+    EveIndustryActivityMaterial,
+    EveIndustryActivityProduct,
+    EveMarketPrice,
+    EveType,
+)
+
+from eveonline.models import EveLocation
+from industry.models import IndustrySystemCostIndex
+from market.models import (
+    EveMarketInferredSale,
+    EveMarketItemHistory,
+    EveMarketItemOrder,
+)
+
+MANUFACTURING = 1
+THE_FORGE = 10000002
+SOTIYO = 35827
+TRITANIUM = 34
+PYERITE = 35
+REGULATOR = 57478
+# Material or part: name, category, group, Jita price, volume.
+PARTS = {
+    TRITANIUM: ("Tritanium", 4, 18, 4, 0.01),
+    PYERITE: ("Pyerite", 4, 18, 17, 0.01),
+    REGULATOR: ("Core Temperature Regulator", 17, 334, 1_400_000, 1),
+}
+# Ship: name, cheapest listing, sold in 4 weeks, Tritanium, Pyerite, regulators.
+SHIPS = {
+    24702: ("Hurricane", 62_000_000, 39, 1_000_000, 200_000, 25),
+    644: ("Typhoon", 185_000_000, 32, 2_000_000, 500_000, 110),
+    622: ("Stabber", 14_000_000, 12, 300_000, 100_000, 6),
+}
+
+
+def _type(type_id, name, category_id, group_id, volume) -> EveType:
+    category, _ = EveCategory.objects.get_or_create(
+        id=category_id,
+        defaults={"name": f"Category {category_id}", "published": True},
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=group_id,
+        defaults={
+            "name": f"Group {group_id}",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    eve_type, _ = EveType.objects.update_or_create(
+        id=type_id,
+        defaults={
+            "name": name,
+            "published": True,
+            "eve_group": group,
+            "volume": volume,
+            "packaged_volume": volume,
+        },
+    )
+    return eve_type
+
+
+def _recipe(product: EveType, materials: dict) -> None:
+    blueprint = _type(
+        product.id + 2_000_000, f"{product.name} Blueprint", 9, 105, 0.01
+    )
+    EveIndustryActivityProduct.objects.create(
+        eve_type=blueprint,
+        activity_id=MANUFACTURING,
+        product_eve_type=product,
+        quantity=1,
+    )
+    EveIndustryActivityDuration.objects.create(
+        eve_type=blueprint, activity_id=MANUFACTURING, time=3600
+    )
+    EveIndustryActivityMaterial.objects.bulk_create(
+        EveIndustryActivityMaterial(
+            eve_type=blueprint,
+            activity_id=MANUFACTURING,
+            material_eve_type_id=type_id,
+            quantity=quantity,
+        )
+        for type_id, quantity in materials.items()
+    )
+
+
+def seed_build_planner() -> None:
+    now = timezone.now()
+    EveLocation.objects.filter(location_id=1035000000001).update(
+        price_baseline=True
+    )
+    market = EveLocation.objects.get(location_id=1035000000002)
+    for location_id, system_id, system_name, index in (
+        (1035000000004, market.solar_system_id, "Amamake", 0.05),
+        (1035000000005, 30003067, "Huola", 0.02),
+    ):
+        EveLocation.objects.create(
+            location_id=location_id,
+            location_name=f"{system_name} - E2E Shipyard",
+            short_name="E2E Shipyard",
+            solar_system_id=system_id,
+            solar_system_name=system_name,
+            is_structure=True,
+            type_id=SOTIYO,
+            industry_facility_tax=0.01,
+        )
+        IndustrySystemCostIndex.objects.create(
+            solar_system_id=system_id, manufacturing=index
+        )
+
+    EveIndustryActivity.objects.get_or_create(
+        id=MANUFACTURING,
+        defaults={"name": "Manufacturing", "description": "Manufacturing"},
+    )
+    for type_id, (name, category, group, price, volume) in PARTS.items():
+        _type(type_id, name, category, group, volume)
+        EveMarketPrice.objects.update_or_create(
+            eve_type_id=type_id,
+            defaults={"adjusted_price": price, "average_price": price},
+        )
+        EveMarketItemHistory.objects.get_or_create(
+            region_id=THE_FORGE,
+            item_id=type_id,
+            date=now.date() - timedelta(days=1),
+            defaults={
+                "average": price,
+                "highest": price,
+                "lowest": price,
+                "order_count": 1,
+                "volume": 1000,
+            },
+        )
+    _recipe(EveType.objects.get(id=REGULATOR), {TRITANIUM: 100_000})
+
+    for type_id, (name, price, sold, *materials) in SHIPS.items():
+        ship = _type(type_id, name, 6, 419, 15_000)
+        _recipe(ship, dict(zip((TRITANIUM, PYERITE, REGULATOR), materials)))
+        EveMarketItemOrder.objects.create(
+            location=market, item=ship, quantity=5, price=price
+        )
+        EveMarketInferredSale.objects.create(
+            location=market,
+            item=ship,
+            quantity=sold,
+            price=price,
+            inferred_at=now - timedelta(days=3),
+            reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
+        )

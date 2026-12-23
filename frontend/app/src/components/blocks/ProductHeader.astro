@@ -83,7 +83,7 @@ import IndustryIcon from '@components/icons/IndustryIcon.astro'
                 <Button
                     size="sm"
                     color="fleet-red"
-                    href={translatePath(`/industry/orders/planner?${query_string({ type_id: product.type_id })}`)}
+                    href={translatePath(`/industry/planner/?${query_string({ type_id: product.type_id })}`)}
                 >
                     <IndustryIcon slot="icon" size={24} />
                     {t('industry.product.plan_build')}

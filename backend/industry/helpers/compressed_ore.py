@@ -57,6 +57,7 @@ from eveuniverse.models import EveMarketPrice, EveType, EveTypeMaterial
 
 from industry.helpers.ore_variants import split_ore_variant
 from industry.helpers.producers import DEFAULT_REFINE_RATE, ORE_BATCH_SIZE
+from industry.helpers.stored_data import only_stored, read_once
 from moons.models import ore_yield_map
 
 logger = logging.getLogger(__name__)
@@ -363,6 +364,8 @@ def marketable_compressed_names(ore_names: Sequence[str]) -> List[str]:
 
 
 def _ensure_type_materials_loaded(eve_type_id: int) -> None:
+    if only_stored():
+        return
     EveType.objects.get_or_create_esi(
         id=eve_type_id,
         enabled_sections=[EveType.Section.TYPE_MATERIALS],
@@ -370,6 +373,14 @@ def _ensure_type_materials_loaded(eve_type_id: int) -> None:
 
 
 def _portion_from_type_rows(ore_name: str) -> Dict[str, float]:
+    return dict(
+        read_once(
+            ("ore_portion", ore_name), lambda: _read_ore_portion(ore_name)
+        )
+    )
+
+
+def _read_ore_portion(ore_name: str) -> Dict[str, float]:
     """TypeMaterials for the uncompressed name, then the Compressed row."""
     base = base_ore_name(ore_name)
     for candidate in (base, compressed_type_name(base)):
@@ -893,6 +904,12 @@ def _top_up_floor_coverage(
 
 
 def ice_materials_per_unit(ice_name: str) -> Dict[str, float]:
+    return dict(
+        read_once(("ice_unit", ice_name), lambda: _read_ice_unit(ice_name))
+    )
+
+
+def _read_ice_unit(ice_name: str) -> Dict[str, float]:
     """
     Base reprocessing outputs per 1 ice unit at 100% yield.
 

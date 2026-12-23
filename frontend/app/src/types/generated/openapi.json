@@ -4729,6 +4729,198 @@
         "title": "BringResponse",
         "type": "object"
       },
+      "BuildIdeaSchema": {
+        "properties": {
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "market_name": {
+            "title": "Market Name",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profit_each_isk": {
+            "title": "Profit Each Isk",
+            "type": "integer"
+          },
+          "sold": {
+            "title": "Sold",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "profit_each_isk",
+          "sold",
+          "market_name"
+        ],
+        "title": "BuildIdeaSchema",
+        "type": "object"
+      },
+      "BuildLocationSchema": {
+        "description": "Profit of the batch when it is built in one system.",
+        "properties": {
+          "blueprint_isk": {
+            "default": 0,
+            "title": "Blueprint Isk",
+            "type": "integer"
+          },
+          "build_type_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Build Type Ids",
+            "type": "array"
+          },
+          "cost_isk": {
+            "title": "Cost Isk",
+            "type": "integer"
+          },
+          "freight_isk": {
+            "title": "Freight Isk",
+            "type": "integer"
+          },
+          "jobs_and_tax_isk": {
+            "title": "Jobs And Tax Isk",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "materials_isk": {
+            "title": "Materials Isk",
+            "type": "integer"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/BuildStructureSchema"
+            },
+            "title": "Structures",
+            "type": "array"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "unpriced": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpriced",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "system_name",
+          "cost_isk",
+          "materials_isk",
+          "jobs_and_tax_isk",
+          "freight_isk",
+          "build_type_ids",
+          "structures",
+          "unpriced"
+        ],
+        "title": "BuildLocationSchema",
+        "type": "object"
+      },
+      "BuildMarketSchema": {
+        "description": "Where the finished item sells, and how fast.",
+        "properties": {
+          "days_to_sell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Sell"
+          },
+          "fees_percent": {
+            "title": "Fees Percent",
+            "type": "number"
+          },
+          "sold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          }
+        },
+        "required": [
+          "fees_percent"
+        ],
+        "title": "BuildMarketSchema",
+        "type": "object"
+      },
       "BuildPackResponse": {
         "description": "One outstanding BUILD alliance pack contract (identical rows collapsed).",
         "properties": {
@@ -4768,6 +4960,80 @@
           "count"
         ],
         "title": "BuildPackResponse",
+        "type": "object"
+      },
+      "BuildProfitSchema": {
+        "properties": {
+          "is_ship": {
+            "title": "Is Ship",
+            "type": "boolean"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/BuildLocationSchema"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "market": {
+            "$ref": "#/components/schemas/BuildMarketSchema"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "quantity_step": {
+            "title": "Quantity Step",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "is_ship",
+          "quantity",
+          "quantity_step",
+          "market",
+          "locations"
+        ],
+        "title": "BuildProfitSchema",
+        "type": "object"
+      },
+      "BuildStructureSchema": {
+        "properties": {
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "type_id"
+        ],
+        "title": "BuildStructureSchema",
         "type": "object"
       },
       "BuybackAcceptedItemResponse": {
@@ -53861,6 +54127,11 @@
               }
             ],
             "title": "Decryptor"
+          },
+          "exclude_strictly": {
+            "default": false,
+            "title": "Exclude Strictly",
+            "type": "boolean"
           },
           "exclude_type_ids": {
             "anyOf": [
@@ -107057,6 +107328,33 @@
         ]
       }
     },
+    "/api/industry/planner/ideas": {
+      "get": {
+        "operationId": "industry_endpoints_planner_get_ideas_get_ideas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuildIdeaSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Up to three ships that sell at our staging market and earn the most when built, from an hourly refresh",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
     "/api/industry/planner/invention/{type_id}": {
       "get": {
         "operationId": "industry_endpoints_planner_get_invention_get_invention",
@@ -107301,6 +107599,75 @@
           }
         ],
         "summary": "Plan manufacture + reaction jobs for a product at an alliance freeport (live ESI cost indices); optional compressed-ore/ice conversion. Anonymous callers get max-skill refine assumptions; character_id requires authentication. Optional stock_paste subtracts on-hand inventory from the shopping list.",
+        "tags": [
+          "Industry",
+          "Industry - Planner"
+        ]
+      }
+    },
+    "/api/industry/planner/profit/{type_id}": {
+      "get": {
+        "operationId": "industry_endpoints_planner_get_profit_get_profit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "title": "Type Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quantity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Quantity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildProfitSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Profit of building an item at every planner facility, best first: cheaper parts bought, freight and selling fees taken off. Omit quantity for a usual batch",
         "tags": [
           "Industry",
           "Industry - Planner"

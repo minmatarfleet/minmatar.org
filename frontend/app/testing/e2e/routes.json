@@ -27,6 +27,7 @@
         { "path": "/market/freight/contracts/history/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 }, "phone": "admin" },
         { "path": "/market/fitting_orders/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/industry/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
+        { "path": "/industry/planner/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 }, "phone": "member" },
         { "path": "/industry/loyalty/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "fc": 200, "admin": 200 }, "phone": "fc" },
         { "path": "/industry/loyalty/buy/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 }, "phone": "member" },
         { "path": "/industry/loyalty/desk/", "expect": { "member": 403, "admin": 200 }, "phone": "admin" },

@@ -1,0 +1,85 @@
+---
+/** The ? beside Profit: where the numbers come from, and what the colours mean. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuildProfit } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    market:     BuildProfit['market'];
+}
+
+const { market } = Astro.props
+const place = market.system_name ?? 'Jita'
+const local = market.system_name !== null && market.system_name !== undefined
+
+const rows = [
+    [t('industry.planner.help.price'), t('industry.planner.help.price_text').replace('{place}', place).replace('{fees}', String(market.fees_percent))],
+    [t('industry.planner.help.cost'), t('industry.planner.help.cost_text')],
+    [t('industry.planner.help.freight'), t(local ? 'industry.planner.help.freight_text' : 'industry.planner.help.freight_jita_text')],
+    ...(local ? [[t('industry.planner.sells_in'), t('industry.planner.help.sells_text')]] : []),
+]
+const legend = [
+    [20, t('industry.planner.help.good')],
+    [10, t('industry.planner.help.fair')],
+    [0, t('industry.planner.help.thin')],
+    [-1, t('industry.planner.help.loss')],
+] as const
+
+import DescriptionList from '@components/blocks/DescriptionList.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import PageHelp from '@components/page/PageHelp.astro'
+---
+
+<PageHelp label={t('industry.planner.help.title')} max_width="30rem">
+    <div slot="dialog" class="[ profit-help ]">
+        <h2>{t('industry.planner.help.title')}</h2>
+        <DescriptionList layout="stacked" columns={1} gap="0">
+            {rows.map(([label, text]) => <div><dt>{label}</dt><dd>{text}</dd></div>)}
+        </DescriptionList>
+        <p class="[ profit-help__legend ]">
+            {legend.map(([margin, label]) => <ProfitAmount margin_percent={margin}>{label}</ProfitAmount>)}
+        </p>
+    </div>
+</PageHelp>
+
+<style lang="scss">
+    .profit-help {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        :global(.description-list > div) {
+            display: grid;
+            grid-template-columns: 5rem minmax(0, 1fr);
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-top: 1px solid var(--border-color-hover);
+        }
+
+        :global(dt) {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        :global(dd) {
+            margin: 0;
+            color: var(--foreground);
+            font-weight: 400;
+        }
+    }
+
+    .profit-help__legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-xs);
+        padding-top: var(--space-2xs);
+        border-top: 1px solid var(--border-color-hover);
+        font-size: var(--step--1);
+        font-weight: 600;
+    }
+</style>
