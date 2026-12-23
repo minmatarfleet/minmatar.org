@@ -1,6 +1,6 @@
 # Affiliations: what changed, and how it is built up
 
-Status: approved design, not built yet (ISSUELINK). The screens are the images in this folder. Sizes are measured on the boards,
+Status: approved design, not built yet ([#3875](https://github.com/minmatarfleet/minmatar.org/issues/3875)). The screens are the images in this folder. Sizes are measured on the boards,
 in pixels: use the nearest token, not the number.
 
 Every group, emblem, system, pilot, agreement, staging, ship cache and note on these images is invented, and so is every number. The
@@ -15,8 +15,8 @@ live, what they own, and what we have written down. Today it is a queue of guess
 | --- | --- | --- | --- |
 | Standings | Allies, Enemies, Neutral | Friends, Frenemies, Developing, Enemies, Neutral | Most relations are in between |
 | What the kills tell us | A tab called Likely | Recommendations | The word people use for it |
-| Agreements | With one group, no shooting or not | Several groups in one, blue for one fight, structures off limits while ships stay fair game | Those are the kinds in use |
-| Not blue in EVE | A warning when an agreement and our contacts disagree | The other way too: still blue after a fight has ended | Standings are reset by hand and forgotten |
+| Agreements | With one group, no shooting or not | Several groups in one, blue for one fight, structures off limits while ships stay fair game | Dealings with another group come in more kinds than yes or no |
+| Not blue in EVE | A warning when an agreement and our contacts disagree | The other way too: still blue after a fight has ended | A standing set by hand is easy to forget |
 | Contacts | Name, role, who talks to them | Their Discord name too, when we have it | Discord is where people talk |
 | Staging | One | As many as they have, each with what it is for | Groups keep capitals and small fleets apart |
 
