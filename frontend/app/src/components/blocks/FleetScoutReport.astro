@@ -1,0 +1,112 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ScoutRequest } from '@helpers/api.minmatar.org/fleets'
+import { refusal_id, scouting_action } from '@helpers/fleet_scouting'
+
+/** The scout pastes Local for one request and sends it to the FC. For a group they also say where. */
+interface Props {
+    fleet_id:           number;
+    request:            ScoutRequest;
+    /** Inside its card, for another look: the card has the name. */
+    update?:            boolean;
+}
+
+const { fleet_id, request, update = false } = Astro.props
+const field = (name: string) => `scout-${name}-${request.id}`
+
+import Button from '@components/blocks/Button.astro'
+import FleetScoutName from '@components/blocks/FleetScoutName.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<form
+    class:list={['[ scout-report ]', { 'scout-report--update': update }]}
+    aria-label={t('fleets.scouting.report').replace('{name}', request.name)}
+    hx-disabled-elt="find button[type='submit']"
+    {...scouting_action(translatePath, fleet_id, 'report', request.id)}
+>
+    {!update && <FleetScoutName watched={request} heading={true} />}
+
+    {request.alliance_id &&
+        <label class="[ scout-report__where ]" for={field('system')}>
+            <small>{t('fleets.scouting.where')}</small>
+            <Input type="text" id={field('system')} name="system" maxlength="255" autocomplete="off" />
+        </label>
+    }
+
+    <Textarea id={field('local')} name="local" rows="5" aria-label={t('fleets.scouting.paste')} placeholder={t('fleets.scouting.paste')} spellcheck="false" />
+    <Input type="text" id={field('note')} name="note" maxlength="500" autocomplete="off" aria-label={t('fleets.scouting.note')} placeholder={t('fleets.scouting.note')} />
+
+    <p id={refusal_id(request.id)} class="[ scout-report__refusal ]" role="alert"></p>
+
+    <div class="[ scout-report__send ]">
+        <Button type="submit" size="sm" variant="primary">{t('fleets.scouting.send')}</Button>
+        <Button type="submit" size="sm" name="nobody" value="1">{request.alliance_id ? t('fleets.scouting.no_sign') : t('fleets.scouting.nobody')}</Button>
+        <StylessButton
+            type="button"
+            class="[ scout-report__hand-back ]"
+            hx-disabled-elt="this"
+            hx-params="none"
+            {...scouting_action(translatePath, fleet_id, 'hand_back', request.id)}
+        >{t('fleets.scouting.hand_back')}</StylessButton>
+    </div>
+</form>
+
+<style lang="scss">
+    .scout-report {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .scout-report--update {
+        padding: 0;
+        border: 0;
+    }
+
+    .scout-report__where {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .scout-report__refusal {
+        margin: 0;
+        color: var(--highlight);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .scout-report__send {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .scout-report :global(.scout-report__hand-back) {
+        min-height: 2.75rem;
+        margin-inline-start: auto;
+        font-size: var(--step--1);
+        text-decoration: underline;
+    }
+
+    @media (max-width: 48rem) {
+        .scout-report__send {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .scout-report :global(.scout-report__hand-back) {
+            margin-inline: auto;
+        }
+    }
+</style>
