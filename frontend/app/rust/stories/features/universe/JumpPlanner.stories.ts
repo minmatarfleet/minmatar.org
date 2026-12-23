@@ -36,6 +36,7 @@ export const StopOpened = {
         const stops = within(within(canvasElement).getByRole('region', { name: 'Stops' }))
         await userEvent.click(stops.getByRole('button', { name: 'Details of Oskeld' }))
         await waitFor(() => expect(stops.getByText('3 capitals')).toBeVisible())
+        await expect(stops.getByText('Closed to us')).toBeVisible()
         await expect(stops.getByRole('button', { name: 'Use Vesker' })).toBeVisible()
         await expect(stops.getByRole('button', { name: /^See all 4/ })).toBeVisible()
     },

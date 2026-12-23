@@ -115,7 +115,7 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
                                             <li class:list={[{ 'jump-stop__station--no': !station.lets_in }]}>
                                                 <span aria-hidden="true">{station.lets_in ? '✓' : '✕'}</span>
                                                 <span>{station.name}</span>
-                                                <small>{station.lets_in ? station.place : t('jump_planner.dock.kicks_out')}</small>
+                                                <small>{station.lets_in ? station.place : t(stop.closed ? 'jump_planner.dock.closed' : 'jump_planner.dock.kicks_out')}</small>
                                             </li>
                                         )}
                                     </ul>
