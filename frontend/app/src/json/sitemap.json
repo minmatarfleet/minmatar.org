@@ -905,6 +905,12 @@
         "description": "page_finder.market.calculator.description"
     },
     {
+        "slug": "freight_ships",
+        "path": "/market/freight/ships/",
+        "publish": false,
+        "description": "page_finder.freight_ships.description"
+    },
+    {
         "slug": "freight_contracts",
         "path": "/market/freight/contracts/",
         "publish": true,

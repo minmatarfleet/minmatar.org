@@ -9,6 +9,7 @@ from discord.channels import (
     LP_BUYBACK_CHANNEL_TYPES,
     LP_CONVERSION_ALERT_CHANNEL_TYPES,
     RECRUITER_ALERT_CHANNEL_TYPES,
+    SHIP_HAUL_REQUEST_CHANNEL_TYPES,
     VOICE_TRACKING_CHANNEL_TYPES,
     admin_picker_guilds,
     fetch_active_guild_channels,
@@ -58,6 +59,11 @@ CHANNEL_FLAG_TYPES = (
         RECRUITER_ALERT_CHANNEL_TYPES,
         "Recruiter alerts require a text channel.",
     ),
+    (
+        "receive_ship_haul_requests",
+        SHIP_HAUL_REQUEST_CHANNEL_TYPES,
+        "Ship haul requests require a text channel.",
+    ),
 )
 
 
@@ -80,6 +86,7 @@ class DiscordChannelAdminForm(forms.ModelForm):
             "receive_buyback",
             "receive_lp_conversion_alerts",
             "receive_recruiter_alerts",
+            "receive_ship_haul_requests",
         )
 
     def __init__(self, *args, **kwargs):

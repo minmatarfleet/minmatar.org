@@ -12,8 +12,11 @@ const { user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 let can_manage = false
+let can_see_ships = false
 try {
-    can_manage = can(await get_gates(Astro), 'freight.manage')
+    const gates = await get_gates(Astro)
+    can_manage = can(gates, 'freight.manage')
+    can_see_ships = can(gates, 'freight.ships')
 } catch (error) {
     console.log(error)
 }
@@ -47,6 +50,7 @@ const groups: SettingsNavGroup[] = [
         label: t('manage.freight.group_service'),
         items: [
             item('service', t('manage.freight.section_service')),
+            { ...item('ships', t('ship_haulers.title')), url: translatePath('/partials/freight_ship_haulers_component/') },
             item('log', t('manage.freight.section_log')),
         ],
     },
@@ -77,7 +81,7 @@ const breadcrumbs = [
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <ManageHero title={page_title} role={t('manage.freight.role')} fact={t('manage.freight.fact')} />
             <SectionTabs
-                tabs={freight_tabs(t, translatePath, can_manage)}
+                tabs={freight_tabs(t, translatePath, can_manage, can_see_ships)}
                 aria_label={t('page_tabs.freight_label')}
                 id_prefix="page-heading"
                 active_tab="settings"

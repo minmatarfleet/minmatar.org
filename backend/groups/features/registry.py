@@ -482,6 +482,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         deny_community_statuses=(),
     ),
+    "freight.ships": FeatureDefinition(
+        code="freight.ships",
+        label="Ships",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "See Freight's Ships tab: moving fitted ships by capital. In "
+            "testing, so only the Ships Testers group; to open it, give it "
+            "the affiliation scope and Alliance (docs/freight/ships.md)."
+        ),
+        default_auth_group_names=_aff("Ships Testers"),
+    ),
     "publishing.submit": FeatureDefinition(
         code="publishing.submit",
         label="Submit media for the alliance's socials",

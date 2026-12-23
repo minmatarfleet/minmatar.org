@@ -303,6 +303,11 @@
             "feature": "freight.manage",
             "legacy": { "perms": ["freight.change_evefreightroute"], "superuser": true }
         },
+        "freight.ships": {
+            "feature": "freight.ships",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Freight's Ships tab: the Ships Testers group while it is in testing. See docs/freight/ships.md."
+        },
         "freight.contracts.view_all": {
             "feature": "freight.contracts.view_all",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },

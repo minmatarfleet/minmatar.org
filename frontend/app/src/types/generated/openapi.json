@@ -4521,6 +4521,52 @@
         "title": "BoardDoctrineResponse",
         "type": "object"
       },
+      "BookShips": {
+        "properties": {
+          "item_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "item_ids"
+        ],
+        "title": "BookShips",
+        "type": "object"
+      },
+      "BookedShip": {
+        "properties": {
+          "fee": {
+            "title": "Fee",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "fee"
+        ],
+        "title": "BookedShip",
+        "type": "object"
+      },
       "BringCellResponse": {
         "properties": {
           "column": {
@@ -12632,6 +12678,38 @@
           "diffs"
         ],
         "title": "ChangeRequestResponse",
+        "type": "object"
+      },
+      "ChangeRun": {
+        "properties": {
+          "action": {
+            "enum": [
+              "day",
+              "stop",
+              "open",
+              "arrive",
+              "cancel"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "leaves_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaves On"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ChangeRun",
         "type": "object"
       },
       "ChangelogEntryInput": {
@@ -37547,6 +37625,233 @@
         "title": "HarvestOverviewItem",
         "type": "object"
       },
+      "HaulerCheck": {
+        "description": "An offer a freight manager says yes or no to.",
+        "properties": {
+          "alliance_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Days"
+          },
+          "capitals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Capitals",
+            "type": "array"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "leaves_on": {
+            "format": "date",
+            "title": "Leaves On",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "character_id",
+          "character_name",
+          "origin",
+          "destination",
+          "ship_name",
+          "leaves_on",
+          "fleets",
+          "capitals",
+          "delivered"
+        ],
+        "title": "HaulerCheck",
+        "type": "object"
+      },
+      "HaulerDecision": {
+        "properties": {
+          "action": {
+            "enum": [
+              "approve",
+              "decline",
+              "limit",
+              "remove"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": 9223372036854775807,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "HaulerDecision",
+        "type": "object"
+      },
+      "HaulerRow": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "days_late": {
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "on_board": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoadedShips"
+            },
+            "title": "On Board",
+            "type": "array"
+          },
+          "removed": {
+            "default": false,
+            "title": "Removed",
+            "type": "boolean"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "character_id",
+          "character_name",
+          "limit",
+          "value",
+          "delivered",
+          "days_late"
+        ],
+        "title": "HaulerRow",
+        "type": "object"
+      },
+      "HaulerRun": {
+        "description": "A run a pilot can book. Never more than the day it leaves.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "destination_id": {
+            "title": "Destination Id",
+            "type": "integer"
+          },
+          "leaves_on": {
+            "format": "date",
+            "title": "Leaves On",
+            "type": "string"
+          },
+          "origin_id": {
+            "title": "Origin Id",
+            "type": "integer"
+          },
+          "room_m3": {
+            "title": "Room M3",
+            "type": "integer"
+          },
+          "room_value": {
+            "title": "Room Value",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "character_id",
+          "character_name",
+          "ship_type_id",
+          "ship_name",
+          "origin_id",
+          "destination_id",
+          "leaves_on",
+          "delivered",
+          "room_value",
+          "room_m3"
+        ],
+        "title": "HaulerRun",
+        "type": "object"
+      },
       "HealthHistoryPoint": {
         "properties": {
           "captured_at": {
@@ -41365,6 +41670,33 @@
           "location_id"
         ],
         "title": "LiveSellOrderSupplyResponse",
+        "type": "object"
+      },
+      "LoadedShips": {
+        "description": "One pilot's ships on board, for a manager to end by hand.",
+        "properties": {
+          "booking_id": {
+            "title": "Booking Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "ships": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "booking_id",
+          "character_name",
+          "ships"
+        ],
+        "title": "LoadedShips",
         "type": "object"
       },
       "LocationAttention": {
@@ -50594,6 +50926,123 @@
         "title": "MoveApplicationResponse",
         "type": "object"
       },
+      "MyBooking": {
+        "properties": {
+          "booking_id": {
+            "title": "Booking Id",
+            "type": "integer"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "contract_checked": {
+            "default": false,
+            "title": "Contract Checked",
+            "type": "boolean"
+          },
+          "days_late": {
+            "default": 0,
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/ShipPlace"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "fee": {
+            "title": "Fee",
+            "type": "integer"
+          },
+          "hauler_id": {
+            "title": "Hauler Id",
+            "type": "integer"
+          },
+          "hauler_name": {
+            "title": "Hauler Name",
+            "type": "string"
+          },
+          "help_asked": {
+            "default": false,
+            "title": "Help Asked",
+            "type": "boolean"
+          },
+          "leaves_on": {
+            "format": "date",
+            "title": "Leaves On",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ShipPlace"
+          },
+          "problem": {
+            "default": "",
+            "title": "Problem",
+            "type": "string"
+          },
+          "problem_detail": {
+            "default": "",
+            "title": "Problem Detail",
+            "type": "string"
+          },
+          "send_by": {
+            "format": "date",
+            "title": "Send By",
+            "type": "string"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/BookedShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "ticket_url": {
+            "default": "",
+            "title": "Ticket Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "booking_id",
+          "status",
+          "character_id",
+          "character_name",
+          "ships",
+          "value",
+          "fee",
+          "title",
+          "origin",
+          "destination",
+          "hauler_id",
+          "hauler_name",
+          "leaves_on",
+          "send_by",
+          "due_on"
+        ],
+        "title": "MyBooking",
+        "type": "object"
+      },
       "MyCorporationApplicationResponse": {
         "properties": {
           "application_id": {
@@ -51880,6 +52329,112 @@
           "failed"
         ],
         "title": "NudgeResult",
+        "type": "object"
+      },
+      "OfferCapital": {
+        "properties": {
+          "bay_m3": {
+            "title": "Bay M3",
+            "type": "integer"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needs_access": {
+            "title": "Needs Access",
+            "type": "boolean"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "type_id",
+          "name",
+          "bay_m3",
+          "needs_access"
+        ],
+        "title": "OfferCapital",
+        "type": "object"
+      },
+      "OfferOptions": {
+        "properties": {
+          "capitals": {
+            "items": {
+              "$ref": "#/components/schemas/OfferCapital"
+            },
+            "title": "Capitals",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "needs_check": {
+            "title": "Needs Check",
+            "type": "boolean"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/ShipRoute"
+            },
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "capitals",
+          "routes",
+          "limit",
+          "needs_check"
+        ],
+        "title": "OfferOptions",
+        "type": "object"
+      },
+      "OfferRun": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "destination_id": {
+            "title": "Destination Id",
+            "type": "integer"
+          },
+          "leaves_on": {
+            "format": "date",
+            "title": "Leaves On",
+            "type": "string"
+          },
+          "origin_id": {
+            "title": "Origin Id",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "character_id",
+          "type_id",
+          "origin_id",
+          "destination_id",
+          "leaves_on"
+        ],
+        "title": "OfferRun",
         "type": "object"
       },
       "OnboardingCount": {
@@ -53309,6 +53864,54 @@
           "links"
         ],
         "title": "OutStoryOut",
+        "type": "object"
+      },
+      "OwnShip": {
+        "properties": {
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "fee": {
+            "title": "Fee",
+            "type": "integer"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "type_id",
+          "name",
+          "character_name",
+          "location_id",
+          "value",
+          "m3",
+          "fee"
+        ],
+        "title": "OwnShip",
         "type": "object"
       },
       "PageAckRequest": {
@@ -65715,6 +66318,97 @@
         "title": "RuleSettingResponse",
         "type": "object"
       },
+      "RunOut": {
+        "properties": {
+          "bay_m3": {
+            "title": "Bay M3",
+            "type": "integer"
+          },
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/ShipBookingOut"
+            },
+            "title": "Bookings",
+            "type": "array"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/ShipPlace"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "earns": {
+            "title": "Earns",
+            "type": "integer"
+          },
+          "leaves_on": {
+            "format": "date",
+            "title": "Leaves On",
+            "type": "string"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ShipPlace"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "character_id",
+          "character_name",
+          "ship_type_id",
+          "ship_name",
+          "origin",
+          "destination",
+          "leaves_on",
+          "due_on",
+          "limit",
+          "value",
+          "bay_m3",
+          "m3",
+          "earns",
+          "bookings"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
       "SaveSeedingOrderRequest": {
         "properties": {
           "haul": {
@@ -68612,6 +69306,105 @@
         "title": "ShipAwayResponse",
         "type": "object"
       },
+      "ShipBookingOut": {
+        "properties": {
+          "booking_id": {
+            "title": "Booking Id",
+            "type": "integer"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "contract_checked": {
+            "default": false,
+            "title": "Contract Checked",
+            "type": "boolean"
+          },
+          "fee": {
+            "title": "Fee",
+            "type": "integer"
+          },
+          "problem": {
+            "default": "",
+            "title": "Problem",
+            "type": "string"
+          },
+          "problem_detail": {
+            "default": "",
+            "title": "Problem Detail",
+            "type": "string"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/BookedShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "booking_id",
+          "status",
+          "character_id",
+          "character_name",
+          "ships",
+          "value",
+          "fee",
+          "title"
+        ],
+        "title": "ShipBookingOut",
+        "type": "object"
+      },
+      "ShipHaulingOverview": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/HaulerCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "haulers": {
+            "items": {
+              "$ref": "#/components/schemas/HaulerRow"
+            },
+            "title": "Haulers",
+            "type": "array"
+          },
+          "on_the_way": {
+            "title": "On The Way",
+            "type": "integer"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ShipSettings"
+          }
+        },
+        "required": [
+          "settings",
+          "on_the_way",
+          "checks",
+          "haulers"
+        ],
+        "title": "ShipHaulingOverview",
+        "type": "object"
+      },
       "ShipLine": {
         "properties": {
           "ship_type_id": {
@@ -68699,6 +69492,24 @@
           "added"
         ],
         "title": "ShipOptionResponse",
+        "type": "object"
+      },
+      "ShipPlace": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name"
+        ],
+        "title": "ShipPlace",
         "type": "object"
       },
       "ShipReimbursementProgramAmountResponse": {
@@ -68815,6 +69626,22 @@
         "title": "ShipResponse",
         "type": "object"
       },
+      "ShipRoute": {
+        "properties": {
+          "destination": {
+            "$ref": "#/components/schemas/ShipPlace"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ShipPlace"
+          }
+        },
+        "required": [
+          "origin",
+          "destination"
+        ],
+        "title": "ShipRoute",
+        "type": "object"
+      },
       "ShipSchema": {
         "properties": {
           "count": {
@@ -68897,6 +69724,92 @@
           "character_id"
         ],
         "title": "ShipSelection",
+        "type": "object"
+      },
+      "ShipSettings": {
+        "properties": {
+          "deliver_days": {
+            "title": "Deliver Days",
+            "type": "integer"
+          },
+          "fee_per_m3": {
+            "title": "Fee Per M3",
+            "type": "integer"
+          },
+          "hauler_limit": {
+            "title": "Hauler Limit",
+            "type": "integer"
+          },
+          "program_limit": {
+            "title": "Program Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hauler_limit",
+          "program_limit",
+          "fee_per_m3",
+          "deliver_days"
+        ],
+        "title": "ShipSettings",
+        "type": "object"
+      },
+      "ShipSettingsPatch": {
+        "properties": {
+          "deliver_days": {
+            "anyOf": [
+              {
+                "maximum": 30,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliver Days"
+          },
+          "fee_per_m3": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Per M3"
+          },
+          "hauler_limit": {
+            "anyOf": [
+              {
+                "maximum": 9223372036854775807,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hauler Limit"
+          },
+          "program_limit": {
+            "anyOf": [
+              {
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Limit"
+          }
+        },
+        "title": "ShipSettingsPatch",
         "type": "object"
       },
       "ShipStatusResponse": {
@@ -69099,6 +70012,100 @@
           }
         },
         "title": "ShipTargetsRequest",
+        "type": "object"
+      },
+      "ShipsState": {
+        "description": "The Ships tab for one pilot. Off the list, only what they already\nbooked or haul is filled in.",
+        "properties": {
+          "assets_seen": {
+            "default": false,
+            "title": "Assets Seen",
+            "type": "boolean"
+          },
+          "bookings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MyBooking"
+            },
+            "title": "Bookings",
+            "type": "array"
+          },
+          "can_book": {
+            "title": "Can Book",
+            "type": "boolean"
+          },
+          "deliver_days": {
+            "default": 0,
+            "title": "Deliver Days",
+            "type": "integer"
+          },
+          "has_capital": {
+            "default": false,
+            "title": "Has Capital",
+            "type": "boolean"
+          },
+          "program_limit": {
+            "default": 0,
+            "title": "Program Limit",
+            "type": "integer"
+          },
+          "program_room": {
+            "default": 0,
+            "title": "Program Room",
+            "type": "integer"
+          },
+          "routes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ShipRoute"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HaulerRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "ships": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OwnShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "waiting_for_room": {
+            "default": false,
+            "title": "Waiting For Room",
+            "type": "boolean"
+          },
+          "waiting_routes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ShipRoute"
+            },
+            "title": "Waiting Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "can_book"
+        ],
+        "title": "ShipsState",
         "type": "object"
       },
       "SiteOut": {
@@ -78730,6 +79737,35 @@
           }
         },
         "title": "VolunteerRequest",
+        "type": "object"
+      },
+      "WaitForShips": {
+        "description": "A route to wait for a hauler on; neither place to wait for room.",
+        "properties": {
+          "destination_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Id"
+          },
+          "origin_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Id"
+          }
+        },
+        "title": "WaitForShips",
         "type": "object"
       },
       "WaitingOnResponse": {
@@ -107377,6 +108413,216 @@
         ]
       }
     },
+    "/api/freight/manage/ships": {
+      "get": {
+        "operationId": "freight_endpoints_ships_get_manage_ships_get_manage_ships",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipHaulingOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ship haulers, offers to check and limits",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "patch": {
+        "operationId": "freight_endpoints_ships_patch_manage_ships_patch_manage_ships",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipSettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipHaulingOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change the ship hauling limits and fee",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/ships/bookings/{booking_id}/end": {
+      "post": {
+        "operationId": "freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipHaulingOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "End a haul whose ships no contract will bring back",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/ships/haulers/{user_id}": {
+      "patch": {
+        "operationId": "freight_endpoints_ships_patch_manage_ships_hauler_patch_manage_ships_hauler",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HaulerDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipHaulingOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Approve, decline, limit or remove a ship hauler",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
     "/api/freight/manage/systems": {
       "get": {
         "operationId": "freight_endpoints_manage_get_manage_systems_get_manage_systems",
@@ -107816,6 +109062,491 @@
         ],
         "summary": "Get Route Cost",
         "tags": [
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships": {
+      "get": {
+        "description": "Open to every signed-in pilot: off the list, it holds only what they\nbooked or haul already.",
+        "operationId": "freight_endpoints_ships_get_ships_get_ships",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "My ships, haulers, bookings and run",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships/bookings": {
+      "post": {
+        "operationId": "freight_endpoints_ships_post_ships_booking_post_ships_booking",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookShips"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Book ships on a run",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships/bookings/{booking_id}": {
+      "delete": {
+        "description": "No feature check: a pilot taken off the list can still back out.",
+        "operationId": "freight_endpoints_ships_delete_ships_booking_delete_ships_booking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Cancel my booking",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships/bookings/{booking_id}/ask-again": {
+      "post": {
+        "description": "For the hauler of the run the booking is on.",
+        "operationId": "freight_endpoints_ships_post_ships_booking_again_post_ships_booking_again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ask the pilot to send the contract again",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships/bookings/{booking_id}/help": {
+      "post": {
+        "description": "No feature check: a pilot taken off the list still gets help with\nships on the way.",
+        "operationId": "freight_endpoints_ships_post_ships_booking_help_post_ships_booking_help",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get help with my booking",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships/offer": {
+      "get": {
+        "operationId": "freight_endpoints_ships_get_ships_offer_get_ships_offer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferOptions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "My capitals and the routes to haul",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships/run": {
+      "patch": {
+        "description": "No feature check: a hauler taken off the list still brings the ships\non board home.",
+        "operationId": "freight_endpoints_ships_patch_ships_run_patch_ships_run",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change, finish or cancel my run",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "post": {
+        "operationId": "freight_endpoints_ships_post_ships_run_post_ships_run",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Offer to haul ships",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/ships/waits": {
+      "post": {
+        "operationId": "freight_endpoints_ships_post_ships_wait_post_ships_wait",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitForShips"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Tell me when a hauler or room is there",
+        "tags": [
+          "Freight",
           "Freight"
         ]
       }

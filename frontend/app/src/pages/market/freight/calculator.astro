@@ -11,8 +11,11 @@ import { get_gates, can } from '@helpers/gates'
 const { auth_token } = get_request_user(Astro)
 
 let can_manage = false
+let can_see_ships = false
 try {
-    can_manage = can(await get_gates(Astro), 'freight.manage')
+    const gates = await get_gates(Astro)
+    can_manage = can(gates, 'freight.manage')
+    can_see_ships = can(gates, 'freight.ships')
 } catch (error) {
     console.log(error)
 }
@@ -94,7 +97,7 @@ const breadcrumbs = [
         <PageHeading
             slot="header"
             title={t('freight.title')}
-            tabs={freight_tabs(t, translatePath, can_manage)}
+            tabs={freight_tabs(t, translatePath, can_manage, can_see_ships)}
             tabs_label={t('page_tabs.freight_label')}
             active_tab="calculator"
         />
