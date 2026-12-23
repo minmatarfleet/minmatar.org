@@ -69,7 +69,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `industry.loyalty.trade` | `affiliation` | — | Alliance, Militia, Associate (post LP sell orders on the buyback board) |
 | `industry.loyalty.buy` | `affiliation` | — | Alliance, Associate (buy LP or blueprints on the site and pay straight away; everyone else's order opens a help ticket) |
 | `industry.loyalty.manage` | `tribe_membership` | — | LP buyback tribe group (`supply.loyalty-points`): post buy orders, claim and settle, and answer and fill the orders of pilots buying LP |
-| `industry.loyalty.settings` | `tribe_membership` | `industry.change_industryloyaltypoint` | LP buyback tribe group (`supply.loyalty-points`): LP corps, pricing, accounts, contacts |
+| `industry.loyalty.settings` | `tribe_membership` | `industry.change_industryloyaltypoint` | LP buyback tribe group (`supply.loyalty-points`): what we buy and sell LP for, volume discounts, blueprint fee |
 | `market.manage` | `tribe_membership` | `eveonline.change_evelocation` | Market tribe group (`supply.market`): hubs and stocking expectations |
 | `market.fitting_buy_orders.create` | `affiliation` | — | Alliance, Associate (create a fitting buy order; everyone else gets 403 and no Create order button) |
 | `buyback.manage` | `tribe_membership` | `buyback.change_evebuybacksettings` | Mining tribe group (`supply.mining`): buyback rates, location, accepted items |

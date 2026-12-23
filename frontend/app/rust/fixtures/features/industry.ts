@@ -819,6 +819,8 @@ export const loyalty_currency: LoyaltyCurrency = {
     allow_sell: true,
     allow_buy: false,
     default_isk_per_lp: 700,
+    sell_isk_per_lp: 750,
+    volume_discounts: [{ from_lp: 5_000_000, isk_per_lp: 740 }, { from_lp: 10_000_000, isk_per_lp: 725 }],
     express_isk_per_lp: null,
     conversion_fee_percent: 10,
     is_active: true,
@@ -875,9 +877,6 @@ export const loyalty_sale_with_buyer: LoyaltyMarketOrder = {
     }],
 }
 export const loyalty_buy_options: LoyaltyBuyOptions = {
-    lp_today: 2_400_000,
-    lp_owed: 0,
-    lp_per_day: 90_000,
     needs_ticket: false,
     has_discord: true,
     corporations: [{ id: 98429201, name: 'Boreal Foundry' }],

@@ -40,7 +40,6 @@ from industry.helpers.lp_ledger import account_balance, post_ledger_entry
 from industry.models import (
     IndustryLoyaltyPoint,
     IndustryLoyaltyPointAccount,
-    IndustryLoyaltyPointMarketOrder,
     IndustryLoyaltyPointPriceHistory,
     IndustryLoyaltyPointPurchase,
     IndustryLpStoreOffer,
@@ -104,11 +103,13 @@ class LpPurchaseTestCase(TestCase):
             defaults={
                 "name": "Tribal Liberation Force",
                 "default_isk_per_lp": 700,
+                "sell_isk_per_lp": 700,
                 "is_active": True,
                 "allow_buy": True,
                 "purchase_contract_to": "Test Conversion",
             },
         )
+        self.currency.volume_discounts.all().delete()
         self._store()
 
         group = Group.objects.create(name="Alliance LP purchases")
@@ -271,30 +272,6 @@ class BuyOptionsTestCase(LpPurchaseTestCase):
             [(s["name"], s["lp_cost"], s["isk_cost"]) for s in ships],
         )
 
-    def test_lp_today_leaves_out_what_open_orders_need(self):
-        self.assertIsNone(self.options().json()["lp_today"])
-        self.currency.lp_for_sale = 1_000_000
-        self.currency.save()
-        self.order()
-        self.assertEqual(190_000, self.options().json()["lp_today"])
-        self.currency.lp_for_sale = 5
-        self.currency.save()
-        self.assertEqual(0, self.options().json()["lp_today"])
-        # What we are short of comes in for the open orders first.
-        self.assertGreater(self.options().json()["lp_owed"], 0)
-
-    def test_pace_is_what_pilots_sold_us_in_a_month(self):
-        for days, status in ((1, "completed"), (40, "completed"), (1, "open")):
-            IndustryLoyaltyPointMarketOrder.objects.create(
-                loyalty_point=self.currency,
-                side="sell",
-                quantity=3_000_000,
-                isk_per_lp=700,
-                status=status,
-                completed_at=timezone.now() - timedelta(days=days),
-            )
-        self.assertEqual(100_000, self.options().json()["lp_per_day"])
-
     def test_only_a_players_corporation_can_get_the_lp(self):
         EveCorporation.objects.create(
             corporation_id=1000168, name="Test Academy"
@@ -356,7 +333,7 @@ class CreatePurchaseTestCase(LpPurchaseTestCase):
 
     def test_a_price_change_keeps_the_order_as_it_was(self):
         purchase_id = self.order().json()["id"]
-        self.currency.default_isk_per_lp = 900
+        self.currency.sell_isk_per_lp = 900
         self.currency.save()
         mine = self.get("/purchases/mine").json()
         self.assertEqual([purchase_id], [p["id"] for p in mine])
@@ -364,7 +341,7 @@ class CreatePurchaseTestCase(LpPurchaseTestCase):
         self.assertEqual(567_000_000, mine[0]["total_isk"])
 
     def test_refused_when_the_price_changed_since_the_page(self):
-        self.currency.default_isk_per_lp = 701
+        self.currency.sell_isk_per_lp = 701
         self.currency.save()
         response = self.order()
         self.assertEqual(409, response.status_code)
@@ -412,12 +389,61 @@ class CreatePurchaseTestCase(LpPurchaseTestCase):
         self.assertFalse(IndustryLoyaltyPointPurchase.objects.exists())
 
     def test_nothing_is_sold_at_no_price(self):
-        self.currency.default_isk_per_lp = 0
+        for price in (None, 0):
+            with self.subTest(price):
+                self.currency.sell_isk_per_lp = price
+                self.currency.save()
+                self.assertEqual(404, self.options().status_code)
+                response = self.order(total_isk=0)
+                self.assertEqual(409, response.status_code)
+                self.assertIn("aren't selling", response.json()["detail"])
+
+    def test_what_we_pay_does_not_change_what_buyers_pay(self):
+        self.currency.default_isk_per_lp = 650
         self.currency.save()
-        self.assertEqual(404, self.options().status_code)
-        response = self.order(total_isk=0)
-        self.assertEqual(409, response.status_code)
-        self.assertIn("aren't selling", response.json()["detail"])
+        order = self.order().json()
+        self.assertEqual(700, order["isk_per_lp"])
+        self.assertEqual(567_000_000, order["total_isk"])
+
+    def _discounts(self):
+        self.currency.sell_isk_per_lp = 750
+        self.currency.save()
+        for from_lp, rate in ((5_000_000, 740), (10_000_000, 725)):
+            self.currency.volume_discounts.create(
+                from_lp=from_lp, isk_per_lp=rate
+            )
+
+    def test_a_volume_discount_counts_for_the_whole_order(self):
+        self._discounts()
+        for quantity, rate in (
+            (4_999_999, 750),
+            (5_000_000, 740),
+            (9_999_999, 740),
+            (10_000_000, 725),
+            (50_000_000, 725),
+        ):
+            with self.subTest(quantity):
+                response = self.order(
+                    quantity=quantity, total_isk=quantity * rate
+                )
+                self.assertEqual(201, response.status_code, response.json())
+                self.assertEqual(rate, response.json()["isk_per_lp"])
+                self.act(response.json()["id"], "withdraw", self.token)
+        refused = self.order(quantity=5_000_000, total_isk=5_000_000 * 750)
+        self.assertIn("price changed", refused.json()["detail"])
+
+    def test_blueprints_get_the_discount_and_the_fee_follows_it(self):
+        self._discounts()
+        order = self.order(
+            delivery="blueprints",
+            quantity=0,
+            items=[{"type_id": TEMPEST, "quantity": 50}],
+            send_to_id=MAIN,
+            # 5M LP at 740, 50 x 20M for the LP store, 10% of the LP part.
+            total_isk=3_700_000_000 + 1_000_000_000 + 370_000_000,
+        )
+        self.assertEqual(201, order.status_code, order.json())
+        self.assertEqual(740, order.json()["isk_per_lp"])
 
     @override_settings(API_THROTTLE_DISABLED=False)
     def test_ordering_over_and_over_is_stopped(self):
@@ -459,8 +485,6 @@ class PurchaseStepsTestCase(LpPurchaseTestCase):
             role=IndustryLoyaltyPointAccount.Role.STOCKPILE,
         )
         post_ledger_entry(stockpile, 1_000_000, 700)
-        self.currency.lp_for_sale = 900_000
-        self.currency.save()
         pk = self.order().json()["id"]
         self.assertEqual(409, self.act(pk, "sent").status_code)
         self.assertEqual(
@@ -468,13 +492,9 @@ class PurchaseStepsTestCase(LpPurchaseTestCase):
         )
         self.assertEqual("completed", self.act(pk, "sent").json()["status"])
         self.assertEqual(409, self.act(pk, "sent").status_code)
-        self.currency.refresh_from_db()
-        self.assertEqual(90_000, self.currency.lp_for_sale)
         self.assertEqual(190_000, account_balance(stockpile))
 
     def test_the_isk_can_be_sent_back(self):
-        self.currency.lp_for_sale = 900_000
-        self.currency.save()
         pk = self.order().json()["id"]
         self.assertEqual(409, self.act(pk, "refund").status_code)
         self.act(pk, "isk_received")
@@ -482,8 +502,6 @@ class PurchaseStepsTestCase(LpPurchaseTestCase):
         refused = self.act(pk, "refund", self.token)
         self.assertEqual(403, refused.status_code)
         self.assertEqual("refunded", self.act(pk, "refund").json()["status"])
-        self.currency.refresh_from_db()
-        self.assertEqual(900_000, self.currency.lp_for_sale)
         # Nothing is open any more, so they can order again.
         self.assertEqual(201, self.order().status_code)
 
@@ -521,13 +539,9 @@ class PurchaseStepsTestCase(LpPurchaseTestCase):
             name="Pot",
             role=IndustryLoyaltyPointAccount.Role.STOCKPILE,
         )
-        self.currency.lp_for_sale = 10
-        self.currency.save()
         pk = self.order().json()["id"]
         self.act(pk, "isk_received")
         self.assertEqual("completed", self.act(pk, "sent").json()["status"])
-        self.currency.refresh_from_db()
-        self.assertEqual(0, self.currency.lp_for_sale)
 
     def test_who_may_do_what(self):
         pk = self.order().json()["id"]
@@ -762,15 +776,16 @@ class SettingsTestCase(LpPurchaseTestCase):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
 
-    def test_the_fee_is_changed_with_the_price_and_recorded(self):
+    def test_the_fee_is_changed_and_recorded(self):
         response = self.patch_currency(
             conversion_fee_percent=12,
-            lp_for_sale=5_000_000,
             purchase_contract_to="Another Conversion",
         )
         self.assertEqual(200, response.status_code, response.json())
         self.assertEqual(12, response.json()["conversion_fee_percent"])
-        self.assertEqual(5_000_000, response.json()["lp_for_sale"])
+        self.assertEqual(
+            "Another Conversion", response.json()["purchase_contract_to"]
+        )
         change = IndustryLoyaltyPointPriceHistory.objects.filter(
             loyalty_point=self.currency, tier="conversion_fee"
         ).latest("id")
@@ -778,25 +793,6 @@ class SettingsTestCase(LpPurchaseTestCase):
             (10, 12, self.user),
             (change.old_isk_per_lp, change.new_isk_per_lp, change.changed_by),
         )
-        cleared = self.patch_currency(clear_lp_for_sale=True)
-        self.assertIsNone(cleared.json()["lp_for_sale"])
-
-    def test_a_saved_setting_leaves_the_lp_sent_meanwhile_alone(self):
-        self.currency.lp_for_sale = 900_000
-        self.currency.save()
-        stale = IndustryLoyaltyPoint.objects.get(pk=self.currency.pk)
-        with patch(
-            "industry.endpoints.loyalty.patch_settings_currency"
-            ".IndustryLoyaltyPoint.objects.select_for_update"
-        ) as locked:
-            locked.return_value.filter.return_value.first.return_value = stale
-            IndustryLoyaltyPoint.objects.filter(pk=stale.pk).update(
-                lp_for_sale=90_000
-            )
-            self.patch_currency(conversion_fee_percent=12)
-        self.currency.refresh_from_db()
-        self.assertEqual(12, self.currency.conversion_fee_percent)
-        self.assertEqual(90_000, self.currency.lp_for_sale)
 
     def test_a_fee_is_a_percent(self):
         for fee in (-1, 101):

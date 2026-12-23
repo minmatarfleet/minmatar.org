@@ -1,0 +1,89 @@
+---
+/** What an LP costs by the size of the order, for an Alpine scope that has `rate` (`rate_getter()`): the current price is outlined. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { PriceStep } from '@helpers/loyalty_prices'
+
+interface Props {
+    steps:  PriceStep[];
+    size?:  'md' | 'lg';
+}
+
+const { steps, size = 'md' } = Astro.props
+---
+
+<div class="[ price-steps ]" data-size={size}>
+    <small id="price-steps-label">{t('industry.loyalty.isk_per_lp')}</small>
+    <ul role="list" aria-labelledby="price-steps-label">
+        {steps.map((step, i) =>
+            <li class={i === 0 ? 'is-current' : undefined} x-bind:class={`{ 'is-current': rate === ${step.rate} }`}>
+                <b>{step.rate}</b>
+                <span>{step.label || t('industry.loyalty.buy.any_amount')}</span>
+            </li>
+        )}
+    </ul>
+</div>
+
+<style lang="scss">
+    .price-steps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+
+        small {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            padding: var(--space-2xs) var(--space-3xs);
+            border: 1px solid var(--border-color);
+            background-color: var(--background);
+            color: var(--faded);
+            font-size: var(--step--1);
+            text-align: center;
+        }
+
+        b {
+            display: block;
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            font-weight: 400;
+            line-height: 1.1;
+        }
+
+        .is-current {
+            border-color: var(--fleet-yellow);
+            color: var(--fleet-yellow);
+
+            b {
+                color: var(--highlight);
+            }
+        }
+
+        &[data-size='lg'] {
+            flex: 1;
+
+            b {
+                font-size: var(--step-4);
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .price-steps[data-size='lg'] b {
+            font-size: var(--step-2);
+        }
+    }
+</style>

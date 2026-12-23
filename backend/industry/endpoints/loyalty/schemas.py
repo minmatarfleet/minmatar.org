@@ -6,6 +6,13 @@ from typing import Literal, Optional
 from ninja import Schema
 
 
+class LoyaltyVolumeDiscount(Schema):
+    """What buyers pay per LP on an order of at least ``from_lp``."""
+
+    from_lp: int
+    isk_per_lp: int
+
+
 class LoyaltyCurrencyResponse(Schema):
     id: int
     name: str
@@ -16,6 +23,10 @@ class LoyaltyCurrencyResponse(Schema):
     allow_buy: bool = True
     allow_sell: bool = True
     conversion_fee_percent: int = 0
+    # What buyers pay us per LP; null when we don't sell this LP.
+    sell_isk_per_lp: Optional[int] = None
+    # Smallest amount first.
+    volume_discounts: list[LoyaltyVolumeDiscount] = []
 
 
 class LoyaltyCapabilitiesResponse(Schema):
@@ -236,12 +247,6 @@ class LoyaltyBuyOptionsResponse(Schema):
     """What the Buy LP page needs for one currency and the signed-in pilot."""
 
     ships: list[LoyaltyShipOffer]
-    # LP we can send now; null when the team hasn't said.
-    lp_today: Optional[int] = None
-    # LP open orders need beyond what we have: it comes in for them first.
-    lp_owed: int = 0
-    # LP pilots sold us per day lately.
-    lp_per_day: int
     # Where LP (corporations) and blueprints (characters) can go, main first.
     corporations: list[LoyaltyPurchaseDestination]
     characters: list[LoyaltyPurchaseDestination]

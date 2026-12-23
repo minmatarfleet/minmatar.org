@@ -10,12 +10,10 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Count, F, Sum
-from django.db.models.functions import Greatest
+from django.db.models import Count
 from django.utils import timezone
 from eveuniverse.models import EveIndustryActivityProduct
 
@@ -34,7 +32,6 @@ from industry.helpers.lp_ledger import (
 from industry.helpers.type_breakdown import ACTIVITY_MANUFACTURING
 from industry.models import (
     IndustryLoyaltyPoint,
-    IndustryLoyaltyPointMarketOrder,
     IndustryLoyaltyPointPurchase,
     IndustryLoyaltyPointPurchaseItem,
     IndustryLpStoreOffer,
@@ -46,8 +43,6 @@ HELP_CATEGORY_CODE = "supply.loyalty-points"
 SHIP_CATEGORY_ID = 6
 # NPC corporations have no LP wallet a pilot could build from.
 NPC_CORPORATION_IDS = range(1_000_000, 2_000_000)
-# How far back the pace of LP coming in is measured.
-PACE_DAYS = 30
 MAX_LP = 1_000_000_000
 MAX_SHIPS_PER_TYPE = 1_000
 
@@ -159,38 +154,25 @@ def quote(
 
 
 def currencies_for_sale():
-    """The LP we sell right now. A price of 0 means nobody set one."""
+    """The LP we sell right now: switched on, with a selling price."""
     return IndustryLoyaltyPoint.objects.filter(
-        is_active=True, allow_buy=True, default_isk_per_lp__gt=0
+        is_active=True, allow_buy=True, sell_isk_per_lp__gt=0
+    ).prefetch_related("volume_discounts")
+
+
+def selling_rate(currency: IndustryLoyaltyPoint, quantity: int) -> int:
+    """ISK/LP for an order this big. The best discount it reaches counts for
+    every LP in it."""
+    return min(
+        [
+            currency.sell_isk_per_lp,
+            *(
+                discount.isk_per_lp
+                for discount in currency.volume_discounts.all()
+                if quantity >= discount.from_lp
+            ),
+        ]
     )
-
-
-def lp_available(currency: IndustryLoyaltyPoint) -> int | None:
-    """LP we can send now, less what open orders already need: below zero
-    when they need more than we have. None when the team hasn't said how much
-    there is."""
-    if currency.lp_for_sale is None:
-        return None
-    promised = (
-        currency.purchases.filter(status__in=Purchase.OPEN_STATUSES).aggregate(
-            total=Sum("quantity")
-        )["total"]
-        or 0
-    )
-    return currency.lp_for_sale - promised
-
-
-def lp_per_day(currency: IndustryLoyaltyPoint) -> int:
-    """LP pilots sold us per day lately: how fast more comes in."""
-    bought = (
-        currency.market_orders.filter(
-            side=IndustryLoyaltyPointMarketOrder.Side.SELL,
-            status=IndustryLoyaltyPointMarketOrder.Status.COMPLETED,
-            completed_at__gte=timezone.now() - timedelta(days=PACE_DAYS),
-        ).aggregate(total=Sum("quantity"))["total"]
-        or 0
-    )
-    return bought // PACE_DAYS
 
 
 def help_category() -> HelpRequestCategory | None:
@@ -357,8 +339,9 @@ def create_purchase(
     ships = _picked_ships(currency, items)
     quantity = _check_quantity(delivery, quantity, ships)
     send_to_id, send_to_name = _send_to(user, delivery, send_to_id)
+    rate = selling_rate(currency, quantity)
     price = quote(
-        isk_per_lp=currency.default_isk_per_lp,
+        isk_per_lp=rate,
         fee_percent=currency.conversion_fee_percent,
         delivery=delivery,
         quantity=quantity,
@@ -385,7 +368,7 @@ def create_purchase(
         delivery=delivery,
         status=Status.ANSWERING if ticket else Status.AWAITING_ISK,
         quantity=price.quantity,
-        isk_per_lp=currency.default_isk_per_lp,
+        isk_per_lp=rate,
         conversion_fee_percent=price.fee_percent,
         store_isk=price.store_isk,
         total_isk=price.total_isk,
@@ -410,14 +393,7 @@ def create_purchase(
 
 
 def _record_lp_sent(purchase: Purchase, user) -> None:
-    """Take the LP out of what we have: the number buyers see, and the
-    stockpile's ledger when it holds that much."""
-    IndustryLoyaltyPoint.objects.filter(
-        pk=purchase.loyalty_point_id, lp_for_sale__isnull=False
-    ).update(
-        lp_for_sale=Greatest(F("lp_for_sale"), purchase.quantity)
-        - purchase.quantity
-    )
+    """Take the LP out of the stockpile's ledger, when it holds that much."""
     stockpile = resolve_stockpile_for_currency(purchase.loyalty_point)
     if stockpile is None:
         return

@@ -51,6 +51,7 @@ from industry.models import (
     IndustryLoyaltyPointContact,
     IndustryLoyaltyPointLedgerEntry,
     IndustryLoyaltyPointPriceHistory,
+    IndustryLoyaltyPointVolumeDiscount,
     IndustryManageAudit,
     IndustryOrder,
     IndustryOrderBlueprintCoordinator,
@@ -64,6 +65,11 @@ from industry.models import (
 from tribes.models import TribeGroup
 
 logger = logging.getLogger(__name__)
+
+
+class IndustryLoyaltyPointVolumeDiscountInline(admin.TabularInline):
+    model = IndustryLoyaltyPointVolumeDiscount
+    extra = 0
 
 
 class IndustryLoyaltyPointAccountInline(admin.TabularInline):
@@ -260,6 +266,7 @@ class IndustryLoyaltyPointAdmin(admin.ModelAdmin):
     list_filter = ("is_active", "allow_buy", "allow_sell")
     search_fields = ("name", "corporation_id")
     inlines = (
+        IndustryLoyaltyPointVolumeDiscountInline,
         IndustryLoyaltyPointAccountInline,
         IndustryLoyaltyPointPriceHistoryInline,
     )
@@ -273,7 +280,7 @@ class IndustryLoyaltyPointAdmin(admin.ModelAdmin):
                     ("default_isk_per_lp", "express_isk_per_lp"),
                     "is_active",
                     ("allow_buy", "allow_sell"),
-                    ("conversion_fee_percent", "lp_for_sale"),
+                    ("sell_isk_per_lp", "conversion_fee_percent"),
                     "purchase_contract_to",
                     "notes",
                 ),

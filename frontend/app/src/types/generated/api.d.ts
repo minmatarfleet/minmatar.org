@@ -7782,96 +7782,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** LP buyback configuration: corps, accounts and contacts */
+        /** LP prices, volume discounts and what is open */
         get: operations["industry_endpoints_loyalty_get_settings_get_settings"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/industry/loyalty/settings/accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add an LP account */
-        post: operations["industry_endpoints_loyalty_post_settings_account_post_settings_account"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/industry/loyalty/settings/accounts/{account_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Edit an LP account */
-        patch: operations["industry_endpoints_loyalty_patch_settings_account_patch_settings_account"];
-        trace?: never;
-    };
-    "/api/industry/loyalty/settings/contacts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add an LP account contact */
-        post: operations["industry_endpoints_loyalty_post_settings_contact_post_settings_contact"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/industry/loyalty/settings/contacts/{contact_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove an LP account contact */
-        delete: operations["industry_endpoints_loyalty_delete_settings_contact_delete_settings_contact"];
-        options?: never;
-        head?: never;
-        /** Edit an LP account contact */
-        patch: operations["industry_endpoints_loyalty_patch_settings_contact_patch_settings_contact"];
-        trace?: never;
-    };
-    "/api/industry/loyalty/settings/currencies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add an LP corp */
-        post: operations["industry_endpoints_loyalty_post_settings_currency_post_settings_currency"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7891,25 +7805,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit an LP corp */
+        /** Edit an LP corp's prices */
         patch: operations["industry_endpoints_loyalty_patch_settings_currency_patch_settings_currency"];
-        trace?: never;
-    };
-    "/api/industry/loyalty/settings/currencies/{currency_id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recent ISK/LP changes of an LP corp, newest first */
-        get: operations["industry_endpoints_loyalty_get_settings_history_get_settings_history"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/industry/loyalty/stats": {
@@ -15855,30 +15752,6 @@ export interface components {
              */
             starts_at: string;
         };
-        /** AccountCreateRequest */
-        AccountCreateRequest: {
-            /**
-             * Corporation Name
-             * @default
-             */
-            corporation_name?: string;
-            /** Isk Per Lp */
-            isk_per_lp?: number | null;
-            /** Loyalty Point Id */
-            loyalty_point_id: number;
-            /** Name */
-            name: string;
-            /**
-             * Notes
-             * @default
-             */
-            notes?: string;
-            /**
-             * Role
-             * @default seller
-             */
-            role?: string;
-        };
         /** AccountDeleteSchema */
         AccountDeleteSchema: {
             /** Confirm Name */
@@ -15937,26 +15810,6 @@ export interface components {
             current: number | null;
             /** Name */
             name: string;
-        };
-        /** AccountPatchRequest */
-        AccountPatchRequest: {
-            /**
-             * Clear Isk Per Lp
-             * @default false
-             */
-            clear_isk_per_lp?: boolean;
-            /** Corporation Name */
-            corporation_name?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Isk Per Lp */
-            isk_per_lp?: number | null;
-            /** Name */
-            name?: string | null;
-            /** Notes */
-            notes?: string | null;
-            /** Role */
-            role?: string | null;
         };
         /** AccountResponse */
         AccountResponse: {
@@ -21650,34 +21503,6 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** ContactCreateRequest */
-        ContactCreateRequest: {
-            /** Account Id */
-            account_id: number;
-            /** Character Name */
-            character_name: string;
-            /**
-             * Discord Username
-             * @default
-             */
-            discord_username?: string;
-            /**
-             * Notes
-             * @default
-             */
-            notes?: string;
-        };
-        /** ContactPatchRequest */
-        ContactPatchRequest: {
-            /** Character Name */
-            character_name?: string | null;
-            /** Discord Username */
-            discord_username?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Notes */
-            notes?: string | null;
-        };
         /** CoordinationChannelOut */
         CoordinationChannelOut: {
             /** Id */
@@ -23779,52 +23604,25 @@ export interface components {
             /** User Id */
             user_id: number;
         };
-        /** CurrencyCreateRequest */
-        CurrencyCreateRequest: {
-            /** Corporation Id */
-            corporation_id: number;
-            /**
-             * Default Isk Per Lp
-             * @default 800
-             */
-            default_isk_per_lp?: number;
-            /** Express Isk Per Lp */
-            express_isk_per_lp?: number | null;
-            /** Name */
-            name: string;
-        };
-        /** CurrencyPatchRequest */
+        /**
+         * CurrencyPatchRequest
+         * @description Only what is sent changes; ``volume_discounts`` replaces them all.
+         */
         CurrencyPatchRequest: {
             /** Allow Buy */
             allow_buy?: boolean | null;
             /** Allow Sell */
             allow_sell?: boolean | null;
-            /**
-             * Clear Express
-             * @default false
-             */
-            clear_express?: boolean;
-            /**
-             * Clear Lp For Sale
-             * @default false
-             */
-            clear_lp_for_sale?: boolean;
             /** Conversion Fee Percent */
             conversion_fee_percent?: number | null;
             /** Default Isk Per Lp */
             default_isk_per_lp?: number | null;
-            /** Express Isk Per Lp */
-            express_isk_per_lp?: number | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Lp For Sale */
-            lp_for_sale?: number | null;
-            /** Name */
-            name?: string | null;
-            /** Notes */
-            notes?: string | null;
             /** Purchase Contract To */
             purchase_contract_to?: string | null;
+            /** Sell Isk Per Lp */
+            sell_isk_per_lp?: number | null;
+            /** Volume Discounts */
+            volume_discounts?: components["schemas"]["SettingsVolumeDiscount"][] | null;
         };
         /** CurrentFleetWindowResponse */
         CurrentFleetWindowResponse: {
@@ -33195,15 +32993,6 @@ export interface components {
             corporations: components["schemas"]["LoyaltyPurchaseDestination"][];
             /** Has Discord */
             has_discord: boolean;
-            /**
-             * Lp Owed
-             * @default 0
-             */
-            lp_owed?: number;
-            /** Lp Per Day */
-            lp_per_day: number;
-            /** Lp Today */
-            lp_today?: number | null;
             /** Needs Ticket */
             needs_ticket: boolean;
             /** Ships */
@@ -33259,6 +33048,13 @@ export interface components {
             is_active: boolean;
             /** Name */
             name: string;
+            /** Sell Isk Per Lp */
+            sell_isk_per_lp?: number | null;
+            /**
+             * Volume Discounts
+             * @default []
+             */
+            volume_discounts?: components["schemas"]["LoyaltyVolumeDiscount"][];
         };
         /** LoyaltyLedgerEntryResponse */
         LoyaltyLedgerEntryResponse: {
@@ -33772,6 +33568,16 @@ export interface components {
             name: string;
             /** Type Id */
             type_id: number;
+        };
+        /**
+         * LoyaltyVolumeDiscount
+         * @description What buyers pay per LP on an order of at least ``from_lp``.
+         */
+        LoyaltyVolumeDiscount: {
+            /** From Lp */
+            from_lp: number;
+            /** Isk Per Lp */
+            isk_per_lp: number;
         };
         /** ManageAwardRequest */
         ManageAwardRequest: {
@@ -41924,51 +41730,8 @@ export interface components {
             /** Srp Value */
             srp_value: number;
         };
-        /** SettingsAccount */
-        SettingsAccount: {
-            /** Contacts */
-            contacts: components["schemas"]["SettingsContact"][];
-            /** Corporation Name */
-            corporation_name: string;
-            /** Id */
-            id: number;
-            /** Is Active */
-            is_active: boolean;
-            /** Isk Per Lp */
-            isk_per_lp: number | null;
-            /** Loyalty Point Id */
-            loyalty_point_id: number;
-            /** Name */
-            name: string;
-            /** Notes */
-            notes: string;
-            /** Role */
-            role: string;
-        };
-        /** SettingsContact */
-        SettingsContact: {
-            /** Account Id */
-            account_id: number;
-            /** Character Name */
-            character_name: string;
-            /** Discord Username */
-            discord_username: string;
-            /** Id */
-            id: number;
-            /** Is Active */
-            is_active: boolean;
-            /** Notes */
-            notes: string;
-        };
         /** SettingsCurrency */
         SettingsCurrency: {
-            /** Accounts */
-            accounts: components["schemas"]["SettingsAccount"][];
-            /**
-             * Active Account Count
-             * @default 0
-             */
-            active_account_count?: number;
             /** Allow Buy */
             allow_buy: boolean;
             /** Allow Sell */
@@ -41979,21 +41742,16 @@ export interface components {
             corporation_id: number;
             /** Default Isk Per Lp */
             default_isk_per_lp: number;
-            /** Express Isk Per Lp */
-            express_isk_per_lp: number | null;
             /** Id */
             id: number;
-            /** Is Active */
-            is_active: boolean;
-            last_change?: components["schemas"]["SettingsPriceChange"] | null;
-            /** Lp For Sale */
-            lp_for_sale: number | null;
             /** Name */
             name: string;
-            /** Notes */
-            notes: string;
             /** Purchase Contract To */
             purchase_contract_to: string;
+            /** Sell Isk Per Lp */
+            sell_isk_per_lp: number | null;
+            /** Volume Discounts */
+            volume_discounts: components["schemas"]["LoyaltyVolumeDiscount"][];
         };
         /** SettingsOrderOut */
         SettingsOrderOut: {
@@ -42027,28 +41785,6 @@ export interface components {
             /** Surplus Jita Buy */
             surplus_jita_buy?: number | null;
         };
-        /**
-         * SettingsPriceChange
-         * @description One price change: the corp's standard or express rate or an account
-         *     offer in ISK/LP, or (tier ``conversion_fee``) the blueprint fee in percent.
-         */
-        SettingsPriceChange: {
-            /** Account Name */
-            account_name: string | null;
-            /**
-             * Changed At
-             * Format: date-time
-             */
-            changed_at: string;
-            /** Changed By */
-            changed_by: string | null;
-            /** New Isk Per Lp */
-            new_isk_per_lp: number | null;
-            /** Old Isk Per Lp */
-            old_isk_per_lp: number | null;
-            /** Tier */
-            tier: string;
-        };
         /** SettingsStructureOut */
         SettingsStructureOut: {
             /** Id */
@@ -42078,6 +41814,13 @@ export interface components {
             role: string;
             /** Solar System Id */
             solar_system_id: number;
+        };
+        /** SettingsVolumeDiscount */
+        SettingsVolumeDiscount: {
+            /** From Lp */
+            from_lp: number;
+            /** Isk Per Lp */
+            isk_per_lp: number;
         };
         /** SettingsWeekTargetOut */
         SettingsWeekTargetOut: {
@@ -65891,280 +65634,6 @@ export interface operations {
             };
         };
     };
-    industry_endpoints_loyalty_post_settings_account_post_settings_account: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AccountCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsAccount"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    industry_endpoints_loyalty_patch_settings_account_patch_settings_account: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                account_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AccountPatchRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsAccount"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    industry_endpoints_loyalty_post_settings_contact_post_settings_contact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContactCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsContact"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    industry_endpoints_loyalty_delete_settings_contact_delete_settings_contact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                contact_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    industry_endpoints_loyalty_patch_settings_contact_patch_settings_contact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                contact_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContactPatchRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsContact"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    industry_endpoints_loyalty_post_settings_currency_post_settings_currency: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CurrencyCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsCurrency"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     industry_endpoints_loyalty_patch_settings_currency_patch_settings_currency: {
         parameters: {
             query?: never;
@@ -66189,44 +65658,13 @@ export interface operations {
                     "application/json": components["schemas"]["SettingsCurrency"];
                 };
             };
-            /** @description Forbidden */
-            403: {
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    industry_endpoints_loyalty_get_settings_history_get_settings_history: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                currency_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsPriceChange"][];
                 };
             };
             /** @description Forbidden */

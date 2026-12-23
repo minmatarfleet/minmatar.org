@@ -1,0 +1,18 @@
+---
+/** Opens the prices over an LP page when its address says so (the gear's link). Needs the Viewport's `modal`. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { PRICES_PARAM, PRICES_PARTIAL } from '@helpers/loyalty_prices'
+
+interface Props {
+    can_edit:   boolean;
+}
+
+const open = Astro.props.can_edit && Astro.url.searchParams.has(PRICES_PARAM)
+
+// Imported for its styles, which the page needs before the dialog arrives.
+import '@components/blocks/loyalty/LoyaltyPrices.astro'
+---
+
+{open && <div x-data x-init={`$nextTick(() => show_modal({ partial: ${JSON.stringify(translatePath(PRICES_PARTIAL))} }))`}></div>}

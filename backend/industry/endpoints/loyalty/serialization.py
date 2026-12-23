@@ -10,6 +10,7 @@ from eveonline.helpers.characters.identity import (
 from eveonline.models import EveCharacter
 from industry.endpoints.loyalty.schemas import (
     LoyaltyCurrencyResponse,
+    LoyaltyVolumeDiscount,
     LoyaltyLedgerEntryResponse,
     LoyaltyMarketOrderClaimResponse,
     LoyaltyMarketOrderResponse,
@@ -54,6 +55,13 @@ def currency_response(
         allow_buy=currency.allow_buy,
         allow_sell=currency.allow_sell,
         conversion_fee_percent=currency.conversion_fee_percent,
+        sell_isk_per_lp=currency.sell_isk_per_lp,
+        volume_discounts=[
+            LoyaltyVolumeDiscount(
+                from_lp=discount.from_lp, isk_per_lp=discount.isk_per_lp
+            )
+            for discount in currency.volume_discounts.all()
+        ],
     )
 
 
