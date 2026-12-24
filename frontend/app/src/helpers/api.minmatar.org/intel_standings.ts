@@ -1,4 +1,5 @@
 import type {
+    IntelRecommendationBody,
     IntelRecordBody,
     IntelRecordPatch,
     IntelStandingBody,
@@ -43,3 +44,8 @@ export const change_record = (token: string, record_id: number, body: IntelRecor
     change(token, 'PATCH', `${STANDINGS}/records/${record_id}`, body)
 
 export const remove_record = (token: string, record_id: number) => change(token, 'DELETE', `${STANDINGS}/records/${record_id}`)
+
+export const decide_recommendation = (token: string, kind: string, id: number, body: IntelRecommendationBody) =>
+    change(token, 'POST', `${group_url(kind, id)}/recommendations`, body)
+
+export const undo_recommendation = (token: string, decision_id: number) => change(token, 'DELETE', `${STANDINGS}/recommendations/${decision_id}`)

@@ -103,3 +103,10 @@ def read_history(entity: IntelEntity, *, again: bool = False) -> bool:
         update_fields=["status", "queued_at", "priority", "updated_at"]
     )
     return True
+
+
+def saved_group(kind: str, eve_id: int) -> IntelEntity | None:
+    """A group whose kills were read; nothing is looked up or saved."""
+    return IntelEntity.objects.filter(
+        kind=kind, eve_id=eve_id, group_read__isnull=False
+    ).first()

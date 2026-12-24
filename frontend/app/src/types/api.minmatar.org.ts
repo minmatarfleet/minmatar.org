@@ -3159,6 +3159,11 @@ export type IntelRecordBody = ApiRequest<'RecordRequest'>
 export type IntelRecordPatch = ApiRequest<'RecordFields'>
 export type IntelKnownStructure = ApiResponse<'KnownStructure'>
 export type IntelFliesWith = ApiResponse<'FliesWith'>
+export type IntelFightsIn = ApiResponse<'FightsIn'>
+export type IntelRecommendations = ApiResponse<'Recommendations'>
+export type IntelRecommendation = ApiResponse<'Recommendation'>
+export type IntelRecommendationBody = ApiRequest<'RecommendationRequest'>
+export type IntelVerdict = IntelRecommendationBody['verdict']
 
 // Stamps and positions (/api/achievements)
 export type PilotAchievements = ApiResponse<'PilotAchievements'>

@@ -461,3 +461,103 @@ class IntelRecord(MinmatarSoftDeleteModel):
 
     def __str__(self) -> str:
         return f"{self.get_kind_display()} of {self.entity}"
+
+
+class IntelGroupRead(models.Model):
+    """What the kills of a group told us, rebuilt after each read
+    (``intel.standings.kills``) and served as it is."""
+
+    entity = models.OneToOneField(
+        IntelEntity, on_delete=models.CASCADE, related_name="group_read"
+    )
+    # When an FC last opened the page of a group without a standing.
+    wanted_at = models.DateTimeField(null=True, blank=True)
+    # A read that failed has tried and not finished.
+    tried_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    # Every kill since then is in IntelGroupKillmail.
+    covered_from = models.DateTimeField(null=True, blank=True)
+    # [{"system_id", "name", "kills"}], most kills first.
+    fights_in = models.JSONField(default=list, blank=True)
+    # What they probably own: intel.standings.evidence.Finding as dicts.
+    findings = models.JSONField(default=list, blank=True)
+
+    def __str__(self) -> str:
+        return f"Kills of {self.entity}"
+
+
+class IntelGroupKillmail(models.Model):
+    """One killmail of a group with a standing, cut down to what the
+    recommendations need. Old ones are deleted."""
+
+    entity = models.ForeignKey(
+        IntelEntity, on_delete=models.CASCADE, related_name="group_killmails"
+    )
+    killmail_id = models.BigIntegerField()
+    # Theirs, or one they were on.
+    lost = models.BooleanField()
+    killed_at = models.DateTimeField(db_index=True)
+    solar_system_id = models.BigIntegerField()
+    # zKillboard's nearest moon, planet, station or gate.
+    location_id = models.BigIntegerField(null=True, blank=True)
+    victim_type_id = models.BigIntegerField()
+    # Their pilots on it: [[character id, ship type id]].
+    pilots = models.JSONField(default=list, blank=True)
+    # Nobody had more pilots on the kill than they did.
+    led = models.BooleanField(default=False)
+    # The other side: who destroyed it, or whose it was.
+    other_kind = models.CharField(max_length=16, blank=True, default="")
+    other_id = models.BigIntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entity", "killmail_id", "lost"],
+                name="unique_group_killmail",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["entity", "killed_at"]),
+            models.Index(fields=["location_id", "lost"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.killmail_id} of {self.entity}"
+
+
+class IntelRecommendationDecision(models.Model):
+    """What an FC said about one recommendation. Undoing it deletes the row."""
+
+    class Verdict(models.TextChoices):
+        CONFIRMED = "confirmed", "Confirmed"
+        REJECTED = "rejected", "Not theirs"
+
+    entity = models.ForeignKey(
+        IntelEntity,
+        on_delete=models.CASCADE,
+        related_name="recommendation_decisions",
+    )
+    key = models.CharField(max_length=200)
+    verdict = models.CharField(max_length=16, choices=Verdict.choices)
+    # The recommendation as it was shown.
+    finding = models.JSONField(default=dict)
+    # The IntelRecords a confirmation saved, which undoing removes.
+    record_ids = models.JSONField(default=list, blank=True)
+    decided_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entity", "key"], name="unique_recommendation_decision"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.key} of {self.entity}: {self.verdict}"

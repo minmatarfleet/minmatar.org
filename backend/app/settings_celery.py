@@ -916,6 +916,14 @@ CELERYBEAT_INTEL = [
             "options": {"expire_seconds": 10 * 60},
         },
     ),
+    (
+        "[Intel] Read the kills of groups with a standing",
+        {
+            "task": "intel.tasks.read_standing_groups",
+            "schedule": schedule(timedelta(minutes=10)),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
 ]
 
 CELERYBEAT_SURVEYS = [

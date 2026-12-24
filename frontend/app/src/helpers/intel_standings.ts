@@ -5,9 +5,12 @@ import type {
     IntelRecordAudience,
     IntelRecordKind,
     IntelRecordPatch,
+    IntelRecommendation,
+    IntelVerdict,
     IntelStandingGroup,
     IntelStandingValue,
 } from '@dtypes/api.minmatar.org'
+import { semantic_list } from '@helpers/array'
 import { eve_clock, eve_day_short, month_year } from '@helpers/date'
 import { form_int, form_text } from '@helpers/manage_forms'
 import { format_share } from '@helpers/intel_affiliations'
@@ -124,4 +127,61 @@ export function default_audience(kind: IntelRecordKind, standing: IntelStandingV
     if (kind === 'structure') return 'alliance'
     if (kind === 'staging' && standing === 'friend') return 'alliance'
     return 'fleet_commanders'
+}
+
+export const VERDICTS: IntelVerdict[] = ['confirmed', 'rejected']
+export const parse_verdict = (value: string | null | undefined) => pick(VERDICTS, value)
+
+const MOON_DRILL = 81826
+const CUSTOMS_OFFICE = 2233
+const SKYHOOK = 81080
+const ANSIBLEX = 35841
+const ASTRAHUS = 35832
+const ABADDON = 24692
+const REVELATION = 19720
+
+/** What each kind of evidence looks like in "How we work this out", in the order it is listed. */
+export const RULES = [
+    { id: 'drill_lost', picture: MOON_DRILL },
+    { id: 'taken', picture: CUSTOMS_OFFICE },
+    { id: 'skyhook_lost', picture: SKYHOOK },
+    { id: 'deaths', picture: FORTIZAR },
+    { id: 'new_ship', picture: ABADDON },
+    { id: 'timer', picture: ASTRAHUS },
+    { id: 'holds', picture: ANSIBLEX },
+    { id: 'scan', picture: REVELATION },
+] as const
+
+/** What a recommendation's picture shows. */
+export const recommendation_picture = (row: Pick<IntelRecommendation, 'kind' | 'type_id'>): number =>
+    row.type_id ?? (row.kind === 'ship_cache' ? ABADDON : FORTIZAR)
+
+/** "Moon drill", "5 customs offices", "Staging". */
+export function recommendation_title(row: Pick<IntelRecommendation, 'kind' | 'type_name' | 'count'>, t: Translate): string {
+    if (row.kind !== 'structure') return t(t_key('intel.standings.kind.', row.kind))
+    return row.count > 1 ? t('intel.standings.recommendations.offices').replace('~N', String(row.count)) : row.type_name
+}
+
+/** The place under the system's name; several planets are named one after the other. */
+export const recommendation_place = (row: Pick<IntelRecommendation, 'places'>): string => row.places.join(', ')
+
+/** Why we think so, in one sentence. */
+export function recommendation_why(row: Pick<IntelRecommendation, 'reason' | 'count' | 'pilots' | 'days' | 'name' | 'who' | 'proof'>, t: Translate, lang: string): string {
+    const days = [...new Set([...row.proof].reverse().map((proof) => eve_day_short(lang, proof.at)))]
+    const several = (row.reason === 'offices_destroyed' ? row.count : days.length) > 1
+    const key = t_key('intel.standings.recommendations.why.', several && ['drill_lost', 'skyhook_lost', 'offices_destroyed'].includes(row.reason) ? `${row.reason}_more` : row.reason)
+    return t(key)
+        .replace('~DAYS', () => semantic_list(lang, days))
+        .replace('~COUNT', String(row.reason === 'offices_destroyed' ? row.count : row.pilots))
+        .replace('~DAYCOUNT', String(row.days))
+        .replace('~NAME', () => row.name)
+        .replace('~WHO', () => row.who || t('intel.standings.recommendations.someone'))
+}
+
+/** "5 customs offices in Huola are in Structures now." */
+export function decided_line(row: Pick<IntelRecommendation, 'kind' | 'type_name' | 'count' | 'system_name'> & { verdict: IntelVerdict }, t: Translate): string {
+    const key = row.verdict === 'rejected' ? 'rejected' : row.kind === 'structure' ? 'to_structures' : 'to_overview'
+    return t(t_key('intel.standings.recommendations.', key))
+        .replace('~WHAT', () => recommendation_title(row, t))
+        .replace('~SYSTEM', () => row.system_name)
 }

@@ -69,6 +69,32 @@ A writer always sees their own records. A pilot who can't see a record gets **no
 
 The review queue, a group's evidence and the members check moved to `/intel/affiliations/review/`, still for `intel.affiliations` only.
 
+### What they probably own, and where they fight
+
+`intel.tasks.read_standing_groups` reads the kills and losses of every group with a standing once a day
+(`backend/intel/standings/kills.py`), and of a group an editor opened without giving it one, for a week. It keeps a small
+row per killmail (`IntelGroupKillmail`: ships for 35 days, moon drills, customs offices and skyhooks for 180) and stores
+the result on `IntelGroupRead`: the systems they got their kills in, and the findings of the rules in
+`backend/intel/standings/evidence.py`.
+
+| We see | We recommend | When |
+| --- | --- | --- |
+| They lost a moon drill or skyhook | The same one, on that moon or planet | At once. Twice in one place is surest |
+| They destroyed a customs office or drill | One of theirs in that spot | They had the most pilots on the kill, and didn't lose the spot later |
+| Their pilots die at one station | A staging | 5 pilots on 5 days over 2 weeks. Not at gates, in trade hubs, or where 3 other groups we read keep dying. Near a moon or planet only where they have a structure that is saved for Fleet Commanders or everyone |
+| Pilots die, then fly a new ship there within 25 minutes | A ship cache | 5 pilots on 3 days |
+| A timer on the board | The structure | It names them, or names nobody and 8 of their pilots fought there within 45 minutes of it |
+| A shared D-scan | The structure | Its name has two words of the group's name side by side |
+| They hold the system | The jump bridge | In the 5 held systems where they are most active |
+
+- Only editors get recommendations; others get no sign of them. Those from the timer board also need the timer board.
+- **Confirm** saves it as an ordinary record with the audience the Add form starts with. **Not theirs** hides it. Both are kept in
+  `IntelRecommendationDecision` and can be undone from the tab for a day.
+- After either answer, a structure destroyed later is new evidence and is recommended again. The other rules see the same
+  events every day, so one answer to those stands.
+- What the viewer already finds on the page isn't recommended. A record they may not see changes nothing for them.
+- "Fights in" is for everyone. For a very busy group it counts fewer than 30 days, and says how many.
+
 ## Reading it
 
 `intel.affiliations.resolve` is the one lookup. `bloc_for(character_id=, corporation_id=, alliance_id=)` checks the pilot's own affiliation first, then their corporation's, then their alliance's. `bloc_for_group(kind, id)` does the same for one group.

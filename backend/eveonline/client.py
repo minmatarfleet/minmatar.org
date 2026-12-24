@@ -105,6 +105,7 @@ esi_provider = ESIClientProvider(
         "Market",
         "Loyalty",
         "Skills",
+        "Sovereignty",
         "Universe",
     ],
 )
@@ -1181,6 +1182,14 @@ class EsiClient:
         if not live_esi_allowed():
             return EsiResponse(ERROR_CALLING_ESI)
         operation = esi_provider.client.Universe.PostUniverseIds(body=names)
+        # Single-object endpoint: results() would wrap it in a list.
+        return self._operation_result(operation)
+
+    def get_sovereignty_systems(self) -> EsiResponse:
+        """Who holds each solar system (GET /sovereignty/systems)."""
+        if not live_esi_allowed():
+            return EsiResponse(ERROR_CALLING_ESI)
+        operation = esi_provider.client.Sovereignty.GetSovereigntySystems()
         # Single-object endpoint: results() would wrap it in a list.
         return self._operation_result(operation)
 

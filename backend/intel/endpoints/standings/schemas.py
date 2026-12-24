@@ -16,6 +16,20 @@ Audience = Literal["alliance", "fleet_commanders", "diplomats"]
 RecordKind = Literal["structure", "staging", "ship_cache", "contact", "note"]
 Purpose = Literal["main", "capitals", "militia", "other"]
 
+Verdict = Literal["confirmed", "rejected"]
+RecommendationReason = Literal[
+    "drill_lost",
+    "drill_destroyed",
+    "skyhook_lost",
+    "offices_destroyed",
+    "deaths",
+    "new_ship",
+    "timer_owner",
+    "timer_defended",
+    "scan",
+    "holds",
+]
+
 
 class StandingGroupRef(Schema):
     kind: GroupKind
@@ -110,6 +124,62 @@ class FliesWith(Schema):
     since: date | None
 
 
+class FightSystem(Schema):
+    system_id: int
+    name: str
+    kills: int
+
+
+class FightsIn(Schema):
+    days: int = Field(description="How many days the counts cover.")
+    systems: list[FightSystem]
+
+
+class RecommendationProof(Schema):
+    at: datetime
+    type_id: int
+    type_name: str
+    place: str
+    killmail_id: int | None
+    other_kind: str
+    other_id: int | None
+    other_name: str
+
+
+class Recommendation(Schema):
+    key: str
+    kind: Literal["structure", "staging", "ship_cache"]
+    reason: RecommendationReason
+    type_id: int | None
+    type_name: str
+    system_name: str
+    places: list[str]
+    count: int
+    pilots: int
+    days: int
+    name: str
+    who: str
+    proof: list[RecommendationProof]
+
+
+class DecidedRecommendation(Recommendation):
+    id: int
+    verdict: Verdict
+
+
+class Recommendations(Schema):
+    ready: bool = Field(description="Their kills were read at least once.")
+    items: list[Recommendation] = Field(description="Surest first.")
+    decided: list[DecidedRecommendation] = Field(
+        description="Decided in the last day, which can be undone."
+    )
+
+
+class RecommendationRequest(Schema):
+    key: str = Field(max_length=200)
+    verdict: Verdict
+
+
 class GroupPageResponse(StandingGroupRef):
     standing: Standing | None
     can_edit: bool
@@ -118,6 +188,10 @@ class GroupPageResponse(StandingGroupRef):
     records: list[RecordOut]
     structures: list[KnownStructure]
     flies_with: list[FliesWith]
+    fights_in: FightsIn | None
+    recommendations: Recommendations | None = Field(
+        description="None for pilots who can't decide on them."
+    )
 
 
 class StandingRequest(Schema):

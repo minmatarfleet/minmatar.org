@@ -9862,6 +9862,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/standings/recommendations/{decision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo confirming a recommendation, or saying it isn't theirs */
+        delete: operations["intel_endpoints_standings_delete_recommendation_delete_recommendation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/standings/records/{record_id}": {
         parameters: {
             query?: never;
@@ -9939,6 +9956,23 @@ export interface paths {
         put?: never;
         /** Read a group's kill history again */
         post: operations["intel_endpoints_standings_post_read_post_read_history"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a recommendation, or say it isn't theirs */
+        post: operations["intel_endpoints_standings_post_recommendation_post_recommendation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25185,6 +25219,48 @@ export interface components {
              */
             weapon?: string;
         };
+        /** DecidedRecommendation */
+        DecidedRecommendation: {
+            /** Count */
+            count: number;
+            /** Days */
+            days: number;
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache";
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Places */
+            places: string[];
+            /** Proof */
+            proof: components["schemas"]["RecommendationProof"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "drill_lost" | "drill_destroyed" | "skyhook_lost" | "offices_destroyed" | "deaths" | "new_ship" | "timer_owner" | "timer_defended" | "scan" | "holds";
+            /** System Name */
+            system_name: string;
+            /** Type Id */
+            type_id: number | null;
+            /** Type Name */
+            type_name: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "rejected";
+            /** Who */
+            who: string;
+        };
         /** DecisionRequest */
         DecisionRequest: {
             /** Bloc Id */
@@ -28273,6 +28349,25 @@ export interface components {
             label: string;
             /** Lines */
             lines: components["schemas"]["DiffLineResponse"][];
+        };
+        /** FightSystem */
+        FightSystem: {
+            /** Kills */
+            kills: number;
+            /** Name */
+            name: string;
+            /** System Id */
+            system_id: number;
+        };
+        /** FightsIn */
+        FightsIn: {
+            /**
+             * Days
+             * @description How many days the counts cover.
+             */
+            days: number;
+            /** Systems */
+            systems: components["schemas"]["FightSystem"][];
         };
         /** FileIn */
         FileIn: {
@@ -32237,6 +32332,7 @@ export interface components {
         GroupPageResponse: {
             /** Can Edit */
             can_edit: boolean;
+            fights_in: components["schemas"]["FightsIn"] | null;
             /** Flies With */
             flies_with: components["schemas"]["FliesWith"][];
             /** Id */
@@ -32255,6 +32351,8 @@ export interface components {
              * @description Its kills are being read for now.
              */
             reading: boolean;
+            /** @description None for pilots who can't decide on them. */
+            recommendations: components["schemas"]["Recommendations"] | null;
             /** Records */
             records: components["schemas"]["RecordOut"][];
             /** Standing */
@@ -42453,6 +42551,91 @@ export interface components {
             items: components["schemas"]["RecentItemSchema"][];
             /** Window Minutes */
             window_minutes: number;
+        };
+        /** Recommendation */
+        Recommendation: {
+            /** Count */
+            count: number;
+            /** Days */
+            days: number;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache";
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Places */
+            places: string[];
+            /** Proof */
+            proof: components["schemas"]["RecommendationProof"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "drill_lost" | "drill_destroyed" | "skyhook_lost" | "offices_destroyed" | "deaths" | "new_ship" | "timer_owner" | "timer_defended" | "scan" | "holds";
+            /** System Name */
+            system_name: string;
+            /** Type Id */
+            type_id: number | null;
+            /** Type Name */
+            type_name: string;
+            /** Who */
+            who: string;
+        };
+        /** RecommendationProof */
+        RecommendationProof: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Killmail Id */
+            killmail_id: number | null;
+            /** Other Id */
+            other_id: number | null;
+            /** Other Kind */
+            other_kind: string;
+            /** Other Name */
+            other_name: string;
+            /** Place */
+            place: string;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** RecommendationRequest */
+        RecommendationRequest: {
+            /** Key */
+            key: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "rejected";
+        };
+        /** Recommendations */
+        Recommendations: {
+            /**
+             * Decided
+             * @description Decided in the last day, which can be undone.
+             */
+            decided: components["schemas"]["DecidedRecommendation"][];
+            /**
+             * Items
+             * @description Surest first.
+             */
+            items: components["schemas"]["Recommendation"][];
+            /**
+             * Ready
+             * @description Their kills were read at least once.
+             */
+            ready: boolean;
         };
         /** RecordFields */
         RecordFields: {
@@ -74677,6 +74860,46 @@ export interface operations {
             };
         };
     };
+    intel_endpoints_standings_delete_recommendation_delete_recommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     intel_endpoints_standings_delete_record_delete_record: {
         parameters: {
             query?: never;
@@ -74960,6 +75183,60 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_recommendation_post_recommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

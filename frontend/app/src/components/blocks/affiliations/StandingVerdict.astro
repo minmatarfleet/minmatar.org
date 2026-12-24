@@ -1,0 +1,46 @@
+---
+/** Confirm and Not theirs for one recommendation. */
+import type { IntelRecommendation } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    row:        IntelRecommendation;
+    url:        string;
+    /** Where a refusal is shown. */
+    error_id:   string;
+}
+
+const { row, url, error_id } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { recommendation_title } from '@helpers/intel_standings'
+
+const name = `${recommendation_title(row, t)}, ${row.system_name}`
+const decide = (verdict: 'confirmed' | 'rejected') => ({
+    'hx-post': url,
+    'hx-target': '#standing-group',
+    'hx-swap': 'outerHTML',
+    'hx-disabled-elt': 'this',
+    'hx-vals': JSON.stringify({ action: 'recommend', key: row.key, verdict, error_id }),
+})
+
+import Button from '@components/blocks/Button.astro'
+---
+
+<div class="[ standing-verdict ]">
+    <Button type="button" size="sm" {...decide('confirmed')} aria-label={t('intel.standings.confirm_named').replace('~NAME', name)}>{t('intel.standings.confirm')}</Button>
+    <Button type="button" size="sm" variant="tertiary" {...decide('rejected')} aria-label={t('intel.standings.recommendations.not_theirs_named').replace('~NAME', name)}>{t('intel.standings.recommendations.not_theirs')}</Button>
+</div>
+
+<style lang="scss">
+    .standing-verdict {
+        display: flex;
+        gap: var(--space-2xs);
+
+        > :global(*) {
+            flex: 1;
+            white-space: nowrap;
+        }
+    }
+</style>

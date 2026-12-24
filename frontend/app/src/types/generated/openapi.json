@@ -19760,6 +19760,123 @@
         "title": "DamageEvent",
         "type": "object"
       },
+      "DecidedRecommendation": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "structure",
+              "staging",
+              "ship_cache"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "proof": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationProof"
+            },
+            "title": "Proof",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "drill_lost",
+              "drill_destroyed",
+              "skyhook_lost",
+              "offices_destroyed",
+              "deaths",
+              "new_ship",
+              "timer_owner",
+              "timer_defended",
+              "scan",
+              "holds"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "confirmed",
+              "rejected"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          },
+          "who": {
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "reason",
+          "type_id",
+          "type_name",
+          "system_name",
+          "places",
+          "count",
+          "pilots",
+          "days",
+          "name",
+          "who",
+          "proof",
+          "id",
+          "verdict"
+        ],
+        "title": "DecidedRecommendation",
+        "type": "object"
+      },
       "DecisionRequest": {
         "properties": {
           "bloc_id": {
@@ -27808,6 +27925,51 @@
           "lines"
         ],
         "title": "FieldDiffResponse",
+        "type": "object"
+      },
+      "FightSystem": {
+        "properties": {
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "system_id",
+          "name",
+          "kills"
+        ],
+        "title": "FightSystem",
+        "type": "object"
+      },
+      "FightsIn": {
+        "properties": {
+          "days": {
+            "description": "How many days the counts cover.",
+            "title": "Days",
+            "type": "integer"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FightSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "systems"
+        ],
+        "title": "FightsIn",
         "type": "object"
       },
       "FileIn": {
@@ -37708,6 +37870,16 @@
             "title": "Can Edit",
             "type": "boolean"
           },
+          "fights_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FightsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "flies_with": {
             "items": {
               "$ref": "#/components/schemas/FliesWith"
@@ -37739,6 +37911,17 @@
             "description": "Its kills are being read for now.",
             "title": "Reading",
             "type": "boolean"
+          },
+          "recommendations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recommendations"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for pilots who can't decide on them."
           },
           "records": {
             "items": {
@@ -37783,7 +37966,9 @@
           "main_alliance",
           "records",
           "structures",
-          "flies_with"
+          "flies_with",
+          "fights_in",
+          "recommendations"
         ],
         "title": "GroupPageResponse",
         "type": "object"
@@ -64089,6 +64274,227 @@
           "generated_at"
         ],
         "title": "RecentResponse",
+        "type": "object"
+      },
+      "Recommendation": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "structure",
+              "staging",
+              "ship_cache"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "proof": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationProof"
+            },
+            "title": "Proof",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "drill_lost",
+              "drill_destroyed",
+              "skyhook_lost",
+              "offices_destroyed",
+              "deaths",
+              "new_ship",
+              "timer_owner",
+              "timer_defended",
+              "scan",
+              "holds"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "who": {
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "reason",
+          "type_id",
+          "type_name",
+          "system_name",
+          "places",
+          "count",
+          "pilots",
+          "days",
+          "name",
+          "who",
+          "proof"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "RecommendationProof": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "killmail_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Id"
+          },
+          "other_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Id"
+          },
+          "other_kind": {
+            "title": "Other Kind",
+            "type": "string"
+          },
+          "other_name": {
+            "title": "Other Name",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "type_id",
+          "type_name",
+          "place",
+          "killmail_id",
+          "other_kind",
+          "other_id",
+          "other_name"
+        ],
+        "title": "RecommendationProof",
+        "type": "object"
+      },
+      "RecommendationRequest": {
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "confirmed",
+              "rejected"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "verdict"
+        ],
+        "title": "RecommendationRequest",
+        "type": "object"
+      },
+      "Recommendations": {
+        "properties": {
+          "decided": {
+            "description": "Decided in the last day, which can be undone.",
+            "items": {
+              "$ref": "#/components/schemas/DecidedRecommendation"
+            },
+            "title": "Decided",
+            "type": "array"
+          },
+          "items": {
+            "description": "Surest first.",
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "ready": {
+            "description": "Their kills were read at least once.",
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "items",
+          "decided"
+        ],
+        "title": "Recommendations",
         "type": "object"
       },
       "RecordFields": {
@@ -120475,6 +120881,64 @@
         ]
       }
     },
+    "/api/intel/standings/recommendations/{decision_id}": {
+      "delete": {
+        "operationId": "intel_endpoints_standings_delete_recommendation_delete_recommendation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "title": "Decision Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Undo confirming a recommendation, or saying it isn't theirs",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
     "/api/intel/standings/records/{record_id}": {
       "delete": {
         "operationId": "intel_endpoints_standings_delete_record_delete_record",
@@ -120930,6 +121394,93 @@
           }
         ],
         "summary": "Read a group's kill history again",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/{kind}/{eve_id}/recommendations": {
+      "post": {
+        "operationId": "intel_endpoints_standings_post_recommendation_post_recommendation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eve_id",
+            "required": true,
+            "schema": {
+              "title": "Eve Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Confirm a recommendation, or say it isn't theirs",
         "tags": [
           "Intel",
           "Intel"

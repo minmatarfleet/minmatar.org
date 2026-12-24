@@ -11,6 +11,7 @@ from intel.models import (
     IntelAffiliation,
     IntelBloc,
     IntelEntity,
+    IntelGroupRead,
     IntelRecord,
     IntelStanding,
 )
@@ -53,6 +54,66 @@ def _reported(name, type_id, type_name, system_id, system_name, owner, days):
         source=EveStructure.SOURCE_REPORTED,
         visibility=EveStructure.VISIBILITY_ALLIANCE,
         reported_at=timezone.now() - timedelta(days=days),
+    )
+
+
+def _kills_read(entity: IntelEntity) -> None:
+    """What their kills told us, as intel.standings.evidence stores it."""
+    now = timezone.now()
+
+    def finding(key, reason, days_ago=(), type_name="", **fields):
+        return {
+            "key": key,
+            "kind": "structure",
+            "reason": reason,
+            "score": 50,
+            "system_id": LAMAA,
+            "system_name": "Lamaa",
+            "type_id": None,
+            "place": "",
+            "pilots": 0,
+            "days": 0,
+            "name": "",
+            "who": "",
+            "proof": [
+                {
+                    "at": (now - timedelta(days=days)).isoformat(),
+                    "type_id": fields.get("type_id") or 587,
+                    "type_name": type_name,
+                    "place": fields.get("place", ""),
+                    "location_id": 40190001,
+                    "killmail_id": 9000 + days,
+                    "other_kind": "alliance",
+                    "other_id": FRENEMY,
+                    "other_name": "Copper Wake",
+                }
+                for days in days_ago
+            ],
+            **fields,
+        }
+
+    IntelGroupRead.objects.create(
+        entity=entity,
+        tried_at=now,
+        read_at=now,
+        covered_from=now - timedelta(days=40),
+        fights_in=[
+            {"system_id": HUOLA, "name": "Huola", "kills": 142},
+            {"system_id": KOURMONEN, "name": "Kourmonen", "kills": 61},
+        ],
+        findings=[
+            finding(
+                "drill:1",
+                "drill_lost",
+                (12, 50),
+                "Metenox Moon Drill",
+                type_id=81826,
+                place="VII, moon 4",
+            ),
+            finding(
+                "cache:1", "new_ship", kind="ship_cache", pilots=16, days=9
+            ),
+        ],
     )
 
 
@@ -147,6 +208,7 @@ def seed_standings(admin: User, fc: User) -> None:
         enemy.name,
         9,
     )
+    _kills_read(enemy)
     bloc = IntelBloc.objects.create(name="Glass Lantern", anchor=enemy)
     IntelAffiliation.objects.create(
         entity=pet,
