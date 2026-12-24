@@ -90,3 +90,13 @@ test('ESI health has the place its message buttons answer in', async ({ visit })
     const { page } = await visit('admin', '/manage/esi-health/')
     assert.equal(await page.locator('#esi-health-message-result').count(), 1)
 })
+
+test('the way back sits between Menu and the logo @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/market/buyback/settings/', { width: 'phone' })
+    const back = await page.locator('.admin__back').boundingBox()
+    const menu = await page.locator('.phone-bar button').first().boundingBox()
+    const logo = await page.locator('.phone-bar__logo').first().boundingBox()
+    await shot(page, 'back-phone')
+    assert.ok(back.x >= menu.x + menu.width, 'the way back is under Menu')
+    assert.ok(back.x + back.width <= logo.x, 'the way back is under the logo')
+})
