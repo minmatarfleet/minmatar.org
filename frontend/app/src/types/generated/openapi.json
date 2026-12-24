@@ -3727,6 +3727,24 @@
         "title": "AssignmentResponse",
         "type": "object"
       },
+      "AssistantAskSchema": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "connected"
+        ],
+        "title": "AssistantAskSchema",
+        "type": "object"
+      },
       "AssistantsSchema": {
         "properties": {
           "apps": {
@@ -89769,6 +89787,43 @@
           }
         ],
         "summary": "Disconnect one of my AI apps",
+        "tags": [
+          "AI assistants"
+        ]
+      }
+    },
+    "/api/assistants/ask/{tool}": {
+      "get": {
+        "operationId": "agent_access_endpoints_get_assistant_ask_get_assistant_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "title": "Tool",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAskSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whether my assistant may use a tool, and Claude is connected",
         "tags": [
           "AI assistants"
         ]

@@ -446,6 +446,9 @@ steps for Claude, ChatGPT and Gemini, the member's connected apps (Disconnect re
 arguments or addresses).
 `GET /api/assistants`, `DELETE /api/assistants/apps/{id}` and `GET /api/assistants/calls` touch only the signed-in
 member's rows: another member's id is a 404. Listing and disconnecting never need `agent.mcp.use`.
+`GET /api/assistants/ask/{tool}` says whether the pilot's own assistant may use a tool now (`authorize()`, without admin scope) and
+whether Claude is connected. Admin shows "Ask Claude" from it: a link to a new chat on claude.ai with the request typed in, which
+the pilot sends there. Claude Code doesn't count as connected, because such a link doesn't reach it.
 
 ## Kill switches and revoking
 

@@ -58,21 +58,32 @@ const { t, translatePath, lang } = i18n(Astro.url)
 
 import { get_gates } from '@helpers/gates'
 import { admin_nav, has_own_nav } from '@helpers/admin'
+import { admin_ask } from '@helpers/admin_ask'
+import { get_assistant_ask } from '@helpers/api.minmatar.org/assistants'
 import { get_manage_requests } from '@helpers/api.minmatar.org/manage'
 import { get_request_user } from '@helpers/request_user'
 
 const current: AdminCurrent = { ...open_subject, screen }
 const gates = await get_gates(Astro)
 const { auth_token } = get_request_user(Astro)
-// Without an answer the list is as if nothing waits: the screen still opens.
-const waiting = known_waiting
-    ?? (auth_token ? await get_manage_requests(auth_token).then((rows) => rows.length, () => 0) : 0)
+const ask = admin_ask(current)
+const [waiting, assistant] = await Promise.all([
+    // Without an answer the list is as if nothing waits: the screen still opens.
+    known_waiting ?? (auth_token ? get_manage_requests(auth_token).then((rows) => rows.length, () => 0) : 0),
+    // And without this one the screen has no "Ask Claude".
+    ask && auth_token ? get_assistant_ask(auth_token, ask.tool).catch(() => null) : null,
+])
 const areas = admin_nav(gates, t, translatePath, current, waiting)
 /** One corporation or tribe group has too few screens to need a search. */
 const has_search = areas.length > 0 && !has_own_nav(gates)
 const area = areas.find((item) => item.active)
 const entry = area?.entries.find((item) => item.active)
 const heading = requested_heading ?? (entry?.label ?? area?.label ?? page_title)
+
+/** How a request to Claude names what is open. */
+const ask_subject = screen
+    ? (entry?.label ?? page_title)
+    : t('admin.ask_requirements').replace('{name}', () => page_title)
 
 /** The list itself, which is all a phone shows of it. */
 const is_index = !screen && Object.keys(open_subject).length === 0
@@ -93,6 +104,7 @@ import PageLanding from '@components/page/PageLanding.astro'
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
+import AdminAsk from '@components/blocks/admin/AdminAsk.astro'
 import AdminFind from '@components/blocks/admin/AdminFind.astro'
 import AdminNav from '@components/blocks/admin/AdminNav.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
@@ -127,6 +139,9 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                     {heading && <h2 class="[ admin__heading ]">{heading}</h2>}
                     {Astro.slots.has('actions') && <div class="[ admin__actions ]"><slot name="actions" /></div>}
                 </div>
+            }
+            {ask && assistant?.available &&
+                <AdminAsk subject={ask_subject} example={t(ask.example)} connected={assistant.connected} />
             }
             {tabs && tabs.length > 0 &&
                 <SectionTabs aria_label={typeof heading === 'string' ? heading : page_title} id_prefix="admin" tabs={tabs} active_tab={active_tab} class="[ admin__tabs ]" />

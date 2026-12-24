@@ -308,3 +308,50 @@ for (const width of ['desktop', 'phone'])
         await editor.waitFor({ state: 'detached' })
         assert.equal(await importance.innerText(), next)
     })
+
+for (const width of ['desktop', 'phone'])
+    test(`Ask Claude opens a chat with the request typed in @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/market/freight/routes/', { width })
+        const line = page.locator('.admin-ask')
+        const link = line.getByRole('link')
+        const asked = async () => new URL(await link.getAttribute('href')).searchParams.get('q')
+        assert.ok((await link.innerText()).trim().startsWith(width === 'phone' ? 'Ask Claude' : 'Open in Claude'))
+        assert.equal(await link.getAttribute('target'), '_blank')
+        assert.equal(await asked(), 'With Minmatar Fleet, change Freight: ')
+        await page.locator('.freight-lane').first().waitFor()
+        await page.waitForTimeout(400) // The page's own fade.
+        await shot(page, `ask-${width}`)
+        await no_sideways_scroll(page)
+        if (width === 'phone') {
+            assert.equal(await line.getByRole('textbox').isVisible(), false)
+            return
+        }
+        await page.context().route('https://claude.ai/**', (route) => route.fulfill({ body: 'Claude' }))
+        await line.getByRole('textbox', { name: 'Ask Claude' }).fill('raise every Jita route by 50')
+        const [chat] = await Promise.all([page.context().waitForEvent('page'), page.keyboard.press('Enter')])
+        assert.equal(new URL(chat.url()).searchParams.get('q'), 'With Minmatar Fleet, change Freight: raise every Jita route by 50')
+    })
+
+test('the line hides on a screen without it, and while the area is off for assistants', async ({ visit }) => {
+    // Buyback has no line by design; SRP amounts has one, but its area is off.
+    for (const path of ['/market/buyback/settings/', '/ships/srp/programs/']) {
+        const { page } = await visit('admin', path)
+        await page.locator('.admin__heading').waitFor()
+        assert.equal(await page.locator('.admin-ask').count(), 0, path)
+    }
+})
+
+for (const width of ['desktop', 'phone'])
+    test(`before Claude is connected the line leads to its setup page @${width}`, async ({ visit }) => {
+        // A superuser who hasn't connected an assistant.
+        const { page } = await visit('hoarder', '/admin/corporations/', { width })
+        const corporation = await page.locator('.admin__screen').getByRole('link', { name: 'MegaCorp' }).getAttribute('href')
+        await page.goto(new URL(`${corporation.split('?')[0]}?section=requirements`, page.url()).href)
+        const connect = page.locator('.admin-ask').getByRole('link', { name: 'Connect Claude' })
+        await connect.waitFor()
+        await page.waitForTimeout(400) // The page's own fade.
+        await shot(page, `ask-connect-${width}`)
+        await no_sideways_scroll(page)
+        await connect.click()
+        await page.waitForURL('**/mcp/')
+    })
