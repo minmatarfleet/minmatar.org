@@ -93,8 +93,9 @@ export interface FreightLane {
     needs_look:     boolean
 }
 
-/** Pricing and days two directions must share to be edited as one. */
+/** What two directions must share to be edited as one: a live and a switched-off one never do. */
 const FREIGHT_LANE_FIELDS = [
+    'active',
     'route_type', 'isk_per_m3', 'alliance_isk_per_m3', 'collateral_modifier', 'fixed_fee_millions',
     'xl_fee_millions', 'max_m3', 'max_collateral', 'min_fee_millions', 'expiration_days', 'days_to_complete',
 ] as const
@@ -307,14 +308,9 @@ type Translate = ReturnType<typeof i18n>['t']
 
 /** The buyback settings sections' header summaries. */
 export function buyback_summaries(settings: BuybackEditorSettings, t: Translate) {
-    const percent = (share: number) => share_to_percent(share)
     const accepting = settings.items.filter((item) => item.active).length
     return {
         open: settings.active ? t('manage.buyback.open') : t('manage.buyback.closed'),
-        rates: t('manage.buyback.rates_summary')
-            .replace('~DEMAND', percent(settings.demand_jita_buy))
-            .replace('~SURPLUS', percent(settings.surplus_jita_buy))
-            .replace('~REFINE', percent(settings.ore_refine)),
         location: settings.location_name ?? t('manage.buyback.location_unset'),
         items: t('manage.buyback.items_summary')
             .replace('~COUNT', String(settings.items.length))
