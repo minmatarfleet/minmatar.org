@@ -33,7 +33,9 @@ from battlereports.models import (
 from battlereports.services import sources as report_source_rules
 from battlereports.services.report import MAX_SIDE_NAME, side_teams
 from campaigns.services.battles import BATTLE_GAP
+from campaigns.services.disclosure import GENERIC_NAME
 from campaigns.models import (
+    Campaign,
     CampaignBattle,
     CampaignParty,
     PartyKind,
@@ -159,8 +161,26 @@ def _title(battle: CampaignBattle) -> str:
         .values_list("name", flat=True)
         .first()
     )
-    title = battle.campaign.name
+    # The report's title is for everyone who may open the report.
+    title = (
+        GENERIC_NAME if battle.campaign.undisclosed else battle.campaign.name
+    )
     return f"{title} · {name}"[:120] if name else title[:120]
+
+
+def retitle_reports(campaign: Campaign) -> None:
+    """Match the reports' titles to the campaign's disclosure after it
+    changed. Undisclosed: every one of them, a title staff wrote included.
+    Disclosed: only those still under the generic title."""
+    battles = CampaignBattle.objects.filter(
+        campaign=campaign, battle_report__isnull=False
+    ).select_related("campaign")
+    if not campaign.undisclosed:
+        battles = battles.filter(battle_report__title__startswith=GENERIC_NAME)
+    for battle in battles:
+        BattleReport.objects.filter(id=battle.battle_report_id).update(
+            title=_title(battle)
+        )
 
 
 def _pilots_by_group(rows: list[dict]) -> Counter:
