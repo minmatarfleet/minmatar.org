@@ -54,7 +54,7 @@ export const ChangeStop = {
 export const AlreadyOpen = {
     args: { page: fixtures.stop_open },
     play: async ({ canvasElement }: Play) => {
-        await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Details of Brennir' })).toHaveAttribute('aria-expanded', 'true'))
+        await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Details of Oskeld' })).toHaveAttribute('aria-expanded', 'true'))
     },
 }
 

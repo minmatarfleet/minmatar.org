@@ -6,7 +6,6 @@ export const ui = {
     en: {
         // Jump planner
         'jump_planner.page_title': "Jump planner",
-        'jump_planner.meta_description': "Plan a capital ship's jumps: stops, red timers, fatigue and where to dock.",
         'page_finder.universe.jump-planner.description': "Plan a capital's jumps: stops, red timers, fatigue and where to dock.",
         'universe.jump-planner': "Jump planner",
         'jump_planner.change_ship': "Change ship",
