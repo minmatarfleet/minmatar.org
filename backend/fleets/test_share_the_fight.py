@@ -23,6 +23,7 @@ from fleets.models import (
     close_fleet_cleanup,
 )
 from fleets.notifications import get_share_fight_notification
+from fleets.tasks import ask_fleet_for_media
 from fleets.test_aar import JPEG, AarTestCase
 from fleets.test_fleet_coming_discord import _ping
 from notifications.models import (
@@ -414,8 +415,24 @@ class FleetOverTests(ShareTestCase):
         )
 
     def test_it_stays_quiet_without_a_fight(self):
-        self.assertEqual("no fight", media_ask.ask(self.fleet.id))
+        with patch("fleets.tasks.ask_fleet_for_media.apply_async") as queued:
+            self.assertEqual(
+                "no fight", media_ask.ask(self.fleet.id, last_look=True)
+            )
+        queued.assert_not_called()
         self.sent.assert_not_called()
+
+    def test_late_killmails_get_a_second_look(self):
+        with patch("fleets.tasks.ask_fleet_for_media.apply_async") as queued:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual("no fight yet", media_ask.ask(self.fleet.id))
+        queued.assert_called_once_with(
+            args=(self.fleet.id, True), countdown=1500
+        )
+        self.sent.assert_not_called()
+        self.fight()
+        self.assertEqual("asked", ask_fleet_for_media(self.fleet.id, True))
+        self.sent.assert_called_once()
 
     def test_it_stays_quiet_for_a_private_cancelled_or_live_fleet(self):
         self.fight()
@@ -438,7 +455,9 @@ class FleetOverTests(ShareTestCase):
         with patch("fleets.tasks.ask_fleet_for_media.apply_async") as queued:
             with self.captureOnCommitCallbacks(execute=True):
                 close_fleet_cleanup(self.fleet)
-        queued.assert_called_once_with(args=(self.fleet.id,), countdown=600)
+        queued.assert_called_once_with(
+            args=(self.fleet.id, False), countdown=600
+        )
 
 
 class PingCaptureTests(SimpleTestCase):
