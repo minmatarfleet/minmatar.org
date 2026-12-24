@@ -70,7 +70,7 @@ def lapse_open() -> int:
         status=Status.OPEN, opened_at__lt=waited
     ).values_list("pk", flat=True):
         with transaction.atomic():
-            order = _rows().select_for_update(of=("self",)).get(pk=pk)
+            order = ShipOrder.objects.select_for_update().get(pk=pk)
             if order.status != Status.OPEN or order.opened_at >= waited:
                 continue
             close(order, Status.LAPSED)
@@ -88,7 +88,7 @@ def _without_account() -> int:
         | Q(supplier=None, status__in=ShipOrder.WORKING)
     ).values_list("pk", flat=True):
         with transaction.atomic():
-            order = _rows().select_for_update(of=("self",)).get(pk=pk)
+            order = ShipOrder.objects.select_for_update().get(pk=pk)
             if order.buyer is None and order.status in (
                 Status.OPEN,
                 *ShipOrder.WORKING,
@@ -320,7 +320,7 @@ def _missing(contract, order: ShipOrder) -> str:
 
 @transaction.atomic
 def _follow(seen: ShipOrder, found) -> bool:
-    order = _rows().select_for_update(of=("self",)).get(pk=seen.pk)
+    order = ShipOrder.objects.select_for_update().get(pk=seen.pk)
     if (order.status, order.contract_id, order.supplier_id) != (
         seen.status,
         seen.contract_id,

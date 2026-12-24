@@ -417,11 +417,7 @@ def _record_lp_sent(purchase: Purchase, user) -> None:
 @transaction.atomic
 def act(purchase_id: int, action: str, user) -> Purchase:
     """Move an order one step. The caller checked who may."""
-    purchase = (
-        Purchase.objects.select_for_update(of=("self",))
-        .select_related("loyalty_point", "buyer")
-        .get(pk=purchase_id)
-    )
+    purchase = Purchase.objects.select_for_update().get(pk=purchase_id)
     allowed_from, new_status = {**TEAM_ACTIONS, **BUYER_ACTIONS}[action]
     if purchase.status not in allowed_from:
         raise LpPurchaseError(
