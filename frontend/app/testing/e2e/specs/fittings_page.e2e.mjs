@@ -68,4 +68,4 @@ test('the label for the new player box on a phone stays hidden on a desktop @des
     const label = page.locator('.fitting-browser__group > .ship-outline-label')
     // Its own style, because an empty area hides the whole list.
     assert.equal(await label.evaluate((element) => getComputedStyle(element).display), 'none')
-})
+}, SDE)
