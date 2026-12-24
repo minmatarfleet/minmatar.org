@@ -1,0 +1,44 @@
+---
+/**
+ * One thing assistants can change, with its "Needs approval" switch and, when
+ * it is on, who approves. A turn posts at once; the partial of the same name
+ * swaps the row, and the count beside its area with it.
+ */
+import type { ManageAssistantAction } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    action: ManageAssistantAction;
+    error?: string;
+}
+
+const { action, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import Switch from '@components/blocks/Switch.astro'
+
+const id = `assistant-${action.key.replaceAll('.', '-')}`
+const approver = action.approver
+    ? t('admin.assistants_chiefs').replace('{group}', action.approver)
+    : t('admin.assistants_superusers')
+---
+
+<li class="[ admin-assistant ]">
+    <span class="[ admin-assistant__name ]">
+        {action.label}
+        {action.needs_approval && <small>{approver}</small>}
+        {error && <small class="[ admin-assistant__error ]" role="alert">{error}</small>}
+    </span>
+    <Switch
+        id={id}
+        name="needs_approval"
+        checked={action.needs_approval}
+        aria-label={t('admin.assistants_switch_label').replace('{action}', action.label)}
+        hx-post={translatePath(`/partials/admin_assistant_action_component/?action=${encodeURIComponent(action.key)}`)}
+        hx-trigger="change"
+        hx-target="closest .admin-assistant"
+        hx-swap="outerHTML"
+        hx-disabled-elt="this"
+    />
+</li>

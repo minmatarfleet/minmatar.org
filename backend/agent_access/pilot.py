@@ -171,10 +171,6 @@ def corporation_leader(principal: Principal) -> bool:
     return corp_tools.leads_a_corporation(principal.user)
 
 
-def leader_or_executor(principal: Principal) -> bool:
-    return corporation_leader(principal) or alliance_executor(principal)
-
-
 def doctrine_proposer(principal: Principal) -> bool:
     """Proposes doctrine and fitting changes on the site: Readiness members
     by default (`fittings.doctrine.propose`), or a superuser."""
@@ -341,16 +337,13 @@ OPEN_DOCTRINE_TOOLS = frozenset(
 )
 
 
-def _corporation_tool(handler, *, executor_sees_all: bool):
+def _corporation_tool(handler):
     """A handler for one corporation the pilot may see, picked per call."""
 
     def run(principal: Principal, args: dict, meta: dict):
         try:
             corporation = corp_tools.pick_corporation(
-                principal.user,
-                args,
-                executor_sees_all=executor_sees_all,
-                refused=Refused,
+                principal.user, args, refused=Refused
             )
         except corp_tools.CorporationChoice as e:
             return None, str(e)
@@ -394,8 +387,8 @@ PILOT_TOOLS = [
         "status (trial, active, on leave), join date, activity, timezone.",
         CORPORATION_ID,
         [],
-        leader_or_executor,
-        _corporation_tool(corp_tools.list_members, executor_sees_all=True),
+        corporation_leader,
+        _corporation_tool(corp_tools.list_members),
     ),
     _local_tool(
         "corp_trial_tasks",
@@ -404,7 +397,7 @@ PILOT_TOOLS = [
         CORPORATION_ID,
         [],
         corporation_leader,
-        _corporation_tool(corp_tools.trial_tasks, executor_sees_all=False),
+        _corporation_tool(corp_tools.trial_tasks),
     ),
     _local_tool(
         "corp_leave_tasks",
@@ -413,7 +406,7 @@ PILOT_TOOLS = [
         CORPORATION_ID,
         [],
         corporation_leader,
-        _corporation_tool(corp_tools.leave_tasks, executor_sees_all=False),
+        _corporation_tool(corp_tools.leave_tasks),
     ),
     _local_tool(
         "corp_application_tasks",
@@ -422,9 +415,7 @@ PILOT_TOOLS = [
         CORPORATION_ID,
         [],
         corporation_leader,
-        _corporation_tool(
-            corp_tools.application_tasks, executor_sees_all=False
-        ),
+        _corporation_tool(corp_tools.application_tasks),
     ),
     *(
         _local_tool(

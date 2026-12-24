@@ -27,7 +27,8 @@
         { "key": "surveys", "group": "pilots", "path": "/admin/surveys/", "gate": "surveys.manage" },
         { "key": "task_rules", "group": "site", "path": "/tasks/settings/rules/", "gate": "tasks.manage" },
         { "key": "weekly_dm", "group": "site", "path": "/tasks/settings/weekly/", "gate": "tasks.manage" },
-        { "key": "esi_health", "group": "site", "path": "/manage/esi-health/", "gate": "esi_health.manage" }
+        { "key": "esi_health", "group": "site", "path": "/manage/esi-health/", "gate": "esi_health.manage" },
+        { "key": "assistants", "group": "site", "path": "/admin/assistants/", "check": "assistants" }
     ],
     "queues": [
         { "key": "doctrine_changes", "screen": "doctrines" },

@@ -24,7 +24,7 @@ function gates(overrides: Partial<GateContext> = {}): GateContext {
 }
 
 const superuser = gates({ is_superuser: true, gate_source: 'legacy' })
-const areas = (context: GateContext, current = {}) => admin_nav(context, t, same_path, current)
+const areas = (context: GateContext, current = {}, waiting = 0) => admin_nav(context, t, same_path, current, waiting)
 
 test('a pilot with nothing to manage has no Admin', () => {
     expect(can_open_admin(gates())).toBe(false)
@@ -96,6 +96,20 @@ test('a superuser gets the tribe groups they are a chief of under Tribes', () =>
 
 test('Changes is last, and lit only when it is open', () => {
     const last = (current = {}) => areas(gates({ led_tribe_groups: [CARRIERS] }), current).at(-1)
-    expect(last()).toMatchObject({ id: 'changes', href: '/admin/changes/', active: false, apart: true })
+    expect(last()).toMatchObject({ id: 'changes', href: '/admin/changes/', active: false, apart: 'last' })
     expect(last({ changes: true })?.active).toBe(true)
+})
+
+test('To approve is first with its count, and only while something waits', () => {
+    const chief = gates({ led_tribe_groups: [CARRIERS] })
+    expect(areas(chief).some((area) => area.id === 'approve')).toBe(false)
+    expect(areas(chief, { approve: true }, 3)[0]).toMatchObject({ id: 'approve', href: '/admin/approve/', count: 3, active: true })
+    // Someone with nothing in Admin gets no list for it either: a request they asked for has its own link.
+    expect(areas(gates({}), {}, 3)).toEqual([])
+})
+
+test('only superusers get Assistants', () => {
+    const has = (context: GateContext) => areas(context).some((area) => area.entries.some((entry) => entry.href === '/admin/assistants/'))
+    expect(has(gates({ is_superuser: true, gate_source: 'legacy' }))).toBe(true)
+    expect(has(gates({ features: ['tasks.manage'], gate_source: 'features' }))).toBe(false)
 })

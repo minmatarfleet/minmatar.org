@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { ManageChange } from '@dtypes/api.minmatar.org'
-import { change_text, change_value, changes_by_day } from '@helpers/admin_changes'
+import { change_by, change_text, change_value, changes_by_day } from '@helpers/admin_changes'
 import { i18n } from '@helpers/i18n'
 
 const { t } = i18n(new URL('https://my.minmatar.org/admin/changes/'))
@@ -10,7 +10,7 @@ const field = (old: unknown, now: unknown, texts: [string | null, string | null]
     ({ field: 'x', label: 'days to accept', old, new: now, old_text: texts[0], new_text: texts[1] })
 const change = (overrides: Partial<ManageChange> = {}): ManageChange => ({
     id: 1, created_at: '2026-03-14T14:36:00Z', screen: 'freight_routes', title: 'Freight', summary: 'Freight settings changed',
-    action: 'changed', changes: [field(3, 7)], user_name: 'Sif Karsk', character_id: 1, can_undo: true, undone: false, ...overrides,
+    action: 'changed', changes: [field(3, 7)], user_name: 'Sif Karsk', character_id: 1, can_undo: true, undone: false, assistant: '', approved_by: '', ...overrides,
 })
 
 test.each([
@@ -54,4 +54,10 @@ test('changes are grouped by EVE day, with a year only on another year', () => {
     expect(days.map((day) => [day.label, day.changes.length])).toEqual([
         ['Today', 1], ['Yesterday', 2], [expect.not.stringContaining('2026'), 1], [expect.stringContaining('2025'), 1],
     ])
+})
+
+test('a change made with an assistant names who asked and who approved', () => {
+    expect(change_by(change(), t)).toBe('Sif Karsk')
+    expect(change_by(change({ assistant: 'Claude' }), t)).toBe('Sif Karsk with Claude')
+    expect(change_by(change({ assistant: 'Claude', approved_by: 'Arda Vell' }), t)).toBe('Sif Karsk with Claude, approved by Arda Vell')
 })

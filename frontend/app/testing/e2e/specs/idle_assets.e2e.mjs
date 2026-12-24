@@ -6,6 +6,7 @@ const EVERYTHING = '/assets/everything/'
 const CORPORATION = '/assets/corporation/'
 const ALLIANCE = '/assets/alliance/'
 const SETTINGS = '/assets/settings/'
+const EXPORTS = '/market/freight/exports/'
 
 /** For the pull request: `E2E_SHOTS=/tmp/shots`. */
 const shot = async (page, name) => {
@@ -145,4 +146,52 @@ test('Assets: a superuser adds and removes an organizer', async ({ visit }) => {
     await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
     await row.waitFor({ state: 'detached' })
     assert.equal(await page.getByText('Stasher Pilot').isVisible(), true)
+})
+
+test('Assets: a freighter pilot buys a hangar, and its pilot says yes', async ({ visit }) => {
+    // Any superuser is a freighter pilot too; the seed's offer of the organizer's is in Rens.
+    const { page } = await visit('hoarder', IDLE)
+    await page.getByRole('button', { name: 'See the offer' }).click()
+    await page.getByRole('heading', { name: 'Sell your Rens hangar' }).waitFor()
+    await shot(page, 'desktop-sell')
+    await page.locator('.assets-sell').getByText('Stabber').click()
+    await page.getByRole('button', { name: 'Sell 2 ships' }).click()
+    await page.getByRole('heading', { name: 'Contract it to Stasher Pilot' }).waitFor()
+    await page.getByText('Waiting for your contract').waitFor()
+    await shot(page, 'desktop-sale')
+    await page.goto(page.url())
+    await page.getByRole('button', { name: 'Contract it', exact: true }).waitFor()
+    await shot(page, 'desktop-sold')
+})
+
+for (const width of ['desktop', 'phone']) {
+    test(`Exports: offer, who sells, and stop (${width})`, async ({ visit }) => {
+        const { page } = await visit('hoarder', EXPORTS, { width })
+        await page.getByText('Boundless Creation Factory').first().waitFor({ state: 'attached' })
+        await shot(page, `${width}-exports`)
+        await fits(page)
+        await page.getByRole('button', { name: /^Make an offer, Hek/ }).click()
+        await page.getByRole('heading', { name: 'Buy hangars in Hek' }).waitFor()
+        await page.getByLabel('Spend up to, ISK').fill('500000000')
+        await shot(page, `${width}-exports-offer`)
+        await page.getByRole('button', { name: 'Offer it to 5 pilots' }).click()
+        await page.getByRole('heading', { name: 'Your offer in Hek' }).waitFor()
+        await page.getByText('Nobody has said yes yet').waitFor()
+        await shot(page, `${width}-exports-new`)
+        await page.getByRole('button', { name: 'Stop buying' }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Stop buying' }).click()
+        await page.getByText('85% of Jita, over').waitFor()
+        await fits(page)
+    })
+}
+
+test('Exports: the hauler sees who said yes', async ({ visit }) => {
+    const { page } = await visit('hoarder', EXPORTS)
+    await page.getByRole('link', { name: 'Frarn' }).click()
+    await page.getByRole('heading', { name: '2 of 5 pilots are selling' }).waitFor()
+    await page.getByRole('row', { name: /Hangar 1 Pilot.*Contract ready/ }).waitFor()
+    await shot(page, 'desktop-exports-run')
+    await fits(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await shot(page, 'phone-exports-run')
 })

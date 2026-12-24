@@ -53,6 +53,15 @@ export function change_text(change: ManageChange, t: Translate, lang: string): {
     }
 }
 
+/** Who made it: "Tovi Karsk", or "Tovi Karsk with Claude, approved by Arda Vell". */
+export function change_by(change: ManageChange, t: Translate): string {
+    if (!change.assistant) return change.user_name
+    return t(change.approved_by ? 'admin.change_by_approved' : 'admin.change_by_assistant')
+        .replace('{name}', change.user_name)
+        .replace('{assistant}', change.assistant)
+        .replace('{approver}', change.approved_by)
+}
+
 /** Newest first, under Today, Yesterday or the EVE date. */
 export function changes_by_day(changes: ManageChange[], t: Translate, lang: string, now: Date = new Date()) {
     const today = eve_day(now)

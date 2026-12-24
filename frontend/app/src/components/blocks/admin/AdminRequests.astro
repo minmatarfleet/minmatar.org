@@ -1,0 +1,94 @@
+---
+/** Admin's To approve: each request that waits for this person, leading to its own page. */
+import type { ManageRequestRow } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    requests: ManageRequestRow[];
+}
+
+const { requests } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { request_by, request_path, request_title } from '@helpers/admin_requests'
+import { get_player_icon } from '@helpers/eve_image'
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+{requests.length === 0
+    ? <EmptyState title={t('admin.approve_empty')} hint={t('admin.approve_empty_hint')} />
+    : (
+        <ul role="list" class="[ admin-requests ]">
+            {requests.map((request) =>
+                <li>
+                    <a class="[ admin-requests__row ]" href={translatePath(request_path(request.id))}>
+                        <span class="[ admin-requests__portrait ]">
+                            {request.asked_by?.character_id && <img src={get_player_icon(request.asked_by.character_id, 64)} width="36" height="36" alt="" loading="lazy" />}
+                        </span>
+                        <span class="[ admin-requests__what ]">{request_title(request, t)}</span>
+                        <span class="[ admin-requests__who ]">{request_by(request, t, lang)}</span>
+                        <CaretIcon class="[ admin-requests__caret ]" aria-hidden="true" />
+                    </a>
+                </li>
+            )}
+        </ul>
+    )
+}
+
+<style lang="scss">
+    .admin-requests {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .admin-requests__row {
+        display: grid;
+        grid-template:
+            "portrait what caret"
+            "portrait who  caret"
+            / 2.25rem minmax(0, 1fr) 0.75rem;
+        column-gap: var(--space-xs);
+        align-items: center;
+        min-height: 4.25rem;
+        padding-block: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color);
+        text-decoration: none;
+
+        &:hover .admin-requests__what {
+            text-decoration: underline;
+        }
+    }
+
+    .admin-requests__portrait {
+        grid-area: portrait;
+        width: 2.25rem;
+        height: 2.25rem;
+        background-color: var(--border-color);
+    }
+
+    .admin-requests__what {
+        grid-area: what;
+        align-self: end;
+        color: var(--highlight);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-requests__who {
+        grid-area: who;
+        align-self: start;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+    }
+
+    .admin-requests__row :global(.admin-requests__caret) {
+        grid-area: caret;
+        width: 0.75rem;
+        color: var(--highlight);
+        rotate: -90deg;
+    }
+</style>

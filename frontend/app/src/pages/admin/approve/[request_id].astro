@@ -1,0 +1,51 @@
+---
+/**
+ * One request an assistant sent for a pilot (#3844), for the people who decide
+ * and for the pilot, who may have nothing else in Admin. The backend answers
+ * 404 to anyone else, so the page does too.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { request_title } from '@helpers/admin_requests'
+import { get_manage_request } from '@helpers/api.minmatar.org/manage'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+
+const request_id = parseInt(Astro.params.request_id ?? '')
+if (!request_id) return HTTP_404_Not_Found()
+
+let request: Awaited<ReturnType<typeof get_manage_request>> | null = null
+let error: Error | null = null
+try {
+    request = await get_manage_request(auth_token, request_id)
+} catch (failure) {
+    if (failure instanceof Error && failure.cause === 404) return HTTP_404_Not_Found()
+    error = failure as Error
+}
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import AdminRequest from '@components/blocks/admin/AdminRequest.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const title = request ? request_title(request, t) : t('admin.approve')
+---
+
+<AdminPage
+    current={{ approve: true }}
+    page_title={title}
+    heading={title}
+    back={{ label: t('admin.approve'), href: translatePath('/admin/approve/') }}
+>
+    {request
+        ? <AdminRequest request={request} />
+        : <ErrorRefetch args={{
+            partial: translatePath(`/partials/admin_request_component/?id=${request_id}`),
+            error: error ?? new Error(t('admin.request_failed')),
+            delay: 0,
+        }} />
+    }
+</AdminPage>

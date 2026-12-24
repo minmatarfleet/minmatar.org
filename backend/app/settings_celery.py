@@ -214,6 +214,13 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
+        "[Community] Expire assistant requests",
+        {
+            "task": "manage_hub.tasks.expire_assistant_requests",
+            "schedule": crontab(minute=52),
+        },
+    ),
+    (
         "[Corporations] Sync freight delivery systems",
         {
             "task": "freight.tasks.sync_freight_systems",

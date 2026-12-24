@@ -1,0 +1,56 @@
+---
+// One request. GET ?id= shows it; POST ?answer=approve, turn-down or withdraw answers it.
+// Answered, the page loads again with the outcome and a new count. A refusal shows the request as it is now, with why.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ManageRequest } from '@dtypes/api.minmatar.org'
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { ticked_changes } from '@helpers/admin_requests'
+import { approve_manage_request, close_manage_request, get_manage_request } from '@helpers/api.minmatar.org/manage'
+
+import AdminRequest from '@components/blocks/admin/AdminRequest.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const { searchParams } = Astro.url
+const request_id = parseInt(searchParams.get('id') ?? '')
+const answer = searchParams.get('answer')
+const delay = parseInt(searchParams.get('delay') ?? '0')
+if (!request_id) return HTTP_400_Bad_Request()
+
+let refused: string | undefined
+if (Astro.request.method === 'POST') {
+    if (answer !== 'approve' && answer !== 'turn-down' && answer !== 'withdraw') return HTTP_400_Bad_Request()
+    try {
+        if (answer === 'approve')
+            await approve_manage_request(auth_token, request_id, ticked_changes(await Astro.request.formData()))
+        else
+            await close_manage_request(auth_token, request_id, answer)
+        return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
+    } catch (failure) {
+        // 409: a value moved, one can't be saved, or it was answered already. The backend says which.
+        refused = failure instanceof Error && failure.cause === 409 ? failure.message : t('admin.request_answer_failed')
+    }
+}
+
+let request: ManageRequest | null = null
+let error: Error | null = null
+try {
+    request = await get_manage_request(auth_token, request_id)
+} catch (failure) {
+    error = failure as Error
+}
+---
+
+{request
+    ? <AdminRequest request={request} error={refused} />
+    : <ErrorRefetch args={{
+        partial: translatePath(`/partials/admin_request_component/?id=${request_id}`),
+        error: error ?? new Error(t('admin.request_failed')),
+        delay,
+    }} />
+}
