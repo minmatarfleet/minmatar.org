@@ -369,6 +369,7 @@ def restore_fitting(user, fitting: EveFitting, row, *, admin: bool, note=""):
             user,
             f"Restored fitting {fitting.name} (#{fitting.pk}) to the "
             f"version of {row.created_at:%Y-%m-%d %H:%M}",
+            screen="doctrines",
         )
     return diffs, True, None
 
@@ -407,5 +408,6 @@ def restore_doctrine(
             user,
             f"Restored doctrine {doctrine.name} (#{doctrine.pk}) to the "
             f"version of {row.created_at:%Y-%m-%d %H:%M}",
+            screen="doctrines",
         )
     return diffs, True, None

@@ -317,7 +317,7 @@ def seed_membership_review(chief: User):  # pylint: disable=too-many-locals
         welcome_note=WELCOME,
         require_off_trial=True,
     )
-    TribeGroupChief.objects.create(tribe_group=group, region="US", user=chief)
+    TribeGroupChief.objects.create(tribe_group=group, user=chief)
 
     staging = EveLocation.objects.create(
         location_id=STAGING_ID,

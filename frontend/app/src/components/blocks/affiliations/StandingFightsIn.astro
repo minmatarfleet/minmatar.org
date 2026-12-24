@@ -1,0 +1,73 @@
+---
+/** The systems where they got their kills, and over how many days we know. */
+import type { IntelFightsIn } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    fights: IntelFightsIn;
+}
+
+const { fights } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+---
+
+<section class="[ standing-fights ]">
+    <header>
+        <h2>{t('intel.standings.fights_in')}</h2>
+        <small>{fights.days === 1 ? t('intel.standings.fights_today') : t('intel.standings.fights_days').replace('~N', String(fights.days))}</small>
+    </header>
+    <ul role="list">
+        {fights.systems.map((system) => (
+            <li>
+                <strong>{system.name}</strong>
+                <span>{system.kills === 1 ? t('intel.standings.fights_kill') : t('intel.standings.fights_kills').replace('~N', system.kills.toLocaleString())}</span>
+            </li>
+        ))}
+    </ul>
+</section>
+
+<style lang="scss">
+    .standing-fights {
+        max-width: 40rem;
+        padding: var(--space-s) var(--space-m);
+        background: var(--component-background);
+
+        header,
+        li {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-1);
+        }
+
+        small { color: var(--neutral-400); }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+            color: var(--highlight);
+            overflow-wrap: anywhere;
+
+            &:last-child { border-bottom: 0; }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .standing-fights {
+            padding: 0;
+            background: none;
+        }
+    }
+</style>

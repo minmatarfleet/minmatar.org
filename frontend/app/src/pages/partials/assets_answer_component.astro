@@ -1,0 +1,32 @@
+---
+/** POST id and answer (moving, selling, keeping): what the pilot says to an ask.
+ * no-error-refetch: a failed answer comes back as a line, and the page has the ask again when loaded. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { AssetAnswer } from '@dtypes/api.minmatar.org'
+import { answer_asset_ask, get_idle_assets } from '@helpers/api.minmatar.org/idle_assets'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { fill } from '@helpers/text'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+const id = Number(form_text(form, 'id'))
+let failed = false
+let name = ''
+try {
+    name = (await get_idle_assets(auth_token)).asks.find((ask) => ask.id === id)?.asked_by ?? ''
+    await answer_asset_ask(auth_token, id, form_text(form, 'answer') as AssetAnswer)
+} catch {
+    failed = true
+}
+---
+
+<p role={failed ? 'alert' : 'status'}>{failed ? t('assets_page.answer_failed') : fill(t('assets_page.answered'), { name })}</p>

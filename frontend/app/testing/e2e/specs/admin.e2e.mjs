@@ -1,0 +1,247 @@
+// Admin (#3844): one page for every setting a person manages, opened from the gear.
+
+import { assert, test } from '../harness.mjs'
+
+const shot = async (page, name) => {
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/admin-${name}.png`, fullPage: true })
+}
+const no_sideways_scroll = async (page) =>
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page scrolls sideways')
+
+test('the gear opens Admin with the ten areas, and a screen opens beside the list', async ({ visit }) => {
+    const { page } = await visit('admin', '/tasks/')
+    await page.locator('.neocom a[href="/admin/"]').click()
+    await page.waitForURL('**/admin/')
+    const nav = page.getByRole('navigation', { name: 'What you manage' })
+    const areas = (await nav.locator('.admin-nav__area').allInnerTexts()).map((text) => text.trim())
+    assert.deepEqual(areas.map((text) => text.split(/\s*\n/)[0]), ['To approve', 'Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site', 'Changes'])
+    await shot(page, 'index-desktop')
+
+    await nav.getByText('Market', { exact: true }).click()
+    await nav.getByRole('link', { name: 'Freight' }).click()
+    await page.waitForURL('**/market/freight/routes/')
+    await page.getByRole('heading', { name: 'Freight', exact: true }).waitFor()
+    assert.equal(await nav.getByRole('link', { name: 'Freight' }).getAttribute('aria-current'), 'page')
+    // Only the gear is lit, not Market too.
+    assert.equal(await page.locator('.neocom .neocom-button.active').count(), 1)
+    await page.getByRole('button', { name: 'Add route' }).waitFor()
+    await shot(page, 'freight-desktop')
+})
+
+test('/manage/ leads to Admin, and the old learning tabs open their screen', async ({ visit }) => {
+    const { page } = await visit('admin', '/manage/')
+    assert.equal(new URL(page.url()).pathname, '/admin/')
+    await page.goto(new URL('/learning/manage/#certificates', page.url()).href)
+    await page.waitForURL('**/learning/manage/?screen=certificates')
+    await page.getByRole('heading', { name: 'Certificates', level: 2 }).first().waitFor()
+})
+
+test('a pilot who manages nothing has no gear', async ({ visit }) => {
+    const { page } = await visit('member', '/tasks/')
+    await page.locator('.neocom a[href="/tasks/"]').waitFor()
+    assert.equal(await page.locator('a[href="/admin/"]').count(), 0)
+})
+
+test('a director who is also a chief gets those two, with their sections', async ({ visit }) => {
+    const { page } = await visit('leader', '/admin/')
+    const nav = page.getByRole('navigation', { name: 'What you manage' })
+    const areas = (await nav.locator('.admin-nav__area').allInnerTexts()).map((text) => text.trim())
+    assert.deepEqual(areas, ['MegaCorp', 'Carriers', 'Changes'])
+    await nav.getByText('MegaCorp', { exact: true }).click()
+    await nav.getByRole('link', { name: 'Requirements' }).click()
+    await page.waitForURL('**/admin/corporations/*/?section=requirements')
+    await page.getByRole('heading', { name: 'Requirements', exact: true }).waitFor()
+    await shot(page, 'leader-desktop')
+    await nav.getByText('Carriers', { exact: true }).click()
+    await nav.getByRole('link', { name: 'About page' }).click()
+    await page.waitForURL('**/admin/tribes/*/*/?section=about')
+    await page.getByRole('heading', { name: 'About page', exact: true }).waitFor()
+    await shot(page, 'leader-group-desktop')
+})
+
+test('a leader cannot open a group or corporation they do not run', async ({ visit }) => {
+    await visit('member', '/admin/tribes/1/3844/', { expect_status: 404 })
+})
+
+test('on a phone the list is a page, and a screen has the way back @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/', { width: 'phone' })
+    await page.getByText('Market', { exact: true }).locator('visible=true').click()
+    await no_sideways_scroll(page)
+    await shot(page, 'index-phone')
+    await page.getByRole('link', { name: 'Buyback', exact: true }).click()
+    await page.waitForURL('**/market/buyback/settings/')
+    await page.getByRole('heading', { name: 'Buyback', exact: true }).waitFor()
+    await no_sideways_scroll(page)
+    await shot(page, 'buyback-phone')
+    await page.locator('.admin__back').click()
+    await page.waitForURL('**/admin/')
+})
+
+/** Saves a new fuel price on Freight, and returns the row Changes has for it. */
+const change_fuel_price = async (page, price) => {
+    await page.goto(new URL('/market/freight/routes/?section=pricing', page.url()).href)
+    await page.locator('#freight-base-fuel').fill(price)
+    const saved = page.waitForResponse((response) => response.url().includes('freight_settings_component') && response.request().method() === 'POST')
+    await page.locator('form:has(#freight-base-fuel) button[type="submit"]').click()
+    await saved
+    await page.goto(new URL('/admin/changes/', page.url()).href)
+    return page.locator('.admin-change').first()
+}
+
+test('a saved setting is in Changes with its old and new value, and Undo puts it back', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/changes/')
+    await page.getByRole('heading', { name: 'Changes', exact: true }).waitFor()
+    const row = await change_fuel_price(page, '9,111')
+    await page.getByRole('heading', { name: 'Today' }).waitFor()
+    assert.match(await row.innerText(), /→ 9,111/)
+    await shot(page, 'changes-desktop')
+
+    await row.getByRole('button', { name: /^Undo/ }).click()
+    await row.getByText('Undone').waitFor()
+    await page.reload()
+    // The undo is a change of its own, on top.
+    assert.match(await page.locator('.admin-change').first().innerText(), /9,111 →/)
+    assert.match(await page.locator('.admin-change').nth(1).innerText(), /Undone/)
+})
+
+test('a setting that changed again since stays, and the row says so', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/changes/')
+    const id = await (await change_fuel_price(page, '9,222')).getAttribute('data-change')
+    await change_fuel_price(page, '9,333')
+    const row = page.locator(`[data-change="${id}"]`)
+    await row.getByRole('button', { name: /^Undo/ }).click()
+    await row.getByText('It changed again since').waitFor()
+    await shot(page, 'changes-refused')
+    assert.equal(await row.getByRole('button', { name: /^Undo/ }).count(), 0)
+    await page.goto(new URL('/market/freight/routes/?section=pricing', page.url()).href)
+    assert.equal(await page.locator('#freight-base-fuel').inputValue(), '9,333')
+})
+
+test('on a phone a change opens for who made it and Undo @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/changes/', { width: 'phone' })
+    const row = await change_fuel_price(page, '9,444')
+    const undo = row.locator('.admin-change__undo button')
+    assert.equal(await undo.isVisible(), false)
+    await row.locator('.admin-change__toggle').click()
+    await undo.waitFor()
+    await no_sideways_scroll(page)
+    await shot(page, 'changes-phone')
+})
+
+test('a setting is found by its name, with its value, and opens on its screen', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/')
+    const field = page.getByRole('searchbox', { name: 'Find a setting' })
+    await field.fill('surplus')
+    const found = page.locator('#admin-found')
+    await found.getByRole('link', { name: /Surplus, share of Jita buy/ }).waitFor()
+    assert.equal(await page.locator('.admin__screen').isVisible(), false)
+    await shot(page, 'find-desktop')
+    await field.fill('')
+    await page.locator('.admin__screen').waitFor()
+    assert.equal(await found.isVisible(), false)
+    await field.fill('cyno')
+    await found.getByRole('link', { name: /Per cyno/ }).click()
+    await page.waitForURL('**/market/freight/routes/?section=pricing')
+})
+
+test('a leader with only their own corporation and group has no search', async ({ visit }) => {
+    const { page } = await visit('leader', '/admin/')
+    await page.getByRole('navigation', { name: 'What you manage' }).waitFor()
+    assert.equal(await page.getByRole('searchbox', { name: 'Find a setting' }).count(), 0)
+})
+
+test('on a phone what was found takes the place of the list @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/', { width: 'phone' })
+    await page.getByRole('searchbox', { name: 'Find a setting' }).fill('jita')
+    await page.locator('#admin-found').getByRole('link', { name: /Surplus/ }).waitFor()
+    assert.equal(await page.locator('.admin-nav').isVisible(), false)
+    await no_sideways_scroll(page)
+    await shot(page, 'find-phone')
+})
+
+test('a request is opened from To approve, one change is left out, and the rest are saved', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/')
+    await page.getByRole('navigation', { name: 'What you manage' }).getByRole('link', { name: /^To approve/ }).click()
+    await page.waitForURL('**/admin/approve/')
+    await shot(page, 'approve-desktop')
+    await page.getByRole('link', { name: /^Freight, / }).first().click()
+    await page.waitForURL('**/admin/approve/*/')
+    const boxes = page.locator('.admin-request input[name="change"]')
+    const total = await boxes.count()
+    assert.ok(total > 1)
+    await shot(page, 'request-desktop')
+    // The box itself is drawn by its label, and the keyboard reaches it.
+    await boxes.last().focus()
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: `Approve ${total - 1} of ${total}` }).click()
+    await page.getByText(/^Approved by /).waitFor()
+    await page.getByText('Left out').waitFor()
+    await shot(page, 'request-approved')
+
+    await page.goto(new URL('/admin/changes/', page.url()).href)
+    assert.match(await page.locator('.admin-change').first().innerText(), /Member Pilot with Claude, approved by /)
+    await shot(page, 'changes-assistant')
+})
+
+test('the pilot who asked can open the request, with no Admin around it, and take it back', async ({ visit }) => {
+    const admin = await visit('admin', '/admin/approve/')
+    const path = await admin.page.getByRole('link', { name: /^Freight, / }).first().getAttribute('href')
+    await visit('leader', path, { expect_status: 404 })
+    const { page } = await visit('member', path)
+    await page.getByText('Waiting for approval').waitFor()
+    assert.equal(await page.getByRole('navigation', { name: 'What you manage' }).count(), 0)
+    await shot(page, 'request-asker')
+    await page.getByRole('button', { name: 'Withdraw' }).click()
+    await page.getByText(/^Withdrawn/).waitFor()
+})
+
+test('a superuser turns off approval for one action, and it stays off @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/assistants/', { width: 'phone' })
+    const name = 'Route prices and limits needs approval'
+    const row = page.locator('.admin-assistant', { hasText: 'Route prices and limits' })
+    await row.getByText('Freighters chiefs').or(row.getByText('Superusers')).waitFor()
+    await no_sideways_scroll(page)
+    await shot(page, 'assistants-phone')
+    const count = page.locator('#assistants-market-count')
+    const before = (await count.innerText()).trim()
+    await page.getByRole('checkbox', { name }).focus()
+    await page.keyboard.press('Space')
+    await page.waitForFunction((text) => document.querySelector('#assistants-market-count')?.textContent.trim() !== text, before)
+    await page.reload()
+    assert.equal(await page.getByRole('checkbox', { name }).isChecked(), false)
+    await shot(page, 'assistants-phone-off')
+})
+
+test('on a phone the two buttons stay at the foot of a request @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/approve/', { width: 'phone' })
+    await shot(page, 'approve-phone')
+    await page.getByRole('link', { name: /^Freight, / }).first().click()
+    await page.getByRole('button', { name: 'Turn down' }).waitFor()
+    await page.getByRole('link', { name: 'To approve' }).waitFor()
+    await no_sideways_scroll(page)
+    await shot(page, 'request-phone')
+})
+
+test('the button that adds something says whether its form is open', async ({ visit }) => {
+    const { page } = await visit('admin', '/ships/srp/programs/')
+    const add = page.locator('button[aria-controls="srp-add"]')
+    await page.locator('button[aria-controls="srp-add"][aria-expanded="false"]').waitFor()
+    await add.click()
+    await page.locator('button[aria-controls="srp-add"][aria-expanded="true"]').waitFor()
+    await page.locator('#srp-add').waitFor()
+})
+
+test('ESI health has the place its message buttons answer in', async ({ visit }) => {
+    const { page } = await visit('admin', '/manage/esi-health/')
+    assert.equal(await page.locator('#esi-health-message-result').count(), 1)
+})
+
+test('the way back sits between Menu and the logo @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/market/buyback/settings/', { width: 'phone' })
+    const back = await page.locator('.admin__back').boundingBox()
+    const menu = await page.locator('.phone-bar button').first().boundingBox()
+    const logo = await page.locator('.phone-bar__logo').first().boundingBox()
+    await shot(page, 'back-phone')
+    assert.ok(back.x >= menu.x + menu.width, 'the way back is under Menu')
+    assert.ok(back.x + back.width <= logo.x, 'the way back is under the logo')
+})

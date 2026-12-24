@@ -1,0 +1,67 @@
+---
+/** "Who sees my assets?": the link and its dialog. */
+interface Props {
+    is_private: boolean;
+    /** How many organizers see the alliance's idle assets. */
+    organizers: number;
+}
+
+const { is_private, organizers } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { counted } from '@helpers/text'
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import AssetsPrivacy from '@components/blocks/idle_assets/AssetsPrivacy.astro'
+
+const people = [
+    [t('assets_page.who.you'), t('assets_page.who.everything')],
+    [organizers ? counted(t, 'assets_page.who.leaders_count', organizers) : t('assets_page.who.leaders_only'), t('assets_page.who.leaders_see')],
+    [t('assets_page.who.superusers'), t('assets_page.who.everything')],
+    [t('assets_page.who.haulers'), t('assets_page.who.haulers_see')],
+]
+---
+
+<div class="[ assets-who ]">
+    <DialogButton styless max_width="28rem">
+        <span class="[ assets-more ]">{t('assets_page.who')}</span>
+        <div slot="dialog" class="[ assets-who__dialog ]">
+            <h2>{t('assets_page.who')}</h2>
+            <dl>
+                {people.map(([who, sees]) => <div><dt>{who}</dt><dd>{sees}</dd></div>)}
+            </dl>
+            <AssetsPrivacy is_private={is_private} />
+        </div>
+    </DialogButton>
+</div>
+
+<style lang="scss">
+    .assets-who__dialog {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        dl {
+            margin: 0;
+        }
+
+        dl > div {
+            padding-block: var(--space-2xs);
+
+            & + div {
+                border-block-start: 1px solid var(--border-color);
+            }
+        }
+
+        dt {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+</style>

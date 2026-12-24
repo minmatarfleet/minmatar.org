@@ -50,6 +50,7 @@ from .models import (
     SCOPE_ADMIN,
     SCOPE_PILOT,
     AgentAuthCode,
+    AgentChange,
     AgentGrant,
     AgentKey,
     AgentOAuthClient,
@@ -603,10 +604,11 @@ def refresh(params, ip: str | None) -> dict:
         spent = AgentToken.objects.filter(pk=token.pk, used_at=None).update(
             used_at=now
         )
-        if spent != 1:
-            revoke_grant(grant, "refresh token reused")
-            raise OAuthError("invalid_grant", "Refresh token already used")
-        response = _token_response(grant)
+        response = _token_response(grant) if spent == 1 else None
+    if response is None:
+        # Outside the transaction, which the error would roll back.
+        revoke_grant(grant, "refresh token reused")
+        raise OAuthError("invalid_grant", "Refresh token already used")
     AgentGrant.objects.filter(pk=grant.pk).update(
         last_used_at=now, last_used_ip=ip
     )
@@ -796,4 +798,13 @@ def clean_up() -> dict:
     clients, _ = AgentOAuthClient.objects.filter(
         created_at__lt=now - timedelta(days=1), grants__isnull=True
     ).delete()
-    return {"codes": codes, "tokens": tokens, "clients": clients}
+    previews, _ = AgentChange.objects.filter(
+        status=AgentChange.Status.PREVIEW,
+        expires_at__lt=now - timedelta(days=1),
+    ).delete()
+    return {
+        "codes": codes,
+        "tokens": tokens,
+        "clients": clients,
+        "previews": previews,
+    }

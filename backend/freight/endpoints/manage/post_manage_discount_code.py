@@ -85,5 +85,6 @@ def post_manage_discount_code(request, payload: DiscountCodeCreate):
     record_change(
         request.user,
         f"Freight discount code added: {code} ({row.percent}% off)",
+        screen="freight_routes",
     )
     return 200, one_code_schema(row.pk)

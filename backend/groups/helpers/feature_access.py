@@ -8,7 +8,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from django.db.models import Exists, OuterRef, Q
 
-from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.models import AnonymousUser, User
 
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.features.types import FeatureScope
@@ -543,6 +543,34 @@ def can_use_feature(
     return False
 
 
+def users_with_affiliation(code: str, user_ids) -> set[int]:
+    """The ones of these users an affiliation feature is open to, in one
+    query. Use it to pick who hears about something; a request still checks
+    its own user with can_use_feature, which also knows old permissions."""
+    feature = _get_feature(code)
+    if feature is None or feature.scope != FeatureScope.AFFILIATION:
+        return set()
+    return set(
+        User.objects.filter(pk__in=user_ids, is_active=True)
+        .exclude(
+            is_superuser=False,
+            community_status__status__in=feature.deny_community_statuses,
+        )
+        .filter(
+            Q(is_superuser=True)
+            | Q(
+                Exists(
+                    UserAffiliation.objects.filter(
+                        user=OuterRef("pk"),
+                        affiliation_id__in=feature.affiliation_ids,
+                    )
+                )
+            )
+        )
+        .values_list("pk", flat=True)
+    )
+
+
 def feature_denial_reason(
     user, code: str, *, tribe=None, tribe_group=None, fleet=None
 ) -> str:
@@ -769,3 +797,21 @@ def user_has_legacy_perm(user, perm: str) -> bool:
     if user.is_superuser:
         return True
     return user.has_perm(perm)
+
+
+def pilots_given_feature(code: str, among=None) -> set[int]:
+    """User ids whose auth group or affiliation is wired to the feature, in
+    one query, for telling them about it.
+
+    ``can_use_feature`` decides for one pilot; superusers pass it too. Tribe
+    scopes aren't read here.
+    """
+    denied = FEATURE_DEFINITIONS[code].deny_community_statuses
+    users = User.objects.filter(
+        Q(groups__pilotfeature__code=code)
+        | Q(useraffiliation__affiliation__pilotfeature__code=code),
+        is_active=True,
+    ).exclude(community_status__status__in=denied)
+    if among is not None:
+        users = users.filter(pk__in=among)
+    return set(users.values_list("pk", flat=True))

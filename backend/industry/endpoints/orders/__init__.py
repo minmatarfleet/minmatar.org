@@ -188,6 +188,24 @@ from industry.endpoints.orders.post_order_lp_offer import (
     ROUTE_SPEC as post_order_lp_offer_spec,
     post_order_lp_offer,
 )
+from industry.endpoints.orders.get_order_fittings import (
+    METHOD as get_order_fittings_method,
+    PATH as get_order_fittings_path,
+    ROUTE_SPEC as get_order_fittings_spec,
+    get_order_fittings,
+)
+from industry.endpoints.orders.get_order_fittings_access import (
+    METHOD as get_order_fittings_access_method,
+    PATH as get_order_fittings_access_path,
+    ROUTE_SPEC as get_order_fittings_access_spec,
+    get_order_fittings_access,
+)
+from industry.endpoints.orders.post_order_fittings import (
+    METHOD as post_order_fittings_method,
+    PATH as post_order_fittings_path,
+    ROUTE_SPEC as post_order_fittings_spec,
+    post_order_fittings,
+)
 
 router = Router(tags=["Industry - Orders"])
 
@@ -352,6 +370,24 @@ _ROUTES = (
         post_order_lp_offer_path,
         post_order_lp_offer_spec,
         post_order_lp_offer,
+    ),
+    (
+        get_order_fittings_method,
+        get_order_fittings_path,
+        get_order_fittings_spec,
+        get_order_fittings,
+    ),
+    (
+        get_order_fittings_access_method,
+        get_order_fittings_access_path,
+        get_order_fittings_access_spec,
+        get_order_fittings_access,
+    ),
+    (
+        post_order_fittings_method,
+        post_order_fittings_path,
+        post_order_fittings_spec,
+        post_order_fittings,
     ),
 )
 for method, path, spec, view in _ROUTES:

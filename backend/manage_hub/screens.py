@@ -1,4 +1,4 @@
-"""Which Manage hub screens a user may reach.
+"""Which Admin screens (/admin/ on the site) a user may reach.
 
 Each screen opens with the site gate its page uses (frontend/app/src/json/
 feature_gates.json), decided here the way src/helpers/gates.ts decides it
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
+from typing import Optional
 
 from groups.helpers.feature_access import get_user_feature_codes
 from industry.endpoints.loyalty.auth_helpers import can_manage_buyback
@@ -89,6 +90,12 @@ GATES: dict[str, HubGate] = {
         "surveys.manage", ("surveys.change_surveycampaign",)
     ),
     "esi_health.manage": HubGate("esi_health.manage"),
+    "corporations.affiliation.manage": HubGate(
+        "corporations.affiliation.manage", ("groups.change_affiliationtype",)
+    ),
+    "industry.order.manage": HubGate(
+        "industry.order.manage", ("industry.change_industryorder",)
+    ),
 }
 
 
@@ -100,38 +107,68 @@ class Screen:
     gate: str = ""
     # A key of CHECKS: the backend answer the page itself asks for.
     check: str = ""
+    # The feature its save endpoints ask for, when it isn't the gate's.
+    saves_with: str = ""
+    # Whether its managers are a team that tasks can be assigned to
+    # (taskboard/teams.py). A team member may assign tasks widely, so a
+    # screen doesn't become one just by being listed here.
+    team: bool = True
 
 
 # Display order, as in manage_screens.json.
 SCREENS: tuple[Screen, ...] = (
-    Screen("task_rules", "tasks", gate="tasks.manage"),
-    Screen("weekly_dm", "tasks", gate="tasks.manage"),
+    Screen(
+        "affiliation_types",
+        "corporations",
+        gate="corporations.affiliation.manage",
+        team=False,
+    ),
+    Screen("tribes", "tribes", gate="tribes.structure.manage"),
     Screen("campaigns", "fleets", gate="campaigns.manage"),
     Screen("payout_codes", "fleets", gate="campaigns.manage"),
     Screen("npsi_feeds", "fleets", gate="fleets.npsi_sources.manage"),
     Screen("structure_timers", "fleets", gate="structures.timers.correct"),
-    Screen("market_hubs", "market", gate="market.manage"),
-    Screen("buyback", "market", gate="buyback.manage"),
+    Screen("doctrines", "ships", gate="fittings.doctrine.edit"),
+    Screen("srp_amounts", "ships", gate="srp.programs.manage"),
     Screen("freight_routes", "market", gate="freight.manage"),
-    Screen("lp_desk", "market", check="lp_desk"),
+    Screen("buyback", "market", gate="buyback.manage"),
+    Screen(
+        "lp_desk",
+        "market",
+        check="lp_desk",
+        saves_with="industry.loyalty.settings",
+    ),
+    Screen("market_hubs", "market", gate="market.manage"),
+    Screen(
+        "industry_settings",
+        "industry",
+        gate="industry.order.manage",
+        team=False,
+    ),
+    Screen("guides", "learning", gate="learning.manage"),
+    Screen("certificates", "learning", gate="learning.manage"),
+    Screen("onboarding", "learning", gate="learning.manage"),
+    Screen("skillsets", "learning", gate="skillsets.manage"),
     Screen("help_tickets", "content", gate="help_tickets.manage"),
     Screen("post_tags", "content", gate="posts.tags.manage"),
     Screen("reddit", "content", gate="reddit.approvals.manage"),
     Screen("creators", "content", gate="creators.moderate"),
     Screen("media", "content", gate="publishing.approve"),
-    Screen("guides", "learning", gate="learning.manage"),
-    Screen("certificates", "learning", gate="learning.manage"),
-    Screen("onboarding", "learning", gate="learning.manage"),
-    Screen("skillsets", "learning", gate="skillsets.manage"),
-    Screen("doctrines", "ships", gate="fittings.doctrine.edit"),
-    Screen("srp_amounts", "ships", gate="srp.programs.manage"),
-    Screen("tribes", "people", gate="tribes.structure.manage"),
-    Screen("surveys", "people", gate="surveys.manage"),
-    Screen("esi_health", "people", gate="esi_health.manage"),
+    Screen("surveys", "pilots", gate="surveys.manage"),
+    Screen("task_rules", "site", gate="tasks.manage"),
+    Screen("weekly_dm", "site", gate="tasks.manage"),
+    Screen("esi_health", "site", gate="esi_health.manage"),
+    Screen("assistants", "site", check="assistants"),
 )
 
+
 # Pages that ask the API instead of a site gate, by the check they ask.
+def _is_superuser(user) -> bool:
+    return user.is_superuser
+
+
 CHECKS = {
+    "assistants": _is_superuser,
     "lp_desk": can_manage_buyback,
 }
 
@@ -169,6 +206,16 @@ class GateEvaluator:
         return self.allows(screen.gate)
 
 
+def save_feature(screen_key: str) -> Optional[str]:
+    """The feature the screen's save endpoints ask for. Opening a screen can
+    take less: the site's gates may still read the older permissions.
+    None where only superusers save."""
+    screen = next(row for row in SCREENS if row.key == screen_key)
+    if screen.saves_with:
+        return screen.saves_with
+    return GATES[screen.gate].feature if screen.gate else None
+
+
 def _signed_in(user) -> bool:
     return user is not None and getattr(user, "is_authenticated", False)
 
@@ -181,7 +228,11 @@ def reachable_screens(user) -> list[Screen]:
 
 
 def can_reach_any(user) -> bool:
+    """Whether the user manages a team's screen (opens the people and
+    channel search; see Screen.team)."""
     if not _signed_in(user):
         return False
     evaluator = GateEvaluator(user)
-    return any(evaluator.can_reach(screen) for screen in SCREENS)
+    return any(
+        evaluator.can_reach(screen) for screen in SCREENS if screen.team
+    )

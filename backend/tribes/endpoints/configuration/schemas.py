@@ -110,8 +110,6 @@ class GroupAboutSchema(BaseModel):
 class StepDownIn(BaseModel):
     # The pilot to put forward; they become a pending offer, never a chief.
     successor_user_id: Optional[int] = None
-    # The group seat (US, EU) to leave when the chief holds none by default.
-    region: Optional[str] = Field(default=None, max_length=2)
 
 
 class StepDownOut(BaseModel):

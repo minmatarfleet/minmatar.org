@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/achievements/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your own stamps and positions */
+        get: operations["achievements_endpoints_get_me_get_my_achievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/pilots/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A pilot's stamps and positions, by their main character */
+        get: operations["achievements_endpoints_get_pilot_get_pilot_achievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/pilots/{character_id}/deployments/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A pilot's part in one deployment, and who fought the most days */
+        get: operations["achievements_endpoints_get_pilot_deployment_get_pilot_deployment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alliance/landing/pulse": {
         parameters: {
             query?: never;
@@ -6753,6 +6804,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/scouting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Scouting
+         * @description What the FC asked Recon to watch and what they found. Only for the fleet's FC, Strategic FCs and Recon.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_scouting_get_fleet_scouting"];
+        put?: never;
+        /**
+         * Post Fleet Scouting
+         * @description Ask Recon to watch locations or groups. The fleet's FC and Strategic FCs.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_scouting_post_fleet_scouting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Fleet Scouting
+         * @description Take back a request nobody has reported on.
+         */
+        delete: operations["fleets_endpoints_fleet_delete_fleet_scouting_delete_fleet_scouting"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Scouting Claim
+         * @description A Recon pilot takes a request.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_scouting_claim_post_fleet_scouting_claim"];
+        /**
+         * Delete Fleet Scouting Claim
+         * @description The scout hands a request back.
+         */
+        delete: operations["fleets_endpoints_fleet_delete_fleet_scouting_claim_delete_fleet_scouting_claim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Scouting Pilots
+         * @description Every pilot in the newest report on a request.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_scouting_pilots_get_fleet_scouting_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Scouting Report
+         * @description Send what the scout sees in Local. The FC gets a Discord DM.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_scouting_report_post_fleet_scouting_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/ship-volunteers": {
         parameters: {
             query?: never;
@@ -7364,6 +7523,58 @@ export interface paths {
         patch: operations["freight_endpoints_manage_patch_manage_settings_patch_manage_settings"];
         trace?: never;
     };
+    "/api/freight/manage/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ship haulers, offers to check and limits */
+        get: operations["freight_endpoints_ships_get_manage_ships_get_manage_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the ship hauling limits and fee */
+        patch: operations["freight_endpoints_ships_patch_manage_ships_patch_manage_ships"];
+        trace?: never;
+    };
+    "/api/freight/manage/ships/bookings/{booking_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a haul whose ships no contract will bring back */
+        post: operations["freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/ships/haulers/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Approve, decline, limit or remove a ship hauler */
+        patch: operations["freight_endpoints_ships_patch_manage_ships_hauler_patch_manage_ships_hauler"];
+        trace?: never;
+    };
     "/api/freight/manage/systems": {
         parameters: {
             query?: never;
@@ -7483,6 +7694,161 @@ export interface paths {
         get: operations["freight_router_get_route_cost"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My ships, haulers, bookings and run
+         * @description Open to every signed-in pilot: off the list, it holds only what they
+         *     booked or haul already.
+         */
+        get: operations["freight_endpoints_ships_get_ships_get_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book ships on a run */
+        post: operations["freight_endpoints_ships_post_ships_booking_post_ships_booking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel my booking
+         * @description No feature check: a pilot taken off the list can still back out.
+         */
+        delete: operations["freight_endpoints_ships_delete_ships_booking_delete_ships_booking"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings/{booking_id}/ask-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the pilot to send the contract again
+         * @description For the hauler of the run the booking is on.
+         */
+        post: operations["freight_endpoints_ships_post_ships_booking_again_post_ships_booking_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings/{booking_id}/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get help with my booking
+         * @description No feature check: a pilot taken off the list still gets help with
+         *     ships on the way.
+         */
+        post: operations["freight_endpoints_ships_post_ships_booking_help_post_ships_booking_help"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My capitals and the routes to haul */
+        get: operations["freight_endpoints_ships_get_ships_offer_get_ships_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offer to haul ships */
+        post: operations["freight_endpoints_ships_post_ships_run_post_ships_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change, finish or cancel my run
+         * @description No feature check: a hauler taken off the list still brings the ships
+         *     on board home.
+         */
+        patch: operations["freight_endpoints_ships_patch_ships_run_patch_ships_run"];
+        trace?: never;
+    };
+    "/api/freight/ships/waits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell me when a hauler or room is there */
+        post: operations["freight_endpoints_ships_post_ships_wait_post_ships_wait"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7709,6 +8075,314 @@ export interface paths {
         head?: never;
         /** Close Help Ticket */
         patch: operations["help_tickets_router_close_help_ticket"];
+        trace?: never;
+    };
+    "/api/idle-assets/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which Assets tabs the pilot has */
+        get: operations["idle_assets_endpoints_get_access_get_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/asks/{ask_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The pilot's answer to an ask */
+        post: operations["idle_assets_endpoints_post_ask_answer_post_ask_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What stations hold in total that nobody flies */
+        get: operations["idle_assets_endpoints_get_exports_get_exports"];
+        put?: never;
+        /** Offer to buy the ships nobody flies at a station */
+        post: operations["idle_assets_endpoints_post_export_post_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A hauler's own offer, and who said yes to it */
+        get: operations["idle_assets_endpoints_get_export_get_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop buying: nobody else can say yes */
+        post: operations["idle_assets_endpoints_post_export_stop_post_export_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pilot's own ships and items that nobody uses */
+        get: operations["idle_assets_endpoints_get_mine_get_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/mine/everything": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every ship of the pilot's own, by place */
+        get: operations["idle_assets_endpoints_get_mine_everything_get_mine_everything"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sell the ticked ships to a freighter pilot */
+        post: operations["idle_assets_endpoints_post_offer_accept_post_offer_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/organizers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who organizes the alliance's idle assets */
+        get: operations["idle_assets_endpoints_get_organizers_get_organizers"];
+        put?: never;
+        /** Make a pilot an organizer */
+        post: operations["idle_assets_endpoints_post_organizer_post_organizer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/organizers/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a pilot off the organizers */
+        delete: operations["idle_assets_endpoints_delete_organizer_delete_organizer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the pilot's own assets to themselves, or not */
+        put: operations["idle_assets_endpoints_put_privacy_put_privacy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/asks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask pilots to bring a ship or sell an item */
+        post: operations["idle_assets_endpoints_post_ask_post_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/capitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Capitals by place, and how many nobody flies */
+        get: operations["idle_assets_endpoints_get_capitals_get_capitals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/capitals/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whose capitals nobody flies, in one place or everywhere */
+        get: operations["idle_assets_endpoints_get_capital_pilots_get_capital_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/doctrine-ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doctrine ships nobody flies, away from where we fly */
+        get: operations["idle_assets_endpoints_get_doctrine_ships_get_doctrine_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/doctrine-ships/{type_id}/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who has this doctrine ship too far away */
+        get: operations["idle_assets_endpoints_get_doctrine_ship_pilots_get_doctrine_ship_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Items our fitting orders need that pilots have */
+        get: operations["idle_assets_endpoints_get_needed_items_get_needed_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/items/{type_id}/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who has this item */
+        get: operations["idle_assets_endpoints_get_needed_item_pilots_get_needed_item_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/industry/blueprints/": {
@@ -8369,6 +9043,50 @@ export interface paths {
         };
         /** Your characters that can dock at the order's delivery location */
         get: operations["industry_endpoints_orders_get_order_claim_characters_get_order_claim_characters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/fittings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ships the viewer has to fit on an order, and their lists
+         * @description A builder gets the ships they claimed on lines with the fitting included; the order's owner gets the other ships. Needs market.fitting_buy_orders.create, like fitting orders.
+         */
+        get: operations["industry_endpoints_orders_get_order_fittings_get_order_fittings"];
+        put?: never;
+        /**
+         * Make a fitting order for the viewer's ships on an order
+         * @description The fitting order is a list the pilot buys from themselves: nothing is bought or moved for them.
+         */
+        post: operations["industry_endpoints_orders_post_order_fittings_post_order_fittings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/fittings/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the viewer has anything on an order's Fittings tab
+         * @description Every tab of the order asks, so nothing is priced here.
+         */
+        get: operations["industry_endpoints_orders_get_order_fittings_access_get_order_fittings_access"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9462,33 +10180,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/intel/tasks": {
+    "/api/intel/standings": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Open intel tasks and those done in the last 7 days */
-        get: operations["intel_endpoints_tasks_get_tasks_get_tasks"];
-        put?: never;
-        /** Create intel tasks */
-        post: operations["intel_endpoints_tasks_post_tasks_post_tasks"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/intel/tasks/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Intel tasks done per scout in a month */
-        get: operations["intel_endpoints_tasks_get_activity_get_activity"];
+        /** Every group we have a standing with */
+        get: operations["intel_endpoints_standings_get_standings_get_standings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9497,7 +10197,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/intel/tasks/{task_id}/actions/{action}": {
+    "/api/intel/standings/campaign": {
         parameters: {
             query?: never;
             header?: never;
@@ -9506,15 +10206,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take, hand back, finish or cancel an intel task */
-        post: operations["intel_endpoints_tasks_post_task_action_post_task_action"];
+        /** Add the groups on a campaign's sides */
+        post: operations["intel_endpoints_standings_post_campaign_post_campaign_standings"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/intel/tasks/{task_id}/notes": {
+    "/api/intel/standings/recommendations/{decision_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -9523,8 +10223,145 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a note to an intel task you took */
-        post: operations["intel_endpoints_tasks_post_task_note_post_task_note"];
+        post?: never;
+        /** Undo confirming a recommendation, or saying it isn't theirs */
+        delete: operations["intel_endpoints_standings_delete_recommendation_delete_recommendation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove something saved about a group */
+        delete: operations["intel_endpoints_standings_delete_record_delete_record"];
+        options?: never;
+        head?: never;
+        /**
+         * Change something saved about a group
+         * @description Send the whole form; what it is can't change.
+         */
+        patch: operations["intel_endpoints_standings_patch_record_patch_record"];
+        trace?: never;
+    };
+    "/api/intel/standings/records/{record_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End an agreement
+         * @description It is kept, with the day it ended.
+         */
+        post: operations["intel_endpoints_standings_post_end_post_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a group by name, with where we stand
+         * @description Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE.
+         */
+        get: operations["intel_endpoints_standings_get_search_get_standing_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where we stand with a group, and what we know about it
+         * @description Only what this pilot may see. The first time a Fleet Commander or Diplomat opens a group, its kill history is queued to be read.
+         */
+        get: operations["intel_endpoints_standings_get_group_get_standing_group"];
+        /** Set where we stand with a group */
+        put: operations["intel_endpoints_standings_put_standing_put_standing"];
+        post?: never;
+        /**
+         * Take a group off Affiliations
+         * @description Only its standing goes. What was saved about it stays on its page and is back on the list when it gets a standing again.
+         */
+        delete: operations["intel_endpoints_standings_delete_standing_delete_standing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a group's kill history again */
+        post: operations["intel_endpoints_standings_post_read_post_read_history"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a recommendation, or say it isn't theirs */
+        post: operations["intel_endpoints_standings_post_recommendation_post_recommendation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a structure, staging, ship cache, agreement, contact or note */
+        post: operations["intel_endpoints_standings_post_record_post_record"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10475,6 +11312,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/manage/assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What assistants can change, and what needs approval */
+        get: operations["manage_hub_assistants_router_get_assistants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/assistants/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Choose whether an action needs approval, from now on */
+        patch: operations["manage_hub_assistants_router_patch_assistant_action"];
+        trace?: never;
+    };
+    "/api/manage/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was changed on the settings screens this user can open */
+        get: operations["manage_hub_router_get_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/changes/{change_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put back what a change changed; refused if it moved since */
+        post: operations["manage_hub_router_post_undo_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for this person to approve */
+        get: operations["manage_hub_assistants_router_get_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One assistant request, with each value now and asked for */
+        get: operations["manage_hub_assistants_router_get_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save the ticked changes of a request, all of them or none */
+        post: operations["manage_hub_assistants_router_post_approve_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/turn-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn down a whole request */
+        post: operations["manage_hub_assistants_router_post_turn_down_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a request you asked for */
+        post: operations["manage_hub_assistants_router_post_withdraw_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/manage/search": {
         parameters: {
             query?: never;
@@ -10484,6 +11474,23 @@ export interface paths {
         };
         /** Find a system, corporation, alliance, type, ship, location, character or Discord channel by name */
         get: operations["manage_hub_router_get_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings by name on the screens this user can open */
+        get: operations["manage_hub_router_get_settings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11049,7 +12056,7 @@ export interface paths {
         };
         /**
          * Get Restock Count
-         * @description How many items and ships need restocking. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
+         * @description How many items and ships are worth bringing, as the Basic lists on Market seeding show them. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
          */
         get: operations["market_endpoints_restock_get_restock_count_get_restock_count"];
         put?: never;
@@ -11072,6 +12079,190 @@ export interface paths {
          * @description Items our fits use that are running out, and how many to bring. every_item=true adds the items that need no restock (bring 0). Without location_id: the first market-active location.
          */
         get: operations["market_endpoints_restock_get_restock_items_get_restock_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/fits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Fits
+         * @description Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first.
+         */
+        get: operations["market_endpoints_seeding_get_fits_get_seeding_fits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/fits/{fitting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Fit
+         * @description One fit: what sold, what is in it, and who sells it.
+         */
+        get: operations["market_endpoints_seeding_get_fit_get_seeding_fit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Items
+         * @description Every item our fits use, the most ISK sold in 30 days first. ``item`` adds one more type by id, on the list or not.
+         */
+        get: operations["market_endpoints_seeding_get_items_get_seeding_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/items/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Item
+         * @description One item: what sold, what is on sale here, and its fits.
+         */
+        get: operations["market_endpoints_seeding_get_item_get_seeding_item"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Markets
+         * @description The markets to seed: home, and the staging while we are deployed.
+         */
+        get: operations["market_endpoints_seeding_get_markets_get_seeding_markets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Orders
+         * @description Who is bringing what: orders on their way, the viewer's own first. Only its owner sees an order's ISK.
+         */
+        get: operations["market_endpoints_seeding_get_orders_get_seeding_orders"];
+        put?: never;
+        /**
+         * Post Seeding Order
+         * @description Save the pilot's seeding order. They have one on its way per market: saving again replaces its lines and restarts its 3 days.
+         */
+        post: operations["market_endpoints_seeding_post_order_post_seeding_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Seeding Order
+         * @description Change how the pilot's own order gets there, or close it.
+         */
+        patch: operations["market_endpoints_seeding_patch_order_patch_seeding_order"];
+        trace?: never;
+    };
+    "/api/market/seeding/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Seeding Quote
+         * @description What the picked items and fits cost in Jita, to haul, and make. A line without a quantity gets a suggestion. Saves nothing.
+         */
+        post: operations["market_endpoints_seeding_post_quote_post_seeding_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Report
+         * @description What sold on sell orders in the last 30 full days.
+         */
+        get: operations["market_endpoints_seeding_get_report_get_seeding_report"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11114,6 +12305,99 @@ export interface paths {
         get: operations["market_endpoints_get_sell_orders_get_sell_orders"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/ship-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doctrine fits that can be ordered to a place, with prices */
+        get: operations["market_endpoints_ship_orders_get_ship_orders_get_ship_orders"];
+        put?: never;
+        /**
+         * Order ships
+         * @description ``price`` is the total the pilot saw. If the order costs more by now it is refused with the new price.
+         */
+        post: operations["market_endpoints_ship_orders_post_ship_orders_post_ship_orders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/ship-orders/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pilot's live ship orders */
+        get: operations["market_endpoints_ship_orders_get_ship_orders_mine_get_ship_orders_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/ship-orders/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders the pilot supplies, and open ones */
+        get: operations["market_endpoints_ship_orders_get_ship_orders_supply_get_ship_orders_supply"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/ship-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a ship order */
+        delete: operations["market_endpoints_ship_orders_delete_ship_order_delete_ship_order"];
+        options?: never;
+        head?: never;
+        /** Take a ship order, mark a step, or give it back */
+        patch: operations["market_endpoints_ship_orders_patch_ship_order_patch_ship_order"];
+        trace?: never;
+    };
+    "/api/market/ship-orders/{order_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open an order's contract in the EVE client
+         * @description Sent only on the buyer's own click. 409 means the character's token lacks esi-ui.open_window.v1.
+         */
+        post: operations["market_endpoints_ship_orders_post_ship_order_open_post_ship_order_open"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12311,6 +13595,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/srp/programs/{program_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Program */
+        patch: operations["srp_endpoints_programs_patch_program_patch_program"];
+        trace?: never;
+    };
     "/api/srp/programs/{program_id}/amount": {
         parameters: {
             query?: never;
@@ -12362,6 +13663,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/srp/stats/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Srp Stats Mine
+         * @description What SRP paid the caller in the last 90 days (recent) and all time, their decided claims, and the average pilot who uses SRP.
+         */
+        get: operations["srp_endpoints_stats_get_stats_mine_get_srp_stats_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/srp/stats/overview": {
         parameters: {
             query?: never;
@@ -12371,6 +13692,26 @@ export interface paths {
         };
         /** Get Srp Stats Overview */
         get: operations["srp_endpoints_stats_get_stats_overview_get_srp_stats_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/srp/stats/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Srp Stats Roles
+         * @description Each fleet role SRP pays for: its ships, about what share of a fitted one SRP covers, and the ISK approved and rejected in the last 90 days (recent) and all time.
+         */
+        get: operations["srp_endpoints_stats_get_stats_roles_get_srp_stats_roles"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14656,7 +15997,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
+        /** Set a tribe's chief, or add, swap or remove a group's (tribes.structure.manage, or the tribe chief for a group). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_tribe_chief"];
         post?: never;
         delete?: never;
@@ -14809,8 +16150,28 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
+        /** Set a tribe's chief, or add, swap or remove a group's (tribes.structure.manage, or the tribe chief for a group). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_group_chief"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/groups/{group_id}/chief-target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set how many chiefs a group wants (its tribe chief, or tribes.structure.manage).
+         * @description Members see open seats while the group has fewer.
+         */
+        put: operations["tribes_endpoints_chief_assign_put_chief_target_put_group_chief_target"];
         post?: never;
         delete?: never;
         options?: never;
@@ -15211,6 +16572,125 @@ export interface paths {
         head?: never;
         /** Change a tribe's description and Discord channel or server (tribes.configure). */
         patch: operations["tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings"];
+        trace?: never;
+    };
+    "/api/universe/jump-planner/asks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the cynos of a planned jump */
+        post: operations["universe_endpoints_jump_planner_post_cyno_ask_post_cyno_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/asks/{ask_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back an ask for cynos */
+        delete: operations["universe_endpoints_jump_planner_delete_cyno_ask_delete_cyno_ask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/cyno-pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your pilots who can light a cyno, and who may be asked */
+        get: operations["universe_endpoints_jump_planner_get_cyno_pilots_get_cyno_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/cyno-pilots/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Let one of your pilots be asked for cynos, or stop it */
+        put: operations["universe_endpoints_jump_planner_put_cyno_pilot_put_cyno_pilot"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan one capital ship's jumps */
+        get: operations["universe_endpoints_jump_planner_get_jump_route_get_jump_route"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your capitals, and the ones to try on */
+        get: operations["universe_endpoints_jump_planner_get_jump_ships_get_jump_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/undock-watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell me when this capital can undock */
+        post: operations["universe_endpoints_jump_planner_post_undock_watch_post_undock_watch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/universe/moons": {
@@ -16220,6 +17700,24 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** ActionModeBody */
+        ActionModeBody: {
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
+        /** ActionModeResponse */
+        ActionModeResponse: {
+            /** Approver */
+            approver: string;
+            /** Area */
+            area: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
         /** ActiveSurveySchema */
         ActiveSurveySchema: {
             campaign?: components["schemas"]["CampaignSchema"] | null;
@@ -16527,6 +18025,17 @@ export interface components {
             question_key: string;
             /** Segment Key */
             segment_key: string;
+        };
+        /** AllAssetsResponse */
+        AllAssetsResponse: {
+            /** Assets Seen */
+            assets_seen: boolean;
+            /** Hangars */
+            hangars: components["schemas"]["AssetHangar"][];
+            /** Organizers */
+            organizers: number;
+            /** Private */
+            private: boolean;
         };
         /** AllocationEntrySchema */
         AllocationEntrySchema: {
@@ -16837,10 +18346,236 @@ export interface components {
              */
             video_url?: string;
         };
+        /** ApproveBody */
+        ApproveBody: {
+            /** Changes */
+            changes: components["schemas"]["SeenChange"][];
+        };
         /** AskRefinerRequestSchema */
         AskRefinerRequestSchema: {
             /** Message */
             message: string;
+        };
+        /** AssetAskAnswerRequest */
+        AssetAskAnswerRequest: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "moving" | "selling" | "keeping";
+        };
+        /** AssetAskRequest */
+        AssetAskRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ship" | "item";
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Pilots */
+            pilots: components["schemas"]["AssetPileKey"][];
+            /** To Location Id */
+            to_location_id?: number | null;
+        };
+        /** AssetAskResponse */
+        AssetAskResponse: {
+            /** Asked */
+            asked: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /**
+         * AssetAskRow
+         * @description Somebody asks the pilot for this.
+         */
+        AssetAskRow: {
+            /** Asked By */
+            asked_by: string;
+            /** Asked By Id */
+            asked_by_id: number;
+            /** Count */
+            count: number;
+            /** From System */
+            from_system: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ship" | "item";
+            /** Note */
+            note: string;
+            /** To System */
+            to_system: string | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** AssetCharacter */
+        AssetCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** AssetHangar */
+        AssetHangar: {
+            /** Characters */
+            characters: components["schemas"]["AssetCharacter"][];
+            /** In Asset Safety */
+            in_asset_safety: boolean;
+            /** Kinds */
+            kinds: components["schemas"]["AssetKind"][];
+            offer?: components["schemas"]["AssetOffer"] | null;
+            place: components["schemas"]["AssetPlace"];
+            /**
+             * Sale
+             * @default []
+             */
+            sale?: components["schemas"]["AssetSaleContract"][];
+            /** Ships */
+            ships: number;
+            /** To Free */
+            to_free: number;
+            /** Worth */
+            worth: number;
+        };
+        /** AssetKind */
+        AssetKind: {
+            /** Count */
+            count: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * AssetOffer
+         * @description A freighter pilot's offer for the ships in one place.
+         */
+        AssetOffer: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Isk */
+            isk: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Ships */
+            ships: components["schemas"]["AssetOfferShip"][];
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** AssetOfferShip */
+        AssetOfferShip: {
+            /** Count */
+            count: number;
+            /** Isk */
+            isk: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** AssetOrganizerRequest */
+        AssetOrganizerRequest: {
+            /** Pilot Name */
+            pilot_name: string;
+        };
+        /** AssetOrganizerRow */
+        AssetOrganizerRow: {
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** AssetPileKey */
+        AssetPileKey: {
+            /** Location Id */
+            location_id: number;
+            /** Type Id */
+            type_id: number;
+            /** User Id */
+            user_id: number;
+        };
+        /**
+         * AssetPilot
+         * @description One pilot's pile of one kind in one place. The first three are what an
+         *     ask sends back.
+         */
+        AssetPilot: {
+            /** Answer */
+            answer: ("" | "moving" | "selling" | "keeping") | null;
+            /** Count */
+            count: number;
+            /** Last Flown */
+            last_flown: string | null;
+            /** Location Id */
+            location_id: number;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** System Name */
+            system_name: string | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** AssetPlace */
+        AssetPlace: {
+            /** Location Id */
+            location_id: number;
+            /** Station */
+            station: string | null;
+            /** System Name */
+            system_name: string | null;
+        };
+        /**
+         * AssetSaleContract
+         * @description What one character contracts to the buyer, in game.
+         */
+        AssetSaleContract: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Isk */
+            isk: number;
+            /** Ready */
+            ready: boolean;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+        };
+        /** AssetStaging */
+        AssetStaging: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
         };
         /**
          * AssetSummary
@@ -16855,6 +18590,59 @@ export interface components {
             quantity: number;
             /** Total */
             total: number;
+        };
+        /** AssetToBring */
+        AssetToBring: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Count */
+            count: number;
+            /** From System */
+            from_system: string;
+            /** From System Id */
+            from_system_id: number;
+            /** Is Capital */
+            is_capital: boolean;
+            /** M3 */
+            m3: number;
+            /** To Location Id */
+            to_location_id: number;
+            /** To System */
+            to_system: string;
+            /** To System Id */
+            to_system_id: number | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /**
+         * AssetsAccessResponse
+         * @description Which tabs the viewer has besides their own two.
+         */
+        AssetsAccessResponse: {
+            /** Alliance */
+            alliance: boolean;
+            /** Corporation */
+            corporation: boolean;
+            /** Exports */
+            exports: boolean;
+            /** Settings */
+            settings: boolean;
+        };
+        /** AssetsPrivacyRequest */
+        AssetsPrivacyRequest: {
+            /** Private */
+            private: boolean;
+        };
+        /** AssetsPrivacyResponse */
+        AssetsPrivacyResponse: {
+            /** Private */
+            private: boolean;
         };
         /**
          * AssignRoleVolunteerSystemRequest
@@ -17507,6 +19295,16 @@ export interface components {
             /** Type Id */
             type_id?: number | null;
         };
+        /** BlueWarning */
+        BlueWarning: {
+            /** Ended On */
+            ended_on: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_blue" | "still_blue";
+        };
         /**
          * BlueprintCoordinatorEveTypeResponse
          * @description One type a coordinator covers (ship, mineral, or PI).
@@ -17722,6 +19520,22 @@ export interface components {
             doctrine_id: number;
             /** Ready */
             ready?: boolean | null;
+        };
+        /** BookShips */
+        BookShips: {
+            /** Item Ids */
+            item_ids: number[];
+            /** Run Id */
+            run_id: number;
+        };
+        /** BookedShip */
+        BookedShip: {
+            /** Fee */
+            fee: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
         };
         /** BringCellResponse */
         BringCellResponse: {
@@ -18800,6 +20614,17 @@ export interface components {
             region_id?: number | null;
             /** Scope */
             scope: string;
+        };
+        /** CampaignAwardStamp */
+        CampaignAwardStamp: {
+            /** Code */
+            code: string;
+            /** Deployment */
+            deployment: string;
+            /** Deployment Name */
+            deployment_name: string;
+            /** Label */
+            label: string;
         };
         /** CampaignBattleBrtoolsLinkOut */
         CampaignBattleBrtoolsLinkOut: {
@@ -20672,6 +22497,16 @@ export interface components {
              */
             ticker?: string;
         };
+        /** CampaignStandingsRequest */
+        CampaignStandingsRequest: {
+            /** Campaign Id */
+            campaign_id: number;
+        };
+        /** CampaignStandingsResponse */
+        CampaignStandingsResponse: {
+            /** Added */
+            added: number;
+        };
         /**
          * CampaignStructureLossOut
          * @description A structure a Hostile lost in the campaign's scope.
@@ -21239,6 +23074,22 @@ export interface components {
          * @enum {string}
          */
         CapitalOrder: "primary" | "secondary";
+        /** CapitalsPlace */
+        CapitalsPlace: {
+            /** Carriers */
+            carriers: number;
+            /** Dreadnoughts */
+            dreadnoughts: number;
+            /** Force Auxiliaries */
+            force_auxiliaries: number;
+            /** Idle */
+            idle: number;
+            place: components["schemas"]["AssetPlace"];
+            /** Supers */
+            supers: number;
+            /** Total */
+            total: number;
+        };
         /**
          * CappedPilot
          * @description A pilot skipped because they had their fleet invite this week.
@@ -21409,6 +23260,63 @@ export interface components {
             /** Tier */
             tier: string;
         };
+        /** ChangeResponse */
+        ChangeResponse: {
+            /** Action */
+            action: string;
+            /** Approved By */
+            approved_by: string;
+            /** Assistant */
+            assistant: string;
+            /** Can Undo */
+            can_undo: boolean;
+            /** Changes */
+            changes: components["schemas"]["ChangeValueResponse"][];
+            /** Character Id */
+            character_id?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Screen */
+            screen: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Undone */
+            undone: boolean;
+            /** User Name */
+            user_name: string;
+        };
+        /** ChangeRun */
+        ChangeRun: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "day" | "stop" | "open" | "arrive" | "cancel";
+            /** Leaves On */
+            leaves_on?: string | null;
+        };
+        /** ChangeValueResponse */
+        ChangeValueResponse: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** New */
+            new?: unknown;
+            /** New Text */
+            new_text?: string | null;
+            /** Old */
+            old?: unknown;
+            /** Old Text */
+            old_text?: string | null;
+        };
         /** ChangelogEntryInput */
         ChangelogEntryInput: {
             /**
@@ -21428,6 +23336,13 @@ export interface components {
              * @default 0
              */
             sort_order?: number;
+        };
+        /** ChangesResponse */
+        ChangesResponse: {
+            /** Changes */
+            changes: components["schemas"]["ChangeResponse"][];
+            /** Next Before */
+            next_before?: number | null;
         };
         /** ChannelPreferenceSchema */
         ChannelPreferenceSchema: {
@@ -21756,14 +23671,24 @@ export interface components {
              * @default
              */
             character_name?: string;
-            /** Region */
-            region?: string | null;
             /** Tribe Group Id */
             tribe_group_id?: number | null;
             /** Tribe Id */
             tribe_id: number;
             /** User Id */
             user_id?: number | null;
+        };
+        /** ChiefTargetRequest */
+        ChiefTargetRequest: {
+            /** Chief Target */
+            chief_target: number;
+        };
+        /** ChiefTargetSchema */
+        ChiefTargetSchema: {
+            /** Chief Target */
+            chief_target: number;
+            /** Tribe Group Id */
+            tribe_group_id: number;
         };
         /** ChiefVolunteerSchema */
         ChiefVolunteerSchema: {
@@ -21785,11 +23710,6 @@ export interface components {
              * @default
              */
             note?: string;
-            /**
-             * Region
-             * @default
-             */
-            region?: string;
             /** Seat Name */
             seat_name: string;
             /** Status */
@@ -23336,6 +25256,13 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CorporationRef */
+        CorporationRef: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+        };
         /**
          * CorporationRefreshResponse
          * @description A refresh from ESI: whether one was queued (false while the last read
@@ -23906,6 +25833,7 @@ export interface components {
         CreateProgramRequest: {
             /** Eve Type Id */
             eve_type_id: number;
+            fleet_role?: components["schemas"]["SrpFleetRole"] | null;
             /** Srp Value */
             srp_value: number;
         };
@@ -23925,8 +25853,6 @@ export interface components {
              * @default
              */
             system?: string;
-            /** Task Id */
-            task_id?: number | null;
             /** Text */
             text: string;
         };
@@ -23947,40 +25873,6 @@ export interface components {
              */
             is_corp_ship?: boolean;
         };
-        /** CreateTasksRequest */
-        CreateTasksRequest: {
-            /**
-             * Constellation
-             * @default
-             */
-            constellation?: string;
-            /**
-             * Instructions
-             * @default
-             */
-            instructions?: string;
-            /** Kind */
-            kind: string;
-            /** Structure Id */
-            structure_id?: number | null;
-            /**
-             * System Names
-             * @default []
-             */
-            system_names?: string[];
-            /**
-             * Urgency
-             * @default normal
-             */
-            urgency?: string;
-        };
-        /** CreateTasksResponse */
-        CreateTasksResponse: {
-            /** Posted To Discord */
-            posted_to_discord: boolean;
-            /** Tasks */
-            tasks: components["schemas"]["TaskSchema"][];
-        };
         /** CreateVoiceTrackingRequest */
         CreateVoiceTrackingRequest: {
             /** Channel Id */
@@ -23991,56 +25883,6 @@ export interface components {
             minutes: number;
             /** Usernames */
             usernames: string[];
-        };
-        /**
-         * CreatedTimerResponse
-         * @description POST /timers. With a task_id, ``task_linked`` says whether the task
-         *     took the timer; it is saved either way.
-         */
-        CreatedTimerResponse: {
-            /** Alliance Name */
-            alliance_name?: string | null;
-            /** Campaign Id */
-            campaign_id?: number | null;
-            /** Corporation Name */
-            corporation_name?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By */
-            created_by?: number | null;
-            /** Fitting */
-            fitting?: string | null;
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
-            /**
-             * Repair Ends
-             * Format: date-time
-             */
-            repair_ends: string;
-            /** State */
-            state: string;
-            /** Structure Id */
-            structure_id?: number | null;
-            /** System Name */
-            system_name: string;
-            /** Task Linked */
-            task_linked?: boolean | null;
-            /**
-             * Timer
-             * Format: date-time
-             */
-            timer: string;
-            /** Type */
-            type: string;
-            /** Updated At */
-            updated_at?: string | null;
-            /** Updated By */
-            updated_by?: number | null;
         };
         /** CreatorAccountSchema */
         CreatorAccountSchema: {
@@ -24160,6 +26002,40 @@ export interface components {
              */
             unknown_names?: string[];
         };
+        /** CynoAskRequest */
+        CynoAskRequest: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Fatigue */
+            fatigue?: number | null;
+            /** From System Id */
+            from_system_id?: number | null;
+            /** Leaving */
+            leaving?: string | null;
+            /** Plan */
+            plan?: string | null;
+            /**
+             * Query
+             * @default
+             */
+            query?: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /**
+             * Stops
+             * @default
+             */
+            stops?: string;
+            /** System Ids */
+            system_ids: number[];
+            /** To System Id */
+            to_system_id?: number | null;
+        };
+        /** CynoPilotRequest */
+        CynoPilotRequest: {
+            /** Can Be Asked */
+            can_be_asked: boolean;
+        };
         /**
          * DamageAnalysis
          * @description Analysis of damage to/from something
@@ -24273,6 +26149,48 @@ export interface components {
              */
             weapon?: string;
         };
+        /** DecidedRecommendation */
+        DecidedRecommendation: {
+            /** Count */
+            count: number;
+            /** Days */
+            days: number;
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache";
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Places */
+            places: string[];
+            /** Proof */
+            proof: components["schemas"]["RecommendationProof"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "drill_lost" | "drill_destroyed" | "skyhook_lost" | "offices_destroyed" | "deaths" | "new_ship" | "timer_owner" | "timer_defended" | "scan" | "holds";
+            /** System Name */
+            system_name: string;
+            /** Type Id */
+            type_id: number | null;
+            /** Type Name */
+            type_name: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "rejected";
+            /** Who */
+            who: string;
+        };
         /** DecisionRequest */
         DecisionRequest: {
             /** Bloc Id */
@@ -24304,97 +26222,6 @@ export interface components {
             /** Message */
             message: string;
         };
-        /** DeliveredStructure */
-        DeliveredStructure: {
-            /**
-             * Affiliated Alliance Name
-             * @default
-             */
-            affiliated_alliance_name?: string;
-            /**
-             * Alliance Name
-             * @default
-             */
-            alliance_name?: string;
-            /**
-             * Can Change Visibility
-             * @default false
-             */
-            can_change_visibility?: boolean;
-            /**
-             * Condition
-             * @default
-             * @enum {string}
-             */
-            condition?: "" | "reinforced" | "low_power" | "abandoned";
-            /** Condition At */
-            condition_at?: string | null;
-            condition_by?: components["schemas"]["PilotRef"] | null;
-            /** Corporation Id */
-            corporation_id?: number | null;
-            /**
-             * Corporation Name
-             * @default
-             */
-            corporation_name?: string;
-            /** Esi Structure Id */
-            esi_structure_id?: number | null;
-            /** Fitting */
-            fitting?: string | null;
-            /** Id */
-            id: number;
-            /**
-             * Is Target
-             * @default false
-             */
-            is_target?: boolean;
-            /** Last Confirmed At */
-            last_confirmed_at?: string | null;
-            last_confirmed_by?: components["schemas"]["PilotRef"] | null;
-            /** Moon Id */
-            moon_id?: number | null;
-            /** Moon Label */
-            moon_label?: string | null;
-            /** Name */
-            name: string;
-            /** Reinforce Hour */
-            reinforce_hour?: number | null;
-            /** Reported At */
-            reported_at?: string | null;
-            reported_by?: components["schemas"]["PilotRef"] | null;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "esi" | "reported";
-            /** State */
-            state: string;
-            /** State Timer End */
-            state_timer_end?: string | null;
-            /** System Id */
-            system_id: number;
-            /** System Name */
-            system_name: string;
-            /**
-             * Target Note
-             * @default
-             */
-            target_note?: string;
-            /** Targeted At */
-            targeted_at?: string | null;
-            targeted_by?: components["schemas"]["PilotRef"] | null;
-            /** Task Linked */
-            task_linked?: boolean | null;
-            /** Type Id */
-            type_id: number;
-            /** Type Name */
-            type_name: string;
-            /**
-             * Visibility
-             * @enum {string}
-             */
-            visibility: "alliance" | "corporation" | "private";
-        };
         /** DeliveryFeedbackRequest */
         DeliveryFeedbackRequest: {
             /**
@@ -24415,6 +26242,11 @@ export interface components {
             delivery_id: number;
             /** Helpful */
             helpful: boolean;
+            /**
+             * Reply
+             * @default
+             */
+            reply?: string;
         };
         /** DeliveryFormQuestion */
         DeliveryFormQuestion: {
@@ -24507,6 +26339,37 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** DeploymentPilot */
+        DeploymentPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Days */
+            days: number;
+            /** Rank */
+            rank: number;
+        };
+        /** DeploymentRef */
+        DeploymentRef: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** DeploymentStamp */
+        DeploymentStamp: {
+            /** Code */
+            code: string;
+            /** Days */
+            days: number;
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Rank */
+            rank: number;
         };
         /** DesktopSettingsPatchSchema */
         DesktopSettingsPatchSchema: {
@@ -25573,6 +27436,17 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** DoctrineShipRow */
+        DoctrineShipRow: {
+            /** At */
+            at: number[];
+            /** Elsewhere */
+            elsewhere: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
         /** DoctrineSkillPlans */
         DoctrineSkillPlans: {
             /** Academy */
@@ -25592,6 +27466,14 @@ export interface components {
             id: number;
             /** Status */
             status: string;
+        };
+        /** DoneResponse */
+        DoneResponse: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok?: boolean;
         };
         /** EnlistRequest */
         EnlistRequest: {
@@ -26958,8 +28840,6 @@ export interface components {
         EveStructureTimerAlreadyReportedResponse: {
             /** Detail */
             detail: string;
-            /** Task Linked */
-            task_linked?: boolean | null;
             timer?: components["schemas"]["EveStructureTimerResponse"] | null;
         };
         /**
@@ -27004,8 +28884,6 @@ export interface components {
             state: components["schemas"]["EveStructureState"];
             /** Structure Name */
             structure_name?: string;
-            /** Task Id */
-            task_id?: number | null;
             /**
              * Timer
              * Format: date-time
@@ -27180,6 +29058,128 @@ export interface components {
         ExitSurveySubmitResponse: {
             /** Ok */
             ok: boolean;
+        };
+        /** ExportAcceptRequest */
+        ExportAcceptRequest: {
+            /** Type Ids */
+            type_ids: number[];
+        };
+        /** ExportOfferCreated */
+        ExportOfferCreated: {
+            /** Offer Id */
+            offer_id: number;
+        };
+        /** ExportOfferRequest */
+        ExportOfferRequest: {
+            /** Budget */
+            budget: number;
+            /** Location Id */
+            location_id: number;
+            /** Percent */
+            percent: number;
+        };
+        /** ExportOfferResponse */
+        ExportOfferResponse: {
+            /** Asked */
+            asked: number;
+            /** Budget */
+            budget: number;
+            /** Is Open */
+            is_open: boolean;
+            /** M3 */
+            m3: number;
+            /** Makes */
+            makes: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Pays */
+            pays: number;
+            /** Percent */
+            percent: number;
+            /** Sellers */
+            sellers: components["schemas"]["ExportSeller"][];
+            /** Selling */
+            selling: number;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportOfferSummary */
+        ExportOfferSummary: {
+            /** Asked */
+            asked: number;
+            /** Is Open */
+            is_open: boolean;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Selling */
+            selling: number;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportSeller */
+        ExportSeller: {
+            /** Isk */
+            isk: number;
+            /** M3 */
+            m3: number;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** Ships */
+            ships: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "said_yes" | "ready" | "bought";
+        };
+        /**
+         * ExportStation
+         * @description What a station holds in total: rounded, five pilots or more.
+         */
+        ExportStation: {
+            /** Location Id */
+            location_id: number;
+            /** M3 */
+            m3: number;
+            /** Pilots */
+            pilots: number;
+            /** Security */
+            security: number | null;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** ExportsResponse */
+        ExportsResponse: {
+            /** Offers */
+            offers: components["schemas"]["ExportOfferSummary"][];
+            /** Sales Tax */
+            sales_tax: number;
+            /** Stations */
+            stations: components["schemas"]["ExportStation"][];
         };
         /** ExternalGuildBindingIn */
         ExternalGuildBindingIn: {
@@ -27364,6 +29364,15 @@ export interface components {
             /** System Name */
             system_name: string;
         };
+        /** FarDoctrineShipsResponse */
+        FarDoctrineShipsResponse: {
+            /** Far */
+            far: number;
+            /** Ships */
+            ships: components["schemas"]["DoctrineShipRow"][];
+            /** Stagings */
+            stagings: components["schemas"]["AssetStaging"][];
+        };
         /** FeaturePreferencesSchema */
         FeaturePreferencesSchema: {
             /** Feature */
@@ -27412,6 +29421,25 @@ export interface components {
             label: string;
             /** Lines */
             lines: components["schemas"]["DiffLineResponse"][];
+        };
+        /** FightSystem */
+        FightSystem: {
+            /** Kills */
+            kills: number;
+            /** Name */
+            name: string;
+            /** System Id */
+            system_id: number;
+        };
+        /** FightsIn */
+        FightsIn: {
+            /**
+             * Days
+             * @description How many days the counts cover.
+             */
+            days: number;
+            /** Systems */
+            systems: components["schemas"]["FightSystem"][];
         };
         /** FileIn */
         FileIn: {
@@ -27769,6 +29797,18 @@ export interface components {
             /** Unit Price */
             unit_price?: string | null;
         };
+        /** FittingBuyIndustryOrderSchema */
+        FittingBuyIndustryOrderSchema: {
+            /** Id */
+            id: number;
+            /** Location Id */
+            location_id?: number | null;
+            /**
+             * Location Name
+             * @default
+             */
+            location_name?: string;
+        };
         /** FittingBuyIndustrySourceSchema */
         FittingBuyIndustrySourceSchema: {
             /** Order Id */
@@ -27953,6 +29993,7 @@ export interface components {
             id: number;
             /** Include Hull */
             include_hull: boolean;
+            industry_order?: components["schemas"]["FittingBuyIndustryOrderSchema"] | null;
             /** Is Owner */
             is_owner: boolean;
             /** Items */
@@ -30032,6 +32073,90 @@ export interface components {
          * @enum {string}
          */
         FleetRole: "damage" | "remote-repair" | "fleet-support" | "capacitor-warfare" | "electronic-warfare" | "fleet-disruption";
+        /** FleetRoleStamp */
+        FleetRoleStamp: {
+            /** Fleets */
+            fleets: number;
+            /**
+             * Paper
+             * @enum {string}
+             */
+            paper: "first" | "standard" | "bronze" | "silver" | "gold" | "platinum";
+            /** Role */
+            role: string;
+        };
+        /** FleetScoutedPilotsResponse */
+        FleetScoutedPilotsResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: components["schemas"]["ScoutedPilot"][];
+        };
+        /** FleetScoutingAskRequest */
+        FleetScoutingAskRequest: {
+            /** Keys */
+            keys?: string[];
+            /**
+             * Other
+             * @default
+             */
+            other?: string;
+            /**
+             * Ping
+             * @default false
+             */
+            ping?: boolean;
+        };
+        /** FleetScoutingReportRequest */
+        FleetScoutingReportRequest: {
+            /**
+             * Local
+             * @default
+             */
+            local?: string;
+            /**
+             * Nobody
+             * @default false
+             */
+            nobody?: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * System
+             * @default
+             */
+            system?: string;
+        };
+        /** FleetScoutingResponse */
+        FleetScoutingResponse: {
+            /** Can Ask */
+            can_ask: boolean;
+            /** Can Scout */
+            can_scout: boolean;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Groups */
+            groups: components["schemas"]["ScoutOption"][];
+            /** Locations */
+            locations: components["schemas"]["ScoutOption"][];
+            /** Over */
+            over: boolean;
+            /** Requests */
+            requests: components["schemas"]["ScoutRequest"][];
+            /**
+             * Silence
+             * @enum {string}
+             */
+            silence: "" | "hidden" | "no_channel";
+        };
         /** FleetScreenshotUpload */
         FleetScreenshotUpload: {
             /** Content Type */
@@ -30513,6 +32638,25 @@ export interface components {
         FleetWindowWeaponsResponse: {
             /** Weapons */
             weapons: components["schemas"]["FleetWindowWeaponResponse"][];
+        };
+        /** FliesWith */
+        FliesWith: {
+            /** Affiliation Id */
+            affiliation_id: number | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Likely */
+            likely: boolean;
+            /** Name */
+            name: string;
+            /** Relation */
+            relation: string;
+            /** Share */
+            share: number | null;
+            /** Since */
+            since: string | null;
         };
         /** FlyCharacter */
         FlyCharacter: {
@@ -31269,6 +33413,55 @@ export interface components {
             /** Guilds */
             guilds: components["schemas"]["NamedDiscordId"][];
         };
+        /** GroupPageResponse */
+        GroupPageResponse: {
+            /** @description Our contacts in EVE disagree with an agreement. None for pilots who can't change it. */
+            blue_warning: components["schemas"]["BlueWarning"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            fights_in: components["schemas"]["FightsIn"] | null;
+            /** Flies With */
+            flies_with: components["schemas"]["FliesWith"][];
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Main Alliance */
+            main_alliance: string;
+            /** Name */
+            name: string;
+            /**
+             * Reading
+             * @description Its kills are being read for now.
+             */
+            reading: boolean;
+            /** @description None for pilots who can't decide on them. */
+            recommendations: components["schemas"]["Recommendations"] | null;
+            /** Records */
+            records: components["schemas"]["RecordOut"][];
+            /** Standing */
+            standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
+            /** Structures */
+            structures: components["schemas"]["KnownStructure"][];
+            /**
+             * Talking About
+             * @description Only while developing.
+             */
+            talking_about: string;
+        };
+        /** GroupRef */
+        GroupRef: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+        };
         /**
          * GroupRulesPatch
          * @description Every field optional; left out means unchanged. null clears the
@@ -31387,6 +33580,105 @@ export interface components {
             total_extractors: number;
             /** Type Id */
             type_id: number;
+        };
+        /**
+         * HaulerCheck
+         * @description An offer a freight manager says yes or no to.
+         */
+        HaulerCheck: {
+            /** Alliance Days */
+            alliance_days?: number | null;
+            /** Capitals */
+            capitals: string[];
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Delivered */
+            delivered: number;
+            /** Destination */
+            destination: string;
+            /** Fleets */
+            fleets: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Origin */
+            origin: string;
+            /** Ship Name */
+            ship_name: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** HaulerDecision */
+        HaulerDecision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "decline" | "limit" | "remove";
+            /** Limit */
+            limit?: number | null;
+        };
+        /** HaulerRow */
+        HaulerRow: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Days Late */
+            days_late: number;
+            /** Delivered */
+            delivered: number;
+            /** Limit */
+            limit: number;
+            /**
+             * On Board
+             * @default []
+             */
+            on_board?: components["schemas"]["LoadedShips"][];
+            /**
+             * Removed
+             * @default false
+             */
+            removed?: boolean;
+            /** User Id */
+            user_id: number;
+            /** Value */
+            value: number;
+        };
+        /**
+         * HaulerRun
+         * @description A run a pilot can book. Never more than the day it leaves.
+         */
+        HaulerRun: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Delivered */
+            delivered: number;
+            /** Destination Id */
+            destination_id: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Origin Id */
+            origin_id: number;
+            /** Room M3 */
+            room_m3: number;
+            /** Room Value */
+            room_value: number;
+            /** Run Id */
+            run_id: number;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
         };
         /** HealthHistoryPoint */
         HealthHistoryPoint: {
@@ -31820,6 +34112,40 @@ export interface components {
             ready: boolean;
             /** Ship Type Id */
             ship_type_id: number;
+        };
+        /** IdleAssetsResponse */
+        IdleAssetsResponse: {
+            /** Asks */
+            asks: components["schemas"]["AssetAskRow"][];
+            /** Assets Seen */
+            assets_seen: boolean;
+            /** Bring */
+            bring: components["schemas"]["AssetToBring"][];
+            /** Item Contracts */
+            item_contracts: components["schemas"]["NeededAssetsContract"][];
+            /** Items */
+            items: components["schemas"]["NeededAsset"][];
+            /** Organizers */
+            organizers: number;
+            /** Private */
+            private: boolean;
+            /** Rest */
+            rest: components["schemas"]["AssetHangar"][];
+            /** Sales */
+            sales: components["schemas"]["AssetSaleContract"][];
+        };
+        /** IdleCapitalsResponse */
+        IdleCapitalsResponse: {
+            /** Idle */
+            idle: number;
+            /** Places */
+            places: components["schemas"]["CapitalsPlace"][];
+            /** Sees Supers */
+            sees_supers: boolean;
+            /** Stagings */
+            stagings: components["schemas"]["AssetStaging"][];
+            /** Total */
+            total: number;
         };
         /** ImageOut */
         ImageOut: {
@@ -32465,6 +34791,401 @@ export interface components {
             /** Structure Type Id */
             structure_type_id: number;
         };
+        /** JumpAsk */
+        JumpAsk: {
+            /** Id */
+            id: number;
+            /** Query */
+            query: string;
+        };
+        /**
+         * JumpAsked
+         * @description What came of asking for a cyno at a stop.
+         */
+        JumpAsked: {
+            /** Asked */
+            asked: number;
+            /** Character Id */
+            character_id?: number | null;
+            /**
+             * Character Name
+             * @default
+             */
+            character_name?: string;
+            /** Unanswered */
+            unanswered: number;
+        };
+        /** JumpAskedStop */
+        JumpAskedStop: {
+            asked: components["schemas"]["JumpAsked"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** System Name */
+            system_name: string;
+        };
+        /** JumpCynoPilot */
+        JumpCynoPilot: {
+            /** Can Be Asked */
+            can_be_asked: boolean;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Ships */
+            ships: components["schemas"]["JumpCynoShip"][];
+        };
+        /** JumpCynoShip */
+        JumpCynoShip: {
+            /** Ship Name */
+            ship_name: string;
+            /** System Name */
+            system_name: string;
+        };
+        /** JumpFatigue */
+        JumpFatigue: {
+            /** Minutes */
+            minutes: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "eve" | "typed" | "unknown";
+        };
+        /** JumpKiller */
+        JumpKiller: {
+            /** Black Ops */
+            black_ops: number;
+            /** Capitals */
+            capitals: number;
+            /** Entity Id */
+            entity_id: number;
+            /** Force Recons */
+            force_recons: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+        };
+        /**
+         * JumpMapSystem
+         * @description x to the right and y down, in light years, as EVE's map shows it.
+         */
+        JumpMapSystem: {
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * JumpOpenAsk
+         * @description An ask that isn't for the route on the page, with what came of it.
+         */
+        JumpOpenAsk: {
+            /** Id */
+            id: number;
+            /** Query */
+            query: string;
+            /** Stops */
+            stops: components["schemas"]["JumpAskedStop"][];
+        };
+        /** JumpOtherSystem */
+        JumpOtherSystem: {
+            /** Capitals Lost */
+            capitals_lost: number;
+            /**
+             * Closed
+             * @default false
+             */
+            closed?: boolean;
+            /**
+             * Cyno Pilots
+             * @default 0
+             */
+            cyno_pilots?: number;
+            /**
+             * Dock
+             * @enum {string}
+             */
+            dock: "docks" | "kicks_out" | "held" | "nowhere";
+            /** Dock Name */
+            dock_name: string;
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** Ly In */
+            ly_in: number;
+            /** Ly On */
+            ly_on: number;
+            /** Red Seconds */
+            red_seconds: number;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** JumpOwnedShip */
+        JumpOwnedShip: {
+            /**
+             * Can Undock
+             * @default true
+             */
+            can_undock?: boolean;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            system?: components["schemas"]["JumpSystem"] | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** JumpPlan */
+        JumpPlan: {
+            /** Fatigue Minutes */
+            fatigue_minutes: number;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "straight" | "rest_one" | "rest_all" | "leave_later" | "rest_first";
+            /** Last Red Seconds */
+            last_red_seconds: number;
+            /**
+             * Leaves
+             * Format: date-time
+             */
+            leaves: string;
+            /**
+             * Rest System Name
+             * @default
+             */
+            rest_system_name?: string;
+            /** Takes Minutes */
+            takes_minutes: number;
+            /** Timings */
+            timings: components["schemas"]["JumpTiming"][];
+        };
+        /** JumpPoint */
+        JumpPoint: {
+            /**
+             * Closed
+             * @default false
+             */
+            closed?: boolean;
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** JumpRouteQuery */
+        JumpRouteQuery: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Fatigue */
+            fatigue?: number | null;
+            /** From System Id */
+            from_system_id?: number | null;
+            /** Leaving */
+            leaving?: string | null;
+            /** Plan */
+            plan?: string | null;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /**
+             * Stops
+             * @default
+             */
+            stops?: string;
+            /** To System Id */
+            to_system_id?: number | null;
+        };
+        /** JumpRouteResponse */
+        JumpRouteResponse: {
+            ask?: components["schemas"]["JumpAsk"] | null;
+            /** Assumed Skills */
+            assumed_skills: boolean;
+            /**
+             * Can Ask
+             * @default false
+             */
+            can_ask?: boolean;
+            destination?: components["schemas"]["JumpPoint"] | null;
+            fatigue: components["schemas"]["JumpFatigue"];
+            /**
+             * Fuel
+             * @default 0
+             */
+            fuel?: number;
+            /**
+             * Fuel Name
+             * @default
+             */
+            fuel_name?: string;
+            /**
+             * Leaving
+             * Format: date-time
+             */
+            leaving: string;
+            /**
+             * Map
+             * @default []
+             */
+            map?: components["schemas"]["JumpMapSystem"][];
+            /**
+             * Needs Keepstar
+             * @default false
+             */
+            needs_keepstar?: boolean;
+            origin?: components["schemas"]["JumpPoint"] | null;
+            other_ask?: components["schemas"]["JumpOpenAsk"] | null;
+            /**
+             * Plan
+             * @default
+             */
+            plan?: string;
+            /**
+             * Plans
+             * @default []
+             */
+            plans?: components["schemas"]["JumpPlan"][];
+            /** Problem */
+            problem?: ("highsec" | "closed" | "same_system" | "no_route") | null;
+            /** Range Ly */
+            range_ly: number;
+            ship: components["schemas"]["JumpShip"];
+            /**
+             * Stops
+             * @default []
+             */
+            stops?: components["schemas"]["JumpStop"][];
+            /**
+             * Stuck
+             * @default false
+             */
+            stuck?: boolean;
+            /**
+             * Total Ly
+             * @default 0
+             */
+            total_ly?: number;
+            /**
+             * Watching Undock
+             * @default false
+             */
+            watching_undock?: boolean;
+        };
+        /** JumpShip */
+        JumpShip: {
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** JumpShipsResponse */
+        JumpShipsResponse: {
+            /** Others */
+            others: components["schemas"]["JumpShip"][];
+            /** Owned */
+            owned: components["schemas"]["JumpOwnedShip"][];
+        };
+        /** JumpStation */
+        JumpStation: {
+            /** Is Structure */
+            is_structure: boolean;
+            /** Lets In */
+            lets_in: boolean;
+            /** Name */
+            name: string;
+            /** Place */
+            place: string;
+        };
+        /** JumpStop */
+        JumpStop: {
+            asked?: components["schemas"]["JumpAsked"] | null;
+            /** Capitals Lost */
+            capitals_lost: number;
+            /**
+             * Closed
+             * @default false
+             */
+            closed?: boolean;
+            /**
+             * Cyno Pilots
+             * @default 0
+             */
+            cyno_pilots?: number;
+            /** Cyno Ships Lost */
+            cyno_ships_lost: number[];
+            /**
+             * Dock
+             * @enum {string}
+             */
+            dock: "docks" | "kicks_out" | "held" | "nowhere";
+            /** Dock Name */
+            dock_name: string;
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** Killer Count */
+            killer_count: number;
+            /** Killers */
+            killers: components["schemas"]["JumpKiller"][];
+            /** Ly */
+            ly: number;
+            /** Others */
+            others: components["schemas"]["JumpOtherSystem"][];
+            /** Stations */
+            stations: components["schemas"]["JumpStation"][];
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** JumpSystem */
+        JumpSystem: {
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+        };
+        /** JumpTiming */
+        JumpTiming: {
+            /**
+             * Arrive
+             * Format: date-time
+             */
+            arrive: string;
+            /** Jump */
+            jump?: string | null;
+            /** Red Seconds */
+            red_seconds: number;
+            /**
+             * Rests
+             * @default false
+             */
+            rests?: boolean;
+        };
         /** KillmailOut */
         KillmailOut: {
             /**
@@ -32538,6 +35259,33 @@ export interface components {
              */
             history?: components["schemas"]["HealthHistoryPoint"][];
             latest?: components["schemas"]["HealthLatest"] | null;
+        };
+        /** KnownStructure */
+        KnownStructure: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Last Seen */
+            last_seen: string | null;
+            /** Place */
+            place: string;
+            /**
+             * Record Id
+             * @description Set when it was saved here; null when it was reported.
+             */
+            record_id: number | null;
+            /** State */
+            state: string;
+            /** System Name */
+            system_name: string;
+            /** Timer */
+            timer: string | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
         };
         /** LandedPricesRequest */
         LandedPricesRequest: {
@@ -32796,6 +35544,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** LedTribeGroupSchema */
+        LedTribeGroupSchema: {
+            /** Group Id */
+            group_id: number;
+            /** Name */
+            name: string;
+            /** Tribe Id */
+            tribe_id: number;
+        };
         /** LegacyGatesSchema */
         LegacyGatesSchema: {
             /** Is Superuser */
@@ -32839,6 +35596,16 @@ export interface components {
             token_invalid: boolean;
             /** Username */
             username: string;
+        };
+        /** ListedAgreement */
+        ListedAgreement: {
+            /**
+             * Agreement
+             * @enum {string}
+             */
+            agreement: "non_aggression" | "non_interference" | "other";
+            /** Until */
+            until: string | null;
         };
         /** LiveSellOrderSupplyResponse */
         LiveSellOrderSupplyResponse: {
@@ -32885,6 +35652,18 @@ export interface components {
              * @default 0
              */
             viable_fulfilled?: number;
+        };
+        /**
+         * LoadedShips
+         * @description One pilot's ships on board, for a manager to end by hand.
+         */
+        LoadedShips: {
+            /** Booking Id */
+            booking_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Ships */
+            ships: string[];
         };
         /** LocationAttention */
         LocationAttention: {
@@ -36293,6 +39072,76 @@ export interface components {
             /** Corporation Id */
             corporation_id: number;
         };
+        /** MyBooking */
+        MyBooking: {
+            /** Booking Id */
+            booking_id: number;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Contract Checked
+             * @default false
+             */
+            contract_checked?: boolean;
+            /**
+             * Days Late
+             * @default 0
+             */
+            days_late?: number;
+            destination: components["schemas"]["ShipPlace"];
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Fee */
+            fee: number;
+            /** Hauler Id */
+            hauler_id: number;
+            /** Hauler Name */
+            hauler_name: string;
+            /**
+             * Help Asked
+             * @default false
+             */
+            help_asked?: boolean;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            origin: components["schemas"]["ShipPlace"];
+            /**
+             * Problem
+             * @default
+             */
+            problem?: string;
+            /**
+             * Problem Detail
+             * @default
+             */
+            problem_detail?: string;
+            /**
+             * Send By
+             * Format: date
+             */
+            send_by: string;
+            /** Ships */
+            ships: components["schemas"]["BookedShip"][];
+            /** Status */
+            status: string;
+            /**
+             * Ticket Url
+             * @default
+             */
+            ticket_url?: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number;
+        };
         /** MyCorporationApplicationResponse */
         MyCorporationApplicationResponse: {
             /** Application Id */
@@ -36545,6 +39394,57 @@ export interface components {
             /** Submitted At */
             submitted_at?: string | null;
         };
+        /** MyShipOrder */
+        MyShipOrder: {
+            /** Accept By */
+            accept_by: string | null;
+            buyer: components["schemas"]["ShipOrderPerson"];
+            /**
+             * Buying On
+             * Format: date
+             */
+            buying_on: string;
+            /** Can Cancel */
+            can_cancel: boolean;
+            destination: components["schemas"]["ShipOrderPlace"];
+            /** Id */
+            id: number;
+            /** Late */
+            late: boolean;
+            /** Location Name */
+            location_name: string;
+            /** Missing */
+            missing: string;
+            /**
+             * Ordered On
+             * Format: date
+             */
+            ordered_on: string;
+            /** Price */
+            price: number;
+            /**
+             * Ready On
+             * Format: date
+             */
+            ready_on: string;
+            /**
+             * Sent On
+             * Format: date
+             */
+            sent_on: string;
+            /** Ship Count */
+            ship_count: number;
+            /** Ships */
+            ships: components["schemas"]["ShipOrderLineOut"][];
+            /** Status */
+            status: string;
+            supplier: components["schemas"]["ShipOrderPerson"] | null;
+        };
+        /** MyShipOrders */
+        MyShipOrders: {
+            /** Orders */
+            orders: components["schemas"]["MyShipOrder"][];
+        };
         /** MyTargetHangarResponse */
         MyTargetHangarResponse: {
             /** Hangars */
@@ -36586,6 +39486,57 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** NeededAsset */
+        NeededAsset: {
+            /** Have */
+            have: number;
+            /** Isk */
+            isk: number;
+            /** Need */
+            need: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * NeededAssetsContract
+         * @description An item exchange that sells items to whoever ordered them.
+         */
+        NeededAssetsContract: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Isk */
+            isk: number;
+            /** Items */
+            items: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+        };
+        /** NeededItemRow */
+        NeededItemRow: {
+            /** Have */
+            have: number;
+            /** Need */
+            need: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** NeededItemsResponse */
+        NeededItemsResponse: {
+            /** Items */
+            items: components["schemas"]["NeededItemRow"][];
         };
         /**
          * NestedBreakdownNode
@@ -36791,6 +39742,48 @@ export interface components {
             /** Sent At */
             sent_at: string;
         };
+        /** OfferCapital */
+        OfferCapital: {
+            /** Bay M3 */
+            bay_m3: number;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Name */
+            name: string;
+            /** Needs Access */
+            needs_access: boolean;
+            /** Type Id */
+            type_id: number;
+        };
+        /** OfferOptions */
+        OfferOptions: {
+            /** Capitals */
+            capitals: components["schemas"]["OfferCapital"][];
+            /** Limit */
+            limit: number;
+            /** Needs Check */
+            needs_check: boolean;
+            /** Routes */
+            routes: components["schemas"]["ShipRoute"][];
+        };
+        /** OfferRun */
+        OfferRun: {
+            /** Character Id */
+            character_id: number;
+            /** Destination Id */
+            destination_id: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Origin Id */
+            origin_id: number;
+            /** Type Id */
+            type_id: number;
+        };
         /** OnboardingCount */
         OnboardingCount: {
             /** Bucket */
@@ -36971,6 +39964,18 @@ export interface components {
             public_short_code: string;
         };
         /**
+         * OrderFittingChoice
+         * @description A fit for a ship on the Fittings tab.
+         */
+        OrderFittingChoice: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Isk */
+            isk?: number | null;
+            /** Name */
+            name: string;
+        };
+        /**
          * OrderFittingResponse
          * @description The fitting the builder delivers with each hull of a line.
          */
@@ -36981,6 +39986,66 @@ export interface components {
             fit_name: string;
             /** Volume M3 */
             volume_m3: number;
+        };
+        /**
+         * OrderFittingShip
+         * @description A ship the viewer has to fit.
+         */
+        OrderFittingShip: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** Fits */
+            fits: components["schemas"]["OrderFittingChoice"][];
+            /** Fitting Included */
+            fitting_included: boolean;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * OrderFittingsAccessResponse
+         * @description Whether the viewer has anything on the order's Fittings tab.
+         */
+        OrderFittingsAccessResponse: {
+            /** Available */
+            available: boolean;
+        };
+        /** OrderFittingsCreatedResponse */
+        OrderFittingsCreatedResponse: {
+            /** Id */
+            id: number;
+        };
+        /** OrderFittingsLineRequest */
+        OrderFittingsLineRequest: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /** OrderFittingsRequest */
+        OrderFittingsRequest: {
+            /** Lines */
+            lines: components["schemas"]["OrderFittingsLineRequest"][];
+        };
+        /**
+         * OrderFittingsResponse
+         * @description The Fittings tab: ships still to fit, and purchase lists made.
+         */
+        OrderFittingsResponse: {
+            /**
+             * Location Name
+             * @default
+             */
+            location_name?: string;
+            /** Purchase Lists */
+            purchase_lists: components["schemas"]["OrderPurchaseList"][];
+            /** Ships */
+            ships: components["schemas"]["OrderFittingShip"][];
         };
         /**
          * OrderItemAssignmentsBreakdownResponse
@@ -37280,6 +40345,29 @@ export interface components {
             totals: components["schemas"]["ProfitSummaryTotalsResponse"];
         };
         /**
+         * OrderPurchaseList
+         * @description A fitting order the viewer made on this tab.
+         */
+        OrderPurchaseList: {
+            /** Guide Step */
+            guide_step: string;
+            /** Id */
+            id: number;
+            /** Ships */
+            ships: components["schemas"]["OrderPurchaseListShip"][];
+            /** Status */
+            status: string;
+        };
+        /** OrderPurchaseListShip */
+        OrderPurchaseListShip: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
          * OrderSupplyResponse
          * @description Minerals and PI to build every ship on an order.
          */
@@ -37293,6 +40381,13 @@ export interface components {
             missing?: string[];
             /** Pi */
             pi: components["schemas"]["OrderMaterialNeedResponse"][];
+        };
+        /** OrderedShip */
+        OrderedShip: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Quantity */
+            quantity: number;
         };
         /**
          * OrdersProfitSummaryResponse
@@ -37384,6 +40479,25 @@ export interface components {
             status: string;
             /** Title */
             title: string;
+        };
+        /** OwnShip */
+        OwnShip: {
+            /** Character Name */
+            character_name: string;
+            /** Fee */
+            fee: number;
+            /** Item Id */
+            item_id: number;
+            /** Location Id */
+            location_id: number;
+            /** M3 */
+            m3: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+            /** Value */
+            value: number;
         };
         /** PageAckRequest */
         PageAckRequest: {
@@ -37625,6 +40739,13 @@ export interface components {
             /** Stage */
             stage?: number | null;
         };
+        /** PatchSeedingOrderRequest */
+        PatchSeedingOrderRequest: {
+            /** Haul */
+            haul?: ("freight" | "self") | null;
+            /** Status */
+            status?: ("listed" | "cancelled") | null;
+        };
         /** PayoutCodeOut */
         PayoutCodeOut: {
             /** Confirmed */
@@ -37714,6 +40835,62 @@ export interface components {
             kind: string;
             /** Total */
             total: number;
+        };
+        /** PilotAchievements */
+        PilotAchievements: {
+            /** Awards */
+            awards: components["schemas"]["CampaignAwardStamp"][];
+            /** Character Id */
+            character_id: number | null;
+            /** Character Name */
+            character_name: string;
+            corporation: components["schemas"]["CorporationRef"] | null;
+            current_deployment: components["schemas"]["DeploymentRef"] | null;
+            /** Deployments */
+            deployments: components["schemas"]["DeploymentStamp"][];
+            /** Is Fleet Commander */
+            is_fleet_commander: boolean;
+            /** Positions */
+            positions: components["schemas"]["PilotPosition"][];
+            /** Roles */
+            roles: components["schemas"]["FleetRoleStamp"][];
+            /** Since */
+            since: string | null;
+            /** Weekly Tops */
+            weekly_tops: components["schemas"]["WeeklyTopStamp"][];
+        };
+        /** PilotDeploymentDetail */
+        PilotDeploymentDetail: {
+            /** Code */
+            code: string;
+            /** Days */
+            days: number;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Fleets */
+            fleets: number;
+            /** Kills */
+            kills: number;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Rank */
+            rank: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Top */
+            top: components["schemas"]["DeploymentPilot"][];
+            /** Total Days */
+            total_days: number;
+            /** Total Fleets */
+            total_fleets: number;
         };
         /** PilotFitCheckResponse */
         PilotFitCheckResponse: {
@@ -37822,6 +40999,18 @@ export interface components {
             /** Synced On */
             synced_on: string | null;
         };
+        /** PilotPosition */
+        PilotPosition: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "strategic_fc" | "tribe_chief" | "group_chief";
+            /** Name */
+            name: string;
+            /** Tribe */
+            tribe: string;
+        };
         /** PilotRef */
         PilotRef: {
             /** Character Id */
@@ -37854,6 +41043,15 @@ export interface components {
             status: string;
             /** Time Zone */
             time_zone: string | null;
+        };
+        /** PlaceShipOrder */
+        PlaceShipOrder: {
+            /** Destination Id */
+            destination_id: number;
+            /** Price */
+            price: number;
+            /** Ships */
+            ships: components["schemas"]["OrderedShip"][];
         };
         /**
          * PlacedFittingResponse
@@ -39808,6 +43006,12 @@ export interface components {
             /** Worst Profit */
             worst_profit: number | null;
         };
+        /** ProgramFleetRoleResponse */
+        ProgramFleetRoleResponse: {
+            fleet_role: components["schemas"]["SrpFleetRole"];
+            /** Program Id */
+            program_id: number;
+        };
         /** ProjectCreateRequest */
         ProjectCreateRequest: {
             /** Lead Id */
@@ -40649,6 +43853,307 @@ export interface components {
             /** Window Minutes */
             window_minutes: number;
         };
+        /** Recommendation */
+        Recommendation: {
+            /** Count */
+            count: number;
+            /** Days */
+            days: number;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache";
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Places */
+            places: string[];
+            /** Proof */
+            proof: components["schemas"]["RecommendationProof"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "drill_lost" | "drill_destroyed" | "skyhook_lost" | "offices_destroyed" | "deaths" | "new_ship" | "timer_owner" | "timer_defended" | "scan" | "holds";
+            /** System Name */
+            system_name: string;
+            /** Type Id */
+            type_id: number | null;
+            /** Type Name */
+            type_name: string;
+            /** Who */
+            who: string;
+        };
+        /** RecommendationProof */
+        RecommendationProof: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Killmail Id */
+            killmail_id: number | null;
+            /** Other Id */
+            other_id: number | null;
+            /** Other Kind */
+            other_kind: string;
+            /** Other Name */
+            other_name: string;
+            /** Place */
+            place: string;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** RecommendationRequest */
+        RecommendationRequest: {
+            /** Key */
+            key: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "rejected";
+        };
+        /** Recommendations */
+        Recommendations: {
+            /**
+             * Decided
+             * @description Decided in the last day, which can be undone.
+             */
+            decided: components["schemas"]["DecidedRecommendation"][];
+            /**
+             * Items
+             * @description Surest first.
+             */
+            items: components["schemas"]["Recommendation"][];
+            /**
+             * Ready
+             * @description Their kills were read at least once.
+             */
+            ready: boolean;
+        };
+        /** RecordFields */
+        RecordFields: {
+            /**
+             * Agreed With
+             * @default
+             */
+            agreed_with?: string;
+            /** Agreement */
+            agreement?: ("non_aggression" | "non_interference" | "other") | null;
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Blue */
+            blue?: boolean | null;
+            /**
+             * Discord Name
+             * @default
+             */
+            discord_name?: string;
+            /**
+             * Groups
+             * @description Every group in the agreement; left out to keep them.
+             */
+            groups?: components["schemas"]["GroupRef"][] | null;
+            /**
+             * Our Pilot
+             * @default
+             */
+            our_pilot?: string;
+            /**
+             * Pilot
+             * @default
+             */
+            pilot?: string;
+            /**
+             * Place
+             * @default
+             */
+            place?: string;
+            /** Purpose */
+            purpose?: ("main" | "capitals" | "militia" | "other") | null;
+            /**
+             * Role
+             * @default
+             */
+            role?: string;
+            /**
+             * Ships
+             * @default
+             */
+            ships?: string;
+            /** System Id */
+            system_id?: number | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /** Until */
+            until?: string | null;
+        };
+        /** RecordOut */
+        RecordOut: {
+            /** Agreed With */
+            agreed_with: string;
+            /** Agreement */
+            agreement: string;
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /**
+             * Blue
+             * @description We agreed to be blue in EVE.
+             */
+            blue: boolean;
+            /** Character Id */
+            character_id: number | null;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Discord Id */
+            discord_id: string | null;
+            /** Discord Name */
+            discord_name: string;
+            /**
+             * Ended On
+             * @description None while it holds.
+             */
+            ended_on: string | null;
+            /**
+             * Groups
+             * @description Every group in the agreement.
+             */
+            groups: components["schemas"]["StandingGroupRef"][];
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note";
+            /** Our Character Id */
+            our_character_id: number | null;
+            /** Our Character Name */
+            our_character_name: string;
+            /** Place */
+            place: string;
+            /** Purpose */
+            purpose: string;
+            /** Role */
+            role: string;
+            /** Ships */
+            ships: components["schemas"]["ShipCount"][];
+            /** System Id */
+            system_id: number | null;
+            /** System Name */
+            system_name: string;
+            /** Text */
+            text: string;
+            /** Type Id */
+            type_id: number | null;
+            /**
+             * Until
+             * @description The last day it holds.
+             */
+            until: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Writer Id */
+            writer_id: number | null;
+            /** Writer Name */
+            writer_name: string;
+        };
+        /** RecordRequest */
+        RecordRequest: {
+            /**
+             * Agreed With
+             * @default
+             */
+            agreed_with?: string;
+            /** Agreement */
+            agreement?: ("non_aggression" | "non_interference" | "other") | null;
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Blue */
+            blue?: boolean | null;
+            /**
+             * Discord Name
+             * @default
+             */
+            discord_name?: string;
+            /**
+             * Groups
+             * @description Every group in the agreement; left out to keep them.
+             */
+            groups?: components["schemas"]["GroupRef"][] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note";
+            /**
+             * Our Pilot
+             * @default
+             */
+            our_pilot?: string;
+            /**
+             * Pilot
+             * @default
+             */
+            pilot?: string;
+            /**
+             * Place
+             * @default
+             */
+            place?: string;
+            /** Purpose */
+            purpose?: ("main" | "capitals" | "militia" | "other") | null;
+            /**
+             * Role
+             * @default
+             */
+            role?: string;
+            /**
+             * Ships
+             * @default
+             */
+            ships?: string;
+            /** System Id */
+            system_id?: number | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /** Until */
+            until?: string | null;
+        };
         /** RedditActionResult */
         RedditActionResult: {
             /**
@@ -41003,6 +44508,91 @@ export interface components {
             /** System Name */
             system_name: string;
         };
+        /** RequestChangeResponse */
+        RequestChangeResponse: {
+            /** Asked From */
+            asked_from?: unknown;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+            /** Id */
+            id: number;
+            /** New */
+            new?: unknown;
+            /** Now */
+            now?: unknown;
+            /** Outcome */
+            outcome: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+        };
+        /** RequestPersonResponse */
+        RequestPersonResponse: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Name */
+            name: string;
+        };
+        /** RequestResponse */
+        RequestResponse: {
+            asked_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /** Assistant */
+            assistant: string;
+            /** Can Answer */
+            can_answer: boolean;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /** Changes */
+            changes: components["schemas"]["RequestChangeResponse"][];
+            /** Count */
+            count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id?: number | null;
+            /** Screen */
+            screen: string;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+        };
+        /** RequestRowResponse */
+        RequestRowResponse: {
+            asked_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /** Assistant */
+            assistant: string;
+            /** Count */
+            count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id?: number | null;
+            /** Screen */
+            screen: string;
+            /** Title */
+            title: string;
+        };
         /** RequestsBreakdown */
         RequestsBreakdown: {
             /** Approved */
@@ -41340,6 +44930,13 @@ export interface components {
             /** Used On */
             used_on: string[];
         };
+        /** RestockItemResponse */
+        RestockItemResponse: {
+            /** Name */
+            name: string;
+            /** Units */
+            units: number;
+        };
         /** RestockItemsResponse */
         RestockItemsResponse: {
             /** Items */
@@ -41350,6 +44947,44 @@ export interface components {
             location_name: string;
             /** Synced At */
             synced_at?: string | null;
+        };
+        /** RestockNeedResponse */
+        RestockNeedResponse: {
+            /** Add */
+            add: number;
+            /** Empty Slot */
+            empty_slot: boolean;
+            /** Left */
+            left: number;
+            /** Name */
+            name: string;
+            /** Wanted */
+            wanted: number;
+        };
+        /** RestockResponse */
+        RestockResponse: {
+            /** Items */
+            items: components["schemas"]["RestockItemResponse"][];
+            /** Place */
+            place: string;
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+            /** Ships */
+            ships: components["schemas"]["RestockShipResponse"][];
+        };
+        /** RestockShipResponse */
+        RestockShipResponse: {
+            /** Count */
+            count: number;
+            /** Hull */
+            hull: string;
+            /** Needs */
+            needs: components["schemas"]["RestockNeedResponse"][];
+            /** Pilot */
+            pilot: string;
         };
         /** RestoreBody */
         RestoreBody: {
@@ -42367,6 +46002,67 @@ export interface components {
             /** Weight */
             weight: string;
         };
+        /** RunOut */
+        RunOut: {
+            /** Bay M3 */
+            bay_m3: number;
+            /** Bookings */
+            bookings: components["schemas"]["ShipBookingOut"][];
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            destination: components["schemas"]["ShipPlace"];
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Earns */
+            earns: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Limit */
+            limit: number;
+            /** M3 */
+            m3: number;
+            origin: components["schemas"]["ShipPlace"];
+            /** Run Id */
+            run_id: number;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** Status */
+            status: string;
+            /** Value */
+            value: number;
+        };
+        /** SaveSeedingOrderRequest */
+        SaveSeedingOrderRequest: {
+            /**
+             * Haul
+             * @default freight
+             * @enum {string}
+             */
+            haul?: "freight" | "self";
+            /** Lines */
+            lines: components["schemas"]["SeedingLine"][];
+            /**
+             * Market
+             * @default home
+             * @enum {string}
+             */
+            market?: "home" | "staging";
+        };
+        /** SaveSeedingOrderResponse */
+        SaveSeedingOrderResponse: {
+            /** Id */
+            id: number;
+        };
         /** SavedPlanIdSchema */
         SavedPlanIdSchema: {
             /** Id */
@@ -42519,15 +46215,6 @@ export interface components {
             /** Updated */
             updated: number;
         };
-        /** ScoutActivitySchema */
-        ScoutActivitySchema: {
-            /** Character Id */
-            character_id: number | null;
-            /** Done */
-            done: number;
-            /** Name */
-            name: string;
-        };
         /** ScoutClickRequest */
         ScoutClickRequest: {
             /**
@@ -42544,6 +46231,58 @@ export interface components {
              * @default
              */
             user_agent?: string;
+        };
+        /** ScoutCount */
+        ScoutCount: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+        };
+        /** ScoutGroup */
+        ScoutGroup: {
+            /** Count */
+            count: number;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+        };
+        /** ScoutOption */
+        ScoutOption: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /**
+             * Form Up
+             * @default false
+             */
+            form_up?: boolean;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Timer At */
+            timer_at?: string | null;
+            /**
+             * Timer State
+             * @default
+             */
+            timer_state?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /**
+             * Type Name
+             * @default
+             */
+            type_name?: string;
         };
         /** ScoutOutreachRequest */
         ScoutOutreachRequest: {
@@ -42631,6 +46370,445 @@ export interface components {
              */
             visitors?: number;
         };
+        /** ScoutPilot */
+        ScoutPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** ScoutReport */
+        ScoutReport: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Friendly */
+            friendly: number;
+            /** Groups */
+            groups: components["schemas"]["ScoutGroup"][];
+            /** Hostile */
+            hostile: number;
+            /** Id */
+            id: number;
+            /** Neutral */
+            neutral: number;
+            /** Note */
+            note: string;
+            /** Pilots */
+            pilots: number;
+            /** Resolved */
+            resolved: boolean;
+            scout?: components["schemas"]["ScoutPilot"] | null;
+            /** System Name */
+            system_name: string;
+        };
+        /** ScoutRequest */
+        ScoutRequest: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /** History */
+            history: components["schemas"]["ScoutCount"][];
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            /** Name */
+            name: string;
+            report?: components["schemas"]["ScoutReport"] | null;
+            scout?: components["schemas"]["ScoutPilot"] | null;
+            /** Systems */
+            systems: components["schemas"]["ScoutSystem"][];
+            /** Taken */
+            taken: boolean;
+            /** Timer At */
+            timer_at?: string | null;
+            /**
+             * Timer State
+             * @default
+             */
+            timer_state?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /**
+             * Type Name
+             * @default
+             */
+            type_name?: string;
+        };
+        /** ScoutSystem */
+        ScoutSystem: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+            /** System Name */
+            system_name: string;
+        };
+        /** ScoutedPilot */
+        ScoutedPilot: {
+            /**
+             * Group
+             * @default
+             */
+            group?: string;
+            /** Id */
+            id?: number | null;
+            /** Name */
+            name: string;
+            /** Standing */
+            standing?: ("hostile" | "neutral" | "friendly") | null;
+        };
+        /** SeedingFit */
+        SeedingFit: {
+            /** Days Left */
+            days_left?: number | null;
+            /** Doctrines */
+            doctrines: string[];
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Listed */
+            listed: number;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** Missing */
+            missing: boolean;
+            /** Ship Id */
+            ship_id: number;
+            /** Sold 30D */
+            sold_30d: number;
+        };
+        /** SeedingFitDetail */
+        SeedingFitDetail: {
+            /**
+             * Chance
+             * @enum {string}
+             */
+            chance: "high" | "medium" | "low";
+            /** Cheapest */
+            cheapest?: number | null;
+            /** Days Left */
+            days_left?: number | null;
+            /** Doctrines */
+            doctrines: string[];
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Jita Price */
+            jita_price?: number | null;
+            /** Listed */
+            listed: number;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** Missing */
+            missing: boolean;
+            /** Parts */
+            parts: components["schemas"]["SeedingFitPart"][];
+            /** Sellers */
+            sellers: components["schemas"]["SeedingSeller"][];
+            /** Ship Id */
+            ship_id: number;
+            /** Sold 30D */
+            sold_30d: number;
+            /** Sold 365D */
+            sold_365d: number;
+            /** Sold 7D */
+            sold_7d: number;
+            /** Sold 90D */
+            sold_90d: number;
+            /** Usual Price */
+            usual_price?: number | null;
+        };
+        /** SeedingFitPart */
+        SeedingFitPart: {
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /** SeedingFitsResponse */
+        SeedingFitsResponse: {
+            /** Fits */
+            fits: components["schemas"]["SeedingFit"][];
+            /** Location Name */
+            location_name: string;
+            /** Synced At */
+            synced_at?: string | null;
+        };
+        /** SeedingItem */
+        SeedingItem: {
+            /** Days Left */
+            days_left?: number | null;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Item Name */
+            item_name: string;
+            /** Item Type */
+            item_type: string;
+            /** Listed */
+            listed: number;
+            /** Loses Isk */
+            loses_isk: boolean;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** Overpriced */
+            overpriced: boolean;
+            /** Tech */
+            tech: string;
+            /** To Bring */
+            to_bring: boolean;
+            /** Type Id */
+            type_id: number;
+        };
+        /** SeedingItemDetail */
+        SeedingItemDetail: {
+            /**
+             * Chance
+             * @enum {string}
+             */
+            chance: "high" | "medium" | "low";
+            /** Cheapest */
+            cheapest?: number | null;
+            /** Days Left */
+            days_left?: number | null;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Item Name */
+            item_name: string;
+            /** Item Type */
+            item_type: string;
+            /** Jita Price */
+            jita_price?: number | null;
+            /** Listed */
+            listed: number;
+            /** Loses Isk */
+            loses_isk: boolean;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** On Sale */
+            on_sale: components["schemas"]["SeedingPriceLevel"][];
+            /** Overpriced */
+            overpriced: boolean;
+            /** Sold 30D */
+            sold_30d: number;
+            /** Sold 3D */
+            sold_3d: number;
+            /** Sold 7D */
+            sold_7d: number;
+            /** Sold 90D */
+            sold_90d: number;
+            /** Tech */
+            tech: string;
+            /** To Bring */
+            to_bring: boolean;
+            /** Type Id */
+            type_id: number;
+            /** Used On */
+            used_on: components["schemas"]["SeedingUsedOn"][];
+            /** Weeks */
+            weeks: number[];
+        };
+        /** SeedingItemsResponse */
+        SeedingItemsResponse: {
+            /** Items */
+            items: components["schemas"]["SeedingItem"][];
+            /** Location Name */
+            location_name: string;
+            /** Synced At */
+            synced_at?: string | null;
+        };
+        /**
+         * SeedingLine
+         * @description One item or one fit: exactly one of the two ids is set.
+         */
+        SeedingLine: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** SeedingMarket */
+        SeedingMarket: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "home" | "staging";
+            /** Name */
+            name: string;
+            /** Tracked */
+            tracked: boolean;
+        };
+        /** SeedingOrder */
+        SeedingOrder: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Expires At */
+            expires_at: string;
+            /** Haul */
+            haul?: ("freight" | "self") | null;
+            /** Id */
+            id: number;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Lines */
+            lines: components["schemas"]["SeedingOrderLine"][];
+            quote?: components["schemas"]["SeedingQuoteResponse"] | null;
+        };
+        /** SeedingOrderLine */
+        SeedingOrderLine: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Icon Type Id */
+            icon_type_id: number;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** SeedingPriceLevel */
+        SeedingPriceLevel: {
+            /** Price */
+            price: number;
+            /** Units */
+            units: number;
+        };
+        /** SeedingQuoteLine */
+        SeedingQuoteLine: {
+            /**
+             * Chance
+             * @enum {string}
+             */
+            chance: "high" | "medium" | "low";
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Icon Type Id */
+            icon_type_id: number;
+            /** Makes */
+            makes?: number | null;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Sell At */
+            sell_at?: number | null;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** SeedingQuoteRequest */
+        SeedingQuoteRequest: {
+            /** Lines */
+            lines: components["schemas"]["SeedingLine"][];
+            /**
+             * Market
+             * @default home
+             * @enum {string}
+             */
+            market?: "home" | "staging";
+        };
+        /** SeedingQuoteResponse */
+        SeedingQuoteResponse: {
+            /** Buy */
+            buy?: number | null;
+            /** Freight */
+            freight?: number | null;
+            /** Jita List */
+            jita_list: string;
+            /** Lines */
+            lines: components["schemas"]["SeedingQuoteLine"][];
+            /** Makes By Freight */
+            makes_by_freight?: number | null;
+            /** Makes By Self */
+            makes_by_self?: number | null;
+            /** Volume M3 */
+            volume_m3: number;
+        };
+        /** SeedingReportDay */
+        SeedingReportDay: {
+            /** Date */
+            date: string;
+            /** Isk */
+            isk: number;
+            /** Missing Data */
+            missing_data: boolean;
+        };
+        /** SeedingReportItem */
+        SeedingReportItem: {
+            /** Isk */
+            isk: number;
+            /** Item Name */
+            item_name: string;
+            /** Type Id */
+            type_id: number;
+        };
+        /** SeedingReportResponse */
+        SeedingReportResponse: {
+            /** By Type */
+            by_type: components["schemas"]["SeedingReportType"][];
+            /** Days */
+            days: components["schemas"]["SeedingReportDay"][];
+            /** Isk */
+            isk: number;
+            /** Location Name */
+            location_name: string;
+            /** Markup */
+            markup?: number | null;
+            /** Top Items */
+            top_items: components["schemas"]["SeedingReportItem"][];
+        };
+        /** SeedingReportType */
+        SeedingReportType: {
+            /** Isk */
+            isk: number;
+            /** Item Type */
+            item_type: string;
+        };
+        /** SeedingSeller */
+        SeedingSeller: {
+            /** Contracts */
+            contracts: number;
+            /** Entity Id */
+            entity_id: number;
+            /** Entity Type */
+            entity_type: string;
+            /** Name */
+            name: string;
+        };
+        /** SeedingUsedOn */
+        SeedingUsedOn: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Ship Id */
+            ship_id: number;
+        };
+        /** SeenChange */
+        SeenChange: {
+            /** Id */
+            id: number;
+            /** Now */
+            now?: unknown;
+        };
         /** SellOrderItemResponse */
         SellOrderItemResponse: {
             /** Baseline Buy Price */
@@ -42716,8 +46894,8 @@ export interface components {
         };
         /** SetChiefRequest */
         SetChiefRequest: {
-            /** Region */
-            region?: string | null;
+            /** Replaces User Id */
+            replaces_user_id?: number | null;
             /** User Id */
             user_id?: number | null;
         };
@@ -42730,6 +46908,19 @@ export interface components {
         SetProgramAmountRequest: {
             /** Srp Value */
             srp_value: number;
+        };
+        /** SettingFoundResponse */
+        SettingFoundResponse: {
+            /** Label */
+            label: string;
+            /** Screen */
+            screen: string;
+            /** Section */
+            section: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value?: unknown;
         };
         /** SettingsCurrency */
         SettingsCurrency: {
@@ -42904,37 +47095,6 @@ export interface components {
             /** Step */
             step: string;
         };
-        /** SharedReportResponse */
-        SharedReportResponse: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Kind */
-            kind: string;
-            /** Note */
-            note: string;
-            previous?: components["schemas"]["PreviousLocalSchema"] | null;
-            /** Raw */
-            raw: string;
-            /** Report Id */
-            report_id: string;
-            /** Reporter Name */
-            reporter_name: string;
-            /** Summary */
-            summary: {
-                [key: string]: unknown;
-            };
-            /** Summary Line */
-            summary_line: string;
-            /** System Id */
-            system_id: number | null;
-            /** System Name */
-            system_name: string;
-            /** Task Linked */
-            task_linked?: boolean | null;
-        };
         /** ShipAsset */
         ShipAsset: {
             /** Location Name */
@@ -42956,6 +47116,59 @@ export interface components {
             fitting_id: number;
             /** From Name */
             from_name?: string | null;
+        };
+        /** ShipBookingOut */
+        ShipBookingOut: {
+            /** Booking Id */
+            booking_id: number;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Contract Checked
+             * @default false
+             */
+            contract_checked?: boolean;
+            /** Fee */
+            fee: number;
+            /**
+             * Problem
+             * @default
+             */
+            problem?: string;
+            /**
+             * Problem Detail
+             * @default
+             */
+            problem_detail?: string;
+            /** Ships */
+            ships: components["schemas"]["BookedShip"][];
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number;
+        };
+        /** ShipCount */
+        ShipCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+        };
+        /** ShipHaulingOverview */
+        ShipHaulingOverview: {
+            /** Checks */
+            checks: components["schemas"]["HaulerCheck"][];
+            /** Haulers */
+            haulers: components["schemas"]["HaulerRow"][];
+            /** On The Way */
+            on_the_way: number;
+            settings: components["schemas"]["ShipSettings"];
         };
         /** ShipLine */
         ShipLine: {
@@ -42991,6 +47204,102 @@ export interface components {
             /** Unlocked */
             unlocked: boolean;
         };
+        /**
+         * ShipOrderCatalog
+         * @description The Order tab: what can be ordered to one place.
+         */
+        ShipOrderCatalog: {
+            /** Can Order */
+            can_order: boolean;
+            /** Contract Isk */
+            contract_isk: number | null;
+            destination: components["schemas"]["ShipOrderPlace"] | null;
+            /** Destinations */
+            destinations: components["schemas"]["ShipOrderPlace"][];
+            /** Doctrines */
+            doctrines: components["schemas"]["ShipOrderDoctrine"][];
+            /** Fits */
+            fits: components["schemas"]["ShipOrderFit"][];
+            /** Max Ships */
+            max_ships: number;
+            /** Minimum Fee */
+            minimum_fee: number;
+            /** Minimum M3 */
+            minimum_m3: number;
+            /** Ready On */
+            ready_on: string | null;
+        };
+        /** ShipOrderDoctrine */
+        ShipOrderDoctrine: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** ShipOrderFit */
+        ShipOrderFit: {
+            /** Doctrine Ids */
+            doctrine_ids: number[];
+            /** Fitting Id */
+            fitting_id: number;
+            /** M3 */
+            m3: number;
+            /** Name */
+            name: string;
+            /** On Contract */
+            on_contract: number;
+            /** Parts Isk */
+            parts_isk: number | null;
+            /** Price */
+            price: number | null;
+            /** Ship Id */
+            ship_id: number;
+            /** Ship Name */
+            ship_name: string;
+        };
+        /** ShipOrderLineOut */
+        ShipOrderLineOut: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Name */
+            name: string;
+            /** Parts Isk */
+            parts_isk: number;
+            /** Price */
+            price: number;
+            /** Quantity */
+            quantity: number;
+            /** Ship Id */
+            ship_id: number;
+        };
+        /** ShipOrderPerson */
+        ShipOrderPerson: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** ShipOrderPlace */
+        ShipOrderPlace: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+        };
+        /** ShipOrderSupply */
+        ShipOrderSupply: {
+            /** Open */
+            open: components["schemas"]["SupplyOrder"][];
+            /** Supplying */
+            supplying: components["schemas"]["SupplyOrder"][];
+        };
+        /** ShipPlace */
+        ShipPlace: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+        };
         /** ShipReimbursementProgramAmountResponse */
         ShipReimbursementProgramAmountResponse: {
             /** Created At */
@@ -43008,6 +47317,7 @@ export interface components {
             eve_category: components["schemas"]["EveCategoryResponse"];
             eve_group: components["schemas"]["EveGroupResponse"];
             eve_type: components["schemas"]["EveTypeResponse"];
+            fleet_role: components["schemas"]["SrpFleetRole"];
             /** Id */
             id: number;
             /**
@@ -43034,6 +47344,11 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** ShipRoute */
+        ShipRoute: {
+            destination: components["schemas"]["ShipPlace"];
+            origin: components["schemas"]["ShipPlace"];
+        };
         /** ShipSchema */
         ShipSchema: {
             /** Count */
@@ -43059,6 +47374,28 @@ export interface components {
             fleet_fitting_id?: number | null;
             /** Ship Type Id */
             ship_type_id?: number | null;
+        };
+        /** ShipSettings */
+        ShipSettings: {
+            /** Deliver Days */
+            deliver_days: number;
+            /** Fee Per M3 */
+            fee_per_m3: number;
+            /** Hauler Limit */
+            hauler_limit: number;
+            /** Program Limit */
+            program_limit: number;
+        };
+        /** ShipSettingsPatch */
+        ShipSettingsPatch: {
+            /** Deliver Days */
+            deliver_days?: number | null;
+            /** Fee Per M3 */
+            fee_per_m3?: number | null;
+            /** Hauler Limit */
+            hauler_limit?: number | null;
+            /** Program Limit */
+            program_limit?: number | null;
         };
         /** ShipStatusResponse */
         ShipStatusResponse: {
@@ -43135,6 +47472,71 @@ export interface components {
         ShipTargetsRequest: {
             /** Lines */
             lines?: components["schemas"]["ShipTargetLine"][];
+        };
+        /**
+         * ShipsState
+         * @description The Ships tab for one pilot. Off the list, only what they already
+         *     booked or haul is filled in.
+         */
+        ShipsState: {
+            /**
+             * Assets Seen
+             * @default false
+             */
+            assets_seen?: boolean;
+            /**
+             * Bookings
+             * @default []
+             */
+            bookings?: components["schemas"]["MyBooking"][];
+            /** Can Book */
+            can_book: boolean;
+            /**
+             * Deliver Days
+             * @default 0
+             */
+            deliver_days?: number;
+            /**
+             * Has Capital
+             * @default false
+             */
+            has_capital?: boolean;
+            /**
+             * Program Limit
+             * @default 0
+             */
+            program_limit?: number;
+            /**
+             * Program Room
+             * @default 0
+             */
+            program_room?: number;
+            /**
+             * Routes
+             * @default []
+             */
+            routes?: components["schemas"]["ShipRoute"][];
+            run?: components["schemas"]["RunOut"] | null;
+            /**
+             * Runs
+             * @default []
+             */
+            runs?: components["schemas"]["HaulerRun"][];
+            /**
+             * Ships
+             * @default []
+             */
+            ships?: components["schemas"]["OwnShip"][];
+            /**
+             * Waiting For Room
+             * @default false
+             */
+            waiting_for_room?: boolean;
+            /**
+             * Waiting Routes
+             * @default []
+             */
+            waiting_routes?: components["schemas"]["ShipRoute"][];
         };
         /** SiteOut */
         SiteOut: {
@@ -43331,6 +47733,13 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** SrpDecidedIsk */
+        SrpDecidedIsk: {
+            /** Approved */
+            approved: number;
+            /** Rejected */
+            rejected: number;
+        };
         /**
          * SrpFitCheck
          * @description The lost fit beside the closest fit the fleet asked for.
@@ -43357,12 +47766,31 @@ export interface components {
             /** Type Id */
             type_id?: number | null;
         };
+        /**
+         * SrpFleetRole
+         * @description In the order the cards are shown.
+         * @enum {string}
+         */
+        SrpFleetRole: "damage" | "remote-repair" | "fleet-support" | "dreadnoughts" | "carriers" | "force-auxiliaries" | "fleet-disruption" | "cynos" | "capacitor-warfare";
         /** SrpPatchResult */
         SrpPatchResult: {
             /** Database Update Status */
             database_update_status: string;
             /** Evemail Status */
             evemail_status: string;
+        };
+        /** SrpPilotTotals */
+        SrpPilotTotals: {
+            /** Approved */
+            approved: number;
+            /** Average Paid */
+            average_paid: number | null;
+            /** More Than Percent */
+            more_than_percent: number | null;
+            /** Paid */
+            paid: number;
+            /** Rejected */
+            rejected: number;
         };
         /** SrpRequestListSchema */
         SrpRequestListSchema: {
@@ -43449,6 +47877,27 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** SrpRoleResponse */
+        SrpRoleResponse: {
+            all_time: components["schemas"]["SrpDecidedIsk"];
+            /** Covered Percent */
+            covered_percent: number | null;
+            recent: components["schemas"]["SrpDecidedIsk"];
+            role: components["schemas"]["SrpFleetRole"];
+            /** Ships */
+            ships: components["schemas"]["SrpRoleShip"][];
+        };
+        /** SrpRoleShip */
+        SrpRoleShip: {
+            /** Amount */
+            amount: number;
+            /** Covered Percent */
+            covered_percent: number | null;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+        };
         /** SrpStatsHistoryResponse */
         SrpStatsHistoryResponse: {
             amounts: components["schemas"]["AmountsBreakdown"];
@@ -43457,6 +47906,11 @@ export interface components {
             requests: components["schemas"]["RequestsBreakdown"];
             /** Types */
             types: components["schemas"]["TypeStat"][];
+        };
+        /** SrpStatsMineResponse */
+        SrpStatsMineResponse: {
+            all_time: components["schemas"]["SrpPilotTotals"];
+            recent: components["schemas"]["SrpPilotTotals"];
         };
         /** SrpStatsOverviewResponse */
         SrpStatsOverviewResponse: {
@@ -43506,6 +47960,95 @@ export interface components {
             deployments?: components["schemas"]["StagingLocation"][];
             home?: components["schemas"]["StagingLocation"] | null;
         };
+        /** StandingGroup */
+        StandingGroup: {
+            /**
+             * Agreements
+             * @description Those that hold now.
+             */
+            agreements: components["schemas"]["ListedAgreement"][];
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+            /** Stagings */
+            stagings: string[];
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /** Structures */
+            structures: number;
+            /**
+             * Talking About
+             * @description Only while developing.
+             */
+            talking_about: string;
+        };
+        /** StandingGroupRef */
+        StandingGroupRef: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+        };
+        /** StandingRequest */
+        StandingRequest: {
+            /**
+             * Main Alliance
+             * @description Exact name; empty for none, left out to keep it.
+             */
+            main_alliance?: string | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /**
+             * Talking About
+             * @description What we talk about with a developing group. Everyone in the alliance reads it. Left out to keep it; any other standing clears it.
+             */
+            talking_about?: string | null;
+        };
+        /** StandingSearchResponse */
+        StandingSearchResponse: {
+            /** Results */
+            results: components["schemas"]["StandingSearchResult"][];
+        };
+        /** StandingSearchResult */
+        StandingSearchResult: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+            /** Standing */
+            standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
+        };
+        /** StandingsResponse */
+        StandingsResponse: {
+            /** @description Before anyone added a group: whose sides to start from. */
+            campaign: components["schemas"]["StartingCampaign"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Groups */
+            groups: components["schemas"]["StandingGroup"][];
+        };
         /**
          * StartFleetNowRequest
          * @description Optional body for quick-start fleet (which character is in the fleet).
@@ -43536,6 +48079,32 @@ export interface components {
             /** Type Ids */
             type_ids?: number[] | null;
         };
+        /** StartingCampaign */
+        StartingCampaign: {
+            /** Groups */
+            groups: components["schemas"]["StartingGroup"][];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** StartingGroup */
+        StartingGroup: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+        };
         /** StatusOut */
         StatusOut: {
             /** Can Approve */
@@ -43565,8 +48134,6 @@ export interface components {
         };
         /** StepDownIn */
         StepDownIn: {
-            /** Region */
-            region?: string | null;
             /** Successor User Id */
             successor_user_id?: number | null;
         };
@@ -43914,8 +48481,6 @@ export interface components {
              * @enum {string}
              */
             condition: "" | "reinforced" | "low_power" | "abandoned";
-            /** Task Id */
-            task_id?: number | null;
         };
         /** StructureMatchRequest */
         StructureMatchRequest: {
@@ -44043,8 +48608,6 @@ export interface components {
             structure_id?: number | null;
             /** System Name */
             system_name: string;
-            /** Task Id */
-            task_id?: number | null;
             /** Type Id */
             type_id: number;
         };
@@ -44055,8 +48618,6 @@ export interface components {
              * @constant
              */
             status: "recorded";
-            /** Task Linked */
-            task_linked?: boolean | null;
         };
         /**
          * StructureResponse
@@ -44344,6 +48905,87 @@ export interface components {
             /** Ship Type Ids */
             ship_type_ids: number[];
         };
+        /** SupplierAction */
+        SupplierAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "take" | "bought" | "sent" | "give_back";
+        };
+        /**
+         * SupplyOrder
+         * @description What a supplier sees, before and after taking it.
+         */
+        SupplyOrder: {
+            /** Accept By */
+            accept_by: string | null;
+            /** Accept Days */
+            accept_days: number;
+            buyer: components["schemas"]["ShipOrderPerson"];
+            /**
+             * Buying On
+             * Format: date
+             */
+            buying_on: string;
+            /** Contract Collateral */
+            contract_collateral: number;
+            /** Contract M3 */
+            contract_m3: number;
+            /** Contract Reward */
+            contract_reward: number;
+            destination: components["schemas"]["ShipOrderPlace"];
+            /** Fitting Order Id */
+            fitting_order_id: number | null;
+            /** Freight Contracts */
+            freight_contracts: number;
+            /** Freight Isk */
+            freight_isk: number;
+            /** Id */
+            id: number;
+            /** Late */
+            late: boolean;
+            /** Location Name */
+            location_name: string;
+            /** Missing */
+            missing: string;
+            /**
+             * Ordered On
+             * Format: date
+             */
+            ordered_on: string;
+            /** Parts Isk */
+            parts_isk: number;
+            /** Price */
+            price: number;
+            /** Problem */
+            problem: string;
+            /** Problem Detail */
+            problem_detail: string;
+            /**
+             * Ready On
+             * Format: date
+             */
+            ready_on: string;
+            /** Required Isk */
+            required_isk: number;
+            /**
+             * Sent On
+             * Format: date
+             */
+            sent_on: string;
+            /** Ship Count */
+            ship_count: number;
+            /** Ships */
+            ships: components["schemas"]["ShipOrderLineOut"][];
+            /** Status */
+            status: string;
+            supplier: components["schemas"]["ShipOrderPerson"] | null;
+            /** Volume M3 */
+            volume_m3: number;
+            /** You Make */
+            you_make: number;
+        };
         /** SurveyQuestionsSchema */
         SurveyQuestionsSchema: {
             /** Campaign Id */
@@ -44476,18 +49118,6 @@ export interface components {
             /** Past Fleets */
             past_fleets: components["schemas"]["PastTargetFleet"][];
         };
-        /**
-         * TaskAction
-         * @enum {string}
-         */
-        TaskAction: "take" | "hand_back" | "done" | "cancel";
-        /** TaskActivityResponse */
-        TaskActivityResponse: {
-            /** Month */
-            month: string;
-            /** Scouts */
-            scouts: components["schemas"]["ScoutActivitySchema"][];
-        };
         /** TaskCommentRequest */
         TaskCommentRequest: {
             /** Body */
@@ -44546,26 +49176,6 @@ export interface components {
              */
             when?: string;
         };
-        /** TaskDeliverySchema */
-        TaskDeliverySchema: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** By */
-            by: string | null;
-            /** Kind */
-            kind: string;
-            /** Label */
-            label: string | null;
-            /** Note */
-            note: string;
-            /** Report Id */
-            report_id: string | null;
-            structure: components["schemas"]["TaskStructureSchema"] | null;
-            timer: components["schemas"]["TaskTimerSchema"] | null;
-        };
         /** TaskDetailResponse */
         TaskDetailResponse: {
             /** Actions */
@@ -44605,6 +49215,7 @@ export interface components {
             project_name: string;
             /** Recurrence */
             recurrence: string;
+            restock?: components["schemas"]["RestockResponse"] | null;
             /** Rule */
             rule: string;
             /** Snoozed Until */
@@ -44631,22 +49242,6 @@ export interface components {
             weight: string;
             /** When */
             when: string;
-        };
-        /** TaskListResponse */
-        TaskListResponse: {
-            /** Can Manage */
-            can_manage: boolean;
-            /** Can Take */
-            can_take: boolean;
-            /** Done */
-            done: components["schemas"]["TaskSchema"][];
-            /** Open */
-            open: components["schemas"]["TaskSchema"][];
-        };
-        /** TaskNoteRequest */
-        TaskNoteRequest: {
-            /** Note */
-            note: string;
         };
         /** TaskPreferencesPatch */
         TaskPreferencesPatch: {
@@ -44761,80 +49356,6 @@ export interface components {
             weight: string;
             /** When */
             when: string;
-        };
-        /** TaskSchema */
-        TaskSchema: {
-            /** Claim Lapses At */
-            claim_lapses_at?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By */
-            created_by: string | null;
-            /** Deliveries */
-            deliveries: components["schemas"]["TaskDeliverySchema"][];
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /** Hidden Structure */
-            hidden_structure: boolean;
-            /** Id */
-            id: number;
-            /** Instructions */
-            instructions: string;
-            /** Kind */
-            kind: string;
-            /** Status */
-            status: string;
-            structure: components["schemas"]["TaskStructureSchema"] | null;
-            /** System Id */
-            system_id: number;
-            /** System Name */
-            system_name: string;
-            /** Taken By */
-            taken_by: string | null;
-            /** Taken By Me */
-            taken_by_me: boolean;
-            /** Urgency */
-            urgency: string;
-        };
-        /** TaskStructureSchema */
-        TaskStructureSchema: {
-            /**
-             * Condition
-             * @enum {string}
-             */
-            condition: "" | "reinforced" | "low_power" | "abandoned";
-            /** Id */
-            id: number;
-            /** Is Target */
-            is_target: boolean;
-            /** Name */
-            name: string;
-            /** Target Note */
-            target_note: string;
-            /** Type Name */
-            type_name: string;
-        };
-        /** TaskTimerSchema */
-        TaskTimerSchema: {
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
-            /** State */
-            state: string;
-            /**
-             * Timer
-             * Format: date-time
-             */
-            timer: string;
-            /** Type */
-            type: string;
         };
         /** TeamDetailResponse */
         TeamDetailResponse: {
@@ -45790,15 +50311,23 @@ export interface components {
              * @default true
              */
             is_open?: boolean;
-            /** Label */
-            label: string;
+            /**
+             * Label
+             * @default
+             */
+            label?: string;
             /**
              * Offer Count
              * @default 0
              */
             offer_count?: number;
-            /** Region */
-            region: string;
+            /**
+             * Timezones
+             * @default []
+             */
+            timezones?: string[];
+            /** User Id */
+            user_id?: number | null;
         };
         /** TribeGroupCreateRequest */
         TribeGroupCreateRequest: {
@@ -45844,8 +50373,6 @@ export interface components {
             freight_contract_alerts?: boolean | null;
             /** Freight Daily Summary */
             freight_daily_summary?: boolean | null;
-            /** Intel Task Alerts */
-            intel_task_alerts?: boolean | null;
             post_policy?: components["schemas"]["PublishingPolicy"] | null;
             /** Post Publisher Character Ids */
             post_publisher_character_ids?: number[] | null;
@@ -45905,16 +50432,6 @@ export interface components {
             freight_notifications_available?: boolean;
             /** Group Id */
             group_id: number;
-            /**
-             * Intel Task Alerts
-             * @default false
-             */
-            intel_task_alerts?: boolean;
-            /**
-             * Intel Task Alerts Available
-             * @default false
-             */
-            intel_task_alerts_available?: boolean;
             post_policy: components["schemas"]["PublishingPolicy"];
             /** Post Publishers */
             post_publishers: components["schemas"]["PublisherSchema"][];
@@ -46130,6 +50647,11 @@ export interface components {
             chief_is_interim?: boolean;
             /** Chief Offer Id */
             chief_offer_id?: number | null;
+            /**
+             * Chief Target
+             * @default 0
+             */
+            chief_target?: number;
             /** Chief Volunteer From */
             chief_volunteer_from?: string | null;
             /**
@@ -46445,6 +50967,15 @@ export interface components {
             type_id: number;
             /** Type Name */
             type_name: string;
+        };
+        /** UndockWatchRequest */
+        UndockWatchRequest: {
+            /** Character Id */
+            character_id: number;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** System Id */
+            system_id: number;
         };
         /** UniverseEntityMatch */
         UniverseEntityMatch: {
@@ -46805,6 +51336,10 @@ export interface components {
             /** Tribe Group Ids */
             tribe_group_ids?: number[] | null;
         };
+        /** UpdateProgramRequest */
+        UpdateProgramRequest: {
+            fleet_role: components["schemas"]["SrpFleetRole"];
+        };
         /** UpdateSrpRequest */
         UpdateSrpRequest: {
             /** Reason */
@@ -46895,6 +51430,11 @@ export interface components {
              * @default []
              */
             led_corporations?: components["schemas"]["LedCorporationSchema"][];
+            /**
+             * Led Tribe Groups
+             * @default []
+             */
+            led_tribe_groups?: components["schemas"]["LedTribeGroupSchema"][];
             legacy: components["schemas"]["LegacyGatesSchema"];
         };
         /**
@@ -47073,10 +51613,18 @@ export interface components {
              * @default
              */
             note?: string;
-            /** Region */
-            region?: string | null;
             /** Tribe Group Id */
             tribe_group_id?: number | null;
+        };
+        /**
+         * WaitForShips
+         * @description A route to wait for a hauler on; neither place to wait for room.
+         */
+        WaitForShips: {
+            /** Destination Id */
+            destination_id?: number | null;
+            /** Origin Id */
+            origin_id?: number | null;
         };
         /** WaitingOnResponse */
         WaitingOnResponse: {
@@ -47471,6 +52019,13 @@ export interface components {
              */
             members?: number;
         };
+        /** WeeklyTopStamp */
+        WeeklyTopStamp: {
+            /** Code */
+            code: string;
+            /** Wins */
+            wins: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -47480,6 +52035,107 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    achievements_endpoints_get_me_get_my_achievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotAchievements"];
+                };
+            };
+        };
+    };
+    achievements_endpoints_get_pilot_get_pilot_achievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotAchievements"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    achievements_endpoints_get_pilot_deployment_get_pilot_deployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotDeploymentDetail"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     alliance_endpoints_landing_get_landing_pulse_get_landing_pulse: {
         parameters: {
             query?: never;
@@ -64160,6 +68816,381 @@ export interface operations {
             };
         };
     };
+    fleets_endpoints_fleet_get_fleet_scouting_get_fleet_scouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_scouting_post_fleet_scouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScoutingAskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_delete_fleet_scouting_delete_fleet_scouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_scouting_claim_post_fleet_scouting_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_delete_fleet_scouting_claim_delete_fleet_scouting_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_scouting_pilots_get_fleet_scouting_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutedPilotsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_scouting_report_post_fleet_scouting_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScoutingReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fleets_endpoints_fleet_get_fleet_ship_volunteers_get_fleet_ship_volunteers: {
         parameters: {
             query?: never;
@@ -65668,6 +70699,152 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_ships_get_manage_ships_get_manage_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_patch_manage_ships_patch_manage_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_patch_manage_ships_hauler_patch_manage_ships_hauler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HaulerDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_systems_get_manage_systems: {
         parameters: {
             query?: never;
@@ -65918,6 +71095,352 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_get_ships_get_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_booking_post_ships_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookShips"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_delete_ships_booking_delete_ships_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_booking_again_post_ships_booking_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_booking_help_post_ships_booking_help: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_get_ships_offer_get_ships_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOptions"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_run_post_ships_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferRun"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_patch_ships_run_patch_ships_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRun"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_wait_post_ships_wait: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitForShips"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -66325,6 +71848,819 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HelpTicketResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_access_get_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsAccessResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_ask_answer_post_ask_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ask_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetAskAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_exports_get_exports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_post_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_export_get_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_stop_post_export_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_mine_get_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdleAssetsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_mine_everything_get_mine_everything: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllAssetsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_offer_accept_post_offer_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetSaleContract"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_organizers_get_organizers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOrganizerRow"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_organizer_post_organizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetOrganizerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_delete_organizer_delete_organizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_put_privacy_put_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetsPrivacyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsPrivacyResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_ask_post_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetAskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetAskResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_capitals_get_capitals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdleCapitalsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_capital_pilots_get_capital_pilots: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+            };
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_doctrine_ships_get_doctrine_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarDoctrineShipsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_doctrine_ship_pilots_get_doctrine_ship_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_needed_items_get_needed_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeededItemsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_needed_item_pilots_get_needed_item_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -68091,6 +74427,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderClaimCharactersResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_get_order_fittings_get_order_fittings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderFittingsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_post_order_fittings_post_order_fittings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderFittingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderFittingsCreatedResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_get_order_fittings_access_get_order_fittings_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderFittingsAccessResponse"];
                 };
             };
             /** @description Not Found */
@@ -70646,7 +77106,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SharedReportResponse"];
+                    "application/json": components["schemas"]["ReportResponse"];
                 };
             };
             /** @description Bad Request */
@@ -70760,7 +77220,7 @@ export interface operations {
             };
         };
     };
-    intel_endpoints_tasks_get_tasks_get_tasks: {
+    intel_endpoints_standings_get_standings_get_standings: {
         parameters: {
             query?: never;
             header?: never;
@@ -70775,7 +77235,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskListResponse"];
+                    "application/json": components["schemas"]["StandingsResponse"];
                 };
             };
             /** @description Forbidden */
@@ -70789,7 +77249,7 @@ export interface operations {
             };
         };
     };
-    intel_endpoints_tasks_post_tasks_post_tasks: {
+    intel_endpoints_standings_post_campaign_post_campaign_standings: {
         parameters: {
             query?: never;
             header?: never;
@@ -70798,17 +77258,141 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateTasksRequest"];
+                "application/json": components["schemas"]["CampaignStandingsRequest"];
             };
         };
         responses: {
-            /** @description Created */
-            201: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreateTasksResponse"];
+                    "application/json": components["schemas"]["CampaignStandingsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_delete_recommendation_delete_recommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_delete_record_delete_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_patch_record_patch_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordOut"];
                 };
             };
             /** @description Bad Request */
@@ -70838,8 +77422,39 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
-            409: {
+        };
+    };
+    intel_endpoints_standings_post_end_post_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -70849,10 +77464,10 @@ export interface operations {
             };
         };
     };
-    intel_endpoints_tasks_get_activity_get_activity: {
+    intel_endpoints_standings_get_search_get_standing_search: {
         parameters: {
             query?: {
-                month?: string;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -70866,16 +77481,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskActivityResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["StandingSearchResponse"];
                 };
             };
             /** @description Forbidden */
@@ -70889,13 +77495,13 @@ export interface operations {
             };
         };
     };
-    intel_endpoints_tasks_post_task_action_post_task_action: {
+    intel_endpoints_standings_get_group_get_standing_group: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                task_id: number;
-                action: "take" | "hand_back" | "done" | "cancel";
+                kind: string;
+                eve_id: number;
             };
             cookie?: never;
         };
@@ -70907,7 +77513,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskSchema"];
+                    "application/json": components["schemas"]["GroupPageResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_put_standing_put_standing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
                 };
             };
             /** @description Bad Request */
@@ -70917,6 +77568,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_delete_standing_delete_standing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_read_post_read_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_recommendation_post_recommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
                 };
             };
             /** @description Forbidden */
@@ -70948,18 +77717,19 @@ export interface operations {
             };
         };
     };
-    intel_endpoints_tasks_post_task_note_post_task_note: {
+    intel_endpoints_standings_post_record_post_record: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                task_id: number;
+                kind: string;
+                eve_id: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TaskNoteRequest"];
+                "application/json": components["schemas"]["RecordRequest"];
             };
         };
         responses: {
@@ -70969,7 +77739,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskSchema"];
+                    "application/json": components["schemas"]["RecordOut"];
                 };
             };
             /** @description Bad Request */
@@ -70992,15 +77762,6 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -73934,6 +80695,352 @@ export interface operations {
             };
         };
     };
+    manage_hub_assistants_router_get_assistants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionModeResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_patch_assistant_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionModeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionModeResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_get_changes: {
+        parameters: {
+            query?: {
+                before?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_post_undo_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_get_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestRowResponse"][];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_get_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_approve_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_turn_down_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_withdraw_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     manage_hub_router_get_search: {
         parameters: {
             query: {
@@ -73971,6 +81078,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_get_settings: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingFoundResponse"][];
                 };
             };
         };
@@ -75394,6 +82523,262 @@ export interface operations {
             };
         };
     };
+    market_endpoints_seeding_get_fits_get_seeding_fits: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingFitsResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_fit_get_seeding_fit: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingFitDetail"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_items_get_seeding_items: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+                item?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingItemsResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_item_get_seeding_item: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path: {
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingItemDetail"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_markets_get_seeding_markets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingMarket"][];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_orders_get_seeding_orders: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingOrder"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_post_order_post_seeding_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSeedingOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveSeedingOrderResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_patch_order_patch_seeding_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchSeedingOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    market_endpoints_seeding_post_quote_post_seeding_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeedingQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingQuoteResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_report_get_seeding_report: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingReportResponse"];
+                };
+            };
+        };
+    };
     market_endpoints_get_sell_order_supply_get_sell_order_supply_endpoint: {
         parameters: {
             query: {
@@ -75434,6 +82819,376 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SellOrderLocationResponse"][];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_get_ship_orders_get_ship_orders: {
+        parameters: {
+            query?: {
+                destination_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipOrderCatalog"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_post_ship_orders_post_ship_orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceShipOrder"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShipOrders"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_get_ship_orders_mine_get_ship_orders_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShipOrders"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_get_ship_orders_supply_get_ship_orders_supply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipOrderSupply"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_delete_ship_order_delete_ship_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShipOrders"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_patch_ship_order_patch_ship_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipOrderSupply"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_post_ship_order_open_post_ship_order_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -78432,6 +86187,50 @@ export interface operations {
             };
         };
     };
+    srp_endpoints_programs_patch_program_patch_program: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProgramRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramFleetRoleResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     srp_endpoints_programs_post_program_amount_post_program_amount: {
         parameters: {
             query?: never;
@@ -78585,6 +86384,35 @@ export interface operations {
             };
         };
     };
+    srp_endpoints_stats_get_stats_mine_get_srp_stats_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SrpStatsMineResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     srp_endpoints_stats_get_stats_overview_get_srp_stats_overview: {
         parameters: {
             query?: never;
@@ -78601,6 +86429,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SrpStatsOverviewResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    srp_endpoints_stats_get_stats_roles_get_srp_stats_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SrpRoleResponse"][];
                 };
             };
             /** @description Forbidden */
@@ -79650,7 +87507,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreatedTimerResponse"];
+                    "application/json": components["schemas"]["EveStructureTimerResponse"];
                 };
             };
             /** @description Bad Request */
@@ -84886,7 +92743,6 @@ export interface operations {
         parameters: {
             query?: {
                 tribe_group_id?: number | null;
-                region?: string | null;
             };
             header?: never;
             path: {
@@ -85549,6 +93405,60 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_chief_assign_put_chief_target_put_group_chief_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChiefTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChiefTargetSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -86832,6 +94742,318 @@ export interface operations {
             };
         };
     };
+    universe_endpoints_jump_planner_post_cyno_ask_post_cyno_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CynoAskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpAsk"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_delete_cyno_ask_delete_cyno_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ask_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_get_cyno_pilots_get_cyno_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpCynoPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_put_cyno_pilot_put_cyno_pilot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CynoPilotRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_get_jump_route_get_jump_route: {
+        parameters: {
+            query: {
+                ship_type_id: number;
+                character_id?: number | null;
+                from_system_id?: number | null;
+                to_system_id?: number | null;
+                leaving?: string | null;
+                fatigue?: number | null;
+                stops?: string;
+                plan?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpRouteResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_get_jump_ships_get_jump_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpShipsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_post_undock_watch_post_undock_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndockWatchRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     universe_router_list_moons: {
         parameters: {
             query?: {
@@ -87145,7 +95367,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DeliveredStructure"];
+                    "application/json": components["schemas"]["UniverseStructure"];
                 };
             };
             /** @description Forbidden */
@@ -87170,9 +95392,7 @@ export interface operations {
     };
     universe_router_confirm_structure: {
         parameters: {
-            query?: {
-                task_id?: number | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 structure_id: number;
@@ -87187,7 +95407,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DeliveredStructure"];
+                    "application/json": components["schemas"]["UniverseStructure"];
                 };
             };
             /** @description Forbidden */

@@ -32,14 +32,14 @@ The alliance would rather you can pay for your own ships than depend on a free-s
 | --- | --- |
 | Subcapital **force multipliers**, such as logistics and heavy interdictors | Yes, the hulls listed on the SRP page |
 | Named **capitals**: dreadnoughts, carriers, and FAX | Yes, the hulls listed on the SRP page |
-| **DPS ships**, including doctrine DPS hulls | **Never** |
+| **DPS ships** | Only the few listed on the SRP page. Most doctrine DPS hulls are not covered |
 | Practice roams, soft forms, kitchen sink in cheap ships | Plan on paying for these yourself |
 
-The covered hulls and amounts change. **Check the [SRP](/ships/srp/) page before you undock.** If your hull is not listed there, it is not covered, even on a strategic op and even in the doctrine. Switching from logistics to a DPS hull means switching to a ship you pay for.
+The covered hulls and amounts change. **Check the [SRP](/ships/srp/) page before you undock.** If your hull is not listed there, it is not covered, even on a strategic op and even in the doctrine. Switching from logistics to a DPS hull usually means switching to a ship you pay for.
 
 Some FCs hand out ships or cover losses from their own funds. That is their call, not SRP. The **Academy** runs its own ship scheme for its pilots; ask in its channels.
 
-Before you can file, you acknowledge the program's terms once on the [SRP onboarding](/ships/srp/onboarding/) page. After that, open the fleet you lost the ship in and press **Submit killmail**, or find the loss on [SRP](/ships/srp/). Say what happened; a combat log helps but is optional. Submit **within 7 days**. You have to have been in the fleet when the ship died.
+Before you can file, you acknowledge the program's terms once on the [SRP onboarding](/ships/srp/onboarding/) page. After that, open the fleet you lost the ship in and press **Submit killmail**, or find it under [Your losses](/ships/srp/losses/). Say what happened; a combat log helps but is optional. Submit **within 7 days**. You have to have been in the fleet when the ship died.
 
 ## Getting help
 

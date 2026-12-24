@@ -1,0 +1,260 @@
+// Affiliations (#3875): the list, a group's page, and who sees what, on the groups that
+// backend/app/management/commands/_affiliations.py seeds. "fc" is a Fleet Commander,
+// "member" an ordinary pilot. Finding a group or a pilot by name asks ESI, so only
+// groups we already know are searched here.
+
+import { assert, test } from '../harness.mjs'
+
+const ENEMY = '/intel/affiliations/alliance/99000924/'
+// Picking a system reads the SDE.
+const SDE = { needs_sde: true }
+const FRIEND = '/intel/affiliations/alliance/99000921/'
+const FRENEMY = '/intel/affiliations/alliance/99000922/'
+const UNSAVED = '/intel/affiliations/alliance/99000926/'
+const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/affiliations-${name}.png`
+
+// The tab row measures itself just after the page or a change is drawn.
+const fits = async (page) =>
+    page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth + 1, null, { timeout: 3000 })
+        .catch(() => assert.fail('the page overflows sideways'))
+
+// A tab that doesn't fit the row on a phone is in its More menu.
+const open_tab = async (group, name) => {
+    const tab = group.getByRole('tab', { name })
+    const more = group.getByRole('button', { name: 'More sections' })
+    await tab.or(more).first().waitFor()
+    if (await tab.count()) return tab.click()
+    await more.click()
+    await group.page().locator('.action-menu__list a').filter({ hasText: name, visible: true }).click()
+}
+
+const pick_system = async (dialog, name) => {
+    await dialog.getByRole('combobox', { name: 'System' }).fill(name)
+    await dialog.getByRole('option', { name: new RegExp(name) }).first().click()
+}
+
+// The question names what goes away.
+const confirm = async (page, target, action) => {
+    const question = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Keep' }) }).filter({ visible: true })
+    await question.getByText(target).first().waitFor()
+    await question.getByRole('button', { name: action, exact: true }).click()
+}
+
+for (const width of ['desktop', 'phone']) {
+    test(`a pilot reads the standings and finds a group @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', '/intel/affiliations/', { width, expect_status: 200 })
+        const main = page.locator('main')
+        for (const name of ['Harbor Lights', 'Copper Wake', 'Quiet Orbit', 'Glass Lantern'])
+            await main.getByText(name).first().waitFor()
+        const text = await main.textContent()
+        assert.match(text, /Stages in Huola/)
+        assert.match(text, /Talking about docking in Huola/)
+        assert.match(text, /2 structures/)
+        assert.doesNotMatch(text, /Kourmonen/, 'a pilot is told of a staging that is for Fleet Commanders')
+        await fits(page)
+        await page.screenshot({ path: shot(`list-${width}`), fullPage: true })
+
+        await main.getByRole('searchbox', { name: 'Find any group in EVE' }).pressSequentially('lantern')
+        const results = page.locator('#standing-find-results')
+        await results.getByText('Lantern Choir').waitFor()
+        await page.screenshot({ path: shot(`find-${width}`) })
+        await results.getByRole('link', { name: /Lantern Choir/ }).click()
+        await page.waitForURL(`**${UNSAVED}`)
+        assert.equal(await page.locator('main').getByRole('button', { name: 'Set standing' }).count(), 0)
+    })
+
+    test(`an enemy's page shows each pilot what is for them @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', ENEMY, { width, expect_status: 200 })
+        const group = page.locator('#standing-group')
+        await group.getByText('Hidden Keepstar').waitFor()
+        assert.match(await group.textContent(), /40 Abaddon/)
+        await group.getByText('Little Lantern').waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`enemy-${width}`), fullPage: true })
+        await group.getByRole('tab', { name: 'Structures' }).click()
+        await group.getByText('Lamp Room').waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`structures-${width}`), fullPage: true })
+        await group.getByRole('tab', { name: 'Notes' }).click()
+        await group.getByText('Bridges from the Keepstar.').waitFor()
+        await page.screenshot({ path: shot(`notes-${width}`), fullPage: true })
+        assert.doesNotMatch(await page.content(), /leader wants to talk/)
+
+        const { page: member } = await visit('member', ENEMY, { width, expect_status: 200 })
+        const html = await member.content()
+        assert.match(html, /Their Fortizar/)
+        assert.doesNotMatch(html, /Hidden Keepstar|Bridges from|leader wants|Abaddon|Diplomats|Moon Drill|Not theirs/)
+        assert.match(html, /142 kills/)
+        assert.equal(await member.locator('#standing-group').getByRole('button', { name: 'Add' }).count(), 0)
+        await member.screenshot({ path: shot(`enemy-member-${width}`), fullPage: true })
+    })
+}
+
+for (const width of ['desktop', 'phone']) {
+    test(`an FC confirms a recommendation and undoes it @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', ENEMY, { width, expect_status: 200 })
+        const group = page.locator('#standing-group')
+        await group.getByRole('link', { name: 'All 2' }).click()
+        const open = group.getByRole('button', { name: 'Kills behind Metenox Moon Drill, Lamaa' })
+        await open.click()
+        await group.getByRole('link', { name: /^Open the kill/ }).first().waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`recommendations-${width}`), fullPage: true })
+        await group.getByRole('button', { name: 'How we work this out' }).click()
+        const dialog = page.getByRole('dialog').filter({ visible: true })
+        await dialog.getByText('They lose a skyhook').waitFor()
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: shot(`how-${width}`) })
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
+
+        const panel = group.getByRole('tabpanel', { name: 'Recommendations' })
+        await panel.getByRole('button', { name: 'Confirm Metenox Moon Drill, Lamaa' }).click()
+        await panel.getByText('Metenox Moon Drill in Lamaa added to Structures').waitFor()
+        await open_tab(group, 'Structures')
+        await group.getByText('VII, moon 4').filter({ visible: true }).waitFor()
+        await open_tab(group, 'Overview')
+        await group.getByRole('link', { name: 'All 1' }).click()
+        await panel.getByRole('button', { name: /^Undo/ }).click()
+        await open.waitFor()
+        await open.click()
+        await panel.getByRole('button', { name: 'Not theirs: Metenox Moon Drill, Lamaa' }).click()
+        await panel.getByText('Not theirs: Metenox Moon Drill in Lamaa').waitFor()
+        await panel.getByRole('button', { name: /^Undo/ }).click()
+        await open.waitFor()
+    })
+}
+
+for (const width of ['desktop', 'phone']) {
+    test(`an FC saves an agreement with two groups, changes it and ends it @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', FRENEMY, { width, expect_status: 200 })
+        const group = page.locator('#standing-group')
+        await group.getByRole('button', { name: 'Add', exact: true }).click()
+        const dialog = page.getByRole('dialog').filter({ visible: true })
+        await dialog.getByRole('button', { name: 'Agreement' }).click()
+        await dialog.getByRole('radio', { name: 'Non-interference' }).check()
+        await dialog.getByRole('textbox', { name: 'What we agreed' }).fill('We stay out of each other\'s fights in Huola.')
+        await dialog.getByRole('combobox', { name: 'Other groups in it' }).fill('Harbor')
+        const option = dialog.getByRole('option', { name: 'Harbor Lights' })
+        await option.waitFor()
+        // Typed but not picked: the form says so instead of leaving the group out.
+        assert.equal(await dialog.getByRole('combobox', { name: 'Other groups in it' }).evaluate((field) => field.validationMessage), 'Pick the group from the list, or clear this.')
+        await option.click()
+        await dialog.getByRole('button', { name: 'Remove Harbor Lights' }).waitFor()
+        await dialog.getByRole('radio', { name: 'No', exact: true }).check()
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: shot(`agreement-form-${width}`) })
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+
+        await group.getByText('We stay out of each other\'s fights in Huola.').waitFor()
+        await group.getByAltText('Harbor Lights').waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`agreement-${width}`), fullPage: true })
+
+        // The other group has it too, next to its own.
+        const { page: other } = await visit('member', FRIEND, { width, expect_status: 200 })
+        await other.getByText('We stay out of each other\'s fights in Huola.').waitFor()
+        await other.getByText('Non-aggression pact').waitFor()
+        assert.equal(await other.getByRole('button', { name: /^Change/ }).count(), 0)
+        await other.screenshot({ path: shot(`agreements-member-${width}`), fullPage: true })
+
+        await group.getByRole('button', { name: 'Change Non-interference' }).click()
+        await dialog.getByRole('textbox', { name: 'Agreed with' }).fill('Wick Harbormaster')
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+        await dialog.waitFor({ state: 'hidden' })
+        await group.getByAltText('Harbor Lights').waitFor()
+
+        await group.getByRole('button', { name: 'Change Non-interference' }).click()
+        await dialog.getByRole('button', { name: 'End agreement' }).click()
+        await confirm(page, 'Non-interference', 'End agreement')
+        await group.getByRole('button', { name: '1 ended' }).click()
+        await dialog.getByText(/^Ended \w+ \d/).waitFor()
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: shot(`agreements-ended-${width}`) })
+        await dialog.getByRole('button', { name: 'Remove Non-interference' }).click()
+        await confirm(page, 'Non-interference', 'Remove')
+        await group.getByRole('button', { name: '1 ended' }).waitFor({ state: 'detached' })
+    })
+}
+
+test('an FC adds stagings one after another, changes one and removes it', async ({ visit }) => {
+    const { page } = await visit('fc', FRIEND, { width: 'desktop', expect_status: 200 })
+    const group = page.locator('#standing-group')
+    await page.screenshot({ path: shot('friend'), fullPage: true })
+    await group.getByRole('button', { name: 'Add', exact: true }).click()
+    const dialog = page.getByRole('dialog').filter({ visible: true })
+    await dialog.getByRole('button', { name: 'Staging' }).waitFor()
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: shot('add') })
+    await dialog.getByRole('button', { name: 'Staging' }).click()
+    await pick_system(dialog, 'Huola')
+    await dialog.getByRole('textbox', { name: 'Where' }).fill('Dock Nine')
+    await dialog.getByRole('radio', { name: 'Capitals' }).check()
+    await page.screenshot({ path: shot('add-staging') })
+    await dialog.getByRole('button', { name: 'Save and add another' }).click()
+
+    // Saved behind the form, which is open and empty again.
+    await group.getByText('Dock Nine').waitFor()
+    await dialog.getByRole('button', { name: 'Save and add another' }).waitFor()
+    assert.equal(await dialog.getByRole('textbox', { name: 'Where' }).inputValue(), '')
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+
+    await group.getByRole('button', { name: 'Huola' }).click()
+    await dialog.getByRole('textbox', { name: 'Where' }).fill('Dock Ten')
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await group.getByText('Dock Ten').waitFor()
+    await group.getByRole('button', { name: 'Huola' }).click()
+    await dialog.getByRole('button', { name: 'Remove' }).click()
+    await confirm(page, /Huola/, 'Remove')
+    await group.getByText('Dock Ten').waitFor({ state: 'detached' })
+}, SDE)
+
+test('a refused record keeps the form open with what was typed', async ({ visit }) => {
+    const { page } = await visit('fc', FRIEND, { width: 'phone', expect_status: 200 })
+    await page.locator('#standing-group').getByRole('button', { name: 'Add', exact: true }).click()
+    const dialog = page.getByRole('dialog').filter({ visible: true })
+    await dialog.getByRole('button', { name: 'Ship cache' }).click()
+    await pick_system(dialog, 'Huola')
+    await dialog.getByLabel('Paste the D-scan, or type the ships').fill('forty of something')
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await dialog.getByRole('alert').filter({ hasText: /\w/ }).waitFor()
+    await page.screenshot({ path: shot('refused-phone') })
+    assert.equal(await dialog.getByLabel('Paste the D-scan, or type the ships').inputValue(), 'forty of something')
+}, SDE)
+
+test('an FC sets a standing, writes a note and takes the group off the list', async ({ visit }) => {
+    const { page } = await visit('fc', UNSAVED, { width: 'desktop', expect_status: 200 })
+    const group = page.locator('#standing-group')
+    await page.screenshot({ path: shot('unsaved'), fullPage: true })
+    await group.getByRole('button', { name: 'Set standing' }).click()
+    const dialog = page.getByRole('dialog').filter({ visible: true })
+    const talks = dialog.getByRole('textbox', { name: /talking about/ })
+    assert.equal(await talks.isVisible(), false)
+    await dialog.getByRole('radio', { name: 'Developing' }).check()
+    await talks.fill('shared timers')
+    await page.screenshot({ path: shot('set-developing') })
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await group.getByRole('button', { name: 'Edit group' }).click()
+    assert.equal(await talks.inputValue(), 'shared timers')
+    await dialog.getByRole('radio', { name: 'Neutral' }).check()
+    assert.equal(await talks.isVisible(), false)
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: shot('set-standing') })
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    // The page is drawn again; a dialog opened before that goes with the old one.
+    await group.locator('header').getByText('Neutral').first().waitFor()
+    await group.getByRole('button', { name: 'Add', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Note' }).click()
+    await dialog.getByRole('textbox', { name: 'Note' }).fill('Sings at midnight.')
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    await group.getByRole('tab', { name: 'Notes' }).click()
+    await group.getByText('Sings at midnight.').waitFor()
+
+    await group.getByRole('button', { name: 'Edit group' }).click()
+    await dialog.getByRole('button', { name: 'Remove from Affiliations' }).click()
+    await confirm(page, /Lantern Choir/, 'Remove from Affiliations')
+    await page.waitForURL('**/intel/affiliations/')
+    assert.doesNotMatch(await page.locator('#standing-list').textContent(), /Lantern Choir/)
+})

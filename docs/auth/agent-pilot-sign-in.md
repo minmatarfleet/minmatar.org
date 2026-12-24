@@ -8,6 +8,7 @@ Issue: #3591. Plan and security review: the "Pilot sign-in for the Minmatar Flee
 
 Code: `backend/agent_access/oauth.py` (the authorization server), `oauth_views.py` (its endpoints and the consent
 page), `pilot.py` (the MCP server and its one permission check), `industry_tools.py` (the industry planning tools),
+`read_tools.py` and `site_calls.py` (the reading tools for every area),
 `backend/agent_access/endpoints/` (the member's own "AI assistants" API, one module per route).
 Endpoint: `POST https://api.minmatar.org/api/agent/mcp` (Streamable HTTP, JSON replies, no sessions).
 
@@ -41,11 +42,47 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | --- | --- | --- |
 | Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami`, and the read-only industry tools (below) |
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
-| Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
+| Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`. Members they get for the corporations they lead, as any CEO does |
 | Readiness members: whoever may propose doctrine or fitting changes on the site (`fittings.doctrine.propose`, or a `fittings.change_doctrine*` permission) | `fitting_tools.can_propose` | `list_doctrines`, `get_doctrine`, `list_fittings`, `get_fitting` and `list_change_requests` (read-only), `set_fitting_tags` (a fit's categories, applied at once with no review; see [fittings](../fittings.md)), and `propose_fitting`, `propose_fitting_change`, `propose_refit`, `propose_module_substitution`, `propose_doctrine`, `propose_doctrine_change` and `withdraw_proposal` ([below](#doctrine-and-fitting-proposals)) |
 | The Readiness chief: whoever has `fittings.doctrine.approve` (by default the Readiness group's chiefs, including its timezone seats, and the Pulse tribe's chief; the executor while Pulse has no chief) | `fitting_tools.is_readiness_chief` | the same five read-only tools, `set_fitting_tags`, and `review_change_request`, which approves or rejects a pending doctrine or fitting change through the website's own review endpoint, so its per-tier rules and the pending-only check apply. It refuses every change an assistant proposed |
 | Superusers | pass every gate above, as on the site | all of the above |
 | Superusers who tick **Also give it admin tools** on the consent page (claude.ai, Claude Code or the Gemini CLI; never ChatGPT) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message`, `create_thread` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
+
+### Reading tools, one area at a time
+
+`read_tools.py` holds 27 tools that read (#3850, step 1), at least one for each area of the site. Each has an area with a switch
+(`AgentAreaSwitch`, in Django admin under "Agent area switches"), and **every area starts switched off**. A switched-off area offers
+no tools to anyone, superusers included. An app that still calls one gets "Unknown tool", which doesn't count toward revoking.
+
+| Area | Tools | Who, once the area is on |
+| --- | --- | --- |
+| `fleets` | `list_fleets`, `get_fleet`, `list_battle_reports` | every pilot |
+| `ships` | `get_my_characters`, `check_readiness`; also opens `list_doctrines`, `get_doctrine` and `get_fitting` to every pilot | every pilot |
+| `srp` | `check_srp`, `list_srp_requests` | every pilot |
+| `tribes` | `get_tribe`; `list_group_applicants` | every pilot; whoever leads a tribe group (`group_chief`) |
+| `corporations` | `get_corporation` | every pilot |
+| `freight` | `quote_freight`, `appraise_buyback` | every pilot |
+| `industry` | `list_industry_orders`, `get_industry_order`, `get_product` | every pilot |
+| `market` | `get_market`, `get_lp` | every pilot |
+| `structures` | `list_structures`, `list_timers`; `get_intel` | every pilot; `intel.view` |
+| `campaigns` | `get_campaign` | every pilot |
+| `learning` | `get_learning`, `find_a_mentor` | every pilot |
+| `tasks` | `get_my_tasks`, `search_site`; `list_team_tasks` | every pilot; whoever gives tasks on the site (`team_leader`) |
+| `content` | `get_survey_results` | survey managers |
+
+A tool has sections, and each section is one of the website's own endpoint functions, called as the pilot (`site_calls.call`). So the
+answer and the refusal are the site's, and a new section needs no new rule. The answer then goes through `site_calls.clean`:
+
+- **Private fleets and undisclosed campaigns are taken out**, for everyone, including their creator and superusers. Asking for one by
+  id or slug answers as if it didn't exist. A thing linked to an undisclosed campaign stays without the link, and the campaign's name is
+  taken out of sentences. A total next to a row that was taken out is blanked, and a count that includes private fleets is left out
+  (`Section.without`): check a new section's numbers for one.
+- **Text a person wrote is marked**, as `{"written_by_a_person": "..."}`. The fields are `WRITTEN_FIELDS`: a test fails for a field that
+  looks like free text and isn't there.
+- **A long answer is cut** to about 60,000 characters, and says what was left out. `contains` and `skip` read the rest.
+
+To add a section, import the endpoint function and add a `Section`. `test_read_tools.py` runs every section, and fails for one that writes.
+`find_settings` and `get_settings` come with the approval requests, because they show each action's mode.
 
 ### Industry planning tools
 
@@ -73,8 +110,47 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 
 ### Tools that change something
 
-A new tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md) (decided, not built yet): each action is
-done right away or waits for the area's chief, and no tool approves what an assistant filed.
+Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
+for the area's chief, and no tool approves what an assistant filed. Step 2 of #3850 has the pilot's own actions, all **right away**:
+
+| Area | Tool | What it changes |
+| --- | --- | --- |
+| `fleets` | `answer_fleet` | coming or not, one character's ship, Logi FC |
+| `ships` | `plan_training` | one character's queue of ships to train for |
+| `tasks` | `act_on_task` | done, later, not now, bring back, take, hand back, comment |
+| `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
+| any | `get_rules` | nothing: the limits, and each action's mode and questions |
+
+**An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
+it and no more. Both must be on for its tools here.
+
+`change_tools.py` works out one change (a `Plan`) and `rules.py` decides whether it is saved. The tool is called twice:
+
+1. **Preview.** Without a `code` nothing is saved. The answer has the current value, the value after, the action's questions and a
+   one-time code. It writes an `AgentChange` row with both values (Django admin, "Agent changes").
+2. **Save.** The same arguments plus `code`, `current`, `reason` and `answers`. Then the website's own endpoint function saves it.
+
+| Rule | What is checked |
+| --- | --- |
+| Preview first | The code is this pilot's, from this exact change, unused and under 10 minutes old |
+| Know the current value | `current` is what is saved now, and nothing moved since the preview |
+| Give a reason | 20 to 500 characters |
+| Answer the checklist | One answer for each question |
+| One clear target | A name matches one character, ship or setting. Otherwise the matches come back and nothing changes |
+| Clean text | No profanity, pings, or links (with or without `https://`) to sites that aren't in `rules.LINK_SITES` |
+| Changes right away | `changes_per_day` on **Agent pilot sign-in settings**, 50 in 24 hours for each pilot |
+| No hammering | The same mistake about the same thing three times in 15 minutes pauses that tool for 15 minutes |
+
+An action without a mode in the code needs approval, and until requests exist (#3844) that means it is refused. A refusal names the
+rule, what is saved now and the next call that would pass. It is a tool error and never counts toward revoking the sign-in.
+
+An assistant never switches the message about a new sign-in (`agent.sign_in`): that is how a pilot notices an app they didn't connect.
+
+What Undo needs and the text doesn't say, such as a task's old detail, goes in `Plan.old`: it is kept and never shown to the
+assistant. A fit an FC typed in is named by its hull, because its name is someone's own words.
+
+To add one: a `ChangeTool` in `change_tools.py` with an `Action` (mode and questions) for each action, and a plan function that
+returns the value before, the value after and the call that saves it.
 
 ### Tool schemas work in every app
 
@@ -85,9 +161,10 @@ ChatGPT and Gemini all accept them. `agent_access/tests/test_pilot_tools_schema.
 
 The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
 may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
-exist, and counts toward revoking the sign-in. What a members row shows follows the site's Members tab
-(`can_view_member_characters`, `can_view_member_economics`), so an executor sees one row per person, not their
-characters or ISK, for a corporation they don't lead. Trial and leave tasks come from the hourly alliance health
+exist, and counts toward revoking the sign-in. A member's row is the Members tab's own, from the same function
+(`member_rows` in `get_corp_member_details.py`). An executor gets no other corporation's members, as on the site.
+`agent_access/tests/test_site_parity.py` holds these tools to the site's answers, and fails for an endpoint that keeps its rights in its sign-in class, which a tool calling the function
+would skip. Trial and leave tasks come from the hourly alliance health
 review (`AllianceHealthSnapshot`), trial rows only for pilots still on trial. Nothing here changes a status or an
 application: pilots do that on the site.
 

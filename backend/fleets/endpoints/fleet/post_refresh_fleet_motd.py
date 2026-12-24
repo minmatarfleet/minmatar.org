@@ -6,6 +6,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 
 from fleets.endpoints.helpers import is_strategic_fc
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.models import EveFleet, EveFleetInstance
 
 logger = logging.getLogger(__name__)
@@ -29,7 +30,9 @@ def refresh_fleet_motd(request, fleet_id: int):
     fleet = EveFleet.objects.filter(id=fleet_id).first()
     if not fleet:
         return 404, ErrorResponse(detail="Fleet not found")
-    if request.user != fleet.created_by and not is_strategic_fc(request.user):
+    if not is_fleet_fc(request.user, fleet) and not is_strategic_fc(
+        request.user
+    ):
         return 403, ErrorResponse(
             detail="User does not have permission to refresh MOTD for this fleet"
         )

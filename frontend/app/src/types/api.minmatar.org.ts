@@ -51,6 +51,18 @@ export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type AccountDeletionSummary = ApiResponse<'AccountDeletionSummarySchema'>
 export type Assistants = ApiResponse<'AssistantsSchema'>
 export type AssistantCall = ApiResponse<'RecentCallSchema'>
+export type ShipOrderCatalog = ApiResponse<'ShipOrderCatalog'>
+export type MyShipOrders = ApiResponse<'MyShipOrders'>
+export type MyShipOrder = ApiResponse<'MyShipOrder'>
+export type ShipOrderSupply = ApiResponse<'ShipOrderSupply'>
+export type SupplyOrder = ApiResponse<'SupplyOrder'>
+export type ShipsState = ApiResponse<'ShipsState'>
+export type ShipHaulerRun = ApiResponse<'HaulerRun'>
+export type ShipBooking = ApiResponse<'ShipBookingOut'>
+export type MyShipBooking = ApiResponse<'MyBooking'>
+export type ShipRun = ApiResponse<'RunOut'>
+export type ShipOfferOptions = ApiResponse<'OfferOptions'>
+export type ShipHaulingOverview = ApiResponse<'ShipHaulingOverview'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
@@ -159,6 +171,7 @@ export type Tribe = ApiResponse<'TribeSchema'>
 export type TribeChiefVolunteer = ApiResponse<'ChiefVolunteerSchema'>
 export type TribeChiefCandidate = ApiResponse<'ChiefCandidateSchema'>
 export type TribeChiefSeat = ApiResponse<'ChiefSeatSchema'>
+export type TribeChiefTarget = ApiResponse<'ChiefTargetSchema'>
 // Superuser configuration and chief tools (docs/tribes/group-settings.md)
 export type TribeGroupConfig = ApiResponse<'GroupConfigSchema'>
 export type TribeGroupRules = ApiResponse<'GroupRulesSchema'>
@@ -777,6 +790,7 @@ export type GateSource = 'legacy' | 'shadow' | 'features'
 
 export type UserGates = ApiResponse<'UserGatesSchema'>
 export type LedCorporation = ApiResponse<'LedCorporationSchema'>
+export type LedTribeGroup = ApiResponse<'LedTribeGroupSchema'>
 
 export interface DiscordUserProfile {
     id:          number;
@@ -1010,8 +1024,6 @@ export interface FleetUsers {
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
 // A new timer or a delivered structure also says whether its intel task took it.
-export type CreatedStructureTimer = ApiResponse<'CreatedTimerResponse'>
-export type DeliveredStructure = ApiResponse<'DeliveredStructure'>
 export type UniverseStructureReported = ApiResponse<'StructureReportResponse'>
 export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
@@ -1871,6 +1883,11 @@ export type OrderDeliveryLocation = ApiResponse<'OrderLocationResponse'>
 export type OrderClaimCharacters = ApiResponse<'OrderClaimCharactersResponse'>
 export type OrderPatch = ApiRequest<'PatchOrderRequest'>
 
+export type OrderFittings = ApiResponse<'OrderFittingsResponse'>
+export type OrderFittingShip = ApiResponse<'OrderFittingShip'>
+export type OrderPurchaseList = ApiResponse<'OrderPurchaseList'>
+export type OrderFittingsLine = ApiRequest<'OrderFittingsLineRequest'>
+export type FittingBuyIndustryOrder = ApiResponse<'FittingBuyIndustryOrderSchema'>
 export type OrderSupply = ApiResponse<'OrderSupplyResponse'>
 export type OrderMaterialNeed = ApiResponse<'OrderMaterialNeedResponse'>
 export type OrderLpNeed = ApiResponse<'OrderLpNeedResponse'>
@@ -2075,6 +2092,9 @@ export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
 export type KillmailResolve = ApiResponse<'ResolveKillmailResponse'>
 
 export type SRPStatsOverview = ApiResponse<'SrpStatsOverviewResponse'>
+export type SrpRole = ApiResponse<'SrpRoleResponse'>
+export type SrpFleetRole = SrpRole['role']
+export type SrpMyTotals = ApiResponse<'SrpStatsMineResponse'>
 
 export interface OnboardingStatusResponse {
     program_type:           string;
@@ -2733,7 +2753,6 @@ export type IntelReport = Omit<ApiResponse<'ReportResponse'>, 'kind' | 'summary'
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
 }
-export type IntelSharedReport = IntelReport & Pick<ApiResponse<'SharedReportResponse'>, 'task_linked'>
 export type IntelPreview = Omit<ApiResponse<'PreviewResponse'>, 'kind' | 'summary'> & {
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
@@ -2925,6 +2944,15 @@ export type ManageSummary = ApiResponse<'ManageSummaryResponse'>
 export type ManageQueue = ApiResponse<'ManageQueueResponse'>
 export type ManageScreen = ApiResponse<'ManageScreenResponse'>
 export type ManageEntityMatch = ApiResponse<'ManageEntityMatchResponse'>
+export type ManageSettingFound = ApiResponse<'SettingFoundResponse'>
+export type ManageChanges = ApiResponse<'ChangesResponse'>
+export type ManageChange = ApiResponse<'ChangeResponse'>
+export type ManageRequestRow = ApiResponse<'RequestRowResponse'>
+export type ManageRequest = ApiResponse<'RequestResponse'>
+export type ManageRequestChange = ApiResponse<'RequestChangeResponse'>
+export type ManageRequestApproval = ApiRequest<'ApproveBody'>
+export type ManageAssistantAction = ApiResponse<'ActionModeResponse'>
+export type ManageChangeValue = ApiResponse<'ChangeValueResponse'>
 
 /** GET /api/campaigns/choices: each choice list with its backend `TextChoices` labels. */
 export type CampaignChoices = ApiResponse<'CampaignChoicesOut'>
@@ -2974,6 +3002,7 @@ export type TaskItem = ApiResponse<'TaskResponse'>
 export type TaskPerson = ApiResponse<'PersonResponse'>
 export type TaskDetail = ApiResponse<'TaskDetailResponse'>
 export type TaskComment = ApiResponse<'TaskCommentResponse'>
+export type TaskRestock = ApiResponse<'RestockResponse'>
 export type MyTasks = ApiResponse<'MyTasksResponse'>
 export type TaskCount = ApiResponse<'TaskCountResponse'>
 export type TaskCreate = ApiRequest<'TaskCreateRequest'>
@@ -3019,15 +3048,6 @@ export type StructureLocationUsers = ApiResponse<'LocationUsers'>
 export type UniverseStructure = ApiResponse<'UniverseStructure'>
 export type UniverseStructureTarget = ApiRequest<'StructureTargetRequest'>
 export type UniverseStructureCondition = ApiRequest<'StructureConditionRequest'>
-/** The intel tasks board (/intel/tasks/). */
-export type IntelTask = ApiResponse<'TaskSchema'>
-export type IntelTaskList = ApiResponse<'TaskListResponse'>
-export type IntelTaskDelivery = ApiResponse<'TaskDeliverySchema'>
-export type IntelTaskAction = ApiRequest<'TaskAction'>
-export type IntelTaskCreate = ApiRequest<'CreateTasksRequest'>
-export type IntelTaskCreated = ApiResponse<'CreateTasksResponse'>
-export type IntelTaskActivity = ApiResponse<'TaskActivityResponse'>
-
 export type UniverseStructureList = ApiResponse<'UniverseStructureList'>
 export type UniverseStructureMatch = ApiResponse<'StructureMatchResponse'>
 export type UniverseStructureReport = ApiRequest<'StructureReportRequest'>
@@ -3039,6 +3059,15 @@ export type UniverseMoonChoiceList = ApiResponse<'MoonChoiceList'>
 export type MoonProfit = ApiResponse<'MoonProfit'>
 export type MoonMetenoxKill = ApiResponse<'MoonMetenoxKill'>
 export type UniverseMoonList = ApiResponse<'UniverseMoonList'>
+export type JumpShips = ApiResponse<'JumpShipsResponse'>
+export type JumpOwnedShip = ApiResponse<'JumpOwnedShip'>
+export type JumpRoute = ApiResponse<'JumpRouteResponse'>
+export type JumpPlan = ApiResponse<'JumpPlan'>
+export type JumpStop = ApiResponse<'JumpStop'>
+export type JumpOtherSystem = ApiResponse<'JumpOtherSystem'>
+export type JumpKiller = ApiResponse<'JumpKiller'>
+export type JumpCynoPilot = ApiResponse<'JumpCynoPilot'>
+export type JumpAskRequest = ApiRequest<'CynoAskRequest'>
 export type UniverseMoonReport = ApiResponse<'MoonParsingResult'>
 
 // Fleet voice (Mumble): /voice and the fleet Settings voice section
@@ -3106,13 +3135,81 @@ export type DoctrineProposalBody = ApiRequest<'DoctrineProposalBody'>
 export type RefitProposalBody = ApiRequest<'RefitProposalBody'>
 export type SubstitutionProposalBody = ApiRequest<'SubstitutionProposalBody'>
 export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>
-export type RestockItems = ApiResponse<'RestockItemsResponse'>
-export type RestockItem = RestockItems['items'][number]
-export type RestockContracts = ApiResponse<'RestockContractsResponse'>
 export type RestockCount = ApiResponse<'RestockCountResponse'>
+
+// Market seeding (/api/market/seeding)
+export type SeedingMarket = ApiResponse<'SeedingMarket'>
+export type SeedingItems = ApiResponse<'SeedingItemsResponse'>
+export type SeedingItem = SeedingItems['items'][number]
+export type SeedingItemDetail = ApiResponse<'SeedingItemDetail'>
+export type SeedingFits = ApiResponse<'SeedingFitsResponse'>
+export type SeedingFit = SeedingFits['fits'][number]
+export type SeedingFitDetail = ApiResponse<'SeedingFitDetail'>
+export type SeedingReport = ApiResponse<'SeedingReportResponse'>
+export type SeedingOrder = ApiResponse<'SeedingOrder'>
+export type SeedingQuote = ApiResponse<'SeedingQuoteResponse'>
+export type SeedingQuoteBody = ApiRequest<'SeedingQuoteRequest'>
+export type SeedingOrderBody = ApiRequest<'SaveSeedingOrderRequest'>
+export type SeedingOrderSaved = ApiResponse<'SaveSeedingOrderResponse'>
+export type SeedingOrderPatch = ApiRequest<'PatchSeedingOrderRequest'>
+export type SeedingChance = SeedingQuote['lines'][number]['chance']
+export type SeedingHaul = SeedingOrderBody['haul']
+export type SeedingMarketKey = SeedingMarket['key']
 
 // Bringing a corporation into Associates (/api/applications/associates)
 export type AssociateRequest = ApiResponse<'AssociateRequestResponse'>
 export type AssociateCorporation = ApiResponse<'AssociateCorporationResponse'>
 export type AssociateChecks = ApiResponse<'AssociateChecksResponse'>
 export type AssociateActionBody = ApiRequest<'AssociateActionRequest'>
+
+// Affiliations: where we stand with other groups (/api/intel/standings)
+export type IntelStandings = ApiResponse<'StandingsResponse'>
+export type IntelStandingGroup = IntelStandings['groups'][number]
+export type IntelStartingCampaign = NonNullable<IntelStandings['campaign']>
+export type IntelStandingValue = IntelStandingGroup['standing']
+export type IntelStandingResult = ApiResponse<'StandingSearchResult'>
+export type IntelStandingGroupPage = ApiResponse<'GroupPageResponse'>
+export type IntelStandingBody = ApiRequest<'StandingRequest'>
+export type IntelRecord = ApiResponse<'RecordOut'>
+export type IntelRecordKind = IntelRecord['kind']
+export type IntelRecordAudience = IntelRecord['audience']
+export type IntelRecordBody = ApiRequest<'RecordRequest'>
+export type IntelRecordPatch = ApiRequest<'RecordFields'>
+export type IntelKnownStructure = ApiResponse<'KnownStructure'>
+export type IntelFliesWith = ApiResponse<'FliesWith'>
+export type IntelFightsIn = ApiResponse<'FightsIn'>
+export type IntelRecommendations = ApiResponse<'Recommendations'>
+export type IntelRecommendation = ApiResponse<'Recommendation'>
+export type IntelRecommendationBody = ApiRequest<'RecommendationRequest'>
+export type IntelVerdict = IntelRecommendationBody['verdict']
+
+// Stamps and positions (/api/achievements)
+export type PilotAchievements = ApiResponse<'PilotAchievements'>
+export type PilotPosition = ApiResponse<'PilotPosition'>
+export type PilotDeploymentDetail = ApiResponse<'PilotDeploymentDetail'>
+
+/** Assets nobody uses (docs/idle-assets.md). */
+export type IdleAssets = ApiResponse<'IdleAssetsResponse'>
+export type AllAssets = ApiResponse<'AllAssetsResponse'>
+export type AssetHangar = ApiResponse<'AssetHangar'>
+export type AssetToBring = ApiResponse<'AssetToBring'>
+export type NeededAsset = ApiResponse<'NeededAsset'>
+export type NeededAssetsContract = ApiResponse<'NeededAssetsContract'>
+export type AssetAsk = ApiResponse<'AssetAskRow'>
+export type AssetsAccess = ApiResponse<'AssetsAccessResponse'>
+export type IdleCapitals = ApiResponse<'IdleCapitalsResponse'>
+export type FarDoctrineShips = ApiResponse<'FarDoctrineShipsResponse'>
+export type NeededItems = ApiResponse<'NeededItemsResponse'>
+export type AssetStaging = ApiResponse<'AssetStaging'>
+export type AssetPilot = ApiResponse<'AssetPilot'>
+export type AssetAskRequest = ApiRequest<'AssetAskRequest'>
+export type AssetAskResult = ApiResponse<'AssetAskResponse'>
+export type AssetAnswer = ApiRequest<'AssetAskAnswerRequest'>['answer']
+export type AssetOrganizer = ApiResponse<'AssetOrganizerRow'>
+export type AssetOffer = ApiResponse<'AssetOffer'>
+export type AssetSaleContract = ApiResponse<'AssetSaleContract'>
+export type Exports = ApiResponse<'ExportsResponse'>
+export type ExportStation = ApiResponse<'ExportStation'>
+export type ExportOfferSummary = ApiResponse<'ExportOfferSummary'>
+export type ExportOffer = ApiResponse<'ExportOfferResponse'>
+export type ExportOfferRequest = ApiRequest<'ExportOfferRequest'>

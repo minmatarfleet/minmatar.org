@@ -1,0 +1,221 @@
+---
+/**
+ * The Affiliations list: groups by standing, or on the first day the sides
+ * of a campaign to start from.
+ */
+import type { IntelStandings } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    standings:  IntelStandings;
+    url:        string;
+    error?:     string;
+}
+
+const { standings, url, error } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { STANDINGS, group_lines, standing_group_path } from '@helpers/intel_standings'
+import { sneak_picture } from '@helpers/sneak'
+
+const SHOWN = 6
+const { campaign, can_edit } = standings
+const sections = STANDINGS
+    .map((standing) => ({ standing, groups: standings.groups.filter((group) => group.standing === standing) }))
+    .filter((section) => section.groups.length > 0)
+const sides = (['friend', 'enemy'] as const)
+    .map((standing) => ({ standing, groups: campaign?.groups.filter((group) => group.standing === standing) ?? [] }))
+    .filter((side) => side.groups.length > 0)
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div id="standing-list" class="[ standing-list ]">
+    {error && <p class="[ standing-list__error ]" role="alert">{error}</p>}
+
+    {sections.map(({ standing, groups }) => (
+        <section class="[ standing-list__section ]" x-data="{ all: false }" aria-labelledby={`standing-${standing}`}>
+            <header class="[ standing-list__header ]">
+                <h2 id={`standing-${standing}`} data-standing={standing}>{t(t_key('intel.standings.heading.', standing))}</h2>
+                {groups.length > SHOWN &&
+                    <StylessButton type="button" class="[ standing-list__link ]" x-show="!all" x-on:click="all = true">
+                        {t('intel.standings.show_all').replace('~N', String(groups.length))}
+                    </StylessButton>
+                }
+            </header>
+            <ul class="[ standing-list__groups ]" role="list">
+                {groups.map((group, index) => (
+                    <li {...(index >= SHOWN ? { 'x-show': 'all', 'x-cloak': true } : {})}>
+                        <a class="[ standing-card ]" href={translatePath(standing_group_path(group.kind, group.id))}>
+                            <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="96" height="96" loading="lazy" />
+                            <span class="[ standing-card__text ]">
+                                <strong>{group.name}</strong>
+                                {group_lines(group, can_edit, t, lang).map((line) => <small>{line}</small>)}
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    ))}
+
+    {sections.length === 0 && campaign &&
+        <section class="[ standing-list__start ]">
+            <header>
+                <h2>{t('intel.standings.start_from').replace('~CAMPAIGN', campaign.name)}</h2>
+                <p>{t('intel.standings.start_hint')}</p>
+            </header>
+            {sides.map(({ standing, groups }) => (
+                <div>
+                    <h3 data-standing={standing}>{t(t_key('intel.standings.heading.', standing))}</h3>
+                    <ul class="[ standing-list__logos ]" role="list">
+                        {groups.map((group) => (
+                            <li><img src={intel_entity_image(group.kind, group.id, 128)} alt={group.name} title={group.name} width="64" height="64" loading="lazy" /></li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
+            <form hx-post={url} hx-target="#standing-list" hx-swap="outerHTML" hx-disabled-elt="find button">
+                <input type="hidden" name="campaign_id" value={campaign.id} />
+                <Button type="submit" variant="primary">{t('intel.standings.start_add').replace('~N', String(campaign.groups.length))}</Button>
+            </form>
+        </section>
+    }
+
+    {sections.length === 0 && !campaign &&
+        <EmptyState title={t('intel.standings.empty')} hint={can_edit ? t('intel.standings.empty_hint') : undefined}>
+            <img slot="picture" {...sneak_picture('lens')} />
+        </EmptyState>
+    }
+</div>
+
+<style lang="scss">
+    .standing-list,
+    .standing-list__start {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
+
+    .standing-list__section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .standing-list__header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    .standing-list :is(h2, h3) {
+        margin: 0;
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        text-transform: uppercase;
+
+        &[data-standing="friend"] { color: var(--alliance-blue-300); }
+        &[data-standing="enemy"] { color: var(--fleet-red-300); }
+    }
+
+    .standing-list h3 { font-size: var(--step-0); }
+
+    .standing-list__error { color: var(--fleet-red-300); }
+
+    :global(.standing-list__link) {
+        color: var(--foreground);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .standing-list__groups {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+        gap: var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .standing-card {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        height: 100%;
+        padding: var(--space-s);
+        background: var(--component-background);
+        color: var(--highlight);
+        text-decoration: none;
+        transition: background var(--fast-transition);
+
+        &:hover { background: var(--neutral-800); }
+
+        img {
+            flex: none;
+            width: 6rem;
+            height: 6rem;
+        }
+    }
+
+    .standing-card__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        small { font-size: var(--step--1); }
+        small:last-of-type:not(:first-of-type) { color: var(--neutral-400); }
+    }
+
+    .standing-list__start {
+        gap: var(--space-m);
+        padding: var(--space-m);
+        background: var(--component-background);
+
+        p { margin: var(--space-3xs) 0 0; }
+    }
+
+    .standing-list__logos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s);
+        margin: var(--space-2xs) 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (max-width: 48rem) {
+        .standing-list__groups { gap: 0; }
+
+        .standing-card {
+            padding: var(--space-2xs) 0;
+            border-bottom: 1px solid var(--border-color);
+            background: none;
+
+            &::after {
+                margin-left: auto;
+                content: '›';
+                font-size: var(--step-1);
+            }
+
+            img {
+                width: 3.25rem;
+                height: 3.25rem;
+            }
+        }
+
+        .standing-list__start {
+            padding: 0;
+            background: none;
+        }
+    }
+</style>

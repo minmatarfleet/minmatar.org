@@ -25,6 +25,14 @@ CELERYBEAT_MARKET = [
         },
     ),
     (
+        "[Market] Follow ship orders",
+        {
+            "task": "market.tasks.follow_ship_orders",
+            "schedule": crontab(minute="9-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
         "[Market] Fetch Market Contracts",
         {
             "task": "market.tasks.fetch_eve_market_contracts",
@@ -195,6 +203,21 @@ CELERYBEAT_CORPORATIONS = [
             "task": "freight.tasks.post_daily_freight_summary",
             # 18:00 EVE time: EU evening, US afternoon.
             "schedule": crontab(minute=0, hour=18),
+        },
+    ),
+    (
+        "[Corporations] Follow ship hauls",
+        {
+            "task": "freight.tasks.follow_ship_hauls",
+            "schedule": crontab(minute="4-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Community] Expire assistant requests",
+        {
+            "task": "manage_hub.tasks.expire_assistant_requests",
+            "schedule": crontab(minute=52),
         },
     ),
     (
@@ -837,6 +860,14 @@ CELERYBEAT_FEED = [
         },
     ),
     (
+        # After the hourly reading of who holds what.
+        "[Universe] Tell pilots their capital can undock",
+        {
+            "task": "universe.tasks.tell_undock_watchers",
+            "schedule": crontab(minute=57, hour="*"),
+        },
+    ),
+    (
         "[Feed] Populate affiliations",
         {
             "task": "feed.tasks.populate_feed_affiliations",
@@ -885,18 +916,26 @@ CELERYBEAT_INTEL = [
         },
     ),
     (
-        "[Intel] Lapse intel tasks",
-        {
-            "task": "intel.tasks.lapse_intel_tasks",
-            "schedule": schedule(timedelta(minutes=15)),
-            "options": {"expire_seconds": 15 * 60},
-        },
-    ),
-    (
         "[Intel] Gather capital pilots",
         {
             "task": "intel.tasks.sync_capital_intel",
             "schedule": schedule(timedelta(minutes=10)),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Intel] Read the kills of groups with a standing",
+        {
+            "task": "intel.tasks.read_standing_groups",
+            "schedule": schedule(timedelta(minutes=10)),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Intel] Read the alliance's contacts",
+        {
+            "task": "intel.tasks.read_alliance_contacts",
+            "schedule": schedule(timedelta(minutes=15)),
             "options": {"expire_seconds": 10 * 60},
         },
     ),
@@ -1011,6 +1050,22 @@ CELERYBEAT_CAMPAIGNS = [
         {
             "task": "campaigns.tasks.close_campaign_week",
             "schedule": crontab(hour=11, minute=2, day_of_week=4),
+        },
+    ),
+    (
+        "[Achievements] Refresh deployments and fleet roles",
+        {
+            "task": "achievements.tasks.refresh_achievements",
+            "schedule": crontab(hour="*/3", minute=37),
+        },
+    ),
+    (
+        # Daily, so a missed week is decided the day after. It does nothing
+        # on the other six.
+        "[Achievements] Decide the weekly tops",
+        {
+            "task": "achievements.tasks.close_weekly_tops",
+            "schedule": crontab(hour=12, minute=17),
         },
     ),
     (
@@ -1151,6 +1206,17 @@ CELERYBEAT_PUBLISHING = [
     ),
 ]
 
+CELERYBEAT_SRP = [
+    (
+        "[SRP] Refresh what covered ships are worth",
+        {
+            # Hourly for new ships and failed reads; each ship weekly.
+            "task": "srp.tasks.refresh_srp_coverage",
+            "schedule": crontab(minute=25),
+        },
+    ),
+]
+
 CELERYBEAT_SCHEDULE = dict(
     CELERYBEAT_QUEUES
     + CELERYBEAT_MARKET
@@ -1169,4 +1235,5 @@ CELERYBEAT_SCHEDULE = dict(
     + CELERYBEAT_CAPABILITIES
     + CELERYBEAT_OTHER
     + CELERYBEAT_PUBLISHING
+    + CELERYBEAT_SRP
 )

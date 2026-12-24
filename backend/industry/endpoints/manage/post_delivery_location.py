@@ -1,7 +1,5 @@
 """POST /delivery-locations - turn industry delivery on for a location."""
 
-from django.db import transaction
-
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from industry.endpoints.manage.schemas import (
@@ -16,6 +14,7 @@ from industry.helpers.order_manage import (
     record,
 )
 from industry.models import IndustryManageAudit
+from manage_hub.changes import saving
 
 PATH = "/delivery-locations"
 METHOD = "post"
@@ -58,7 +57,7 @@ def post_delivery_location(request, payload: ManageLocationAdd):
     if short_name is not None and short_name != location.short_name:
         changes["short_name"] = [location.short_name, short_name]
         location.short_name = short_name
-    with transaction.atomic():
+    with saving(request.user, location, kind="delivery"):
         location.industry_delivery = True
         location.save(update_fields=["industry_delivery", "short_name"])
         record(

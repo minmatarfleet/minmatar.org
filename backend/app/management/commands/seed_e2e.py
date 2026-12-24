@@ -17,6 +17,9 @@ signs in as:
   other applicants, members and a former member are in _membership_review.py.
 - joiner: a pilot with a main and no corporation of ours, who can apply to
   one (_corporation_applying.py).
+- hoarder: a superuser with ships and items nobody uses (_idle_assets.py).
+- leader: a director of the member corporation and a chief of one tribe
+  group, with no other right (_admin_leader.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -81,15 +84,26 @@ from groups.management.commands.sync_pilot_features import (
 )
 from tech import testdata
 
+from ._achievements import seed_achievements
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
+from ._ship_hauling import seed_ship_hauling
+from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
+from ._admin_leader import seed_admin_leader, seed_assistant_requests
 from ._corporation_applying import seed_corporation_applying
-from ._industry_order import seed_order_with_navy_ship
+from ._idle_assets import seed_idle_assets
+from ._industry_order import (
+    seed_order_with_fittings,
+    seed_order_with_navy_ship,
+)
 from ._lp_purchases import seed_lp_purchases
+from ._affiliations import seed_standings
+from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
+from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
 
@@ -301,7 +315,7 @@ class Command(BaseCommand):
         seed_industry_product()
         seed_freight(user_primary_character(admin).character_id)
         seed_lp_store()
-        seed_market_restock()
+        seed_market_restock(fc)
         seed_industry_structure()
         seed_build_planner()
         seed_refiners(member, fc)
@@ -316,19 +330,32 @@ class Command(BaseCommand):
         join_fleet_commanders(fc, admin)
         review_personas = seed_membership_review(admin)
         fitter = seed_opened_fit(corp)
+        seed_ship_hauling(member, fc)
         seed_srp_losses(admin, member, others=[fc, coordinator])
         seed_fleet_aars([admin, member, fc])
         seed_fleet_media([admin, member, fc])
+        scout = seed_scouting(fc, corp)
         seed_associates(admin, [member, coordinator])
         seed_lp_purchases(admin, member, fc)
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        leader = seed_admin_leader(corp, TRIBE_ID)
+        seed_assistant_requests(member)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
+        seed_achievements(admin, member)
         seed_order_with_navy_ship(
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],
         )
+        seed_order_with_fittings(
+            user_primary_character(admin), user_primary_character(member)
+        )
+        seed_ship_orders(member, fc)
+
+        seed_standings(admin, fc)
+        seed_jump_planner(member, cyno_pilots=[fc, admin])
+        hoarder = seed_idle_assets(fc)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -345,6 +372,9 @@ class Command(BaseCommand):
                 ("applicant", review_personas["applicant"]),
                 ("joiner", joiner),
                 ("fitter", fitter),
+                ("scout", scout),
+                ("hoarder", hoarder),
+                ("leader", leader),
             )
         }
 
@@ -603,6 +633,12 @@ def seed_freight(admin_character_id):
         isk_per_m3=500,
         min_fee_millions=20,
     )
+    EveFreightRoute.objects.create(
+        origin_location=ends[1],
+        destination_location=ends[0],
+        isk_per_m3=450,
+        min_fee_millions=20,
+    )
     jita, amamake = (end.location_id for end in ends)
     now = timezone.now()
     corporation = EveCorporation.objects.get(corporation_id=23456)
@@ -742,12 +778,13 @@ def seed_lp_store():
         )
 
 
-def seed_market_restock():
-    """Market ops at Amamake Freeport, with production amounts of Dec 2026.
+def seed_market_restock(pilot: User):
+    """Market seeding at Amamake Freeport, with production amounts of Dec 2026.
 
     Eleven modules sell every week and run out within one: ten show, the last
     is folded. A twelfth is well stocked. Of the fits wanted on contract, one
-    is up, two sold this month, and one didn't sell.
+    is up, two sold this month, and one didn't sell. The given pilot has a
+    seeding order on its way: an item and a fit.
     """
     # pylint: disable=import-outside-toplevel
     from eveonline.models import EveLocation
@@ -759,6 +796,8 @@ def seed_market_restock():
         EveMarketItemHistory,
         EveMarketItemOrder,
         EveMarketOrderBookSync,
+        MarketSeedingOrder,
+        MarketSeedingOrderLine,
     )
 
     now = timezone.now()
@@ -793,7 +832,7 @@ def seed_market_restock():
                 location=location,
                 item_id=type_id,
                 quantity=quantity,
-                price=jita,
+                price=cheapest or jita,
                 inferred_at=now - timedelta(days=7 * number + 1),
                 reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
             )
@@ -830,13 +869,14 @@ def seed_market_restock():
         fitting=fit("Archon", 23757, [item[1] for item in items]),
     )
     number = 9_000_000
+    fits = {}
     for name, ship_id, sold, listed in (
         ("Pointrunner Vexor", 626, 22, 0),
         ("AC Wolf", 11371, 12, 0),
         ("Bhaalgorn", 17920, 0, 0),
         ("Tackle Slasher", 585, 9, 1),
     ):
-        wanted = fit(name, ship_id)
+        wanted = fits[name] = fit(name, ship_id)
         EveMarketContractExpectation.objects.create(
             location=location, fitting=wanted, quantity=1
         )
@@ -847,7 +887,7 @@ def seed_market_restock():
                     id=number,
                     status=status,
                     title=wanted.name,
-                    price=1,
+                    price=32_000_000,
                     issuer_external_id=1,
                     location=location,
                     fitting=wanted,
@@ -858,6 +898,20 @@ def seed_market_restock():
                         else None
                     ),
                 )
+
+    order = MarketSeedingOrder.objects.create(
+        owner=pilot,
+        location=location,
+        expires_at=now + timedelta(days=2),
+    )
+    MarketSeedingOrderLine.objects.create(
+        order=order, item_id=9944, quantity=25
+    )
+    MarketSeedingOrderLine.objects.create(
+        order=order,
+        fitting=fits["Pointrunner Vexor"],
+        quantity=1,
+    )
 
 
 def seed_eve_type(type_id: int, name: str):

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
     applications_tabs,
+    assets_tabs,
     blueprints_tabs,
     buyback_tabs,
     freight_tabs,
@@ -28,6 +29,7 @@ describe('page tab groups', () => {
             buyback: buyback_tabs(t, translatePath, true),
             freight: freight_tabs(t, translatePath, true),
             applications: applications_tabs(t, translatePath),
+            assets: assets_tabs(t, translatePath, { corporation: true, alliance: true, settings: true }),
         }
         for (const tabs of Object.values(groups)) {
             expect(tabs.length).toBeGreaterThan(1)
@@ -38,6 +40,8 @@ describe('page tab groups', () => {
             }
         }
         expect(groups.timers.map((tab) => tab.href)).toEqual(['/en/intel/timers/active/', '/en/intel/timers/history/'])
+        expect(assets_tabs(t, translatePath).map((tab) => tab.id)).toEqual(['idle', 'everything'])
+        expect(groups.assets.map((tab) => tab.id)).toEqual(['idle', 'everything', 'corporation', 'alliance', 'settings'])
         expect(groups.propaganda[0].href).toBe('/en/alliance/content/')
         expect(groups.applications[1].href).toBe('/en/alliance/corporations/applications/records/')
     })
@@ -56,11 +60,20 @@ describe('page tab groups', () => {
         expect(order_tabs(t, translatePath, 57, true).at(-1)).toMatchObject({ href: '/en/industry/orders/57/settings/', icon: 'cog' })
     })
 
+    it('Fittings comes after Items, for a pilot with ships to fit on the order', () => {
+        expect(order_tabs(t, translatePath, 57, true, true).map((tab) => tab.id)).toEqual(['items', 'fittings', 'coordinators', 'loyalty_points', 'settings'])
+        expect(order_tabs(t, translatePath, 57, false, true)[1].href).toBe('/en/industry/orders/57/fittings/')
+    })
+
     it('freight settings is a gear at the end, for freight managers only', () => {
         expect(freight_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['calculator', 'contracts', 'history'])
         expect(freight_tabs(t, translatePath, true).at(-1)).toEqual({
             id: 'settings', label: 't:freight.routes.link', href: '/en/market/freight/routes/', icon: 'cog',
         })
+    })
+
+    it('Ships shows only to pilots who can see it', () => {
+        expect(freight_tabs(t, translatePath, false, true).map((tab) => tab.id)).toEqual(['calculator', 'ships', 'contracts', 'history'])
     })
 
     it('products tabs show their counts, and none when the products could not be loaded', () => {

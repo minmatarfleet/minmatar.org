@@ -93,7 +93,7 @@ class ResolveCustomFitTestCase(TestCase):
         self.assertFalse(resolve_custom_fit("   ").ok)
 
 
-@patch("market.endpoints.fitting_buy_orders.post_order.ensure_jita_check")
+@patch("market.helpers.fitting_buy_create.ensure_jita_check")
 class CustomFitOrderEndpointTestCase(TestCase):
     def setUp(self):
         cache.clear()

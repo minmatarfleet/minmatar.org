@@ -44,6 +44,72 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 
    Scoring never changes a confirmed row's relation or status and never touches a rejected one.
 
+## Standings and what we know
+
+`/intel/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
+
+- **Standing** (`IntelStanding`): one per alliance or corporation: friend, frenemy, developing, enemy or neutral. A developing one can say what we're talking about (`talking_about`): one line under its name in the list, read by everyone in the alliance. It has no audience of its own, so anything secret goes in a note. Any other standing clears it.
+- **Record** (`IntelRecord`): a structure, staging, ship cache, agreement, contact or note about a group. Every record says who can see it.
+- **Structures** on a group's page also include what pilots reported to the structure list (`EveStructure`), matched on the owner's name.
+- **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.
+- **The first day**, when no group has a standing, an editor can start from the sides of the running campaign.
+- An editor who opens a group that was never investigated queues it. Ordinary pilots create nothing by looking.
+- A **main alliance** can't fly under another one, and a group others are confirmed under can't get one: every reader takes blocs as one level.
+- Removing a group from the list deletes its standing and keeps its records. Removed records are soft-deleted.
+
+Who sees and does what (`access.py`, features in the [feature catalog](../auth/feature-catalog.md)):
+
+| Pilot | Reads records for | Adds and changes |
+| --- | --- | --- |
+| In the alliance (`intel.standings`) | everyone | no |
+| Fleet Commanders (`intel.standings.fleet_commanders`) and the intel team (`intel.affiliations`) | everyone, Fleet Commanders | yes, also confirms who flies with whom |
+| Diplomats (`intel.standings.diplomats`: the Diplomacy tribe group) | everyone, Fleet Commanders, Diplomats | yes, same |
+
+A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. The page says "Staging not known" only to pilots who would see a staging.
+
+The review queue, a group's evidence and the members check moved to `/intel/affiliations/review/`, still for `intel.affiliations` only.
+
+### Agreements, and blue in EVE
+
+An agreement is a record with one or more groups (`IntelRecord.entity` and `parties`), so it shows on the page of each: find records with
+`access.about(entity)`. Code: `backend/intel/standings/agreements.py`.
+
+- **Kinds:** non-aggression pact, non-interference and other. BearThatCares settled them on #3875's question.
+- It holds through its last day (`until`, EVE time) or until someone ends it. Ended ones are kept behind a link and can't be changed.
+- The active ones are the line under a group's name in the list.
+- `intel.tasks.read_alliance_contacts` stores our alliance's contacts (`IntelContactList`) every 15 minutes, but only while an
+  agreement says a group should be blue. It uses a pilot of ours who granted `esi-alliances.read_contacts.v1` (Executor), the executor
+  corporation's first.
+- Editors get a warning on a group's page: **Not blue in EVE** when an agreement they see says so and our contacts don't, **Still blue in
+  EVE** when that agreement ended. A corporation without a contact of its own is blue with its alliance, which the task asks EVE for. No warning for a friend who
+  stays blue, when an agreement the viewer can't see keeps them blue, or when the contacts are older than six hours.
+
+### What they probably own, and where they fight
+
+`intel.tasks.read_standing_groups` reads the kills and losses of every group with a standing once a day
+(`backend/intel/standings/kills.py`), and of a group an editor opened without giving it one, for a week. It keeps a small
+row per killmail (`IntelGroupKillmail`: ships for 35 days, moon drills, customs offices and skyhooks for 180) and stores
+the result on `IntelGroupRead`: the systems they got their kills in, and the findings of the rules in
+`backend/intel/standings/evidence.py`.
+
+| We see | We recommend | When |
+| --- | --- | --- |
+| They lost a moon drill or skyhook | The same one, on that moon or planet | At once. Twice in one place is surest |
+| They destroyed a customs office or drill | One of theirs in that spot | They had the most pilots on the kill, and didn't lose the spot later |
+| Their pilots die at one station | A staging | 5 pilots on 5 days over 2 weeks. Not at gates, in trade hubs, or where 3 other groups we read keep dying. Near a moon or planet only where they have a structure that is saved for Fleet Commanders or everyone |
+| Pilots die, then fly a new ship there within 25 minutes | A ship cache | 5 pilots on 3 days |
+| A timer on the board | The structure | It names them, or names nobody and 8 of their pilots fought there within 45 minutes of it |
+| A shared D-scan | The structure | Its name has two words of the group's name side by side |
+| They hold the system | The jump bridge | In the 5 held systems where they are most active |
+
+- Only editors get recommendations; others get no sign of them. Those from the timer board also need the timer board.
+- **Confirm** saves it as an ordinary record with the audience the Add form starts with. **Not theirs** hides it. Both are kept in
+  `IntelRecommendationDecision` and can be undone from the tab for a day.
+- After either answer, a structure destroyed later is new evidence and is recommended again. The other rules see the same
+  events every day, so one answer to those stands.
+- What the viewer already finds on the page isn't recommended. A record they may not see changes nothing for them.
+- "Fights in" is for everyone. For a very busy group it counts fewer than 30 days, and says how many.
+
 ## Reading it
 
 `intel.affiliations.resolve` is the one lookup. `bloc_for(character_id=, corporation_id=, alliance_id=)` checks the pilot's own affiliation first, then their corporation's, then their alliance's. `bloc_for_group(kind, id)` does the same for one group.
@@ -65,7 +131,9 @@ Readers:
 
 The database is intel: it shows what we know about other groups. Access is split like this:
 - Bloc names appear in the tools only for pilots who can see intel (`intel.view`).
-- The evidence, the review queue and the members check need `intel.affiliations`.
+- Anyone in the alliance sees which groups fly together on a group's page, also likely ones, without the evidence.
+- The evidence behind a group's links also shows to Fleet Commanders and Diplomats, who confirm or reject them there. They can't decide about pilots, or correct a relation or a bloc.
+- The review queue, pilots' evidence and the members check need `intel.affiliations`.
 - The members check produces leads, not proof: a merc contract or a third party on the same brawl looks the same.
 
 ## Operations

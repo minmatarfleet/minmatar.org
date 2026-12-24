@@ -1,14 +1,17 @@
 """POST "" - add a hull to SRP with its first amount."""
 
+from django.db import transaction
 from eveuniverse.models import EveType
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
+from manage_hub.changes import added
 from srp.endpoints.programs.schemas import (
     CreateProgramRequest,
     ShipReimbursementProgramAmountResponse,
 )
+from srp.fleet_roles import role_from_class
 from srp.models import ShipReimbursementProgram, ShipReimbursementProgramAmount
 
 SHIP_CATEGORY_ID = 6
@@ -43,10 +46,16 @@ def post_program(request, payload: CreateProgramRequest):
         return 400, {"detail": "Not a ship"}
     if ShipReimbursementProgram.objects.filter(eve_type=ship).exists():
         return 400, {"detail": f"{ship.name} already has an SRP amount"}
-    program = ShipReimbursementProgram.objects.create(eve_type=ship)
-    amount = ShipReimbursementProgramAmount.objects.create(
-        program=program, srp_value=payload.srp_value
-    )
+    with transaction.atomic():
+        program = ShipReimbursementProgram.objects.create(
+            eve_type=ship,
+            fleet_role=payload.fleet_role
+            or role_from_class(ship.eve_group.name),
+        )
+        amount = ShipReimbursementProgramAmount.objects.create(
+            program=program, srp_value=payload.srp_value
+        )
+        added(request.user, program)
     return {
         "id": amount.id,
         "program_id": program.id,

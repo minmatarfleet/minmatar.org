@@ -42,6 +42,8 @@ try {
 
     character_assets.location_icons = location_icons_sorted
 } catch (error) {
+    // Another corporation's pilot.
+    if (error.cause === 403) return HTTP_403_Forbidden()
     get_character_assets_error = error
 }
 

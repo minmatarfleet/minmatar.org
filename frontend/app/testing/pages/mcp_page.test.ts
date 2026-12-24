@@ -12,16 +12,19 @@ import Page from '@/pages/mcp/index.astro'
 import { ADMIN_GROUPS, GROUP_TOOLS, PERSONA_GROUPS, type McpPersona } from '@/data/mcp/tools'
 import contract from '../contracts/agent_pilot_tools.json'
 
-const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean }>
+const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean, area: string, changes: boolean }>
+
+// The gates every member passes once the areas are switched on.
+const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer']
 
 // The gates each role passes (backend/agent_access/pilot.py, "Gates").
 const PASSES: Record<McpPersona, string[]> = {
-    member: ['everyone', 'mcp_member'],
-    director: ['everyone', 'mcp_member', 'corporation_leader', 'leader_or_executor'],
-    executor: ['everyone', 'mcp_member', 'alliance_executor', 'leader_or_executor'],
-    proposer: ['everyone', 'mcp_member', 'doctrine_reader', 'doctrine_proposer'],
-    readiness: ['everyone', 'mcp_member', 'doctrine_reader', 'readiness_chief'],
-    superuser: ['everyone', 'mcp_member', 'corporation_leader', 'alliance_executor', 'leader_or_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    member: MEMBER,
+    director: [...MEMBER, 'team_leader', 'corporation_leader'],
+    executor: [...MEMBER, 'team_leader', 'alliance_executor'],
+    proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
+    readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
+    superuser: [...MEMBER, 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {
@@ -71,6 +74,19 @@ describe('/mcp/ page', () => {
                 expect(TOOLS[name].admin, `${group}: ${name}`).toBe(ADMIN_GROUPS.includes(group as keyof typeof GROUP_TOOLS))
             }
         }
+    })
+
+    test('every tool a pilot can get is on the page', () => {
+        const listed = new Set<string>(Object.values(GROUP_TOOLS).flat())
+        const missing = Object.keys(TOOLS).filter((name) => !TOOLS[name].admin && !listed.has(name))
+
+        expect(missing).toEqual([])
+    })
+
+    test('says that areas open one at a time', async () => {
+        const { html } = await render_page()
+
+        expect(html).toContain('Areas open one at a time')
     })
 
     test('each role is offered only tools its gates let it use', () => {

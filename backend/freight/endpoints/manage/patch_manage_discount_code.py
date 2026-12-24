@@ -74,5 +74,6 @@ def patch_manage_discount_code(
         record_change(
             request.user,
             f"Freight discount code {row.code}: {', '.join(changes)}",
+            screen="freight_routes",
         )
     return 200, one_code_schema(row.pk)

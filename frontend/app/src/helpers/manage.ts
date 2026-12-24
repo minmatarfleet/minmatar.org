@@ -3,13 +3,15 @@ import type { ManageQueue, ManageSummary } from '@dtypes/api.minmatar.org'
 import { can, feature_allows, legacy_superuser, type GateContext, type GateKey } from '@helpers/gates'
 
 /**
- * The Manage hub registry (src/json/manage_screens.json): every settings
- * screen with its group, route and the gate its page opens with, plus the
- * queues the hub counts. The backend decides access from its copy
+ * Admin's registry (src/json/manage_screens.json): every settings screen
+ * with its area (`group`), route and the gate its page opens with, plus the
+ * queues Admin counts. The backend decides access from its copy
  * (backend/manage_hub/screens.py); its tests fail when the two drift.
  */
 
-export type ManageGroupKey = 'tasks' | 'fleets' | 'market' | 'content' | 'learning' | 'ships' | 'people'
+export type ManageGroupKey = 
+    | 'corporations' | 'tribes' | 'fleets' | 'ships' | 'market'
+    | 'industry' | 'learning' | 'content' | 'pilots' | 'site'
 export type ManageScreenKey =
     | 'task_rules' | 'weekly_dm'
     | 'campaigns' | 'payout_codes' | 'npsi_feeds' | 'structure_timers'
@@ -17,7 +19,8 @@ export type ManageScreenKey =
     | 'help_tickets' | 'post_tags' | 'reddit' | 'creators'
     | 'guides' | 'certificates' | 'onboarding' | 'skillsets'
     | 'doctrines' | 'srp_amounts'
-    | 'tribes' | 'surveys' | 'esi_health'
+    | 'tribes' | 'surveys' | 'esi_health' | 'media'
+    | 'affiliation_types' | 'industry_settings' | 'assistants'
 export type ManageQueueKey = 'doctrine_changes' | 'reddit_posts' | 'payout_codes' | 'npsi_feeds'
 
 export interface ManageScreenDefinition {
@@ -27,7 +30,7 @@ export interface ManageScreenDefinition {
     /** The site gate the page opens with. */
     gate?:  GateKey;
     /** Or the backend check the page asks the API for. */
-    check?: 'lp_desk';
+    check?: 'lp_desk' | 'assistants';
 }
 
 export interface ManageQueueDefinition {
@@ -45,25 +48,26 @@ export function manage_screen(key: string): ManageScreenDefinition | undefined {
 }
 
 /**
- * The feature the API checks behind the page without a site gate
- * (industry/endpoints/loyalty/auth_helpers.py).
+ * What the API checks behind a page without a site gate: the LP desk's feature
+ * (industry/endpoints/loyalty/auth_helpers.py), and superusers only for
+ * Assistants (manage_hub/assistants_router.py).
  */
-const CHECK_FEATURES: Record<NonNullable<ManageScreenDefinition['check']>, string> = {
-    lp_desk: 'industry.loyalty.manage',
+const CHECKS: Record<NonNullable<ManageScreenDefinition['check']>, (gates: GateContext) => boolean> = {
+    lp_desk: (gates) => gates.features.includes('industry.loyalty.manage'),
+    assistants: legacy_superuser,
 }
 
 /**
- * The `manage.hub` gate: the user can reach at least one manage screen.
- * Decided from the gates the page already loaded, so the Neocom can ask on
- * every page without an API call. The hub page itself lists screens from
- * GET /api/manage/summary, which also runs the API-side checks.
+ * The screens the user can open, in registry order. Decided from the gates
+ * the page already loaded, so the sidebar can ask on every page without an
+ * API call. Each page still checks its own gate.
  */
-export function can_manage_hub(gates: GateContext): boolean {
-    if (!gates.user_id) return false
+export function reachable_manage_screens(gates: GateContext): ManageScreenDefinition[] {
+    if (!gates.user_id) return []
 
-    return MANAGE_SCREENS.some((screen) => {
+    return MANAGE_SCREENS.filter((screen) => {
         if (screen.check)
-            return gates.features.includes(CHECK_FEATURES[screen.check])
+            return CHECKS[screen.check](gates)
         // Custom gate (helpers/doctrine_editor.ts): superuser or the feature.
         if (screen.gate === 'fittings.doctrine.edit')
             return (gates.gate_source !== 'features' && legacy_superuser(gates))

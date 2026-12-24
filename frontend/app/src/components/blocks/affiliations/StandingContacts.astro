@@ -1,0 +1,105 @@
+---
+/** "Who to talk to": their pilot, the role, and who on our side does. */
+import type { IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    records:    IntelRecord[];
+    can_edit:   boolean;
+    standing:   IntelStandingValue | null;
+    url:        string;
+}
+
+const { records, can_edit, standing, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_player_icon } from '@helpers/eve_image'
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+---
+
+<section class="[ standing-section ]">
+    <h2>
+        {t('intel.standings.contacts')}
+        {records.some((record) => record.audience !== 'alliance') &&
+            <span title={t('intel.standings.not_everyone')}><LockIcon aria-hidden="true" /><span class="[ sr-only ]">{t('intel.standings.not_everyone')}</span></span>
+        }
+    </h2>
+    <ul class="[ standing-contacts ]" role="list">
+        {records.map((record) => (
+            <li>
+                <img src={get_player_icon(record.character_id ?? 1, 128)} alt="" width="64" height="64" loading="lazy" />
+                <div>
+                    <strong>{record.character_name}</strong>
+                    {record.role && <span>{record.role}</span>}
+                    {record.our_character_name && <small>{t('intel.standings.talks_to').replace('~PILOT', record.our_character_name)}</small>}
+                </div>
+                <div class="[ standing-contacts__links ]">
+                    {record.discord_name && (record.discord_id
+                        ? <a class="[ standing-link ]" href={`https://discord.com/users/${record.discord_id}`} target="_blank" rel="noopener noreferrer">{t('intel.standings.discord').replace('~NAME', record.discord_name)}</a>
+                        : <span>{t('intel.standings.discord').replace('~NAME', record.discord_name)}</span>
+                    )}
+                    {can_edit &&
+                        <DialogButton styless max_width="34rem" class="[ standing-link ]" aria-label={t('intel.standings.change_named').replace('~NAME', record.character_name)}>
+                            {t('intel.standings.change')}
+                            <StandingRecordForm slot="dialog" kind="contact" url={url} standing={standing} record={record} />
+                        </DialogButton>
+                    }
+                </div>
+            </li>
+        ))}
+    </ul>
+</section>
+
+<style lang="scss">
+    .standing-contacts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+        gap: var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-s);
+            padding: var(--space-s);
+            background: var(--component-background);
+        }
+
+        li > div {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        img { border-radius: 50%; }
+        strong { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+
+        .standing-contacts__links {
+            align-items: flex-end;
+            gap: var(--space-3xs);
+            margin-left: auto;
+            font-size: var(--step--1);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .standing-contacts {
+            gap: 0;
+
+            li {
+                padding: var(--space-xs) 0;
+                border-bottom: 1px solid var(--border-color);
+                background: none;
+            }
+        }
+    }
+</style>

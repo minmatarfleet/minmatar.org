@@ -9,6 +9,7 @@ from django.test import Client, override_settings
 
 from app.test import TestCase
 from app.testing import make_token
+from audit.models import AuditEntry
 from discord.models import DiscordGuild
 from eveonline.constants import (
     MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
@@ -209,6 +210,17 @@ class CorporationFleetFollowTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(TribeGroupCorporationFollow.objects.exists())
         self.assertEqual(response.json()["follows"], [])
+        # Both are listed under Admin › Changes, for this corporation.
+        lines = AuditEntry.objects.filter(
+            screen="corporation_settings", corporation_id=98838663
+        )
+        self.assertEqual(
+            [
+                "M-EXC: asked to follow a tribe group's fleets",
+                "M-EXC: stopped following a tribe group's fleets",
+            ],
+            list(lines.order_by("id").values_list("summary", flat=True)),
+        )
 
     @patch(CLIENT)
     def test_warnings_for_missing_here(self, client):

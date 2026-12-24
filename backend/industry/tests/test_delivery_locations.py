@@ -4,12 +4,14 @@ import json
 import uuid
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.testing import make_community_member
 from app.test import TestCase
+from campaigns.tests.helpers import make_campaign
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter, EveLocation
 from groups.helpers.feature_access import clear_feature_cache
@@ -190,6 +192,28 @@ class DeliveryLocationTestCase(TestCase):
         self.assertTrue(rows[1]["deployment"])
         self.assertFalse(rows[1]["costed"])
         self.assertEqual(rows[1]["dock_tickers"], ["EXB"])
+
+    def test_a_campaign_deployment_shows_to_the_alliance_only(self):
+        self.forward.deployment_campaign = make_campaign()
+        self.forward.save()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        order, _ = self._order_at(self.forward)
+        home_order, _ = self._order_at(self.home)
+        url = f"/api/industry/orders/{order.pk}"
+
+        self.assertIsNone(self.client.get(url).json()["location"])
+        listed = {
+            row["id"]: row["location"]
+            for row in self.client.get("/api/industry/orders").json()
+        }
+        self.assertIsNone(listed[order.pk])
+        self.assertEqual(
+            listed[home_order.pk]["location_id"], self.home.location_id
+        )
+
+        body = self.client.get(url, **self._auth()).json()
+        self.assertEqual(body["location"]["short_name"], "Forward")
 
     def test_create_order_to_a_delivery_location(self):
         self._market_member()

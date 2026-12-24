@@ -352,3 +352,68 @@ class SentryScrubTests(SimpleTestCase):
             scrub_query_string({"code_verifier": "V", "a": "b"}),
             {"code_verifier": "[Filtered]", "a": "b"},
         )
+
+
+class EnvIntTestCase(SimpleTestCase):
+    def test_reads_a_number_and_falls_back_on_junk(self):
+        # pylint: disable=protected-access
+        with patch.dict(os.environ, {"SENTRY_MAX_VALUE_LENGTH": "8192"}):
+            self.assertEqual(
+                monitoring._env_int("SENTRY_MAX_VALUE_LENGTH", 4096), 8192
+            )
+        with patch.dict(os.environ, {"SENTRY_MAX_VALUE_LENGTH": "lots"}):
+            self.assertEqual(
+                monitoring._env_int("SENTRY_MAX_VALUE_LENGTH", 4096), 4096
+            )
+        with patch.dict(os.environ, {"SENTRY_MAX_VALUE_LENGTH": "0"}):
+            self.assertEqual(
+                monitoring._env_int("SENTRY_MAX_VALUE_LENGTH", 4096), 4096
+            )
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SENTRY_MAX_VALUE_LENGTH", None)
+            self.assertEqual(
+                monitoring._env_int("SENTRY_MAX_VALUE_LENGTH", 4096), 4096
+            )
+
+
+class WhereaboutsTests(SimpleTestCase):
+    """Which pilot has which ship where stays out of Sentry."""
+
+    @staticmethod
+    def event(url, module):
+        return {
+            "request": {"url": url, "data": {"pilots": [1]}},
+            "exception": {
+                "values": [
+                    {
+                        "stacktrace": {
+                            "frames": [
+                                {"module": module, "vars": {"pile": "x"}},
+                                {"module": "django.db", "vars": {"sql": "x"}},
+                            ]
+                        }
+                    },
+                    {"stacktrace": None},
+                ]
+            },
+        }
+
+    def frames(self, event):
+        return event["exception"]["values"][0]["stacktrace"]["frames"]
+
+    def test_errors_in_the_assets_pages_keep_no_variables(self):
+        for url, module in (
+            ("https://api/api/idle-assets/alliance/asks", "django.core"),
+            ("https://api/api/notifications/", "idle_assets.helpers.asks"),
+        ):
+            event = before_send(self.event(url, module), {})
+            self.assertNotIn("data", event["request"])
+            for frame in self.frames(event):
+                self.assertNotIn("vars", frame)
+
+    def test_other_errors_keep_theirs(self):
+        event = before_send(
+            self.event("https://api/api/fleets/", "fleets.models"), {}
+        )
+        self.assertIn("data", event["request"])
+        self.assertIn("vars", self.frames(event)[0])

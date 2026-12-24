@@ -166,7 +166,9 @@ def create_guide(request, payload: ManageLearningRequest):
         return _error("That slug is taken.")
     item = Learning()
     _apply_guide(item, payload)
-    record_audit(request.user, f"Created learning guide {item.slug}")
+    record_audit(
+        request.user, f"Created learning guide {item.slug}", screen="guides"
+    )
     return _guide_schema(item)
 
 
@@ -198,7 +200,9 @@ def update_guide(request, slug: str, payload: ManageLearningRequest):
     ):
         return _error("That slug is taken.")
     _apply_guide(item, payload)
-    record_audit(request.user, f"Edited learning guide {item.slug}")
+    record_audit(
+        request.user, f"Edited learning guide {item.slug}", screen="guides"
+    )
     return _guide_schema(item)
 
 
@@ -293,7 +297,9 @@ def create_certificate(request, payload: ManageCertificateRequest):
         return _error("That slug is taken.")
     cert = Certificate()
     _apply_certificate(cert, payload)
-    record_audit(request.user, f"Created certificate {cert.slug}")
+    record_audit(
+        request.user, f"Created certificate {cert.slug}", screen="certificates"
+    )
     return _certificate_schema(cert)
 
 
@@ -329,6 +335,7 @@ def order_certificates(request, payload: ManageCertificateOrderRequest):
         record_audit(
             request.user,
             "Reordered certificates: " + ", ".join(c.slug for c in ordered),
+            screen="certificates",
         )
     return [_certificate_schema(c) for c in Certificate.objects.all()]
 
@@ -357,7 +364,9 @@ def update_certificate(request, slug: str, payload: ManageCertificateRequest):
     ):
         return _error("That slug is taken.")
     _apply_certificate(cert, payload)
-    record_audit(request.user, f"Edited certificate {cert.slug}")
+    record_audit(
+        request.user, f"Edited certificate {cert.slug}", screen="certificates"
+    )
     return _certificate_schema(cert)
 
 
@@ -405,6 +414,7 @@ def _change_award(request, payload: ManageAwardRequest, *, award: bool):
         request.user,
         f"{verb} certificate {cert.slug} "
         f"{'to' if award else 'from'} {user.username}: {reason}",
+        screen="certificates",
     )
     return ManageAwardResponse(
         username=user.username, certificate_slug=cert.slug, awarded=award
@@ -486,7 +496,9 @@ def bump_onboarding(request, program_type: str):
     program.version = uuid.uuid4()
     program.save(update_fields=["version"])
     record_audit(
-        request.user, f"Bumped onboarding program {program_type} version"
+        request.user,
+        f"Bumped onboarding program {program_type} version",
+        screen="onboarding",
     )
     return _onboarding_schema(program)
 
@@ -589,7 +601,9 @@ def create_skillset(request, payload: ManageSkillsetRequest):
         return _error(message)
     skillset = EveSkillset()
     _apply_skillset(skillset, payload)
-    record_audit(request.user, f"Created skillset {skillset.name}")
+    record_audit(
+        request.user, f"Created skillset {skillset.name}", screen="skillsets"
+    )
     return skillset_schema(skillset)
 
 
@@ -619,11 +633,14 @@ def update_skillset(request, skillset_id: int, payload: ManageSkillsetRequest):
         return _error(message)
     was_active = skillset.is_active
     _apply_skillset(skillset, payload)
-    record_audit(request.user, f"Edited skillset {skillset.name}")
+    record_audit(
+        request.user, f"Edited skillset {skillset.name}", screen="skillsets"
+    )
     if skillset.is_active != was_active:
         record_audit(
             request.user,
             f"{'Restored' if skillset.is_active else 'Retired'} skillset "
             f"{skillset.name}",
+            screen="skillsets",
         )
     return skillset_schema(skillset)

@@ -35,69 +35,57 @@ const panels = [
 ]
 const tabs = panels.map((panel) => ({ id: panel.id, label: t(t_key('esi_health.tab_', panel.id)) }))
 
-const breadcrumbs = [
-    { page_title: t('manage.page_title'), accumulated_path: translatePath('/manage/') },
-    { page_title: page_title, accumulated_path: translatePath('/manage/esi-health/') },
-]
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import Button from '@components/blocks/Button.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
 import EsiMessagePreview from '@components/blocks/esi_health/EsiMessagePreview.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('esi_health.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title} role={t('esi_health.role')} fact={t('esi_health.fact')}>
-                <Fragment slot="actions">
-                    <Button color="transparent" href={translatePath('/manage/')}>{t('esi_health.back')}</Button>
-                    {ready.length > 0 &&
-                        <ConfirmAction
-                            label={t('esi_health.message_pilots')}
-                            title={t('esi_health.message_title').replace('~COUNT', String(ready.length))}
-                            consequence=""
-                            confirm_label={t('esi_health.message_confirm').replace('~COUNT', String(ready.length))}
-                            url={translatePath('/partials/esi_health_component/?part=message')}
-                            target="#esi-health-message-result"
-                            swap="innerHTML"
-                            color="fleet-red"
-                            size="lg"
-                        >
-                            <Fragment slot="consequence">
-                                {t('esi_health.message_consequence').replace('~COUNT', String(ready.length))}
-                                {skipped > 0 && ` ${t('esi_health.message_consequence_skipped').replace('~COUNT', String(skipped))}`}
-                                {preview && <EsiMessagePreview preview={preview} />}
-                                <small class="[ esi-note ]">{t('esi_health.message_limits')}</small>
-                            </Fragment>
-                        </ConfirmAction>
-                    }
+<AdminPage
+    screen="esi_health"
+    page_title={page_title}
+    meta_description={t('esi_health.description')}
+>
+    <Fragment slot="actions">
+        {ready.length > 0 &&
+            <ConfirmAction
+                label={t('esi_health.message_pilots')}
+                title={t('esi_health.message_title').replace('~COUNT', String(ready.length))}
+                consequence=""
+                confirm_label={t('esi_health.message_confirm').replace('~COUNT', String(ready.length))}
+                url={translatePath('/partials/esi_health_component/?part=message')}
+                target="#esi-health-message-result"
+                swap="innerHTML"
+                color="fleet-red"
+                size="lg"
+            >
+                <Fragment slot="consequence">
+                    {t('esi_health.message_consequence').replace('~COUNT', String(ready.length))}
+                    {skipped > 0 && ` ${t('esi_health.message_consequence_skipped').replace('~COUNT', String(skipped))}`}
+                    {preview && <EsiMessagePreview preview={preview} />}
+                    <small class="[ esi-note ]">{t('esi_health.message_limits')}</small>
                 </Fragment>
-            </ManageHero>
-            <div id="esi-health-message-result" aria-live="polite"></div>
-        </Flexblock>
+            </ConfirmAction>
+        }
+    </Fragment>
 
-        <SectionTabs aria_label={t('esi_health.tabs_label')} id_prefix="esi-health" tabs={tabs}>
-            {panels.map((panel, index) =>
-                <SectionTabPanel id={panel.id} id_prefix="esi-health" is_default={index === 0}>
-                    <LazyPartial url={translatePath(panel.partial)} trigger="reveal" swap="outerHTML">
-                        <p class="[ loading ]">{t('loading')}</p>
-                    </LazyPartial>
-                </SectionTabPanel>
-            )}
-        </SectionTabs>
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    {/* What the message buttons here and in the lists answer with. */}
+    <div id="esi-health-message-result" aria-live="polite"></div>
+
+    <SectionTabs aria_label={t('esi_health.tabs_label')} id_prefix="esi-health" tabs={tabs}>
+        {panels.map((panel, index) =>
+            <SectionTabPanel id={panel.id} id_prefix="esi-health" is_default={index === 0}>
+                <LazyPartial url={translatePath(panel.partial)} trigger="reveal" swap="outerHTML">
+                    <p class="[ loading ]">{t('loading')}</p>
+                </LazyPartial>
+            </SectionTabPanel>
+        )}
+    </SectionTabs>
+</AdminPage>
 
 <style lang="scss">
     .esi-note {

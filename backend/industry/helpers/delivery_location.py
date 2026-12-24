@@ -3,18 +3,20 @@
 from industry.helpers.facility_api import facility_key_for_system
 from structures import dock_access
 from structures.locations import visible_locations
+from structures.stagings import hidden_deployment_ids
 
 
 def shown_location_ids(user, location_ids) -> set[int]:
     """Which of these locations the viewer may see named. Orders are public;
     where they deliver follows the location's audience on the structure
-    browser."""
+    browser, and a deployment only shows to those who may know of it."""
     ids = {pk for pk in location_ids if pk is not None}
     if not ids:
         return ids
     return set(
         visible_locations(user, include_deleted=True)
         .filter(pk__in=ids)
+        .exclude(location_id__in=hidden_deployment_ids(user))
         .values_list("pk", flat=True)
     )
 

@@ -2,6 +2,7 @@
  * Sibling pages shown as tabs under a PageHeading (#3619). Each group is defined
  * once here, so every page in the group shows the same tabs in the same order.
  */
+import { EXPORTS_PATH } from '@helpers/exports'
 import type { PageHeadingTab } from '@dtypes/layout_components'
 import { PRICES_PARAM } from '@helpers/loyalty_prices'
 
@@ -16,11 +17,12 @@ export function orders_tabs(t: Translate, translatePath: TranslatePath): PageHea
     ]
 }
 
-/** One order (#3817). Its managers also get the gear. */
-export function order_tabs(t: Translate, translatePath: TranslatePath, order_id: number, can_manage: boolean): PageHeadingTab[] {
+/** One order (#3817). Fittings shows for pilots with ships to fit on it (#3891), the gear for managers. */
+export function order_tabs(t: Translate, translatePath: TranslatePath, order_id: number, can_manage: boolean, has_fittings = false): PageHeadingTab[] {
     const path = `/industry/orders/${order_id}`
     return [
         { id: 'items', label: t('page_tabs.items'), href: translatePath(`${path}/`) },
+        ...(has_fittings ? [{ id: 'fittings', label: t('order_fittings.tab'), href: translatePath(`${path}/fittings/`) }] : []),
         { id: 'coordinators', label: t('industry.orders.coordinators.title'), href: translatePath(`${path}/coordinators/`) },
         { id: 'loyalty_points', label: t('industry.loyalty.page_title'), href: translatePath(`${path}/loyalty-points/`) },
         ...(can_manage ? [{ id: 'settings', label: t('industry.orders.manage.title'), href: translatePath(`${path}/settings/`), icon: 'cog' as const }] : []),
@@ -81,13 +83,43 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
     ]
 }
 
+export function ship_orders_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'order', label: t('page_tabs.order'), href: translatePath('/market/ship-orders/') },
+        { id: 'yours', label: t('page_tabs.your_orders'), href: translatePath('/market/ship-orders/yours/') },
+        { id: 'supply', label: t('page_tabs.supply'), href: translatePath('/market/ship-orders/supply/') },
+    ]
+}
+
 /** Freight settings is the gear at the end, for freight managers (`freight.manage`) only. */
-export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
+/** Ships shows for whoever "Who can see Ships" lets in (`freight.ships`), the gear for freight managers. */
+export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean, can_see_ships = false): PageHeadingTab[] {
     return [
         { id: 'calculator', label: t('page_tabs.calculator'), href: translatePath('/market/freight/calculator/') },
+        ...(can_see_ships ? [{ id: 'ships', label: t('page_tabs.ships'), href: translatePath('/market/freight/ships/') }] : []),
         { id: 'contracts', label: t('page_tabs.contracts'), href: translatePath('/market/freight/contracts/') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/freight/contracts/history/') },
         ...(can_manage ? [{ id: 'settings', label: t('freight.routes.link'), href: translatePath('/market/freight/routes/'), icon: 'cog' as const }] : []),
+    ]
+}
+
+/** Freight's tabs on the Exports page alone: while it is hidden, no other Freight page has the tab (docs/idle-assets.md). */
+export function exports_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [...freight_tabs(t, translatePath, false), { id: 'exports', label: t('exports.tab'), href: translatePath(EXPORTS_PATH) }]
+}
+
+/** Assets nobody uses (docs/idle-assets.md). Hidden for now: no other page links here. The API says who has the last three. */
+export function assets_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    { corporation = false, alliance = false, settings = false } = {},
+): PageHeadingTab[] {
+    return [
+        { id: 'idle', label: t('assets_page.tab.idle'), href: translatePath('/assets/') },
+        { id: 'everything', label: t('assets_page.tab.everything'), href: translatePath('/assets/everything/') },
+        ...(corporation ? [{ id: 'corporation', label: t('assets_page.tab.corporation'), href: translatePath('/assets/corporation/') }] : []),
+        ...(alliance ? [{ id: 'alliance', label: t('assets_page.tab.alliance'), href: translatePath('/assets/alliance/') }] : []),
+        ...(settings ? [{ id: 'settings', label: t('assets_page.tab.settings'), href: translatePath('/assets/settings/'), icon: 'cog' as const }] : []),
     ]
 }
 
@@ -98,6 +130,20 @@ export function buyback_tabs(t: Translate, translatePath: TranslatePath, can_man
         { id: 'buy', label: t('page_tabs.buy'), href: translatePath('/market/buyback/buy/') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/buyback/history/') },
         ...(can_manage ? [{ id: 'settings', label: t('manage.buyback.crumb'), href: translatePath('/market/buyback/settings/'), icon: 'cog' as const }] : []),
+    ]
+}
+
+/** Your losses is for whoever can claim, and SRP amounts the gear at the end, for SRP managers (`srp.programs.manage`) only. */
+export function srp_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    { can_claim = false, can_manage = false } = {},
+): PageHeadingTab[] {
+    return [
+        { id: 'overview', label: t('page_tabs.overview'), href: translatePath('/ships/srp/') },
+        ...(can_claim ? [{ id: 'losses', label: t('srp.loss.title'), href: translatePath('/ships/srp/losses/') }] : []),
+        { id: 'queue', label: t('ships.srp.queue.page_title'), href: translatePath('/ships/srp/queue/') },
+        ...(can_manage ? [{ id: 'amounts', label: t('admin_srp.page_title'), href: translatePath('/ships/srp/programs/'), icon: 'cog' as const }] : []),
     ]
 }
 
@@ -116,9 +162,11 @@ export function loyalty_tabs(
     ]
 }
 
-export function market_ops_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+/** Pass a `translatePath` that adds the market and the view, so switching tabs keeps them. */
+export function market_seeding_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
-        { id: 'sell_orders', label: t('market_ops.tab.sell_orders'), href: translatePath('/market/ops/') },
-        { id: 'contracts', label: t('market_ops.tab.contracts'), href: translatePath('/market/ops/contracts/') },
+        { id: 'items', label: t('seeding.tab.items'), href: translatePath('/market/ops/') },
+        { id: 'fits', label: t('seeding.tab.fits'), href: translatePath('/market/ops/contracts/') },
+        { id: 'report', label: t('seeding.tab.report'), href: translatePath('/market/ops/report/') },
     ]
 }

@@ -21,6 +21,9 @@ FC role is removed (the Discord sync included) or the campaign is over
 (``fleets.helpers.ally_fleets.cancel_orphaned_ally_fleets``), and refreshes
 the alliance #schedule when a campaign's status or disclosure changes, since
 allied fleets without an audience are listed there only while it runs.
+
+And keeps the titles of the campaign's battle reports matched to its
+disclosure (``services.battle_report_link.retitle_reports``).
 """
 
 from __future__ import annotations
@@ -41,7 +44,13 @@ from campaigns.models import (
     CampaignStructure,
     CampaignSystem,
 )
-from campaigns.services import coordinators, deployments, discord_posts, roles
+from campaigns.services import (
+    battle_report_link,
+    coordinators,
+    deployments,
+    discord_posts,
+    roles,
+)
 from campaigns.services import structures as structure_service
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter
@@ -258,6 +267,18 @@ def campaign_alliance_schedule(sender, instance: Campaign, created, **kwargs):
     from fleets.tasks import queue_fleet_schedule_refresh
 
     queue_fleet_schedule_refresh()
+
+
+@receiver(
+    post_save, sender=Campaign, dispatch_uid="campaigns_battle_report_titles"
+)
+def campaign_battle_report_titles(
+    sender, instance: Campaign, created, **kwargs
+):
+    before = getattr(instance, "schedule_fields_before", None)
+    if created or before is None or before[1] == instance.undisclosed:
+        return
+    battle_report_link.retitle_reports(instance)
 
 
 @receiver(

@@ -16,9 +16,8 @@ from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
 from authentication import AuthBearer, has_service_account_permission
 from discord.models import DiscordUser
 from groups.helpers.feature_access import can_use_feature
-from intel.services.tasks import claimed_task, delivery_label, link_delivery
 
-from audit.models import AuditEntry
+from audit.helpers import record_change
 from feed.models import FeedMonitoredSystem
 from structures.helpers import (
     get_skyhook_details,
@@ -86,9 +85,6 @@ class EveStructureTimerRequest(BaseModel):
     timer: datetime = None
     campaign_id: int | None = None
     fitting: str | None = Field(default=None, max_length=MAX_FITTING_CHARS)
-    # The intel task this timer is for. A taken task also lets its scout add
-    # a timer for its system without the timers feature.
-    task_id: int | None = None
     # Set by the Discord bot only: the member who submitted /timer. The API
     # checks that member's rights, not the bot's, and ignores the field from
     # any other caller.
@@ -125,13 +121,6 @@ class EveStructureTimerResponse(BaseModel):
     repair_ends: datetime
 
 
-class CreatedTimerResponse(EveStructureTimerResponse):
-    """POST /timers. With a task_id, ``task_linked`` says whether the task
-    took the timer; it is saved either way."""
-
-    task_linked: bool | None = None
-
-
 class EveStructureTimerAlreadyReportedResponse(BaseModel):
     """409 from POST /timers: the timer is already on the board. `timer` is
     null when the caller may not see it (a campaign-only pilot whose
@@ -139,8 +128,6 @@ class EveStructureTimerAlreadyReportedResponse(BaseModel):
 
     detail: str
     timer: EveStructureTimerResponse | None = None
-    # Whether the caller's intel task took the timer; null without a task.
-    task_linked: bool | None = None
 
 
 @router.get(
@@ -199,7 +186,7 @@ def get_structure_timers(request, active: bool = True):
         "that timer."
     ),
     response={
-        200: CreatedTimerResponse,
+        200: EveStructureTimerResponse,
         403: ErrorResponse,
         400: ErrorResponse,
         409: EveStructureTimerAlreadyReportedResponse,
@@ -220,8 +207,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     Parse this and create an EveStructureTimer
     """
     user = _timer_author(request.user, payload)
-    allowed, task = _timer_permission(user, payload)
-    if not allowed:
+    if not _may_add_timer(user, payload):
         return 403, ErrorResponse(detail=_refusal(user))
 
     # Parse the request
@@ -250,16 +236,8 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     if invalid:
         return 400, ErrorResponse(detail=invalid)
 
-    # Before the duplicate check, so a task only reaches its own system.
-    if task and not _in_system(structure_response.location, task.system_name):
-        return 403, ErrorResponse(
-            detail=f"Your task only covers {task.system_name}."
-        )
-
     existing = _already_reported_timer(structure_response)
     if existing:
-        # The scout still found it, so it counts for their task.
-        delivery = _deliver_timer(user, payload, structure_response, existing)
         visible = can_use_feature(user, "structures.timers.view") or (
             payload.campaign_id is not None
             and existing.campaign_id == payload.campaign_id
@@ -267,9 +245,6 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
         return 409, EveStructureTimerAlreadyReportedResponse(
             detail="Already reported",
             timer=_timer_response(existing) if visible else None,
-            task_linked=(
-                None if payload.task_id is None else delivery is not None
-            ),
         )
 
     # Create the structure timer. A campaign that cannot take it (a system
@@ -294,28 +269,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
         return 400, ErrorResponse(detail=str(e))
 
     logger.info("Timer %d submitted by %s", timer.id, user.username)
-    delivery = _deliver_timer(user, payload, structure_response, timer)
-
-    return {
-        **_timer_response(timer),
-        "task_linked": (
-            None if payload.task_id is None else delivery is not None
-        ),
-    }
-
-
-def _deliver_timer(user, payload, structure_response, timer):
-    """Link a timer to the caller's intel task, labelled with their words."""
-    return link_delivery(
-        user,
-        payload.task_id,
-        timer=timer,
-        label=delivery_label(
-            structure_response.location,
-            payload.type.value.replace("_", " ").title(),
-            structure_response.structure_name,
-        ),
-    )
+    return _timer_response(timer)
 
 
 # Two reports of one structure's timer differ by how the pilot read or typed
@@ -356,12 +310,6 @@ def _system_names(location: str) -> list[str]:
     location = (location or "").strip()
     planet_system = re.sub(r"\s+[IVXLC]+$", "", location)
     return list(dict.fromkeys([location, planet_system or location]))
-
-
-def _in_system(location: str, system_name: str) -> bool:
-    return system_name.lower() in (
-        name.lower() for name in _system_names(location)
-    )
 
 
 def _known_solar_system(location: str) -> bool:
@@ -433,20 +381,13 @@ def _refusal(user) -> str:
     return UNLINKED_DISCORD if user is None else "Permission denied"
 
 
-def _timer_permission(user, payload):
-    """``(allowed, task)``: ``task`` is set when only a taken intel task lets
-    them add the timer. A task never covers a timer on a campaign. Nobody
-    may as an unlinked Discord user (``None``) or an inactive account."""
+def _may_add_timer(user, payload) -> bool:
+    """Not as an unlinked Discord user (``None``) or an inactive account."""
     if user is None or not user.is_active:
-        return False, None
-    if can_use_feature(
+        return False
+    return can_use_feature(
         user, "structures.timers.manage"
-    ) or _campaign_timer_editor(user, payload.campaign_id):
-        return True, None
-    if payload.campaign_id:
-        return False, None
-    task = claimed_task(user, payload.task_id)
-    return task is not None, task
+    ) or _campaign_timer_editor(user, payload.campaign_id)
 
 
 def _campaign_timer_editor(user, campaign_id: int | None) -> bool:
@@ -537,9 +478,7 @@ class EveStructurePingResponse(BaseModel):
 
 
 def _audit(user, summary: str) -> None:
-    AuditEntry.objects.create(
-        user=user, category="other", summary=summary[:255]
-    )
+    record_change(user, summary, screen="structure_timers")
 
 
 def _timer_response(timer: EveStructureTimer) -> dict:

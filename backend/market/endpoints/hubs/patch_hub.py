@@ -1,9 +1,9 @@
 """patch_hub"""
 
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
 from eveonline.models import EveLocation
+from manage_hub.changes import saving
 from market.endpoints.hubs.common import (
     allowed,
     forbidden,
@@ -36,12 +36,12 @@ def patch_hub(request, location_id: int, payload: HubPatchRequest):
             setattr(location, field, value)
             changes.append(f"{field}={value}")
     if changes:
-        location.save(
-            update_fields=["market_active", "prices_active", "updated_at"]
-        )
-        record_change(
-            request.user,
+        summary = (
             f"Market hub {location.location_name} "
-            f"({location.location_id}): {', '.join(changes)}",
+            f"({location.location_id}): {', '.join(changes)}"
         )
+        with saving(request.user, location, summary, kind="hub"):
+            location.save(
+                update_fields=["market_active", "prices_active", "updated_at"]
+            )
     return 200, hub_response(location)

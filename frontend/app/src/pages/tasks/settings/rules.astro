@@ -28,72 +28,58 @@ const fact = t('tasks.settings.rules_fact')
     .replace('~ON', String(rules.filter((rule) => rule.enabled).length))
     .replace('~TOTAL', String(rules.length))
 
-const breadcrumbs = [
-    { page_title: t('tasks.page_title'), accumulated_path: translatePath('/tasks/') },
-    { page_title: t('tasks.tab.settings'), accumulated_path: translatePath('/tasks/#settings') },
-    { page_title, accumulated_path: translatePath('/tasks/settings/rules/') },
-]
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import TaskRuleRow from '@components/blocks/tasks/TaskRuleRow.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('tasks.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title} fact={fact} />
-        </Flexblock>
+<AdminPage
+    screen="task_rules"
+    page_title={page_title}
+    meta_description={t('tasks.description')}
+>
+    {error
+        ? <ErrorRefetch args={{ partial: translatePath('/tasks/settings/rules/'), error, delay: 0 }} />
+        : (
+            <div x-data="{ audience: 'pilot' }" class="[ task-stack ]">
+                <fieldset class="[ manage-fieldset ]">
+                    <legend class="[ visually-hidden ]">{page_title}</legend>
+                    <ChipGroup wrap={true} role="none">
+                        {AUDIENCES.map((audience: Audience) => (
+                            <FilterChip
+                                type="radio"
+                                name="audience"
+                                value={audience}
+                                checked={audience === 'pilot'}
+                                count={rules.filter((rule) => rule.audience === audience).length}
+                                input_attributes={{ 'x-model': 'audience' }}
+                            >{t(t_key('tasks.settings.audience_', audience))}</FilterChip>
+                        ))}
+                    </ChipGroup>
+                </fieldset>
 
-        {error
-            ? <ErrorRefetch args={{ partial: translatePath('/tasks/settings/rules/'), error, delay: 0 }} />
-            : (
-                <div x-data="{ audience: 'pilot' }" class="[ task-stack ]">
-                    <fieldset class="[ manage-fieldset ]">
-                        <legend class="[ visually-hidden ]">{page_title}</legend>
-                        <ChipGroup wrap={true} role="none">
-                            {AUDIENCES.map((audience: Audience) => (
-                                <FilterChip
-                                    type="radio"
-                                    name="audience"
-                                    value={audience}
-                                    checked={audience === 'pilot'}
-                                    count={rules.filter((rule) => rule.audience === audience).length}
-                                    input_attributes={{ 'x-model': 'audience' }}
-                                >{t(t_key('tasks.settings.audience_', audience))}</FilterChip>
+                {AUDIENCES.map((audience: Audience) => (
+                    <div x-show={`audience === '${audience}'`} x-cloak={audience !== 'pilot' ? true : undefined}>
+                        <ManageTable
+                            caption={t(t_key('tasks.settings.audience_', audience))}
+                            min_width="36rem"
+                            columns={[
+                                { label: t('tasks.settings.task') },
+                                { label: t('tasks.settings.open_now'), align: 'num' },
+                                { label: t('tasks.settings.enabled'), align: 'num' },
+                            ]}
+                        >
+                            {rules.filter((rule) => rule.audience === audience).map((rule) => (
+                                <TaskRuleRow rule={rule} />
                             ))}
-                        </ChipGroup>
-                    </fieldset>
-
-                    {AUDIENCES.map((audience: Audience) => (
-                        <div x-show={`audience === '${audience}'`} x-cloak={audience !== 'pilot' ? true : undefined}>
-                            <ManageTable
-                                caption={t(t_key('tasks.settings.audience_', audience))}
-                                min_width="36rem"
-                                columns={[
-                                    { label: t('tasks.settings.task') },
-                                    { label: t('tasks.settings.open_now'), align: 'num' },
-                                    { label: t('tasks.settings.enabled'), align: 'num' },
-                                ]}
-                            >
-                                {rules.filter((rule) => rule.audience === audience).map((rule) => (
-                                    <TaskRuleRow rule={rule} />
-                                ))}
-                            </ManageTable>
-                        </div>
-                    ))}
-                </div>
-            )
-        }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+                        </ManageTable>
+                    </div>
+                ))}
+            </div>
+        )
+    }
+</AdminPage>

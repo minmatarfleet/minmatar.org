@@ -1,9 +1,11 @@
 """add_hub"""
 
+from django.db import transaction
+
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
 from eveonline.models import EveLocation
+from manage_hub.changes import added, saving
 from market.endpoints.hubs.common import (
     allowed,
     forbidden,
@@ -33,7 +35,8 @@ def add_hub(request, payload: HubCreateRequest):
     location = EveLocation.objects.filter(
         location_id=payload.location_id
     ).first()
-    if location is None:
+    is_new = location is None
+    if is_new:
         if not (
             payload.location_name
             and payload.solar_system_id
@@ -53,10 +56,15 @@ def add_hub(request, payload: HubCreateRequest):
         )
     location.market_active = True
     location.prices_active = True
-    location.save()
-    record_change(
-        request.user,
+    summary = (
         f"Market hub added: {location.location_name} "
-        f"({location.location_id})",
+        f"({location.location_id})"
     )
+    if is_new:
+        with transaction.atomic():
+            location.save()
+            added(request.user, location, summary, kind="hub")
+    else:
+        with saving(request.user, location, summary, kind="hub"):
+            location.save()
     return 200, hub_response(location)

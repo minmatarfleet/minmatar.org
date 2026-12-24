@@ -6,6 +6,7 @@ from django.db.models import Count, Q
 
 from authentication import AuthOptional
 from groups.helpers.feature_access import feature_batch
+from timezones.services import timezone_tags_for
 from tribes.endpoints.groups.schemas import TribeGroupSchema
 from tribes.endpoints.groups.serializers import (
     REQUIREMENT_PREFETCH,
@@ -57,6 +58,11 @@ def get_tribe_groups(request, tribe_id: int, archived: bool = False):
     member_group_ids = active_member_group_ids(request.user)
     resolver = ChiefResolver()
     affiliation_names: dict[int, str | None] = {}
+    groups = list(groups)
+    # One timezone lookup for every group's chiefs.
+    timezone_tags = timezone_tags_for(
+        seat.user_id for tg in groups for seat in tg.chief_seats.all()
+    )
     # One set of feature lookups for the viewer across every group.
     with feature_batch(request.user):
         result = [
@@ -67,6 +73,7 @@ def get_tribe_groups(request, tribe_id: int, archived: bool = False):
                 member_group_ids=member_group_ids,
                 resolver=resolver,
                 affiliation_names=affiliation_names,
+                timezone_tags=timezone_tags,
             )
             for tg in groups
         ]

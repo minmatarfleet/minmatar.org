@@ -1160,12 +1160,6 @@ export interface ManageEntityValue {
     icon_url?:  string | null;
 }
 
-/** A tribe group's timezone chief seat with nobody in it (region US, EU or AU). */
-export interface TribeChiefOpenSeat {
-    region:     string;
-    label:      string;
-}
-
 /**
  * What the viewer can do with one chief seat on the Members tab:
  * `appoint`/`change` (the tribe chief or a structure manager), `volunteer`
@@ -1174,10 +1168,16 @@ export interface TribeChiefOpenSeat {
  */
 export type TribeChiefSeatAction = 'appoint' | 'change' | 'volunteer' | 'waiting' | 'locked' | 'none'
 
-/** One timezone seat card in the Members tab's Chiefs section. */
+/** One card in the Members tab's Chiefs section: a chief, or an open seat. */
 export interface TribeChiefSeatCard {
-    region:             string;
+    /** Unique in the section, for element ids. */
+    key:                string;
+    /** The chief's home timezone (USTZ); empty when unknown or the seat is open. */
     label:              string;
+    /** Every timezone the chief plays in, home first. */
+    timezones:          string[];
+    /** Names the chief to swap or remove. */
+    user_id:            number | null;
     chief:              { character_id: number; character_name: string } | null;
     action:             TribeChiefSeatAction;
     /** Waiting offers, shown to whoever seats chiefs. */
@@ -1203,4 +1203,15 @@ export interface LandingCardData {
     picture:    string;
     /** Dims the picture to match the others: about 0.35 for a bright one, 0.85 for a dark one. */
     brightness: number;
+}
+
+/** One line of an in-game contract, in the order EVE asks for it (ContractFields). */
+export interface ContractField {
+    key:            string;
+    label:          string;
+    value:          string;
+    /** What Copy puts on the clipboard; none for a field you pick, not type. */
+    copy?:          string;
+    /** Shows this pilot's portrait before the value. */
+    character_id?:  number;
 }

@@ -1,6 +1,5 @@
 """PATCH /manage/items/{type_id} - re-categorise or switch an item off."""
 
-from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from buyback.endpoints.manage.common import (
@@ -11,6 +10,7 @@ from buyback.endpoints.manage.common import (
     item_schema,
 )
 from buyback.models import BuybackAcceptedItem
+from manage_hub.changes import saving
 
 PATH = "/manage/items/{type_id}"
 METHOD = "patch"
@@ -48,9 +48,7 @@ def patch_manage_item(request, type_id: int, payload: ItemPatchRequest):
             changes.append(f"{field} {getattr(item, field)} -> {value}")
             setattr(item, field, value)
     if changes:
-        item.save()
-        record_change(
-            request.user,
-            f"Buyback item {item.eve_type.name}: " + "; ".join(changes),
-        )
+        summary = f"Buyback item {item.eve_type.name}: " + "; ".join(changes)
+        with saving(request.user, item, summary):
+            item.save()
     return 200, item_schema(item)

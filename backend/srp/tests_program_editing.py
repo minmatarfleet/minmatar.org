@@ -218,3 +218,63 @@ class SrpProgramEditingTestCase(TestCase):
         )
         response = self._post("", {"eve_type_id": 34, "srp_value": 1})
         self.assertEqual(400, response.status_code)
+
+    def _patch(self, program_id, body):
+        return self.client.patch(
+            f"{BASE}/{program_id}",
+            body,
+            content_type="application/json",
+            **self._auth(),
+        )
+
+    def test_fleet_role_change_needs_permission(self):
+        response = self._patch(self.program.id, {"fleet_role": "cynos"})
+        self.assertEqual(403, response.status_code)
+        self.program.refresh_from_db()
+        self.assertEqual("", self.program.fleet_role)
+
+    def test_fleet_role_change(self):
+        self._grant_view()
+        listed = self.client.get(BASE, **self._auth()).json()
+        self.assertEqual("fleet-support", listed[0]["fleet_role"])
+        response = self._patch(self.program.id, {"fleet_role": "cynos"})
+        self.assertEqual(200, response.status_code)
+        listed = self.client.get(BASE, **self._auth()).json()
+        self.assertEqual("cynos", listed[0]["fleet_role"])
+
+    def test_fleet_role_change_rejects_unknown(self):
+        self._grant()
+        self.assertEqual(
+            422,
+            self._patch(
+                self.program.id, {"fleet_role": "electronic-warfare"}
+            ).status_code,
+        )
+        self.assertEqual(
+            404, self._patch(9999, {"fleet_role": "cynos"}).status_code
+        )
+
+    def test_added_hull_takes_the_role_given_or_its_class(self):
+        self._grant()
+        logistics = EveGroup.objects.create(
+            id=832,
+            name="Logistics",
+            eve_category_id=6,
+            published=True,
+        )
+        for type_id, name in ((11987, "Guardian"), (11985, "Basilisk")):
+            EveType.objects.create(
+                id=type_id, name=name, eve_group=logistics, published=True
+            )
+        self._post("", {"eve_type_id": 11987, "srp_value": 1})
+        self._post(
+            "",
+            {"eve_type_id": 11985, "srp_value": 1, "fleet_role": "damage"},
+        )
+        roles = dict(
+            ShipReimbursementProgram.objects.values_list(
+                "eve_type_id", "fleet_role"
+            )
+        )
+        self.assertEqual("remote-repair", roles[11987])
+        self.assertEqual("damage", roles[11985])

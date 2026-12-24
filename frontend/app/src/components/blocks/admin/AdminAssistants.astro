@@ -1,0 +1,147 @@
+---
+/** Admin › Assistants: what a pilot's assistant can change, by area, and which of it needs approval first. */
+import type { ManageAssistantAction } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    actions: ManageAssistantAction[];
+}
+
+const { actions } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { assistant_areas } from '@helpers/admin_requests'
+
+import AdminAreaIcon from '@components/blocks/admin/AdminAreaIcon.astro'
+import AdminAssistantAction from '@components/blocks/admin/AdminAssistantAction.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<div class="[ admin-assistants ]">
+    <p class="[ admin-assistants__head ]">{t('admin.assistants_needs_approval')}</p>
+    {assistant_areas(actions).map(({ area, actions: rows, on }) =>
+        <details class="[ admin-assistants__area ]" open>
+            <summary>
+                <CaretIcon class="[ admin-assistants__caret ]" aria-hidden="true" />
+                <span class="[ admin-assistants__icon ]" aria-hidden="true"><AdminAreaIcon area={area} /></span>
+                {t(t_key('admin.area_', area))}
+                <span class="[ admin-assistants__count ]" id={`assistants-${area}-count`}>
+                    {t('admin.assistants_count').replace('{count}', String(on)).replace('{total}', String(rows.length))}
+                </span>
+            </summary>
+            <ul role="list">
+                {rows.map((action) => <AdminAssistantAction action={action} />)}
+            </ul>
+        </details>
+    )}
+</div>
+
+<style lang="scss">
+    .admin-assistants__head {
+        padding-block-end: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color);
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-align: end;
+    }
+
+    .admin-assistants__area {
+        border-block-end: 1px solid var(--border-color);
+
+        summary {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            min-height: 3.25rem;
+            color: var(--highlight);
+            font-weight: 600;
+            cursor: pointer;
+            list-style: none;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+        }
+
+        ul {
+            margin: 0;
+            padding: 0 0 var(--space-2xs);
+            list-style: none;
+        }
+
+        :global(.admin-assistants__caret) {
+            flex-shrink: 0;
+            width: 0.75rem;
+            rotate: -90deg;
+            transition: rotate var(--fast-transition);
+        }
+
+        &[open] :global(.admin-assistants__caret) {
+            rotate: 0deg;
+        }
+    }
+
+    .admin-assistants__icon {
+        display: flex;
+        flex-shrink: 0;
+        width: 1.25rem;
+
+        :global(img),
+        :global(svg) {
+            width: 100%;
+            height: auto;
+        }
+    }
+
+    .admin-assistants__count {
+        margin-inline-start: auto;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        font-weight: 400;
+    }
+
+    /* The rows are a component of their own, which a turn swaps. */
+    .admin-assistants__area :global(.admin-assistant) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        min-height: 3.25rem;
+        padding-inline-start: calc(2rem + 2 * var(--space-xs));
+    }
+
+    /* Only the switch itself: its own text column is empty here, because the row has the name. */
+    .admin-assistants__area :global(.admin-assistant .switch) {
+        flex-shrink: 0;
+
+        > :global(div) {
+            display: block;
+        }
+
+        > :global(div > div:first-child) {
+            display: none;
+        }
+    }
+
+    .admin-assistants__area :global(.admin-assistant__name) {
+        display: flex;
+        flex-direction: column;
+        color: var(--foreground);
+        font-size: var(--step--1);
+    }
+
+    .admin-assistants__area :global(.admin-assistant__name small) {
+        color: var(--fleet-yellow);
+    }
+
+    .admin-assistants__area :global(.admin-assistant__name .admin-assistant__error) {
+        color: var(--highlight);
+    }
+
+    @media screen and (max-width: 890px) {
+        .admin-assistants__area :global(.admin-assistant) {
+            min-height: 3.5rem;
+        }
+    }
+</style>

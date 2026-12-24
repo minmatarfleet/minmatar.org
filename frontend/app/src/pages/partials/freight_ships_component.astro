@@ -1,0 +1,151 @@
+---
+/**
+ * Freight › Ships (pages/market/freight/ships.astro): the pilot's run and
+ * bookings, or the picker to book one.
+ *
+ * GET   ?move=1 shows the picker under what is booked; ?offer=1 opens
+ *       "Offer to haul"
+ * POST  action=book (run_id, item_id…), wait_room, wait_route (origin_id,
+ *       destination_id), cancel_booking, help or ask_again (booking_id),
+ *       offer (capital, route, leaves_on), or a run action: day (leaves_on),
+ *       stop, open, arrive, cancel. Answers with the whole tab.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ShipOfferOptions, ShipsState } from '@dtypes/api.minmatar.org'
+import {
+    SHIP_RUN_ACTIONS,
+    ask_for_new_contract,
+    book_ships,
+    cancel_ship_booking,
+    change_ship_run,
+    get_help_with_booking,
+    get_ship_offer_options,
+    get_ships,
+    offer_ship_run,
+    wait_for_ships,
+} from '@helpers/api.minmatar.org/ship_hauls'
+import type { ShipRunAction } from '@helpers/api.minmatar.org/ship_hauls'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { sneak_picture } from '@helpers/sneak'
+import { eve_today } from '@helpers/tasks'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const url = translatePath('/partials/freight_ships_component/')
+const params = Astro.url.searchParams
+const today = eve_today()
+const ids = (text: string) => text.split(':').map(Number)
+
+const act = async (token: string, form: FormData): Promise<ShipsState | null> => {
+    const action = form_text(form, 'action')
+    const booking_id = form_int(form, 'booking_id') ?? 0
+    switch (action) {
+        case 'book':
+            return await book_ships(token, form_int(form, 'run_id') ?? 0, form.getAll('item_id').map(Number))
+        case 'wait_room':
+            return await wait_for_ships(token, null)
+        case 'wait_route':
+            return await wait_for_ships(token, { origin_id: form_int(form, 'origin_id') ?? 0, destination_id: form_int(form, 'destination_id') ?? 0 })
+        case 'cancel_booking':
+            return await cancel_ship_booking(token, booking_id)
+        case 'help':
+            return await get_help_with_booking(token, booking_id)
+        case 'ask_again':
+            return await ask_for_new_contract(token, booking_id)
+        case 'offer': {
+            const [character_id, type_id] = ids(form_text(form, 'capital'))
+            const [origin_id, destination_id] = ids(form_text(form, 'route'))
+            return await offer_ship_run(token, { character_id, type_id, origin_id, destination_id, leaves_on: form_text(form, 'leaves_on') })
+        }
+    }
+    if (SHIP_RUN_ACTIONS.includes(action as ShipRunAction))
+        return await change_ship_run(token, action as ShipRunAction, form_text(form, 'leaves_on') || undefined)
+    return null
+}
+
+let state: ShipsState | null = null
+let options: ShipOfferOptions | null = null
+let error: string | undefined
+let fetching_error: Error | false = false
+let waited = false
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    try {
+        state = await act(auth_token, form)
+        waited = form_text(form, 'action').startsWith('wait_')
+    } catch (caught) {
+        error = error_text(caught, t('manage.kit.confirm_failed'))
+    }
+}
+
+try {
+    state ??= await get_ships(auth_token)
+    if (state.can_book && state.has_capital && !state.run)
+        options = await get_ship_offer_options(auth_token)
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+const busy = state !== null && (state.run != null || state.bookings.length > 0)
+const picking = state !== null && state.can_book && (!busy || params.get('move') === '1' || Boolean(error) || waited)
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ShipHaul from '@components/blocks/freight/ShipHaul.astro'
+import ShipPicker from '@components/blocks/freight/ShipPicker.astro'
+import ShipRun from '@components/blocks/freight/ShipRun.astro'
+import ShipRunOffer from '@components/blocks/freight/ShipRunOffer.astro'
+---
+
+{fetching_error !== false || state === null
+    ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(params.get('delay') ?? '0') || 0 }} />
+    : (
+        <div id="ship-hauls" class="[ ship-hauls ]">
+            {error && <p class="[ ship-hauls__error ]" role="alert">{error}</p>}
+            {state.run && <ShipRun run={state.run} url={url} today={today} />}
+            {state.bookings.map((booking) => <ShipHaul booking={booking} url={url} today={today} />)}
+            {!state.can_book && !busy && <EmptyState prominent title={t('ships_tab.closed')} />}
+            {picking && !state.assets_seen &&
+                <div class="[ ship-hauls__card ]">
+                    <EmptyState title={t('ships_tab.unseen')}>
+                        <img slot="picture" {...sneak_picture('flag')} />
+                        <Button slot="action" color="fleet-red" href={translatePath('/account/')}>{t('ships_tab.share_assets')}</Button>
+                    </EmptyState>
+                </div>
+            }
+            {picking && state.assets_seen &&
+                <ShipPicker state={state} url={url}>
+                    {options && options.capitals.length > 0 && <ShipRunOffer slot="offer" options={options} url={url} today={today} open={params.get('offer') === '1'} />}
+                </ShipPicker>
+            }
+            {state.can_book && !picking &&
+                <Button size="sm" type="button" hx-get={`${url}?move=1`} hx-target="#ship-hauls" hx-swap="outerHTML">{t('ships_tab.move_more')}</Button>
+            }
+        </div>
+    )
+}
+
+<style lang="scss">
+    .ship-hauls {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    .ship-hauls__error {
+        color: var(--fleet-red);
+    }
+
+    .ship-hauls__card {
+        padding: var(--space-m);
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+</style>

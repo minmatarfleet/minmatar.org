@@ -161,6 +161,16 @@ def stagings_for(user) -> ViewerStagings:
     )
 
 
+def hidden_deployment_ids(user) -> set[int]:
+    """Locations we are deployed to that this user may not be told about."""
+    named = {row["location_id"] for row in stagings_for(user).deployments}
+    return {
+        row["location_id"]
+        for row in _flagged()
+        if row["deployment"] and not row["staging"]
+    } - named
+
+
 def known_location_ids(user, location_ids) -> set[int]:
     """The ones of these locations this user may be told about."""
     ids = set(location_ids)

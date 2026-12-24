@@ -560,7 +560,6 @@ class ConfigurationTestCase(TestCase):
         offer = TribeChiefVolunteer.objects.get(user=self.member)
         self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_PENDING)
         self.assertEqual(offer.nominated_by, self.chief)
-        self.assertEqual(offer.region, "US")
         # Nothing seated: the successor is not a chief until appointed.
         self.assertFalse(
             TribeGroupChief.objects.filter(user=self.member).exists()

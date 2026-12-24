@@ -4,6 +4,7 @@
  */
 import type { TaskItem } from '@dtypes/api.minmatar.org'
 import type { i18n } from '@helpers/i18n'
+import { eve_clock, eve_day } from '@helpers/date'
 
 type Translate = ReturnType<typeof i18n>['t']
 
@@ -27,6 +28,14 @@ export function task_date(value:string | Date, lang:string, now:Date = new Date(
     const part = (type:string) => parts.find((item) => item.type === type)?.value ?? ''
     const label = `${part('weekday')} ${part('day')} ${part('month')}`
     return date.getUTCFullYear() === now.getUTCFullYear() ? label : `${label} ${part('year')}`
+}
+
+/** "at 19:57", or "on Fri 20 Nov at 19:57" when that wasn't today, in EVE time. */
+export function restock_read_at(t:Translate, lang:string, value:string, now:Date = new Date()):string {
+    const today = eve_day(value) === eve_day(now)
+    return t(today ? 'tasks.restock.read_today' : 'tasks.restock.read_before')
+        .replace('~DAY', task_date(value, lang, now))
+        .replace('~TIME', eve_clock(value))
 }
 
 /** Today in EVE time, as the YYYY-MM-DD a date input takes. */

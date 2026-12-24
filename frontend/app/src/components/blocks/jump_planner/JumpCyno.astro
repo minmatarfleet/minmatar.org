@@ -1,0 +1,43 @@
+---
+/** Who lights the cyno at a stop, how far asking got, or how many could. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { JumpStop } from '@dtypes/api.minmatar.org'
+import { cyno_state } from '@helpers/jump_planner'
+
+interface Props {
+    stop: Pick<JumpStop, 'asked' | 'cyno_pilots'>;
+}
+
+const state = cyno_state(Astro.props.stop, t)
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+---
+
+{'pilot' in state ?
+    <span class="[ jump-cyno ]">
+        <CharacterPicture character_id={state.pilot.id} character_name={state.pilot.name} size={24} inert={true} />
+        <span>{state.pilot.name}</span>
+    </span>
+    :
+    <span class:list={['[ jump-cyno ]', { 'jump-cyno--faded': state.faded }]}>{state.text}</span>
+}
+
+<style lang="scss">
+    .jump-cyno {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+        color: var(--highlight);
+
+        > span {
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .jump-cyno--faded {
+        color: var(--faded);
+    }
+</style>

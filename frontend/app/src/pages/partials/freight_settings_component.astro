@@ -331,7 +331,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import FluidFixed from '@components/compositions/FluidFixed.astro'
 import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import DialogButton from '@components/blocks/DialogButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
@@ -361,20 +360,6 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
     : part === 'routes'
     ? (
         <Flexblock gap="var(--space-m)">
-            <FlexInline justification="space-between" class="[ freight-settings__head ]">
-                <div class="[ freight-settings__intro ]">
-                    <h2>{t('manage.freight.section_routes')}</h2>
-                    <p class="[ manage-muted ]">{t('manage.freight.routes_lead')}</p>
-                </div>
-                <DialogButton variant="secondary" size="sm" max_width="44rem">
-                    {t('freight.routes.add_button')}
-                    <div slot="dialog">
-                        <LazyPartial url={routes_url({ part: 'add_form' })} trigger="reveal" indicator={false}>
-                            <p class="[ manage-muted ]">{t('loading')}</p>
-                        </LazyPartial>
-                    </div>
-                </DialogButton>
-            </FlexInline>
             <LazyPartial url={routes_url({ part: 'list' })} swap="outerHTML">
                 <p class="[ manage-muted ]">{t('loading')}</p>
             </LazyPartial>

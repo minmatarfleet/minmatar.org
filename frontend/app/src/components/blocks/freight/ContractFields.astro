@@ -1,0 +1,97 @@
+---
+/**
+ * A contract's fields in the order the EVE client asks for them, numbered,
+ * each with a Copy button where there is something to type.
+ */
+import type { ContractField } from '@dtypes/layout_components'
+
+interface Props {
+    fields:     ContractField[];
+    /** Starts every Copy button's id, so two lists can share a page. */
+    id_prefix:  string;
+}
+
+const { fields, id_prefix } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_player_icon } from '@helpers/eve_image'
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+---
+
+<ol class="[ contract-fields ]">
+    {fields.map((field, index) =>
+        <li class="[ contract-fields__row ]">
+            <span class="[ contract-fields__number ]" aria-hidden="true">{index + 1}</span>
+            <span class="[ contract-fields__label ]">{field.label}</span>
+            <span class="[ contract-fields__value ]">
+                {field.character_id && <img src={get_player_icon(field.character_id, 64)} alt="" width="32" height="32" />}
+                {field.value}
+            </span>
+            {field.copy !== undefined
+                ? <ClipboardButton id={`${id_prefix}-${field.key}`} size="sm" color="transparent" iconed={false} aria-label={t('freight.quote.instructions_copy_field').replace('~FIELD', field.label)}>{field.copy}</ClipboardButton>
+                : <span />
+            }
+        </li>
+    )}
+</ol>
+
+<style lang="scss">
+    .contract-fields {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .contract-fields__row {
+        display: grid;
+        grid-template-columns: var(--space-m) minmax(0, 9rem) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-xs);
+        padding-block: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color-hover);
+    }
+
+    .contract-fields__number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--space-m);
+        height: var(--space-m);
+        border: 1px solid var(--fleet-yellow);
+        border-radius: 50%;
+        color: var(--fleet-yellow);
+        font-size: var(--step--2);
+    }
+
+    .contract-fields__label {
+        color: var(--faded);
+    }
+
+    .contract-fields__value {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 48rem) {
+        .contract-fields__row {
+            grid-template-columns: var(--space-m) minmax(0, 1fr) auto;
+        }
+
+        .contract-fields__value {
+            grid-column: 2;
+        }
+
+        .contract-fields__row > :last-child {
+            grid-column: 3;
+            grid-row: 1 / span 2;
+        }
+    }
+</style>

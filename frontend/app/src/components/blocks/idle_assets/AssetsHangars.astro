@@ -1,0 +1,270 @@
+---
+/**
+ * Ships by place. `opens` makes each row open into its ships, with a search
+ * (Everything); without it a row is a line of the Idle page.
+ */
+import type { AssetHangar } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    hangars:    AssetHangar[];
+    /** The table's name. */
+    label:      string;
+    opens?:     boolean;
+}
+
+const { hangars, label, opens = false } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { PLACES_SHOWN, assets_isk, hangar_rows } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted, fill } from '@helpers/text'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import AssetsOffer from '@components/blocks/idle_assets/AssetsOffer.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+const PICTURES = opens ? 3 : 4
+const CHARACTERS = 5
+const rows = hangar_rows(hangars, t, opens)
+const more = rows.length - PLACES_SHOWN
+const searches = JSON.stringify(rows.map((row) => row.search))
+---
+
+<div
+    class:list={['[ assets-hangars ]', { 'assets-hangars--opens': opens }]}
+    x-data={`{
+        open: -1,
+        all: ${more <= 0},
+        find: '',
+        rows: ${searches},
+        needle() { return this.find.trim().toLowerCase() },
+        shows(index) { return this.needle() ? this.rows[index].includes(this.needle()) : this.all || index < ${PLACES_SHOWN} },
+    }`}
+>
+    {opens &&
+        <div class="[ assets-hangars__find ]">
+            <Input type="search" size="sm" width="100%" placeholder={t('assets_page.find')} aria-label={t('assets_page.find')} x-model="find" />
+        </div>
+    }
+    <DataGrid columns={[]} template="var(--assets_hangars_columns)" min_width="0" variant="ledger" aria-label={label}>
+        <Fragment slot="header">
+            <span role="columnheader">{t('assets_page.col.where')}</span>
+            <span role="columnheader" class="[ assets-hangars__wide ]">{t('assets_page.col.ships')}</span>
+            {opens && <span role="columnheader" class="[ assets-hangars__wide ]">{t('assets_page.col.characters')}</span>}
+            <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth')}</span>
+            {!opens && <span role="columnheader" class="[ data-grid-numeric assets-hangars__wide ]">{t('assets_page.col.offer')}</span>}
+            {opens && <span aria-hidden="true"></span>}
+        </Fragment>
+        {rows.map((row, index) => {
+            const id = `assets-hangar-${index}`
+            const toggle = opens ? `open = open === ${index} ? -1 : ${index}` : undefined
+            return (
+                <div
+                    class="[ assets-hangar ]"
+                    role="presentation"
+                    x-show={`shows(${index})`}
+                    x-bind:class={`{ 'is-open': open === ${index} }`}
+                    style={index >= PLACES_SHOWN ? 'display: none' : undefined}
+                >
+                    <div class="[ data-grid-row ][ assets-hangar__line ]" role="row" x-on:click={toggle}>
+                        <div role="cell" class="[ assets-hangar__where ]">
+                            {opens
+                                ? <StylessButton type="button" aria-controls={id} x-bind:aria-expanded={`(open === ${index}).toString()`} x-on:click.stop={toggle}>{row.name}</StylessButton>
+                                : <strong>{row.name}</strong>
+                            }
+                            {row.detail && <small class:list={{ 'assets-hangars__wide': opens && !row.twice && !row.in_asset_safety }}>{row.detail}</small>}
+                        </div>
+                        <div role="cell" class="[ assets-hangar__ships ]">
+                            {row.kinds.slice(0, PICTURES).map((kind) => <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt="" title={kind.type_name} loading="lazy" />)}
+                            <span aria-hidden="true">{number_thousand_separator(row.ships)}</span>
+                            <span class="[ visually-hidden ]">{counted(t, 'assets_page.ships', row.ships)}</span>
+                        </div>
+                        {opens &&
+                            <div role="cell" class="[ assets-hangar__characters assets-hangars__wide ]">
+                                {row.characters.slice(0, CHARACTERS).map(({ character_id, character_name }) => <img src={get_player_icon(character_id, 64)} width="64" height="64" alt={character_name} title={character_name} loading="lazy" />)}
+                                {row.characters.length > CHARACTERS && <span>+{row.characters.length - CHARACTERS}</span>}
+                            </div>
+                        }
+                        <strong role="cell" class="[ data-grid-numeric ]">{assets_isk(row.worth)}</strong>
+                        {!opens && 
+                            <div role="cell" class="[ assets-hangar__free ]">
+                                {row.to_free > 0 ? fill(t('assets_page.to_free'), { isk: assets_isk(row.to_free) }) : <AssetsOffer hangar={row} id={`assets-offer-${index}`} />}
+                            </div>
+                        }
+                        {opens && <CaretIcon aria-hidden="true" class="[ assets-hangar__caret ]" />}
+                    </div>
+                    {opens &&
+                        <div role="row" id={id} x-show={`open === ${index}`} style="display: none">
+                            <ul role="cell" class="[ assets-hangar__kinds ]">
+                                {row.kinds.map((kind) =>
+                                    <li>
+                                        <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                                        <span>{kind.type_name}</span>
+                                        <span class="[ assets-hangar__count ]">{number_thousand_separator(kind.count)}</span>
+                                    </li>
+                                )}
+                            </ul>
+                        </div>
+                    }
+                </div>
+            )
+        })}
+    </DataGrid>
+    {opens && <div x-show="needle() && !rows.some((row) => row.includes(needle()))" style="display: none"><EmptyState title={t('assets_page.no_match')} /></div>}
+    {more > 0 && <StylessButton type="button" class="[ assets-more ]" x-show="!all && !needle()" x-on:click="all = true">{counted(t, 'assets_page.more_places', more)}</StylessButton>}
+</div>
+
+<style lang="scss">
+    .assets-hangars {
+        --assets_hangars_columns: 11rem minmax(0, 1fr) 7rem 15rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        :global(img) {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .assets-hangars--opens {
+        --assets_hangars_columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 7rem var(--space-s);
+    }
+
+    .assets-hangars__find {
+        align-self: flex-end;
+        width: min(100%, 16rem);
+    }
+
+    .assets-hangars--opens .assets-hangar__line {
+        cursor: pointer;
+    }
+
+    .assets-hangar.is-open {
+        background-color: var(--component-background);
+    }
+
+    .assets-hangar__line {
+        min-height: var(--space-2xl);
+    }
+
+    .assets-hangar__where {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
+        color: var(--highlight);
+
+        :global(button) {
+            font-weight: 600;
+            text-align: start;
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .assets-hangar__ships,
+    .assets-hangar__characters {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+
+        span {
+            margin-inline-start: var(--space-3xs);
+            color: var(--faded);
+        }
+    }
+
+    .assets-hangar__characters img {
+        border-radius: 50%;
+    }
+
+    .assets-hangar__free {
+        text-align: end;
+        color: var(--faded);
+    }
+
+    .assets-hangar :global(.assets-hangar__caret) {
+        width: var(--space-2xs);
+        justify-self: end;
+    }
+
+    .assets-hangar.is-open :global(.assets-hangar__caret) {
+        transform: rotate(180deg);
+    }
+
+    .assets-hangar__kinds {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-2xs) var(--space-m);
+        margin: 0;
+        padding: var(--space-2xs) var(--space-2xs) var(--space-s);
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            color: var(--highlight);
+        }
+    }
+
+    .assets-hangar__count {
+        margin-inline-start: auto;
+        color: var(--faded);
+    }
+
+    @media (max-width: 48rem) {
+        .assets-hangars,
+        .assets-hangars--opens {
+            --assets_hangars_columns: minmax(0, 1fr) auto;
+        }
+
+        .assets-hangars--opens {
+            --assets_hangars_columns: minmax(0, 1fr) auto auto var(--space-s);
+        }
+
+        .assets-hangars__find {
+            width: 100%;
+        }
+
+        .assets-hangars__wide {
+            display: none;
+        }
+
+        /* The header has no Ships column here: Where takes its place. */
+        .assets-hangars--opens :global(.data-grid-head > :first-child) {
+            grid-column: span 2;
+        }
+
+        .assets-hangars--opens .assets-hangar__ships img {
+            display: none;
+        }
+
+        .assets-hangars:not(.assets-hangars--opens) .assets-hangar__line {
+            > .assets-hangar__ships {
+                grid-area: 2 / 1;
+            }
+
+            > .assets-hangar__where {
+                grid-area: 1 / 1;
+            }
+
+            > strong {
+                grid-area: 1 / 2;
+            }
+
+            > .assets-hangar__free {
+                grid-area: 2 / 2;
+            }
+        }
+    }
+</style>

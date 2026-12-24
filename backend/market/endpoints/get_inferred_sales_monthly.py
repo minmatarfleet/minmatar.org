@@ -3,6 +3,7 @@ from ninja.errors import HttpError
 
 from authentication import AuthBearer
 from market.helpers.inferred_sales_monthly import build_monthly_response
+from market.helpers.public_markets import require_public_market
 
 router = Router(tags=["Market"])
 
@@ -62,6 +63,7 @@ def get_inferred_sales_monthly(
     month: int,
     include_types: bool = False,
 ):
+    require_public_market(location_id)
     try:
         payload = build_monthly_response(location_id, year, month)
     except ValueError as exc:

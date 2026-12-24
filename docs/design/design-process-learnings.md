@@ -19,14 +19,16 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
    starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing
    you added to the live page, one at a time. If the pilot loses nothing, leave it out. Then look at what is left: bare
-   rows need bigger pictures and full widths, not more words.
+   rows need bigger pictures and full widths, not more words. In a form or a list, a ship's picture is an icon of 48px at most.
 4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
    shows that number, yours must match it.
-6. **Their words:** the live page's names and the pilots' names for things, not new ones.
-7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. For each
+6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
+   ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work?
+7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
+   counts the same thing in every row, and doesn't repeat what a map or chart beside it already shows. For each
    amount in ISK, can you say who should see it?
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
    first, and never full names mixed with tickers.
@@ -36,7 +38,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
     the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions goes. For a form, list every question it asks
     today, text fields included, and tick each one off on the board.
-12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
+12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
+    changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
@@ -52,14 +55,36 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 ## How we run a design round
 
+- **Look for the page it belongs on before you draw a new one.** Name the live page whose job it feeds, and add a tab there. When a
+  round adds a list, ask if the one before it is still needed, and take it out in the same round.
+  *Why:* a sourcing tool was drawn as a page of its own, then as a third list beside the first. It ended as one tab on the page that
+  already had the orders. Because it only added a tab, it was approved at once.
 - **Agree the purpose before drawing.** Write one sentence, "a pilot comes here to…", from what the person has said
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
+- **Settle who gets a new feature first, and whether it replaces anything.** Ask both before drawing. Expect "a few people we add, and
+  nothing is replaced", and use the site's one setting for that, not a list for each feature.
+  *Why:* ordering fitted ships was drawn for every pilot. It was a new feature for a few people, and two designs on the same day
+  needed the same limit.
+- **"Add it to" means a new way in, not a new version.** When a tool that works is to be added to another page, write down what
+  stays the same and draw only the way in, with the tool as it is. List anything else you would change as an idea, off the boards.
+  *Why:* fitting orders were to be added to industry orders. The first round also changed freight, pay, contracts and the create form.
+  All of it was taken out, and what was approved is one tab.
+- **Write out the cases before the screens.** When a setting decides who does the work, list each value of it with who acts and what
+  they start from, and give each case its own row on the canvas.
+  *Why:* the boards were grouped by screen, and the two cases had to be spelled out in a comment: fittings on, the builder; fittings off,
+  the order's owner.
+- **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
+  work with many people. Remove them for a small group, and draw what happens instead.
+  *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
+  smallest order.
 - **Write out the categories in order, and check them.** When a page is sorted into areas, list every one in the order pilots
-  think of them, small to large, including any that is empty today. Then check that the site has the data to sort by.
+  think of them, small to large, including any that is empty today. Look for the ones between two opposites. Then check that the
+  site has the data to sort by.
   *Why:* the order of the fittings tabs and a missing one (structures) took three comments, and the site turned out to
-  have no tag for the most asked-for area.
+  have no tag for the most asked-for area. Other groups were sorted into allies, enemies and neutral, when most relations are
+  somewhere in between.
 - **Check for work already on the page.** Search the open issues, the approved designs in `docs/design/` and what merged this
   month before you draw it, and look for a list someone has just cleaned up that you can reuse.
   *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
@@ -67,6 +92,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the canvas to what needs a review.** Take off anything shipped, approved or unchanged, and production screens the
   person has already seen.
   *Why:* the screens waiting for an answer were hard to find among the rest.
+- **Give ideas for later a canvas of their own.** When a style is turned down here but liked, move it to a second canvas and say so.
+  The first one holds only what will be built.
+  *Why:* four saved styles sat under the screens to build, and the canvas had to be split before it could be signed off.
 - **Find out whether a screen is bad or only hard to find.** Compare how many people open it with how many need it, and look at the
   addresses people type and at what gets changed some other way, such as in the Django admin. Then draw the way in first.
   *Why:* the settings screens were called hidden and clunky. Most worked once they were open, so they were moved, not redrawn.
@@ -109,28 +137,50 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   production, next to a screenshot of production today. Take comments, and start the code only once the boards are
   signed off.
   *Why:* fixing a board takes minutes. Rebuilding a partial, its endpoint and its tests after a review takes a day.
+- **For a new look, show many styles of the same thing at once.** Study the posters, newsletters and pictures the community already
+  makes, then draw the same few items in each style, side by side. Take the winners through one more round before you draw a page.
+  *Why:* badges went through three looks, one at a time: too old, too grim, too colourful. Ten styles on one board found the
+  right one in a single round.
+- **Explain a term the way the site does.** A dotted underline with a tooltip on the word itself, not a `?` beside the title.
+  *Why:* the `?` "looks out of place", and sat far from the column it explained.
 - **Use the product's own parts.** Use the real fonts (Norwester headings, Montserrat body), the real tokens, real
   portraits and ship renders, and the components the site already has. Never use a generic design system.
   *Why:* reviewers judge what they see. Placeholder art and foreign styles start debates that don't apply to the
   real page.
+- **Draw real alliances with their real logos.** Make up the pilots and the numbers, not the groups, and say so beside the
+  screens.
+  *Why:* made-up alliances with made-up logos were sent back.
+- **When the subject is sensitive, make a second set for GitHub.** Where we stand with a real group, or where it lives, stays on the
+  private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
+  search fields and the quotes for the old ones, and look at each sheet.
+  *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
-  arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
-  the fleet pages use.
+  arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
+  gear at the end of the tabs, and a status uses the lettering the fleet pages use.
   *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
   didn't help either: it was still "ugly" until it used the site's own status style. In another round, a highlight was drawn
   with a key above the list, when the site already had an outline with its label set into the border.
 - **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
   *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
+- **Being live doesn't make a badge right.** Don't copy one onto a new tab, and expect the live one to be questioned as well.
+  *Why:* the one on the fleet page's Checklist tab was copied to a new tab. The live one was what had to go.
 - **Start from the live form's questions.** Open the form's code and write out every question, in order, with its kind (one
   answer, several, text) and the fields that only appear after an answer. Draw them all, or say which one goes and why.
   *Why:* a redrawn application had only its buttons and lists. Both text boxes were gone without a word, and one question
   that takes a single answer said "pick at least one".
 - **Show the whole page.** Capture and draw the full height, not the first screen. Put production today in one row of the canvas
-  and the proposals in the row under it.
-  *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too.
+  and the proposals in the row under it. When the feature is new and replaces nothing, leave that row out: don't show the nearest
+  page instead.
+  *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too. The freight calculator
+  sat on the jump planner's canvas as "today", and only raised the question of why it was there.
 - **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
-  earlier one.
-  *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back.
+  earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
+  *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
+  redrawn when the second comment in its thread asked for it to go.
+- **Read the comments again just before you share, ask for sign-off or write the issue.** New ones arrive while you draw. List every
+  open thread on the canvas, not only the one you were told about. "Good after those changes" means all of them.
+  *Why:* a page was sent for sign-off with four unread comments on it. One of them chose a different layout. Another time the issue
+  was written with two comments still unanswered, and had to be changed.
 - **Compare each change with the last version they liked.** Put the two side by side before you share it.
   *Why:* ship cards that had been praised came back "significantly worse" after three small fixes. Each fix was right alone.
 - **"I liked the old one" means bring the old one back.** Find it in git, draw it as it was, and only then add what is new. Say
@@ -171,7 +221,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies
   tell them. Then draw that step on the same canvas, and plan how each place's link is told apart.
   *Why:* a quiz was drawn from the website's button. The reply people get in Discord, and links that show where someone came
-  from, both came up after the first share. That reply was still giving old instructions.
+  from, both came up after the first share. That reply was still giving old instructions. Later a whole new page was shared
+  without the card or menu link that opens it, and "how would people get to this?" came straight back.
+- **Check how the way in changes the page it sits on.** One more card, tab or menu link is a change to a live page. Draw that page
+  at both sizes with the real words in it, and for the people who won't see the new one.
+  *Why:* a sixth card on the Market page left one alone on a second row, and four in a row broke its text.
 - **Search the boards for what a cut version left behind.** After a decision removes a part of the design, search every board
   for its words and numbers, on phones and behind dialogs too.
   *Why:* a reward's amount stayed on later boards after the reward was gone.
@@ -184,6 +238,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   canvas is on a sheet. Give the files short names.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
+- **Write who sees each thing before you draw a page about other people.** For every list, name who can open it, what the server leaves
+  out for them, whether the pilot can opt out, and what a total gives away when only a few pilots are in it. Do the same for each
+  Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
+  *Why:* a message asking a pilot to move a capital named the system it was in. It was found in a security check after the boards were approved.
+- **Look up who already holds a permission before you reuse it.** Its name says what it was for, not how many people have it now.
+  *Why:* a page with sensitive data needs a list of people chosen for it.
+- **Say how a new page is found, or that it isn't yet.** Ask whether it goes in a menu at launch. When it doesn't, write in the issue that
+  it has no menu entry, tab, link or message, and who can still open it. An address nobody knows isn't protection.
+  *Why:* the boards showed new tabs on live pages, and the wish was to keep them out of every menu for now.
 - **Check each picture as someone outside the alliance before it goes on GitHub.** The repository is public. Replace pilot
   names, portraits, deployment stations and anything else the site only shows to members, and look at the signed-out board for the
   same things.
@@ -191,7 +254,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens, after the design was approved. Figures you worked out from the database for the boards, such as what a typical
   member does in a month, aren't public either: use made-up ones in the exported screens and say so. Sample data counts too,
   because it is often copied from production: compare it, and use round numbers. One set had made-up pilots beside the real
-  stock levels and an order's real prices.
+  stock levels and an order's real prices. Export from a copy of the boards' source with every place, count and
+  portrait swapped, then search that copy for the real names.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
   what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
@@ -202,6 +266,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   a setting. If it is one, or should be, say in the issue where it is changed.
   *Why:* a price on a finished-looking board reads as a decision, and gets built. One we asked about was already in the
   site's settings.
+- **Set each milestone from how often people do that thing.** Count how many pilots reach each step today, for each achievement on its
+  own. The first step is within reach, and hardly anyone is at the last.
+  *Why:* one set of milestones was drawn for every fleet role. Damage is flown ten times as often as capacitor warfare.
+
+- **Say who sees it first.** When a new feature moves ISK or ships between pilots, or asks people to trust it, draw the setting
+  that shows it only to pilots we add, and what everyone else sees. Use the shared "Who can see it" setting
+  (`docs/design/ship-hauling/README.md`), not a new one.
+  *Why:* two designs in one day were approved with the same request: add a setting so only the people we pick see it for now.
 
 ## Answers, not tools
 
@@ -245,9 +317,16 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Walk a first-timer through it.** Find out how many people doing this are new to it. When it is most of them, the
   first visit is a set of steps, with every value they must copy into EVE on one screen. Regulars get the short version.
   *Why:* 63 of 101 sellers in 90 days were new, and the first boards only worked for someone who knew the process.
-- **Advice that costs ISK errs low.** Recommend from the slowest recent weeks, not the average, and count what is already
-  on the market. Leave out anything that doesn't sell steadily.
-  *Why:* a hauler who follows an optimistic number is left holding the stock.
+- **Advice that costs ISK errs very low.** Start from one day of sales, rounded down to a plain amount (10, 25, 50, 100), and let
+  the pilot raise it. Count what is already on the market, and leave out anything that doesn't sell steadily.
+  *Why:* a hauler who follows an optimistic number is left holding the stock. A slow week of sales was still too much.
+- **When everyone gets the same advice, show who has taken it.** Let a pilot say what they will bring, show it to the others, and
+  let it lapse after a few days.
+  *Why:* a list of what the market needs would have sent ten pilots to buy the same item.
+- **Say how likely it is, beside what it earns.** High, Medium or Low, worked out from past weeks, with the rule on hover.
+  *Why:* a profit was shown with nothing on whether the item would sell.
+- **Show a loss before the button, with the way out.** "You lose 8.2M. Haul it yourself to make 13M." Draw it with the good result.
+  *Why:* small orders lose ISK to the minimum freight fee, and only the profitable one had been drawn.
 - **Put a limit on the field that causes it, with what to do.** When a minimum or a cap changes the price, say it at the input
   and give the amount: "Add 40,000 m³ for the same fee". Take away the hint it replaces, and the note when it no longer applies.
   *Why:* a grey line in the summary, away from the field, already said the minimum fee applied. It wasn't clear enough.
@@ -266,6 +345,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the first list covered only settings, and had to be widened to the whole site.
 - **Try a limit on past changes before you propose it.** Count how many real ones it would have stopped.
   *Why:* a 20% cap on price changes sounded careful. It would have stopped more than half of the SRP changes people had made.
+- **Recommend from what went wrong before.** Find the problem in past orders (paid too much, had to buy something else) and rank by
+  that. How often something is used doesn't say it needs help. Put the reason in the row: "Spiked in 3 of 7 orders".
+  *Why:* a buying list first recommended whatever was used most. The items worth buying ahead were the ones that spiked or ran out.
+- **Say what to do ahead of time, then let them act on it.** For a cost that comes from doing everything at once, a better list on
+  the day is too late. Recommend early, and turn the recommendation into the job with one button.
+  *Why:* the first boards sorted an order that already existed into what to buy now and what to wait for.
 - **Say what it costs up front.** Next to the result, show what the pilot needs to start, in plain words ("ISK
   required", not "Pay first").
 
@@ -275,8 +360,21 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   list each one you change with a reason.
   *Why:* a redraw renamed Depth and dropped LP per week. The feedback came back in the live table's terms, and both
   were restored.
-- **Keep the row for what decides.** Three numbers at most. Amounts, quantities and costs go in the breakdown that
-  opens on click.
+- **Give a new list the row grid of the page it goes on.** Use the same columns and picture size as the rows around it, and keep
+  the pictures inside the row's padding.
+  *Why:* a new list on the Fleets page had its own columns and pictures that touched the edge, and "looks off" beside the rest.
+- **A new job lives in one place.** Put it on the page of the thing it belongs to, and let Discord bring people there. Don't add a
+  second list of it somewhere else.
+  *Why:* scouting requests were drawn on the fleet and again on the Fleets page. The second list was cut.
+- **Keep the row for what decides.** Three numbers at most, in the full version too, and each one ranks the list. Amounts,
+  quantities and costs go in the breakdown that opens on click.
+  *Why:* the advanced version of a market list had ten columns, "death by columns", when only the simple one had been kept to three.
+- **Ask for an amount after the pick, not in the list.** The list is for choosing. The next step has the amount, filled in and
+  editable, beside what it costs and earns.
+  *Why:* a "Bring" column told every pilot the same number before they had picked anything.
+- **Name a repeated label once, in the heading.** On a phone, "+28%, 6 days" under each name is enough when the heading says
+  "Markup, days of supply".
+  *Why:* the words on every row were most of what made the phone list too much to read.
 - **Decide who sees each amount.** Reward, collateral and similar figures go in the breakdown, and only the people who
   work with them can open it. Everyone else gets no arrow. Write in the issue that the server leaves them out too.
   *Why:* a contracts table was redrawn twice, first to move the details into the row's breakdown, then to move the ISK
@@ -345,8 +443,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   other cards have theirs, not on a line of its own.
   That line says when, not a second figure.
   *Why:* it was moved from under the title to above the table before it landed there, and later a total had to come out of it.
+- **A table of a trip reads in the order it happens.** Join the stops with a line, and put the columns in the pilot's order:
+  arrive, wait, leave, then what is there. Draw the time they compare as a bar on one scale, beside the figure.
+  *Why:* the jump planner's stops had the right facts as loose text, and the table was the one part sent back.
 - **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
-  No button on a closed row: the arrow is on the left, and a tap opens the details and the actions.
+  No button on a closed row: a tap opens the details and the actions.
   *Why:* a grid of labels and values, one per column, was "rough" to read. A button on every row was too much as well.
 - **On a phone, side panels become tabs.** Stacked under the main content, they make a page that never ends. One strip of tabs
   at a time: a second strip becomes a dropdown, and search becomes an icon.
@@ -397,6 +498,22 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Use the in-game icon.** Take ship class and role icons from the current EVE set (the npm package
   `@eve-online-tools/eve-ship-tree`), and check each is the right class.
   *Why:* a FAX drawn with the armor icon, and a carrier with the supercarrier's, were noticed at once.
+- **One kind of drawing in a set.** Cut every subject from the same kind of source, give them one tone range and one size, and
+  look at the whole set small.
+  *Why:* three flat drawings among engraved EVE art were "significantly lower quality". Styles were turned down for uneven
+  pictures as well.
+- **A badge says what it is without a hover.** One subject, its name in big type, and a ground colour for its kind. Try it at the
+  smallest size it is used.
+  *Why:* the badges were liked, and nobody could tell which was which.
+- **Look at a new emblem for old meanings.** Check it against extremist and military symbols: a dark shape in a pale disc on red, or
+  bent arms round a hub. Change it if someone could take it for one.
+- **Assume there can be several.** For each thing a page shows one of, ask whether there can be more. Draw two, and say what tells
+  them apart.
+  *Why:* a group's page had room for one staging. Many groups have one for capitals and another for the rest.
+- **Next to a person, show how to reach them.** Use the Discord name when we have it, and let it open a message.
+  *Why:* contacts at other groups were drawn as a name and a role, which nobody can write to.
+- **Call a guess a recommendation.** Name it after what the reader does with it, and show the evidence behind it.
+  *Why:* a tab of guesses was called "Likely", which says how sure we are and not what to do.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
@@ -404,12 +521,31 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   reviewer asked for one to go. The same goes for two pages in a row: the first gets the pilot to click, and the details
   belong on the second. Two tabs are the same: give each one a job (Overview is what to bring, Participants is who is
   coming), and keep the other's content off it.
+- **Round in the simple version, exact in the full one.** 890K in Basic, 894,000 in Advanced.
+  *Why:* exact figures looked like a live ticker to pilots who only needed the size of it.
+- **Use the trade's own term for a measure.** Look up what traders or the industry call it: "Days of supply", not "Runs out in".
+- **Put the live figures and the archive in one place.** The current month opens the page, and the past reports are listed under it.
+  *Why:* a tab of sales and the monthly reports told the same story in two places.
+- **Mark the days with missing data.** Hatch them and say so in one line. Check how complete the data is before you draw a chart.
+  *Why:* four days of failed checks looked like a fall in sales.
 - **Check a new number against the live site.** Before you show a count, find where the site already shows it and use the
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
   they were shared.
+- **Work out every choice with a script before you draw it.** When a page offers plans to compare, calculate all of them with the
+  real formula, the awkward cases as well, and check that the advice still holds.
+  *Why:* a plan to rest on the way was drawn for a pilot who already had jump fatigue. The sums showed that waiting before the
+  first jump is what helps, and the whole screen had to change.
+- **When the site picks for the pilot, let them see every other choice.** Show the best few, a link to all of them with the same
+  facts side by side, and what the page looks like after they switch.
+  *Why:* the jump planner offered two or three other stops, and pilots need any system in range.
 - **Say what a number counts, in its label.** If the label can't say it in a few words, the number is probably the wrong one.
   *Why:* "123 fleets" on a corporation's page read as its own fleets. It was alliance fleets that any member had joined.
+- **An award's name says what was won.** "Top solo pilot" and "Plexer" need no explaining. If a name needs a second line, it is the
+  wrong name.
+  *Why:* "Closer" and "Warlord" both had to be asked about.
+- **Show what is given differently from what is earned.** A position someone holds is an ID card. A thing they did is a stamp.
+  *Why:* tribe chiefs were drawn as achievements beside fleets flown.
 - **Swap a reason for the number that shows it.** "Covers about 55% of a fitted ship" says more than a sentence on why a role is
   covered. Say in the issue how it is worked out and what it leaves out.
   *Why:* a line of reasoning on each card was "text we don't need anymore".
@@ -469,6 +605,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **A decline names a reason and a date.** The pilot sees why, the chief's message, and the date they can apply
   again. The Apply button shows the same date until it passes.
 
+- **A post for a group goes to the channel that group already set.** Use its own settings for the channel and the role, and check
+  that they are filled in. If they are empty, say so in the issue, because nobody would see the post.
+  *Why:* the boards showed a post in a channel and listed "which channel?" as an open question, when the group had a setting for it.
+
 ## Between a pilot and the alliance
 
 - **Start the job where it comes up.** A loss is claimed on the page of the fleet it happened in, not on a separate form that
@@ -477,10 +617,19 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Clear isn't the same as effortless.** Before you smooth out a flow that spends the alliance's ISK, ask which step should
   stay deliberate. Explain the rules and the deadline, and keep the pilot submitting it.
   *Why:* the aim for SRP was that pilots understand it, not that every loss is paid without a thought.
-- **Ask how an exchange works before drawing it.** Who pays first, by what means (contract, transfer), what costs extra, and
-  what someone outside the alliance does.
+- **Ask how an exchange works before drawing it.** Who pays first, by what means (contract, transfer), who receives it when
+  one person orders for others, what costs extra, and what someone outside the alliance does.
   *Why:* buying LP was drawn with payment last and for members only. Both were wrong, and every screen after the order
   changed.
+- **When a plan needs other people, draw their side and their pay in the first round.** Show what they pay, what we pay, what they
+  make and what we promise, with one worked example at real prices.
+  *Why:* buying parts slowly was drawn as a list for one buyer. Who does it, and what they earn, was the next question.
+- **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
+  several parties, one evening only, or some things allowed and others not. Until you have them, the list of kinds is an open question.
+  *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have.
+- **Say when the pilot does all the work.** On a tool that only plans, put the steps they do themselves first, and repeat it where they
+  act. Name the button after what it makes ("Make purchase list") and the total after who pays ("You pay in Jita").
+  *Why:* "Order fittings" read as if someone would buy, move and fit them.
 - **Show every step from the start.** A tracker lists what is done, what is happening now and what comes next, including the
   steps that are ours.
   *Why:* a page that only showed the current step was the first thing sent back.
@@ -488,6 +637,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   reminder, a step or a figure. Then show what already happened ("We reminded your recruiters on Dec 20").
   *Why:* a design for waiting applicants began with a button to nudge recruiters. The bot had been doing it, and the steps and
   the answer time were already on the Apply tab.
+- **Ask only for what is used at that moment.** Write down who reads each field and when. If they will find out another way by
+  then, leave it out.
+  *Why:* scouts were asked for ship scans hours before a fleet that would do its own when it got there.
 - **Let pilots pick instead of paste.** Offer what we already know, such as their losses during the fleet. A pasted link is the
   fallback.
   *Why:* a pilot on a phone doesn't have the link.
@@ -515,6 +667,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* freight rates were drawn as safe to change because they had Undo. A quote a pilot has already used can't be taken back.
 - **An approval is one list and one button.** Batch what was asked for together, show every change from and to, and let the
   approver leave some out.
+
+- **Check what the game allows before you draw a safeguard.** Look up the contract type, what it can hold and whether it takes
+  collateral, and say on the first share what the site can only flag.
+  *Why:* the ask was for collateral on fitted ships. The only contract that can carry them has none, so the limit had to become a
+  cap on bookings.
+- **After the pilot commits, show what they committed to.** Take the form away, and leave one button to start another.
+  *Why:* the first boards kept the whole picker under a booking. It repeated on four screens, and doubled the length of the phone's.
 
 ## Fleets and doctrines
 

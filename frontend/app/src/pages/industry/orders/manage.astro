@@ -21,74 +21,56 @@ if (!can_manage) return HTTP_404_Not_Found()
 const partial_url = (values: Record<string, string>) =>
     translatePath(`/partials/industry_manage_component/?${query_string(values)}`)
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 
 const page_title = t('industry.manage.page_title')
-const breadcrumbs = [
-    { page_title: t('industry.page_title'), accumulated_path: translatePath('/industry/') },
-    { page_title: t('industry.orders.page_title'), accumulated_path: translatePath('/industry/orders/') },
-    { page_title: t('industry.manage.crumb'), accumulated_path: Astro.url.pathname },
-]
 ---
 
-<Viewport title={page_title} meta_description={t('industry.manage.meta_description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title} role={t('industry.manage.role')} fact={t('industry.manage.fact')}>
-                <Fragment slot="actions">
-                    <Button color="transparent" href={translatePath('/industry/orders/')}>{t('industry.manage.back')}</Button>
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
-
-        <Flexblock gap="var(--space-m)">
-            <h2>{t('industry.manage.locations_title')}</h2>
-            <LazyPartial url={partial_url({ part: 'locations' })} swap="outerHTML">
-                <p class="[ manage-muted ]">{t('loading')}</p>
-            </LazyPartial>
-            <h3>{t('industry.manage.add_title')}</h3>
-            <label class="[ visually-hidden ]" for="industry-manage-candidate-search">{t('industry.manage.search_locations')}</label>
-            <Input
-                id="industry-manage-candidate-search"
-                type="search"
-                name="q"
-                placeholder={t('industry.manage.search_locations')}
-                hx-get={partial_url({ part: 'candidates' })}
-                hx-trigger="input changed delay:300ms, search"
-                hx-target="#industry-manage-candidates"
-                hx-select="#industry-manage-candidates"
-                hx-swap="outerHTML"
-            />
-            <div id="industry-manage-candidates"></div>
-        </Flexblock>
-
-        <Flexblock gap="var(--space-m)">
-            <h2>{t('industry.manage.pricing_title')}</h2>
-            <label class="[ visually-hidden ]" for="industry-manage-pricing-search">{t('industry.manage.search_products')}</label>
-            <Input
-                id="industry-manage-pricing-search"
-                type="search"
-                name="q"
-                placeholder={t('industry.manage.search_products')}
-                hx-get={partial_url({ part: 'pricing' })}
-                hx-trigger="input changed delay:300ms, search"
-                hx-target="#industry-manage-pricing"
-                hx-select="#industry-manage-pricing"
-                hx-swap="outerHTML"
-            />
-            <LazyPartial url={partial_url({ part: 'pricing' })} swap="outerHTML">
-                <p class="[ manage-muted ]">{t('loading')}</p>
-            </LazyPartial>
-        </Flexblock>
+<AdminPage
+    screen="industry_settings"
+    page_title={page_title}
+    meta_description={t('industry.manage.meta_description')}
+>
+    <Flexblock gap="var(--space-m)">
+        <h2>{t('industry.manage.locations_title')}</h2>
+        <LazyPartial url={partial_url({ part: 'locations' })} swap="outerHTML">
+            <p class="[ manage-muted ]">{t('loading')}</p>
+        </LazyPartial>
+        <h3>{t('industry.manage.add_title')}</h3>
+        <label class="[ visually-hidden ]" for="industry-manage-candidate-search">{t('industry.manage.search_locations')}</label>
+        <Input
+            id="industry-manage-candidate-search"
+            type="search"
+            name="q"
+            placeholder={t('industry.manage.search_locations')}
+            hx-get={partial_url({ part: 'candidates' })}
+            hx-trigger="input changed delay:300ms, search"
+            hx-target="#industry-manage-candidates"
+            hx-select="#industry-manage-candidates"
+            hx-swap="outerHTML"
+        />
+        <div id="industry-manage-candidates"></div>
     </Flexblock>
-</PageLanding>
-</Viewport>
+
+    <Flexblock gap="var(--space-m)">
+        <h2>{t('industry.manage.pricing_title')}</h2>
+        <label class="[ visually-hidden ]" for="industry-manage-pricing-search">{t('industry.manage.search_products')}</label>
+        <Input
+            id="industry-manage-pricing-search"
+            type="search"
+            name="q"
+            placeholder={t('industry.manage.search_products')}
+            hx-get={partial_url({ part: 'pricing' })}
+            hx-trigger="input changed delay:300ms, search"
+            hx-target="#industry-manage-pricing"
+            hx-select="#industry-manage-pricing"
+            hx-swap="outerHTML"
+        />
+        <LazyPartial url={partial_url({ part: 'pricing' })} swap="outerHTML">
+            <p class="[ manage-muted ]">{t('loading')}</p>
+        </LazyPartial>
+    </Flexblock>
+</AdminPage>

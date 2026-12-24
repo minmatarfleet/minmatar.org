@@ -31,8 +31,9 @@ export function public_url(url: URL): URL {
 }
 
 // /fleets/rsvp/: one-time sign-up links from the fleet invite DM (the token is the key).
+// /assets/ and Freight's Exports: hidden while they are in testing (docs/idle-assets.md).
 // The quiz's result: one page for every set of answers.
-export const NOINDEX_PATH_PREFIXES = ['/partials/', '/redirects/', '/go/', '/fleets/rsvp/', '/alliance/corporations/quiz/result/'] as const
+export const NOINDEX_PATH_PREFIXES = ['/partials/', '/redirects/', '/go/', '/fleets/rsvp/', '/alliance/corporations/quiz/result/', '/assets/', '/market/freight/exports/'] as const
 
 export function is_noindex_path(pathname: string): boolean {
     return NOINDEX_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))

@@ -986,14 +986,17 @@ def target_progress(fleet: EveFleet) -> list[dict]:
 
 def target_owner_counts(fleet: EveFleet, user_ids) -> list[dict]:
     """For each target line: how many of these players own a hull for it,
-    from their characters' ESI assets."""
+    from their characters' ESI assets. Who keeps their assets to themselves
+    isn't counted."""
     targets = list(EveFleetShipTarget.objects.filter(eve_fleet=fleet))
     if not targets or not user_ids:
         return []
     owned: dict[int, set[int]] = defaultdict(set)
-    rows = EveCharacterAsset.objects.filter(
-        character__user_id__in=list(user_ids)
-    ).values_list("character__user_id", "type_id")
+    rows = (
+        EveCharacterAsset.objects.filter(character__user_id__in=list(user_ids))
+        .exclude(character__user__private_assets__isnull=False)
+        .values_list("character__user_id", "type_id")
+    )
     for user_id, type_id in rows:
         owned[type_id].add(user_id)
     groups = _group_ids_by_type(owned.keys())

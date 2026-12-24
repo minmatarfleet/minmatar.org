@@ -123,6 +123,8 @@ def line_owners(fleet: EveFleet, target: EveFleetShipTarget) -> list[dict]:
             character__user__is_active=True,
         )
         .exclude(character__user_id__in=invited)
+        # They keep where their ships are to themselves.
+        .exclude(character__user__private_assets__isnull=False)
         .values_list(
             "character__user_id",
             "character__character_id",

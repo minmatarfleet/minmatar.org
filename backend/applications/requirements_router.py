@@ -3,6 +3,7 @@ editor and the recruiter's view of an application."""
 
 from typing import Dict, List, Optional
 
+from django.db import transaction
 from ninja import Router, Schema
 
 from alliance.helpers.trial_peers import corp_trial_length
@@ -23,6 +24,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.models import EveCorporation
+from manage_hub.changes import added, removed, saving
 
 router = Router(tags=["Applications"])
 
@@ -237,14 +239,16 @@ def create_corporation_requirement(
     if error:
         return error
     try:
-        rule = S.create_rule(
-            corporation,
-            request.user,
-            payload.kind,
-            payload.params,
-            payload.who,
-            payload.importance,
-        )
+        with transaction.atomic():
+            rule = S.create_rule(
+                corporation,
+                request.user,
+                payload.kind,
+                payload.params,
+                payload.who,
+                payload.importance,
+            )
+            added(request.user, rule)
     except R.RuleError as e:
         return 400, ErrorResponse(detail=str(e))
     return S.rule_dicts([rule])[0]
@@ -276,12 +280,13 @@ def update_corporation_requirement(
     if rule is None:
         return 404, ErrorResponse(detail="Requirement not found")
     try:
-        S.update_rule(
-            rule,
-            params=payload.params,
-            who=payload.who,
-            importance=payload.importance,
-        )
+        with saving(request.user, rule):
+            S.update_rule(
+                rule,
+                params=payload.params,
+                who=payload.who,
+                importance=payload.importance,
+            )
     except R.RuleError as e:
         return 400, ErrorResponse(detail=str(e))
     return S.rule_dicts([rule])[0]
@@ -299,11 +304,14 @@ def delete_corporation_requirement(
     corporation, error = _editable(request, corporation_id)
     if error:
         return error
-    deleted, _ = CorporationRequirement.objects.filter(
+    rule = CorporationRequirement.objects.filter(
         corporation=corporation, pk=requirement_id
-    ).delete()
-    if not deleted:
+    ).first()
+    if rule is None:
         return 404, ErrorResponse(detail="Requirement not found")
+    with transaction.atomic():
+        removed(request.user, rule)
+        rule.delete()
     return 204, None
 
 
@@ -323,7 +331,8 @@ def put_corporation_interview_topics(
     corporation, error = _editable(request, corporation_id)
     if error:
         return error
-    S.save_interview_topics(corporation, payload.topics)
+    with saving(request.user, corporation):
+        S.save_interview_topics(corporation, payload.topics)
     return {"interview_topics": S.interview_topics(corporation)}
 
 

@@ -11,12 +11,17 @@ class NotificationsConfig(AppConfig):
         # pylint: disable=import-outside-toplevel,unused-import
         from notifications.types import (  # noqa: F401
             agent,
+            assistants,
+            assets,
             campaigns,
             community,
             corporations,
             esi,
             fleets,
+            freight,
             industry,
+            jumps,
+            market,
             publishing,
             tasks,
             tribes,

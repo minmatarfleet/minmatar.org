@@ -5,7 +5,8 @@ types registered with ask_yes_no (backend: notifications/discord_buttons.py),
 such as the alliance assistant's permission requests. A click saves the
 answer through the same API as Was this helpful? (POST
 /notifications/deliveries/{id}/feedback); clicking the other button changes
-it. The DM stays, so the question can be answered again.
+it. The DM stays, so the question can be answered again. A type with its own
+reply to an answer (backend: on_answer) has it in the API's response.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ async def save_answer(
     # The API call can outlast Discord's three seconds: answer first.
     await interaction.response.defer(ephemeral=True, thinking=True)
     try:
-        await asyncio.to_thread(
+        saved = await asyncio.to_thread(
             save_feedback, delivery_id, interaction.user.id, answer, ""
         )
     except FeedbackRefused:
@@ -49,7 +50,8 @@ async def save_answer(
         await interaction.followup.send(SAVE_FAILED, ephemeral=True)
         return
     await interaction.followup.send(
-        SAVED_YES if answer else SAVED_NO, ephemeral=True
+        saved.get("reply") or (SAVED_YES if answer else SAVED_NO),
+        ephemeral=True,
     )
 
 

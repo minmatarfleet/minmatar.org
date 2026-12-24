@@ -1,0 +1,161 @@
+---
+/** Who they fly with. An FC opens "See why" to confirm or take a group off. */
+import type { IntelFliesWith } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    groups:     IntelFliesWith[];
+    can_edit:   boolean;
+    url:        string;
+}
+
+const { groups, can_edit, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { relation_label, standing_group_path, why_line } from '@helpers/intel_standings'
+
+const SHOWN = 5
+const decide = (row: IntelFliesWith, status: 'confirmed' | 'rejected') => ({
+    'hx-post': url,
+    'hx-target': '#standing-group',
+    'hx-swap': 'outerHTML settle:0ms',
+    'hx-vals': JSON.stringify({ action: 'decide', affiliation_id: row.affiliation_id, status, error_id: 'flies-with-error' }),
+})
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+---
+
+<section class="[ standing-flies ]">
+    <header>
+        <h2>{t('intel.standings.flies_with')}</h2>
+        {can_edit &&
+            <DialogButton styless max_width="40rem" class="[ standing-link ]">
+                {t('intel.standings.see_why')}
+                <div slot="dialog">
+                    <h2>{t('intel.standings.who_flies')}</h2>
+                    <p id="flies-with-error" class="[ standing-flies__error ]" role="alert"></p>
+                    <ul class="[ standing-flies__why ]" role="list">
+                        {groups.map((row) => (
+                            <li>
+                                <img src={intel_entity_image(row.kind, row.id, 64)} alt="" width="48" height="48" loading="lazy" />
+                                <div>
+                                    <strong>{row.name}</strong>
+                                    <span>{relation_label(row, t)}</span>
+                                    <small>{why_line(row, t, lang)}</small>
+                                </div>
+                                {row.affiliation_id && (row.likely
+                                    ? (
+                                        <div class="[ standing-flies__buttons ]">
+                                            <Button type="button" size="sm" {...decide(row, 'confirmed')} aria-label={t('intel.standings.confirm_named').replace('~NAME', row.name)}>{t('intel.standings.confirm')}</Button>
+                                            <Button type="button" size="sm" variant="tertiary" {...decide(row, 'rejected')} aria-label={t('intel.standings.not_together_named').replace('~NAME', row.name)}>{t('intel.standings.not_together')}</Button>
+                                        </div>
+                                    )
+                                    : <Button type="button" size="sm" variant="tertiary" {...decide(row, 'rejected')} aria-label={t('intel.standings.remove_named').replace('~NAME', row.name)}>{t('intel.standings.remove')}</Button>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </DialogButton>
+        }
+    </header>
+    <ul role="list">
+        {groups.slice(0, SHOWN).map((row) => (
+            <li>
+                <a href={translatePath(standing_group_path(row.kind, row.id))}>
+                    <img src={intel_entity_image(row.kind, row.id, 64)} alt="" width="32" height="32" loading="lazy" />
+                    <strong>{row.name}</strong>
+                    <span>{relation_label(row, t)}</span>
+                </a>
+            </li>
+        ))}
+    </ul>
+    {groups.length > SHOWN && !can_edit &&
+        <p>{t('intel.standings.more_groups').replace('~N', String(groups.length - SHOWN))}</p>
+    }
+</section>
+
+<style lang="scss">
+    .standing-flies {
+        max-width: 40rem;
+        padding: var(--space-s) var(--space-m);
+        background: var(--component-background);
+
+        header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-1);
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        a {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+            color: var(--highlight);
+            text-decoration: none;
+
+            &:is(:hover, :focus-visible) strong { text-decoration: underline; }
+            span { margin-left: auto; }
+        }
+
+        li:last-child a { border-bottom: 0; }
+    }
+
+    .standing-flies__error {
+        margin: 0;
+        color: var(--fleet-red-300);
+    }
+
+    .standing-flies__why {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-s);
+            padding-block: var(--space-xs);
+            border-top: 1px solid var(--border-color);
+        }
+
+        li > div:not(.standing-flies__buttons) {
+            display: flex;
+            flex: 1 1 14rem;
+            flex-direction: column;
+        }
+
+        strong { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+    }
+
+    .standing-flies__buttons {
+        display: flex;
+        gap: var(--space-2xs);
+    }
+
+    @media (max-width: 48rem) {
+        .standing-flies {
+            padding: 0;
+            background: none;
+        }
+    }
+</style>

@@ -10,7 +10,12 @@ deciding who gets it.
 from django.contrib.auth.models import Group
 
 from agent_access import pilot
-from agent_access.models import AgentPilotCall, AgentPilotSettings, AgentGrant
+from agent_access.models import (
+    AgentAreaSwitch,
+    AgentGrant,
+    AgentPilotCall,
+    AgentPilotSettings,
+)
 from agent_access.tests.pilot_helpers import PilotTestCase
 
 ADMIN_TOOLS = frozenset(t.name for t in pilot.ADMIN_TOOLS)
@@ -61,6 +66,70 @@ PROPOSER_TOOLS = DOCTRINE_READ_TOOLS | frozenset(
 REVIEWER_TOOLS = DOCTRINE_READ_TOOLS | {
     "review_change_request",
     "set_fitting_tags",
+}
+
+# The reading tools (#3850), offered once their area is switched on.
+AREA_TOOLS = frozenset(
+    {
+        "get_rules",
+        "answer_fleet",
+        "plan_training",
+        "act_on_task",
+        "change_my_preferences",
+        "list_fleets",
+        "get_fleet",
+        "list_battle_reports",
+        "get_my_characters",
+        "check_readiness",
+        "list_doctrines",
+        "get_doctrine",
+        "get_fitting",
+        "check_srp",
+        "list_srp_requests",
+        "get_tribe",
+        "get_corporation",
+        "quote_freight",
+        "appraise_buyback",
+        "list_industry_orders",
+        "get_industry_order",
+        "get_product",
+        "get_market",
+        "get_lp",
+        "list_structures",
+        "list_timers",
+        # intel.view is the alliance's by default.
+        "get_intel",
+        "get_campaign",
+        "get_learning",
+        "find_a_mentor",
+        "get_my_tasks",
+        "search_site",
+    }
+)
+GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants"})
+TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
+SURVEY_TOOLS = frozenset({"get_survey_results"})
+
+# Role -> what the areas add to PERMISSIONS when every one is on.
+AREA_PERMISSIONS = {
+    "member": AREA_TOOLS,
+    "recruiter": AREA_TOOLS,
+    "people_team": AREA_TOOLS,
+    "outside_ceo": AREA_TOOLS,
+    "director": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "ceo": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "executor": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "readiness_chief": AREA_TOOLS | TEAM_LEADER_TOOLS | GROUP_CHIEF_TOOLS,
+    # Has the Doctrines manage screen.
+    "readiness_member": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "superuser": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | GROUP_CHIEF_TOOLS
+    | SURVEY_TOOLS,
+    "superuser_admin": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | GROUP_CHIEF_TOOLS
+    | SURVEY_TOOLS,
 }
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
@@ -121,7 +190,7 @@ class PermissionMatrixTest(PilotTestCase):
         }
 
     def test_every_tool_is_in_the_matrix(self):
-        listed = set().union(*PERMISSIONS.values())
+        listed = set().union(*PERMISSIONS.values(), *AREA_PERMISSIONS.values())
         self.assertEqual(set(pilot.ALL_TOOLS) - listed, set())
 
     def test_every_role_is_offered_exactly_its_tools(self):
@@ -130,11 +199,26 @@ class PermissionMatrixTest(PilotTestCase):
                 token = self.sign_in(user, scope=scope)["access_token"]
                 self.assertEqual(self.tool_names(token), PERMISSIONS[role])
 
+    def test_switched_on_areas_offer_each_role_exactly_its_tools(self):
+        AgentAreaSwitch.objects.update(enabled=True, changes=True)
+        for role, (user, scope) in self.roles().items():
+            with self.subTest(role=role):
+                token = self.sign_in(user, scope=scope)["access_token"]
+                expected = PERMISSIONS[role] | AREA_PERMISSIONS[role]
+                self.assertEqual(
+                    sorted(self.tool_names(token)), sorted(expected)
+                )
+
     def test_every_tool_a_role_lacks_is_refused_when_called(self):
         AgentPilotSettings.objects.filter(pk=1).update(refusals_to_revoke=999)
+        AgentAreaSwitch.objects.update(enabled=True, changes=True)
+        allowed = {
+            role: tools | AREA_PERMISSIONS[role]
+            for role, tools in PERMISSIONS.items()
+        }
         for role, (user, scope) in self.roles().items():
             token = self.sign_in(user, scope=scope)["access_token"]
-            for name in sorted(set(pilot.ALL_TOOLS) - PERMISSIONS[role]):
+            for name in sorted(set(pilot.ALL_TOOLS) - allowed[role]):
                 with self.subTest(role=role, tool=name):
                     reply = self.call_tool(token, name).json()
                     self.assertIn("error", reply)

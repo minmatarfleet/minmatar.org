@@ -1,0 +1,41 @@
+---
+/** The icon of To approve, Changes or one of Admin's ten areas, the same one its section has in the sidebar where there is one. */
+import type { ManageGroupKey } from '@helpers/manage'
+
+import CorporationEvEIcon from '@components/icons/CorporationEvEIcon.astro'
+import FleetEvEIcon from '@components/icons/FleetEvEIcon.astro'
+import GlobeIcon from '@components/icons/GlobeIcon.astro'
+import IndustryEVEIcon from '@components/icons/IndustryEVEIcon.astro'
+import MarketEvEIcon from '@components/icons/MarketEvEIcon.astro'
+import PilotsEvEIcon from '@components/icons/PilotsEvEIcon.astro'
+import ShipTreeEvEIcon from '@components/icons/ShipTreeEvEIcon.astro'
+import SkillsEvEIcon from '@components/icons/SkillsEvEIcon.astro'
+
+interface Props {
+    area: ManageGroupKey | 'changes' | 'approve';
+}
+
+// These have no section in the sidebar and no icon component.
+const IMAGES = {
+    tribes:         '/images/icons/48px-Grouplist.png',
+    content:        '/images/icons/48px-Satellite.png',
+    changes:        '/images/icons/48px-Log.png',
+}
+const { area } = Astro.props
+const image = area === 'tribes' || area === 'content' || area === 'changes' ? IMAGES[area] : null
+const Icon = area === 'tribes' || area === 'content' || area === 'changes' || area === 'approve' ? null : {
+    corporations:   CorporationEvEIcon,
+    fleets:         FleetEvEIcon,
+    ships:          ShipTreeEvEIcon,
+    market:         MarketEvEIcon,
+    industry:       IndustryEVEIcon,
+    learning:       SkillsEvEIcon,
+    pilots:         PilotsEvEIcon,
+    site:           GlobeIcon,
+}[area]
+---
+{area === 'approve' && <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 10.5 4 4 8-9" /></svg>}
+{image
+    ? <img src={image} width="48" height="48" alt="" loading="lazy" />
+    : Icon && <Icon />
+}

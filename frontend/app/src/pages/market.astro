@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { can, get_gates } from '@helpers/gates'
 import { market_cards } from '@helpers/landing_cards'
 
 import {
@@ -20,6 +21,11 @@ const restock = await get_restock_count().catch((error) => {
     console.log(error.message)
     return null
 })
+
+// Only pilots added to Ship orders see its card.
+const can_order_ships = await get_gates(Astro)
+    .then((gates) => can(gates, 'market.ship_orders'))
+    .catch(() => false)
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -54,7 +60,7 @@ const page_title = t('market.page_title');
                 <PageTitle is_landing={true}>{page_title}</PageTitle>
             </TextBox>
 
-            <LandingCards cards={market_cards(t, translatePath, restock)} />
+            <LandingCards cards={market_cards(t, translatePath, restock, can_order_ships)} />
         </Flexblock>
     </PageLanding>
 </Viewport>

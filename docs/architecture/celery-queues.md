@@ -8,7 +8,7 @@ How background work is split across queues and workers, the rules every task fol
 | --- | --- | --- | --- | --- |
 | `celery` (default) | Fast lane: critical, user-facing work that finishes in seconds | `celery` | 2 × 4 | 1 min |
 | `feed` | zKillboard feed: live poll, rollups, clusters, affiliations | `celery-feed` | 1 × 4 | 2 min |
-| `intel` | Intel affiliation database: sightings, zKill investigations; capital intel (every 10 minutes, about 5 of them); also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets`, and battle report builds (`battlereports.`, `/brs`) | `celery-intel` | 1 × 2 | 30 min |
+| `intel` | Intel affiliation database: sightings, zKill investigations; capital intel (every 10 minutes, about 5 of them); the kills of groups with a standing (every 10 minutes, at most about 6 of them); also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets`, and battle report builds (`battlereports.`, `/brs`) | `celery-intel` | 1 × 2 | 30 min |
 | `fleets` | Fleet tracking, implants, NPSI calendars, fleet reports | `celery-fleets` | 1 × 4 | 2 min |
 | `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 × 4 | 15 min |
 | `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |
@@ -43,7 +43,7 @@ The default queue is reserved for work where a delay is a visible failure. A tas
 - **It finishes in seconds:** one Discord or notification call, a small DB write. No ESI sync, no loops over characters or corporations.
 - **It never fans out:** it doesn't queue more tasks.
 
-Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, intel task posts (sent again within the same run if a task changed meanwhile), order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
+Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
 
 ### Adding a feature queue
 
@@ -116,6 +116,7 @@ Tuned for the free plan. Set these on the host to change them without a code cha
 | `SENTRY_TICK_TRACES_SAMPLE_RATE` | `0.02` | Beat entries every minute or faster |
 | `SENTRY_PROFILES_SAMPLE_RATE` | `0.1` | Share of traced transactions that are profiled |
 | `SENTRY_LOGS_LEVEL` | `WARNING` | Lowest log level sent to Sentry Logs |
+| `SENTRY_MAX_VALUE_LENGTH` | `4096` | Longest string kept in an event. With no limit (sentry-sdk 2.x), most Celery error events were refused as too large (HTTP 413, `send_error` in dropped events, Dec 2026) |
 
 A task queued from a sampled request or task is traced too, so a trace follows the work across queues.
 

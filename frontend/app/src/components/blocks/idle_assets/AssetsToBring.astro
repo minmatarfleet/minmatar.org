@@ -1,0 +1,167 @@
+---
+/** Ships to bring to staging: picture cards, and closed rows on a phone where the first one is open. */
+import type { AssetToBring } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    ships: AssetToBring[];
+}
+
+const { ships } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_type_render } from '@helpers/eve_image'
+import { SHIP_CARDS_SHOWN, count_ships, move_path } from '@helpers/idle_assets'
+import { counted, fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+const more = ships.length - SHIP_CARDS_SHOWN
+---
+
+<section class="[ assets-bring ]" aria-labelledby="assets-bring" x-data="{ all: false, open: 0 }">
+    <h2 id="assets-bring">{t('assets_page.bring')}</h2>
+    <ul class="[ assets-bring__cards ]">
+        {ships.map((ship, index) => {
+            const name = count_ships(ship.type_name, ship.count)
+            return (
+                <li
+                    class:list={['[ assets-bring__card ]', { 'is-open': index === 0 }]}
+                    x-bind:class={`{ 'is-open': open === ${index} }`}
+                    x-show={index >= SHIP_CARDS_SHOWN ? 'all' : undefined}
+                    style={index >= SHIP_CARDS_SHOWN ? 'display: none' : undefined}
+                >
+                    <img src={get_type_render(ship.type_id, 512)} width="512" height="512" alt="" loading="lazy" />
+                    <div class="[ assets-bring__text ]">
+                        <h3>{name}</h3>
+                        <p>{fill(t('assets_page.from_to'), { from: ship.from_system, to: ship.to_system })}</p>
+                    </div>
+                    <StylessButton
+                        type="button"
+                        class="[ assets-bring__toggle ]"
+                        aria-label={fill(t('assets_page.show_actions'), { ship: name })}
+                        x-bind:aria-expanded={`(open === ${index}).toString()`}
+                        x-on:click={`open = open === ${index} ? -1 : ${index}`}
+                    ><CaretIcon aria-hidden="true" /></StylessButton>
+                    <div class="[ assets-bring__action ]">
+                        <Button size="sm" href={translatePath(move_path(ship))}>{t(ship.is_capital ? 'assets_page.plan_jump' : 'assets_page.send_freight')}</Button>
+                    </div>
+                </li>
+            )
+        })}
+    </ul>
+    {more > 0 && <StylessButton type="button" class="[ assets-more ]" x-show="!all" x-on:click="all = true">{counted(t, 'assets_page.more_ships', more)}</StylessButton>}
+</section>
+
+<style lang="scss">
+    .assets-bring {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .assets-bring__cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .assets-bring__card {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--component-background);
+
+        > img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 8 / 5;
+            object-fit: cover;
+        }
+    }
+
+    .assets-bring__text {
+        flex: 1;
+        padding: var(--space-xs) var(--space-xs) 0;
+
+        h3 {
+            font-size: var(--step-0);
+        }
+
+        p {
+            font-size: var(--step--1);
+        }
+    }
+
+    .assets-bring__action {
+        padding: var(--space-xs);
+
+        :global(.button) {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+    }
+
+    .assets-bring :global(.assets-bring__toggle) {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .assets-bring__cards {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+
+        .assets-bring__card {
+            display: grid;
+            grid-template-columns: var(--space-2xl) minmax(0, 1fr) auto;
+            align-items: center;
+            column-gap: var(--space-xs);
+            padding-block: var(--space-2xs);
+            border-block-end: 1px solid var(--border-color);
+            background-color: transparent;
+
+            > img {
+                aspect-ratio: 4 / 3;
+            }
+
+            &.is-open {
+                background-color: var(--component-background);
+            }
+
+            &:not(.is-open) .assets-bring__action {
+                display: none;
+            }
+
+            &.is-open :global(.assets-bring__toggle svg) {
+                transform: rotate(180deg);
+            }
+        }
+
+        .assets-bring__text {
+            padding: 0;
+        }
+
+        .assets-bring__action {
+            grid-column: 1 / -1;
+            padding: var(--space-xs) 0 var(--space-2xs);
+        }
+
+        .assets-bring :global(.assets-bring__toggle) {
+            display: grid;
+            place-items: center;
+            width: var(--space-xl);
+            height: var(--space-xl);
+        }
+
+        .assets-bring :global(.assets-bring__toggle svg) {
+            width: var(--space-2xs);
+        }
+    }
+</style>

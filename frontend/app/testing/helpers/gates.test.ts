@@ -93,11 +93,13 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'moons.manage#strict': (_is_superuser, user_permissions) => user_permissions.includes('moons.add_evemoon'),
     // New gate (capital intel): legacy mode also reads the feature (or_feature).
     'intel.capitals': (is_superuser) => is_superuser,
+    // New gate (#3875): legacy mode also reads the feature (or_feature).
+    'intel.standings': (is_superuser) => is_superuser,
     'intel.affiliations': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.change_intelaffiliation'),
     'intel.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_intelreport'),
     'intel.report': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.add_intelreport'),
     // New gates: legacy mode also reads the feature (or_feature).
-    'intel.tasks': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_inteltask'),
+    'intel.tasks': (is_superuser) => is_superuser,
     'intel.tasks.manage': (is_superuser) => is_superuser,
     'structures.locations.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('eveonline.change_evelocation'),
     'applications.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('applications.change_evecorporationapplication'),
@@ -141,6 +143,13 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('freight.change_evefreightroute'),
     // New gate (#3371): legacy mode also reads the feature (or_feature).
     'freight.contracts.view_all': (is_superuser) => is_superuser,
+    // New gate (#3883): only the Ships Testers group; legacy mode also reads the feature (or_feature).
+    'freight.ships': (is_superuser) => is_superuser,
+    // New gate (#3882): only the Ship Orders Testers group; legacy mode also reads the feature (or_feature).
+    'market.ship_orders': (is_superuser) => is_superuser,
+    // New gate (#3880): superusers until a group is wired; legacy mode also reads the feature (or_feature).
+    'idle_assets.view': (is_superuser) => is_superuser,
+    'idle_assets.export': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
     // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.
@@ -183,6 +192,15 @@ describe('gates manifest', () => {
         const hauler = context({ features: ['freight.contracts.view_all'] })
         expect(can(hauler, 'freight.contracts.view_all')).toBe(true)
         expect(can(context({}), 'freight.contracts.view_all')).toBe(false)
+
+        expect(can(context({ features: ['freight.ships'] }), 'freight.ships')).toBe(true)
+        expect(can(context({}), 'freight.ships')).toBe(false)
+
+        expect(can(context({ features: ['market.ship_orders'] }), 'market.ship_orders')).toBe(true)
+        expect(can(context({}), 'market.ship_orders')).toBe(false)
+
+        expect(can(context({ features: ['idle_assets.view'] }), 'idle_assets.view')).toBe(true)
+        expect(can(context({}), 'idle_assets.view')).toBe(false)
 
         const member = context({ features: ['market.fitting_buy_orders.create'] })
         expect(can(member, 'market.fitting_buy_orders.create')).toBe(true)
@@ -319,7 +337,7 @@ describe('get_gates()', () => {
             features: ['fleets.view'],
             legacy: { permissions: ['fleets.view_evefleet'], is_superuser: true },
             gate_source: 'shadow',
-            led_corporations: [],
+            led_corporations: [], led_tribe_groups: [],
         })
         const request = astro(token({ user_id: 3, username: 'pilot', is_superuser: false }))
 
@@ -353,17 +371,21 @@ describe('get_gates()', () => {
     it('falls back to legacy for an unknown gate source', () => {
         const ctx = gate_context_from(
             { user_id: 1, username: 'x', avatar: '', is_superuser: false, permissions: [] },
-            { features: [], legacy: { permissions: [], is_superuser: false }, gate_source: 'nonsense' as any, led_corporations: [] },
+            { features: [], legacy: { permissions: [], is_superuser: false }, gate_source: 'nonsense' as any, led_corporations: [], led_tribe_groups: [] },
         )
         expect(ctx.gate_source).toBe('legacy')
     })
 
-    it('carries the corporations the user leads, empty from an older API', () => {
+    it('carries the corporations and tribe groups the user leads, empty from an older API', () => {
         const user = { user_id: 1, username: 'x', avatar: '', is_superuser: false, permissions: [] }
         const legacy = { permissions: [], is_superuser: false }
         const led = [{ corporation_id: 98000001, name: 'Fosfo Test' }]
+        const led_groups = [{ group_id: 4, tribe_id: 2, name: 'Dreads' }]
 
-        expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy', led_corporations: led }).led_corporations).toEqual(led)
+        const context = gate_context_from(user, { features: [], legacy, gate_source: 'legacy', led_corporations: led, led_tribe_groups: led_groups })
+        expect(context.led_corporations).toEqual(led)
+        expect(context.led_tribe_groups).toEqual(led_groups)
+        expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy' } as any).led_tribe_groups).toEqual([])
         expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy' } as any).led_corporations).toEqual([])
         expect(ANONYMOUS_GATES.led_corporations).toEqual([])
     })

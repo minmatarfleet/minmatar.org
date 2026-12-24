@@ -12,6 +12,7 @@ from market.helpers.inferred_sales_volume_rate_limit import (
     VolumeRateLimited,
     enforce_volume_rate_limit,
 )
+from market.helpers.public_markets import require_public_market
 
 router = Router(tags=["Market"])
 
@@ -113,6 +114,7 @@ def get_inferred_sales_monthly_types(
             headers=headers,
         )
 
+    require_public_market(location_id)
     try:
         return build_volume_page(
             location_id,

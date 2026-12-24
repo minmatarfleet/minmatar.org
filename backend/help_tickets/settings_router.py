@@ -6,6 +6,7 @@ who own tickets. Everything here needs the `help_tickets.manage` feature.
 
 from typing import Optional
 
+from audit.helpers import record_change
 from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 from ninja import Router
@@ -16,6 +17,7 @@ from authentication import AuthBearer
 from discord.models import DiscordChannel
 from groups.helpers.feature_access import can_use_feature
 from help_tickets.models import HelpRequestCategory, HelpTicketPanel
+from manage_hub.changes import added, saving
 from tribes.models import TribeGroup
 
 FEATURE = "help_tickets.manage"
@@ -188,7 +190,7 @@ def get_settings(request):
 TITLE_TAKEN = "Another category already has that title."
 
 
-def _title_taken(title: str, exclude_pk: int | None = None) -> bool:
+def title_taken(title: str, exclude_pk: int | None = None) -> bool:
     """Two #help buttons with one title would route to different places
     (#3458). Turned-off categories count: turning one back on would
     repeat the title."""
@@ -202,7 +204,7 @@ def _title_taken(title: str, exclude_pk: int | None = None) -> bool:
 def _rename_error(title: str, category_pk: int) -> str | None:
     if not title or len(title) > 100:
         return "Give it a short title."
-    if _title_taken(title, category_pk):
+    if title_taken(title, category_pk):
         return TITLE_TAKEN
     return None
 
@@ -223,7 +225,7 @@ def create_category(request, payload: HelpCategoryCreate):
     title = payload.title.strip()
     if not title or len(title) > 100:
         return 400, ErrorResponse(detail="Give the category a short title.")
-    if _title_taken(title):
+    if title_taken(title):
         return 400, ErrorResponse(detail=TITLE_TAKEN)
     if error := _group_error(payload.tribe_group_id):
         return 400, ErrorResponse(detail=error)
@@ -243,7 +245,9 @@ def create_category(request, payload: HelpCategoryCreate):
     if not category.tribe_group_id:
         category.code = _unique_code(title)
     try:
-        category.save()
+        with transaction.atomic():
+            category.save()
+            added(request.user, category)
     except IntegrityError:
         return 400, ErrorResponse(
             detail="That code is already used by another category."
@@ -288,7 +292,8 @@ def patch_category(request, category_id: int, payload: HelpCategoryPatch):
     for field, value in changes.items():
         setattr(category, field, value)
     try:
-        category.save()
+        with saving(request.user, category):
+            category.save()
     except IntegrityError:
         return 400, ErrorResponse(
             detail="That code is already used by another category."
@@ -320,6 +325,11 @@ def order_categories(request, payload: HelpCategoryOrder):
             HelpRequestCategory.objects.filter(pk=category_id).update(
                 sort_order=(position + 1) * 10
             )
+        record_change(
+            request.user,
+            "Help tickets: changed the order of the categories",
+            screen="help_tickets",
+        )
     categories = (
         HelpRequestCategory.objects.select_related("tribe_group")
         .prefetch_related("assignees")
@@ -352,5 +362,6 @@ def patch_panel(request, payload: HelpPanelPatch):
         panel.message_id = None
         update_fields.append("message_id")
     panel.channel_id = channel_id
-    panel.save(update_fields=update_fields)
+    with saving(request.user, panel):
+        panel.save(update_fields=update_fields)
     return 200, _panel_row(panel)

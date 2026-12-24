@@ -6,6 +6,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 
 from fleets.endpoints.helpers import send_discord_pre_ping
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.models import EveFleet
 
 logger = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ def send_pre_ping(request, fleet_id):
     if not fleet:
         return 404, ErrorResponse(detail="Fleet not found")
 
-    if request.user != fleet.created_by:
+    if not is_fleet_fc(request.user, fleet):
         return 403, {
             "detail": "User does not have permission to delete this fleet"
         }

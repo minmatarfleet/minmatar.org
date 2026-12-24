@@ -130,7 +130,11 @@ def admin_create_fitting(user, spec) -> EveFitting:
     )
     fitting.set_tag_slugs(clean_tags(spec.tags), write_history=False)
     _apply_extras(fitting, spec)
-    record_change(user, f"Created fitting {fitting.name} (#{fitting.pk})")
+    record_change(
+        user,
+        f"Created fitting {fitting.name} (#{fitting.pk})",
+        screen="doctrines",
+    )
     return fitting
 
 
@@ -159,7 +163,11 @@ def admin_update_fitting(user, fitting: EveFitting, spec) -> EveFitting:
     if eft_changed:
         fitting.refits.update(needs_review=True)
     _apply_extras(fitting, spec)
-    record_change(user, f"Edited fitting {fitting.name} (#{fitting.pk})")
+    record_change(
+        user,
+        f"Edited fitting {fitting.name} (#{fitting.pk})",
+        screen="doctrines",
+    )
     return fitting
 
 
@@ -198,6 +206,7 @@ def _change_tags(user, fitting_id, add, remove, note):
         f"Set the tags of fitting {fitting.name} (#{fitting.pk}): "
         + (", ".join(new) or "none")
         + (f". {note}" if note else ""),
+        screen="doctrines",
     )
     return fitting.name, new
 
@@ -206,7 +215,11 @@ def _change_tags(user, fitting_id, add, remove, note):
 @transaction.atomic
 def admin_retire_fitting(user, fitting: EveFitting) -> None:
     fitting.delete()
-    record_change(user, f"Retired fitting {fitting.name} (#{fitting.pk})")
+    record_change(
+        user,
+        f"Retired fitting {fitting.name} (#{fitting.pk})",
+        screen="doctrines",
+    )
 
 
 @changes_directly
@@ -218,7 +231,11 @@ def admin_restore_fitting(user, fitting: EveFitting) -> EveFitting:
     if EveFitting.objects.filter(name=fitting.name).exists():
         raise SpecError(f"A fitting named {fitting.name!r} already exists.")
     fitting.undelete()
-    record_change(user, f"Restored fitting {fitting.name} (#{fitting.pk})")
+    record_change(
+        user,
+        f"Restored fitting {fitting.name} (#{fitting.pk})",
+        screen="doctrines",
+    )
     return fitting
 
 
@@ -282,7 +299,9 @@ def admin_set_skill_overrides(
     ):
         fitting.record_requirement_change(old_capability, old_overrides)
     record_change(
-        user, f"Edited skill overrides of {fitting.name} (#{fitting.pk})"
+        user,
+        f"Edited skill overrides of {fitting.name} (#{fitting.pk})",
+        screen="doctrines",
     )
     return fitting
 

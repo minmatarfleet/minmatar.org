@@ -305,7 +305,7 @@ import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
         }
     }
 
-    /* Phones: the trail sits in the top bar (PhoneMenu), between the logo and Menu, without the page finder. */
+    /* Phones: the trail sits in the top bar (PhoneMenu), between Menu and the logo, without the page finder. */
     @media screen and (max-width: 890px) {
         .main-bar {
             display: flex;
@@ -334,7 +334,7 @@ import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
         .is-landing-page .mobile-padding {
             flex: 1 1 0;
             min-width: 0;
-            padding-inline: calc(34px + var(--space-xs)) calc(2 * var(--neocom-width));
+            padding-inline: calc(2 * var(--neocom-width)) calc(34px + var(--space-xs));
         }
     }
 </style>

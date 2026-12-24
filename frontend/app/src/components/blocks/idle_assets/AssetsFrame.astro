@@ -1,0 +1,34 @@
+---
+/** The frame of the Assets pages: the cover, the heading and the tabs the viewer has. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { AssetsAccess } from '@dtypes/api.minmatar.org'
+import { ASSETS_COVER, ASSETS_PATH } from '@helpers/idle_assets'
+import { assets_tabs } from '@helpers/page_tabs'
+
+interface Props {
+    tab:    'idle' | 'everything' | 'corporation' | 'alliance' | 'settings';
+    /** Null when it couldn't be read: only the pilot's own tabs then. */
+    access: AssetsAccess | null;
+}
+
+const { tab, access } = Astro.props
+
+import Viewport from '@layouts/Viewport.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageWide from '@components/page/PageWide.astro'
+
+const title = t('assets_page.title')
+---
+
+<Viewport title={title} meta_description={t('assets_page.meta_description')} components={{ confirm_dialog: tab === 'settings' }}>
+    <PageWide
+        cover={{ image: ASSETS_COVER, image_990: ASSETS_COVER, overlay: true, scrollable: true }}
+        breadcrumbs={[{ page_title: title, accumulated_path: ASSETS_PATH }]}
+        breadcrumb_page_title={title}
+    >
+        <PageHeading slot="header" title={title} tabs={assets_tabs(t, translatePath, access ?? undefined)} tabs_label={t('assets_page.tabs_label')} active_tab={tab} />
+        <slot />
+    </PageWide>
+</Viewport>

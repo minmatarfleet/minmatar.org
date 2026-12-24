@@ -10,6 +10,8 @@ import type {
     OrderBlueprintCoordinator,
     OrderBlueprintCoordinatorEveType,
     OrderLpNeed,
+    OrderFittings,
+    OrderFittingsLine,
     OrderSupply,
     RootSingleItem,
     BuildPack,
@@ -439,6 +441,31 @@ export async function delete_order_pi_coordinator(
 export async function get_order_supply(order_id: number) {
     return await api_request<OrderSupply>(`${API_ENDPOINT}/orders/${order_id}/supply`, {
         error: 'Error fetching order materials',
+    })
+}
+
+/** Whether the pilot has the order's Fittings tab (#3891). */
+export async function get_order_fittings_access(access_token: string, order_id: number) {
+    return await api_request<{ available: boolean }>(`${API_ENDPOINT}/orders/${order_id}/fittings/access`, {
+        token: access_token,
+        error: 'Error fetching order fittings',
+    })
+}
+
+/** The pilot's ships to fit on the order, and the purchase lists they made. */
+export async function get_order_fittings(access_token: string, order_id: number) {
+    return await api_request<OrderFittings>(`${API_ENDPOINT}/orders/${order_id}/fittings`, {
+        token: access_token,
+        error: 'Error fetching order fittings',
+    })
+}
+
+/** Makes a fitting order the pilot buys from themselves. */
+export async function make_order_purchase_list(access_token: string, order_id: number, lines: OrderFittingsLine[]) {
+    return await api_request<{ id: number }>(`${API_ENDPOINT}/orders/${order_id}/fittings`, {
+        method: 'POST',
+        token: access_token,
+        body: { lines },
     })
 }
 

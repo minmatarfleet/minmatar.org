@@ -1,0 +1,37 @@
+---
+/**
+ * The Undo of one change in Admin's Changes: the button, "Undone" once it was
+ * put back, and why when it couldn't be. The partial of the same name swaps it.
+ */
+interface Props {
+    change_id:  number;
+    /** What the button undoes, for a screen reader: "Freight, days to accept". */
+    what:       string;
+    can_undo:   boolean;
+    undone:     boolean;
+    error?:     string;
+}
+
+const { change_id, what, can_undo, undone, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+---
+{error && <span class="[ admin-change__error ]">{error}</span>}
+{undone
+    ? <span class="[ admin-change__undone ]">{t('admin.change_undone')}</span>
+    : can_undo && (
+        <Button
+            type="button"
+            size="sm"
+            aria-label={t('admin.change_undo_label').replace('{what}', what)}
+            hx-post={translatePath(`/partials/admin_change_undo_component/?id=${change_id}`)}
+            hx-vals={JSON.stringify({ what })}
+            hx-target="closest .admin-change__undo"
+            hx-swap="innerHTML"
+            hx-disabled-elt="this"
+        >{t('admin.change_undo')}</Button>
+    )
+}

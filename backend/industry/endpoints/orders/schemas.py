@@ -314,6 +314,75 @@ class OrderMaterialNeedResponse(BaseModel):
     in_buyback: int
 
 
+class OrderFittingsAccessResponse(BaseModel):
+    """Whether the viewer has anything on the order's Fittings tab."""
+
+    available: bool
+
+
+class OrderFittingChoice(BaseModel):
+    """A fit for a ship on the Fittings tab."""
+
+    # None for the fit the order's line asks for.
+    fitting_id: int | None = None
+    name: str
+    # The fitting's Jita price for one ship, hull not counted. None while a
+    # part has no price.
+    isk: int | None = None
+
+
+class OrderFittingShip(BaseModel):
+    """A ship the viewer has to fit."""
+
+    item_id: int
+    eve_type_id: int
+    eve_type_name: str
+    # Ships the viewer claimed and hasn't delivered, or the whole line.
+    quantity: int
+    # True for a builder: the line says which fit, and they deliver it fitted.
+    fitting_included: bool
+    fits: List[OrderFittingChoice]
+
+
+class OrderPurchaseListShip(BaseModel):
+    eve_type_id: int
+    eve_type_name: str
+    quantity: int
+
+
+class OrderPurchaseList(BaseModel):
+    """A fitting order the viewer made on this tab."""
+
+    id: int
+    status: str
+    guide_step: str
+    ships: List[OrderPurchaseListShip]
+
+
+class OrderFittingsResponse(BaseModel):
+    """The Fittings tab: ships still to fit, and purchase lists made."""
+
+    # Empty for a viewer who may not see the place.
+    location_name: str = ""
+    ships: List[OrderFittingShip]
+    purchase_lists: List[OrderPurchaseList]
+
+
+class OrderFittingsLineRequest(BaseModel):
+    item_id: int
+    quantity: int
+    # For a line without a fitting: the fit its owner picked.
+    fitting_id: int | None = None
+
+
+class OrderFittingsRequest(BaseModel):
+    lines: List[OrderFittingsLineRequest]
+
+
+class OrderFittingsCreatedResponse(BaseModel):
+    id: int
+
+
 class OrderSupplyResponse(BaseModel):
     """Minerals and PI to build every ship on an order."""
 

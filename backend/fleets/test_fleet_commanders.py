@@ -59,3 +59,35 @@ class FleetCommandersTests(GroupFleetTestBase):
         self.assertEqual(
             [row["user_id"] for row in rows], [self.fc.id, self.member.id]
         )
+
+    def test_hidden_members_are_listed_only_to_the_group_and_its_managers(
+        self,
+    ):
+        self.join(self.fc)
+        TribeGroup.objects.filter(pk=self.fc_group.pk).update(
+            roster_hidden=True
+        )
+        tribe = self.fc_group.tribe
+        tribe.chief = self.member
+        tribe.save(update_fields=["chief"])
+
+        self.assertEqual(
+            self.call("get", "/commanders", self.fc).status_code, 200
+        )
+        self.assertEqual(
+            self.call("get", "/commanders", self.member).status_code, 200
+        )
+
+        tribe.chief = None
+        tribe.save(update_fields=["chief"])
+        refused = self.call("get", "/commanders", self.member)
+        self.assertEqual(refused.status_code, 403)
+        self.assertEqual(refused.json()["detail"], "Tribe group members only.")
+
+    def test_no_commanders_group_is_an_empty_list(self):
+        self.fc_group.delete()
+
+        response = self.call("get", "/commanders", self.member)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])

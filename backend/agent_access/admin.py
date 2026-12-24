@@ -6,6 +6,8 @@ from django.utils import timezone
 from . import oauth
 from .keys import assign_new_key
 from .models import (
+    AgentAreaSwitch,
+    AgentChange,
     AgentGrant,
     AgentPilotCall,
     AgentPilotSettings,
@@ -292,6 +294,7 @@ class AgentPilotSettingsAdmin(admin.ModelAdmin):
         "admin_enabled",
         "calls_per_minute",
         "calls_per_day",
+        "changes_per_day",
         "refusals_to_revoke",
         "allow_loopback_redirects",
     )
@@ -315,6 +318,51 @@ class AgentPilotSettingsAdmin(admin.ModelAdmin):
             count = oauth.revoke_admin_grants("admin sign-ins switched off")
             if count:
                 messages.warning(request, f"Revoked {count} admin sign-ins.")
+
+
+@admin.register(AgentAreaSwitch)
+class AgentAreaSwitchAdmin(admin.ModelAdmin):
+    """One row for each area, made by a migration: only the switch changes."""
+
+    list_display = ("area", "enabled", "changes")
+    list_editable = ("enabled", "changes")
+    readonly_fields = ("area",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AgentChange)
+class AgentChangeAdmin(admin.ModelAdmin):
+    """What pilots' assistants previewed and saved. Read-only."""
+
+    list_display = (
+        "created_at",
+        "user",
+        "tool",
+        "action",
+        "target",
+        "before",
+        "after",
+        "status",
+    )
+    list_filter = ("status", "tool", "action")
+    search_fields = ("user__username", "target", "reason")
+    date_hierarchy = "created_at"
+    list_select_related = ("user",)
+    exclude = ("code_hash",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(AgentGrant)

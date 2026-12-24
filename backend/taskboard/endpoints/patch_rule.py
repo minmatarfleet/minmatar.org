@@ -2,6 +2,7 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from manage_hub.changes import saving
 from taskboard.access import can_manage_settings
 from taskboard.endpoints.get_rules import rule_rows
 from taskboard.models import TaskRuleSetting
@@ -45,5 +46,6 @@ def patch_rule(request, rule: str, payload: RuleSettingPatch):
     for name in DAY_FIELDS:
         if name in payload.model_fields_set:
             setattr(setting, name, getattr(payload, name))
-    setting.save()
+    with saving(request.user, setting):
+        setting.save()
     return 200, next(row for row in rule_rows() if row["rule"] == rule)

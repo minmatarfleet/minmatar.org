@@ -28,7 +28,7 @@ This is the reason this spec exists. Recent changes introduced Alpine `fetch()` 
   - Server-rendered partials live under `src/pages/partials/*_component.astro` and are requested via `PARTIAL_URL` constants
 - Partials redirect with `partial_redirect(Astro.request, url)` and send visitors without a session to login with `login_redirect(Astro)` (`@helpers/http_responses`). For htmx requests they answer `HX-Redirect`, so htmx navigates the window instead of swapping the redirect target into the fragment, and login returns to the page (`HX-Current-URL`), not the partial. Never `Astro.redirect()` from a partial.
 - The server renders the resulting HTML; the client never reconstructs DOM from JSON.
-- Swapped-in partials are wired up globally (`src/helpers/swap_init.ts`, loaded by `FooterScripts`/`GuestsFooterScripts`): htmx processes what it swaps, `Alpine.initTree` runs on the swap target, and one tippy delegate gives every `[data-tippy-content]` element a tooltip on first hover/focus. A swap whose target left the document while its request was in flight (a poll racing a form that replaced the same element, or a navigation) is dropped, so an `outerHTML` poll and forms can target the same element without a per-page guard. Don't add per-page `htmx:afterSwap` re-init scripts, and don't `htmx.process()` swapped content: re-processing an `hx-trigger="load"` element fires its request again. Call `htmx.process()` only on markup Alpine creates itself (`x-teleport`, `x-if`/`x-for` templates), as `DialogButton` and `Dropdown` do.
+- Swapped-in partials are wired up globally (`src/helpers/swap_init.ts`, loaded by `FooterScripts`/`GuestsFooterScripts`): htmx processes what it swaps, `Alpine.initTree` runs on the swap target, and one tippy delegate gives every `[data-tippy-content]` element a tooltip on first hover/focus. A swap whose target left the document while its request was in flight (a poll racing a form that replaced the same element, or a navigation) is dropped, so an `outerHTML` poll and forms can target the same element without a per-page guard. Scripts in swapped content are run by htmx alone: the ClientRouter skips them, and htmx skips one that was taken out before it settled. Don't add per-page `htmx:afterSwap` re-init scripts, and don't `htmx.process()` swapped content: re-processing an `hx-trigger="load"` element fires its request again. Call `htmx.process()` only on markup Alpine creates itself (`x-teleport`, `x-if`/`x-for` templates), as `DialogButton` and `Dropdown` do.
 - Load a partial into a page with `LazyPartial` (`src/components/blocks/LazyPartial.astro`): `url`, `trigger` (`load` or `reveal`), `swap`, and a skeleton as its children. It sets `hx-target="this"` (so it never inherits a surrounding form's target inside a `DialogButton`) and clears `aria-busy` after the request.
 - A partial's own CSS, and the CSS of components only the partial renders, reaches the page through `src/helpers/htmx_partial_styles.ts` (htmx drops the leading `<link>`/`<style>` tags of a partial response). The page does not need to render a component just to ship its styles.
 - Disable a button while its request runs with `hx-disabled-elt="this"`.
@@ -162,7 +162,7 @@ Transparency utilities are classes, not tokens: `.light-transparency`, `.light-t
 
 ### Phone top bar (`PhoneMenu.astro`)
 
-Below 890px the Neocom sidebar is replaced by a fixed top bar (logo, breadcrumbs, Menu) and a full-screen menu. Both list the sections from `src/helpers/neocom.ts`: add a section there. The bar hides while scrolling down and returns on the way up, over the page. It sets two properties on `:root`:
+Below 890px the Neocom sidebar is replaced by a fixed top bar (Menu, breadcrumbs, logo) and a full-screen menu, with its close button at the top left where Menu was. Both list the sections from `src/helpers/neocom.ts`: add a section there. The bar hides while scrolling down and returns on the way up, over the page. It sets two properties on `:root`:
 
 - `--phone-bar-height`: the bar's height, unset on desktop and on pages without the bar. Use it with a fallback: `var(--phone-bar-height, 0px)`.
 - `--phone-bar-offset`: the same height while the bar is over the scrolled page. An element that sticks to the top on phones uses `top: var(--phone-bar-offset, 0px)`, or the bar covers it.
@@ -247,8 +247,37 @@ built on it; a new settings surface starts from it rather than a stack of collap
   changes and sticks above the page's bottom bar (`--bottom-bar-height`). A switch that posts on `change` applies at
   once and is marked `data-save-bar-ignore`. Errors show in the section and keep the bar up (`shown`).
 - **Every settings screen is in Admin's list:** `backend/manage_hub/screens.py` and `src/json/manage_screens.json`. A save keeps the old
-  value, so it can be undone ([assistant-actions.md](architecture/assistant-actions.md#what-has-to-be-true-of-a-setting-first)).
+  value, so it can be undone ([settings-changes.md](architecture/settings-changes.md)).
 - No captions explaining the UI: a row's description is for what the setting does, not how to use the page.
+
+### Admin
+
+Every settings screen for managers opens inside Admin (`/admin/`), reached from the gear at the foot of the sidebar or
+Admin in the phone menu. A screen keeps its own address and gate; it renders in
+`src/components/blocks/admin/AdminPage.astro` in place of `Viewport`:
+
+```astro
+<AdminPage screen="freight_routes" page_title={page_title} tabs={tabs} active_tab={section}>
+    <Button slot="actions" size="sm">Add route</Button>
+    ...
+</AdminPage>
+```
+
+- **Adding a screen**: add it to both copies of the registry, `backend/manage_hub/screens.py` and
+  `src/json/manage_screens.json`, in one of the ten areas, and render its page in `AdminPage`. The list, the gear and the
+  phone menu follow from the pilot's gates (`src/helpers/admin.ts`). In `screens.py`, `team=False` lists a screen without
+  making the people who open it a team that tasks can go to.
+- Someone who opens any site screen sees the areas. A CEO or chief with nothing else sees their own corporation and tribe
+  groups there, with their sections. The corporation and tribe group pages keep their Settings tab, and Admin shows the
+  same sections.
+- **Changes** (`/admin/changes/`) lists every save on these screens with its old and new value, and Undo. The save has to
+  record it: [settings-changes.md](architecture/settings-changes.md).
+- **To approve** (`/admin/approve/`) is first in the list, with a count, while something waits for this person: changes pilots
+  asked an assistant for, each on its own page, and doctrine requests, which keep theirs. **Assistants**
+  (`/admin/assistants/`, superusers) says which actions need approval: [assistant-actions.md](architecture/assistant-actions.md).
+- **Find a setting** searches the settings by name and shows their value now, only on screens the person can open. A new
+  setting is found once it has a line in `backend/manage_hub/find.py`; the screens are found by their name.
+- No intro, role badge or "back" button: the list says where you are. The main action goes in the `actions` slot.
 
 ### Pages the ContentViewer can show
 

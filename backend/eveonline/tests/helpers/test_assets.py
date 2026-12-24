@@ -70,7 +70,7 @@ class CreateCharacterAssetsTestCase(TestCase):
                 "location_flag": "Hangar",
                 "location_id": 8001,
                 "location_type": "station",
-                "quantity": 1,
+                "quantity": 3,
                 "type_id": self.ship_type.id,
             },
             {
@@ -95,6 +95,7 @@ class CreateCharacterAssetsTestCase(TestCase):
         saved = EveCharacterAsset.objects.get(character=character)
         self.assertEqual("Test Frigate", saved.type_name)
         self.assertEqual(7001, saved.item_id)
+        self.assertEqual(3, saved.quantity)
 
     @patch("eveonline.helpers.characters.assets.EsiClient")
     def test_cached_ship_after_different_ship_uses_correct_type_id(
@@ -213,3 +214,82 @@ class CreateCharacterAssetsTestCase(TestCase):
         self.assertEqual(19722, assets[1].type_id)
         self.assertEqual("Naglfar", assets[0].type_name)
         self.assertEqual("Naglfar", assets[1].type_name)
+
+    def _sync(self, character, assets):
+        with patch(
+            "eveonline.helpers.characters.assets.EsiClient"
+        ) as esi_client_cls:
+            esi_client_cls.return_value.get_station.return_value.name = "St"
+            create_character_assets(
+                character,
+                [
+                    {
+                        "is_blueprint_copy": False,
+                        "is_singleton": True,
+                        "location_flag": "Hangar",
+                        "location_type": "station",
+                        "location_id": 60000001,
+                        "quantity": 1,
+                        "type_id": self.ship_type.id,
+                        **asset,
+                    }
+                    for asset in assets
+                ],
+            )
+        return {
+            row.item_id: row
+            for row in EveCharacterAsset.objects.filter(character=character)
+        }
+
+    def test_the_place_is_read_through_containers_and_wraps(self):
+        character = EveCharacter.objects.create(
+            character_id=5002, character_name="Boxes"
+        )
+        inside = {"location_type": "item", "location_flag": "Hangar"}
+        rows = self._sync(
+            character,
+            [
+                {"item_id": 1},
+                {"item_id": 2, "type_id": 17366},
+                {"item_id": 3, **inside, "location_id": 2},
+                {"item_id": 4, "type_id": 60},
+                {"item_id": 5, "type_id": 17366, **inside, "location_id": 4},
+                {"item_id": 6, **inside, "location_id": 5},
+                {
+                    "item_id": 7,
+                    "location_type": "item",
+                    "location_id": 1030000000001,
+                },
+                # Two that lie in each other never happens; don't hang on it.
+                {"item_id": 8, **inside, "location_id": 9},
+                {"item_id": 9, **inside, "location_id": 8},
+            ],
+        )
+        self.assertEqual(
+            {
+                1: (60000001, False),
+                3: (60000001, False),
+                6: (60000001, True),
+                7: (1030000000001, False),
+            },
+            {
+                item_id: (
+                    rows[item_id].root_location_id,
+                    rows[item_id].in_asset_safety,
+                )
+                for item_id in (1, 3, 6, 7)
+            },
+        )
+
+    def test_here_since_stays_until_the_ship_moves(self):
+        character = EveCharacter.objects.create(
+            character_id=5003, character_name="Still"
+        )
+        first = self._sync(character, [{"item_id": 1}, {"item_id": 2}])
+        again = self._sync(
+            character,
+            [{"item_id": 1}, {"item_id": 2, "location_id": 60000002}],
+        )
+        self.assertIsNotNone(first[1].here_since)
+        self.assertEqual(first[1].here_since, again[1].here_since)
+        self.assertGreater(again[2].here_since, first[2].here_since)

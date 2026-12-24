@@ -166,6 +166,7 @@ def set_account_status(
             f"Set creator account {account.provider}:"
             f"{account.platform_username or account.platform_user_id} "
             f"to {payload.status}",
+            screen="creators",
         )
     return _account_schema(account)
 
@@ -258,5 +259,6 @@ def update_item(request, item_id: int, payload: ModerationItemRequest):
             request.user,
             f"Creator item {item.pk} ({item.title[:60]}): "
             + ", ".join(changes),
+            screen="creators",
         )
     return _item_schema(item)

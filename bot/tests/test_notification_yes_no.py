@@ -48,6 +48,18 @@ class YesNoButtonTest(unittest.IsolatedAsyncioTestCase):
             yes_no.SAVED_NO, ephemeral=True
         )
 
+    async def test_a_reply_of_the_type_itself(self):
+        from app.notifications import yes_no
+
+        interaction = _interaction()
+        with patch.object(
+            yes_no, "save_feedback", return_value={"reply": "Someone else is"}
+        ):
+            await yes_no.YesButton(77).callback(interaction)
+        interaction.followup.send.assert_awaited_once_with(
+            "Someone else is", ephemeral=True
+        )
+
     async def test_someone_else_is_told_so(self):
         from app.notifications import helpful, yes_no
 

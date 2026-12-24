@@ -1,5 +1,5 @@
 import type {
-    UniverseStructure, UniverseStructureReported, DeliveredStructure,
+    UniverseStructure, UniverseStructureReported,
     UniverseStructureCondition,
     UniverseStructureTarget,
     UniverseStructureList,
@@ -9,6 +9,10 @@ import type {
     UniverseMoonList,
     UniverseMoonChoiceList,
     UniverseMoonReport,
+    JumpAskRequest,
+    JumpCynoPilot,
+    JumpRoute,
+    JumpShips,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
@@ -45,10 +49,8 @@ export async function set_universe_structure_visibility(access_token:string, str
     })
 }
 
-// With task_id, the confirmation is delivered to that intel task.
-export async function confirm_universe_structure(access_token:string, structure_id:number, task_id?:number) {
-    const query = task_id ? `?task_id=${task_id}` : ''
-    return await api_request<DeliveredStructure>(`${API_ENDPOINT}/structures/${structure_id}/confirm${query}`, {
+export async function confirm_universe_structure(access_token:string, structure_id:number) {
+    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/confirm`, {
         method: 'POST',
         token: access_token,
     })
@@ -63,7 +65,7 @@ export async function set_universe_structure_target(access_token:string, structu
 }
 
 export async function set_universe_structure_condition(access_token:string, structure_id:number, condition:UniverseStructureCondition['condition']) {
-    return await api_request<DeliveredStructure>(`${API_ENDPOINT}/structures/${structure_id}/condition`, {
+    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/condition`, {
         method: 'PUT',
         token: access_token,
         body: { condition },
@@ -111,5 +113,57 @@ export async function report_universe_moons(access_token:string, paste:string) {
         method: 'POST',
         token: access_token,
         body: { paste },
+    })
+}
+
+export async function get_jump_ships(access_token:string) {
+    return await api_request<JumpShips>(`${API_ENDPOINT}/jump-planner/ships`, {
+        token: access_token,
+        error: 'Error fetching your capitals',
+    })
+}
+
+export async function get_jump_route(access_token:string, query:string) {
+    return await api_request<JumpRoute>(`${API_ENDPOINT}/jump-planner/route?${query}`, {
+        token: access_token,
+        error: 'Error planning the route',
+    })
+}
+
+export async function ask_for_cynos(access_token:string, body:JumpAskRequest) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/asks`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function take_back_cynos(access_token:string, ask_id:number) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/asks/${ask_id}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+export async function watch_undock(access_token:string, body:{ ship_type_id: number, character_id: number, system_id: number }) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/undock-watches`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function get_cyno_pilots(access_token:string) {
+    return await api_request<JumpCynoPilot[]>(`${API_ENDPOINT}/jump-planner/cyno-pilots`, {
+        token: access_token,
+        error: 'Error fetching your pilots',
+    })
+}
+
+export async function set_cyno_pilot(access_token:string, character_id:number, can_be_asked:boolean) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/cyno-pilots/${character_id}`, {
+        method: 'PUT',
+        token: access_token,
+        body: { can_be_asked },
     })
 }

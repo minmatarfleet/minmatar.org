@@ -3,6 +3,7 @@
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
+from manage_hub.changes import saving
 from srp.endpoints.programs.schemas import (
     SetProgramAmountRequest,
     ShipReimbursementProgramAmountResponse,
@@ -33,9 +34,10 @@ def post_program_amount(
     program = ShipReimbursementProgram.objects.filter(id=program_id).first()
     if not program:
         return 404, {"detail": "Program not found"}
-    amount = ShipReimbursementProgramAmount.objects.create(
-        program=program, srp_value=payload.srp_value
-    )
+    with saving(request.user, program):
+        amount = ShipReimbursementProgramAmount.objects.create(
+            program=program, srp_value=payload.srp_value
+        )
     return {
         "id": amount.id,
         "program_id": program.id,

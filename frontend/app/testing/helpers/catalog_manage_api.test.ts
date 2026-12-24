@@ -273,7 +273,7 @@ describe('SRP reads', () => {
 describe('the fittings.admin gate', () => {
     const context = (over: Partial<GateContext>): GateContext => ({
         user_id: 1, features: [], legacy_permissions: [], is_superuser: false,
-        gate_source: 'features', led_corporations: [], ...over,
+        gate_source: 'features', led_corporations: [], led_tribe_groups: [], ...over,
     })
 
     test('opens for a pilot holding the feature and shuts for one without', () => {

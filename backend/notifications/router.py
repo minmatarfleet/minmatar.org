@@ -9,6 +9,7 @@ from django.db import transaction
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import can_use_feature
 from notifications.ack import AckError, ack_delivery_for_requester
 from notifications.feedback import MAX_COMMENT, save_feedback
 from notifications.forms import (
@@ -74,6 +75,10 @@ def get_preferences(request):
     )
     by_feature: dict[str, list] = {}
     for ntype in all_types():
+        if ntype.needs_feature and not can_use_feature(
+            request.user, ntype.needs_feature
+        ):
+            continue
         channel_prefs = []
         for channel in NotificationChannel.values:
             allowed = channel in ntype.allowed_channels()
@@ -230,6 +235,8 @@ class DeliveryFeedbackResponse(Schema):
     delivery_id: int
     helpful: bool
     comment: str
+    # What the bot tells the pilot, instead of "saved".
+    reply: str = ""
 
 
 @router.post(
@@ -252,7 +259,7 @@ def delivery_feedback(
     earlier answer.
     """
     try:
-        feedback = save_feedback(
+        feedback, reply = save_feedback(
             delivery_id,
             requester=request.user,
             discord_user_id=payload.discord_user_id,
@@ -265,6 +272,7 @@ def delivery_feedback(
         delivery_id=feedback.delivery_id,
         helpful=feedback.helpful,
         comment=feedback.comment,
+        reply=reply,
     )
 
 

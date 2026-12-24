@@ -77,7 +77,7 @@ import OrdersPage from '@/pages/industry/orders.astro'
 import OrdersHistoryPage from '@/pages/industry/orders/history.astro'
 import FreightPartial from '@/pages/partials/freight_contracts_component.astro'
 import FreightHistoryPartial from '@/pages/partials/freight_history_component.astro'
-import KillmailsPage from '@/pages/ships/srp/killmails.astro'
+import QueuePage from '@/pages/ships/srp/queue.astro'
 import FittingOrdersPage from '@/pages/market/fitting_orders/index.astro'
 import TimersPartial from '@/pages/partials/universe_timers_component.astro'
 import CombatLogPartial from '@/pages/partials/combatlog_list_component.astro'
@@ -160,7 +160,7 @@ describe('empty state edges', () => {
             [OrdersPage, '/industry/orders/', 'item_name_filter', 'No orders match'],
             [OrdersHistoryPage, '/industry/orders/history/', 'item_name_filter', 'No orders match'],
             [FittingOrdersPage, '/market/fitting_orders/', 'item_name_filter', 'No orders match'],
-            [KillmailsPage, '/ships/srp/killmails/', 'name_filter', 'No killmails match'],
+            [QueuePage, '/ships/srp/queue/', 'name_filter', 'No killmails match'],
             [FittingsPage, '/ships/fittings/', 'query', 'No fits match'],
         ] as const
         for (const [component, path, variable, start] of searches)
@@ -195,7 +195,7 @@ describe('empty state edges', () => {
             [OrdersHistoryPage, '/industry/orders/history/'],
             [FreightPartial, '/partials/freight_contracts_component'],
             [FreightHistoryPartial, '/partials/freight_history_component?q=jita&page=2'],
-            [KillmailsPage, '/ships/srp/killmails/'],
+            [QueuePage, '/ships/srp/queue/'],
             [FittingOrdersPage, '/market/fitting_orders/'],
             [TimersPartial, '/partials/universe_timers_component/'],
             [CombatLogPartial, '/partials/combatlog_list_component/'],
@@ -228,7 +228,7 @@ describe('empty state edges', () => {
 
     test('one killmail: the search and count are there, and nothing-waiting is hidden', async () => {
         mocks.srps = [{ fleet_id: 9, srps: [SRP] }]
-        const html = await render(KillmailsPage, '/ships/srp/killmails/')
+        const html = await render(QueuePage, '/ships/srp/queue/')
         expect(html).toContain('x-model="name_filter"')
         expect(html).toMatch(/x-show="srps_count === 0" style="display: none;?"/)
         expect(html).not.toMatch(/id="killmails-text-oob"[^>]*display: none/)

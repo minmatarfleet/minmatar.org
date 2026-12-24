@@ -60,6 +60,27 @@ test('the phone menu is a dialog: focus moves in and back, Escape closes it, the
     await menu(page).waitFor({ state: 'hidden' })
 })
 
+test('the close button sits at the top left, its X centred, and touch draws no focus ring on it', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/', { width: 'phone', expect_status: 200 })
+    const opener = await menu_button(page).boundingBox()
+    assert.ok(opener.x < 40, `Menu starts at ${opener.x}px`)
+    await open_menu(page)
+    const close = menu(page).getByRole('button', { name: 'Close' })
+    assert.equal(await close.evaluate((button) => button === document.activeElement), false, 'the close button took the focus')
+    const box = await close.boundingBox()
+    const cross = await close.locator('svg').boundingBox()
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x < 40, `the close button starts at ${box.x}, ${box.y}`)
+    assert.ok(box.width >= 44 && box.height >= 44, `the close button is ${box.width} by ${box.height}`)
+    assert.ok(Math.abs((cross.x + cross.width / 2) - (box.x + box.width / 2)) <= 1, 'the X is off centre')
+
+    await page.keyboard.press('Tab')
+    const ring = await close.evaluate((button) => {
+        const style = getComputedStyle(button)
+        return { focused: button === document.activeElement, style: style.outlineStyle, offset: parseFloat(style.outlineOffset) }
+    })
+    assert.deepEqual(ring, { focused: true, style: 'solid', offset: -2 }, 'the keyboard ring is missing or cut off')
+})
+
 test('a section in the phone menu opens its page with the menu closed', async ({ visit }) => {
     const { page } = await visit('member', '/ships/', { width: 'phone', expect_status: 200 })
     await open_menu(page)
@@ -93,14 +114,15 @@ test('the phone bar scrolls away going down and comes back solid going up', asyn
 })
 
 // Buyback lays them out above its header; Tasks inside its landing wrapper.
-for (const path of ['/market/buyback/', '/tasks/']) test(`breadcrumbs sit between the logo and Menu on ${path} @390px`, async ({ visit }) => {
+for (const path of ['/market/buyback/', '/tasks/']) test(`breadcrumbs sit between Menu and the logo on ${path} @390px`, async ({ visit }) => {
     const { page } = await visit('member', path, { width: 'phone', expect_status: 200 })
     const crumbs = await page.locator('.breadcrumbs').first().boundingBox()
     const scroller = await page.locator('.component .mobile-padding > *').first().boundingBox()
     const logo = await page.locator('.phone-bar__logo').first().boundingBox()
     const button = await menu_button(page).boundingBox()
-    assert.ok(crumbs.x >= logo.x + logo.width, 'the breadcrumbs run under the logo')
-    assert.ok(scroller.x + scroller.width <= button.x, 'the breadcrumbs run under Menu')
+    assert.ok(crumbs.x >= button.x + button.width, 'the breadcrumbs run under Menu')
+    assert.ok(logo.x + logo.width >= 370, `the logo ends at ${logo.x + logo.width}px, not at the right edge`)
+    assert.ok(scroller.x + scroller.width <= logo.x, 'the breadcrumbs run under the logo')
     const middle = (box) => box.y + box.height / 2
     assert.ok(Math.abs(middle(crumbs) - middle(logo)) <= 2, `the breadcrumbs sit ${middle(crumbs) - middle(logo)}px off the logo's centre`)
 })

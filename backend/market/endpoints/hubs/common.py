@@ -1,10 +1,11 @@
 """Shared helpers for the market hub editor."""
 
+from django.db import transaction
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from eveonline.models import EveLocation
 from fittings.models import EveFitting
 from groups.helpers.feature_access import can_use_feature
+from manage_hub.changes import added, removed
 from market.endpoints.hubs.schemas import FittingExpectationRow, HubResponse
 from market.models import (
     EveMarketContractExpectation,
@@ -53,17 +54,21 @@ def set_fitting_tracked(
     fitting = EveFitting.objects.filter(pk=fitting_id).first()
     if location is None or fitting is None:
         return 404, ErrorResponse.new("Hub or fitting not found")
-    if tracked:
-        model.objects.update_or_create(
-            location=location, fitting=fitting, defaults={"quantity": 1}
-        )
-    else:
-        model.objects.filter(location=location, fitting=fitting).delete()
-    record_change(
-        request.user,
+    summary = (
         f"{label} {'tracked' if tracked else 'untracked'}: "
-        f"{fitting.name} at {location.location_name}",
+        f"{fitting.name} at {location.location_name}"
     )
+    with transaction.atomic():
+        rows = model.objects.filter(location=location, fitting=fitting)
+        if not tracked:
+            for row in rows:
+                removed(request.user, row, summary)
+                row.delete()
+        elif not rows.update(quantity=1):
+            row = model.objects.create(
+                location=location, fitting=fitting, quantity=1
+            )
+            added(request.user, row, summary)
     return 200, FittingExpectationRow(
         fitting_id=fitting.pk, fitting_name=fitting.name, tracked=tracked
     )

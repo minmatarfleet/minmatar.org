@@ -1,0 +1,117 @@
+---
+/** Where we stand and the main alliance: "Set standing", then "Edit group". */
+import type { IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    group:  IntelStandingGroupPage;
+    url:    string;
+}
+
+const { group, url } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { STANDINGS } from '@helpers/intel_standings'
+
+const title = group.standing ? t('intel.standings.edit') : t('intel.standings.set')
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro'
+---
+
+<DialogButton
+    styless={group.standing !== null}
+    variant={group.standing ? undefined : 'primary'}
+    color={undefined}
+    max_width="34rem"
+    class={group.standing ? '[ standing-link ]' : undefined}
+>
+    {title}
+    <form
+        slot="dialog"
+        class="[ standing-edit ]"
+        hx-post={url}
+        hx-target="#standing-group"
+        hx-swap="outerHTML settle:0ms"
+        {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && close_dialog()" }}
+    >
+        <h2>{title}</h2>
+        <input type="hidden" name="error_id" value="standing-edit-error" />
+        <StandingChoice
+            name="standing"
+            label={t('intel.standings.field.standing')}
+            value={group.standing}
+            options={STANDINGS.map((standing) => ({ value: standing, label: t(t_key('intel.standings.standing.', standing)) }))}
+        />
+        <label class="[ standing-edit__talks ]">
+            <span>{t('intel.standings.field.talking_about')}</span>
+            <Input size="sm" name="talking_about" maxlength="80" autocomplete="off" value={group.talking_about} placeholder={t('intel.standings.field.talking_about_placeholder')} />
+        </label>
+        <label>
+            <span>{t('intel.standings.field.main_alliance')}</span>
+            <Input size="sm" name="main_alliance" maxlength="128" autocomplete="off" value={group.main_alliance} />
+        </label>
+        <p id="standing-edit-error" class="[ standing-edit__error ]" role="alert"></p>
+        <Button type="submit" variant="primary" name="action" value="standing">{t('intel.standings.save')}</Button>
+        {group.standing &&
+            <div class="[ standing-edit__more ]">
+                <Button type="submit" variant="tertiary" formnovalidate name="action" value="read">{t('intel.standings.read_again')}</Button>
+                <Button
+                    type="button"
+                    variant="tertiary"
+                    hx-post={url}
+                    hx-target="#standing-group"
+                    hx-swap="outerHTML settle:0ms"
+                    hx-vals={JSON.stringify({ action: 'remove' })}
+                    {...destructive_confirm_attributes({
+                        action_label: t('intel.standings.remove_group'),
+                        target: group.name,
+                        consequence: t('intel.standings.remove_group_consequence'),
+                        cancel_label: t('intel.standings.keep'),
+                    })}
+                >
+                    {t('intel.standings.remove_group')}
+                </Button>
+            </div>
+        }
+    </form>
+</DialogButton>
+
+<style lang="scss">
+    .standing-edit {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-s);
+
+        h2 { margin: 0; }
+
+        label > span {
+            display: block;
+            margin-bottom: var(--space-3xs);
+            font-size: var(--step--1);
+        }
+    }
+
+    /* Only while Developing is picked; the server drops it with any other standing. */
+    .standing-edit:not(:has(:global([name="standing"][value="developing"]:checked))) .standing-edit__talks { display: none; }
+
+    .standing-edit__error {
+        margin: 0;
+        color: var(--fleet-red-300);
+
+        &:empty { display: none; }
+    }
+
+    .standing-edit__more {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s);
+        padding-top: var(--space-s);
+        border-top: 1px solid var(--border-color);
+    }
+</style>

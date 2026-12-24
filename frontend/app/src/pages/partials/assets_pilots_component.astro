@@ -1,0 +1,77 @@
+---
+/** Whose idle ships or items they are, and asking them. GET ?scope&view&id; POST the same with pilot (repeated), to and note.
+ * The API looks every pilot, place and type up in what the viewer may see. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { AssetPilot, AssetStaging } from '@dtypes/api.minmatar.org'
+import { ask_for_assets } from '@helpers/api.minmatar.org/idle_assets'
+import { load_others, load_pilots } from '@helpers/assets_others'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { asset_view, read_pile_key } from '@helpers/idle_assets'
+import { error_text, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { query_string } from '@helpers/string'
+import { counted } from '@helpers/text'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
+
+const form = Astro.request.method === 'POST' ? await Astro.request.formData() : null
+const params = Astro.url.searchParams
+const value = (name: string) => form ? form_text(form, name) : params.get(name) ?? ''
+const scope = value('scope') === 'corporation' ? 'corporation' : 'alliance'
+const view = asset_view(value('view'))
+const id = Number(value('id')) || undefined
+
+let message: string | undefined
+let error: string | undefined
+if (form) {
+    try {
+        const pilots = form.getAll('pilot').map((key) => read_pile_key(String(key))).filter((key) => key !== null)
+        const { asked, skipped } = await ask_for_assets(auth_token, scope, {
+            kind: view === 'items' ? 'item' : 'ship',
+            pilots,
+            to_location_id: Number(form_text(form, 'to')) || null,
+            note: form_text(form, 'note'),
+        })
+        message = [
+            asked || !skipped ? counted(t, 'assets_page.sent', asked) : '',
+            skipped ? counted(t, 'assets_page.skipped', skipped) : '',
+        ].join(' ').trim()
+    } catch (caught) {
+        error = error_text(caught, t('manage.kit.confirm_failed'))
+    }
+}
+
+let pilots: AssetPilot[] | null = null
+let stagings: AssetStaging[] = []
+let need: number | undefined
+let fetching_error: Error | null = null
+try {
+    const [rows, { capitals, ships, items }] = await Promise.all([
+        load_pilots(auth_token, scope, view, id),
+        load_others(auth_token, scope, view),
+    ])
+    pilots = rows
+    stagings = capitals?.stagings ?? ships?.stagings ?? []
+    need = items?.items.find(({ type_id }) => type_id === id)?.need
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AssetsPilots from '@components/blocks/idle_assets/AssetsPilots.astro'
+
+const root = `assets-pilots-${view}-${id ?? 'all'}`
+---
+
+{pilots && <AssetsPilots pilots={pilots} scope={scope} view={view} stagings={stagings} id={id} need={need} message={message} error={error} />}
+{fetching_error &&
+    <div id={root}>
+        <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_pilots_component/')}?${query_string({ scope, view, id })}`, error: fetching_error, delay: parseInt(params.get('delay') ?? '0') || 0, target: `#${root}` }} />
+    </div>
+}

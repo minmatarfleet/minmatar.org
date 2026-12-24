@@ -15,6 +15,12 @@ a code change:
 - ``SENTRY_PROFILES_SAMPLE_RATE`` (0.1): share of traced transactions that
   are also profiled.
 - ``SENTRY_LOGS_LEVEL`` (WARNING): lowest log level shipped to Sentry Logs.
+- ``SENTRY_MAX_VALUE_LENGTH`` (4096): longest string kept in an event
+  (messages, breadcrumbs, local variables). sentry-sdk 2.x keeps strings
+  whole by default, and Sentry turns away an event over its size limit
+  with HTTP 413, which the SDK counts as ``send_error``: in December 2026
+  that was most Celery errors (about 180 to 360 a day, against a handful
+  received).
 
 Errors are not sampled: every exception and every ``logger.error`` is sent.
 
@@ -91,6 +97,15 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
+def _env_int(name: str, default: int) -> int:
+    """A positive whole number from the environment, else ``default``."""
+    try:
+        value = int(os.environ.get(name, default))
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
 def _env_level(name: str, default: int) -> int:
     value = os.environ.get(name)
     if not value:
@@ -139,6 +154,7 @@ def init_sentry(
         ],
         traces_sampler=traces_sampler,
         profiles_sample_rate=_env_float("SENTRY_PROFILES_SAMPLE_RATE", 0.1),
+        max_value_length=_env_int("SENTRY_MAX_VALUE_LENGTH", 4096),
         enable_logs=True,
         before_send=before_send,
         before_send_log=before_send_log,
@@ -333,6 +349,32 @@ def scrub_request(event) -> None:
         request["query_string"] = scrub_query_string(request["query_string"])
 
 
+def _frames(event) -> list[dict]:
+    values = (event.get("exception") or {}).get("values") or []
+    return [
+        frame
+        for value in values
+        for frame in ((value or {}).get("stacktrace") or {}).get("frames")
+        or []
+    ]
+
+
+def scrub_whereabouts(event) -> None:
+    """Which pilot has which ship where stays out of Sentry: for errors in
+    or under the idle assets pages, no local variables and no request body
+    (docs/idle-assets.md)."""
+    request = event.get("request")
+    request = request if isinstance(request, dict) else {}
+    frames = _frames(event)
+    if "/api/idle-assets" not in str(request.get("url")) and not any(
+        str(frame.get("module")).startswith("idle_assets.") for frame in frames
+    ):
+        return
+    request.pop("data", None)
+    for frame in frames:
+        frame.pop("vars", None)
+
+
 def before_send(event, hint):
     """Drop known noise before it counts against the error quota."""
     del hint
@@ -341,6 +383,7 @@ def before_send(event, hint):
     if is_expected_noise(event.get("logger"), message):
         return None
     scrub_request(event)
+    scrub_whereabouts(event)
     return event
 
 

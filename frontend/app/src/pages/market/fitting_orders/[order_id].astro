@@ -21,9 +21,7 @@ import PageTitle from '@components/page/PageTitle.astro'
 import PageActions from '@components/page/PageActions.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FittingBuyOrderSkeleton from '@components/blocks/FittingBuyOrderSkeleton.astro'
-import FittingBuyOrderAssets from '@components/blocks/FittingBuyOrderAssets.astro'
-import LazyPartial from '@components/blocks/LazyPartial.astro'
+import FittingBuyOrderTool from '@components/blocks/FittingBuyOrderTool.astro'
 
 const page_title = t('fitting_buy.order_id').replace('{id}', String(order_id))
 const PARTIAL = translatePath(`/partials/fitting_buy_order_component?order_id=${order_id}`)
@@ -57,77 +55,7 @@ const breadcrumbs = [
         </FlexInline>
 
         <Flexblock gap="var(--space-xl)" class="[ compensate-bottom-bar ]">
-            <LazyPartial
-                id="fitting-buy-order-slot"
-                url={PARTIAL}
-                indicator={false}
-            >
-                <FittingBuyOrderSkeleton />
-            </LazyPartial>
+            <FittingBuyOrderTool url={PARTIAL} />
         </Flexblock>
-        <FittingBuyOrderAssets />
     </PageWide>
 </Viewport>
-
-<script>
-    function restoreFittingBuyAllocFocus() {
-        const focus = (window as any).__fitting_buy_alloc_focus as {
-            preferred_type_id?: number | string
-            name?: string
-            pos?: number | null
-        } | undefined
-        if (!focus?.name || focus.preferred_type_id == null)
-            return
-        const preferred = String(focus.preferred_type_id)
-        const preferred_input = document.querySelector(
-            `#fitting-buy-order form.fitting-buy-alloc-form input[name="preferred_type_id"][value="${preferred}"]`,
-        ) as HTMLInputElement | null
-        const form = preferred_input?.form
-        const input = form?.querySelector(
-            `input[name="${focus.name}"]`,
-        ) as HTMLInputElement | null
-        if (!input)
-            return
-        input.focus()
-        if (
-            typeof focus.pos === 'number'
-            && focus.pos >= 0
-            && typeof input.setSelectionRange === 'function'
-        ) {
-            try {
-                input.setSelectionRange(focus.pos, focus.pos)
-            } catch {
-                // number inputs may reject selection range in some browsers
-            }
-        }
-    }
-
-    function isFittingBuyOrderRequest(event: any): boolean {
-        const path = String(
-            event.detail?.pathInfo?.requestPath
-                || event.detail?.xhr?.responseURL
-                || event.detail?.elt?.getAttribute?.('hx-get')
-                || event.detail?.elt?.getAttribute?.('hx-post')
-                || '',
-        )
-        return path.includes('fitting_buy_order_component')
-    }
-
-    function bindFittingBuyOrderDeferred() {
-        const slot = document.getElementById('fitting-buy-order-slot')
-        if (!slot || slot.dataset.bound === '1')
-            return
-        slot.dataset.bound = '1'
-
-        // Swapped content is initialised globally (helpers/swap_init.ts); this
-        // only puts the cursor back in the allocation input after a save.
-        document.body.addEventListener('htmx:afterSwap', (event: any) => {
-            if (!isFittingBuyOrderRequest(event))
-                return
-            restoreFittingBuyAllocFocus()
-        })
-    }
-
-    bindFittingBuyOrderDeferred()
-    document.addEventListener('astro:page-load', bindFittingBuyOrderDeferred)
-</script>

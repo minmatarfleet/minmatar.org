@@ -1,0 +1,39 @@
+---
+/** "Find any group in EVE": the search on the Affiliations list. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import Input from '@components/blocks/Input.astro'
+import StandingFindResults from '@components/blocks/affiliations/StandingFindResults.astro'
+---
+
+<search class="[ standing-find ]" x-data="{ found: true }" x-on:click.outside="found = false" x-on:keydown.escape="found = false" x-on:focusin="found = true">
+    <Input
+        type="search"
+        size="sm"
+        name="q"
+        minlength="3"
+        maxlength="100"
+        autocomplete="off"
+        aria-label={t('intel.standings.find')}
+        placeholder={t('intel.standings.find')}
+        hx-get={translatePath('/partials/affiliation_find_component')}
+        hx-trigger="input changed delay:300ms, search"
+        hx-target="#standing-find-results"
+        hx-swap="innerHTML"
+        hx-sync="this:replace"
+    />
+    <div id="standing-find-results" aria-live="polite" x-show="found">
+        <StandingFindResults results={[]} query="" />
+    </div>
+</search>
+
+<style lang="scss">
+    .standing-find {
+        position: relative;
+        width: 100%;
+        max-width: 24rem;
+
+        @media (max-width: 48rem) { max-width: none; }
+    }
+</style>

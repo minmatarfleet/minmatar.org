@@ -2,7 +2,6 @@
 
 from django.db.models import Q
 
-from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from eveonline.models import EveCorporation
@@ -13,6 +12,7 @@ from freight.endpoints.manage.pricing_common import (
     service_corporation_schema,
 )
 from freight.models import FreightServiceCorporation
+from manage_hub.changes import added
 
 PATH = "/manage/service-corporations"
 METHOD = "post"
@@ -51,7 +51,7 @@ def post_manage_service_corporation(
         },
     )
     if created:
-        record_change(
-            request.user, f"Freight corporation service added: {row.name}"
+        added(
+            request.user, row, f"Freight corporation service added: {row.name}"
         )
     return 200, service_corporation_schema(row)

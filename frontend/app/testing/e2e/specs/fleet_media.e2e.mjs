@@ -1,7 +1,7 @@
 import { assert, test } from '../harness.mjs'
 
-// Seeded by backend/app/management/commands/_fleet_media.py. Screenshots need
-// the storage bucket, so their form is covered by its story and page tests.
+// Seeded by backend/app/management/commands/_fleet_media.py. The stack has no
+// storage bucket, so the screenshots test answers for it.
 const NOTHING_SHARED = '/fleets/history/3793/'
 const SHARED = '/fleets/history/3794/'
 
@@ -55,6 +55,31 @@ test('Media: a pilot shares a video from the fleet, and the Media tab appears', 
     await shot(page, 'remove')
     await confirm.getByRole('button', { name: 'Remove video' }).click()
     await page.getByRole('tab', { name: 'Media' }).waitFor({ state: 'detached' })
+}, SDE)
+
+test('Media: screenshots upload in the dialog and can be shared', async ({ visit }) => {
+    const { page } = await visit('member', NOTHING_SHARED, { width: 'desktop' })
+    let id = 0
+    let shared = ''
+    await page.route('**/api/fleet_media_upload**', (route) => {
+        id++
+        return route.fulfill({ status: 201, json: { id, url: `${new URL(page.url()).origin}/bucket/${id}.jpg`, content_type: 'image/jpeg' } })
+    })
+    await page.route('**/bucket/*.jpg', (route) => route.fulfill({ status: 200, body: '' }))
+    await page.route('**/partials/fleet_share_component/**', (route) => {
+        if (route.request().method() !== 'POST') return route.continue()
+        shared = route.request().postData()
+        return route.fulfill({ status: 200, contentType: 'text/html', body: '' })
+    })
+    await page.goto(`${new URL(page.url()).origin}${NOTHING_SHARED}?share=screenshots`)
+    await dialog(page).getByRole('heading', { name: 'Share screenshots' }).waitFor()
+    await dialog(page).locator('input[type=file]').setInputFiles(['public/images/srp-cover-990.jpg', 'public/images/combatlog-cover-990.jpg'])
+    await dialog(page).getByRole('button', { name: 'Share 2 screenshots' }).waitFor()
+    assert.equal(await dialog(page).getByRole('listitem').locator('img').count(), 2)
+    await shot(page, 'screenshots')
+    await dialog(page).getByRole('button', { name: 'Share 2 screenshots' }).click()
+    for (let tries = 0; !shared && tries < 50; tries++) await page.waitForTimeout(100)
+    assert.match(shared, /1[\s\S]*2/)
 }, SDE)
 
 test('Media: the link from Discord opens the combat log form', async ({ visit }) => {

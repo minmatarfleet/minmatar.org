@@ -2,9 +2,8 @@
 
 The bot starts one forum thread per report ("YYYY-MM-DD Title") and edits
 its own messages when the report is saved again. A report longer than one
-Discord message continues in the thread. The stored-message pattern of
-``intel.tasks.sync_intel_task_post``: one sender at a time, claimed under
-the row lock, Discord called outside it.
+Discord message continues in the thread. One sender at a time, claimed under
+the row lock, with Discord called outside it.
 """
 
 from __future__ import annotations
@@ -231,8 +230,7 @@ class TryLater(Exception):
 def _locked(aar_id: int, claim) -> EveFleetAar | None:
     """The report, or None when there is nothing for this run to do."""
     aar = (
-        EveFleetAar.objects.select_for_update(of=("self",))
-        .select_related("eve_fleet", "battle_report")
+        EveFleetAar.objects.select_for_update()
         .filter(pk=aar_id, posted_at__isnull=False)
         .first()
     )
