@@ -100,6 +100,11 @@ AREA_TOOLS = frozenset(
         "get_lp",
         "list_structures",
         "list_timers",
+        # Every pilot who sees structures and intel on the site.
+        "add_timer",
+        "report_structure",
+        "suggest_location",
+        "share_intel",
         # intel.view is the alliance's by default.
         "get_intel",
         # intel.standings is too.
@@ -153,6 +158,11 @@ SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
 # The Market group (test_market_tools).
 MARKET_TOOLS = frozenset({"change_market_tracking"})
 
+# Freighters chiefs (test_location_tools).
+PLACE_TOOLS = frozenset({"decide_location", "change_location"})
+# Recon, Fleet Commanders and the intel team (test_intel_tools).
+INTEL_TOOLS = frozenset({"work_intel_task", "change_intel_records"})
+
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
     "member": AREA_TOOLS,
@@ -169,7 +179,8 @@ AREA_PERMISSIONS = {
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
     | FREIGHT_CHIEF_TOOLS
-    | SETTINGS_TOOLS,
+    | SETTINGS_TOOLS
+    | PLACE_TOOLS,
     # Can't change a freight price on the site either.
     "freighters_member": AREA_TOOLS,
     "srp_manager": AREA_TOOLS
@@ -187,6 +198,8 @@ AREA_PERMISSIONS = {
     | SETTINGS_TOOLS
     | LEARNING_MANAGER_TOOLS
     | CONTENT_STAFF_TOOLS
+    | PLACE_TOOLS
+    | INTEL_TOOLS
     | SUPERUSER_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
@@ -199,6 +212,8 @@ AREA_PERMISSIONS = {
     | SETTINGS_TOOLS
     | LEARNING_MANAGER_TOOLS
     | CONTENT_STAFF_TOOLS
+    | PLACE_TOOLS
+    | INTEL_TOOLS
     | SUPERUSER_TOOLS,
 }
 

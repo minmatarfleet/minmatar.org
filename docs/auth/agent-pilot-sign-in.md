@@ -64,7 +64,7 @@ no tools to anyone, superusers included. An app that still calls one gets "Unkno
 | `freight` | `quote_freight`, `appraise_buyback` | every pilot |
 | `industry` | `list_industry_orders`, `get_industry_order`, `get_product` | every pilot |
 | `market` | `get_market`, `get_lp` | every pilot; `get_market`'s sections `hubs`, `tracked` and `not_tracked` answer only `market.manage`, as on the site |
-| `structures` | `list_structures`, `list_timers`; `get_intel`; `get_affiliations` | every pilot; `intel.view`; whoever sees Affiliations on the site (`affiliations_viewer`) |
+| `structures` | `list_structures`, `list_timers`; `get_intel`; `get_affiliations` | every pilot; `intel.view`; whoever sees Affiliations on the site (`affiliations_viewer`). As on the site, the section `suggestions` answers only the Freighters chiefs, `blocs`, `bloc` and `review` the intel team, and `scouting` a fleet's FC, Strategic FCs and Recon |
 | `campaigns` | `get_campaign` | every pilot |
 | `learning` | `get_learning`, `find_a_mentor` | every pilot |
 | `tasks` | `get_my_tasks`, `search_site`; `list_team_tasks` | every pilot; whoever gives tasks on the site (`team_leader`) |
@@ -113,8 +113,8 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
 for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
-change them on the site (`affiliations_editor`), and what market hubs keep in stock for the Market group (`market_manager`, the
-`market.manage` feature), and a tribe group's Discord channel for superusers are **right away**. Freight prices and SRP amounts start as **needs approval**:
+change them on the site (`affiliations_editor`), what market hubs keep in stock for the Market group (`market_manager`, the
+`market.manage` feature), a tribe group's Discord channel for superusers, and the structure and intel tools below are **right away**. Freight prices and SRP amounts start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -124,6 +124,13 @@ change them on the site (`affiliations_editor`), and what market hubs keep in st
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
 | `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations |
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
+| `structures` | `add_timer` | adds a structure timer. For `structures.timers.manage` |
+| `structures` | `report_structure` | a structure pilots saw, that it still stands, its condition, a target, or a moon survey. For `structures.view`; the site checks the rest |
+| `structures` | `suggest_location` | suggests a place to dock, or its fees, to the Freighters chiefs. For `structures.view` |
+| `structures` | `decide_location`, `change_location` | decides on a suggestion; edits or retires a listed place. For the Freighters chiefs (`structures.locations.manage`) |
+| `structures` | `share_intel` | shares a D-scan or Local list. For `intel.report` |
+| `structures` | `work_intel_task` | a fleet's scouting requests: ask, take back, take, hand back, report. For Recon and Fleet Commanders (`scouting_pilot`) |
+| `structures` | `change_intel_records` | a bloc's name and notes, a wrong link, who is looked into next, tracked alliances. For the intel team; Recon and Fleet Commanders the last one |
 | `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
 | `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
@@ -199,6 +206,20 @@ the site: removing a group or a record, undoing a decision, starting from a camp
 pilots than now, since a leak can't be taken back. Setting a main alliance and confirming a likely link delete the site's other guesses
 about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
+
+**Structures** (`structure_tools.py`, `location_tools.py`). A structure the pilot can't see answers like one that isn't there, and a
+report that lands on one gives the same preview and answer as any other. A timer under an undisclosed campaign is refused as if the
+campaign didn't exist. `decide_location` refuses a suggestion that an assistant sent (the `suggest_location` change saved just before
+it): a person decides on it under Structures, Manage. Left to the site: correcting and deleting a timer, who sees a structure or a
+listed place, the staging system, the price baseline, Market and Price tracking, and which campaign a deployment serves.
+
+**Intel** (`intel_tools.py`). `share_intel`'s preview reads the paste and shares nothing. `work_intel_task` answers for a private
+fleet as for one that doesn't exist, and never pings Recon. `change_intel_records` never deletes one of the site's guesses: it
+rejects a suggested link, and corrects a confirmed one only when no guess is left for that group. Confirming a link and merging blocs
+stay on the site.
+
+A preview that adds something runs the site's own save in a transaction and takes it back (`trial.py`), so it is exact and refuses
+what the site refuses. Use it only where the save's effects outside the database wait for the commit.
 
 **A group's Discord channel** (`tribe_tools.py`). For superusers only (the `superuser` gate), right away. BearThatCares, Dec 24, 2026: chiefs shouldn't
 be able to look into other channels, so the website keeps it for superusers too ([group-settings.md](../tribes/group-settings.md#discord-channel)). The channel is

@@ -34,9 +34,15 @@ from django.utils import timezone
 
 from eveonline.models import EveCharacter
 
+from fleets.helpers.scouting import SCOUT_FEATURE, STRATEGIC_FEATURE
 from groups.helpers.feature_access import can_use_feature, feature_batch
+from intel.endpoints.affiliations.common import can_manage as keeps_blocs
+from intel.endpoints.capitals.common import can_view as tracks_capitals
+from intel.router import REPORT_FEATURE
 from intel.standings.access import viewer_for
 from surveys.helpers.permissions import can_manage_surveys, can_view_results
+from structures.locations import can_manage as manages_places
+from structures.locations import can_view_alliance
 from taskboard.access import can_manage_settings
 from taskboard.teams import Membership
 from tribes.helpers.publishing import KIND_POST, publishable_groups
@@ -50,6 +56,8 @@ from . import (
     help_ticket_tools,
     industry_tools,
     learning_tools,
+    intel_tools,
+    location_tools,
     market_tools,
     mcp,
     media_tools,
@@ -60,6 +68,7 @@ from . import (
     setting_tools,
     settings_read,
     task_tools,
+    structure_tools,
     tribe_tools,
 )
 from .arguments import text, whole_id
@@ -306,6 +315,42 @@ def survey_runner(principal: Principal) -> bool:
     return can_manage_surveys(principal.user)
 
 
+def timer_adder(principal: Principal) -> bool:
+    """Adds structure timers on the site (`structures.timers.manage`)."""
+    return can_use_feature(principal.user, "structures.timers.manage")
+
+
+def structure_viewer(principal: Principal) -> bool:
+    """Sees structures on the site, and may report and suggest them there
+    (`structures.view`): the Alliance and Associates."""
+    return can_view_alliance(principal.user)
+
+
+def place_manager(principal: Principal) -> bool:
+    """Runs the site's list of places to dock: the Freighters chiefs."""
+    return manages_places(principal.user)
+
+
+def intel_sharer(principal: Principal) -> bool:
+    """Shares scans and Local lists on the site (`intel.report`)."""
+    return can_use_feature(principal.user, REPORT_FEATURE)
+
+
+def scouting_pilot(principal: Principal) -> bool:
+    """Works on a fleet's scouting on the site: Recon, Fleet Commanders and
+    Strategic FCs. Which fleets is for the site to say."""
+    return any(
+        can_use_feature(principal.user, feature)
+        for feature in (SCOUT_FEATURE, "intel.tasks.manage", STRATEGIC_FEATURE)
+    )
+
+
+def intel_record_keeper(principal: Principal) -> bool:
+    """Changes the intel team's records, or which alliances' capitals are
+    tracked. The site checks each action."""
+    return keeps_blocs(principal.user) or tracks_capitals(principal.user)
+
+
 def survey_manager(principal: Principal) -> bool:
     """Reads survey results on the site."""
     return can_view_results(principal.user)
@@ -397,6 +442,9 @@ CHANGE_TOOLS = (
     *task_tools.TASK_TOOLS,
     *help_ticket_tools.HELP_TICKET_TOOLS,
     *content_tools.CONTENT_TOOLS,
+    *structure_tools.STRUCTURE_TOOLS,
+    *location_tools.LOCATION_TOOLS,
+    *intel_tools.INTEL_TOOLS,
 )
 
 
@@ -502,6 +550,14 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_task_rule": task_rule_manager,
     "change_survey": survey_runner,
     "message_pilots_to_reconnect": esi_health_manager,
+    "add_timer": timer_adder,
+    "report_structure": structure_viewer,
+    "suggest_location": structure_viewer,
+    "decide_location": place_manager,
+    "change_location": place_manager,
+    "share_intel": intel_sharer,
+    "work_intel_task": scouting_pilot,
+    "change_intel_records": intel_record_keeper,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
