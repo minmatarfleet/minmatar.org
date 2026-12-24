@@ -43,18 +43,19 @@ stuff needs a human".
 | Tool | What it does |
 | --- | --- |
 | `get_channel_settings` | One channel's settings, and what each role or member may do there |
-| `create_channel` | A text, voice, stage, forum or announcement channel, or a category. In a category it starts with the category's permissions; `private` hides it from everyone |
+| `create_channel` | A text, voice, stage, forum or announcement channel, or a category. In a category it starts with the category's permissions; `private` hides it from everyone, also from who the category lets in |
 | `edit_channel` | Name, topic, category, position, slowmode, age limit, voice limit. Permissions stay, also when it moves |
-| `set_channel_permissions` | What one role or member may see and do in a channel. Rights that aren't named stay |
+| `set_channel_permissions` | What one role or member may see and do in a channel. Rights that aren't named stay. Channels that have the same permissions as their category change with it (Discord syncs them): the tool lists them and needs `synced_too`, and refuses when one is read-blocked |
 | `create_role` | A role without any rights |
-| `edit_role` | A role's name, color, and whether it is shown apart or can be pinged. The name of a role the site gives out changes on the site |
+| `edit_role` | A role's name, color, and whether it is shown apart. The name of a role the site gives out changes on the site |
 
 - **Nothing deletes**, and there is no tool to give someone a role.
 - **No moderator's right can be handed out**: the list is `server_tools.PERMISSIONS`. Managing channels, roles, messages or threads,
-  kicking, banning and pinging everyone are set by a person on Discord, because whoever has them can delete.
+  kicking, banning and pinging everyone are set by a person on Discord, because whoever has them can delete. A new channel in a category does copy what the category gives, moderators' rights included.
+  Letting anyone ping a role, and renaming a role that has more than a member's rights, are also a person's.
 - An edit answers with the values before and after. Discord's own audit log names the superuser's sign-in.
 - The edits carry `destructiveHint`, so an app asks the person before each one unless they told it not to.
-- `writes_enabled`, the write limits and the read blocks apply. A second channel or role with the same name is refused.
+- `writes_enabled`, the write limits and the read blocks apply. Creating a second channel or role with the same name is refused.
 - When Discord never answers, the tool says it may be done and where to look first.
 
 ### Creating threads

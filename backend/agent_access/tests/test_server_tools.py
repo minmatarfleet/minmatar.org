@@ -247,9 +247,33 @@ class ChannelTest(ServerCase):
             [overwrite(GUILD, deny=VIEW)],
         )
 
+    def test_private_in_a_category_lets_nobody_in(self):
+        self.done(
+            "create_channel",
+            name="plans",
+            kind="text",
+            private=True,
+            category_id=STAFF,
+        )
+        for sent in self.sent()["permission_overwrites"]:
+            self.assertFalse(int(sent["allow"]) & VIEW, sent)
+
+    def test_an_empty_or_odd_value_never_makes_a_public_channel(self):
+        base = {"name": "plans", "kind": "text"}
+        for odd in (
+            {"category_id": ""},
+            {"category_id": None},
+            {"private": 1},
+            {"private": None},
+            {"kind": ["text"]},
+        ):
+            text = self.refused("create_channel", **{**base, **odd})
+            self.assertNotIn("Internal error", text)
+
     def test_a_second_one_with_the_same_name_is_refused(self):
         self.assertIn(
-            CHAT, self.refused("create_channel", name="Chat", kind="text")
+            "that name there already",
+            self.refused("create_channel", name="Chat", kind="text"),
         )
 
     def test_what_a_kind_does_not_have_is_refused(self):
@@ -325,6 +349,32 @@ class PermissionTest(ServerCase):
         self.assertEqual(self.sent()["allow"], str(MANAGE_CHANNELS))
         self.assertEqual(self.sent()["deny"], "0")
 
+    def synced_channel(self):
+        self.channels[CHAT].update(
+            parent_id=STAFF,
+            permission_overwrites=list(
+                self.channels[STAFF]["permission_overwrites"]
+            ),
+        )
+        return {
+            "channel_id": STAFF,
+            "role_id": FC,
+            "allow": ["send_messages"],
+        }
+
+    def test_channels_that_follow_a_category_are_named_first(self):
+        args = self.synced_channel()
+        told = self.refused("set_channel_permissions", **args)
+        self.assertIn(f"chat ({CHAT})", told)
+        done = self.done("set_channel_permissions", **args, synced_too=True)
+        self.assertEqual(done["changed_too"], [f"chat ({CHAT})"])
+
+    def test_a_blocked_channel_does_not_change_with_its_category(self):
+        args = self.synced_channel()
+        AgentDiscordReadBlock.objects.create(guild_id=GUILD, channel_id=CHAT)
+        told = self.refused("set_channel_permissions", **args, synced_too=True)
+        self.assertNotIn(CHAT, told)
+
     def test_one_member(self):
         self.done(
             "set_channel_permissions",
@@ -392,6 +442,13 @@ class RoleTest(ServerCase):
             "on the site", self.refused("edit_role", role_id=FC, name="X")
         )
         self.done("edit_role", role_id=FC, color="#0000ff")
+
+    def test_a_role_with_a_moderators_rights_keeps_its_name(self):
+        self.roles[1]["permissions"] = str(MANAGE_CHANNELS)
+        self.assertIn(
+            "beyond a member",
+            self.refused("edit_role", role_id=FC, name="Logistics"),
+        )
 
     def test_everyone_and_app_roles_are_left_alone(self):
         for role in (GUILD, BOT_ROLE):

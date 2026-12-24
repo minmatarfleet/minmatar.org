@@ -104,7 +104,7 @@ class Tool:
 # --- access checks -------------------------------------------------------
 
 
-def _blocked(guild_id: str, *channel_ids: str) -> bool:
+def is_blocked(guild_id: str, *channel_ids: str) -> bool:
     ids = [c for c in channel_ids if c]
     return (
         AgentDiscordReadBlock.objects.filter(guild_id=guild_id)
@@ -115,7 +115,7 @@ def _blocked(guild_id: str, *channel_ids: str) -> bool:
 
 def check_guild(ctx: Context, guild_id) -> str:
     guild_id = snowflake(guild_id, "guild_id")
-    if _blocked(guild_id):
+    if is_blocked(guild_id):
         raise ToolRefused("This server is blocked for agents")
     ctx.guild_id = guild_id
     return guild_id
@@ -139,7 +139,7 @@ def check_channel(ctx: Context, channel_id) -> dict:
         raise ToolRefused("Only server channels are available, not DMs")
     ctx.guild_id = guild_id
     ctx.channel_id = channel_id
-    if _blocked(guild_id, *_lineage(ctx, channel)):
+    if is_blocked(guild_id, *_lineage(ctx, channel)):
         raise ToolRefused("This channel is blocked for agents")
     return channel
 

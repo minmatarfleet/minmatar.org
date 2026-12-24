@@ -9,6 +9,10 @@ away**: the old tags are kept, and @bearthatcares decided "updating categories s
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
 this page. The screens are in [design/admin](../design/admin/README.md).
 
+A superuser's own admin sign-in is outside this page. BearThatCares decided on Dec 24, 2026 that it may create and edit the main
+Discord server's channels, permissions included, and that "deleting channels and stuff needs a human"
+([agent-discord-access.md](../auth/agent-discord-access.md#channels-and-roles)).
+
 A pilot's assistant gets things wrong, and it reads text that strangers wrote. So a change that affects many pilots waits for the
 person who runs that area. A decision that is the pilot's own to make goes straight through.
 

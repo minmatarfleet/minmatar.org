@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from django.conf import settings
 
+from discord.guild_roles import EVERY_MEMBER_PERMISSIONS
 from discord.models import DiscordRole
 
 from . import discord_api
@@ -26,6 +27,7 @@ from .tools import (
     check_channel,
     check_guild,
     check_server_write,
+    is_blocked,
 )
 
 CATEGORY = 4
@@ -81,7 +83,7 @@ def _our_channel(ctx: Context, channel_id) -> dict:
     if channel["guild_id"] != str(settings.DISCORD_GUILD_ID):
         raise ToolRefused("Only the main Minmatar Fleet server can be changed")
     if channel.get("type") not in KIND_NAMES:
-        raise ToolRefused("That is a thread, not a channel")
+        raise ToolRefused("That kind of channel can't be changed here")
     return channel
 
 
@@ -234,12 +236,13 @@ def _settings(args: dict, kind: int) -> dict:
 def create_channel(ctx: Context, args: dict) -> dict:
     guild_id = _our_server(ctx)
     name = _name(args)
-    if args.get("kind") not in KINDS:
+    if not isinstance(args.get("kind"), str) or args["kind"] not in KINDS:
         raise ToolRefused(f"kind must be one of {', '.join(KINDS)}")
     kind = KINDS[args["kind"]]
     payload = {"name": name, "type": kind, **_settings(args, kind)}
     parent_id = None
-    if args.get("category_id"):
+    # An empty id is a mistake: without a category everyone sees the channel.
+    if "category_id" in args:
         if kind == CATEGORY:
             raise ToolRefused("A category can't be in a category")
         category = _category(ctx, args["category_id"])
@@ -250,7 +253,7 @@ def create_channel(ctx: Context, args: dict) -> dict:
             {k: o[k] for k in ("id", "type", "allow", "deny")}
             for o in category.get("permission_overwrites") or []
         ]
-    if args.get("private"):
+    if "private" in args and _switch(args, "private"):
         payload["permission_overwrites"] = _private(
             guild_id, payload.get("permission_overwrites") or []
         )
@@ -262,9 +265,7 @@ def create_channel(ctx: Context, args: dict) -> dict:
             and channel.get("parent_id") == parent_id
             and (channel.get("name") or "").lower().replace(" ", "-") == same
         ):
-            raise ToolRefused(
-                f"There is one with that name already: {channel['id']}"
-            )
+            raise ToolRefused("There is one with that name there already")
     made = _done(
         lambda: discord_api.create_channel(guild_id, payload, _asked_by(ctx)),
         "list_channels",
@@ -277,8 +278,12 @@ def create_channel(ctx: Context, args: dict) -> dict:
 
 
 def _private(guild_id: str, overwrites: list) -> list:
-    """The same, with everyone (the role with the server's id) kept out."""
+    """The same, with nobody let in: not everyone (the role with the
+    server's id), nor whoever the category lets in."""
     view = PERMISSIONS["view_channel"]
+    overwrites = [
+        {**o, "allow": str(int(o["allow"]) & ~view)} for o in overwrites
+    ]
     everyone = next(
         (o for o in overwrites if o["id"] == guild_id),
         {"id": guild_id, "type": ROLE, "allow": "0", "deny": "0"},
@@ -343,6 +348,34 @@ def _target(guild_id: str, args: dict) -> tuple[str, int]:
     return _role(guild_id, args["role_id"])["id"], ROLE
 
 
+def _same_permissions(one: dict, other: dict) -> bool:
+    def rights(channel: dict) -> set:
+        return {
+            (o["id"], int(o["allow"]), int(o["deny"]))
+            for o in channel.get("permission_overwrites") or []
+        }
+
+    return rights(one) == rights(other)
+
+
+def _synced(ctx: Context, category: dict) -> list[str]:
+    """The channels that follow this category: Discord changes them with it
+    for as long as their permissions are the same."""
+    guild_id = category["guild_id"]
+    found = [
+        channel
+        for channel in discord_api.get(f"/guilds/{guild_id}/channels") or []
+        if channel.get("parent_id") == category["id"]
+        and _same_permissions(channel, category)
+    ]
+    if any(is_blocked(guild_id, channel["id"]) for channel in found):
+        raise ToolRefused(
+            "A channel that is blocked for agents would change with this "
+            "category. A person changes it on Discord."
+        )
+    return [f"{channel.get('name')} ({channel['id']})" for channel in found]
+
+
 def set_channel_permissions(ctx: Context, args: dict) -> dict:
     """Changes only what is named; the target's other rights there stay."""
     channel = _our_channel(ctx, args.get("channel_id"))
@@ -355,6 +388,14 @@ def set_channel_permissions(ctx: Context, args: dict) -> dict:
     if not named:
         raise ToolRefused("Say what to allow, deny or set to default")
     target_id, target_type = _target(channel["guild_id"], args)
+    synced = _synced(ctx, channel) if channel["type"] == CATEGORY else []
+    agreed = "synced_too" in args and _switch(args, "synced_too")
+    if synced and not agreed:
+        raise ToolRefused(
+            f"These channels follow the category and would change too: "
+            f"{', '.join(synced)}. If the person agrees, call it again with "
+            "synced_too true."
+        )
     check_server_write(ctx)
     now = next(
         (
@@ -383,6 +424,7 @@ def set_channel_permissions(ctx: Context, args: dict) -> dict:
         "channel_id": channel["id"],
         "before": _overwrite(now),
         "after": _overwrite(new),
+        "changed_too": synced,
     }
 
 
@@ -420,8 +462,6 @@ def _role_look(args: dict) -> dict:
             raise ToolRefused("color is a hex color such as #b3261e")
     if "show_separately" in args:
         payload["hoist"] = _switch(args, "show_separately")
-    if "mentionable" in args:
-        payload["mentionable"] = _switch(args, "mentionable")
     return payload
 
 
@@ -466,6 +506,14 @@ def edit_role(ctx: Context, args: dict) -> dict:
         raise ToolRefused(
             "The site gives out that role and finds it by name. Rename it "
             "on the site."
+        )
+    if "name" in payload and (
+        int(role.get("permissions") or 0) & EVERY_MEMBER_PERMISSIONS
+    ):
+        # The site links a new group to a role with its name.
+        raise ToolRefused(
+            "That role has rights beyond a member's. A person renames it on "
+            "Discord."
         )
     check_server_write(ctx)
     if "name" in payload:
@@ -525,10 +573,6 @@ ROLE_LOOK = {
         "type": "boolean",
         "description": "List its members apart from the others.",
     },
-    "mentionable": {
-        "type": "boolean",
-        "description": "Anyone may ping the role.",
-    },
 }
 NAME = {"type": "string", "maxLength": MAX_NAME}
 
@@ -554,7 +598,8 @@ SERVER_TOOLS = [
             "category_id": _id("The category to put it in."),
             "private": {
                 "type": "boolean",
-                "description": "Hide it from everyone. Then let roles in "
+                "description": "Hide it from everyone, also from who the "
+                "category lets in. Then let roles in "
                 "with set_channel_permissions.",
             },
             **CHANNEL_SETTINGS,
@@ -586,8 +631,8 @@ SERVER_TOOLS = [
         "main Minmatar Fleet server. Rights you don't name stay as they "
         "are. Letting a role see a channel shows it everything written "
         "there, so tell the person who gets in and have them agree first. "
-        "Channels already in a category don't follow it. Moderator rights "
-        "are set by a person on Discord.",
+        "A category's channels with the same permissions change with it. "
+        "Moderator rights are set by a person on Discord.",
         {
             "channel_id": _id("The channel or category."),
             "role_id": _id(
@@ -599,6 +644,11 @@ SERVER_TOOLS = [
             "default": _permission_list(
                 "What follows their roles again, neither allowed nor denied."
             ),
+            "synced_too": {
+                "type": "boolean",
+                "description": "The person agreed that the channels that "
+                "follow this category change too.",
+            },
         },
         ["channel_id"],
         set_channel_permissions,
