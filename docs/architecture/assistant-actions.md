@@ -100,6 +100,18 @@ Rules for the code:
 - **Don't claim to know what the pilot said.** The server sees tool calls, not the chat. It can't check that the pilot agreed, only that
   their sign-in made the call.
 
+## Learning, tasks, posts and surveys
+
+| Action | Starts as | Why |
+| --- | --- | --- |
+| Asking for a class, a mentor's own requests, a guide, a certificate, a tag, a help topic, a creator's item | Right away | One item, the site keeps the old value or the pilot can change it back |
+| A post | Right away | Saved as a draft; publishing stays on the site |
+| A help ticket, a project the pilot leads | Right away | The pilot's own |
+| A task or reminder for someone else | Approved by the pilot | It messages another pilot |
+| A class, who mentors, one pilot's certificate | Thinkspeak's chiefs | What every pilot is taught, and by whom |
+| An automatic task's switch or days | Superusers, on a draft (`tasks.rule`) | It gives many pilots a task, or takes it away |
+| A survey, asking pilots to add a character again | Superusers | Reaches many pilots |
+
 ## What has to be true of a setting first
 
 An assistant can only be given a setting that has all of these. They are good for people too, so every new settings screen should
