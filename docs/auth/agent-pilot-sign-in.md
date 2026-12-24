@@ -152,6 +152,17 @@ change them on the site (`affiliations_editor`), what market hubs keep in stock 
 | `industry` | `place_industry_order` | the pilot approves: a new order, or the campaign of one. For `industry.order.submit` (Supply chiefs) and `industry.order.submit.produced` (the Market group, only what we produce) |
 | `industry` | `cancel_industry_order` | the pilot approves: their own order, or for order managers anyone's, with a message to its owner and builders |
 | `tribes` | `set_group_channel` | the Discord channel a tribe group's pings, posts and events go to |
+| `tribes` | `apply_to_tribe` | applies to a group, picks its characters, answers an invite |
+| `tribes` | `volunteer_as_chief` | the pilot approves: an offer to lead, or stepping down |
+| `tribes` | `leave_or_remove_member` | the pilot approves leaving; the group's chiefs approve removing a member |
+| `tribes` | `decide_tribe_application` | accepts or declines one applicant. For the group's chiefs (`group_chief`), as the next five |
+| `tribes` | `invite_to_group` | the pilot approves: up to 10 invites by Discord message |
+| `tribes` | `change_group_rank` | the group's chiefs approve: a new rank, or a member's rank |
+| `tribes` | `change_group_requirement` | adds or edits one way into the group |
+| `tribes` | `change_group_page` | description, About text, which corporations get its fleet posts |
+| `tribes` | `change_group_event` | the pilot approves: creates, edits or cancels an event, on Discord too |
+| `tribes` | `change_group_rules` | superusers approve: who may join, and the group's switches. For `tribes.configure` (`tribe_configurer`) |
+| `tribes` | `change_tribe_chief` | superusers approve: a new chief. For `tribes.structure.manage` (`structure_manager`), the People Team |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 | any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
 
@@ -215,6 +226,25 @@ These tools follow the site: a Freighters member without a chief's seat can't op
 **A one-off action** that needs approval, such as an invite, skips the draft: confirming its preview files one request and answers with
 its page (`one_offs.py`, [assistant-actions.md](../architecture/assistant-actions.md#one-off-actions)). When the pilot approves it
 themselves, only they see that page.
+| `corporations` | `apply_to_corporation` | the pilot approves: their application. An unmet requirement needs `apply_anyway`, as the site asks |
+| `corporations` | `decline_corporation_application` | declines one applicant, or passes them to another corporation. For the CEO, directors and recruiters (`application_reviewer`) |
+| `corporations` | `promote_trial_member` | ends a member's trial. For CEOs, directors and the People Team (`trial_promoter`) |
+| `corporations` | `change_pilot_leave` | on leave (the CEO) or back (the CEO and directors). For `corporation_leader`, as the next five |
+| `corporations` | `make_alumni` | the CEO approves: a member moves to alumni |
+| `corporations` | `change_corporation_page` | headline, page text, forum thread, what Members counts |
+| `corporations` | `change_corporation_requirement` | adds or edits a requirement, or the interview topics |
+| `corporations` | `change_corporation_reddit_post` | the post's words; approved words stay up until a superuser reads the new ones |
+| `corporations` | `refresh_corporation` | reads the corporation from EVE again |
+| `corporations` | `answer_departures` | why one pilot left. For the corporation's CEO (`corporation_ceo`) |
+| `corporations` | `track_scout_reply` | a tracked link for a scout's reply. For `recruitment.scout` (`recruitment_scout`) |
+
+**The corporation tools** (`corporation_people_tools.py`, `corporation_page_tools.py`) save through the site's own endpoints too. Nobody accepts
+an applicant, kicks, bans, marks a pilot "can't rejoin", or brings alumni back from an assistant: the website does. A director may ask to
+make someone alumni, but the site keeps it for the CEO, so only the CEO's approval saves it. Reddit posts sent by hand are changed on the site.
+
+**The tribe tools** (`tribe_member_tools.py`, `tribe_group_tools.py`) save through the site's own endpoints, so a chief changes only the
+groups they lead. What the site does and they don't: delete a requirement or a rank, give a rank a Discord role, name a successor when stepping down.
+A wrong voice channel name for an event is refused without listing the others: chiefs learn no channel names from an assistant.
 
 An action without a mode, a `setting` or an `approver` in the code is refused. A refusal names the
 rule, what is saved now and the next call that would pass. It is a tool error and never counts toward revoking the sign-in.
@@ -267,7 +297,7 @@ Schema objects (simple types, enums, minimum/maximum, no `$ref`, `oneOf`/`anyOf`
 ChatGPT and Gemini all accept them. `agent_access/tests/test_pilot_tools_schema.py` checks every non-admin tool. The admin tools
 (Discord, ESI, Reddit, media) keep their own schemas; they are offered only to Claude's and loopback sign-ins.
 
-The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
+The corporation reading tools check `corporation_id` on every call against the corporations the pilot
 may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
 exist, and counts toward revoking the sign-in. A member's row is the Members tab's own, from the same function
 (`member_rows` in `get_corp_member_details.py`). An executor gets no other corporation's members, as on the site.

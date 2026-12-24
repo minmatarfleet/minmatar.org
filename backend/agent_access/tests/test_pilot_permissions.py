@@ -75,6 +75,10 @@ AREA_TOOLS = frozenset(
         "list_requests",
         "send_request",
         "withdraw_request",
+        "apply_to_tribe",
+        "apply_to_corporation",
+        "volunteer_as_chief",
+        "leave_or_remove_member",
         "answer_fleet",
         "plan_training",
         "act_on_task",
@@ -130,9 +134,41 @@ AREA_TOOLS = frozenset(
         "ask_a_refiner",
     }
 )
-GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants"})
+GROUP_CHIEF_TOOLS = frozenset(
+    {
+        "list_group_applicants",
+        "decide_tribe_application",
+        "invite_to_group",
+        "change_group_rank",
+        "change_group_requirement",
+        "change_group_page",
+        "change_group_event",
+    }
+)
+# tribes.structure.manage, and tribes.configure.
+STRUCTURE_TOOLS = frozenset({"change_tribe_chief"})
+TRIBE_RULES_TOOLS = frozenset({"change_group_rules"})
 # Superusers only (test_tribe_tools).
 SUPERUSER_TOOLS = frozenset({"set_group_channel"})
+RECRUITER_TOOLS = frozenset({"decline_corporation_application"})
+TRIAL_TOOLS = frozenset({"promote_trial_member"})
+CORP_CHANGE_TOOLS = (
+    RECRUITER_TOOLS
+    | TRIAL_TOOLS
+    | frozenset(
+        {
+            "change_pilot_leave",
+            "make_alumni",
+            "refresh_corporation",
+            "change_corporation_page",
+            "change_corporation_requirement",
+            "change_corporation_reddit_post",
+        }
+    )
+)
+CEO_TOOLS = CORP_CHANGE_TOOLS | {"answer_departures"}
+# recruitment.scout is staff's.
+SCOUT_TOOLS = frozenset({"track_scout_reply"})
 TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
 SURVEY_TOOLS = frozenset({"get_survey_results"})
 # Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).
@@ -164,12 +200,12 @@ INTEL_TOOLS = frozenset({"work_intel_task", "change_intel_records"})
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
     "member": AREA_TOOLS,
-    "recruiter": AREA_TOOLS,
-    "people_team": AREA_TOOLS,
+    "recruiter": AREA_TOOLS | RECRUITER_TOOLS,
+    "people_team": AREA_TOOLS | STRUCTURE_TOOLS | TRIAL_TOOLS,
     "outside_ceo": AREA_TOOLS,
-    "director": AREA_TOOLS | TEAM_LEADER_TOOLS,
-    "ceo": AREA_TOOLS | TEAM_LEADER_TOOLS,
-    "executor": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "director": AREA_TOOLS | TEAM_LEADER_TOOLS | CORP_CHANGE_TOOLS,
+    "ceo": AREA_TOOLS | TEAM_LEADER_TOOLS | CEO_TOOLS,
+    "executor": AREA_TOOLS | TEAM_LEADER_TOOLS | CEO_TOOLS,
     "readiness_chief": AREA_TOOLS | TEAM_LEADER_TOOLS | GROUP_CHIEF_TOOLS,
     # Has the Doctrines manage screen.
     "readiness_member": AREA_TOOLS | TEAM_LEADER_TOOLS,
@@ -184,6 +220,10 @@ AREA_PERMISSIONS = {
     "superuser": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
+    | STRUCTURE_TOOLS
+    | TRIBE_RULES_TOOLS
+    | CEO_TOOLS
+    | SCOUT_TOOLS
     | SURVEY_TOOLS
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
@@ -197,6 +237,10 @@ AREA_PERMISSIONS = {
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
+    | STRUCTURE_TOOLS
+    | TRIBE_RULES_TOOLS
+    | CEO_TOOLS
+    | SCOUT_TOOLS
     | SURVEY_TOOLS
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
