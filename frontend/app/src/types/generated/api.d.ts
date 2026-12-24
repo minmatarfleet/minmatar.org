@@ -4325,6 +4325,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/takes_applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Open or close the corporation to new applications (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_takes_applications_put_corporation_takes_applications"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/managed": {
         parameters: {
             query?: never;
@@ -24712,6 +24729,11 @@ export interface components {
              * @default false
              */
             can_view_projects?: boolean;
+            /**
+             * Recruitment Active
+             * @default true
+             */
+            recruitment_active?: boolean;
         };
         /** CorporationMemberDetails */
         CorporationMemberDetails: {
@@ -25408,6 +25430,16 @@ export interface components {
             count: number;
             /** Key */
             key: string;
+        };
+        /** CorporationTakesApplications */
+        CorporationTakesApplications: {
+            /** Recruitment Active */
+            recruitment_active: boolean;
+        };
+        /** CorporationTakesApplicationsUpdate */
+        CorporationTakesApplicationsUpdate: {
+            /** Recruitment Active */
+            recruitment_active: boolean;
         };
         /** CorporationTenure */
         CorporationTenure: {
@@ -62937,6 +62969,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_takes_applications_put_corporation_takes_applications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationTakesApplicationsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationTakesApplications"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
                 };
             };
         };

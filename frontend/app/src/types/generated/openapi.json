@@ -17132,6 +17132,11 @@
             "default": false,
             "title": "Can View Projects",
             "type": "boolean"
+          },
+          "recruitment_active": {
+            "default": true,
+            "title": "Recruitment Active",
+            "type": "boolean"
           }
         },
         "required": [
@@ -19021,6 +19026,32 @@
           "count"
         ],
         "title": "CorporationSummarySlice",
+        "type": "object"
+      },
+      "CorporationTakesApplications": {
+        "properties": {
+          "recruitment_active": {
+            "title": "Recruitment Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recruitment_active"
+        ],
+        "title": "CorporationTakesApplications",
+        "type": "object"
+      },
+      "CorporationTakesApplicationsUpdate": {
+        "properties": {
+          "recruitment_active": {
+            "title": "Recruitment Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recruitment_active"
+        ],
+        "title": "CorporationTakesApplicationsUpdate",
         "type": "object"
       },
       "CorporationTenure": {
@@ -103582,6 +103613,74 @@
           }
         ],
         "summary": "Refresh this corporation from ESI now (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/takes_applications": {
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_takes_applications_put_corporation_takes_applications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationTakesApplicationsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationTakesApplications"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Open or close the corporation to new applications (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"

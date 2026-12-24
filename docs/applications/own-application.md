@@ -30,3 +30,14 @@ new recruiters are pinged, and they get the applicant's history alert.
 
 Alliance corporations that are recruiting and whose required rules the pilot meets, largest first with trial
 corporations last. Corporations that ever said no to this pilot, or that one of their characters is in, are left out.
+
+## Turning applications off
+
+The CEO and directors open or close their corporation under **Settings › Recruiting › Applications**
+(`corporation_takes_applications_component`, `PUT /api/eveonline/corporations/corporations/{id}/takes_applications`). It is
+`EveCorporation.recruitment_active`, and each change is in Admin's change log. While it is off:
+
+- the API refuses new applications and moves to it, its page says "Not taking applications" and has no apply button;
+- the quiz, the suggestions after a no and the Academy's Graduation tab leave it out;
+- its Reddit post stays in the rotation until it is paused under Settings › Reddit;
+- applications already open stay with its recruiters, and its members and roles keep syncing.

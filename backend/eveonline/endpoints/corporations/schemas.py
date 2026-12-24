@@ -353,6 +353,16 @@ class CorporationMemberAccess(Schema):
     activity_focus: EveCorporation.ActivityFocus = (
         EveCorporation.ActivityFocus.PVP
     )
+    # Whether the corporation takes applications (Settings > Applications).
+    recruitment_active: bool = True
+
+
+class CorporationTakesApplications(Schema):
+    recruitment_active: bool
+
+
+class CorporationTakesApplicationsUpdate(Schema):
+    recruitment_active: bool
 
 
 class CorporationActivityFocusUpdate(Schema):

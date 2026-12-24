@@ -4,13 +4,11 @@ import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import type { CorporationInfo } from '@dtypes/api.minmatar.org'
-import type { CorporationObject } from '@dtypes/layout_components'
 import { get_corporation_logo } from '@helpers/eve_image'
 import { month_year } from '@helpers/date'
 
 import Hero from '@components/blocks/Hero.astro'
 import Button from '@components/blocks/Button.astro'
-import ButtonCeoToken from '@components/blocks/ButtonCeoToken.astro'
 
 interface Props {
     corporation: CorporationInfo
@@ -20,14 +18,6 @@ interface Props {
 
 const { corporation, application_href = null } = Astro.props
 
-const token_corporation: CorporationObject = {
-    corporation_id: corporation.corporation_id,
-    corporation_name: corporation.corporation_name,
-    alliance_id: corporation.alliance_id,
-    alliance_name: corporation.alliance_name,
-    corporation_type: corporation.type,
-    active: corporation.active,
-}
 const alliance_name = corporation.alliance_name || corporation.faction_name
 const founded = month_year(corporation.about?.founded, lang)
 ---
@@ -43,6 +33,7 @@ const founded = month_year(corporation.about?.founded, lang)
     <Fragment slot="meta">
         {alliance_name && <small class="meta-item alliance">{alliance_name}</small>}
         {founded && <small class="meta-item">{t('corporations.detail.founded').replace('~DATE', founded)}</small>}
+        {!corporation.active && <small class="meta-item">{t('corporations.detail.applications_closed')}</small>}
     </Fragment>
     <Fragment slot="actions">
         {safe_href(corporation.discord_invite_url) &&
@@ -59,11 +50,6 @@ const founded = month_year(corporation.about?.founded, lang)
             <span class="[ see-application ]">
                 <Button variant="primary" href={application_href}>{t('corporations.application.see_yours')}</Button>
             </span>
-        }
-        {!corporation.active &&
-            <ButtonCeoToken corporation={token_corporation} dialog_title={t('add_ceo_token_dialog_title')}>
-                {t('add_ceo_token')}
-            </ButtonCeoToken>
         }
     </Fragment>
 </Hero>
