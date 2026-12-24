@@ -5,6 +5,8 @@ Tasks:
 - create_tribe_membership_reminders: Discord reminders for pending memberships.
 - remove_tribe_members_without_permission: Removes members lacking base permission.
 - ensure_tribe_chiefs_have_group_memberships: Active membership for each tribe chief.
+- ensure_tribe_discord_roles: A Discord role for each tribe and group, held by
+  every active member.
 - warm_tribe_group_showcases: Rebuild cached group Activity tabs.
 - refresh_tribe_group_showcase: Rebuild one group's Activity tab (cache miss).
 - warm_tribe_about_pages / refresh_tribe_about_page: Rebuild tribe About pages
@@ -38,6 +40,7 @@ from tribes.helpers.offboarding import offboard_from_tribes, users_to_check
 from tribes.helpers.tribe_auth_groups import (
     remove_tribe_auth_groups_for_inactive_membership,
 )
+from tribes.helpers.ensure_roles import ensure_tribe_roles
 from tribes.helpers.external_guild import (
     on_membership_became_active,
     on_membership_became_inactive,
@@ -157,6 +160,12 @@ def create_tribe_membership_reminders():
 def ensure_tribe_chiefs_have_group_memberships():
     """Hourly: ensure each tribe chief has active membership in all tribe groups."""
     _ensure_chief_memberships()
+
+
+@app.task()
+def ensure_tribe_discord_roles():
+    """Hourly: make missing tribe and group roles and give them to members."""
+    return ensure_tribe_roles()
 
 
 @app.task()
