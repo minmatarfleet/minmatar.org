@@ -13913,7 +13913,7 @@ export const ui = {
         'mcp.group.campaigns.summary': 'Follow a campaign and your part in it.',
         'mcp.group.campaigns.ask': 'How is this week of the campaign going?',
         'mcp.group.learning.title': 'Learning',
-        'mcp.group.learning.summary': 'Find a guide, a certificate or a mentor.',
+        'mcp.group.learning.summary': 'Find a guide, a certificate or a mentor, and book a class.',
         'mcp.group.learning.ask': 'Which guide should I read before my first fleet?',
         'mcp.group.tasks.title': 'Tasks and settings',
         'mcp.group.tasks.summary': 'What waits on you, how your trial is going, and your own settings.',
