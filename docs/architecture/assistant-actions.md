@@ -3,7 +3,8 @@
 **Status:** decided on Dec 23, 2026. The rule check and the pilot's own actions, all right away, are built
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)). Approval isn't yet ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)
 for the approval and its screens, [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850) for the tools).
-Today the writes an assistant has as a pilot are those actions, doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
+Today the writes an assistant has as a pilot are those actions, Affiliations for whoever may change them on the site (**right away**: #3850
+lists them so, the old value is kept, and what can't be put back has no action), doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
 away**: the old tags are kept, and @bearthatcares decided "updating categories shouldn't require a approval flow") and the Readiness chief's review
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
 this page. The screens are in [design/admin](../design/admin/README.md).

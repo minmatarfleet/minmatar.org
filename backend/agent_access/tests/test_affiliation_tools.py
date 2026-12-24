@@ -4,6 +4,13 @@ and no hint of a record the pilot can't see."""
 import json
 from unittest import mock
 
+from eveuniverse.models import (
+    EveConstellation,
+    EveRegion,
+    EveSolarSystem,
+)
+
+from agent_access import pilot
 from agent_access.models import AgentChange
 from agent_access.tests.test_change_tools import ChangeCase
 from groups.helpers.feature_access import clear_feature_cache
@@ -220,66 +227,6 @@ class StandingTest(AffiliationCase):
             **GROUP,
         )
 
-    def test_the_main_alliance(self):
-        self.standing()
-        NoEsi.known = {"alliances": [{"id": PET, "name": "Big Ones"}]}
-        with mock.patch.object(groups, "group_name", return_value="Big Ones"):
-            preview = self.preview(
-                "change_standing",
-                action="set_main_alliance",
-                main_alliance="big ones",
-                **GROUP,
-            )
-            self.assertEqual(preview["after"], "Big Ones")
-            self.assertFalse(IntelEntity.objects.filter(eve_id=PET).exists())
-            self.stand("set_main_alliance", main_alliance="big ones")
-        self.assertEqual(IntelStanding.objects.get().standing, "enemy")
-        self.stand("set_main_alliance", main_alliance="none")
-        self.assertIn(
-            "no alliance called",
-            self.refused(
-                "a value that fits",
-                "change_standing",
-                action="set_main_alliance",
-                main_alliance="Nobody",
-                **GROUP,
-            ),
-        )
-
-    def test_the_main_alliance_needs_a_standing_first(self):
-        self.refused(
-            "a value that fits",
-            "change_standing",
-            action="set_main_alliance",
-            main_alliance="none",
-            **GROUP,
-        )
-
-    def test_a_group_others_fly_under_cannot_get_a_main(self):
-        self.standing()
-        main = IntelEntity.objects.create(
-            kind="alliance", eve_id=PET, name="Big Ones"
-        )
-        bloc = IntelBloc.objects.create(name="Foes", anchor=self.foe)
-        IntelAffiliation.objects.create(
-            entity=IntelEntity.objects.create(
-                kind="alliance", eve_id=PET + 1, name="Small"
-            ),
-            bloc=bloc,
-            relation="pet",
-            status="confirmed",
-        )
-        self.assertIn(
-            "Others fly under Foes",
-            self.refused(
-                "the site said no",
-                "change_standing",
-                action="set_main_alliance",
-                main_alliance=main.name,
-                **GROUP,
-            ),
-        )
-
     def likely(self):
         bloc = IntelBloc.objects.create(name="Foes", anchor=self.foe)
         pet = IntelEntity.objects.create(
@@ -289,12 +236,18 @@ class StandingTest(AffiliationCase):
             entity=pet, bloc=bloc, relation="pet", status="suggested"
         )
 
-    def test_confirming_who_flies_with_them(self):
+    def test_what_needs_approval_is_not_offered(self):
+        """Both delete the site's other guesses about the group."""
+        tool = pilot.ALL_TOOLS["change_standing"].definition
+        actions = tool["inputSchema"]["properties"]["action"]["enum"]
+        self.assertNotIn("confirm_flies_with", actions)
+        self.assertNotIn("set_main_alliance", actions)
+
+    def test_rejecting_who_flies_with_them(self):
         row = self.likely()
-        self.stand("confirm_flies_with", affiliation_id=row.pk)
+        self.stand("reject_flies_with", affiliation_id=row.pk)
         row.refresh_from_db()
-        self.assertEqual(row.status, "confirmed")
-        # Decided now: an assistant can't turn it around.
+        self.assertEqual(row.status, "rejected")
         self.refused(
             "a value that fits",
             "change_standing",
@@ -302,12 +255,6 @@ class StandingTest(AffiliationCase):
             affiliation_id=row.pk,
             **GROUP,
         )
-
-    def test_rejecting_who_flies_with_them(self):
-        row = self.likely()
-        self.stand("reject_flies_with", affiliation_id=row.pk)
-        row.refresh_from_db()
-        self.assertEqual(row.status, "rejected")
 
     def finding(self):
         IntelGroupRead.objects.create(
@@ -338,11 +285,31 @@ class StandingTest(AffiliationCase):
             recommendation="deaths:1",
             **GROUP,
         )
-        self.assertIn("Seen by: Fleet Commanders", preview["effect"])
+        self.assertEqual(
+            preview["after"], "theirs: 1 saved, seen by Fleet Commanders"
+        )
         self.stand("confirm_recommendation", recommendation="deaths:1")
         saved = IntelRecord.objects.get()
         self.assertEqual(saved.kind, "staging")
         self.assertEqual(saved.audience, "fleet_commanders")
+
+    def test_a_recommendation_isnt_saved_for_more_than_was_previewed(self):
+        """A friend's staging is for everyone, and it became one since."""
+        self.finding()
+        args = {
+            "action": "confirm_recommendation",
+            "recommendation": "deaths:1",
+            **GROUP,
+        }
+        preview = self.preview("change_standing", **args)
+        self.standing("friend")
+        self.refused(
+            "know the current value",
+            "change_standing",
+            **args,
+            **self.confirmed(preview),
+        )
+        self.assertFalse(IntelRecord.objects.exists())
 
     def test_saying_a_recommendation_is_not_theirs(self):
         self.finding()
@@ -399,6 +366,69 @@ class RecordTest(AffiliationCase):
         self.assertEqual(pact.parties.get().eve_id, PET)
         self.assertEqual(
             IntelRecord.objects.get(kind="structure").type_id, FORTIZAR
+        )
+
+    def test_a_system_that_is_not_on_the_map(self):
+        region = EveRegion.objects.create(id=1, name="Far")
+        far = EveConstellation.objects.create(
+            id=1, name="Far", eve_region=region
+        )
+        EveSolarSystem.objects.create(
+            id=31999999,
+            name="J999999",
+            eve_constellation=far,
+            security_status=-1,
+        )
+        self.add("staging", system="j999999")
+        saved = IntelRecord.objects.get()
+        self.assertEqual(saved.system_name, "J999999")
+
+    def test_groups_with_one_name_are_told_apart(self):
+        with mock.patch.object(groups, "group_name", return_value="Twins"):
+            done = self.add(
+                "agreement",
+                agreement="other",
+                blue=False,
+                text="We stay out",
+                groups=f"alliance {PET}, corporation {PET}",
+            )
+        self.assertIn(f"Twins (alliance {PET})", done["now"])
+        self.assertIn(f"Twins (corporation {PET})", done["now"])
+
+    def test_line_breaks_are_part_of_a_text(self):
+        record = self.record("alliance", text="One two")
+        self.change(
+            "save_group_record",
+            action="change",
+            record_id=record.pk,
+            text="One\ntwo",
+            **GROUP,
+        )
+        record.refresh_from_db()
+        self.assertEqual(record.text, "One\ntwo")
+
+    def test_saving_for_others_says_the_pilot_loses_it(self):
+        record = self.record("alliance", text="Loud")
+        done = self.change(
+            "save_group_record",
+            action="change",
+            record_id=record.pk,
+            audience="diplomats",
+            **GROUP,
+        )
+        self.assertIn("doesn't see it any more", done["now"])
+        record.refresh_from_db()
+        self.assertEqual(record.audience, "diplomats")
+
+    def test_a_saved_value_the_form_cannot_take_is_refused(self):
+        record = self.record(
+            "alliance", "agreement", agreement="legacy", text="Old"
+        )
+        self.wrong(
+            "a value that fits",
+            action="change",
+            record_id=record.pk,
+            text="New",
         )
 
     def test_the_same_thing_is_not_saved_twice(self):

@@ -121,7 +121,7 @@ Affiliations for whoever may change them on the site (`affiliations_editor`). Al
 | `ships` | `plan_training` | one character's queue of ships to train for |
 | `tasks` | `act_on_task` | done, later, not now, bring back, take, hand back, comment |
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
-| `structures` | `change_standing` | where we stand with a group, its main alliance, likely links and recommendations |
+| `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations |
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 
@@ -156,7 +156,8 @@ assistant. A fit an FC typed in is named by its hull, because its name is someon
 **Affiliations** (`affiliation_tools.py`; what it is: [affiliations](../intel/affiliations.md#standings-and-what-we-know)). A record the
 pilot can't see answers like one that isn't there, in previews too: read what is saved through `visible_records`. Left to a person on
 the site: removing a group or a record, undoing a decision, starting from a campaign's sides, and showing a saved record to more
-pilots than now, since a leak can't be taken back. For an assistant, opening a group saves nothing and doesn't queue its kill history
+pilots than now, since a leak can't be taken back. Setting a main alliance and confirming a likely link delete the site's other guesses
+about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
 
 To add one: a `ChangeTool` in `change_tools.py` (or a file of its own area, listed in `pilot.CHANGE_TOOLS`) with an `Action` (mode and questions) for each action, and a plan function that

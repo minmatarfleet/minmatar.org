@@ -8,7 +8,9 @@ like one that doesn't exist.
 
 Left to a person on the site: removing a group or a record, undoing a
 decision, starting from a campaign's sides, and showing a saved record to
-more pilots than now, since a leak can't be taken back.
+more pilots than now, since a leak can't be taken back. So are setting a
+main alliance and confirming a likely link: both delete the site's other
+guesses about the group, so they need approval (assistant-actions.md).
 """
 
 from __future__ import annotations
@@ -17,7 +19,9 @@ import hashlib
 from datetime import date
 
 from django.utils import timezone
+from pydantic import ValidationError
 
+from eveuniverse.models import EveSolarSystem
 from intel.endpoints.affiliations.post_decision import (
     post_affiliation_decision,
 )
@@ -36,7 +40,12 @@ from intel.endpoints.standings.schemas import (
     RecordRequest,
     StandingRequest,
 )
-from intel.models import IntelEntity, IntelRecord, IntelStanding
+from intel.models import (
+    IntelEntity,
+    IntelRecommendationDecision,
+    IntelRecord,
+    IntelStanding,
+)
 from intel.services.fixtures import system_ids_by_name
 from intel.standings.access import (
     EDIT_FORBIDDEN,
@@ -49,9 +58,7 @@ from intel.standings.groups import (
     GROUP_KINDS,
     EsiUnavailable,
     entity_for,
-    groups_named,
 )
-from intel.standings.page import main_alliance_problem
 from intel.standings.recommendations import starting_audience
 from intel.standings.records import RecordError, fill
 from intel.standings.structures import STRUCTURE_TYPES
@@ -133,137 +140,87 @@ def _plan_standing(user, args: dict, verb: str) -> Plan:
             ),
         ),
         now=now,
-        about={"who_sees_it": "Everyone in the alliance."},
+        about={
+            "who_sees_it": "Everyone in the alliance.",
+            "note": WRITTEN_NOTE,
+        },
         text=typed,
     )
 
 
-def _main_named(args: dict, name: str) -> str:
-    """The alliance's own spelling, when this group can fly under it.
-    Nothing is saved for a preview."""
-    main = IntelEntity.objects.filter(
-        kind=IntelEntity.Kind.ALLIANCE, name__iexact=name
-    ).first()
-    if main is None:
-        try:
-            found = [g for g in groups_named(name) if g["kind"] == "alliance"]
-        except EsiUnavailable as e:
-            raise SiteRefused(ESI_DOWN) from e
-        if not found:
-            raise misfit(f"There's no alliance called {name}.")
-        return found[0]["name"]
-    entity = entity_for(args["kind"], args["eve_id"], save=False)
-    if entity.pk and (problem := main_alliance_problem(entity, main)):
-        raise SiteRefused(problem)
-    return main.name
-
-
-def _plan_main_alliance(user, args: dict, verb: str) -> Plan:
-    page = _page(user, args)
-    if not page["standing"]:
-        raise misfit(
-            f"{page['name']} isn't on the list. Set its standing first."
-        )
-    name = _line(need(args, "main_alliance", verb))
-    main = "" if name.lower() == NONE else _main_named(args, name)
-
-    def save():
-        saved = _page(user, args)
-        return site_calls.call(
-            user,
-            put_standing,
-            kind=args["kind"],
-            eve_id=args["eve_id"],
-            payload=StandingRequest(
-                standing=saved["standing"], main_alliance=main
-            ),
-        )
-
-    return Plan(
-        target=f"The main alliance of {page['name']}",
-        before=page["main_alliance"] or NONE,
-        after=main or NONE,
-        save=save,
-        now=lambda: _page(user, args)["main_alliance"] or NONE,
-        about={
-            "effect": "Every intel tool groups its pilots with the main "
-            "alliance's."
-        },
-    )
-
-
-FLIES_WITH = {"confirm_flies_with": "confirmed", "reject_flies_with": "no"}
-
-
-def _plan_flies_with(user, args: dict, verb: str) -> Plan:
+def _plan_reject_link(user, args: dict, verb: str) -> Plan:
+    """A likely link is a guess: rejecting it stops the site guessing it."""
     if "affiliation_id" not in args:
         raise misfit(f"{verb} needs affiliation_id.")
 
-    def row(page: dict) -> dict | None:
+    def likely(page: dict) -> dict | None:
         return next(
             (
-                r
-                for r in page["flies_with"]
-                if r["affiliation_id"] == args["affiliation_id"]
+                row
+                for row in page["flies_with"]
+                if row["likely"]
+                and row["affiliation_id"] == args["affiliation_id"]
             ),
             None,
         )
 
-    def now() -> str:
-        found = row(_page(user, args))
-        if found is None:
-            return FLIES_WITH["reject_flies_with"]
-        return "likely" if found["likely"] else "confirmed"
-
     page = _page(user, args)
-    found = row(page)
-    if found is None or not found["likely"]:
+    found = likely(page)
+    if found is None:
         raise misfit(
             f"{page['name']}'s page has no likely group with that "
             "affiliation_id. The group section of get_affiliations lists "
             "them under flies_with."
         )
-    confirm = verb == "confirm_flies_with"
     return Plan(
         target=f"{page['name']} flies with {found['name']}",
         before="likely",
-        after=FLIES_WITH[verb],
+        after="no",
         save=lambda: site_calls.call(
             user,
             post_affiliation_decision,
             affiliation_id=args["affiliation_id"],
-            payload=DecisionRequest(
-                status="confirmed" if confirm else "rejected"
-            ),
+            payload=DecisionRequest(status="rejected"),
         ),
-        now=now,
-        about={
-            "effect": (
-                "Other guesses about the same group go."
-                if confirm
-                else "The site never suggests it again."
-            )
-        },
+        now=lambda: "likely" if likely(_page(user, args)) else "no",
+        about={"effect": "The site doesn't suggest it again."},
     )
 
 
-RECOMMENDATIONS = {
-    "confirm_recommendation": ("confirmed", "theirs"),
-    "reject_recommendation": ("rejected", "not theirs"),
+VERDICTS = {
+    "confirm_recommendation": "confirmed",
+    "reject_recommendation": "rejected",
 }
 
 
+def _theirs(count: int, audience: str) -> str:
+    """Who sees it is part of the value: it follows the group's standing,
+    which can change between the preview and the save."""
+    label = IntelRecord.Audience(audience).label
+    return f"theirs: {count} saved, seen by {label}"
+
+
+def _decided(viewer, decision: dict) -> str:
+    if decision["verdict"] == "rejected":
+        return "not theirs"
+    row = IntelRecommendationDecision.objects.filter(pk=decision["id"]).first()
+    saved = visible_records(viewer).filter(
+        pk__in=row.record_ids if row else []
+    )
+    audiences = list(saved.values_list("audience", flat=True))
+    return _theirs(len(audiences), audiences[0]) if audiences else "theirs"
+
+
 def _plan_recommendation(user, args: dict, verb: str) -> Plan:
+    viewer = _editor(user)
     key = need(args, "recommendation", verb)
-    verdict, after = RECOMMENDATIONS[verb]
-    words = dict(RECOMMENDATIONS.values())
 
     def state(page: dict) -> str:
         found = page["recommendations"] or {"items": [], "decided": []}
         if any(r["key"] == key for r in found["items"]):
             return UNDECIDED
         return next(
-            (words[r["verdict"]] for r in found["decided"] if r["key"] == key),
+            (_decided(viewer, r) for r in found["decided"] if r["key"] == key),
             "gone",
         )
 
@@ -277,14 +234,13 @@ def _plan_recommendation(user, args: dict, verb: str) -> Plan:
     item = next(r for r in page["recommendations"]["items"] if r["key"] == key)
     kind = Kind(item["kind"])
     what = item["type_name"] or kind.label
-    where = ", ".join([item["system_name"], *item["places"]])
-    effect = "Editors don't see it again unless there is new evidence."
-    if verdict == "confirmed":
+    after = "not theirs"
+    if verb == "confirm_recommendation":
         entity = entity_for(args["kind"], args["eve_id"], save=False)
-        audience = IntelRecord.Audience(starting_audience(entity, kind))
-        effect = f"It is saved on the group's page. Seen by: {audience.label}."
+        after = _theirs(item["count"], starting_audience(entity, kind))
     return Plan(
-        target=f"{what} of {page['name']} in {where}",
+        target=f"{item['count']} × {what} of {page['name']} in "
+        f"{', '.join([item['system_name'], *item['places']])}",
         before=before,
         after=after,
         save=lambda: site_calls.call(
@@ -292,18 +248,21 @@ def _plan_recommendation(user, args: dict, verb: str) -> Plan:
             post_recommendation,
             kind=args["kind"],
             eve_id=args["eve_id"],
-            payload=RecommendationRequest(key=key, verdict=verdict),
+            payload=RecommendationRequest(key=key, verdict=VERDICTS[verb]),
         ),
         now=lambda: state(_page(user, args)),
-        about={"effect": effect},
+        about={
+            "effect": "Editors aren't asked again unless there is new "
+            "evidence.",
+            "note": WRITTEN_NOTE,
+        },
     )
 
 
 STANDING_PLANS = {
     "set_standing": _plan_standing,
-    "set_main_alliance": _plan_main_alliance,
-    **dict.fromkeys(FLIES_WITH, _plan_flies_with),
-    **dict.fromkeys(RECOMMENDATIONS, _plan_recommendation),
+    "reject_flies_with": _plan_reject_link,
+    **dict.fromkeys(VERDICTS, _plan_recommendation),
 }
 
 
@@ -334,11 +293,16 @@ AUDIENCES = tuple(IntelRecord.Audience.values)
 
 
 def _shown(value: str) -> str:
-    value = _line(value)
-    if len(value) <= SHOWN_TEXT:
-        return value
+    line = _line(value)
+    if line == value and len(line) <= SHOWN_TEXT:
+        return line
     mark = hashlib.sha256(value.encode()).hexdigest()[:8]
-    return f"{value[:SHOWN_TEXT]}… ({len(value)} characters, {mark})"
+    more = "…" if len(line) > SHOWN_TEXT else ""
+    lines = len(value.splitlines())
+    return (
+        f"{line[:SHOWN_TEXT]}{more} ({len(value)} characters on {lines} "
+        f"lines, {mark})"
+    )
 
 
 def _described(record: IntelRecord, groups: list[IntelEntity]) -> str:
@@ -359,8 +323,8 @@ def _described(record: IntelRecord, groups: list[IntelEntity]) -> str:
         "our pilot": record.our_character_name,
     }
     if record.kind == Kind.AGREEMENT:
-        names = sorted({g.name for g in groups}, key=str.lower)
-        parts["groups"] = ", ".join(names)
+        named = {f"{g.name} ({g.kind} {g.eve_id})" for g in groups}
+        parts["groups"] = ", ".join(sorted(named, key=str.lower))
         parts["blue in EVE"] = "yes" if record.blue else "no"
         parts["last day"] = str(record.until or NONE)
         parts["agreed with"] = record.agreed_with
@@ -371,7 +335,13 @@ def _described(record: IntelRecord, groups: list[IntelEntity]) -> str:
 
 
 def _system_id(name: str) -> int:
-    found = system_ids_by_name().get(_line(name).lower())
+    name = _line(name)
+    # The map leaves out much of high-sec, wormholes and more.
+    found = system_ids_by_name().get(name.lower()) or (
+        EveSolarSystem.objects.filter(name__iexact=name)
+        .values_list("id", flat=True)
+        .first()
+    )
     if found is None:
         raise misfit(f"There's no system called {name}. Use its full name.")
     return found
@@ -558,25 +528,53 @@ def _plan_change(user, args: dict, verb: str) -> Plan:
         **_typed(args, record.kind),
         "audience": audience,
     }
-    payload = RecordFields(**form)
+    try:
+        payload = RecordFields(**form)
+    except ValidationError as e:
+        raise misfit(
+            "What is saved can't be changed here. The pilot can do it on "
+            "the site."
+        ) from e
     if payload.groups:
         groups = _groups(payload.groups)
     record_id = record.pk
+    # Nobody but its writer keeps seeing what is saved for others.
+    hides = (
+        audience not in viewer.audiences
+        and record.created_by_id != viewer.user_id
+    )
+    hidden = (
+        f"seen by: {IntelRecord.Audience(audience).label}. This pilot "
+        "doesn't see it any more"
+    )
+    after = _described(_filled(record, payload), groups)
+    done = []
+
+    def save():
+        answer = site_calls.call(
+            user, patch_record, record_id=record_id, payload=payload
+        )
+        done.append(record_id)
+        return answer
 
     def now() -> str:
         saved = visible_records(viewer).filter(pk=record_id).first()
-        return _described(saved, groups_in(saved)) if saved else "removed"
+        if saved:
+            return _described(saved, groups_in(saved))
+        # Only this save tells the pilot why it went.
+        return hidden if done and hides else "gone"
 
     return Plan(
         target=f"{Kind(record.kind).label} {record_id} about "
         f"{record.entity.name}",
         before=before,
-        after=_described(_filled(record, payload), groups),
-        save=lambda: site_calls.call(
-            user, patch_record, record_id=record_id, payload=payload
-        ),
+        after=hidden if hides else after,
+        save=save,
         now=now,
-        about={"note": WRITTEN_NOTE},
+        about={
+            **({"saves": after} if hides else {}),
+            "note": WRITTEN_NOTE,
+        },
         text=_written(args),
         old=old,
     )
@@ -625,11 +623,8 @@ LEAK = (
 )
 STANDING_ACTIONS = {
     "set_standing": Action((ASKED, LEAK), RIGHT_AWAY),
-    "set_main_alliance": Action(
-        (ASKED, "What shows that it flies under that alliance?"), RIGHT_AWAY
-    ),
     **dict.fromkeys(
-        (*FLIES_WITH, *RECOMMENDATIONS),
+        ("reject_flies_with", *VERDICTS),
         Action(
             ("Did the pilot see the evidence, and decide this one?",),
             RIGHT_AWAY,
@@ -656,9 +651,9 @@ AFFILIATION_TOOLS = (
         AgentArea.STRUCTURES,
         "Change where the alliance stands with another alliance or "
         "corporation. set_standing also puts it on the list; "
-        "set_main_alliance says who it flies under; confirm_ and "
-        "reject_flies_with decide on a likely link; confirm_ and "
-        "reject_recommendation on something it probably owns.",
+        "reject_flies_with says a likely link is wrong; confirm_ and "
+        "reject_recommendation decide on something it probably owns. Its "
+        "main alliance, and confirming a link, are done on the site.",
         {
             **GROUP,
             "action": choice_of("What to do.", STANDING_ACTIONS),
@@ -671,13 +666,8 @@ AFFILIATION_TOOLS = (
                 "keep it.",
                 80,
             ),
-            "main_alliance": text(
-                "For set_main_alliance: the alliance's full name, or none.",
-                128,
-            ),
             "affiliation_id": whole_id(
-                "For confirm_ and reject_flies_with: from flies_with on the "
-                "group's page."
+                "For reject_flies_with: from flies_with on the group's page."
             ),
             "recommendation": text(
                 "For confirm_ and reject_recommendation: its key, from the "
