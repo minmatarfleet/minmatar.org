@@ -990,7 +990,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Admin/AdminFound**: `frontend/app/rust/stories/features/admin/AdminFound.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Nothing
 - **Admin/AdminList**: `frontend/app/rust/stories/features/admin/AdminList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Campaigns, With Logos
 - **Admin/AdminNav**: `frontend/app/rust/stories/features/admin/AdminNav.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Areas, Own Corporation
-- **Admin/AdminRequest**: `frontend/app/rust/stories/features/admin/AdminRequest.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Explained, Two Reasons, Asker, Approved, Refused
+- **Admin/AdminRequest**: `frontend/app/rust/stories/features/admin/AdminRequest.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Explained, Two Reasons, One Off, Asker, Approved, Refused
 - **Admin/AdminRequests**: `frontend/app/rust/stories/features/admin/AdminRequests.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Empty
 - **Assets/AssetsAsk**: `frontend/app/rust/stories/features/assets/AssetsAsk.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Items, Hidden Staging
 - **Assets/AssetsOffer**: `frontend/app/rust/stories/features/assets/AssetsOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Contract It, Ready
