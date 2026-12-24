@@ -13,16 +13,21 @@ from groups.management.commands.sync_pilot_features import (
 )
 from groups.models import AffiliationType, PilotFeature, UserAffiliation
 from groups.tasks import _update_affiliation_for_user
+from tribes.helpers.chief_membership import (
+    ensure_tribe_chiefs_have_group_memberships,
+)
 from tribes.helpers.offboarding import (
     offboard_tribe_memberships_without_feature,
 )
 from tribes.models import (
+    TribeConfigChange,
     TribeGroupChief,
     Tribe,
     TribeGroup,
     TribeGroupMembership,
     TribeGroupMembershipHistory,
 )
+from tribes.tasks import remove_tribe_members_without_permission
 from app.testing import make_token
 
 BASE_URL = "/api/tribes"
@@ -236,6 +241,79 @@ class TribeGroupAffiliationGateTestCase(TestCase):
         membership.refresh_from_db()
         self.assertEqual(
             membership.status, TribeGroupMembership.STATUS_INACTIVE
+        )
+
+    def _change_affiliation(self, affiliation=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            UserAffiliation.objects.filter(user=self.user).delete()
+            if affiliation is not None:
+                UserAffiliation.objects.create(
+                    user=self.user, affiliation=affiliation
+                )
+
+    def _lead(self, group):
+        TribeGroupChief.objects.create(tribe_group=group, user=self.user)
+
+    def _led_group_ids(self):
+        return set(
+            TribeGroupChief.objects.filter(user=self.user).values_list(
+                "tribe_group_id", flat=True
+            )
+        )
+
+    def test_group_chief_seat_ends_with_the_right_to_join(self):
+        self._lead(self.alliance_only)
+        self._lead(self.open_group)
+        self._change_affiliation(self.associate)
+        self.assertEqual(self._led_group_ids(), {self.open_group.pk})
+        change = TribeConfigChange.objects.get(action="chief_left")
+        self.assertEqual(change.tribe_group, self.alliance_only)
+        self.assertEqual(change.before, {"chief_user_id": self.user.pk})
+
+    def test_tribe_chief_stays_while_one_group_is_open_to_them(self):
+        Tribe.objects.filter(pk=self.tribe.pk).update(chief=self.user)
+        self._change_affiliation(self.associate)
+        self.tribe.refresh_from_db()
+        self.assertEqual(self.tribe.chief, self.user)
+        self._change_affiliation()
+        self.tribe.refresh_from_db()
+        self.assertIsNone(self.tribe.chief)
+
+    def test_tribe_without_active_groups_keeps_its_chief(self):
+        empty = Tribe.objects.create(
+            name="Empty", slug="empty-aff", chief=self.user
+        )
+        self._change_affiliation()
+        empty.refresh_from_db()
+        self.assertEqual(empty.chief, self.user)
+
+    def test_superuser_keeps_their_seats(self):
+        User.objects.filter(pk=self.user.pk).update(is_superuser=True)
+        self._lead(self.alliance_only)
+        self._change_affiliation()
+        self.assertEqual(self._led_group_ids(), {self.alliance_only.pk})
+
+    def test_task_empties_seats_of_chiefs_without_a_membership(self):
+        # Seats that outlived the affiliation before the signal emptied them.
+        UserAffiliation.objects.filter(user=self.user).delete()
+        self._lead(self.alliance_only)
+        Tribe.objects.filter(pk=self.tribe.pk).update(chief=self.user)
+        remove_tribe_members_without_permission()
+        self.tribe.refresh_from_db()
+        self.assertIsNone(self.tribe.chief)
+        self.assertEqual(self._led_group_ids(), set())
+
+    def test_tribe_chief_joins_only_groups_open_to_them(self):
+        Tribe.objects.filter(pk=self.tribe.pk).update(chief=self.user)
+        self._change_affiliation(self.associate)
+        ensure_tribe_chiefs_have_group_memberships()
+        self.assertEqual(
+            list(
+                TribeGroupMembership.objects.filter(
+                    user=self.user, status=TribeGroupMembership.STATUS_ACTIVE
+                ).values_list("tribe_group_id", flat=True)
+            ),
+            [self.open_group.pk],
         )
 
     def test_user_delete_with_open_membership_removes_history(self):

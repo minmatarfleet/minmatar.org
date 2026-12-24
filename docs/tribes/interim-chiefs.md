@@ -64,7 +64,20 @@ it:
   (`tribe_group_is_leader`).
 
 The executor is not added as a member of the tribe's groups (tribe chiefs
-are, by `ensure_tribe_chiefs_have_group_memberships`).
+are, by `ensure_tribe_chiefs_have_group_memberships`, in each group they can
+join themselves).
+
+## When a seat ends by itself
+
+A chief must be able to join what they lead (`tribes.apply`), like a member.
+When a pilot's affiliation changes, `offboard_from_tribes`
+(`tribes.helpers.offboarding`) empties their seat in each group they can no
+longer join, and their tribe seat when none of the tribe's active groups is
+open to them (a tribe without active groups keeps its chief). The task
+`remove_tribe_members_without_permission` checks every chief again every two
+hours. Superusers keep their seats. Each emptied seat is in the tribe's
+configuration log as `chief_left`, with who held it; seating them again is by
+hand.
 
 ## Volunteering
 
