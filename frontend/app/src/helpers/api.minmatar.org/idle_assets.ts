@@ -5,6 +5,7 @@ import type {
     AssetAskResult,
     AssetOrganizer,
     AssetPilot,
+    AssetSaleContract,
     AssetsAccess,
     ExportOffer,
     ExportOfferRequest,
@@ -67,7 +68,7 @@ export const remove_asset_organizer = (token: string, user_id: number) =>
 
 /** Sell the ticked kinds. The API works out the ships and the price. */
 export const accept_asset_offer = (token: string, offer_id: number, type_ids: number[]) =>
-    api_request<void>(`${ASSETS}/offers/${offer_id}/accept`, { method: 'POST', token, body: { type_ids } })
+    api_request<AssetSaleContract[]>(`${ASSETS}/offers/${offer_id}/accept`, { method: 'POST', token, body: { type_ids } })
 
 export const get_exports = (token: string) => api_request<Exports>(`${ASSETS}/exports`, { token })
 

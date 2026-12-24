@@ -271,10 +271,21 @@ def _with_room(pilots: list[User]) -> list[User]:
     ]
 
 
-def _worth_to(pilot, rows: list[Lot], percent: int) -> dict:
+def _cheapest(rows: list[Lot], percent: int) -> int:
+    """The least a pilot can tick: all their ships of a kind."""
+    kinds: Counter = Counter()
+    for lot in rows:
+        kinds[lot.user_id, lot.type_id] += price(lot, percent)
+    return min(kinds.values())
+
+
+def _worth_to(pilot, rows: list[Lot], percent: int, budget: int) -> dict:
     theirs = [lot for lot in rows if lot.user_id == pilot.id]
+    isk = sum(price(lot, percent) for lot in theirs)
     return {
-        "isk": format_isk(sum(price(lot, percent) for lot in theirs)),
+        "isk": (
+            format_isk(isk) if isk <= budget else f"Up to {format_isk(budget)}"
+        ),
         "ships": sum(lot.count for lot in theirs),
     }
 
@@ -289,7 +300,17 @@ def make_offer(
     if buyer is None:
         raise Refused("Pick a main character first: contracts go to it.")
     now = timezone.now()
-    reachable = _reachable({lot.user_id for lot in rows})
+    by_pilot: dict[int, list[Lot]] = defaultdict(list)
+    for lot in rows:
+        by_pilot[lot.user_id].append(lot)
+    # Nobody hears of an offer that can't pay for any of their ships.
+    reachable = _reachable(
+        {
+            user_id
+            for user_id, theirs in by_pilot.items()
+            if _cheapest(theirs, percent) <= budget
+        }
+    )
     with transaction.atomic():
         # Two presses make one offer, and two haulers at once can't both
         # reach a pilot who has room for one. In order, so that they can't
@@ -351,7 +372,8 @@ def make_offer(
         },
         stagger_rate_limited_channels=True,
         user_contexts={
-            pilot.id: _worth_to(pilot, rows, percent) for pilot in pilots
+            pilot.id: _worth_to(pilot, rows, percent, budget)
+            for pilot in pilots
         },
     )
     return offer
@@ -411,22 +433,42 @@ def sales(invites) -> list[Sale]:
     ]
 
 
-def offer_sales(offers: Iterable[ExportOffer]) -> dict[int, list[Sale]]:
-    """Offer -> what pilots who are still with us sell for it."""
-    found = sales(ExportInvite.objects.filter(offer__in=list(offers)))
+def _with_us(found: list[Sale]) -> set[int]:
+    """The contracts of pilots who are still with us, main and seller."""
     mains = primary_characters_for_users(
         {row.invite.pilot_id for row, _ in found}
     )
+    return {
+        row.pk
+        for row, _ in found
+        if (main := mains.get(row.invite.pilot_id))
+        and main.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
+        and row.character.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
+    }
+
+
+def offer_sales(offers: Iterable[ExportOffer]) -> dict[int, list[Sale]]:
+    """Offer -> what pilots who are still with us sell for it."""
+    found = sales(ExportInvite.objects.filter(offer__in=list(offers)))
+    with_us = _with_us(found)
     out: dict[int, list[Sale]] = defaultdict(list)
-    for row, standing in found:
-        main = mains.get(row.invite.pilot_id)
-        if (
-            main
-            and main.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
-            and row.character.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
-        ):
-            out[row.invite.offer_id].append((row, standing))
+    for sale in found:
+        if sale[0].pk in with_us:
+            out[sale[0].invite.offer_id].append(sale)
     return out
+
+
+def isk_left(offers: Iterable[ExportOffer]) -> dict[int, int]:
+    """Offer -> what is left of its budget. A yes of somebody who left holds
+    nothing back, unless their contract is there."""
+    offers = list(offers)
+    found = sales(ExportInvite.objects.filter(offer__in=offers))
+    with_us = _with_us(found)
+    left = {offer.pk: offer.budget for offer in offers}
+    for row, standing in found:
+        if row.pk in with_us or standing.state != SAID_YES:
+            left[row.invite.offer_id] -= row.price
+    return left
 
 
 @dataclass(frozen=True)
@@ -492,7 +534,10 @@ def selling_at(found: list[Sale]) -> set[int]:
 
 
 def my_offers(user, taken: set[int]) -> dict[int, MyOffer]:
-    """Location -> the best offer there. None where they sell already."""
+    """Location -> the best offer there that can still pay for something.
+    None where they sell already."""
+    if not in_alliance(user):
+        return {}
     invites = [
         invite
         for invite in _open_invites(user).select_related(
@@ -506,19 +551,24 @@ def my_offers(user, taken: set[int]) -> dict[int, MyOffer]:
     by_place: dict[int, list[Lot]] = defaultdict(list)
     for lot in lots(user.id):
         by_place[lot.location_id].append(lot)
+    left = isk_left(invite.offer for invite in invites)
     out: dict[int, MyOffer] = {}
     for invite in sorted(
         invites, key=lambda row: (row.offer.percent, row.offer_id)
     ):
         rows = by_place.get(invite.offer.location_id)
-        if rows:
+        if rows and left[invite.offer_id] >= _cheapest(
+            rows, invite.offer.percent
+        ):
             out[invite.offer.location_id] = MyOffer(invite, tuple(rows))
     return out
 
 
-def accept(user, offer_id: int, type_ids: set[int]) -> None:
-    """Say yes with the ticked kinds. Everything is looked up again: the
-    browser sends only what was ticked."""
+def accept(user, offer_id: int, type_ids: set[int]) -> list[Sale]:
+    """Say yes with the ticked kinds, and get the contracts to make.
+    Everything is looked up again: the browser sends only what was ticked."""
+    if not in_alliance(user):
+        raise NotFound
     with transaction.atomic():
         # The pilot's row, so that two offers can't sell the same ships, then
         # the offer's, so that two pilots can't both have the last ISK.
@@ -538,8 +588,7 @@ def accept(user, offer_id: int, type_ids: set[int]) -> None:
         ]
         if not ticked or {lot.type_id for lot in ticked} != type_ids:
             raise NotFound
-        spent = sum(row.price for row, _ in sales(offer.invites.all()))
-        left = offer.budget - spent
+        left = isk_left([offer])[offer.pk]
         if sum(price(lot, offer.percent) for lot in ticked) > left:
             raise Refused(
                 f"The buyer has {max(left, 0):,} ISK left. Untick some ships."
@@ -549,6 +598,7 @@ def accept(user, offer_id: int, type_ids: set[int]) -> None:
         invite.accepted_at = timezone.now()
         invite.save(update_fields=["accepted_at"])
         _make_contracts(invite, ticked, offer.percent)
+    return sales(ExportInvite.objects.filter(pk=invite.pk))
 
 
 def _make_contracts(

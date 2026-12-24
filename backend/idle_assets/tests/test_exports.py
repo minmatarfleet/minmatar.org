@@ -331,6 +331,17 @@ class OfferTests(ExportsBase):
             ExportInvite.objects.filter(pilot=self.pilot).exists()
         )
 
+    def test_the_message_promises_no_more_than_the_budget(self):
+        self.own(self.pilot, TYPHOON, HEK_STATION)
+        self.made(budget=100 * MILLION)
+        delivery = NotificationDelivery.objects.get(user=self.pilot)
+        self.assertEqual("Up to 100M for 3 ships", delivery.payload["title"])
+
+    def test_an_offer_that_pays_for_nothing_reaches_nobody(self):
+        response = self.offer(budget=50 * MILLION)
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(0, NotificationDelivery.objects.count())
+
     def test_a_pilot_gets_two_offers_a_week(self):
         for number in range(3):
             other = self.make_pilot(f"Hauler {number}", 910 + number)
@@ -391,7 +402,7 @@ class AcceptTests(ExportsBase):
         before = self.read(f"/exports/{offer_id}", self.hauler)
         self.assertEqual([], before["sellers"])
         self.assertEqual(5, before["asked"])
-        self.assertEqual(204, self.accept(offer_id).status_code)
+        self.assertEqual(200, self.accept(offer_id).status_code)
         hangar = self.hek()
         self.assertIsNone(hangar["offer"])
         [sale] = hangar["sale"]
@@ -415,7 +426,7 @@ class AcceptTests(ExportsBase):
 
     def test_yes_works_once(self):
         offer_id = self.made()
-        self.assertEqual(204, self.accept(offer_id).status_code)
+        self.assertEqual(200, self.accept(offer_id).status_code)
         self.assertEqual(404, self.accept(offer_id).status_code)
         self.assertEqual(1, ExportContract.objects.count())
 
@@ -426,7 +437,7 @@ class AcceptTests(ExportsBase):
         second = self.made(user=other, percent=90)
         # The better one shows.
         self.assertEqual(second, self.hek()["offer"]["offer_id"])
-        self.assertEqual(204, self.accept(first).status_code)
+        self.assertEqual(200, self.accept(first).status_code)
         self.assertIsNone(self.hek()["offer"])
         self.assertEqual(404, self.accept(second).status_code)
 
@@ -449,7 +460,7 @@ class AcceptTests(ExportsBase):
 
     def test_a_stopped_or_ended_offer_is_gone(self):
         offer_id = self.made()
-        self.assertEqual(204, self.accept(offer_id).status_code)
+        self.assertEqual(200, self.accept(offer_id).status_code)
         self.assertEqual(
             204,
             self.call(
@@ -468,13 +479,45 @@ class AcceptTests(ExportsBase):
 
     def test_the_budget_holds(self):
         offer_id = self.made(budget=100 * MILLION)
-        self.assertEqual(204, self.accept(offer_id).status_code)
+        self.assertEqual(200, self.accept(offer_id).status_code)
         refused = self.accept(offer_id, self.pilots[1])
         self.assertEqual(400, refused.status_code)
         self.assertIn("20,000,000 ISK left", refused.json()["detail"])
         ExportOffer.objects.update(budget=80 * MILLION)
         refused = self.accept(offer_id, self.pilots[1])
         self.assertIn("spent", refused.json()["detail"])
+
+    def test_a_spent_offer_makes_way_for_the_next_best(self):
+        other = self.make_pilot("Second hauler", 902)
+        self.haulers.add(other.id)
+        better = self.made(percent=90, budget=100 * MILLION)
+        second = self.made(user=other, percent=80)
+        self.assertEqual(better, self.hek()["offer"]["offer_id"])
+        self.accept(better, self.pilots[1])
+        self.assertEqual(second, self.hek()["offer"]["offer_id"])
+        self.assertEqual(200, self.accept(second).status_code)
+
+    def test_who_left_holds_no_isk_and_cannot_say_yes(self):
+        offer_id = self.made(budget=100 * MILLION)
+        self.accept(offer_id, self.pilots[1])
+        self.assertEqual(400, self.accept(offer_id).status_code)
+        EveCharacter.objects.filter(user=self.pilots[1]).update(
+            alliance_id=OUTSIDE_ALLIANCE
+        )
+        self.assertEqual(200, self.accept(offer_id).status_code)
+        main = EveCharacter.objects.create(
+            character_id=779,
+            character_name="Other Main",
+            corporation_id=1,
+            alliance_id=OUTSIDE_ALLIANCE,
+            user=self.pilots[2],
+        )
+        EvePlayer.objects.filter(user=self.pilots[2]).update(
+            primary_character=main
+        )
+        ExportOffer.objects.update(budget=1000 * MILLION)
+        refused = self.accept(offer_id, self.pilots[2])
+        self.assertEqual(404, refused.status_code)
 
     def test_one_contract_for_each_character(self):
         alt = EveCharacter.objects.create(
