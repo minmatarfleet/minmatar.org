@@ -48,11 +48,23 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "cancel_fleet": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
+    },
     "change_fleet_commanders": {
       "admin": false,
       "area": "fleets",
       "changes": true,
       "gate": "fleet_commander"
+    },
+    "change_fleet_feed": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "feed_manager"
     },
     "change_freight": {
       "admin": false,
@@ -654,6 +666,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "send_fleet_ping": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
+    },
     "send_message": {
       "admin": true,
       "area": "",
@@ -737,6 +755,12 @@
       "area": "structures",
       "changes": true,
       "gate": "scouting_pilot"
+    },
+    "write_fleet_report": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
     }
   }
 }

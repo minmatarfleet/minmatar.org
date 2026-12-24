@@ -51,6 +51,7 @@ from . import (
     corp_tools,
     fight_tools,
     fitting_tools,
+    fleet_request_tools,
     fleet_tools,
     industry_tools,
     intel_tools,
@@ -301,6 +302,11 @@ def intel_record_keeper(principal: Principal) -> bool:
     return keeps_blocs(principal.user) or tracks_capitals(principal.user)
 
 
+def feed_manager(principal: Principal) -> bool:
+    """Runs the outside fleet calendars on the site."""
+    return fleet_request_tools.manages_feeds(principal.user)
+
+
 def survey_manager(principal: Principal) -> bool:
     """Reads survey results on the site."""
     return can_view_results(principal.user)
@@ -390,6 +396,7 @@ CHANGE_TOOLS = (
     *tribe_tools.TRIBE_TOOLS,
     *fleet_tools.FLEET_TOOLS,
     *fight_tools.FIGHT_TOOLS,
+    *fleet_request_tools.REQUEST_TOOLS,
     *structure_tools.STRUCTURE_TOOLS,
     *location_tools.LOCATION_TOOLS,
     *intel_tools.INTEL_TOOLS,
@@ -482,6 +489,10 @@ CHANGE_GATES: dict[str, Gate] = {
     "set_fleet_ships": fleet_commander,
     "sort_fleet_fights": fleet_commander,
     "change_fleet_commanders": fleet_commander,
+    "send_fleet_ping": fleet_commander,
+    "write_fleet_report": fleet_commander,
+    "cancel_fleet": fleet_commander,
+    "change_fleet_feed": feed_manager,
     "add_timer": timer_adder,
     "report_structure": structure_viewer,
     "suggest_location": structure_viewer,

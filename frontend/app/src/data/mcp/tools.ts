@@ -6,7 +6,7 @@
 
 export const GROUP_TOOLS = {
     account: ['whoami', 'get_rules'],
-    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet', 'analyze_combat_log', 'make_battle_report', 'schedule_fleet', 'set_fleet_ships', 'sort_fleet_fights', 'change_fleet_commanders'],
+    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet', 'analyze_combat_log', 'make_battle_report', 'schedule_fleet', 'set_fleet_ships', 'sort_fleet_fights', 'change_fleet_commanders', 'send_fleet_ping', 'cancel_fleet', 'write_fleet_report'],
     ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting', 'plan_training'],
     srp: ['check_srp', 'list_srp_requests'],
     tribes: ['get_tribe'],
@@ -28,6 +28,7 @@ export const GROUP_TOOLS = {
     places: ['decide_location', 'change_location'],
     requests: ['list_requests', 'send_request', 'withdraw_request'],
     stocking: ['change_market_tracking'],
+    calendars: ['change_fleet_feed'],
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
     alliance: ['list_corporations'],
     doctrines: ['list_doctrines', 'get_doctrine', 'list_fittings', 'get_fitting', 'list_change_requests', 'set_fitting_tags'],
@@ -59,5 +60,5 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     recon: ['account', 'structures', 'scouting', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
     pricing: ['account', 'prices', 'requests', 'places', ...MEMBER_GROUPS],
     market: ['account', 'market', 'stocking', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
-    superuser: ['account', 'team', 'applicants', 'group_channels', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'scouting', 'prices', 'requests', 'places', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    superuser: ['account', 'team', 'applicants', 'group_channels', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'scouting', 'prices', 'requests', 'places', 'stocking', 'calendars', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

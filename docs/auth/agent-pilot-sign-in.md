@@ -124,6 +124,10 @@ change them on the site (`affiliations_editor`), what market hubs keep in stock 
 | `fleets` | `sort_fleet_fights` | a past fleet's merges, splits and named parts. For its FC |
 | `fleets` | `change_fleet_commanders` | who shares command of a Mumble fleet. For its FC |
 | `fleets` | `make_battle_report` | a new battle report, or the pilot's own one |
+| `fleets` | `send_fleet_ping` | needs the pilot's approval: a fleet's pre-ping, invites, or a message to those who signed up and aren't in fleet. For its FC |
+| `fleets` | `write_fleet_report` | needs the pilot's approval: posts a past fleet's after action report, or changes it. For its FC |
+| `fleets` | `cancel_fleet` | needs the pilot's approval: cancels a fleet that hasn't started, and its pilots are told. For its FC |
+| `fleets` | `change_fleet_feed` | needs a Fleet Commanders chief's approval: adds, edits or switches an outside calendar. For whoever may on the site (`fleets.npsi_sources.manage`) |
 | `ships` | `plan_training` | one character's queue of ships to train for |
 | `tasks` | `act_on_task` | done, later, not now, bring back, take, hand back, comment |
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
@@ -192,6 +196,10 @@ Assistants, so it can also be saved right away.
 
 These tools follow the site: a Freighters member without a chief's seat can't open Freight settings, so they aren't offered
 `change_freight`. A pilot who lost the right since asking no longer reads the old values, and an unsent draft can't be sent.
+
+**A fleet's approval tools** (`fleet_request_tools.py`) show the approver what goes out: the ping's channel and whether it says
+@everyone, everyone an invite names, the whole report. A fleet or a report that changed since is read again first. Left to the site:
+a fleet with no form-up, closing a fleet that is out, re-pinging a private fleet, a report's screenshots, in-game fleet mail.
 
 **A one-off action** that needs approval, such as an invite, skips the draft: confirming its preview files one request and answers with
 its page (`one_offs.py`, [assistant-actions.md](../architecture/assistant-actions.md#one-off-actions)). When the pilot approves it

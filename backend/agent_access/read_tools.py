@@ -58,6 +58,7 @@ from fittings.endpoints.doctrines.get_doctrine_readiness import (
 from fleets.endpoints.catalog.get_v3_fleets import get_v3_fleets
 from fleets.endpoints.fleet.get_fleet import get_fleet
 from fleets.endpoints.fleet.get_fleet_aar import get_fleet_aar
+from fleets.endpoints.fleet.get_fleet_aar_draft import get_fleet_aar_draft
 from fleets.endpoints.fleet.get_fleet_composition import get_fleet_composition
 from fleets.endpoints.fleet.get_fleet_fights import get_fleet_fights
 from fleets.endpoints.fleet.get_fleet_kills import get_fleet_kills
@@ -319,7 +320,8 @@ READ_TOOLS = (
         "refits, wanted (how many of each ship), sign_ups (ships pilots "
         "bring), roles (cyno, logi and other volunteers), pilots (who flew "
         "what), kills, fights (when each fight was, for pilots), voice (its "
-        "co-FCs, for its FC), report (the after action report).",
+        "co-FCs, for its FC), report (the after action report), report_draft "
+        "(what its FC has written so far).",
         {
             "summary": Section(get_fleet, rows="fleet"),
             "ships": Section(get_fleet_composition),
@@ -332,6 +334,7 @@ READ_TOOLS = (
             "fights": Section(get_fleet_fights),
             "voice": Section(get_fleet_voice),
             "report": Section(get_fleet_aar),
+            "report_draft": Section(get_fleet_aar_draft),
         },
         {"fleet_id": _id("The fleet, from list_fleets.")},
         ("fleet_id",),

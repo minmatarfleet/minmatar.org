@@ -90,6 +90,9 @@ AREA_TOOLS = frozenset(
         "set_fleet_ships",
         "sort_fleet_fights",
         "change_fleet_commanders",
+        "send_fleet_ping",
+        "write_fleet_report",
+        "cancel_fleet",
         "get_my_characters",
         "check_readiness",
         "list_doctrines",
@@ -136,6 +139,8 @@ FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
 SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
 # The Market group (test_market_tools).
 MARKET_TOOLS = frozenset({"change_market_tracking"})
+# Fleet Commanders (test_fleet_request_tools).
+FEED_TOOLS = frozenset({"change_fleet_feed"})
 
 # Freighters chiefs (test_location_tools).
 PLACE_TOOLS = frozenset({"decide_location", "change_location"})
@@ -170,6 +175,7 @@ AREA_PERMISSIONS = {
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
     | MARKET_TOOLS
+    | FEED_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
     | SUPERUSER_TOOLS,
@@ -181,6 +187,7 @@ AREA_PERMISSIONS = {
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
     | MARKET_TOOLS
+    | FEED_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
     | SUPERUSER_TOOLS,
