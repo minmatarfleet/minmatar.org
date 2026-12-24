@@ -19,7 +19,10 @@ export default {
 
 const open_dialog = async (canvasElement: HTMLElement) => {
     await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Post to pilots' }))
-    return screen.findByRole('dialog')
+    const dialog = await screen.findByRole('dialog')
+    // The dialog fades in: nothing in it is visible until then.
+    await waitFor(() => expect(within(dialog).getByRole('heading', { name: 'Post to pilots' })).toBeVisible())
+    return dialog
 }
 
 export const Recommended = {

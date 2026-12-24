@@ -20,7 +20,10 @@ export default {
 const claim = async (canvasElement: HTMLElement, name: string) => {
     const row = within(canvasElement).getByRole('group', { name })
     await userEvent.click(await within(row).findByRole('button', { name: `Claim ${name}` }))
-    return within(await screen.findByRole('dialog'))
+    const dialog = within(await screen.findByRole('dialog'))
+    // The dialog fades in: nothing in it is visible until then.
+    await waitFor(() => expect(dialog.getByRole('heading', { name })).toBeVisible())
+    return dialog
 }
 
 export const Claim = {
