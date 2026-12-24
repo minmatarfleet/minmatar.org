@@ -62,6 +62,9 @@ import SettingsSection from '@components/blocks/manage/SettingsSection.astro'
 import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
 import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
 import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
+
+/** With no hub yet the form is open. */
+const adding = !fetching_error && active_hubs.length === 0
 ---
 
 <AdminPage
@@ -73,12 +76,12 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
         {active_hubs.length > 1 &&
             <Button size="sm" color="transparent" href="#hub-switch">{t('admin_hubs.switch')}</Button>
         }
-        <Button type="button" size="sm" x-data="{}" x-on:click="$dispatch('hub-add-toggle')" aria-controls="hub-add">
+        <Button type="button" size="sm" x-data={`{ open: ${adding} }`} x-on:click="$dispatch('hub-add-toggle')" x-on:hub-add-toggle.window="open = !open" x-bind:aria-expanded="open.toString()" aria-controls="hub-add">
             {t('market.hubs.add')}
         </Button>
     </Fragment>
 
-    <Flexblock gap="var(--space-l)" x-data={`{ adding: ${JSON.stringify(!fetching_error && active_hubs.length === 0)} }`} x-on:hub-add-toggle.window="adding = !adding">
+    <Flexblock gap="var(--space-l)" x-data={`{ adding: ${adding} }`} x-on:hub-add-toggle.window="adding = !adding">
         <ComponentBlock id="hub-add" x-show="adding" x-cloak={active_hubs.length > 0 ? true : undefined}>
             <form
                 class="[ manage-form hub-add ]"

@@ -214,6 +214,28 @@ class MeGatesTestCase(TestCase):
             ],
         )
 
+    def test_the_executor_leads_the_groups_of_a_tribe_without_a_chief(self):
+        EveCharacter.objects.create(
+            character_id=777, character_name="Executor", user=self.user
+        )
+        chief = User.objects.create_user("tribe-chief")
+        empty = Tribe.objects.create(name="Pulse", slug="pulse")
+        led = Tribe.objects.create(name="Supply", slug="supply", chief=chief)
+        scouts = TribeGroup.objects.create(tribe=empty, name="Scouts")
+        TribeGroup.objects.create(tribe=led, name="Haulers")
+
+        def names():
+            return [
+                row["name"] for row in self._get().json()["led_tribe_groups"]
+            ]
+
+        self.assertEqual([], names())
+        with override_settings(ALLIANCE_EXECUTOR_CHARACTER_ID=777):
+            # Migrations add more tribes that have no chief.
+            found = names()
+        self.assertIn(scouts.name, found)
+        self.assertNotIn("Haulers", found)
+
     def test_led_tribe_groups_empty_for_members(self):
         self.assertEqual(self._get().json()["led_tribe_groups"], [])
 

@@ -35,7 +35,7 @@ import { SRP_ROLES, SRP_ROLE_IDS } from '@helpers/srp_roles'
 ---
 
 <AdminPage screen="srp_amounts" page_title={t('manage.screen_srp_amounts')}>
-    <Button slot="actions" type="button" size="sm" x-data="{}" x-on:click="$dispatch('srp-add-toggle')" aria-controls="srp-add">
+    <Button slot="actions" type="button" size="sm" x-data="{ open: false }" x-on:click="$dispatch('srp-add-toggle')" x-on:srp-add-toggle.window="open = !open" x-bind:aria-expanded="open.toString()" aria-controls="srp-add">
         {t('admin_srp.add_hull')}
     </Button>
 

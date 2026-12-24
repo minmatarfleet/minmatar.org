@@ -76,3 +76,17 @@ test('on a phone the list is a page, and a screen has the way back @phone', asyn
     await page.locator('.admin__back').click()
     await page.waitForURL('**/admin/')
 })
+
+test('the button that adds something says whether its form is open', async ({ visit }) => {
+    const { page } = await visit('admin', '/ships/srp/programs/')
+    const add = page.locator('button[aria-controls="srp-add"]')
+    await page.locator('button[aria-controls="srp-add"][aria-expanded="false"]').waitFor()
+    await add.click()
+    await page.locator('button[aria-controls="srp-add"][aria-expanded="true"]').waitFor()
+    await page.locator('#srp-add').waitFor()
+})
+
+test('ESI health has the place its message buttons answer in', async ({ visit }) => {
+    const { page } = await visit('admin', '/manage/esi-health/')
+    assert.equal(await page.locator('#esi-health-message-result').count(), 1)
+})

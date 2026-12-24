@@ -11564,6 +11564,7 @@ export const ui = {
         'admin.area_site': 'Site',
         'admin.all_corporations': 'All corporations',
         'admin.all_tribes': 'All tribes',
+        'admin.tribe_groups_failed': 'This tribe’s groups didn’t load',
         'admin.no_campaigns': 'No campaigns yet',
         'admin.campaign_draft': 'Draft',
         'admin.campaign_scheduled': 'Scheduled',

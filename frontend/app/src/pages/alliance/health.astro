@@ -1,10 +1,7 @@
 ---
-/**
- * The alliance health page was removed. Old links (and bookmarks) land on
- * the Manage hub, the Tasks page's Settings tab.
- */
+/** The alliance health page was removed. Old links (and bookmarks) land on Admin. */
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
 
-return Astro.redirect(translatePath('/tasks/#settings'), 301)
+return Astro.redirect(translatePath('/admin/'), 302)
 ---

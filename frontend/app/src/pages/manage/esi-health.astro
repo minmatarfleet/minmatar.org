@@ -73,6 +73,9 @@ import EsiMessagePreview from '@components/blocks/esi_health/EsiMessagePreview.a
         }
     </Fragment>
 
+    {/* What the message buttons here and in the lists answer with. */}
+    <div id="esi-health-message-result" aria-live="polite"></div>
+
     <SectionTabs aria_label={t('esi_health.tabs_label')} id_prefix="esi-health" tabs={tabs}>
         {panels.map((panel, index) =>
             <SectionTabPanel id={panel.id} id_prefix="esi-health" is_default={index === 0}>
