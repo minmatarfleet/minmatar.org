@@ -21,6 +21,7 @@ from notifications.models import (
     NotificationDelivery,
     NotificationPreference,
 )
+from tribes.admin import TribeAdmin, TribeGroupAdmin
 from tribes.models import (
     Tribe,
     TribeChiefVolunteer,
@@ -467,8 +468,10 @@ class ConfigurationTestCase(TestCase):
         self.assertEqual(saved.status_code, 200, saved.content)
 
     def test_staff_cannot_choose_a_channel_in_the_django_admin(self):
-        for model in (Tribe, TribeGroup):
-            model_admin = admin.site._registry[model]
+        for model_admin in (
+            TribeAdmin(Tribe, admin.site),
+            TribeGroupAdmin(TribeGroup, admin.site),
+        ):
             pages = [model_admin, *model_admin.get_inline_instances(None)]
             for page in pages:
                 if getattr(page, "model", None) not in (Tribe, TribeGroup):
