@@ -16,6 +16,7 @@ from django.utils import timezone
 from discord.outbox import queue_channel_message
 from eveonline.constants import MINMATAR_FACTION_ID, MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.helpers.characters.identity import primary_refs_for_users
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.helpers.scouting_options import (
     NoAnswer,
     Option,
@@ -61,9 +62,7 @@ def can_scout(user) -> bool:
 
 def can_ask(user, fleet: EveFleet) -> bool:
     """The fleet's own FC and Strategic FCs."""
-    return fleet.created_by_id == user.pk or can_use_feature(
-        user, STRATEGIC_FEATURE
-    )
+    return is_fleet_fc(user, fleet) or can_use_feature(user, STRATEGIC_FEATURE)
 
 
 def is_over(fleet: EveFleet) -> bool:
@@ -462,7 +461,9 @@ def _tell_fc(
     # pylint: disable-next=import-outside-toplevel
     from notifications.service import notify_user
 
-    if fleet.created_by is None or fleet.created_by_id == saved.user_id:
+    if fleet.created_by_id == saved.user_id or not is_fleet_fc(
+        fleet.created_by, fleet
+    ):
         return
     count = None
     if request.alliance_id and saved.resolved:

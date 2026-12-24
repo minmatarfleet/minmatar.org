@@ -7,6 +7,7 @@ from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
 
 from fleets.helpers.ally_fleets import manages_ally_fleet
+from fleets.helpers.fc_rights import is_fleet_fc
 
 from fleets.helpers.removal import remove_fleet
 from fleets.models import EveFleet, close_fleet_cleanup
@@ -29,7 +30,7 @@ ROUTE_SPEC = {
 def delete_fleet(request, fleet_id: int):
     fleet = EveFleet.objects.get(id=fleet_id)
     if (
-        request.user != fleet.created_by
+        not is_fleet_fc(request.user, fleet)
         and not can_use_feature(request.user, "fleets.delete")
         # An allied fleet: its campaign's managers too.
         and not manages_ally_fleet(request.user, fleet)
