@@ -22,9 +22,9 @@ One capital ship, one move: which stops, when to jump, where it can dock and wha
 | Fatigue | The longer of 10 minutes times (1 + light years), and the fatigue so far times (1 + light years). At most 5 hours. Jump freighters and the Rorqual count a tenth of the distance |
 | Resting | Until 10 minutes of fatigue are left: a jump sets at least that much, so waiting longer gains nothing |
 | Range and fuel | The ship's own from the SDE, with the pilot's Jump Drive Calibration, Jump Fuel Conservation and Jump Freighters. Level V when we don't know the skills, and the page says so |
-| The route | Fewest jumps, then stops where the ship can dock, then the shortest. Never highsec, Pochven or wormholes |
+| The route | Fewest jumps, then the fewest stops where the ship can't dock (however long the detour), then the shortest. Never highsec, Pochven or wormholes |
 | Stations | Closed when the Amarr hold the system and it isn't frontline. The types that kick capitals out are the freight ones (`FreightBlockedStationType`) |
-| Frontline | A held system next to one the other side holds, by stargate. Worked out from the hourly contested snapshots |
+| Frontline | A held system next to one the other side holds, by stargate. Worked out from the hourly contested snapshots. Without gates in the SDE file every Amarr-held system counts as closed, and Sentry gets an error |
 | Structures | Ours, and those in the structure browser that let the pilot in. Fortizar, Keepstar and Sotiyo for capitals, a Tatara too for a Rorqual, any for a jump freighter, only a Keepstar for supercarriers and titans. They stay open whoever holds the system. Structures that pilots only reported are never offered |
 | Can't undock | The ship sits in a station of an Amarr-held system behind the front |
 | Cyno pilots | People, not characters: a character switched on, Cynosural Field Theory, and a force recon, black ops or heavy interdictor in the system. Haulers, blockade runners and deep space transports too for jump freighters and the Rorqual. Only people who still have the planner, linked Discord and didn't mute the message. Never the asker |
