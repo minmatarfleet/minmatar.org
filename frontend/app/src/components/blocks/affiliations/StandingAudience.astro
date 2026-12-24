@@ -1,0 +1,24 @@
+---
+/** "Who can see it", at the end of every form. */
+import type { IntelRecordAudience } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    value: IntelRecordAudience;
+}
+
+const { value } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { AUDIENCES } from '@helpers/intel_standings'
+
+import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro'
+---
+
+<StandingChoice
+    name="audience"
+    label={t('intel.standings.audience')}
+    value={value}
+    options={AUDIENCES.map((audience) => ({ value: audience, label: t(t_key('intel.standings.audience.', audience)) }))}
+/>

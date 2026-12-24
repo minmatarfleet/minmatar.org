@@ -1,247 +1,561 @@
 {
   "tools": {
+    "act_on_task": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "add_reaction": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "add_review": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "add_thread_members": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "answer_fleet": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "appraise_buyback": {
+      "admin": false,
+      "area": "freight",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "change_my_preferences": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "check_readiness": {
+      "admin": false,
+      "area": "ships",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "check_srp": {
+      "admin": false,
+      "area": "srp",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "close_help_ticket": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "corp_application_tasks": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "corporation_leader"
     },
     "corp_leave_tasks": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "corporation_leader"
     },
     "corp_trial_tasks": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "corporation_leader"
     },
     "create_thread": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "draft_post": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "draft_story": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "esi_get": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "esi_post": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "find_a_mentor": {
+      "admin": false,
+      "area": "learning",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "find_corporation_ceo": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "get_attachment": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "get_campaign": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "get_channel_info": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "get_corporation": {
+      "admin": false,
+      "area": "corporations",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "get_dm_answer": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "get_doctrine": {
       "admin": false,
-      "gate": "doctrine_reader"
+      "area": "",
+      "changes": false,
+      "gate": "doctrine_browser"
     },
     "get_fitting": {
       "admin": false,
-      "gate": "doctrine_reader"
+      "area": "",
+      "changes": false,
+      "gate": "doctrine_browser"
+    },
+    "get_fleet": {
+      "admin": false,
+      "area": "fleets",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "get_industry_order": {
+      "admin": false,
+      "area": "industry",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "get_intel": {
+      "admin": false,
+      "area": "structures",
+      "changes": false,
+      "gate": "intel_viewer"
+    },
+    "get_learning": {
+      "admin": false,
+      "area": "learning",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "get_lp": {
+      "admin": false,
+      "area": "market",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "get_market": {
+      "admin": false,
+      "area": "market",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "get_media": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "get_member": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "get_message": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "get_my_characters": {
+      "admin": false,
+      "area": "ships",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "get_my_tasks": {
+      "admin": false,
+      "area": "tasks",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "get_post": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "get_product": {
+      "admin": false,
+      "area": "industry",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "get_refine_rate": {
       "admin": false,
+      "area": "",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "get_rules": {
+      "admin": false,
+      "area": "",
+      "changes": true,
       "gate": "mcp_member"
     },
     "get_submission": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "get_survey_results": {
+      "admin": false,
+      "area": "content",
+      "changes": false,
+      "gate": "survey_manager"
     },
     "get_system_industry": {
       "admin": false,
+      "area": "",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "get_tribe": {
+      "admin": false,
+      "area": "tribes",
+      "changes": false,
       "gate": "mcp_member"
     },
     "list_active_threads": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "list_archived_threads": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "list_battle_reports": {
+      "admin": false,
+      "area": "fleets",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "list_change_requests": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_reader"
     },
     "list_channels": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "list_characters": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "list_corporation_members": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "leader_or_executor"
     },
     "list_corporations": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "alliance_executor"
     },
     "list_doctrines": {
       "admin": false,
-      "gate": "doctrine_reader"
+      "area": "",
+      "changes": false,
+      "gate": "doctrine_browser"
     },
     "list_fittings": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_reader"
+    },
+    "list_fleets": {
+      "admin": false,
+      "area": "fleets",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "list_group_applicants": {
+      "admin": false,
+      "area": "tribes",
+      "changes": false,
+      "gate": "group_chief"
     },
     "list_industry_facilities": {
       "admin": false,
+      "area": "",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "list_industry_orders": {
+      "admin": false,
+      "area": "industry",
+      "changes": false,
       "gate": "mcp_member"
     },
     "list_new": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "list_pending": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "list_roles": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "list_schedule": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "list_servers": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "list_srp_requests": {
+      "admin": false,
+      "area": "srp",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "list_structures": {
+      "admin": false,
+      "area": "structures",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "list_subreddits": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "list_team_tasks": {
+      "admin": false,
+      "area": "tasks",
+      "changes": false,
+      "gate": "team_leader"
+    },
+    "list_timers": {
+      "admin": false,
+      "area": "structures",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "list_user_posts": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "plan_industry_job": {
       "admin": false,
+      "area": "",
+      "changes": false,
+      "gate": "mcp_member"
+    },
+    "plan_training": {
+      "admin": false,
+      "area": "ships",
+      "changes": true,
       "gate": "mcp_member"
     },
     "post_stats": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "propose_doctrine": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_proposer"
     },
     "propose_doctrine_change": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_proposer"
     },
     "propose_fitting": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_proposer"
     },
     "propose_fitting_change": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_proposer"
     },
     "propose_module_substitution": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_proposer"
     },
     "propose_refit": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_proposer"
+    },
+    "quote_freight": {
+      "admin": false,
+      "area": "freight",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "quote_invention": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "mcp_member"
     },
     "read_messages": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "review_change_request": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "readiness_chief"
     },
     "search": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "search_members": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
+    },
+    "search_site": {
+      "admin": false,
+      "area": "tasks",
+      "changes": false,
+      "gate": "mcp_member"
     },
     "send_direct_message": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "send_message": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "set_fitting_tags": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_reader"
     },
     "start_upload": {
       "admin": true,
+      "area": "",
+      "changes": false,
       "gate": "admin_only"
     },
     "whoami": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "everyone"
     },
     "withdraw_proposal": {
       "admin": false,
+      "area": "",
+      "changes": false,
       "gate": "doctrine_proposer"
     }
   }

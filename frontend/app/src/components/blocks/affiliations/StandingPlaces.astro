@@ -1,0 +1,145 @@
+---
+/** Stagings or ship caches as picture cards. An FC opens one to change it. */
+import type { IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    title:      string;
+    records:    IntelRecord[];
+    can_edit:   boolean;
+    standing:   IntelStandingValue | null;
+    url:        string;
+}
+
+const { title, records, can_edit, standing, url } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { get_type_render } from '@helpers/eve_image'
+import { FORTIZAR, KEEPSTAR, ships_line } from '@helpers/intel_standings'
+
+const cards = records.map((record) => {
+    const staging = record.kind === 'staging'
+    const day = eve_day_short(lang, record.updated_at)
+    return {
+        record,
+        picture: staging ? (record.purpose === 'main' ? KEEPSTAR : FORTIZAR) : (record.ships[0]?.type_id ?? FORTIZAR),
+        what: staging ? t(t_key('intel.standings.purpose.', record.purpose || 'other')) : ships_line(record.ships, t),
+        where: record.place ? t('intel.standings.place_seen').replace('~PLACE', record.place).replace('~DAY', day) : t('intel.standings.seen').replace('~DAY', day),
+    }
+})
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+---
+
+<section class="[ standing-section ]">
+    <h2>
+        {title}
+        {records.some((record) => record.audience !== 'alliance') &&
+            <span title={t('intel.standings.not_everyone')}><LockIcon aria-hidden="true" /><span class="[ sr-only ]">{t('intel.standings.not_everyone')}</span></span>
+        }
+    </h2>
+    <ul class="[ standing-places ]" role="list">
+        {cards.map(({ record, picture, what, where }) => (
+            <li class="[ standing-place ]">
+                <img src={get_type_render(picture, 512)} alt="" width="512" height="288" loading="lazy" />
+                <div>
+                    <strong>
+                        {can_edit
+                            ? (
+                                <DialogButton styless max_width="34rem" class="[ standing-place__open ]">
+                                    {record.system_name}
+                                    <StandingRecordForm slot="dialog" kind={record.kind} url={url} standing={standing} record={record} />
+                                </DialogButton>
+                            )
+                            : record.system_name
+                        }
+                    </strong>
+                    <span>{what}</span>
+                    <small>{where}</small>
+                </div>
+            </li>
+        ))}
+    </ul>
+</section>
+
+<style lang="scss">
+    .standing-places {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .standing-place {
+        position: relative;
+        background: var(--component-background);
+
+        img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            mask-image: linear-gradient(var(--black) 50%, transparent);
+        }
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            padding: 0 var(--space-s) var(--space-s);
+            overflow-wrap: anywhere;
+        }
+
+        strong {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            text-transform: uppercase;
+        }
+
+        span { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+
+        // The whole card opens it.
+        :global(.standing-place__open) {
+            font: inherit;
+            text-transform: inherit;
+            color: inherit;
+
+            &::after {
+                position: absolute;
+                inset: 0;
+                content: '';
+            }
+        }
+
+        &:has(:global(.standing-place__open:is(:hover, :focus-visible))) { background: var(--neutral-800); }
+    }
+
+    @media (max-width: 48rem) {
+        .standing-places { gap: 0; }
+
+        .standing-place {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+            background: none;
+
+            img {
+                flex: none;
+                width: 4.75rem;
+                aspect-ratio: 1;
+                mask-image: none;
+            }
+
+            > div { padding: 0; }
+        }
+    }
+</style>

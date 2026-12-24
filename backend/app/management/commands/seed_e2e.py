@@ -86,11 +86,13 @@ from ._achievements import seed_achievements
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
+from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
 from ._corporation_applying import seed_corporation_applying
 from ._idle_assets import seed_idle_assets
 from ._industry_order import seed_order_with_navy_ship
 from ._lp_purchases import seed_lp_purchases
+from ._affiliations import seed_standings
 from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
@@ -338,8 +340,10 @@ class Command(BaseCommand):
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],
         )
+        seed_ship_orders(member, fc)
 
-        seed_jump_planner(member)
+        seed_standings(admin, fc)
+        seed_jump_planner(member, cyno_pilots=[fc, admin])
         hoarder = seed_idle_assets(fc)
 
         clear_feature_cache()

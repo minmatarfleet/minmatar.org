@@ -2,7 +2,12 @@
 
 from datetime import timedelta
 
+from django.contrib.admin import site
+from django.contrib.admin.utils import get_deleted_objects
 from django.contrib.auth.models import User
+from django.db import connection
+from django.test import RequestFactory
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from eveonline.models import EveCharacter, EveLocation
@@ -192,6 +197,31 @@ class IdleShipsTests(IdleAssetsBase):
             [], self.read("/mine/everything", self.pilot)["hangars"]
         )
 
+    def test_more_ships_take_no_more_queries(self):
+        def queries():
+            with CaptureQueriesContext(connection) as seen:
+                self.read("/mine", self.pilot)
+                self.read("/mine/everything", self.pilot)
+            return len(seen)
+
+        self.doctrine(DRAKE)
+        self.own(self.pilot, DRAKE, HEK_STATION)
+        self.own(self.pilot, TYPHOON, HEK_STATION)
+        queries()
+        few = queries()
+        self.own(self.pilot, DRAKE, DAL_STATION, count=20)
+        self.own(self.pilot, TYPHOON, DAL_STATION, count=20)
+        self.assertLessEqual(queries(), few)
+
+    def test_a_stack_of_packaged_ships_is_counted_whole(self):
+        self.own(self.pilot, DRAKE, HEK_STATION, quantity=10)
+        (row,) = self.read("/mine/everything", self.pilot)["hangars"]
+        self.assertEqual((10, 500 * MILLION), (row["ships"], row["worth"]))
+        self.assertEqual(10, row["kinds"][0]["count"])
+        self.doctrine(DRAKE)
+        (card,) = self.read("/mine", self.pilot)["bring"]
+        self.assertEqual((10, 500 * MILLION), (card["count"], card["worth"]))
+
     def test_everything_lists_every_place_with_its_characters(self):
         self.own(self.pilot, DRAKE, KEEPSTAR)
         self.own(self.pilot, IBIS, HEK_STATION)
@@ -215,7 +245,7 @@ class NeededItemsTests(IdleAssetsBase):
         super().setUp()
         self.buyer = self.make_pilot("Vyra Kell", 104, listed=False)
 
-    def order(self, owner, status="pending_fitting", days_ago=0, **needs):
+    def order(self, owner, status="draft", days_ago=0, **needs):
         order = FittingBuyOrder.objects.create(
             owner=owner,
             status=status,
@@ -293,15 +323,37 @@ class NeededItemsTests(IdleAssetsBase):
             106,
             corporation=self.make_corporation(777, OUTSIDE_ALLIANCE),
         )
-        self.order(self.buyer, status="completed", laser=5)
+        for status in ("pending_fitting", "completed", "archived"):
+            self.order(self.buyer, status=status, laser=5)
         self.order(self.pilot, laser=5)
         self.order(gone, laser=5)
         self.stock(self.pilot, LASER, 40)
         page = self.read("/mine", self.pilot)
         self.assertEqual(([], []), (page["items"], page["item_contracts"]))
 
+    def test_a_swapped_module_is_asked_for_instead(self):
+        order = self.order(self.buyer, laser=10)
+        order.shopping_allocations = {
+            str(LASER): [{"type_id": OGRE, "qty": 7}]
+        }
+        order.save()
+        self.stock(self.pilot, LASER, 40)
+        self.stock(self.pilot, OGRE, 40)
+        page = self.read("/mine", self.pilot)
+        self.assertEqual(
+            {LASER: 3, OGRE: 7},
+            {row["type_id"]: row["need"] for row in page["items"]},
+        )
+
 
 class PrivacyTests(IdleAssetsBase):
+    def test_a_superuser_can_delete_a_private_pilot(self):
+        PrivateAssets.objects.create(user=self.pilot)
+        request = RequestFactory().get("/")
+        request.user = User.objects.create(username="Root", is_superuser=True)
+        *_, forbidden, _ = get_deleted_objects([self.pilot], request, site)
+        self.assertNotIn("private assets", forbidden)
+
     def test_a_pilot_turns_it_on_and_off(self):
         self.assertFalse(self.read("/mine", self.pilot)["private"])
         for private in (True, True, False, False):

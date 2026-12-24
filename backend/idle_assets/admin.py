@@ -5,7 +5,8 @@ from idle_assets.models import PrivateAssets
 
 @admin.register(PrivateAssets)
 class PrivateAssetsAdmin(admin.ModelAdmin):
-    """Read only: only the pilot chooses this, on their Assets page."""
+    """Only the pilot chooses this, on their Assets page. Deletable, or a
+    user who chose it couldn't be deleted."""
 
     list_display = ("user", "since")
     list_select_related = ("user",)
@@ -16,7 +17,4 @@ class PrivateAssetsAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
         return False

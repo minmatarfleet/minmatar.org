@@ -7,11 +7,7 @@ import math
 from ninja.errors import HttpError
 
 from eveonline.models import EveLocation
-from freight.helpers.pricing import (
-    route_cost_isk,
-    route_max_collateral,
-    route_max_m3,
-)
+from freight.helpers.pricing import contracts_needed, route_cost_isk
 from freight.models import EveFreightRoute
 from market.helpers.pricing import baseline_location
 from market.helpers.seeding import advice
@@ -39,13 +35,7 @@ def freight_isk(
     route: EveFreightRoute, volume_m3: float, collateral: int
 ) -> int:
     """The reward for the haul, in as many contracts as the route needs."""
-    contracts = 1
-    for amount, most in (
-        (volume_m3, route_max_m3(route)),
-        (collateral, route_max_collateral(route)),
-    ):
-        if most:
-            contracts = max(contracts, math.ceil(amount / most))
+    contracts = contracts_needed(route, volume_m3, collateral)
     return contracts * route_cost_isk(
         route,
         math.ceil(volume_m3 / contracts),

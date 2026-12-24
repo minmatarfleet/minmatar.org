@@ -173,7 +173,9 @@ def _discord_components(
     elif payload.get("ask_yes_no"):
         # The message is a question: Yes and No replace Mark as read, which
         # would delete it unanswered.
-        components = yes_no_components(delivery_id)
+        components = yes_no_components(
+            delivery_id, *payload.get("yes_no_labels", ())
+        )
     elif payload.get("ask_form"):
         # Mark as read would delete the form unanswered.
         components = form_components(delivery_id)

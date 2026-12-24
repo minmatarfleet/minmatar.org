@@ -35,7 +35,11 @@ class Hangar:
 
     @property
     def worth(self) -> int:
-        return sum(ship.worth for ship in self.ships)
+        return sum(ship.worth * ship.quantity for ship in self.ships)
+
+    @property
+    def count(self) -> int:
+        return sum(ship.quantity for ship in self.ships)
 
     @property
     def to_free(self) -> int:
@@ -46,9 +50,10 @@ class Hangar:
 
     def kinds(self) -> list[tuple[int, str, int]]:
         """(type, name, how many), dearest kind first."""
-        counts = Counter(ship.type_id for ship in self.ships)
+        counts: Counter = Counter()
         first = {}
         for ship in self.ships:
+            counts[ship.type_id] += ship.quantity
             first.setdefault(ship.type_id, ship)
         rows = sorted(
             first.values(),
@@ -104,7 +109,9 @@ def idle_ships(user) -> tuple[list[ToBring], list[Hangar]]:
             rest.append(ship)
     cards = [
         ToBring(
-            rows[0], len(rows), destination(rows[0].type_id, hulls, stagings)
+            rows[0],
+            sum(ship.quantity for ship in rows),
+            destination(rows[0].type_id, hulls, stagings),
         )
         for rows in bring.values()
     ]

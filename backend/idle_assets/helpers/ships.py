@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Iterable
 
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from eveuniverse.models import EveType
@@ -47,7 +47,9 @@ class Ship:
     place: Place
     in_asset_safety: bool
     here_since: datetime | None
-    # Jita's price of the hull alone: assets don't say how it is fitted.
+    # Packaged ships of a kind stack.
+    quantity: int
+    # Jita's price of one hull alone: assets don't say how it is fitted.
     worth: int
 
     @property
@@ -79,6 +81,7 @@ def pilot_ships(user) -> list[Ship]:
             "location_id",
             "in_asset_safety",
             "here_since",
+            "quantity",
         )
     )
     type_ids = {row[1] for row in rows}
@@ -100,6 +103,7 @@ def pilot_ships(user) -> list[Ship]:
             place=found[row[5] or row[6]],
             in_asset_safety=row[7],
             here_since=row[8],
+            quantity=row[9],
             worth=prices.get(row[1], 0),
         )
         for row in rows
@@ -109,7 +113,9 @@ def pilot_ships(user) -> list[Ship]:
 
 
 def last_flown(
-    character_ids: Iterable[int], type_ids: Iterable[int] | None = None
+    character_ids: Iterable[int],
+    type_ids: Iterable[int] | None = None,
+    since: datetime | None = None,
 ) -> dict[tuple[int, int], datetime]:
     """(character, hull) -> when it was last seen in one of our fleets."""
     ids = list(character_ids)
@@ -117,6 +123,11 @@ def last_flown(
     changes = EveFleetInstanceMemberShipSnapshot.objects.filter(
         member__character_id__in=ids
     )
+    if since is not None:
+        members = members.filter(
+            Q(join_time__gte=since) | Q(last_seen_at__gte=since)
+        )
+        changes = changes.filter(created_at__gte=since)
     if type_ids is not None:
         wanted = list(type_ids)
         members = members.filter(ship_type_id__in=wanted)
@@ -143,17 +154,14 @@ def flown_lately(user, ships: list[Ship]) -> set[int]:
     with us lately."""
     if not ships:
         return set()
-    since = timezone.now() - IDLE_AFTER
-    return {
-        type_id
-        for (_, type_id), at in last_flown(
-            EveCharacter.objects.filter(owned_by_q(user.id)).values_list(
-                "character_id", flat=True
-            ),
-            {ship.type_id for ship in ships},
-        ).items()
-        if at >= since
-    }
+    flown = last_flown(
+        EveCharacter.objects.filter(owned_by_q(user.id)).values_list(
+            "character_id", flat=True
+        ),
+        {ship.type_id for ship in ships},
+        since=timezone.now() - IDLE_AFTER,
+    )
+    return {type_id for _, type_id in flown}
 
 
 @dataclass(frozen=True)
@@ -197,4 +205,4 @@ def destination(type_id: int, hulls: DoctrineHulls, stagings: Stagings):
     for staging in stagings.deployments:
         if staging.location_id in wanted:
             return staging
-    return stagings.home or next(iter(stagings.deployments), None)
+    return stagings.home

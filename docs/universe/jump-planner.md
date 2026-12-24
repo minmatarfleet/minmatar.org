@@ -1,6 +1,6 @@
 # Jump planner
 
-One capital ship, one move: which stops, when to jump, where it can dock and what died there (issue #3877). It is at `/universe/jump-planner/`, reached from Universe, for anyone with `structures.view`. Asking other pilots for cynos comes in a second pull request of the same issue.
+One capital ship, one move: which stops, when to jump, where it can dock and what died there (issue #3877). It is at `/universe/jump-planner/`, reached from Universe, for anyone with `structures.view`.
 
 ## What pilots see
 
@@ -8,6 +8,11 @@ One capital ship, one move: which stops, when to jump, where it can dock and wha
 - **Where to, when and how much fatigue.** Fatigue comes from EVE when the pilot shares it (the Desktop group on "Add character"), otherwise they type it: `40`, `1:20`, `1 h 20`.
 - **Up to three plans**: straight through, a rest at the one stop where it helps most, a rest at every stop. With fatigue left over they can also leave later or rest first.
 - **The stops**, each with its red timer, dock and capitals lost in 30 days. A stop opens into its stations, cyno ships lost by EVE time, who kills there, and the other systems that could be the stop instead. Every change plans the whole route again, because one stop moves every timer after it.
+
+- **Cyno pilots**: how many people could be asked at each stop, and in "See all". Never who, or where from.
+- **Ask for cynos** (`jumps.ask_cynos`: Dreads, Faxes and Fleet Commanders): pick the stops, and everyone who could light there gets a Discord message with who asks, the ship, the system and the time. The first to press "I'll light it" has it, the asker is told, and the stop shows their name. "Take back the ask" tells only who said yes.
+- **Light cynos for others**: which of your pilots may be asked. All are off until you switch them on.
+- **Tell me when it can undock**, for a ship stuck in an Amarr-held station: one Discord message when the system opens.
 
 ## The rules
 
@@ -22,13 +27,18 @@ One capital ship, one move: which stops, when to jump, where it can dock and wha
 | Frontline | A held system next to one the other side holds, by stargate. Worked out from the hourly contested snapshots |
 | Structures | Ours, and those in the structure browser that let the pilot in. Fortizar, Keepstar and Sotiyo for capitals, a Tatara too for a Rorqual, any for a jump freighter, only a Keepstar for supercarriers and titans. They stay open whoever holds the system. Structures that pilots only reported are never offered |
 | Can't undock | The ship sits in a station of an Amarr-held system behind the front |
+| Cyno pilots | People, not characters: a character switched on, Cynosural Field Theory, and a force recon, black ops or heavy interdictor in the system. Haulers, blockade runners and deep space transports too for jump freighters and the Rorqual. Only people who still have the planner, linked Discord and didn't mute the message. Never the asker |
+| An ask | At most 15 people a stop, 60 messages in all, and 6 asks an hour. One open ask each: asking for another route takes the old one back, and pressing Send twice asks nobody twice. A cyno is over 30 minutes after its time, the ask with its last one. Deleted after 30 days |
+| An answer | Can be changed. A yes that becomes a no opens the stop again, tells the asker, and asks again whoever said yes too late. A no is only counted |
 | Losses | The killmail feed's last 30 days: capitals, and force recons and black ops as cyno ships. The feed watches some systems only, so 0 means "none seen" |
 
 Everyone is treated as Minmatar militia: Amarr-held stations are closed to them.
 
 ## How it works
 
-- `backend/universe/jump/` has the rules: `starmap.py` reads systems, gates, stations and ships from the SDE file once per process, `routing.py` finds the way, `timers.py` the plans, `docking.py`, `warzone.py`, `losses.py` and `pilot.py` what is known about each. `plan.py` puts them together. Nothing is stored.
-- `GET /api/universe/jump-planner/ships` lists the pilot's capitals, `GET /api/universe/jump-planner/route` answers with the whole route. Both answer 503 without the SDE file (`EVE_SDE_SQLITE_PATH`).
+- `backend/universe/jump/` has the rules: `starmap.py` reads systems, gates, stations and ships from the SDE file once per process, `routing.py` finds the way, `timers.py` the plans, `docking.py`, `warzone.py`, `losses.py` and `pilot.py` what is known about each. `plan.py` puts them together. `cynos.py` finds who can light, `asks.py` asks and takes the answers, `undock.py` watches stuck ships; `backend/universe/models.py` is all that is stored.
+- `GET /api/universe/jump-planner/ships` lists the pilot's capitals, `GET /api/universe/jump-planner/route` answers with the whole route. Both answer 503 without the SDE file (`EVE_SDE_SQLITE_PATH`). `POST` and `DELETE /asks`, `/cyno-pilots` and `/undock-watches` are the rest; an ask plans the route again on the server, so the times in the messages are its own.
+- The messages are notification types (`backend/notifications/types/jumps.py`). The buttons' answers come back through the bot and `on_answer` ([notifications](../notifications/README.md)).
+- `universe.tasks.tell_undock_watchers` runs hourly at minute 57, after the warzone is read at 50. Without a reading it says nothing.
 - `frontend/app/src/helpers/jump_planner.ts` reads the query and draws the map; `frontend/app/src/pages/partials/jump_planner_component.astro` renders the block again on each change. What was picked is in the address, so a plan can be shared: the other pilot sees the systems, not the first one's ship.
 - The ESI reads are in [external-limits.md](../architecture/external-limits.md).

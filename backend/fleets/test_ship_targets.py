@@ -17,6 +17,7 @@ from fleets.test_private_fleets import (  # noqa: F401 pylint: disable=unused-im
     setUpModule,
     tearDownModule,
 )
+from idle_assets.models import PrivateAssets
 from tribes.tests.publishing_fixtures import make_user
 
 REVELATION, GUARDIAN, LIF, RHEA = 19720, 11987, 37606, 28844
@@ -190,6 +191,16 @@ class LineOwnerTests(ShipTargetTestBase):
             "get", f"/{fleet.id}/targets/{logi.id}/owners", self.strat
         )
         self.assertEqual(response.json(), [])
+
+    def test_skips_who_keeps_their_assets_to_themselves(self):
+        fleet = self.private_fleet()
+        logi = self.line(fleet, "Logistics", 4, types=[GUARDIAN])
+        self.own(self.pilot, GUARDIAN)
+        PrivateAssets.objects.create(user=self.pilot)
+        response = self.call(
+            "get", f"/{fleet.id}/targets/{logi.id}/owners", self.strat
+        )
+        self.assertEqual([], response.json())
 
     def test_hidden_from_pilots_and_public_fleets(self):
         fleet = self.private_fleet()

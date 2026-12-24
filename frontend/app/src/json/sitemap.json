@@ -915,6 +915,33 @@
         "description": "page_finder.market.calculator.description"
     },
     {
+        "slug": "ship_orders",
+        "path": "/market/ship-orders/",
+        "publish": false,
+        "description": "page_finder.ship_orders.description",
+        "permissions": {
+            "gate": "market.ship_orders"
+        }
+    },
+    {
+        "slug": "ship_orders_yours",
+        "path": "/market/ship-orders/yours/",
+        "publish": false,
+        "description": "page_finder.ship_orders_yours.description",
+        "permissions": {
+            "gate": "market.ship_orders"
+        }
+    },
+    {
+        "slug": "ship_orders_supply",
+        "path": "/market/ship-orders/supply/",
+        "publish": false,
+        "description": "page_finder.ship_orders_supply.description",
+        "permissions": {
+            "gate": "market.ship_orders"
+        }
+    },
+    {
         "slug": "freight_ships",
         "path": "/market/freight/ships/",
         "publish": false,
@@ -1222,12 +1249,14 @@
         "description": "page_finder.intel.affiliations.description",
         "keywords": [
             "intel",
-            "blocs",
-            "pets",
-            "alts"
+            "standings",
+            "diplomacy",
+            "friends",
+            "enemies",
+            "blocs"
         ],
         "permissions": {
-            "gate": "intel.affiliations"
+            "gate": "intel.standings"
         }
     },
     {

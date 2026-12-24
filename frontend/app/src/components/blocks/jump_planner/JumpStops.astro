@@ -12,6 +12,7 @@ import { get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
 import {
     JUMP_PLANNER_ID,
     chosen_plan,
+    count_of,
     eve_clock,
     format_red,
     jump_query,
@@ -44,6 +45,7 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import JumpCyno from '@components/blocks/jump_planner/JumpCyno.astro'
 import JumpDock from '@components/blocks/jump_planner/JumpDock.astro'
 import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
 ---
@@ -58,6 +60,7 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
             <span>{t('jump_planner.jump')}</span>
             <span>{t('jump_planner.dock')}</span>
             <span>{t('jump_planner.capitals_lost')}</span>
+            <span>{t('jump_planner.cyno.title')}</span>
         </div>
         <ol>
             {plan && route.stops.map((stop, index) => {
@@ -94,6 +97,11 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
                                     {t(stop.capitals_lost === 1 ? 'jump_planner.phone.lost_one' : 'jump_planner.phone.lost').replace('~COUNT', String(stop.capitals_lost))}
                                 </span>
                             }
+                            <span class="[ jump-stop__cyno ]"><span class="[ visually-hidden ]">{t('jump_planner.cyno.title')} </span><JumpCyno stop={stop} /></span>
+                            {/* On a phone the count is a detail; an answer isn't. */}
+                            <span class="[ jump-stop__phone ]" x-show={stop.asked ? undefined : `open === ${index}`} x-cloak={!stop.asked}>
+                                {stop.asked ? <JumpCyno stop={stop} /> : count_of(stop.cyno_pilots, 'can_light', t)}
+                            </span>
                             <StylessButton
                                 type="button"
                                 class="[ jump-stop__toggle ]"
@@ -106,87 +114,90 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
                             </StylessButton>
                         </div>
 
-                        <div id={`jump-stop-${index}`} class="[ jump-stop__details ]" x-show={`open === ${index}`} x-cloak>
-                            {stop.stations.length > 0 &&
-                                <div class="[ jump-stop__part ]">
-                                    <h4>{t('jump_planner.stations')}</h4>
-                                    <ul class="[ jump-stop__stations ]">
-                                        {stop.stations.map((station) =>
-                                            <li class:list={[{ 'jump-stop__station--no': !station.lets_in }]}>
-                                                <span aria-hidden="true">{station.lets_in ? '✓' : '✕'}</span>
-                                                <span>{station.name}</span>
-                                                <small>{station.lets_in ? station.place : t(stop.closed ? 'jump_planner.dock.closed' : 'jump_planner.dock.kicks_out')}</small>
-                                            </li>
-                                        )}
-                                    </ul>
-                                </div>
-                            }
-                            {seen_losses ?
-                                <>
+                        {/* htmx puts back the attributes of what has an id, so x-show goes on another element. */}
+                        <div id={`jump-stop-${index}`}>
+                            <div class="[ jump-stop__details ]" x-show={`open === ${index}`} x-cloak>
+                                {stop.stations.length > 0 &&
                                     <div class="[ jump-stop__part ]">
-                                        <h4>{t('jump_planner.cyno_ships_lost')}</h4>
-                                        <ol class="[ jump-stop__hours ]">
-                                            {stop.cyno_ships_lost.map((lost, position) =>
-                                                <li class:list={[{ 'jump-stop__hour--now': position === bucket }]}>
-                                                    <span class="[ visually-hidden ]">{String(position * BUCKET_HOURS).padStart(2, '0')}:00 </span>
-                                                    <span>{lost}</span>
-                                                    <span class="[ jump-stop__hour-bar ]" style={`height: ${lost / most * 100}%`} aria-hidden="true"></span>
-                                                    <small aria-hidden="true">{String(position * BUCKET_HOURS).padStart(2, '0')}</small>
-                                                </li>
-                                            )}
-                                        </ol>
-                                    </div>
-                                    <div class="[ jump-stop__part ]">
-                                        <h4>{t('jump_planner.who_kills')}</h4>
-                                        <ul class="[ jump-stop__killers ]">
-                                            {stop.killers.map((killer) =>
-                                                <li>
-                                                    <img src={logo(killer)} alt="" width="28" height="28" loading="lazy" />
-                                                    <b>{killer.name || t('jump_planner.unknown_group')}</b>
-                                                    <small>{killer_label(killer, t)}</small>
+                                        <h4>{t('jump_planner.stations')}</h4>
+                                        <ul class="[ jump-stop__stations ]">
+                                            {stop.stations.map((station) =>
+                                                <li class:list={[{ 'jump-stop__station--no': !station.lets_in }]}>
+                                                    <span aria-hidden="true">{station.lets_in ? '✓' : '✕'}</span>
+                                                    <span>{station.name}</span>
+                                                    <small>{station.lets_in ? station.place : t(stop.closed ? 'jump_planner.dock.closed' : 'jump_planner.dock.kicks_out')}</small>
                                                 </li>
                                             )}
                                         </ul>
-                                        <a href={`https://zkillboard.com/system/${stop.system_id}/`} target="_blank" rel="noopener noreferrer">
-                                            {stop.killer_count > stop.killers.length
-                                                ? t('jump_planner.all_on_zkillboard').replace('~COUNT', String(stop.killer_count))
-                                                : t('jump_planner.on_zkillboard')}
-                                        </a>
                                     </div>
-                                </>
-                                :
-                                <div class="[ jump-stop__part ]">
-                                    <h4>{t('jump_planner.who_kills')}</h4>
-                                    <p>{t('jump_planner.nothing_lost')}</p>
-                                </div>
-                            }
-                            {stop.others.length > 0 &&
-                                <div class="[ jump-stop__part ]">
-                                    <h4>{t('jump_planner.others')}</h4>
-                                    <ul class="[ jump-stop__others ]">
-                                        {stop.others.slice(0, SHOWN_OTHERS).map((other) =>
-                                            <li>
-                                                <span><b>{other.system_name}</b><small>{t('jump_planner.ly_then').replace('~IN', other.ly_in.toFixed(1)).replace('~ON', other.ly_on.toFixed(1))}</small></span>
-                                                <small class:list={[{ 'jump-stop__cant': other.dock !== 'docks' }]}>{t(other.dock === 'docks' ? 'jump_planner.can_dock' : 'jump_planner.cant_dock')}</small>
-                                                <Button size="sm" aria-label={t('jump_planner.use_system').replace('~SYSTEM', other.system_name)} {...swap(index)(other.system_id)}>{t('jump_planner.use')}</Button>
-                                            </li>
-                                        )}
-                                    </ul>
-                                    {stop.others.length > SHOWN_OTHERS &&
-                                        <DialogButton styless={true} max_width="60rem" class="[ jump-stop__see-all ]">
-                                            {t('jump_planner.see_all').replace('~COUNT', String(stop.others.length))}
-                                            <JumpOthers
-                                                slot="dialog"
-                                                after={index === 0 ? route.origin?.system_name ?? '' : route.stops[index - 1].system_name}
-                                                stop={stop}
-                                                red_seconds={timing.red_seconds}
-                                                ly_on={route.stops[index + 1].ly}
-                                                swap={swap(index)}
-                                            />
-                                        </DialogButton>
-                                    }
-                                </div>
-                            }
+                                }
+                                {seen_losses ?
+                                    <>
+                                        <div class="[ jump-stop__part ]">
+                                            <h4>{t('jump_planner.cyno_ships_lost')}</h4>
+                                            <ol class="[ jump-stop__hours ]">
+                                                {stop.cyno_ships_lost.map((lost, position) =>
+                                                    <li class:list={[{ 'jump-stop__hour--now': position === bucket }]}>
+                                                        <span class="[ visually-hidden ]">{String(position * BUCKET_HOURS).padStart(2, '0')}:00 </span>
+                                                        <span>{lost}</span>
+                                                        <span class="[ jump-stop__hour-bar ]" style={`height: ${lost / most * 100}%`} aria-hidden="true"></span>
+                                                        <small aria-hidden="true">{String(position * BUCKET_HOURS).padStart(2, '0')}</small>
+                                                    </li>
+                                                )}
+                                            </ol>
+                                        </div>
+                                        <div class="[ jump-stop__part ]">
+                                            <h4>{t('jump_planner.who_kills')}</h4>
+                                            <ul class="[ jump-stop__killers ]">
+                                                {stop.killers.map((killer) =>
+                                                    <li>
+                                                        <img src={logo(killer)} alt="" width="28" height="28" loading="lazy" />
+                                                        <b>{killer.name || t('jump_planner.unknown_group')}</b>
+                                                        <small>{killer_label(killer, t)}</small>
+                                                    </li>
+                                                )}
+                                            </ul>
+                                            <a href={`https://zkillboard.com/system/${stop.system_id}/`} target="_blank" rel="noopener noreferrer">
+                                                {stop.killer_count > stop.killers.length
+                                                    ? t('jump_planner.all_on_zkillboard').replace('~COUNT', String(stop.killer_count))
+                                                    : t('jump_planner.on_zkillboard')}
+                                            </a>
+                                        </div>
+                                    </>
+                                    :
+                                    <div class="[ jump-stop__part ]">
+                                        <h4>{t('jump_planner.who_kills')}</h4>
+                                        <p>{t('jump_planner.nothing_lost')}</p>
+                                    </div>
+                                }
+                                {stop.others.length > 0 &&
+                                    <div class="[ jump-stop__part ]">
+                                        <h4>{t('jump_planner.others')}</h4>
+                                        <ul class="[ jump-stop__others ]">
+                                            {stop.others.slice(0, SHOWN_OTHERS).map((other) =>
+                                                <li>
+                                                    <span><b>{other.system_name}</b><small>{t('jump_planner.ly_then').replace('~IN', other.ly_in.toFixed(1)).replace('~ON', other.ly_on.toFixed(1))}</small></span>
+                                                    <small class:list={[{ 'jump-stop__cant': other.dock !== 'docks' }]}>{t(other.dock === 'docks' ? 'jump_planner.can_dock' : 'jump_planner.cant_dock')}</small>
+                                                    <Button size="sm" aria-label={t('jump_planner.use_system').replace('~SYSTEM', other.system_name)} {...swap(index)(other.system_id)}>{t('jump_planner.use')}</Button>
+                                                </li>
+                                            )}
+                                        </ul>
+                                        {stop.others.length > SHOWN_OTHERS &&
+                                            <DialogButton styless={true} max_width="60rem" class="[ jump-stop__see-all ]">
+                                                {t('jump_planner.see_all').replace('~COUNT', String(stop.others.length))}
+                                                <JumpOthers
+                                                    slot="dialog"
+                                                    after={index === 0 ? route.origin?.system_name ?? '' : route.stops[index - 1].system_name}
+                                                    stop={stop}
+                                                    red_seconds={timing.red_seconds}
+                                                    ly_on={route.stops[index + 1].ly}
+                                                    swap={swap(index)}
+                                                />
+                                            </DialogButton>
+                                        }
+                                    </div>
+                                }
+                            </div>
                         </div>
                     </li>
                 )
@@ -206,7 +217,7 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
     .jump-stops__head,
     .jump-stop__row {
         display: grid;
-        grid-template-columns: var(--space-s) minmax(0, 1.2fr) 4em minmax(0, 0.9fr) 4em minmax(0, 1.8fr) minmax(0, 1.3fr) 2em;
+        grid-template-columns: var(--space-s) minmax(0, 1.2fr) 4em minmax(0, 0.9fr) 4em minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.1fr) 2em;
         align-items: center;
         gap: var(--space-xs);
         padding: var(--space-xs) var(--space-s);
@@ -453,7 +464,8 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
         .jump-stops__head,
         .jump-stop__red,
         .jump-stop__jump,
-        .jump-stop__lost {
+        .jump-stop__lost,
+        .jump-stop__cyno {
             display: none;
         }
 

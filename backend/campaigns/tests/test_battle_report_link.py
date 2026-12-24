@@ -20,6 +20,7 @@ from campaigns.models import (
     PartySide,
 )
 from campaigns.services import battle_report_link, battle_views
+from campaigns.services.disclosure import GENERIC_NAME
 from campaigns.tests.helpers import KAMELA, KOURMONEN, make_campaign
 from campaigns.tests.test_battles import ALLY, ENEMY, GOONS
 from eveuniverse.models import EveConstellation, EveRegion, EveSolarSystem
@@ -255,6 +256,52 @@ class OpenReportApiTests(TestCase):
             [self.battle], self.campaign, self.user
         )
         self.assertEqual(listed[0]["battle_report_slug"], slug)
+
+    def listed_titles(self, q=""):
+        BattleReport.objects.update(status=BattleReportStatus.READY)
+        response = Client().get("/api/brs", {"q": q}, **self.auth)
+        self.assertEqual(response.status_code, 200, response.content)
+        return [report["title"] for report in response.json()]
+
+    def test_report_title_follows_disclosure_when_made(self):
+        member(self.user)
+        self.campaign.undisclosed = True
+        self.campaign.save()
+        battle_report_link.open_report(self.battle)
+        generic = f"{GENERIC_NAME} · System-{KAMELA}"
+        self.assertEqual(self.listed_titles(), [generic])
+        self.assertEqual(self.listed_titles(self.campaign.name), [])
+
+        self.campaign.undisclosed = False
+        self.campaign.save()
+        self.assertEqual(
+            self.listed_titles(), [f"{self.campaign.name} · System-{KAMELA}"]
+        )
+
+    def test_report_title_follows_disclosure_when_it_changes(self):
+        member(self.user)
+        report, _ = battle_report_link.open_report(self.battle)
+        named = f"{self.campaign.name} · System-{KAMELA}"
+        self.assertEqual(self.listed_titles(), [named])
+
+        BattleReport.objects.filter(id=report.id).update(title="Staff title")
+        self.campaign.undisclosed = True
+        self.campaign.save(update_fields=["undisclosed"])
+        self.assertEqual(
+            self.listed_titles(), [f"{GENERIC_NAME} · System-{KAMELA}"]
+        )
+
+    def test_staff_title_stays_on_other_saves_and_on_disclosing(self):
+        member(self.user)
+        self.campaign.undisclosed = True
+        self.campaign.save()
+        report, _ = battle_report_link.open_report(self.battle)
+        BattleReport.objects.filter(id=report.id).update(title="Staff title")
+        self.campaign.save()
+        self.assertEqual(self.listed_titles(), ["Staff title"])
+        self.campaign.undisclosed = False
+        self.campaign.save()
+        self.assertEqual(self.listed_titles(), ["Staff title"])
 
     def test_making_one_takes_the_battle_report_feature(self):
         response, delay = self.open()

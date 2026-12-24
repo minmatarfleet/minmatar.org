@@ -1,4 +1,4 @@
-import type { JumpRoute, JumpShips } from '@dtypes/api.minmatar.org'
+import type { JumpCynoPilot, JumpRoute, JumpShips } from '@dtypes/api.minmatar.org'
 import type { JumpChoice, JumpPage } from '@helpers/jump_planner'
 
 /** A dreadnought's jumps (docs/universe/jump-planner.md). Pilots, places and counts are invented; the groups are real, for their logos. */
@@ -37,6 +37,10 @@ export const route: JumpRoute = {
     range_ly: 7,
     needs_keepstar: false,
     stuck: false,
+    watching_undock: false,
+    can_ask: true,
+    ask: null,
+    other_ask: null,
     problem: null,
     total_ly: 14.3,
     fuel: 21500,
@@ -64,25 +68,25 @@ export const route: JumpRoute = {
         {
             system_id: 2, system_name: 'Oskeld', x: 1.5, y: 5, held_by: 'amarr', closed: true, ly: 5.8, dock: 'held', dock_name: '',
             stations: [{ ...warehouse, name: 'Imperial Armaments Factory', lets_in: false }],
-            capitals_lost: 4, cyno_ships_lost: [2, 1, 1, 4, 3, 6], killer_count: 8,
+            capitals_lost: 4, cyno_ships_lost: [2, 1, 1, 4, 3, 6], killer_count: 8, cyno_pilots: 4, asked: null,
             killers: [
                 { entity_id: 99003581, kind: 'alliance', name: 'Fraternity.', capitals: 3, force_recons: 0, black_ops: 0 },
                 { entity_id: 1900696668, kind: 'alliance', name: 'The Initiative.', capitals: 0, force_recons: 1, black_ops: 0 },
             ],
             others: [
-                { system_id: 5, system_name: 'Vesker', x: 2, y: 5.6, held_by: null, closed: false, ly_in: 6.1, ly_on: 6.6, red_seconds: 426, dock: 'nowhere', dock_name: '', capitals_lost: 0 },
-                { system_id: 6, system_name: 'Ildur', x: 2.4, y: 5.4, held_by: null, closed: false, ly_in: 6.2, ly_on: 6.9, red_seconds: 432, dock: 'docks', dock_name: 'Core Complexion Factory', capitals_lost: 2 },
-                { system_id: 7, system_name: 'Morvane', x: 1, y: 5.9, held_by: null, closed: false, ly_in: 6.4, ly_on: 5.9, red_seconds: 444, dock: 'kicks_out', dock_name: '', capitals_lost: 0 },
-                { system_id: 8, system_name: 'Sulen', x: 0.6, y: 5.2, held_by: null, closed: false, ly_in: 5.4, ly_on: 6.8, red_seconds: 384, dock: 'docks', dock_name: 'Six Kin Warehouse', capitals_lost: 0 },
+                { system_id: 5, system_name: 'Vesker', x: 2, y: 5.6, held_by: null, closed: false, ly_in: 6.1, ly_on: 6.6, red_seconds: 426, dock: 'nowhere', dock_name: '', capitals_lost: 0, cyno_pilots: 0 },
+                { system_id: 6, system_name: 'Ildur', x: 2.4, y: 5.4, held_by: null, closed: false, ly_in: 6.2, ly_on: 6.9, red_seconds: 432, dock: 'docks', dock_name: 'Core Complexion Factory', capitals_lost: 2, cyno_pilots: 2 },
+                { system_id: 7, system_name: 'Morvane', x: 1, y: 5.9, held_by: null, closed: false, ly_in: 6.4, ly_on: 5.9, red_seconds: 444, dock: 'kicks_out', dock_name: '', capitals_lost: 0, cyno_pilots: 3 },
+                { system_id: 8, system_name: 'Sulen', x: 0.6, y: 5.2, held_by: null, closed: false, ly_in: 5.4, ly_on: 6.8, red_seconds: 384, dock: 'docks', dock_name: 'Six Kin Warehouse', capitals_lost: 0, cyno_pilots: 1 },
             ],
         },
         {
             system_id: 3, system_name: 'Brennir', x: -0.6, y: 9.6, held_by: null, closed: false, ly: 6.4, dock: 'docks', dock_name: warehouse.name,
-            stations: [warehouse, { ...warehouse, name: 'Boundless Creation Warehouse', lets_in: false }], ...nothing_lost, others: [],
+            stations: [warehouse, { ...warehouse, name: 'Boundless Creation Warehouse', lets_in: false }], ...nothing_lost, cyno_pilots: 2, asked: null, others: [],
         },
         {
             system_id: 4, system_name: 'Tovrin', x: 0.5, y: 11, held_by: null, closed: false, ly: 2.1, dock: 'docks', dock_name: 'Core Complexion Factory',
-            stations: [{ ...warehouse, name: 'Core Complexion Factory' }], ...nothing_lost, others: [],
+            stations: [{ ...warehouse, name: 'Core Complexion Factory' }], ...nothing_lost, cyno_pilots: 12, asked: null, others: [],
         },
     ],
     map: [
@@ -104,3 +108,27 @@ export const no_keepstar = page({
     stops: route.stops.map(stop => ({ ...stop, dock: 'nowhere' as const, dock_name: '', stations: [] })),
 }, { ship: 22852, pilot: 92532650 })
 export const no_capital: JumpPage = { choice: { ...choice, ship: 0, pilot: 0, from: 0, to: 0 }, ships: { ...ships, owned: [] }, route: null }
+
+const query = 'ship=19722&pilot=634915984&from=1&to=4&at=19%3A20'
+const asked = { asked: 2, unanswered: 2, character_id: null, character_name: '' }
+const [oskeld, brennir, tovrin] = route.stops
+export const asked_for = page({
+    ask: { id: 7, query },
+    stops: [
+        { ...oskeld, asked: { asked: 4, unanswered: 1, character_id: 92532650, character_name: 'Mara Kesh' } },
+        { ...brennir, asked },
+        { ...tovrin, asked: { ...asked, unanswered: 0 } },
+    ],
+})
+export const other_ask = page({ other_ask: { id: 7, query: 'ship=19722&to=9', stops: [{ system_name: 'Haldis', at: at('18:05'), asked: { ...asked, unanswered: 1, character_id: 92532650, character_name: 'Mara Kesh' } }] } })
+export const nobody_to_ask = page({ stops: route.stops.map(stop => ({ ...stop, cyno_pilots: 0 })) })
+export const cannot_ask = page({ can_ask: false })
+export const ask_failed = { ...planned, failed: 'That time has passed. Pick another' }
+export const watching = { ...stuck, route: { ...stuck.route as JumpRoute, watching_undock: true } }
+
+const rapier = { ship_name: 'Rapier', system_name: 'Oskeld' }
+export const cyno_pilots: JumpCynoPilot[] = [
+    { character_id: 92532650, character_name: 'Mara Kesh', can_be_asked: true, ships: [rapier] },
+    { character_id: 634915984, character_name: 'Oden Brask', can_be_asked: true, ships: [{ ship_name: 'Arazu', system_name: 'Tovrin' }, rapier] },
+    { character_id: 2112625428, character_name: 'Tivra Nohl of the Very Long Watch', can_be_asked: false, ships: [] },
+]

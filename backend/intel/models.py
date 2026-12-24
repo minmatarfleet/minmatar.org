@@ -3,6 +3,8 @@ import secrets
 from django.contrib.auth.models import User
 from django.db import models
 
+from app.models import MinmatarSoftDeleteModel
+
 
 def new_public_id() -> str:
     return secrets.token_urlsafe(8)
@@ -351,3 +353,111 @@ class CapitalSighting(models.Model):
 
     def __str__(self) -> str:
         return f"{self.pilot_id} {self.killmail_id}"
+
+
+class IntelStanding(models.Model):
+    """Where the alliance stands with one group (/intel/affiliations/)."""
+
+    class Standing(models.TextChoices):
+        FRIEND = "friend", "Friend"
+        FRENEMY = "frenemy", "Frenemy"
+        DEVELOPING = "developing", "Developing"
+        ENEMY = "enemy", "Enemy"
+        NEUTRAL = "neutral", "Neutral"
+
+    entity = models.OneToOneField(
+        IntelEntity, on_delete=models.CASCADE, related_name="standing"
+    )
+    standing = models.CharField(max_length=16, choices=Standing.choices)
+    set_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.entity}: {self.standing}"
+
+
+class IntelRecord(MinmatarSoftDeleteModel):
+    """One thing we wrote down about a group, and who may see it.
+
+    A structure, staging, ship cache, contact or note. They share a table so
+    that who can see them is decided once
+    (``intel.standings.access.visible_records``): read them through that,
+    never through ``objects``, in anything that answers a pilot.
+    """
+
+    class Kind(models.TextChoices):
+        STRUCTURE = "structure", "Structure"
+        STAGING = "staging", "Staging"
+        SHIP_CACHE = "ship_cache", "Ship cache"
+        CONTACT = "contact", "Contact"
+        NOTE = "note", "Note"
+
+    class Audience(models.TextChoices):
+        ALLIANCE = "alliance", "Everyone in the alliance"
+        FLEET_COMMANDERS = "fleet_commanders", "Fleet Commanders"
+        DIPLOMATS = "diplomats", "Diplomats"
+
+    class Purpose(models.TextChoices):
+        MAIN = "main", "Main staging"
+        CAPITALS = "capitals", "Capitals"
+        MILITIA = "militia", "Militia fleets"
+        OTHER = "other", "Other"
+
+    entity = models.ForeignKey(
+        IntelEntity, on_delete=models.CASCADE, related_name="records"
+    )
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    audience = models.CharField(max_length=20, choices=Audience.choices)
+    # Structures, stagings and ship caches.
+    solar_system_id = models.BigIntegerField(null=True, blank=True)
+    system_name = models.CharField(max_length=64, blank=True, default="")
+    place = models.CharField(max_length=100, blank=True, default="")
+    # Structures.
+    type_id = models.BigIntegerField(null=True, blank=True)
+    # Stagings.
+    purpose = models.CharField(
+        max_length=16, choices=Purpose.choices, blank=True, default=""
+    )
+    # Ship caches: [{"type_id", "name", "count"}], biggest ships first.
+    ships = models.JSONField(default=list, blank=True)
+    # Notes.
+    text = models.TextField(blank=True, default="")
+    # Contacts: their pilot, what they do, and who on our side talks to them.
+    character_id = models.BigIntegerField(null=True, blank=True)
+    character_name = models.CharField(max_length=64, blank=True, default="")
+    role = models.CharField(max_length=100, blank=True, default="")
+    discord_name = models.CharField(max_length=100, blank=True, default="")
+    our_character_id = models.BigIntegerField(null=True, blank=True)
+    our_character_name = models.CharField(
+        max_length=64, blank=True, default=""
+    )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    updated_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        indexes = [models.Index(fields=["entity", "kind"])]
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()} of {self.entity}"

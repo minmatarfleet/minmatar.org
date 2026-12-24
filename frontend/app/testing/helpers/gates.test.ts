@@ -93,6 +93,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'moons.manage#strict': (_is_superuser, user_permissions) => user_permissions.includes('moons.add_evemoon'),
     // New gate (capital intel): legacy mode also reads the feature (or_feature).
     'intel.capitals': (is_superuser) => is_superuser,
+    // New gate (#3875): legacy mode also reads the feature (or_feature).
+    'intel.standings': (is_superuser) => is_superuser,
     'intel.affiliations': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.change_intelaffiliation'),
     'intel.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_intelreport'),
     'intel.report': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.add_intelreport'),
@@ -143,6 +145,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.contracts.view_all': (is_superuser) => is_superuser,
     // New gate (#3883): only the Ships Testers group; legacy mode also reads the feature (or_feature).
     'freight.ships': (is_superuser) => is_superuser,
+    // New gate (#3882): only the Ship Orders Testers group; legacy mode also reads the feature (or_feature).
+    'market.ship_orders': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
     // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.
@@ -188,6 +192,9 @@ describe('gates manifest', () => {
 
         expect(can(context({ features: ['freight.ships'] }), 'freight.ships')).toBe(true)
         expect(can(context({}), 'freight.ships')).toBe(false)
+
+        expect(can(context({ features: ['market.ship_orders'] }), 'market.ship_orders')).toBe(true)
+        expect(can(context({}), 'market.ship_orders')).toBe(false)
 
         const member = context({ features: ['market.fitting_buy_orders.create'] })
         expect(can(member, 'market.fitting_buy_orders.create')).toBe(true)

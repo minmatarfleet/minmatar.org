@@ -251,6 +251,8 @@ class EveCharacterAsset(models.Model):
     # When the site first saw the ship at this place. ESI doesn't say how
     # long it has been there.
     here_since = models.DateTimeField(null=True, blank=True)
+    # Packaged ships of a kind stack. Older readers count rows.
+    quantity = models.PositiveIntegerField(default=1, db_default=1)
 
 
 class EveCharacterContract(EsiContractFields):

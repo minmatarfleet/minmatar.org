@@ -27,6 +27,9 @@ from market.models import (
     FittingBuyOrder,
     MarketSeedingOrder,
     MarketSeedingOrderLine,
+    ShipOrder,
+    ShipOrderLine,
+    ShipOrderSettings,
     FittingBuyOrderItem,
     FittingBuyOrderLine,
     FittingBuyJitaCheck,
@@ -986,3 +989,48 @@ class MarketSeedingOrderAdmin(admin.ModelAdmin):
     list_select_related = ("owner", "location")
     raw_id_fields = ("owner",)
     inlines = [MarketSeedingOrderLineInline]
+
+
+@admin.register(ShipOrderSettings)
+class ShipOrderSettingsAdmin(admin.ModelAdmin):
+    """One row: what a supplier earns, and how long an order waits."""
+
+    list_display = ("__str__", "markup_pct", "accept_days", "open_days")
+
+    def has_add_permission(self, request):
+        return (
+            super().has_add_permission(request)
+            and not ShipOrderSettings.objects.exists()
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class ShipOrderLineInline(admin.TabularInline):
+    model = ShipOrderLine
+    extra = 0
+    raw_id_fields = ("fitting",)
+
+
+@admin.register(ShipOrder)
+class ShipOrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "status",
+        "character",
+        "destination",
+        "supplier_character",
+        "price",
+        "ready_on",
+    )
+    list_filter = ("status", "destination")
+    list_select_related = ("character", "destination", "supplier_character")
+    raw_id_fields = (
+        "buyer",
+        "character",
+        "supplier",
+        "supplier_character",
+        "fitting_order",
+    )
+    inlines = [ShipOrderLineInline]

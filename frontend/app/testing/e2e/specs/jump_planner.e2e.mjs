@@ -37,6 +37,9 @@ test('Jump planner: pick a destination, a plan and another stop', async ({ visit
 
     await page.getByRole('radio', { name: 'Rest at both' }).check({ force: true })
     await page.waitForURL(/plan=rest_all/)
+    // Every stop stays shut when the block comes back.
+    await page.waitForTimeout(500)
+    assert.equal(await stops(page).getByRole('heading', { name: 'Stations' }).count(), 0)
 
     const before = await names(page)
     await stops(page).getByRole('button', { name: `Details of ${before[0]}` }).click()
@@ -86,4 +89,55 @@ test("Jump planner: another pilot's link shows the route, not their ship", async
     await stops(page).waitFor()
     assert.equal(await page.getByRole('combobox', { name: 'From' }).inputValue(), 'Amamake')
     assert.equal(await page.getByText('Member Pilot').count(), 0)
+}, SDE)
+
+for (const width of ['desktop', 'phone']) {
+    test(`Jump planner: ask for cynos and take the ask back (${width})`, async ({ visit }) => {
+        const { page } = await visit('member', ROUTE.replace('19:20', width === 'phone' ? '20:20' : '19:20'), { width })
+        await page.getByRole('button', { name: 'Ask for cynos' }).click()
+        const send = page.getByRole('button', { name: 'Send' })
+        await send.waitFor()
+        assert.equal(await page.getByRole('checkbox', { name: 'Vimeini' }).isChecked(), true)
+        // Nobody is there to ask.
+        assert.equal(await page.getByRole('checkbox', { name: 'Ignoitton' }).count(), 0)
+        await shot(page, `${width}-ask`)
+        await send.click()
+
+        await stops(page).getByText('Asked 2').filter({ visible: true }).waitFor()
+        await shot(page, `${width}-asked`)
+        // The ask is the route's, not the page's.
+        await page.reload()
+        await stops(page).getByText('Asked 2').filter({ visible: true }).waitFor()
+        await page.getByRole('button', { name: 'Take back the ask' }).click()
+        await page.getByRole('button', { name: 'Ask for cynos' }).waitFor()
+        assert.equal(await stops(page).getByText('Asked 2').count(), 0)
+    }, SDE)
+}
+
+test('Jump planner: choose which of your pilots can be asked', async ({ visit }) => {
+    const { page } = await visit('fc', PLANNER, { width: 'phone' })
+    const pilot = page.locator('#jump-cyno-pilots').getByRole('checkbox')
+    const open = async () => {
+        await page.getByRole('button', { name: 'Light cynos for others' }).click()
+        await page.getByText(/^Rapier in/).waitFor()
+    }
+    await open()
+    await shot(page, 'phone-light')
+    assert.equal(await pilot.isChecked(), true)
+    for (const wanted of [false, true]) {
+        await Promise.all([
+            page.waitForResponse(response => response.url().includes('jump_cyno_pilots_component') && response.request().method() === 'POST'),
+            page.locator('#jump-cyno-pilots').getByText('Fleet Commander').click(),
+        ])
+        await page.reload()
+        await open()
+        assert.equal(await pilot.isChecked(), wanted)
+    }
+}, SDE)
+
+test('Jump planner: ask to hear when a stuck ship can undock', async ({ visit }) => {
+    const { page } = await visit('member', `${PLANNER}?ship=73787&pilot=123458&from=30003067`, { width: 'phone' })
+    await page.getByRole('button', { name: 'Tell me when it can undock' }).click()
+    await page.getByText("You'll get a Discord message when it can undock.").waitFor()
+    await shot(page, 'phone-watching')
 }, SDE)

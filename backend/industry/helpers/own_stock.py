@@ -19,8 +19,7 @@ from industry.helpers.build_options import StockLine
 from industry.helpers.plan_stock import parse_stock_paste
 from industry.helpers.reported_facilities import facility_systems
 from industry.models import CharacterStock, PastedStock
-from market.models import FittingBuyOrderItem
-from market.models.fitting_buy_order import FittingBuyOrderStatus
+from market.helpers.fitting_buy_needs import order_needs
 
 # Kinds of materials that are worth storing without asking what uses them:
 # minerals and moon materials, components and datacores, reactions, ore,
@@ -98,18 +97,10 @@ def _materials(type_ids: Iterable[int]) -> set[int]:
     )
 
 
-def _fitting_order_types(type_ids: Iterable[int]) -> set[int]:
-    """The types among these that an open fitting order still has to buy:
-    Idle assets asks pilots for them (docs/idle-assets.md)."""
-    return set(
-        FittingBuyOrderItem.objects.filter(
-            buy_qty__gt=0, eve_type_id__in=set(type_ids)
-        )
-        .exclude(
-            order__status__in=FittingBuyOrderStatus.hidden_from_default_list()
-        )
-        .values_list("eve_type_id", flat=True)
-    )
+def _fitting_order_types() -> set[int]:
+    """The types fitting orders still have to buy: Idle assets asks pilots
+    for them (docs/idle-assets.md)."""
+    return {type_id for needs in order_needs() for type_id in needs.units}
 
 
 def store_character_stock(character: EveCharacter, assets: List[dict]) -> int:
@@ -118,7 +109,7 @@ def store_character_stock(character: EveCharacter, assets: List[dict]) -> int:
     """
     loose = _loose_items(assets, _system_by_location())
     types = {type_id for _, type_id in loose}
-    wanted = _materials(types) | _fitting_order_types(types)
+    wanted = _materials(types) | (types & _fitting_order_types())
     new = {key: units for key, units in loose.items() if key[1] in wanted}
     rows = CharacterStock.objects.filter(character=character)
     old = {

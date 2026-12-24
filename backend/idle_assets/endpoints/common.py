@@ -28,7 +28,7 @@ def hangar_row(hangar: Hangar) -> AssetHangar:
             AssetKind(type_id=type_id, type_name=name, count=count)
             for type_id, name, count in hangar.kinds()
         ],
-        ships=len(hangar.ships),
+        ships=hangar.count,
         characters=[
             AssetCharacter(character_id=character_id, character_name=name)
             for character_id, name in sorted(

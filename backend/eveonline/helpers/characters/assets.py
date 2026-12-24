@@ -221,6 +221,7 @@ def create_character_assets(character: EveCharacter, assets_data: List[dict]):
                 location_name=location_name,
                 character=character,
                 item_id=asset.item_id,
+                quantity=max(asset.quantity, 1),
                 root_location_id=root_id,
                 in_asset_safety=in_safety,
                 here_since=since if since and known_root == root_id else now,

@@ -141,10 +141,11 @@ class NpsiIngestTestCase(TestCase):
         mock_response.json.return_value = {"id": "99", "channel_id": "88"}
         mock_client.send_dm.return_value = mock_response
 
-        first = upsert_feed_item(self.source, self._item(), now=timezone.now())
-        second = upsert_feed_item(
-            self.source, self._item(), now=timezone.now()
-        )
+        # One item: _item() starts six days from now, so a second one could
+        # fall in the next second and be another event.
+        item = self._item()
+        first = upsert_feed_item(self.source, item, now=timezone.now())
+        second = upsert_feed_item(self.source, item, now=timezone.now())
         self.assertEqual(first["notified"], 1)
         self.assertEqual(second["notified"], 0)
         self.assertEqual(mock_client.send_dm.call_count, 1)

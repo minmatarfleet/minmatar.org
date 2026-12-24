@@ -25,6 +25,14 @@ CELERYBEAT_MARKET = [
         },
     ),
     (
+        "[Market] Follow ship orders",
+        {
+            "task": "market.tasks.follow_ship_orders",
+            "schedule": crontab(minute="9-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
         "[Market] Fetch Market Contracts",
         {
             "task": "market.tasks.fetch_eve_market_contracts",
@@ -842,6 +850,14 @@ CELERYBEAT_FEED = [
         {
             "task": "feed.tasks.poll_fw_contested_snapshots",
             "schedule": crontab(minute=50, hour="*"),
+        },
+    ),
+    (
+        # After the hourly reading of who holds what.
+        "[Universe] Tell pilots their capital can undock",
+        {
+            "task": "universe.tasks.tell_undock_watchers",
+            "schedule": crontab(minute=57, hour="*"),
         },
     ),
     (

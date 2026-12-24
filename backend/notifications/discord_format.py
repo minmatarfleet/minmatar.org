@@ -17,6 +17,8 @@ FEATURE_LABELS: dict[str, str] = {
     "agent": "Alliance assistant",
     "recruitment": "Recruitment",
     "freight": "Freight",
+    "jumps": "Jump planner",
+    "market": "Market",
 }
 
 # Discord embed accent colors (decimal).
@@ -32,6 +34,8 @@ FEATURE_COLORS: dict[str, int] = {
     "agent": 0x2B6CB0,  # alliance blue
     "recruitment": 0xF1D9A0,  # fleet yellow
     "freight": 0xC45C26,  # Minmatar-ish orange
+    "jumps": 0xB91C1C,  # fleet red
+    "market": 0xC45C26,  # Minmatar-ish orange
 }
 
 _DEFAULT_COLOR = 0x4A5568

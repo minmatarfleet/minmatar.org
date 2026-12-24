@@ -30,9 +30,9 @@ export const Offer = {
         const canvas = within(canvasElement)
         await userEvent.click(canvas.getByRole('button', { name: 'Offer to haul' }))
         const dialog = within(await within(document.body).findByRole('dialog'))
-        await expect(dialog.getByRole('radio', { name: /Nidhoggur/ })).toBeChecked()
+        await waitFor(() => expect(dialog.getByRole('radio', { name: /Nidhoggur/ })).toBeChecked())
         await waitFor(() => expect(dialog.getByText('2B of ships')).toBeVisible())
-        await expect(dialog.getByRole('button', { name: 'Offer to haul' })).toBeEnabled()
+        await waitFor(() => expect(dialog.getByRole('button', { name: 'Offer to haul' })).toBeEnabled())
     },
 }
 

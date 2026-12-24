@@ -1,0 +1,33 @@
+---
+/**
+ * Find any group in EVE from the Affiliations list. GET ?q=, three letters or more.
+ *
+ * no-error-refetch: the next letter typed searches again; the failure is a line in the results.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { IntelStandingResult } from '@dtypes/api.minmatar.org'
+import { find_groups } from '@helpers/api.minmatar.org/intel_standings'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100)
+let results: IntelStandingResult[] = []
+let failed = false
+if (query.length >= 3) {
+    try {
+        results = await find_groups(auth_token, query)
+    } catch (error) {
+        if ((error as Error).cause === 403) return HTTP_403_Forbidden()
+        failed = true
+    }
+}
+
+import StandingFindResults from '@components/blocks/affiliations/StandingFindResults.astro'
+---
+
+{failed ? <p role="alert">{t('intel.standings.failed')}</p> : <StandingFindResults results={results} query={query} />}

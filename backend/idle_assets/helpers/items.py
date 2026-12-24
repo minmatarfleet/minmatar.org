@@ -19,9 +19,8 @@ from eveonline.helpers.characters.identity import (
 )
 from idle_assets.helpers.places import Place, places
 from industry.models import CharacterStock
+from market.helpers.fitting_buy_needs import order_needs
 from market.helpers.pricing import get_prices_by_type_id
-from market.models import FittingBuyOrderItem
-from market.models.fitting_buy_order import FittingBuyOrderStatus
 
 # Below Jita, so the buyer saves the haul, and more than a pilot keeps after
 # hauling it there and paying sales tax.
@@ -53,21 +52,14 @@ class ItemContract:
 def _buyers(user) -> dict[int, list[tuple[object, int]]]:
     """Type -> (buyer's main, units) of every open order but the pilot's own,
     the oldest order first."""
-    rows = list(
-        FittingBuyOrderItem.objects.filter(buy_qty__gt=0)
-        .exclude(
-            order__status__in=FittingBuyOrderStatus.hidden_from_default_list()
-        )
-        .exclude(order__owner=user)
-        .order_by("order__created_at", "order_id")
-        .values_list("eve_type_id", "order__owner_id", "buy_qty")
-    )
-    mains = primary_characters_for_users({row[1] for row in rows})
+    orders = [needs for needs in order_needs() if needs.owner_id != user.id]
+    mains = primary_characters_for_users({needs.owner_id for needs in orders})
     out: dict[int, list[tuple[object, int]]] = defaultdict(list)
-    for type_id, owner_id, quantity in rows:
-        main = mains.get(owner_id)
+    for needs in orders:
+        main = mains.get(needs.owner_id)
         if main and main.alliance_id in FL33T_MEMBER_ALLIANCE_IDS:
-            out[type_id].append((main, quantity))
+            for type_id, quantity in needs.units.items():
+                out[type_id].append((main, quantity))
     return out
 
 

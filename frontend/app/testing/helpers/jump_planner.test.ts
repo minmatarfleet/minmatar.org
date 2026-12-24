@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import * as fixtures from '../../rust/fixtures/features/jump_planner'
-import { format_minutes, format_red, jump_map, jump_query, load_jump_page, parse_fatigue, parse_jump_choice, plan_label, swap_stop } from '@helpers/jump_planner'
+import { count_of, cyno_state, format_minutes, format_red, jump_map, jump_query, load_jump_page, parse_fatigue, parse_jump_choice, plan_label, run_jump_action, swap_stop } from '@helpers/jump_planner'
 
 const parse = (query: string) => parse_jump_choice(new URLSearchParams(query))
 
@@ -110,5 +110,60 @@ describe('load_jump_page', () => {
     it('forgets stops that were picked again, and a stop that is gone', async () => {
         expect((await load('ship=19722&stops=2,3&open=1')).choice).toMatchObject({ stops: [2, 3], open: 1 })
         expect((await load('ship=19722&stops=8,9&open=7')).choice).toMatchObject({ stops: [], open: -1 })
+    })
+})
+
+describe('cynos at a stop', () => {
+    const t = ((key: string) => `${key} ~COUNT`) as never
+    const asked = { asked: 3, unanswered: 1, character_id: null, character_name: '' }
+
+    it('says who lights, how far asking got, or how many could', () => {
+        expect(cyno_state({ asked: null, cyno_pilots: 4 }, t)).toEqual({ text: '4', faded: false })
+        expect(cyno_state({ asked: null, cyno_pilots: 0 }, t)).toEqual({ text: '0', faded: true })
+        expect(cyno_state({ asked, cyno_pilots: 4 }, t)).toEqual({ text: 'jump_planner.cyno.asked 3', faded: true })
+        expect(cyno_state({ asked: { ...asked, unanswered: 0 }, cyno_pilots: 4 }, t)).toMatchObject({ text: 'jump_planner.cyno.all_no ~COUNT' })
+        expect(cyno_state({ asked: { ...asked, character_id: 5, character_name: 'Mara' }, cyno_pilots: 4 }, t)).toEqual({ pilot: { id: 5, name: 'Mara' } })
+    })
+
+    it('counts one pilot as one', () => {
+        expect(count_of(1, 'pilots', t)).toBe('jump_planner.cyno.pilots_one 1')
+        expect(count_of(0, 'pilots', t)).toBe('jump_planner.cyno.pilots 0')
+    })
+})
+
+describe('run_jump_action', () => {
+    const run = async (query: string, form: [string, string][], status = 200) => {
+        const calls: { method: string, path: string, body: unknown }[] = []
+        vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+            calls.push({ method: init?.method ?? 'GET', path: new URL(String(input), 'http://api.test').pathname.split('/jump-planner')[1], body: init?.body ? JSON.parse(String(init.body)) : null })
+            return new Response(JSON.stringify({ id: 1, detail: 'That time has passed' }), { status, headers: { 'Content-Type': 'application/json' } })
+        }))
+        const data = new FormData()
+        for (const [name, value] of form) data.append(name, value)
+        await run_jump_action('token', new URLSearchParams(query), data)
+        return calls
+    }
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('asks for the ticked systems of the route in the address', async () => {
+        const [call] = await run('ship=19722&pilot=5&from=1&to=4&at=19:20&fatigue=0&stops=2,3&plan=rest_all&open=1', [['action', 'ask'], ['systems', '2'], ['systems', '4'], ['systems', 'x']])
+        expect(call).toMatchObject({ method: 'POST', path: '/asks' })
+        expect(call.body).toEqual({
+            ship_type_id: 19722, character_id: 5, from_system_id: 1, to_system_id: 4, leaving: '19:20', fatigue: 0, stops: '2,3', plan: 'rest_all',
+            system_ids: [2, 4], query: expect.not.stringContaining('open'),
+        })
+    })
+
+    it('takes an ask back and watches a system', async () => {
+        expect(await run('ship=1', [['action', 'take_back'], ['ask_id', '7']])).toMatchObject([{ method: 'DELETE', path: '/asks/7' }])
+        expect(await run('ship=1&pilot=2&from=3', [['action', 'watch']])).toMatchObject([{ method: 'POST', path: '/undock-watches', body: { ship_type_id: 1, character_id: 2, system_id: 3 } }])
+    })
+
+    it('does nothing for an action it does not know', async () => {
+        expect(await run('ship=1', [['action', 'jump']])).toEqual([])
+    })
+
+    it('says why it was refused', async () => {
+        await expect(run('ship=1', [['action', 'ask']], 400)).rejects.toThrow('That time has passed')
     })
 })

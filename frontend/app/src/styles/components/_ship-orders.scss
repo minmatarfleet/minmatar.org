@@ -1,0 +1,50 @@
+/* Shared by the Ship orders tabs (blocks/ship_orders/*.astro). */
+
+.ship-orders {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+}
+
+.ship-orders__error {
+    color: var(--fleet-red);
+}
+
+.ship-orders__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    padding: var(--space-s) var(--space-m);
+    background-color: var(--component-background);
+    border: 1px solid var(--border-color-hover);
+}
+
+/* A ship's render, as small as a row needs it. */
+.ship-orders__ship {
+    display: block;
+    width: var(--space-xl);
+    height: var(--space-xl);
+    object-fit: cover;
+}
+
+.viewport-layout .ship-orders__muted {
+    color: var(--faded);
+    font-size: var(--step--1);
+}
+
+.ship-orders__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+}
+
+@media (max-width: 48rem) {
+    .ship-orders__card {
+        padding: var(--space-s);
+    }
+
+    .ship-orders__buttons {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

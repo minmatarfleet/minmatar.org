@@ -622,7 +622,7 @@ class StoreStockTestCase(OwnFixtures):
                 buy_qty=0
             ),
             lambda: FittingBuyOrder.objects.filter(pk=order.pk).update(
-                status="completed"
+                status="pending_fitting"
             ),
         ):
             FittingBuyOrder.objects.update(status="draft")

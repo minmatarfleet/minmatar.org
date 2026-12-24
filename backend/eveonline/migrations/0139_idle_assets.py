@@ -25,4 +25,9 @@ class Migration(migrations.Migration):
             name="root_location_id",
             field=models.BigIntegerField(blank=True, null=True),
         ),
+        migrations.AddField(
+            model_name="evecharacterasset",
+            name="quantity",
+            field=models.PositiveIntegerField(db_default=1, default=1),
+        ),
     ]

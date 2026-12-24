@@ -1,0 +1,48 @@
+---
+/** The frame of the three Ship orders pages: who may see them, the tabs, and the tab's partial. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { ship_orders_tabs } from '@helpers/page_tabs'
+
+interface Props {
+    tab:        'order' | 'yours' | 'supply';
+    partial:    string;
+}
+
+const { tab, partial } = Astro.props
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+
+const title = t('ship_orders.title')
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: title, accumulated_path: '/market/ship-orders/' },
+]
+---
+
+<Viewport title={title} meta_description={t('ship_orders.meta_description')} components={{ confirm_dialog: true }}>
+    <PageWide
+        cover={{
+            image: '/images/market-cover.jpg',
+            image_990: '/images/market-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        sticky={true}
+        breadcrumbs={breadcrumbs}
+    >
+        <PageHeading
+            slot="header"
+            title={title}
+            tabs={ship_orders_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.ship_orders_label')}
+            active_tab={tab}
+        />
+        <LazyPartial url={partial} />
+    </PageWide>
+</Viewport>

@@ -70,7 +70,7 @@ class CreateCharacterAssetsTestCase(TestCase):
                 "location_flag": "Hangar",
                 "location_id": 8001,
                 "location_type": "station",
-                "quantity": 1,
+                "quantity": 3,
                 "type_id": self.ship_type.id,
             },
             {
@@ -95,6 +95,7 @@ class CreateCharacterAssetsTestCase(TestCase):
         saved = EveCharacterAsset.objects.get(character=character)
         self.assertEqual("Test Frigate", saved.type_name)
         self.assertEqual(7001, saved.item_id)
+        self.assertEqual(3, saved.quantity)
 
     @patch("eveonline.helpers.characters.assets.EsiClient")
     def test_cached_ship_after_different_ship_uses_correct_type_id(
