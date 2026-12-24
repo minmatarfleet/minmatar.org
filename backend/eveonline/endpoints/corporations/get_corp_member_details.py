@@ -100,6 +100,7 @@ def get_corp_member_access(request, corporation_id: int):
             request.user, corporation
         ),
         "activity_focus": corporation.activity_focus,
+        "recruitment_active": corporation.recruitment_active,
     }
 
 

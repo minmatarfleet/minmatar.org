@@ -73,6 +73,7 @@ export type AffiliationImpact = ApiResponse<'AffiliationImpact'>
 export type CorporationMemberAccess = ApiResponse<'CorporationMemberAccess'>
 export type CorporationMemberStatusBulk = ApiResponse<'CorporationMemberStatusBulkResponse'>
 export type CorporationMemberStatusBulkAction = ApiRequest<'CorporationMemberStatusBulkRequest'>['action']
+export type CorporationTakesApplications = ApiResponse<'CorporationTakesApplications'>
 export type CorporationActivityFocus = ApiResponse<'CorporationActivityFocus'>
 export type CorporationActivityFocusUpdate = ApiRequest<'CorporationActivityFocusUpdate'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>

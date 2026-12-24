@@ -578,9 +578,13 @@ SETTINGS: dict[str, Setting] = {
             "highlights",
             "activity_summary",
             "activity_focus",
+            "recruitment_active",
             "requirements",
         ),
-        labels={"requirements": "interview topics"},
+        labels={
+            "recruitment_active": "takes applications",
+            "requirements": "interview topics",
+        },
         corporation_id=lambda corporation: corporation.corporation_id,
     ),
     "applications.CorporationRequirement": Setting(

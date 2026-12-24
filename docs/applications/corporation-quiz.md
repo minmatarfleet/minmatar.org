@@ -15,8 +15,9 @@ The screens and why they look that way are in [the design](../design/corporation
 ## Who can be the result
 
 Recruiting corporations that list when they play: every one in the alliance, and the associates whose profile says they mine
-(Minmatar Extraction Company is one). **A corporation without timezones is never a result**: its CEO adds them under
-Settings on the corporation's page.
+(Minmatar Extraction Company is one). **A corporation without timezones is never a result**: staff set
+them in Django admin (`EveCorporation.timezones`). One that has turned applications off isn't either
+([own-application.md](own-application.md#turning-applications-off)).
 
 ## The matching rule
 
