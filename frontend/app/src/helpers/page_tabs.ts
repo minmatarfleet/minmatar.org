@@ -108,15 +108,14 @@ export function exports_tabs(t: Translate, translatePath: TranslatePath): PageHe
     return [...freight_tabs(t, translatePath, false), { id: 'exports', label: t('exports.tab'), href: translatePath(EXPORTS_PATH) }]
 }
 
-/** Assets nobody uses (docs/idle-assets.md). Hidden for now: no other page links here. The API says who has the last three. */
+/** Pilots' ships (docs/idle-assets.md). Hidden for now: no other page links here. The API says who has the last three. */
 export function assets_tabs(
     t: Translate,
     translatePath: TranslatePath,
     { corporation = false, alliance = false, settings = false } = {},
 ): PageHeadingTab[] {
     return [
-        { id: 'idle', label: t('assets_page.tab.idle'), href: translatePath('/assets/') },
-        { id: 'everything', label: t('assets_page.tab.everything'), href: translatePath('/assets/everything/') },
+        { id: 'mine', label: t('assets_page.tab.mine'), href: translatePath('/assets/') },
         ...(corporation ? [{ id: 'corporation', label: t('assets_page.tab.corporation'), href: translatePath('/assets/corporation/') }] : []),
         ...(alliance ? [{ id: 'alliance', label: t('assets_page.tab.alliance'), href: translatePath('/assets/alliance/') }] : []),
         ...(settings ? [{ id: 'settings', label: t('assets_page.tab.settings'), href: translatePath('/assets/settings/'), icon: 'cog' as const }] : []),

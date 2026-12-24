@@ -63,6 +63,10 @@ The member's role follows through the membership save (`tribes.signals` → `syn
 
 On the website the tab is `TribeGroupMembersGallery`; each picker is an htmx form posting to `tribe_group_members_component?membership=<id>`, which renders the tab again with a saved / error line (`helpers/fetching/tribe_group_members_section.ts`, options from `helpers/tribe_member_ranks.ts`). Opening and closing the pickers is Alpine state on the tab.
 
+## Discord channel
+
+**Only superusers choose a group's or a tribe's Discord channel**, on the site, in the Django admin and through an assistant (`can_link_channel`, `set_group_channel`). BearThatCares, Dec 24, 2026: "I don't want tribe chiefs to be able to snoop into other channels". Chiefs see the channel's name and keep the other settings of the section. The list of text channels, which includes private ones by name, is whole for superusers and holds only their own groups' channels for chiefs. The channel search in Admin is for whoever runs the help ticket settings. Voice channels are still listed for anyone who may create an event, which picks one.
+
 ## External Discord server
 
 A group can have a second Discord server (`TribeExternalGuild`, e.g. Pulse / Fishermen): its active members can join it from the site and get its member role there (`tribes/helpers/external_guild.py`).
@@ -110,7 +114,7 @@ Holders of `tribes.configure` (a `staff` feature: the `tribes.change_tribegroup`
 | PUT | `/api/tribes/groups/{id}/grants` | `{code, granted}`: give or take a pilot feature for the group's members. **Superusers only** (403 for staff holding `tribes.configure`) |
 | PUT | `/api/tribes/groups/{id}/requirements/{requirement_id}/lock` | `{locked}` |
 | PUT | `/api/tribes/groups/{id}/ranks/{rank_id}/lock` | `{locked}` |
-| PATCH | `/api/tribes/{tribe_id}/settings` | a tribe's `description`, `discord_channel_id` and `discord_guild_id` (null clears the last two) |
+| PATCH | `/api/tribes/{tribe_id}/settings` | a tribe's `description`, `discord_channel_id` (superusers only) and `discord_guild_id` (null clears the last two) |
 | GET | `/api/tribes/config-log?tribe_id=&group_id=&limit=&offset=` | the configuration log, newest first (limit up to 100) |
 
 - **Switches.** `PATCH /groups/{id}/publishing` no longer lets a chief flip `fleets_enabled`, `events_enabled`, `allow_open_fleets` or `allow_alliance_posts` (403). Sending the current value back is not a change, so older forms keep working. The settings form no longer shows these four; they live in the Rules section.

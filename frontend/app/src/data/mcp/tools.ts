@@ -6,7 +6,7 @@
 
 export const GROUP_TOOLS = {
     account: ['whoami', 'get_rules'],
-    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet'],
+    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet', 'analyze_combat_log', 'make_battle_report', 'schedule_fleet', 'set_fleet_ships', 'sort_fleet_fights', 'change_fleet_commanders'],
     ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting', 'plan_training'],
     srp: ['check_srp', 'list_srp_requests'],
     tribes: ['get_tribe'],
@@ -19,7 +19,8 @@ export const GROUP_TOOLS = {
     learning: ['get_learning', 'find_a_mentor'],
     tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'search_site'],
     team: ['list_team_tasks'],
-    applicants: ['list_group_applicants', 'set_group_channel'],
+    applicants: ['list_group_applicants'],
+    group_channels: ['set_group_channel'],
     surveys: ['get_survey_results'],
     affiliations: ['change_standing', 'save_group_record'],
     prices: ['change_freight', 'change_srp_amount'],
@@ -55,5 +56,5 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
     pricing: ['account', 'prices', 'requests', ...MEMBER_GROUPS],
     market: ['account', 'market', 'stocking', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
-    superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'requests', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    superuser: ['account', 'team', 'applicants', 'group_channels', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'requests', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

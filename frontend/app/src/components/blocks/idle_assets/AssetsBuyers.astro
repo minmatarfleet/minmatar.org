@@ -1,0 +1,109 @@
+---
+/** Places where a freighter pilot buys the pilot's idle ships: the offer, then the contract to make for it. */
+import type { AssetHangar } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    hangars: AssetHangar[];
+}
+
+const { hangars } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_type_icon } from '@helpers/eve_image'
+import { assets_isk } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted } from '@helpers/text'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import AssetsOffer from '@components/blocks/idle_assets/AssetsOffer.astro'
+
+const PICTURES = 4
+---
+
+<section class="[ assets-buyers ]" aria-labelledby="assets-buyers">
+    <h2 id="assets-buyers">{t('assets_page.offers')}</h2>
+    <DataGrid columns={[]} template="var(--assets_buyers_columns)" min_width="0" variant="ledger" aria-labelledby="assets-buyers">
+        <Fragment slot="header">
+            <span role="columnheader">{t('assets_page.col.where')}</span>
+            <span role="columnheader" class="[ assets-buyers__wide ]">{t('assets_page.col.ships')}</span>
+            <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth')}</span>
+            <span role="columnheader" class="[ data-grid-numeric assets-buyers__wide ]">{t('assets_page.col.offer')}</span>
+        </Fragment>
+        {hangars.map((hangar, index) =>
+            <div class="[ data-grid-row ][ assets-buyers__line ]" role="row">
+                <div role="cell" class="[ assets-buyers__where ]">
+                    <strong>{hangar.place.system_name ?? t('assets_page.unknown_place')}</strong>
+                    <small>{hangar.place.station}</small>
+                </div>
+                <div role="cell" class="[ assets-buyers__ships ]">
+                    {hangar.kinds.slice(0, PICTURES).map((kind) => <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt="" title={kind.type_name} loading="lazy" />)}
+                    <span aria-hidden="true">{number_thousand_separator(hangar.ships)}</span>
+                    <span class="[ visually-hidden ]">{counted(t, 'assets_page.ships', hangar.ships)}</span>
+                </div>
+                <strong role="cell" class="[ data-grid-numeric ]">{assets_isk(hangar.worth)}</strong>
+                <div role="cell" class="[ assets-buyers__offer ]"><AssetsOffer hangar={hangar} id={`assets-offer-${index}`} /></div>
+            </div>
+        )}
+    </DataGrid>
+</section>
+
+<style lang="scss">
+    .assets-buyers {
+        --assets_buyers_columns: minmax(0, 1.2fr) minmax(0, 1fr) 7rem 15rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .assets-buyers__line {
+        min-height: var(--space-2xl);
+    }
+
+    .assets-buyers__where {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        color: var(--highlight);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .assets-buyers__ships {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+
+        span {
+            margin-inline-start: var(--space-3xs);
+            color: var(--faded);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .assets-buyers {
+            --assets_buyers_columns: minmax(0, 1fr) auto;
+        }
+
+        .assets-buyers__wide {
+            display: none;
+        }
+
+        .assets-buyers__ships {
+            grid-row: 2;
+        }
+
+        .assets-buyers__offer {
+            grid-row: 3;
+            grid-column: 1 / -1;
+        }
+    }
+</style>

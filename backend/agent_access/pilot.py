@@ -203,6 +203,11 @@ def group_chief(principal: Principal) -> bool:
     return principal.user.is_superuser or bool(principal.leads.tribes)
 
 
+def superuser(principal: Principal) -> bool:
+    """What the website keeps for superusers, with any sign-in."""
+    return principal.user.is_superuser
+
+
 def team_leader(principal: Principal) -> bool:
     """Gives tasks on the site: leads a corporation, a tribe group or a
     manage screen (or a superuser)."""
@@ -424,7 +429,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_freight": freight_manager,
     "change_srp_amount": srp_amounts_manager,
     "change_market_tracking": market_manager,
-    "set_group_channel": group_chief,
+    "set_group_channel": superuser,
     "schedule_fleet": fleet_scheduler,
     "set_fleet_ships": fleet_commander,
     "sort_fleet_fights": fleet_commander,

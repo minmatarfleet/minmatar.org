@@ -28,7 +28,7 @@ try {
 } catch (caught) {
     const why = error_text(caught, failed)
     error = why === 'Not found' ? failed : why
-    hangar = (await get_idle_assets(auth_token).catch(() => null))?.rest.find(({ offer }) => offer?.offer_id === offer_id)
+    hangar = (await get_idle_assets(auth_token).catch(() => null))?.hangars.find(({ offer }) => offer?.offer_id === offer_id)
 }
 
 import AssetsSale from '@components/blocks/idle_assets/AssetsSale.astro'

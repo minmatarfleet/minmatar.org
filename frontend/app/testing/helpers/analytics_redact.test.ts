@@ -45,12 +45,26 @@ describe("analytics redaction", () => {
         expect(event.properties.elements_chain).not.toMatch(/2112625428|30002512/);
     });
 
+    test("a search on the assets pages leaves their address, other searches stay", () => {
+        const event = redact({
+            event: "$pageview",
+            properties: {
+                $current_url: "https://my.minmatar.org/assets/alliance/?by=ship&find=Mira+Tash&reason=never_used",
+                $referrer: "https://my.minmatar.org/es/assets/?find=Hek",
+                other: "https://my.minmatar.org/ships/?find=drake",
+            },
+        });
+        expect(event.properties.$current_url).toBe("https://my.minmatar.org/assets/alliance/?by=ship&find=[redacted]&reason=never_used");
+        expect(event.properties.$referrer).not.toContain("Hek");
+        expect(event.properties.other).toContain("drake");
+    });
+
     test("clicks on the assets pages aren't recorded, elsewhere they are", () => {
         const at = (pathname: string) => {
             vi.stubGlobal("location", { pathname });
             return redact({ event: "$autocapture", properties: { $el_text: "Hek" } });
         };
-        expect(at("/assets/everything/")).toBeNull();
+        expect(at("/assets/alliance/")).toBeNull();
         expect(at("/market/freight/exports/3/")).toBeNull();
         expect(at("/fleets/")).not.toBeNull();
         vi.unstubAllGlobals();

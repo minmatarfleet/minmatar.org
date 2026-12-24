@@ -115,7 +115,7 @@ It doesn't stop a message: the sender checks who may get one.
 | `freight.ships.check` | Freight managers, when a new hauler's first offer waits for them | Discord (on) |
 | `market.ship_orders.buyer` | A pilot who ordered ships ([ship orders](../ship-orders.md)): taken, given back, ready to accept, released, nobody took it | Discord (on) |
 | `market.ship_orders.supplier` | Pilots who can supply, when ships are ordered; and an order's supplier: contract problem, accepted, cancelled, released | Discord (on) |
-| `assets.ship_ask` | A pilot whose idle ship a CEO, director or organizer wants at staging ([idle assets](../idle-assets.md)): I'll move it / Keep it there, or I'll sell it on the page. Never names a place. Three a week at most | Discord (on) |
+| `assets.ship_ask` | A pilot whose idle ship a CEO, director or executor wants at staging ([idle assets](../idle-assets.md)): I'll move it / Keep it there, or I'll sell it on the page. Never names a place. Three a week at most | Discord (on) |
 | `assets.item_ask` | A pilot who has items our fitting orders need, asked the same way: I'll sell them / Keep them | Discord (on) |
 | `assets.export_offer` | A pilot with idle ships a freighter pilot offers to buy ([idle assets](../idle-assets.md)): how much for how many, and See the offer. Never names a place. Two a week at most | Discord (on) |
 | `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |

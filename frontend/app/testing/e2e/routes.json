@@ -53,7 +53,6 @@
         { "path": "/industry/loyalty/offers/", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },
         { "path": "/universe/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/assets/", "expect": { "outsider": 403, "member": 403, "fc": 403, "hoarder": 200 }, "phone": "hoarder" },
-        { "path": "/assets/everything/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },
         { "path": "/assets/corporation/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },
         { "path": "/assets/alliance/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },
         { "path": "/assets/settings/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },

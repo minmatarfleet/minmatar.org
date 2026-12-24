@@ -56,7 +56,7 @@ no tools to anyone, superusers included. An app that still calls one gets "Unkno
 
 | Area | Tools | Who, once the area is on |
 | --- | --- | --- |
-| `fleets` | `list_fleets`, `get_fleet`, `list_battle_reports` | every pilot |
+| `fleets` | `list_fleets`, `get_fleet`, `list_battle_reports`, `analyze_combat_log` (`fight_tools.py`: reads a pasted log of at most 50,000 characters and keeps nothing) | every pilot |
 | `ships` | `get_my_characters`, `check_readiness`; also opens `list_doctrines`, `get_doctrine` and `get_fitting` to every pilot | every pilot |
 | `srp` | `check_srp`, `list_srp_requests` | every pilot |
 | `tribes` | `get_tribe`; `list_group_applicants` | every pilot; whoever leads a tribe group (`group_chief`) |
@@ -114,11 +114,16 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
 for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
 change them on the site (`affiliations_editor`), and what market hubs keep in stock for the Market group (`market_manager`, the
-`market.manage` feature), and a tribe group's Discord channel for its chiefs are **right away**. Freight prices and SRP amounts start as **needs approval**:
+`market.manage` feature), and a tribe group's Discord channel for superusers are **right away**. Freight prices and SRP amounts start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
 | `fleets` | `answer_fleet` | coming or not, one character's ship, Logi FC |
+| `fleets` | `schedule_fleet` | schedules, edits or copies a fleet. For whoever may on the site: `fleets.create`, a tribe group's fleet hosts, or `fleets.manage_any` |
+| `fleets` | `set_fleet_ships` | a fleet's added ships and refits, and how many of each hull it wants. For its FC |
+| `fleets` | `sort_fleet_fights` | a past fleet's merges, splits and named parts. For its FC |
+| `fleets` | `change_fleet_commanders` | who shares command of a Mumble fleet. For its FC |
+| `fleets` | `make_battle_report` | a new battle report, or the pilot's own one |
 | `ships` | `plan_training` | one character's queue of ships to train for |
 | `tasks` | `act_on_task` | done, later, not now, bring back, take, hand back, comment |
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
@@ -130,6 +135,17 @@ change them on the site (`affiliations_editor`), and what market hubs keep in st
 | `tribes` | `set_group_channel` | the Discord channel a tribe group's pings, posts and events go to |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 | any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
+
+**What the fleet tools leave to the site** (`fleet_tools.py`, `fight_tools.py`):
+
+- No ping, ever. The site pings an audience that isn't on the schedule as soon as a fleet is saved for it, so those are refused.
+- Private fleets don't exist for these tools, and an undisclosed campaign can't be picked.
+- Cancelling, starting, voice options and moving a fleet to another tribe group stay on the site. A fleet that is over can't be edited.
+- A fleet's FC is whoever the site's `_fleet_manager` says: its creator while they are in the community, `fleets.manage_any` or
+  `fleets.delete`. A pilot who may not schedule fleets, and is the FC of none, isn't offered the FC tools.
+- A co-FC is a pilot who can see the fleet. The site's own field takes any character.
+- A new battle report is for members, unless the pilot asks for anyone with the link.
+- Someone else's words, such as another FC's briefing, are in a preview by their length and a mark only.
 
 **An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
 it and no more. Both must be on for its tools here.
@@ -185,7 +201,8 @@ pilots than now, since a leak can't be taken back. Setting a main alliance and c
 about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
 
-**A group's Discord channel** (`tribe_tools.py`). For the group's chiefs, its tribe's chief and superusers, right away. The channel is
+**A group's Discord channel** (`tribe_tools.py`). For superusers only (the `superuser` gate), right away. BearThatCares, Dec 24, 2026: chiefs shouldn't
+be able to look into other channels, so the website keeps it for superusers too ([group-settings.md](../tribes/group-settings.md#discord-channel)). The channel is
 picked by name or id from the main server's text channels, the list its Discord settings page shows. It changes no rights on Discord:
 `create_channel` and `set_channel_permissions` do that, for a superuser's admin sign-in. A channel those tools make is in the list at
 once; one made on Discord can take 10 minutes.

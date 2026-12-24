@@ -4,8 +4,14 @@ and the chief tools (About edit, stepping down)."""
 import json
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.auth.models import Permission
-from django.test import Client, TestCase, override_settings
+from django.test import (
+    Client,
+    RequestFactory,
+    TestCase,
+    override_settings,
+)
 
 from audit.models import AuditEntry
 from groups.features.registry import FEATURE_DEFINITIONS
@@ -15,6 +21,7 @@ from notifications.models import (
     NotificationDelivery,
     NotificationPreference,
 )
+from tribes.admin import TribeAdmin, TribeGroupAdmin
 from tribes.models import (
     Tribe,
     TribeChiefVolunteer,
@@ -443,6 +450,41 @@ class ConfigurationTestCase(TestCase):
         self.assertEqual(change.tribe_group, self.group)
 
     # ---- tribe settings ---------------------------------------------
+
+    def test_staff_who_configure_tribes_cannot_choose_a_channel(self):
+        path = f"/{self.tribe.pk}/settings"
+        refused = self._call(
+            "patch", path, self.staff, {"discord_channel_id": 123456}
+        )
+        self.assertEqual(refused.status_code, 403, refused.content)
+        self.tribe.refresh_from_db()
+        self.assertIsNone(self.tribe.discord_channel_id)
+        saved = self._call(
+            "patch",
+            path,
+            self.staff,
+            {"description": "New words", "discord_channel_id": None},
+        )
+        self.assertEqual(saved.status_code, 200, saved.content)
+
+    def test_staff_cannot_choose_a_channel_in_the_django_admin(self):
+        for model_admin in (
+            TribeAdmin(Tribe, admin.site),
+            TribeGroupAdmin(TribeGroup, admin.site),
+        ):
+            pages = [model_admin, *model_admin.get_inline_instances(None)]
+            for page in pages:
+                if getattr(page, "model", None) not in (Tribe, TribeGroup):
+                    continue
+                for user, locked in ((self.staff, True), (self.root, False)):
+                    request = RequestFactory().get("/")
+                    request.user = user
+                    with self.subTest(page=page, user=user.username):
+                        self.assertEqual(
+                            "discord_channel_id"
+                            in page.get_readonly_fields(request),
+                            locked,
+                        )
 
     def test_tribe_settings(self):
         path = f"/{self.tribe.pk}/settings"

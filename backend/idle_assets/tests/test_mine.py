@@ -9,8 +9,16 @@ from django.db import connection
 from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+from esi.models import Token
+from eveuniverse.models import EveDogmaAttribute, EveTypeDogmaAttribute
 
-from eveonline.models import EveCharacter, EveLocation
+from eveonline.models import (
+    EveCharacter,
+    EveCharacterKillmail,
+    EveCharacterKillmailAttacker,
+    EveCharacterSkill,
+    EveLocation,
+)
 from groups.models import UserCommunityStatus
 from idle_assets.models import PrivateAssets
 from idle_assets.tests.base import (
@@ -37,7 +45,8 @@ from market.models import FittingBuyOrder, FittingBuyOrderItem
 class AccessTests(IdleAssetsBase):
     PATHS = (
         ("get", "/mine", None),
-        ("get", "/mine/everything", None),
+        ("get", "/mine/overview", None),
+        ("get", f"/mine/ships?by=ship&key={DRAKE}", None),
         ("put", "/privacy", {"private": True}),
     )
 
@@ -70,11 +79,20 @@ class AccessTests(IdleAssetsBase):
 
 
 class IdleShipsTests(IdleAssetsBase):
+    def reasons(self, user=None):
+        """Reason -> how many ships, of those that have any."""
+        page = self.read("/mine/overview", user or self.pilot)
+        return {
+            row["reason"]: row["ships"]
+            for row in page["reasons"]
+            if row["ships"]
+        }
+
     def test_a_doctrine_ship_far_away_is_brought_to_staging(self):
         self.doctrine(TYPHOON, self.staging)
         self.own(self.pilot, TYPHOON, HEK_STATION, count=2)
         page = self.read("/mine", self.pilot)
-        self.assertEqual([], page["rest"])
+        self.assertEqual({"wrong_place": 2}, self.reasons())
         (card,) = page["bring"]
         self.assertEqual(
             ("Typhoon", 2, "Hek", HEK, "Amamake", KEEPSTAR),
@@ -117,34 +135,24 @@ class IdleShipsTests(IdleAssetsBase):
         )
         self.assertTrue(cards[0]["is_capital"])
 
-    def test_other_ships_are_left_by_place(self):
+    def test_a_ship_we_have_no_use_for_is_not_in_the_wrong_place(self):
         self.own(self.pilot, DRAKE, HEK_STATION, count=2)
-        self.own(self.pilot, TYPHOON, HEK_STATION)
-        self.own(self.pilot, DRAKE, DAL_STATION)
+        self.assertEqual({"never_used": 2}, self.reasons())
         page = self.read("/mine", self.pilot)
-        self.assertEqual([], page["bring"])
-        self.assertEqual(
-            [("Hek", 3, 300 * MILLION), ("Dal", 1, 50 * MILLION)],
-            [
-                (row["place"]["system_name"], row["ships"], row["worth"])
-                for row in page["rest"]
-            ],
-        )
-        self.assertEqual(
-            [("Typhoon", 1), ("Drake", 2)],
-            [
-                (kind["type_name"], kind["count"])
-                for kind in page["rest"][0]["kinds"]
-            ],
-        )
+        # Nobody buys there either.
+        self.assertEqual(([], []), (page["bring"], page["hangars"]))
 
     def test_a_hull_flown_in_the_last_90_days_is_not_idle(self):
         self.own(self.pilot, DRAKE, HEK_STATION)
         self.own(self.pilot, TYPHOON, HEK_STATION)
         self.flew(self.pilot, DRAKE, days_ago=89)
         self.flew(self.pilot, TYPHOON, days_ago=91)
-        (row,) = self.read("/mine", self.pilot)["rest"]
-        self.assertEqual(["Typhoon"], [k["type_name"] for k in row["kinds"]])
+        self.assertEqual({"not_used_lately": 1}, self.reasons())
+        (row,) = self.ships("mine", self.pilot, reason="not_used_lately")
+        self.assertEqual("Typhoon", row["type_name"])
+        (drake,) = self.ships("mine", self.pilot, key=DRAKE)
+        used = (timezone.now() - timedelta(days=89)).date().isoformat()
+        self.assertEqual((None, used), (drake["reason"], drake["last_used"]))
 
     def test_any_of_the_pilots_characters_flying_it_counts(self):
         alt = EveCharacter.objects.create(
@@ -154,7 +162,7 @@ class IdleShipsTests(IdleAssetsBase):
         member = self.flew(self.pilot, DRAKE, days_ago=1)
         member.character_id = alt.character_id
         member.save()
-        self.assertEqual([], self.read("/mine", self.pilot)["rest"])
+        self.assertEqual({}, self.reasons())
 
     def test_a_ship_changed_into_during_a_fleet_counts(self):
         self.own(self.pilot, DRAKE, HEK_STATION)
@@ -165,50 +173,137 @@ class IdleShipsTests(IdleAssetsBase):
             solar_system_id=HEK,
             solar_system_name="Hek",
         )
-        self.assertEqual([], self.read("/mine", self.pilot)["rest"])
+        self.assertEqual({}, self.reasons())
 
-    def test_where_we_fly_and_worthless_hulls_are_not_idle(self):
+    def killmail(self, killmail_id, victim_id, ship, days_ago, reader=None):
+        return EveCharacterKillmail.objects.create(
+            id=killmail_id,
+            killmail_id=killmail_id,
+            killmail_hash="x",
+            solar_system_id=HEK,
+            ship_type_id=ship,
+            killmail_time=timezone.now() - timedelta(days=days_ago),
+            victim_character_id=victim_id,
+            character=(reader or self.pilot).evecharacter_set.first(),
+        )
+
+    def test_a_kill_or_a_loss_counts_as_used(self):
+        for type_id in (DRAKE, TYPHOON, REVELATION):
+            self.own(self.pilot, type_id, HEK_STATION)
+        # A loss in a Drake, a kill in a Typhoon, and a Revelation they shot.
+        self.killmail(1, 101, DRAKE, days_ago=5)
+        kill = self.killmail(2, 999, REVELATION, days_ago=100)
+        EveCharacterKillmailAttacker.objects.create(
+            killmail=kill, character_id=101, ship_type_id=TYPHOON
+        )
+        self.assertEqual(
+            {"not_used_lately": 1, "wrong_place": 1}, self.reasons()
+        )
+        (row,) = self.ships("mine", self.pilot, key=REVELATION)
+        self.assertEqual(
+            ("wrong_place", None), (row["reason"], row["last_used"])
+        )
+
+    def needs_skill(self, type_id, skill_id, level):
+        for attribute_id, value in ((182, skill_id), (277, level)):
+            EveTypeDogmaAttribute.objects.create(
+                eve_type_id=type_id,
+                eve_dogma_attribute=EveDogmaAttribute.objects.get_or_create(
+                    id=attribute_id, defaults={"name": str(attribute_id)}
+                )[0],
+                value=value,
+            )
+
+    def train(self, character, skill_id, level):
+        EveCharacterSkill.objects.create(
+            character=character,
+            skill_id=skill_id,
+            skill_name="x",
+            skill_points=0,
+            skill_level=level,
+        )
+
+    def test_a_hull_no_character_can_fly(self):
+        self.doctrine(TYPHOON, self.staging)
+        self.own(self.pilot, TYPHOON, HEK_STATION)
+        self.needs_skill(TYPHOON, 3336, 3)
+        main = self.pilot.evecharacter_set.first()
+        alt = EveCharacter.objects.create(
+            character_id=111, character_name="Alt", user=self.pilot
+        )
+        self.train(main, 3336, 2)
+        # The alt's skills aren't read: it may be able to.
+        self.assertEqual({"wrong_place": 1}, self.reasons())
+        self.train(alt, 1, 5)
+        self.assertEqual({"cannot_fly": 1}, self.reasons())
+        alt.evecharacterskill_set.update(skill_id=3336, skill_level=3)
+        self.assertEqual({"wrong_place": 1}, self.reasons())
+
+    def test_at_staging_it_is_not_in_the_wrong_place(self):
+        self.doctrine(DRAKE, self.staging)
         self.own(self.pilot, DRAKE, KEEPSTAR)
         self.own(self.pilot, IBIS, HEK_STATION)
-        page = self.read("/mine", self.pilot)
-        self.assertEqual(([], []), (page["bring"], page["rest"]))
+        self.assertEqual({"never_used": 1}, self.reasons())
 
-    def test_asset_safety_costs_isk_and_is_never_moved(self):
+    def test_what_is_in_asset_safety_is_idle_and_never_moved(self):
         self.doctrine(TYPHOON, self.staging)
         self.own(self.pilot, TYPHOON, KEEPSTAR, in_asset_safety=True)
-        page = self.read("/mine", self.pilot)
-        self.assertEqual([], page["bring"])
-        (row,) = page["rest"]
+        self.flew(self.pilot, TYPHOON, days_ago=1)
+        self.assertEqual({"in_safety": 1}, self.reasons())
+        self.assertEqual([], self.read("/mine", self.pilot)["bring"])
+        (row,) = self.ships("mine", self.pilot)
         self.assertTrue(row["in_asset_safety"])
-        self.assertEqual(30 * MILLION, row["to_free"])
 
-    def test_a_super_is_only_under_everything(self):
+    def test_a_super_in_asset_safety_is_idle(self):
+        self.own(self.pilot, AEON, DAL_STATION, in_asset_safety=True)
+        self.assertEqual({"in_safety": 1}, self.reasons())
+
+    def test_a_character_known_by_its_token_only_is_the_pilots(self):
+        character = self.pilot.evecharacter_set.first()
+        token = Token.objects.create(
+            user=self.pilot,
+            character_id=character.character_id,
+            character_name=character.character_name,
+            character_owner_hash="x",
+            access_token="x",
+        )
+        self.own(self.pilot, DRAKE, HEK_STATION)
+        self.flew(self.pilot, DRAKE, days_ago=100)
+        EveCharacter.objects.filter(pk=character.pk).update(
+            user=None, token=token
+        )
+        self.assertEqual({"not_used_lately": 1}, self.reasons())
+
+    def test_a_super_is_listed_and_never_idle(self):
         self.own(self.pilot, AEON, HEK_STATION)
-        page = self.read("/mine", self.pilot)
-        self.assertEqual(([], []), (page["bring"], page["rest"]))
-        (row,) = self.read("/mine/everything", self.pilot)["hangars"]
-        self.assertEqual("Aeon", row["kinds"][0]["type_name"])
+        self.assertEqual({}, self.reasons())
+        (row,) = self.ships("mine", self.pilot, key=AEON)
+        self.assertEqual("Aeon", row["type_name"])
 
     def test_a_structure_we_cannot_read_has_no_name(self):
         self.doctrine(TYPHOON, self.staging)
         self.own(self.pilot, TYPHOON, 1_099_999_999_999)
-        page = self.read("/mine", self.pilot)
-        self.assertEqual([], page["bring"])
-        self.assertIsNone(page["rest"][0]["place"]["system_name"])
+        self.assertEqual({"never_used": 1}, self.reasons())
+        (row,) = self.ships("mine", self.pilot)
+        self.assertIsNone(row["place"]["system_name"])
 
     def test_nobody_elses_ships_show(self):
         other = self.make_pilot("Sten Orlo", 103)
         self.own(other, DRAKE, HEK_STATION)
-        self.assertEqual([], self.read("/mine", self.pilot)["rest"])
-        self.assertEqual(
-            [], self.read("/mine/everything", self.pilot)["hangars"]
-        )
+        self.assertEqual({}, self.reasons())
+        self.assertEqual(0, self.read("/mine/overview", self.pilot)["ships"])
+        for by, key in (("ship", DRAKE), ("pilot", other.id)):
+            path = f"/mine/ships?by={by}&key={key}"
+            self.assertEqual(
+                404, self.call("get", path, self.pilot).status_code
+            )
 
     def test_more_ships_take_no_more_queries(self):
         def queries():
             with CaptureQueriesContext(connection) as seen:
                 self.read("/mine", self.pilot)
-                self.read("/mine/everything", self.pilot)
+                self.read("/mine/overview", self.pilot)
+                self.ships("mine", self.pilot, key=DRAKE)
             return len(seen)
 
         self.doctrine(DRAKE)
@@ -222,29 +317,71 @@ class IdleShipsTests(IdleAssetsBase):
 
     def test_a_stack_of_packaged_ships_is_counted_whole(self):
         self.own(self.pilot, DRAKE, HEK_STATION, quantity=10)
-        (row,) = self.read("/mine/everything", self.pilot)["hangars"]
-        self.assertEqual((10, 500 * MILLION), (row["ships"], row["worth"]))
-        self.assertEqual(10, row["kinds"][0]["count"])
+        page = self.read("/mine/overview", self.pilot)
+        self.assertEqual((10, 500 * MILLION), (page["ships"], page["worth"]))
         self.doctrine(DRAKE)
-        (card,) = self.read("/mine", self.pilot)["bring"]
+        page = self.read("/mine", self.pilot)
+        (card,) = page["bring"]
         self.assertEqual((10, 500 * MILLION), (card["count"], card["worth"]))
 
-    def test_everything_lists_every_place_with_its_characters(self):
+    def test_every_ship_by_character_place_or_ship(self):
+        alt = EveCharacter.objects.create(
+            character_id=111, character_name="Alt", user=self.pilot
+        )
         self.own(self.pilot, DRAKE, KEEPSTAR)
         self.own(self.pilot, IBIS, HEK_STATION)
-        self.flew(self.pilot, DRAKE, days_ago=1)
-        rows = self.read("/mine/everything", self.pilot)["hangars"]
+        (ship,) = self.own(self.pilot, TYPHOON, HEK_STATION)
+        ship.character = alt
+        ship.save()
+
+        def found(by, **extra):
+            query = "".join(f"&{key}={value}" for key, value in extra.items())
+            page = self.read(f"/mine/overview?by={by}{query}", self.pilot)
+            return [
+                (row["name"], row["detail"], row["main_name"], row["ships"])
+                for row in page["groups"]
+            ]
+
         self.assertEqual(
-            [("Amamake", "Test Keepstar"), ("Hek", "Boundless Creation")],
+            [("Alt", "", "Mira Tash", 1), ("Mira Tash", "", None, 2)],
+            found("character"),
+        )
+        self.assertEqual(
             [
-                (row["place"]["system_name"], row["place"]["station"])
-                for row in rows
+                ("Hek", "Boundless Creation", None, 2),
+                ("Amamake", "Test Keepstar", None, 1),
+            ],
+            found("place"),
+        )
+        self.assertEqual(
+            [("Typhoon", "Typhoon", None, 1)], found("ship", find="hek alt")
+        )
+        self.assertEqual([], found("ship", reason="wrong_place"))
+        (row,) = self.ships("mine", self.pilot, by="character", key=111)
+        self.assertEqual(
+            ("Typhoon", "Alt", "Mira Tash", "Hek"),
+            (
+                row["type_name"],
+                row["character_name"],
+                row["pilot_name"],
+                row["place"]["system_name"],
+            ),
+        )
+
+    def test_a_character_we_cannot_read_is_named(self):
+        EveCharacter.objects.create(
+            character_id=111, character_name="Alt", user=self.pilot
+        )
+        page = self.read("/mine/overview", self.pilot)
+        self.assertEqual(
+            [("Alt", False, False), ("Mira Tash", True, False)],
+            [
+                (row["character_name"], row["is_read"], row["has_ships"])
+                for row in page["others"]
             ],
         )
-        self.assertEqual(
-            [{"character_id": 101, "character_name": "Mira Tash"}],
-            rows[0]["characters"],
-        )
+        self.assertEqual(2, page["characters"])
+        self.assertIsNotNone(page["read_at"])
 
 
 class NeededItemsTests(IdleAssetsBase):

@@ -1,0 +1,60 @@
+---
+/** Whose ships these are, and how many. */
+import type { AssetsOverview } from '@dtypes/api.minmatar.org'
+import type { AssetsQuery } from '@helpers/assets_overview'
+
+interface Props {
+    overview:   AssetsOverview;
+    query:      AssetsQuery;
+}
+
+const { overview, query: { tab, corporation } } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { ago } from '@helpers/admin_requests'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { assets_isk } from '@helpers/idle_assets'
+import { counted, fill } from '@helpers/text'
+
+const ships = fill(t('assets_page.mine_total'), { ships: counted(t, 'assets_page.ships', overview.ships), isk: assets_isk(overview.worth) })
+const one = overview.corporation_id && (tab === 'corporation' || corporation)
+const title = tab === 'mine' ? ships
+    : one ? overview.corporation_name
+    : t(tab === 'corporation' ? 'assets_page.your_corporations' : 'assets_page.alliance_name')
+const line = tab === 'mine'
+    ? [counted(t, 'assets_page.across', overview.characters), overview.read_at && fill(t('assets_page.read_ago'), { ago: ago(overview.read_at, lang) })].filter(Boolean).join(' ')
+    : [!one && counted(t, 'assets_page.corporations', overview.corporations), counted(t, 'assets_page.pilots', overview.pilots), ships].filter(Boolean).join(', ')
+---
+
+<header class="[ assets-heading ]">
+    {one && <img src={get_corporation_logo(overview.corporation_id!, 128)} width="128" height="128" alt="" />}
+    <div>
+        <h2>{title}</h2>
+        <p>{line}</p>
+        {corporation && <a href={translatePath('/assets/alliance/')}>{t('assets_page.all_corporations')}</a>}
+    </div>
+</header>
+
+<style lang="scss">
+    .assets-heading {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+
+        img {
+            width: var(--space-2xl);
+            height: var(--space-2xl);
+        }
+
+        p {
+            margin: 0;
+        }
+
+        a {
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+    }
+</style>
