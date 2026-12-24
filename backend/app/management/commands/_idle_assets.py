@@ -1,7 +1,8 @@
 """A pilot with ships and fitting items nobody uses, for the Assets pages
 (#3880), called by seed_e2e.
 
-The pages are superusers only for now, so the pilot is one. They are apart
+The Typhoon is a doctrine ship already, from the ship orders seed. The pages
+are superusers only for now, so the pilot is one. They are apart
 from the admin, who owns no capital in other specs. Every pilot and price is
 made up.
 """
@@ -20,7 +21,6 @@ from eveonline.models import (
     EveCharacterSyncState,
     EveLocation,
 )
-from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
 from industry.models import CharacterStock
 from market.models import FittingBuyOrder, FittingBuyOrderItem
 
@@ -148,20 +148,6 @@ def seed_idle_assets(buyer: User) -> User:
                 in_asset_safety=in_safety,
                 here_since=timezone.now(),
             )
-
-    doctrine = EveDoctrine.objects.create(
-        name="E2E Typhoons", type="strategic", description="For idle assets"
-    )
-    EveDoctrineFitting.objects.create(
-        doctrine=doctrine,
-        fitting=EveFitting.objects.create(
-            name="[E2E] Typhoon",
-            ship_id=SHIPS["typhoon"][0],
-            description="For idle assets",
-            eft_format="[Typhoon, [E2E] Typhoon]",
-        ),
-        role="primary",
-    )
 
     order = FittingBuyOrder.objects.create(owner=buyer)
     for module, have, need in (("neut", 18, 60), ("drones", 40, 25)):
