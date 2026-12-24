@@ -1,0 +1,41 @@
+---
+/** Freight › Exports › one offer (docs/idle-assets.md). Hidden: only who both features let in, and nothing links here. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { ExportOffer } from '@dtypes/api.minmatar.org'
+import { get_export_offer } from '@helpers/api.minmatar.org/idle_assets'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_404_Not_Found, HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return login_redirect(Astro)
+const gates = await get_gates(Astro)
+if (!can(gates, 'idle_assets.view') || !can(gates, 'idle_assets.export')) return HTTP_403_Forbidden()
+
+const offer_id = Number(Astro.params.offer_id)
+if (!Number.isInteger(offer_id) || offer_id < 1) return HTTP_404_Not_Found()
+
+let offer: ExportOffer | null = null
+let fetching_error: Error | null = null
+try {
+    offer = await get_export_offer(auth_token, offer_id)
+} catch (error) {
+    if ((error as Error).cause === 404) return HTTP_404_Not_Found()
+    fetching_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ExportsFrame from '@components/blocks/idle_assets/ExportsFrame.astro'
+import ExportsRun from '@components/blocks/idle_assets/ExportsRun.astro'
+---
+
+<ExportsFrame>
+    {offer ?
+        <ExportsRun offer={offer} /> :
+        <div id="assets">
+            <ErrorRefetch args={{ partial: `${translatePath('/partials/exports_component/')}?offer=${offer_id}`, error: fetching_error as Error, delay: 0, target: '#assets' }} />
+        </div>
+    }
+</ExportsFrame>

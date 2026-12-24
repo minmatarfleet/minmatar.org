@@ -108,7 +108,12 @@ class WhoSeesWhatTests(OthersBase):
                         404, self.status(f"/{scope}{path}", self.halla)
                     )
         self.assertEqual(
-            {"corporation": False, "alliance": False, "settings": False},
+            {
+                "corporation": False,
+                "alliance": False,
+                "settings": False,
+                "exports": False,
+            },
             self.read("/access", self.halla),
         )
 
@@ -163,7 +168,12 @@ class WhoSeesWhatTests(OthersBase):
                     404, self.status(f"/alliance{path}", director)
                 )
         self.assertEqual(
-            {"corporation": True, "alliance": False, "settings": False},
+            {
+                "corporation": True,
+                "alliance": False,
+                "settings": False,
+                "exports": False,
+            },
             self.read("/access", director),
         )
 

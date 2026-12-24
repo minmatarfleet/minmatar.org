@@ -13,6 +13,7 @@ from idle_assets.endpoints.schemas import (
     NeededAssetsContract,
 )
 from idle_assets.helpers.access import denied
+from idle_assets.helpers.exports import my_offers, my_sales
 from idle_assets.helpers.items import needed_items
 from idle_assets.helpers.mine import idle_ships
 from idle_assets.models import AssetOrganizer
@@ -39,6 +40,10 @@ def get_mine(request):
             id__in={card.ship.type_id for card in bring}
         )
     }
+    selling = my_sales(request.user)
+    offers = my_offers(
+        request.user, {row.invite.offer.location_id for row, _ in selling}
+    )
     return IdleAssetsResponse(
         assets_seen=assets_seen(request.user),
         private=is_private(request.user),
@@ -87,5 +92,5 @@ def get_mine(request):
             )
             for sale in contracts
         ],
-        rest=[hangar_row(hangar) for hangar in rest],
+        rest=[hangar_row(hangar, offers, selling) for hangar in rest],
     )

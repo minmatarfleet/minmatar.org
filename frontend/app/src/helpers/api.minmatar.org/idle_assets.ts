@@ -6,6 +6,9 @@ import type {
     AssetOrganizer,
     AssetPilot,
     AssetsAccess,
+    ExportOffer,
+    ExportOfferRequest,
+    Exports,
     FarDoctrineShips,
     IdleAssets,
     IdleCapitals,
@@ -61,3 +64,17 @@ export const add_asset_organizer = (token: string, pilot_name: string) =>
 
 export const remove_asset_organizer = (token: string, user_id: number) =>
     api_request<void>(`${ASSETS}/organizers/${user_id}`, { method: 'DELETE', token })
+
+/** Sell the ticked kinds. The API works out the ships and the price. */
+export const accept_asset_offer = (token: string, offer_id: number, type_ids: number[]) =>
+    api_request<void>(`${ASSETS}/offers/${offer_id}/accept`, { method: 'POST', token, body: { type_ids } })
+
+export const get_exports = (token: string) => api_request<Exports>(`${ASSETS}/exports`, { token })
+
+export const get_export_offer = (token: string, offer_id: number) => api_request<ExportOffer>(`${ASSETS}/exports/${offer_id}`, { token })
+
+export const make_export_offer = (token: string, body: ExportOfferRequest) =>
+    api_request<{ offer_id: number }>(`${ASSETS}/exports`, { method: 'POST', token, body })
+
+export const stop_export_offer = (token: string, offer_id: number) =>
+    api_request<void>(`${ASSETS}/exports/${offer_id}/stop`, { method: 'POST', token })

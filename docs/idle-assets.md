@@ -1,15 +1,15 @@
 # Idle assets
 
 Ships and fitting items pilots own and nobody uses (issue #3880, [design](design/idle-assets/README.md)). Built so far: a pilot's own pages,
-`/assets/` (Idle) and `/assets/everything/`; `/assets/corporation/`, `/assets/alliance/` and `/assets/settings/` for leaders, organizers and superusers. Freight
-Exports come in a later pull request.
+`/assets/` (Idle) and `/assets/everything/`; `/assets/corporation/`, `/assets/alliance/` and `/assets/settings/` for leaders, organizers and superusers; and Freight's
+`/market/freight/exports/` for freighter pilots.
 
 ## Hidden for now
 
 Where our ships sit is the most sensitive thing on the site. The pages have no menu entry, no tab or link anywhere, and are kept out of search
 (`NOINDEX_PATH_PREFIXES`). Every page and endpoint asks the feature `idle_assets.view` first
 ([feature catalog](auth/feature-catalog.md)), which has no groups: only superusers get in. To let people try it, add a group to the feature in the
-Django admin. The older `/account/` asset pages stay as they are.
+Django admin. Exports ask `idle_assets.export` as well, which nobody has either; no other Freight page shows its tab. The older `/account/` asset pages stay as they are.
 
 ## What a pilot sees
 
@@ -52,6 +52,22 @@ The message goes out as `assets.ship_ask` or `assets.item_ask` (`notify_user`, s
 it should go to: Discord isn't ours. A note that names either is refused. The page tells the pilot both. **I'll move it** and **Keep it there** answer in Discord; **I'll sell it** opens the page. The sender
 sees the answer next to the pilot's name.
 
+## Freight Exports
+
+A freighter pilot buys ships nobody flies at an NPC station, to sell in Jita. The site holds and moves nothing: every sale is an item exchange the pilot makes in game.
+
+| | |
+| --- | --- |
+| Who | `is_hauler` (`backend/idle_assets/helpers/exports.py`): both features, and a main in the alliance. Asked on every request, and of an offer's hauler whenever a pilot sees or accepts it, so losing the role ends their offers too |
+| Station totals | Idle ships with a Jita price. Never private pilots, the hauler's own ships, capitals (freighters too), doctrine hulls, asset safety, structures, or a system with a staging or deployment, known to the hauler or not. Five pilots or more; pilots in fives and the rest to two figures, all rounded down |
+| Offer | 50 to 100% of Jita and a budget, for 10 days. Three open and three a day for each hauler, one a station; a pilot gets two a week from everyone. The message (`assets.export_offer`) never names the place |
+| Yes | Once, with the kinds the pilot ticks. The server looks up the ships, the price, the budget and the offer again, under a lock. The hauler then sees the pilot and what they ticked, nothing else. One contract for each character |
+| Contract ready | `backend/idle_assets/helpers/export_contracts.py` reads it from the contracts we mirror: from that character to the buyer, those hulls and nothing asked in return, at that station and price. Nobody can set it. A yes without a contract ends after two weeks |
+| Stop buying | Nobody else can say yes. Pilots who did can still send their contract |
+
+A contract can be made from anywhere: the client asks which station the items are in. The buyer's contracts are read every 15 minutes while someone who said yes
+may send one (`Audiences.export_buyers` in `backend/eveonline/character_sync.py`).
+
 ## Kept out of analytics and error reports
 
 `AssetsRoot.astro` and the dialogs carry `ph-no-capture`, so PostHog records no click there; `analytics_redact.js` takes `pilot=` out of every address.
@@ -59,7 +75,7 @@ sees the answer next to the pilot's name.
 
 ## The record
 
-`AssetsRecord` keeps who opened the names behind a list, who asked how many pilots about what, and who added or removed an organizer. It never says which pilot
+`AssetsRecord` keeps who opened the names behind a list, who asked how many pilots about what, and who added or removed an organizer, who made an export offer and who opened the names of its sellers. It never says which pilot
 has a ship where. Only superusers can read it, in the Django admin.
 
 ## How it works

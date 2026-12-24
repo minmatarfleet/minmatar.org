@@ -1,0 +1,178 @@
+---
+/** The hauler's own offer: who said yes, what to pay them, and the list to sell in Jita. */
+import type { ExportOffer } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    offer:  ExportOffer;
+    error?: string;
+}
+
+const { offer, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { get_player_icon } from '@helpers/eve_image'
+import { jita_list, offer_terms, selling_text } from '@helpers/exports'
+import { assets_isk } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted, fill } from '@helpers/text'
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import DataGrid from '@components/blocks/DataGrid.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import AssetsRoot from '@components/blocks/idle_assets/AssetsRoot.astro'
+
+const { sellers } = offer
+const title = selling_text(offer, t)
+const m3 = (value: number) => fill(t('exports.m3'), { m3: number_thousand_separator(value) })
+---
+
+<AssetsRoot>
+    <section class="[ exports-run__top ]">
+        <div>
+            <h2>{fill(t('exports.offer_title'), { place: offer.system_name })}</h2>
+            <p>{offer_terms(offer, t, lang)}</p>
+            <p>{offer.station}</p>
+        </div>
+        <dl>
+            <div><dt>{t('exports.pays')}</dt><dd>{assets_isk(offer.pays)} <small>{fill(t('exports.of_budget'), { isk: assets_isk(offer.budget) })}</small></dd></div>
+            <div><dt>{t('exports.col.volume')}</dt><dd>{number_thousand_separator(offer.m3)} <small>m³</small></dd></div>
+            <div><dt>{t('exports.makes')}</dt><dd>{assets_isk(offer.makes)}</dd></div>
+        </dl>
+    </section>
+    {sellers.length === 0 ? <EmptyState title={title} hint={t('exports.nobody_hint')} /> :
+        <section class="[ exports-run ]">
+            <h2 id="exports-sellers">{title}</h2>
+            <DataGrid columns={[]} template="var(--exports_run_columns)" min_width="0" variant="ledger" aria-labelledby="exports-sellers">
+                <Fragment slot="header">
+                    <span role="columnheader">{t('exports.col.pilot')}</span>
+                    <span role="columnheader" class="[ data-grid-numeric exports-run__wide ]">{t('assets_page.col.ships')}</span>
+                    <span role="columnheader" class="[ data-grid-numeric exports-run__wide ]">{t('exports.col.volume')}</span>
+                    <span role="columnheader" class="[ data-grid-numeric ]">{t('exports.pays')}</span>
+                    <span role="columnheader" class="[ data-grid-numeric exports-run__wide ]">{t('exports.col.contract')}</span>
+                </Fragment>
+                {sellers.map((seller) =>
+                    <div class="[ data-grid-row ]" role="row">
+                        <span role="cell" class="[ data-grid-media ]">
+                            <img src={get_player_icon(seller.pilot_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                            <span>
+                                <strong>{seller.pilot_name}</strong>
+                                <small class="[ exports-run__phone ]">{counted(t, 'assets_page.ships', seller.ships)}, {t(`exports.state.${seller.state}`)}</small>
+                            </span>
+                        </span>
+                        <span role="cell" class="[ data-grid-numeric exports-run__wide ]">{number_thousand_separator(seller.ships)}</span>
+                        <span role="cell" class="[ data-grid-numeric exports-run__wide ]">{m3(seller.m3)}</span>
+                        <strong role="cell" class="[ data-grid-numeric ]">{assets_isk(seller.isk)}</strong>
+                        <span role="cell" class:list={['[ data-grid-numeric exports-run__wide ]', { 'exports-run__ready': seller.state !== 'said_yes' }]}>{t(`exports.state.${seller.state}`)}</span>
+                    </div>
+                )}
+            </DataGrid>
+        </section>
+    }
+    {error && <p role="alert">{error}</p>}
+    <div class="[ exports-run__foot ]">
+        {sellers.length > 0 && <ClipboardButton id="exports-list" size="sm" color="fleet-red" iconed={false} text={t('exports.copy')}>{jita_list(offer)}</ClipboardButton>}
+        {offer.is_open &&
+            <DestructiveConfirm
+                action_label={t('exports.stop')}
+                target={fill(t('exports.offer_title'), { place: offer.system_name })}
+                consequence={t('exports.stop_text')}
+                outline={true}
+                hx-post={translatePath(`/partials/exports_component/?offer=${offer.offer_id}`)}
+                hx-target="#assets"
+                hx-swap="outerHTML"
+            />
+        }
+    </div>
+</AssetsRoot>
+
+<style lang="scss">
+    .exports-run__top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-s) var(--space-l);
+        padding: var(--space-s);
+        background-color: var(--component-background);
+
+        p,
+        dl,
+        dd {
+            margin: 0;
+        }
+
+        dl {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-s) var(--space-l);
+        }
+
+        dt,
+        small {
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+
+        dd {
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            color: var(--highlight);
+        }
+
+        small {
+            font-family: var(--content-font);
+        }
+    }
+
+    .exports-run {
+        --exports_run_columns: minmax(0, 1fr) 6rem 9rem 8rem 9rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        img {
+            border-radius: 50%;
+        }
+    }
+
+    .exports-run__ready {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .exports-run__phone {
+        display: none;
+    }
+
+    .exports-run__foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--space-2xs);
+    }
+
+    @media (max-width: 48rem) {
+        .exports-run {
+            --exports_run_columns: minmax(0, 1fr) auto;
+        }
+
+        .exports-run__top dl {
+            flex-wrap: nowrap;
+            gap: var(--space-s);
+        }
+
+        .exports-run__wide {
+            display: none;
+        }
+
+        .exports-run__phone {
+            display: block;
+        }
+
+        .exports-run__foot {
+            flex-direction: column;
+        }
+    }
+</style>

@@ -1,5 +1,7 @@
 """How the endpoints put places and hangars into their answers."""
 
+from typing import Iterable
+
 from app.errors import ErrorResponse
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from idle_assets.endpoints.schemas import (
@@ -7,11 +9,16 @@ from idle_assets.endpoints.schemas import (
     AssetCharacter,
     AssetHangar,
     AssetKind,
+    AssetOffer,
+    AssetOfferShip,
     AssetPilot,
     AssetPlace,
+    AssetSaleContract,
     AssetStaging,
 )
 from idle_assets.helpers.asks import open_asks
+from idle_assets.helpers.export_contracts import READY
+from idle_assets.helpers.exports import MyOffer, price
 from idle_assets.helpers.mine import Hangar
 from idle_assets.helpers.others import PilotRow
 from idle_assets.helpers.places import (
@@ -20,7 +27,7 @@ from idle_assets.helpers.places import (
     places,
     viewer_stagings,
 )
-from idle_assets.models import PrivateAssets
+from idle_assets.models import ExportContract, PrivateAssets
 
 # The same for what doesn't exist and what this person may not see.
 NOT_FOUND = ErrorResponse(detail="Not found")
@@ -86,7 +93,61 @@ def is_private(user) -> bool:
     return PrivateAssets.objects.filter(user=user).exists()
 
 
-def hangar_row(hangar: Hangar) -> AssetHangar:
+def offer_row(mine: MyOffer) -> AssetOffer:
+    kinds: dict[int, AssetOfferShip] = {}
+    for lot in mine.ships:
+        row = kinds.setdefault(
+            lot.type_id,
+            AssetOfferShip(
+                type_id=lot.type_id, type_name=lot.type_name, count=0, isk=0
+            ),
+        )
+        row.count += lot.count
+        row.isk += price(lot, mine.offer.percent)
+    return AssetOffer(
+        offer_id=mine.offer.pk,
+        buyer_id=mine.offer.buyer.character_id,
+        buyer_name=mine.offer.buyer.character_name,
+        percent=mine.offer.percent,
+        until=mine.offer.until.date(),
+        isk=mine.isk,
+        ships=sorted(
+            kinds.values(), key=lambda row: (-row.isk, row.type_name)
+        ),
+    )
+
+
+def sale_row(
+    row: ExportContract, state: str, station: str
+) -> AssetSaleContract:
+    buyer = row.invite.offer.buyer
+    return AssetSaleContract(
+        character_id=row.character.character_id,
+        character_name=row.character.character_name,
+        buyer_id=buyer.character_id,
+        buyer_name=buyer.character_name,
+        station=station,
+        isk=row.price,
+        ships=[
+            AssetKind(
+                type_id=ship.type_id,
+                type_name=ship.type_name,
+                count=ship.count,
+            )
+            for ship in row.ships.all()
+        ],
+        ready=state == READY,
+    )
+
+
+def hangar_row(
+    hangar: Hangar,
+    offers: dict[int, MyOffer] | None = None,
+    sales: Iterable[tuple[ExportContract, str]] = (),
+) -> AssetHangar:
+    location_id = hangar.place.location_id
+    # A wrap has to be freed before it can be sold.
+    offer = None if hangar.in_asset_safety else (offers or {}).get(location_id)
     characters = {
         ship.character_id: ship.character_name for ship in hangar.ships
     }
@@ -106,4 +167,11 @@ def hangar_row(hangar: Hangar) -> AssetHangar:
         worth=hangar.worth,
         in_asset_safety=hangar.in_asset_safety,
         to_free=hangar.to_free,
+        offer=offer_row(offer) if offer else None,
+        sale=[
+            sale_row(row, state, hangar.place.full_name or "")
+            for row, state in sales
+            if row.invite.offer.location_id == location_id
+            and not hangar.in_asset_safety
+        ],
     )

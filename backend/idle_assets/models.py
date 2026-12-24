@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 
@@ -123,3 +125,98 @@ class AssetsRecord(models.Model):
 
     def __str__(self):
         return f"{self.by}: {self.what}"
+
+
+class ExportOffer(models.Model):
+    """A freighter pilot buys idle ships at one station, to sell in Jita. The
+    ships and the ISK change hands by contract in game, never here."""
+
+    # A pilot who said yes and made no contract by then isn't waited for.
+    YES_LASTS = timedelta(days=14)
+
+    hauler = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="export_offers",
+    )
+    # Who the contracts are made out to: the hauler's main at the time.
+    buyer = models.ForeignKey(
+        "eveonline.EveCharacter", on_delete=models.CASCADE, related_name="+"
+    )
+    location_id = models.BigIntegerField()
+    percent = models.PositiveSmallIntegerField()
+    budget = models.BigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    until = models.DateTimeField()
+    stopped_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["until"], name="export_offer_until")]
+
+    def __str__(self):
+        return f"Export offer {self.pk}"
+
+
+class ExportInvite(models.Model):
+    """One pilot who got an offer. It can be accepted once."""
+
+    offer = models.ForeignKey(
+        ExportOffer, on_delete=models.CASCADE, related_name="invites"
+    )
+    pilot = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="export_invites",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["offer", "pilot"], name="export_invite_once"
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["pilot", "created_at"], name="export_invite_pilot"
+            )
+        ]
+
+    def __str__(self):
+        return f"Export invite {self.pk}"
+
+
+class ExportContract(models.Model):
+    """What a pilot who said yes contracts from one of their characters."""
+
+    invite = models.ForeignKey(
+        ExportInvite, on_delete=models.CASCADE, related_name="contracts"
+    )
+    character = models.ForeignKey(
+        "eveonline.EveCharacter", on_delete=models.CASCADE, related_name="+"
+    )
+    price = models.BigIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["invite", "character"], name="export_contract_once"
+            )
+        ]
+
+    def __str__(self):
+        return f"Export contract {self.pk}"
+
+
+class ExportContractShip(models.Model):
+    contract = models.ForeignKey(
+        ExportContract, on_delete=models.CASCADE, related_name="ships"
+    )
+    type_id = models.IntegerField()
+    type_name = models.CharField(max_length=255)
+    count = models.PositiveIntegerField()
+
+    def __str__(self):
+        return f"{self.count} {self.type_name}"

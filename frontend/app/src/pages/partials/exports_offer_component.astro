@@ -1,0 +1,30 @@
+---
+/** POST location, percent and budget: offer to buy at a station, then go to the offer. Comes back as a line when it can't.
+ * no-error-refetch: the dialog keeps what was typed, to send again. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { make_export_offer } from '@helpers/api.minmatar.org/idle_assets'
+import { export_offer_path } from '@helpers/exports'
+import { HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
+import { error_text, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+let error = ''
+try {
+    const { offer_id } = await make_export_offer(auth_token, {
+        location_id: Number(form_text(form, 'location')),
+        percent: Number(form_text(form, 'percent')),
+        budget: Number(form_text(form, 'budget').replace(/\D/g, '')),
+    })
+    return partial_redirect(Astro.request, translatePath(export_offer_path(offer_id)))
+} catch (caught) {
+    error = error_text(caught, t('exports.failed'))
+}
+---
+
+{error && <p role="alert">{error}</p>}

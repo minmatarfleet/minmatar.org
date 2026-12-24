@@ -1,0 +1,61 @@
+---
+/** The Offer column of the pilot's own ships: the freighter pilot's offer, then the contract to make for it. */
+import type { AssetHangar } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    hangar: AssetHangar;
+    /** Unique on the page: what the dialog's form replaces. */
+    id:     string;
+}
+
+const { hangar: { offer, sale, place }, id } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { assets_isk } from '@helpers/idle_assets'
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import AssetsSale from '@components/blocks/idle_assets/AssetsSale.astro'
+import AssetsSell from '@components/blocks/idle_assets/AssetsSell.astro'
+
+const ready = sale.length > 0 && sale.every((contract) => contract.ready)
+---
+
+{sale.length > 0 ?
+    <div class="[ assets-offer ]">
+        <DialogButton size="sm" variant={ready ? 'secondary' : 'primary'} max_width="36rem">
+            {t(ready ? 'assets_page.contract_ready' : 'assets_page.contract_it')}
+            <AssetsSale slot="dialog" contracts={sale} id={id} />
+        </DialogButton>
+    </div>
+: offer ?
+    <div class="[ assets-offer ]">
+        <strong>{assets_isk(offer.isk)}</strong>
+        <DialogButton size="sm" color="fleet-red" max_width="36rem">
+            {t('assets_page.see_offer')}
+            <AssetsSell slot="dialog" offer={offer} place={place.system_name ?? ''} id={id} />
+        </DialogButton>
+    </div>
+:
+    <span>{t('assets_page.no_offer')}</span>
+}
+
+<style lang="scss">
+    .assets-offer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-s);
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .assets-offer {
+            flex-wrap: wrap;
+        }
+    }
+</style>

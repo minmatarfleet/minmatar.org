@@ -81,6 +81,15 @@ def places(location_ids: Iterable[int]) -> dict[int, Place]:
     return out
 
 
+def security_of(found: Iterable[Place]) -> dict[int, float]:
+    """System -> its security status."""
+    return dict(
+        EveSolarSystem.objects.filter(
+            id__in={place.system_id for place in found if place.system_id}
+        ).values_list("id", "security_status")
+    )
+
+
 @dataclass(frozen=True)
 class Staging:
     location_id: int

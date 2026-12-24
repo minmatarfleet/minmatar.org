@@ -2,7 +2,12 @@
 
 from ninja import Router
 
-from idle_assets.endpoints import get_organizers, post_organizer
+from idle_assets.endpoints import (
+    get_exports,
+    get_organizers,
+    post_export,
+    post_organizer,
+)
 from idle_assets.endpoints.delete_organizer import (
     router as delete_organizer_router,
 )
@@ -17,6 +22,7 @@ from idle_assets.endpoints.get_doctrine_ship_pilots import (
 from idle_assets.endpoints.get_doctrine_ships import (
     router as get_doctrine_ships_router,
 )
+from idle_assets.endpoints.get_export import router as get_export_router
 from idle_assets.endpoints.get_mine import router as get_mine_router
 from idle_assets.endpoints.get_mine_everything import (
     router as get_mine_everything_router,
@@ -30,6 +36,12 @@ from idle_assets.endpoints.get_needed_items import (
 from idle_assets.endpoints.post_ask import router as post_ask_router
 from idle_assets.endpoints.post_ask_answer import (
     router as post_ask_answer_router,
+)
+from idle_assets.endpoints.post_export_stop import (
+    router as post_export_stop_router,
+)
+from idle_assets.endpoints.post_offer_accept import (
+    router as post_offer_accept_router,
 )
 from idle_assets.endpoints.put_privacy import router as put_privacy_router
 
@@ -54,6 +66,21 @@ router.add_api_operation(
     **post_organizer.ROUTE_SPEC,
 )
 router.add_router("", delete_organizer_router)
+router.add_api_operation(
+    get_exports.PATH,
+    ["GET"],
+    get_exports.get_exports,
+    **get_exports.ROUTE_SPEC,
+)
+router.add_api_operation(
+    post_export.PATH,
+    ["POST"],
+    post_export.post_export,
+    **post_export.ROUTE_SPEC,
+)
+router.add_router("", get_export_router)
+router.add_router("", post_export_stop_router)
+router.add_router("", post_offer_accept_router)
 router.add_router("", get_capitals_router)
 router.add_router("", get_capital_pilots_router)
 router.add_router("", get_doctrine_ships_router)

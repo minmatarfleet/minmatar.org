@@ -6,6 +6,8 @@ from idle_assets.models import (
     AssetAsk,
     AssetOrganizer,
     AssetsRecord,
+    ExportContract,
+    ExportOffer,
     PrivateAssets,
 )
 
@@ -77,3 +79,15 @@ class AssetsRecordAdmin(SuperuserReadsAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(ExportOffer)
+class ExportOfferAdmin(SuperuserReadsAdmin):
+    list_display = ("created_at", "hauler", "percent", "until", "stopped_at")
+    list_select_related = ("hauler",)
+
+
+@admin.register(ExportContract)
+class ExportContractAdmin(SuperuserReadsAdmin):
+    list_display = ("invite", "character", "price")
+    list_select_related = ("invite", "character")

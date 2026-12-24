@@ -15,10 +15,11 @@ from django.utils import timezone
 from eveuniverse.models import EveType
 
 from eveonline.helpers.characters.identity import (
+    owned_by_q,
     owner_user_ids,
     primary_refs_for_users,
 )
-from eveonline.models import EveCharacterAsset
+from eveonline.models import EveCharacter, EveCharacterAsset
 from idle_assets.helpers.places import Place, Stagings, places
 from idle_assets.helpers.scopes import Scope
 from idle_assets.helpers.ships import (
@@ -113,11 +114,18 @@ def _ship_piles(type_ids: Iterable[int], scope: Scope) -> list[Pile]:
     )
 
 
-def _flown(
-    type_ids: Iterable[int], since: datetime | None = None
+def flown_by_users(
+    type_ids: Iterable[int],
+    since: datetime | None = None,
+    user_id: int | None = None,
 ) -> dict[tuple[int, int], datetime]:
     """(user, hull) -> when any of their characters last flew it with us."""
-    by_character = last_flown(None, type_ids, since)
+    characters = None
+    if user_id is not None:
+        characters = EveCharacter.objects.filter(
+            owned_by_q(user_id)
+        ).values_list("character_id", flat=True)
+    by_character = last_flown(characters, type_ids, since)
     owners = owner_user_ids({character for character, _ in by_character})
     out: dict[tuple[int, int], datetime] = {}
     for (character_id, type_id), at in by_character.items():
@@ -224,7 +232,7 @@ def capitals(scope: Scope) -> Capitals:
         )
     )
     piles = _ship_piles(groups, scope)
-    flown = _flown({pile.type_id for pile in piles})
+    flown = flown_by_users({pile.type_id for pile in piles})
     since = timezone.now() - IDLE_AFTER
     return Capitals(
         piles=piles,
@@ -271,7 +279,7 @@ def doctrine_ships(
         hulls = {key: name for key, name in hulls.items() if key == type_id}
     piles = _ship_piles(hulls, scope)
     found = places({pile.location_id for pile in piles})
-    flown = _flown(
+    flown = flown_by_users(
         {pile.type_id for pile in piles}, timezone.now() - IDLE_AFTER
     )
     at: dict[int, Counter] = defaultdict(Counter)

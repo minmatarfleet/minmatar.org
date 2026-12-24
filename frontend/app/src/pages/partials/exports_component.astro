@@ -1,0 +1,47 @@
+---
+/** Freight's Exports again, after it failed to load: GET, with ?offer=<id> for one offer. POST ?offer=<id> stops that offer first. The API decides who may. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ExportOffer, Exports } from '@dtypes/api.minmatar.org'
+import { get_export_offer, get_exports, stop_export_offer } from '@helpers/api.minmatar.org/idle_assets'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const offer_id = Number(params.get('offer')) || 0
+let error: string | undefined
+if (Astro.request.method === 'POST') {
+    try {
+        await stop_export_offer(auth_token, offer_id)
+    } catch (caught) {
+        error = error_text(caught, t('exports.stop_failed'))
+    }
+}
+
+let board: Exports | null = null
+let offer: ExportOffer | null = null
+let fetching_error: Error | null = null
+try {
+    if (offer_id) offer = await get_export_offer(auth_token, offer_id)
+    else board = await get_exports(auth_token)
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ExportsRun from '@components/blocks/idle_assets/ExportsRun.astro'
+import ExportsStations from '@components/blocks/idle_assets/ExportsStations.astro'
+---
+
+{offer && <ExportsRun offer={offer} error={error} />}
+{board && <ExportsStations board={board} />}
+{fetching_error &&
+    <div id="assets">
+        <ErrorRefetch args={{ partial: `${translatePath('/partials/exports_component/')}${offer_id ? `?offer=${offer_id}` : ''}`, error: fetching_error, delay: parseInt(params.get('delay') ?? '0') || 0, target: '#assets' }} />
+    </div>
+}

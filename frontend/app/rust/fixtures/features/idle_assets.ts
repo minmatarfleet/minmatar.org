@@ -1,5 +1,5 @@
 // Fixtures for the Assets pages. Made-up pilots, places and prices.
-import type { AllAssets, AssetAsk, AssetHangar, AssetOrganizer, AssetPilot, AssetStaging, AssetToBring, FarDoctrineShips, IdleAssets, IdleCapitals, NeededItems } from '@dtypes/api.minmatar.org'
+import type { AllAssets, AssetAsk, AssetHangar, AssetOffer, AssetOrganizer, AssetPilot, AssetSaleContract, AssetStaging, AssetToBring, ExportOffer, Exports, FarDoctrineShips, IdleAssets, IdleCapitals, NeededItems } from '@dtypes/api.minmatar.org'
 
 const MILLION = 1_000_000
 const MIRA = { character_id: 2112625428, character_name: 'Mira Tash' }
@@ -49,6 +49,8 @@ const hangar = (fields: Partial<AssetHangar>): AssetHangar => ({
     worth: 62 * MILLION,
     in_asset_safety: false,
     to_free: 0,
+    offer: null,
+    sale: [],
     ...fields,
 })
 
@@ -169,3 +171,54 @@ export const needed_items: NeededItems = {
     ],
 }
 export const organizers: AssetOrganizer[] = capital_pilots.slice(0, 3).map(({ user_id, pilot_id, pilot_name }) => ({ user_id, pilot_id, pilot_name }))
+
+export const hek_offer: AssetOffer = {
+    offer_id: 7,
+    buyer_id: 2112625434,
+    buyer_name: 'Vyra Kell',
+    percent: 85,
+    until: '2027-01-02',
+    isk: 340 * MILLION,
+    ships: [
+        { type_id: 17738, type_name: 'Machariel', count: 1, isk: 272 * MILLION },
+        { ...DRAKE, count: 1, isk: 53 * MILLION },
+        { ...STABBER, count: 4, isk: 15 * MILLION },
+    ],
+}
+export const hek_sale: AssetSaleContract = {
+    character_id: MIRA.character_id,
+    character_name: MIRA.character_name,
+    buyer_id: 2112625434,
+    buyer_name: 'Vyra Kell',
+    station: 'Hek VIII - Moon 12 - Boundless Creation Factory',
+    isk: 340 * MILLION,
+    ships: [{ ...DRAKE, count: 1 }, { ...STABBER, count: 4 }],
+    ready: false,
+}
+export const offered_hangar = hangar({ offer: hek_offer })
+export const sold_hangar = hangar({ sale: [hek_sale] })
+export const ready_hangar = hangar({ sale: [{ ...hek_sale, ready: true }] })
+
+const offer_summary = { offer_id: 7, system_name: 'Hek', station: 'Boundless Creation Factory', percent: 85, until: '2027-01-02', is_open: true, asked: 40, selling: 3 }
+export const exports_board: Exports = {
+    stations: [
+        { location_id: 60005686, system_name: 'Hek', security: 0.8, station: 'Boundless Creation Factory', pilots: 40, m3: 2_000_000, worth: 10_000 * MILLION },
+        { location_id: 60004588, system_name: 'Rens', security: 0.9, station: 'Brutor Tribe Treasury', pilots: 35, m3: 1_800_000, worth: 9_000 * MILLION },
+        { location_id: 60008494, system_name: 'Amarr', security: 1, station: 'Emperor Family Academy', pilots: 30, m3: 1_200_000, worth: 900 * MILLION },
+    ],
+    offers: [offer_summary],
+    sales_tax: 3.37,
+}
+export const export_run: ExportOffer = {
+    ...offer_summary,
+    budget: 2_000 * MILLION,
+    pays: 1_040 * MILLION,
+    m3: 241_000,
+    makes: 143 * MILLION,
+    sellers: [
+        { pilot_id: MIRA.character_id, pilot_name: 'Mira Tash', ships: 13, m3: 92_000, isk: 340 * MILLION, state: 'ready' },
+        { pilot_id: 2112625430, pilot_name: 'Jorn Vask', ships: 22, m3: 118_000, isk: 510 * MILLION, state: 'bought' },
+        { pilot_id: 2112625431, pilot_name: 'Halla Brenn', ships: 1, m3: 31_000, isk: 190 * MILLION, state: 'said_yes' },
+    ],
+    ships: [{ ...DRAKE, count: 12 }, { ...STABBER, count: 24 }],
+}

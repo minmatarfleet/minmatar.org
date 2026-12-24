@@ -515,6 +515,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
             "a group of pilots (docs/idle-assets.md)."
         ),
     ),
+    "idle_assets.export": FeatureDefinition(
+        code="idle_assets.export",
+        label="Idle assets: Exports",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "See what stations hold in total, and offer to buy it to sell in "
+            "Jita. For freighter pilots, who need Idle assets too. Nobody "
+            "has it at first (docs/idle-assets.md)."
+        ),
+    ),
     "market.ship_orders": FeatureDefinition(
         code="market.ship_orders",
         label="Ship orders",

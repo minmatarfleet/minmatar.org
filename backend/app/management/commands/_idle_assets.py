@@ -20,11 +20,20 @@ from eveonline.models import (
     EveAlliance,
     EveCharacter,
     EveCharacterAsset,
+    EveCharacterContract,
+    EveCharacterContractItem,
     EveCharacterSyncState,
     EveCorporation,
     EveLocation,
 )
-from idle_assets.models import AssetAsk, AssetOrganizer
+from idle_assets.models import (
+    AssetAsk,
+    AssetOrganizer,
+    ExportContract,
+    ExportContractShip,
+    ExportInvite,
+    ExportOffer,
+)
 from industry.models import CharacterStock
 from market.models import FittingBuyOrder, FittingBuyOrderItem
 
@@ -39,10 +48,20 @@ HEK, DAL, FRARN, UNREADABLE = (
     1038800000003,
     1038800000009,
 )
+# NPC stations, which exports are for. The ones above are not.
+HEK_NPC, RENS_NPC, FRARN_NPC = 60005686, 60004589, 60004590
 PLACES = (
     (HEK, 30002053, "Hek", "Hek VIII - Moon 12 - Boundless Creation Factory"),
     (DAL, 30002526, "Dal", "Dal VI - Moon 1 - Brutor Tribe Bureau"),
     (FRARN, 30002512, "Frarn", "Frarn - E2E Fortizar"),
+    (
+        HEK_NPC,
+        30002053,
+        "Hek",
+        "Hek VIII - Moon 12 - Boundless Creation Factory",
+    ),
+    (RENS_NPC, 30002510, "Rens", "Rens VI - Moon 8 - Brutor Tribe Treasury"),
+    (FRARN_NPC, 30002512, "Frarn", "Frarn I - Moon 2 - Brutor Tribe Bureau"),
 )
 # type, name, group, group's name, price in millions
 SHIPS = {
@@ -160,6 +179,78 @@ def _others(corporation: EveCorporation, hoarder: User) -> None:
     AssetOrganizer.objects.create(user_id=HOARDER_ID + 1, added_by=hoarder)
 
 
+def _offer(hauler: EveCharacter, location_id: int, pilots) -> ExportOffer:
+    now = timezone.now()
+    offer = ExportOffer.objects.create(
+        hauler=hauler.user,
+        buyer=hauler,
+        location_id=location_id,
+        percent=85,
+        budget=2_000 * MILLION,
+        until=now + timedelta(days=9),
+    )
+    ExportInvite.objects.bulk_create(
+        ExportInvite(offer=offer, pilot=pilot) for pilot in pilots
+    )
+    return offer
+
+
+def _says_yes(offer: ExportOffer, character: EveCharacter) -> ExportContract:
+    invite = offer.invites.get(pilot=character.user)
+    invite.accepted_at = timezone.now() - timedelta(hours=1)
+    invite.save()
+    contract = ExportContract.objects.create(
+        invite=invite, character=character, price=100 * MILLION
+    )
+    ExportContractShip.objects.create(
+        contract=contract,
+        type_id=SHIPS["drake"][0],
+        type_name="Drake",
+        count=2,
+    )
+    return contract
+
+
+def _exports(corporation: EveCorporation, hoarder: EveCharacter) -> None:
+    """Five pilots with ships in Hek, an offer for the hoarder's ships in
+    Rens, and the hoarder's own offer in Frarn with two pilots selling."""
+    sellers = []
+    for number in range(1, 6):
+        _, character = _pilot(number + 2, f"Hangar {number}", corporation)
+        _own(character, "drake", HEK_NPC, number)
+        sellers.append(character)
+    _own(hoarder, "drake", RENS_NPC, 2)
+    _own(hoarder, "stabber", RENS_NPC, 1)
+    stasher = EveCharacter.objects.get(character_id=CHARACTER_ID + 1)
+    _offer(stasher, RENS_NPC, [hoarder.user])
+    offer = _offer(hoarder, FRARN_NPC, [row.user for row in sellers])
+    # Last week's, so that the tests' own offers stay under the limits.
+    for rows in (ExportOffer.objects.filter(pk=offer.pk), offer.invites.all()):
+        rows.update(created_at=timezone.now() - timedelta(days=8))
+    ready = _says_yes(offer, sellers[0])
+    _says_yes(offer, sellers[1])
+    contract = EveCharacterContract.objects.create(
+        contract_id=388000001,
+        character=hoarder,
+        type="item_exchange",
+        status="outstanding",
+        issuer_id=ready.character.character_id,
+        assignee_id=hoarder.character_id,
+        start_location_id=FRARN_NPC,
+        price=ready.price,
+        date_issued=timezone.now(),
+        date_expired=timezone.now() + timedelta(days=14),
+        items_fetched_at=timezone.now(),
+    )
+    EveCharacterContractItem.objects.create(
+        contract=contract,
+        record_id=1,
+        type_id=SHIPS["drake"][0],
+        quantity=2,
+        is_included=True,
+    )
+
+
 def seed_idle_assets(buyer: User) -> User:
     corporation = EveCorporation.objects.create(
         corporation_id=CORPORATION_ID,
@@ -217,6 +308,7 @@ def seed_idle_assets(buyer: User) -> User:
             quantity=have,
         )
     _others(corporation, hoarder)
+    _exports(corporation, character)
     AssetAsk.objects.create(
         pilot=hoarder,
         asked_by=buyer,
