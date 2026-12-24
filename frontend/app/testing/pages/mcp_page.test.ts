@@ -28,7 +28,7 @@ const PASSES: Record<McpPersona, string[]> = {
     pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'settings_manager'],
     market: [...MEMBER, 'market_manager', 'settings_manager'],
     thinkspeak: [...MEMBER, 'learning_manager', 'tag_manager', 'creator_moderator', 'settings_manager'],
-    superuser: [...MEMBER, 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'survey_runner', 'settings_manager', 'learning_manager', 'tag_manager', 'creator_moderator', 'help_topic_manager', 'task_rule_manager', 'esi_health_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    superuser: [...MEMBER, 'superuser', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'survey_runner', 'settings_manager', 'learning_manager', 'tag_manager', 'creator_moderator', 'help_topic_manager', 'task_rule_manager', 'esi_health_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {

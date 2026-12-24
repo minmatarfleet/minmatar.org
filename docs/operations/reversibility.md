@@ -48,7 +48,7 @@ When an action is in two tiers (a database change that also changes Discord role
 | Unlinking YouTube or Instagram on `/media/setup/` | 2 | Connect again | Posting stops until then |
 | Revoking an agent key, rotating a credential | 2 | Issue a new one | Whatever used the old one stops at once |
 | Affiliations: a standing, a saved record, ending an agreement, a decision on a recommendation or a rejected link | 1 | Set the old value again: `AgentChange` keeps it for an assistant's change. A recommendation can be undone for a day, and the intel team can confirm a rejected link. An ended agreement is added again | Showing a record to more pilots is 4: a leak can't be taken back |
-| A tribe group's Discord channel, for its pings and posts | 1 | Link the old channel again on the group's Discord settings; posts already sent stay where they went | `AgentChange` keeps the old channel |
+| A tribe group's Discord channel, for its pings and posts | 1 | A superuser links the old channel again on the group's Discord settings; posts already sent stay where they went | `AgentChange` keeps the old channel |
 | Market hubs: the fits a hub tracks, on contract or on the market | 1 | Undo under Admin, Changes, or track them again: each fit has its own line | An assistant's call can hold 50 fits, and `AgentChange` keeps what was tracked before |
 | Guides, certificates and creators' items: text, guide list, featured or hidden | 1 | Undo under Admin, Changes | |
 | A help ticket a pilot's assistant opens | 2 | Close it; the team was already pinged | One a minute for each pilot |

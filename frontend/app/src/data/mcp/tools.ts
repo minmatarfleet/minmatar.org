@@ -20,7 +20,8 @@ export const GROUP_TOOLS = {
     tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'open_help_ticket', 'search_site'],
     posts: ['write_site_post'],
     team: ['list_team_tasks', 'give_task', 'run_project'],
-    applicants: ['list_group_applicants', 'set_group_channel'],
+    applicants: ['list_group_applicants'],
+    group_channels: ['set_group_channel'],
     surveys: ['get_survey_results', 'change_survey'],
     affiliations: ['change_standing', 'save_group_record'],
     prices: ['change_freight', 'change_srp_amount'],
@@ -61,5 +62,5 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     pricing: ['account', 'prices', 'requests', 'settings', ...MEMBER_GROUPS],
     market: ['account', 'market', 'stocking', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
     thinkspeak: ['account', 'learning', 'lessons', 'curation', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'learning')],
-    superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'requests', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    superuser: ['account', 'team', 'applicants', 'group_channels', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'requests', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

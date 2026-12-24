@@ -117,7 +117,9 @@ AREA_TOOLS = frozenset(
         "search_site",
     }
 )
-GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants", "set_group_channel"})
+GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants"})
+# Superusers only (test_tribe_tools).
+SUPERUSER_TOOLS = frozenset({"set_group_channel"})
 TEAM_LEADER_TOOLS = frozenset({"list_team_tasks", "give_task", "run_project"})
 # Whoever opens a settings screen: each section asks the screen's own
 # endpoint (test_content_tools).
@@ -184,7 +186,8 @@ AREA_PERMISSIONS = {
     | MARKET_TOOLS
     | SETTINGS_TOOLS
     | LEARNING_MANAGER_TOOLS
-    | CONTENT_STAFF_TOOLS,
+    | CONTENT_STAFF_TOOLS
+    | SUPERUSER_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
@@ -195,7 +198,8 @@ AREA_PERMISSIONS = {
     | MARKET_TOOLS
     | SETTINGS_TOOLS
     | LEARNING_MANAGER_TOOLS
-    | CONTENT_STAFF_TOOLS,
+    | CONTENT_STAFF_TOOLS
+    | SUPERUSER_TOOLS,
 }
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
