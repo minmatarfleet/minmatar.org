@@ -88,7 +88,7 @@ import PageTitle from '@components/page/PageTitle.astro'
                     <LazyPartial url={improvements_url(translatePath, { ...choice, items: shown, location: location.key })} indicator={false} class="[ build-header__hint ]" />
                 }
             </div>
-            <div class="[ build-header__sell ]"><BuildSell markets={profit.markets ?? []} freight={settings.freight} /></div>
+            <div class="[ build-header__sell ]"><BuildSell markets={profit.markets ?? []} settings={settings} /></div>
             <BuildActions choice={{ ...choice, items: shown }} signed_in={signed_in} items={items} location={location} settings={settings} />
         </>
     }

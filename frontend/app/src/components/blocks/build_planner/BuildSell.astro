@@ -3,22 +3,23 @@
  * Where everything is sold, with what each market earns at the picked location,
  * and who hauls it. Both go with the header's form (`BUILD_FORM_ID`), and
  * `build_profit_component` keeps them in the settings cookie. The usual market
- * sends nothing picked, so a reaction after a ship still sells in Jita.
+ * sends nothing unless it was picked by name, so a reaction after a ship still
+ * sells in Jita, and a pilot's Jita outlasts a reaction.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { BuildMarketChoice } from '@dtypes/api.minmatar.org'
 import { BUILD_FORM_ID, margin_text, market_name, short_isk } from '@helpers/build_profit'
+import type { BuildSettings } from '@helpers/build_settings'
 import { format_isk, SHORT_AMOUNT } from '@helpers/numbers'
 
 interface Props {
     markets:    BuildMarketChoice[];
-    /** Whether the alliance hauls it. */
-    freight:    boolean;
+    settings:   Pick<BuildSettings, 'sell_in' | 'freight'>;
 }
 
-const { markets, freight } = Astro.props
+const { markets, settings } = Astro.props
 
 const under = ({ key, can_sell, unit_price_isk, margin_percent }: BuildMarketChoice): string =>
     !can_sell ? t(key === 'jita_buy' ? 'industry.planner.no_buyers' : 'industry.planner.not_sold_there') :
@@ -39,7 +40,7 @@ import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
                 <OptionCard
                     class:list={[{ 'build-sell__card--off': !market.can_sell }]}
                     name="sell_in"
-                    value={market.usual ? '' : market.key}
+                    value={market.usual && settings.sell_in !== market.key ? '' : market.key}
                     checked={market.picked}
                     input_attributes={{ id: `build-sell-${market.key}`, form: BUILD_FORM_ID, disabled: !market.can_sell && !market.picked, 'data-build-choice': '' }}
                 >
@@ -55,7 +56,7 @@ import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
     <div class="[ build-sell__hauler ]">
         <span>{t('industry.planner.hauler')}</span>
         <ChipGroup variant="segmented" aria_label={t('industry.planner.hauler')}>
-            {([['alliance', freight], ['me', !freight]] as const).map(([hauler, checked]) =>
+            {([['alliance', settings.freight], ['me', !settings.freight]] as const).map(([hauler, checked]) =>
                 <FilterChip
                     type="radio"
                     name="hauler"

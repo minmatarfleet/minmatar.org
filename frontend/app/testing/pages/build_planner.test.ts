@@ -364,6 +364,15 @@ describe('where it sells and who hauls it', () => {
         expect(tag(page, 'build-sell-jita')).toContain('value="jita"')
     })
 
+    test('a pilot\'s Jita outlasts a reaction, where it is the usual market', async () => {
+        mocks.profit.mockResolvedValue(build_reaction)
+        const container = await AstroContainer.create()
+        const at = async (cookie: string) => (await container.renderToResponse(ProfitPartial, { request: new Request(`http://localhost${PARTIAL}`, { headers: { cookie } }) })).text()
+        const picked = `build_settings=${encodeURIComponent(JSON.stringify({ sell_in: 'jita' }))}`
+        expect(tag(await at(picked), 'build-sell-jita')).toContain('value="jita"')
+        expect(tag(await at(''), 'build-sell-jita')).not.toContain('value="jita"')
+    })
+
     test('a market that doesn\'t trade it can\'t be picked', async () => {
         mocks.profit.mockResolvedValue(build_reaction)
         const page = await html(PlannerPage, '/industry/planner/?type_id=33362')
