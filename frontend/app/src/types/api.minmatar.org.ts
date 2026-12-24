@@ -2944,6 +2944,11 @@ export type ManageEntityMatch = ApiResponse<'ManageEntityMatchResponse'>
 export type ManageSettingFound = ApiResponse<'SettingFoundResponse'>
 export type ManageChanges = ApiResponse<'ChangesResponse'>
 export type ManageChange = ApiResponse<'ChangeResponse'>
+export type ManageRequestRow = ApiResponse<'RequestRowResponse'>
+export type ManageRequest = ApiResponse<'RequestResponse'>
+export type ManageRequestChange = ApiResponse<'RequestChangeResponse'>
+export type ManageRequestApproval = ApiRequest<'ApproveBody'>
+export type ManageAssistantAction = ApiResponse<'ActionModeResponse'>
 export type ManageChangeValue = ApiResponse<'ChangeValueResponse'>
 
 /** GET /api/campaigns/choices: each choice list with its backend `TextChoices` labels. */

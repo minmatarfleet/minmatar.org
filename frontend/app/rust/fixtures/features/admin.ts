@@ -1,7 +1,7 @@
 // Admin's list, as a market chief and as a CEO with nothing else see it.
 import type { AdminListRow } from '@components/blocks/admin/AdminList.astro'
 import { get_corporation_logo } from '@helpers/eve_image'
-import type { ManageChange } from '@dtypes/api.minmatar.org'
+import type { ManageAssistantAction, ManageChange, ManageRequest, ManageRequestRow } from '@dtypes/api.minmatar.org'
 import type { AdminNavArea } from '@helpers/admin'
 import type { AdminFoundGroup } from '@helpers/admin_find'
 
@@ -36,7 +36,7 @@ export const admin_corporations: AdminListRow[] = [
 const change = (id: number, created_at: string, title: string, label: string, old_value: unknown, new_value: unknown, extra: Partial<ManageChange> = {}): ManageChange => ({
     id, created_at, title, screen: 'freight_routes', summary: title, action: 'changed',
     changes: [{ field: 'field', label, old: old_value, new: new_value, old_text: null, new_text: null }],
-    user_name: 'Sif Karsk', character_id: 2112625428, can_undo: true, undone: false,
+    user_name: 'Sif Karsk', character_id: 2112625428, can_undo: true, undone: false, assistant: 'Claude', approved_by: 'Arda Vell',
     ...extra,
 })
 
@@ -63,4 +63,41 @@ export const admin_found: AdminFoundGroup[] = [
         ],
     },
     { id: 'buyback', label: 'Buyback', href: '#buyback', rows: [{ label: 'In demand, share of Jita buy', href: '#demand', value: '80', unit: '%' }] },
+]
+
+const person = (name: string, character_id: number) => ({ name, character_id })
+const minutes_ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+
+/** What waits for a chief: an assistant's request, one with a single change, and the doctrine requests. */
+export const admin_requests: ManageRequestRow[] = [
+    { id: 1, screen: 'freight_routes', count: 3, title: '', assistant: 'Claude', created_at: minutes_ago(12), asked_by: person('Tovi Karsk', 90000001) },
+    { id: 2, screen: 'srp_amounts', count: 1, title: 'Guardian', assistant: 'Claude', created_at: minutes_ago(130), asked_by: person('Sif Karsk', 90000002) },
+    { id: null, screen: 'doctrines', count: 2, title: '', assistant: '', created_at: minutes_ago(1500), asked_by: null },
+]
+
+const route = (id: number, title: string, now: number, asked_from = now) =>
+    ({ id, title, now, asked_from, new: asked_from + 50, unit: 'ISK per m³', exists: true, hidden: false, outcome: 'asked' })
+
+/** Three freight rates, one of which moved after the pilot asked. */
+export const admin_request: ManageRequest = {
+    id: 1,
+    screen: 'freight_routes',
+    count: 3,
+    title: '',
+    assistant: 'Claude',
+    created_at: minutes_ago(12),
+    asked_by: person('Tovi Karsk', 90000001),
+    state: 'waiting',
+    expires_at: minutes_ago(-6 * 24 * 60),
+    decided_at: null,
+    decided_by: null,
+    can_answer: true,
+    can_withdraw: false,
+    changes: [route(11, 'Jita → Rens', 300), route(12, 'Jita → Hek', 310, 300), route(13, 'Jita → Dodixie', 200)],
+}
+
+export const admin_assistant_actions: ManageAssistantAction[] = [
+    { key: 'srp.amount', label: 'SRP amounts', area: 'ships', needs_approval: true, approver: '' },
+    { key: 'freight.route', label: 'Route prices and limits', area: 'market', needs_approval: true, approver: 'Freighters' },
+    { key: 'buyback.rates', label: 'Buyback shares', area: 'market', needs_approval: false, approver: 'Mining' },
 ]

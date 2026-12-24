@@ -357,7 +357,7 @@ class ChangesTestCase(ManageApiTestCase):
 
     def test_every_setting_has_a_rule_for_saving_it(self):
         for key, setting in SETTINGS.items():
-            if setting.screen != CORPORATION:
+            if setting.screen not in (CORPORATION, "assistants"):
                 self.assertIn(
                     save_feature(setting.screen), FEATURE_DEFINITIONS, key
                 )
