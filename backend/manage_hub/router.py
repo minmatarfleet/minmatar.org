@@ -14,7 +14,7 @@ from manage_hub import search as entity_search
 from manage_hub.assistants_router import WEBSITE_ONLY
 from manage_hub.assistants_router import router as assistants_router
 from manage_hub.find import find_settings
-from manage_hub.screens import can_reach_any
+from manage_hub.screens import can_reach_any, reachable_screens
 from manage_hub.summary import manage_summary
 
 router = Router(tags=["Manage"])
@@ -232,4 +232,9 @@ def get_search(request, kind: str, q: str = ""):
         )
     if kind in entity_search.MANAGER_KINDS and not can_reach_any(request.user):
         return 403, ErrorResponse(detail="Only managers can search this.")
+    # The help tickets settings are the one screen that picks a channel.
+    if kind == "discord_channel" and "help_tickets" not in {
+        screen.key for screen in reachable_screens(request.user)
+    }:
+        return 403, ErrorResponse(detail="You can't search channels.")
     return 200, entity_search.search(request.user, kind, q)

@@ -2,6 +2,8 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
+from unittest import mock
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
@@ -391,6 +393,13 @@ class SearchTestCase(ManageApiTestCase):
             with self.subTest(kind=kind):
                 self.assertEqual(
                     403, self.get(f"/search?kind={kind}&q={q}").status_code
+                )
+        # Someone who runs another screen finds people, not channels.
+        with mock.patch("manage_hub.router.can_reach_any", return_value=True):
+            for kind, status in (("character", 200), ("discord_channel", 403)):
+                self.assertEqual(
+                    status,
+                    self.get(f"/search?kind={kind}&q=buy").status_code,
                 )
         channels = self.get(
             "/search?kind=discord_channel&q=buy", self.root

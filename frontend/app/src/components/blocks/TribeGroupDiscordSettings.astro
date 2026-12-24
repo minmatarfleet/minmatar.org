@@ -7,13 +7,13 @@ import type { DiscordChannelUI } from '@dtypes/layout_components'
 import { ROUNDUP_HOURS } from '@helpers/tribe_group_settings'
 
 /**
- * Settings tab, Discord (channel and pings): the group's channel (empty = the tribe's), the
+ * Settings tab, Discord (channel and pings): the group's channel (empty = the tribe's; only superusers pick it), the
  * role it mentions (read only) and the daily fleet roundup in that channel. Saves on its own through the settings partial,
  * which swaps this form back with the result.
  */
 interface Props {
     settings:       TribeGroupPublishing;
-    /** null when the guild's channel list could not be read. */
+    /** null when the guild's channel list could not be read, or isn't theirs to pick from. */
     channels:       DiscordChannelUI[] | null;
     tribe_id:       number;
     group_id:       number;
@@ -37,6 +37,7 @@ const {
 delete attributes.class
 
 const fill = (text: string) => text.replaceAll('{group}', group_name).replaceAll('{tribe}', tribe_name)
+const can_link = settings.can_link_channel
 const own_channel = settings.discord_channel_id ?? ''
 const inherited_name = !own_channel ? settings.effective_discord_channel_name : null
 const inherit_label = inherited_name
@@ -77,7 +78,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         <SettingsGroup>
             <SettingRow
                 title={t('tribes.settings.discord.channel')}
-                description={channels ? channel_help : t('tribes.settings.discord.channels_error')}
+                description={!can_link ? t('tribes.settings.discord.channel_locked') : channels ? channel_help : t('tribes.settings.discord.channels_error')}
                 for={channels ? 'tribe-settings-discord-channel' : undefined}
                 wide={Boolean(channels)}
             >
@@ -133,6 +134,6 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         </SettingsGroup>
 
         <TribeSettingsStatus status={status} />
-        {channels && <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.settings.discord.save')} />}
+        {(channels || !can_link) && <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.settings.discord.save')} />}
     </Flexblock>
 </form>

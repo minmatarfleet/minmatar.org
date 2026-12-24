@@ -41,9 +41,11 @@ const character_ids = (values: FormDataEntryValue[]): number[] => [
  * and its switch; other groups never send them.
  */
 export function discord_settings_patch(form: FormValues): TribeGroupPublishingPatch {
-    const channel = String(form.get('discord_channel_id') ?? '').trim()
-    const patch: TribeGroupPublishingPatch = {
-        discord_channel_id: (/^\d+$/.test(channel) ? channel : null) as unknown as number | null,
+    const patch: TribeGroupPublishingPatch = {}
+    // Only superusers get the picker. A form without it leaves the channel alone.
+    if (form.get('discord_channel_id') !== null) {
+        const channel = String(form.get('discord_channel_id')).trim()
+        patch.discord_channel_id = (/^\d+$/.test(channel) ? channel : null) as unknown as number | null
     }
     if (form.get('freight_posts') === 'on') {
         patch.freight_contract_alerts = form.get('freight_contract_alerts') === 'on'

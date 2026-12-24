@@ -658,7 +658,7 @@
       "admin": false,
       "area": "tribes",
       "changes": true,
-      "gate": "group_chief"
+      "gate": "superuser"
     },
     "share_intel": {
       "admin": false,

@@ -8,18 +8,21 @@ from django.core.cache import cache
 from agent_access.models import AgentAreaSwitch, AgentChange
 from agent_access.tests.test_change_tools import ChangeCase
 from tribes.helpers.discord_channels import forget_channels, guild_channels
-from tribes.models import Tribe, TribeGroup
+from tribes.models import TribeGroup
 
 TOOL = "set_group_channel"
 RECON, RECRUIT, PRODUCTION, VOICE = 501, 502, 503, 504
 
 
 class GroupChannelTest(ChangeCase):
-    """`self.pilot` is chief of Pulse, and so of its Readiness group."""
+    """`self.pilot` is a superuser."""
 
     def setUp(self):
         super().setUp()
-        self.group = self.readiness_tribe(self.pilot)
+        self.pilot.is_superuser = True
+        self.pilot.save()
+        self.chief = self.member("chief")
+        self.group = self.readiness_tribe(self.chief)
         self.tribe = self.group.tribe
         cache.clear()
         self.addCleanup(cache.clear)
@@ -47,7 +50,7 @@ class GroupChannelTest(ChangeCase):
         self.group.refresh_from_db()
         return self.group.discord_channel_id
 
-    def test_a_chief_links_a_channel_by_name(self):
+    def test_a_superuser_links_a_channel_by_name(self):
         preview = self.preview(TOOL, **self.args())
         self.assertIsNone(self.linked())
         self.assertEqual(preview["current"], "none")
@@ -60,7 +63,7 @@ class GroupChannelTest(ChangeCase):
             AgentChange.objects.latest("pk").old, {"discord_channel_id": None}
         )
 
-    def test_a_chief_links_a_channel_by_id(self):
+    def test_a_superuser_links_a_channel_by_id(self):
         self.change(TOOL, **self.args(str(PRODUCTION)))
         self.assertEqual(self.linked(), PRODUCTION)
 
@@ -100,44 +103,30 @@ class GroupChannelTest(ChangeCase):
         preview = self.preview(TOOL, **self.args())
         self.assertIn("Pulse / Scouts", str(preview))
 
-    def test_a_group_the_pilot_doesnt_lead_stays_as_it_is(self):
-        theirs = TribeGroup.objects.create(
-            tribe=Tribe.objects.create(name="Supply", slug="supply"),
-            name="Market",
-            discord_channel_id=PRODUCTION,
-        )
-        text = self.refused(
-            "a value that fits", TOOL, **self.args(group_id=theirs.pk)
-        )
-        self.assertNotIn(str(PRODUCTION), text)
-        # The same words as for a group that isn't there.
-        self.assertEqual(
-            text,
-            self.refused(
-                "a value that fits", TOOL, **self.args(group_id=987654)
-            ),
-        )
+    def test_a_group_that_isnt_there(self):
+        self.refused("a value that fits", TOOL, **self.args(group_id=987654))
 
-    def test_a_chief_who_stepped_down_after_the_preview_saves_nothing(self):
+    def test_a_superuser_no_longer_saves_nothing(self):
         preview = self.preview(TOOL, **self.args())
-        self.tribe.chief = self.member("next_chief")
+        self.pilot.is_superuser = False
+        self.pilot.save()
+        # Even as the group's own chief.
+        self.tribe.chief = self.pilot
         self.tribe.save()
-        # Still leads another tribe, so the tool itself is still offered.
-        other = Tribe.objects.create(
-            name="Supply", slug="supply", chief=self.pilot
-        )
-        TribeGroup.objects.create(tribe=other, name="Market")
-        self.refused(
-            "a value that fits",
-            TOOL,
-            **self.args(),
-            **self.confirmed(preview),
-        )
+        response = self.call_tool(
+            self.key, TOOL, {**self.args(), **self.confirmed(preview)}
+        ).json()
+        self.assertNotIn("result", response)
         self.assertIsNone(self.linked())
 
-    def test_a_member_is_not_offered_it(self):
-        member = self.member("other")
-        self.assertNotIn(TOOL, self.tool_names(self.token(member)))
+    def test_chiefs_and_members_are_not_offered_it(self):
+        for user in (self.chief, self.member("other")):
+            with self.subTest(user=user.username):
+                key = self.token(user)
+                self.assertNotIn(TOOL, self.tool_names(key))
+                response = self.call_tool(key, TOOL, self.args()).json()
+                self.assertNotIn("result", response)
+        self.assertIsNone(self.linked())
 
     def test_with_changes_off_it_is_not_offered(self):
         AgentAreaSwitch.objects.filter(area="tribes").update(changes=False)
