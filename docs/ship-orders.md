@@ -15,7 +15,7 @@ reads the contracts; `messages.py` the messages; `state.py` what the pages show)
   staging comes first.
 - **Ships**: every fit of a doctrine, except capital hulls (over 350,000 m³ packaged). A fit with a part that has no price in Jita
   is shown and can't be ordered.
-- **Smallest order**: the volume must cover the route's minimum fee. The page says about how many more ships are needed.
+- **Smallest order**: the volume must cover the route's minimum fee, for each freight contract the order takes. The page says about how many more ships are needed.
 - **Limits**: 50 ships in an order, 10 live orders for each pilot (`service.py`).
 - The buyer's main character must have contract access, because the site follows the order by that character's contracts.
 
@@ -39,10 +39,13 @@ The price is fixed when the order is placed. If it went up since the page loaded
 | `bought` | Parts bought | The supplier marks it as sent, or the contract is up |
 | `sent` | On the way | The contract is up |
 | `ready` | The buyer has a contract to accept | They accept it (`done`), it is withdrawn (back to `sent`), or it isn't accepted in 7 days (`released`) |
-| `released` | The supplier may sell the ships | Still `done` if the buyer accepts within 14 days |
+| `released` | The supplier may sell the ships | Still `done` if the buyer accepts within 28 days |
 
 - **Ready day**: 2 days for a supplier to take it, 1 to buy, and the route's days to deliver. It moves later when it is taken late.
 - A supplier can give an order back until the contract is up. It opens again at the same price.
+- When a fit was edited since the order, the supplier's list and the check use the fit as it was when they took it. The price stays.
+- When the supplier deletes their account the order opens again, and when the buyer does it ends. A contract that is up runs on.
+- An order isn't released until the contracts were read after the deadline, for a day at most.
 - A buyer can cancel until the order is taken, and again when it is more than 3 days late.
 
 ## Finding the contract
@@ -53,7 +56,8 @@ The price is fixed when the order is placed. If it went up since the page loaded
 A contract belongs to an order when it is an item exchange from any of the supplier's characters to the buyer's main character, made
 after the order was taken, with exactly the hulls ordered. It must ask no more than the price, want no items and be at the ordered
 place. When something is wrong only the supplier is told, and the page says what. Missing modules don't stop it: the buyer sees them
-listed before accepting.
+listed before accepting. With several orders of the same ships between two pilots, the contract goes to the order it fits best
+(no problem, then fewest missing parts, then closest price).
 
 **Open in EVE** opens the contract in the buyer's client (ESI `ui/openwindow/contract`, scope `esi-ui.open_window.v1`). Without
 that scope the page says where to find the contract in game.

@@ -44778,6 +44778,8 @@ export interface components {
         ShipOrderCatalog: {
             /** Can Order */
             can_order: boolean;
+            /** Contract Isk */
+            contract_isk: number | null;
             destination: components["schemas"]["ShipOrderPlace"] | null;
             /** Destinations */
             destinations: components["schemas"]["ShipOrderPlace"][];
@@ -44813,6 +44815,8 @@ export interface components {
             name: string;
             /** On Contract */
             on_contract: number;
+            /** Parts Isk */
+            parts_isk: number | null;
             /** Price */
             price: number | null;
             /** Ship Id */

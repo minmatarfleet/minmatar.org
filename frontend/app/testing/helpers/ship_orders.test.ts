@@ -34,7 +34,8 @@ test('a supplier has one step at a time', () => {
     expect(supply_steps('buying')).toEqual(['now', 'todo', 'todo'])
     expect(supply_steps('bought')).toEqual(['done', 'now', 'todo'])
     expect(supply_steps('sent')).toEqual(['done', 'done', 'now'])
-    expect(supply_steps('ready')).toEqual(['done', 'done', 'done'])
+    // The contract is up and waits for the buyer.
+    expect(supply_steps('ready')).toEqual(['done', 'done', 'now'])
 })
 
 test('a wrong contract says what to change', () => {

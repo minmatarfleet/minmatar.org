@@ -56,7 +56,8 @@ export type SupplyStepState = 'done' | 'now' | 'todo'
 
 /** Buy the parts, send them, contract the ships. */
 export function supply_steps(status: string): SupplyStepState[] {
-    const now = ['buying', 'bought', 'sent', 'ready'].indexOf(status)
+    // With the contract up, the last step still waits for the buyer.
+    const now = Math.min(['buying', 'bought', 'sent', 'ready'].indexOf(status), 2)
     return [0, 1, 2].map((index) => index < now ? 'done' : index === now ? 'now' : 'todo')
 }
 

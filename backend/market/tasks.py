@@ -44,8 +44,10 @@ from market.models import (
     EveMarketContract,
     EveMarketContractError,
     EveMarketItemOrder,
+    ShipOrder,
 )
 from market.ship_orders.follow import follow_orders
+from market.ship_orders.messages import tell_suppliers
 
 logger = logging.getLogger(__name__)
 
@@ -633,3 +635,13 @@ def follow_ship_orders() -> int:
     """Match suppliers' contracts to ship orders, and end those nobody took
     or accepted. Reads stored contracts: no ESI."""
     return follow_orders()
+
+
+@app.task
+def tell_ship_suppliers(order_id: int, but_id: int | None = None) -> None:
+    """Message everyone who can supply an order that opened."""
+    order = ShipOrder.objects.filter(
+        pk=order_id, status=ShipOrder.Status.OPEN
+    ).first()
+    if order is not None:
+        tell_suppliers(order, but_id)

@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from eveonline.helpers.characters import user_primary_character
 from fittings.models import EveDoctrine
+from freight.helpers.pricing import route_max_collateral
 from market.models import ShipOrder, ShipOrderSettings
 from market.ship_orders import pricing, service
 from market.ship_orders.service import can_cancel, is_late, open_orders
@@ -34,6 +35,7 @@ class ShipOrderFit(BaseModel):
     doctrine_ids: list[int]
     # None while a part has no price: it can't be ordered.
     price: int | None
+    parts_isk: int | None  # its share of the collateral
     m3: float
     on_contract: int
 
@@ -49,6 +51,9 @@ class ShipOrderCatalog(BaseModel):
     # The smallest order: its volume, and the fee that sets it.
     minimum_m3: int
     minimum_fee: int
+    # One freight contract's collateral, when the route has a limit. More
+    # takes another contract, with its own minimum fee.
+    contract_isk: int | None
     max_ships: int
     ready_on: date | None
 
@@ -160,6 +165,7 @@ def catalog(user, destination_id: int | None = None) -> ShipOrderCatalog:
                     if fit.parts_isk is None
                     else pricing.unit_price(chosen.route, fit, settings)
                 ),
+                parts_isk=fit.parts_isk,
                 m3=fit.m3,
                 on_contract=stock.get(fit.fitting_id, 0),
             )
@@ -171,6 +177,7 @@ def catalog(user, destination_id: int | None = None) -> ShipOrderCatalog:
             if chosen
             else 0
         ),
+        contract_isk=route_max_collateral(chosen.route) if chosen else None,
         max_ships=service.MAX_SHIPS,
         ready_on=(
             pricing.ready_on(chosen.route.days_to_complete) if chosen else None

@@ -62,11 +62,13 @@ def place(user, destination_id: int, lines: dict[int, int], price: int):
     route = destination.route
     settings = ShipOrderSettings.load()
     m3 = sum(fits[pk].m3 * count for pk, count in lines.items())
-    if m3 < pricing.minimum_m3(route):
+    parts = sum(fits[pk].parts_isk * count for pk, count in lines.items())
+    contracts = contracts_needed(route, m3, parts)
+    # The route charges its minimum fee for each contract.
+    if m3 < pricing.minimum_m3(route) * contracts:
         raise ShipOrderError(
             "Add more ships: this doesn't cover the smallest freight fee."
         )
-    parts = sum(fits[pk].parts_isk * count for pk, count in lines.items())
     freight = sum(
         pricing.unit_freight(route, fits[pk]) * count
         for pk, count in lines.items()
@@ -96,7 +98,7 @@ def place(user, destination_id: int, lines: dict[int, int], price: int):
             freight_isk=freight,
             price=total,
             volume_m3=m3,
-            freight_contracts=contracts_needed(route, m3, parts),
+            freight_contracts=contracts,
             freight_days=route.days_to_complete,
             ready_on=pricing.ready_on(route.days_to_complete),
         )
@@ -113,7 +115,7 @@ def place(user, destination_id: int, lines: dict[int, int], price: int):
             )
             for pk, count in lines.items()
         )
-        messages.tell_suppliers(order)
+        messages.queue_suppliers(order)
     return order
 
 
@@ -208,6 +210,7 @@ def take(user, order_id: int) -> ShipOrder:
     order.ready_on = max(
         order.ready_on, pricing.ready_on(order.freight_days, pricing.today())
     )
+    _refresh_parts(order)
     order.fitting_order = _shopping_list(order, user)
     order.save()
     transaction.on_commit(
@@ -215,6 +218,18 @@ def take(user, order_id: int) -> ShipOrder:
     )
     messages.tell_taken(order)
     return order
+
+
+def _refresh_parts(order: ShipOrder) -> None:
+    """A fit edited since the order was placed: the supplier buys today's fit,
+    so the contract is checked against it too. The price stays."""
+    lines = list(order.lines.all())
+    fits = pricing.doctrine_fits({line.fitting_id for line in lines})
+    for line in lines:
+        fit = fits.get(line.fitting_id)
+        if fit is not None and fit.ship_id == line.ship_id:
+            line.parts = fit.parts
+            line.save(update_fields=["parts"])
 
 
 def _shopping_list(order: ShipOrder, user) -> FittingBuyOrder:
@@ -264,6 +279,12 @@ def give_back(user, order_id: int) -> ShipOrder:
     order = _locked(pk=order_id, supplier=user)
     if order.status not in ShipOrder.WORKING:
         raise ShipOrderError("The contract is up already.")
+    reopen(order, but=user)
+    return order
+
+
+def reopen(order: ShipOrder, but=None) -> None:
+    """``but`` gave it back, so they aren't asked again."""
     name = supplier_name(order)
     if order.fitting_order_id:
         FittingBuyOrder.objects.filter(
@@ -277,5 +298,4 @@ def give_back(user, order_id: int) -> ShipOrder:
     order.opened_at = timezone.now()
     order.save()
     messages.tell_given_back(order, name)
-    messages.tell_suppliers(order, but=user)
-    return order
+    messages.queue_suppliers(order, but=but)

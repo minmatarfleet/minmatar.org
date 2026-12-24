@@ -1,7 +1,7 @@
 // Ship orders: what each press sends to the API, and what each viewer sees.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { catalog, open_order, ordered, ready, to_buy } from '../../rust/fixtures/features/ship-orders'
+import { catalog, contract_up, open_order, ordered, ready, to_buy } from '../../rust/fixtures/features/ship-orders'
 
 const viewer = vi.hoisted(() => ({ auth_token: 'token' as string | false, user: { user_id: 1 } }))
 const request = vi.hoisted(() => vi.fn())
@@ -104,6 +104,13 @@ describe('Supply', () => {
             expect(calls()).toEqual([['PATCH', '/7']])
             expect(request.mock.calls[0][1].body).toEqual({ action })
         }
+    })
+
+    test('a contract that is up waits for the buyer, and can no longer be given back', async () => {
+        request.mockResolvedValue({ supplying: [contract_up], open: [] })
+        const html = await (await call(SupplyPartial)).text()
+        expect(html).toContain('Mara Oske has until')
+        expect(html).not.toContain('Give this order back')
     })
 
     test('an unknown press changes nothing', async () => {

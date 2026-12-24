@@ -6,7 +6,7 @@ const AMAMAKE = { location_id: 1001, name: 'Amamake' }
 const HUOLA = { location_id: 1002, name: 'Huola' }
 
 const fit = (fitting_id: number, ship_id: number, name: string, ship_name: string, price: number | null, m3: number, doctrine_ids = [1], on_contract = 0) =>
-    ({ fitting_id, ship_id, name, ship_name, price, m3, doctrine_ids, on_contract })
+    ({ fitting_id, ship_id, name, ship_name, price, parts_isk: price && Math.round(price * 0.8), m3, doctrine_ids, on_contract })
 
 export const catalog: ShipOrderCatalog = {
     can_order: true,
@@ -24,6 +24,7 @@ export const catalog: ShipOrderCatalog = {
     max_ships: 50,
     minimum_fee: 20_000_000,
     minimum_m3: 50_000,
+    contract_isk: 10_000_000_000,
     ready_on: '2026-12-30',
 }
 export const no_contract_access: ShipOrderCatalog = { ...catalog, can_order: false }

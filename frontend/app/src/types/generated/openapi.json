@@ -70447,6 +70447,17 @@
             "title": "Can Order",
             "type": "boolean"
           },
+          "contract_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Isk"
+          },
           "destination": {
             "anyOf": [
               {
@@ -70511,6 +70522,7 @@
           "fits",
           "minimum_m3",
           "minimum_fee",
+          "contract_isk",
           "max_ships",
           "ready_on"
         ],
@@ -70560,6 +70572,17 @@
             "title": "On Contract",
             "type": "integer"
           },
+          "parts_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts Isk"
+          },
           "price": {
             "anyOf": [
               {
@@ -70587,6 +70610,7 @@
           "ship_name",
           "doctrine_ids",
           "price",
+          "parts_isk",
           "m3",
           "on_contract"
         ],

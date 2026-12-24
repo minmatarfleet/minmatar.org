@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import AnonymousUser, User
+from django.db import transaction
 
 from app.links import site_url
 from groups.helpers.feature_access import pilots_given_feature
@@ -73,19 +74,23 @@ def _stamp(moment) -> int:
 # To suppliers
 
 
-def tell_suppliers(order: ShipOrder, but=None) -> None:
+def queue_suppliers(order: ShipOrder, but=None) -> None:
+    """In a task: there can be hundreds of them."""
+    # pylint: disable-next=import-outside-toplevel
+    from market.tasks import tell_ship_suppliers
+
+    order_id, but_id = order.pk, but.pk if but else None
+    transaction.on_commit(lambda: tell_ship_suppliers.delay(order_id, but_id))
+
+
+def tell_suppliers(order: ShipOrder, but_id: int | None = None) -> None:
     """Everyone with the feature who may see the place, except the buyer."""
     ids = pilots_given_feature(FEATURE) - {order.buyer_id}
-    if but is not None:
-        ids.discard(but.pk)
-    users = [
-        user
-        for user in User.objects.filter(pk__in=ids)
-        if any(
-            row.location.location_id == order.destination_id
-            for row in pricing.destinations(user)
-        )
-    ]
+    ids.discard(but_id)
+    users = list(User.objects.filter(pk__in=ids))
+    if not _sees_place(AnonymousUser(), order):
+        # Only some may see the route, so ask for each.
+        users = [user for user in users if _sees_place(user, order)]
     _send(
         users,
         SUPPLIER,
@@ -95,6 +100,13 @@ def tell_suppliers(order: ShipOrder, but=None) -> None:
         "See the order",
         SUPPLY_URL,
         f"{order.pk}:open:{_stamp(order.opened_at)}",
+    )
+
+
+def _sees_place(user, order: ShipOrder) -> bool:
+    return any(
+        row.location.location_id == order.destination_id
+        for row in pricing.destinations(user)
     )
 
 
@@ -133,6 +145,19 @@ def tell_cancelled(order: ShipOrder) -> None:
         "See open orders",
         SUPPLY_URL,
         f"{order.pk}:cancelled",
+    )
+
+
+def tell_buyer_left(order: ShipOrder) -> None:
+    _send(
+        [order.supplier],
+        SUPPLIER,
+        "A ship order was cancelled",
+        f"{_name(order.character)} left, so the order for {_to(order)} "
+        "ended. The ships are yours to sell.",
+        "See open orders",
+        SUPPLY_URL,
+        f"{order.pk}:buyer_left",
     )
 
 

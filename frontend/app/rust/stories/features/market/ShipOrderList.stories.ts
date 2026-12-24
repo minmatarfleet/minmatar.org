@@ -21,9 +21,10 @@ export default {
 export const Open = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getAllByRole('button', { name: 'Take this order' })).toHaveLength(1)
-        await userEvent.click(canvas.getAllByText('Huola')[0])
-        await expect(canvas.getAllByRole('button', { name: 'Take this order' })).toHaveLength(2)
+        const second = canvas.getAllByText('Huola')[0].closest('details')!
+        await expect(second).not.toHaveAttribute('open')
+        await userEvent.click(second.querySelector('summary')!)
+        await expect(second).toHaveAttribute('open')
     },
 }
 

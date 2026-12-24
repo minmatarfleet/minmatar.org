@@ -26,6 +26,7 @@ from eveonline.models import (
     EveCharacter,
     EveCharacterContract,
     EveCharacterContractItem,
+    EveCharacterSyncState,
     EveLocation,
     EvePlayer,
 )
@@ -199,12 +200,13 @@ class ShipOrderBase(TestCase):
 
     def call(self, method, user, path="", body=None, status=200):
         extra = {"data": body} if body is not None else {}
-        response = getattr(self.client, method)(
-            f"{BASE}{path}",
-            content_type="application/json",
-            **auth_headers(user),
-            **extra,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = getattr(self.client, method)(
+                f"{BASE}{path}",
+                content_type="application/json",
+                **auth_headers(user),
+                **extra,
+            )
         self.assertEqual(status, response.status_code, response.content)
         return response.json() if response.content else None
 
@@ -476,6 +478,12 @@ class OrderTestCase(ShipOrderBase):
         self.assertEqual(250_250, row["contract_m3"])
         self.assertEqual(501_000 - 500, row["volume_m3"])
 
+    def test_the_minimum_fee_counts_for_every_freight_contract(self):
+        # 606M of parts at 600M a contract is two, so twice the volume.
+        EveFreightRoute.objects.update(max_collateral=600 * MILLION)
+        self.order({GUARDIAN: 6}, status=400)
+        self.order({GUARDIAN: 10})
+
     def test_cancel_until_a_supplier_has_it(self):
         self.order()
         pk = ShipOrder.objects.get().pk
@@ -539,6 +547,19 @@ class SupplyTestCase(ShipOrderBase):
             shopping.pk, supply["supplying"][0]["fitting_order_id"]
         )
 
+    def test_a_fit_edited_since_is_bought_as_it_is_now(self):
+        self.order()
+        fitting = self.fits[TYPHOON]
+        fitting.eft_format = "[Typhoon, [FL33T] Typhoon]\nLauncher\n"
+        fitting.save()
+        order = ShipOrder.objects.get()
+        price = order.price
+        self.move("take")
+        order.refresh_from_db()
+        parts = order.lines.get(ship_id=TYPHOON).parts
+        self.assertEqual({str(TYPHOON): 1, str(GUN): 1}, parts)
+        self.assertEqual(price, order.price)
+
     def test_one_supplier_and_never_the_buyer(self):
         self.order()
         self.move("take", self.buyer, status=400)
@@ -578,7 +599,8 @@ class SupplyTestCase(ShipOrderBase):
 
 class ContractTestCase(ShipOrderBase):
     def follow(self, order) -> ShipOrder:
-        follow_orders()
+        with self.captureOnCommitCallbacks(execute=True):
+            follow_orders()
         order.refresh_from_db()
         return order
 
@@ -653,11 +675,89 @@ class ContractTestCase(ShipOrderBase):
         second.refresh_from_db()
         self.assertEqual({1, 2}, {first.contract_id, second.contract_id})
 
+    def test_the_closest_contract_wins_between_orders_of_the_same_ships(self):
+        dear = self.taken()
+        ShipOrder.objects.filter(pk=dear.pk).update(price=dear.price * 2)
+        cheap = self.taken()
+        self.contract(1, price=cheap.price)
+        follow_orders()
+        dear.refresh_from_db()
+        cheap.refresh_from_db()
+        self.assertEqual((None, 1), (dear.contract_id, cheap.contract_id))
+        self.contract(2, price=dear.price)
+        self.assertEqual(2, self.follow(dear).contract_id)
+
+    def test_another_fit_of_the_same_hull_waits_for_its_own_contract(self):
+        first, second = self.taken(), self.taken()
+        line = second.lines.get(ship_id=TYPHOON)
+        line.parts = {TYPHOON: 1}
+        line.save()
+        self.contract(1, contents={TYPHOON: 2, GUARDIAN: 1, GUN: 1})
+        follow_orders()
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(Status.BUYING, first.status)
+        self.assertEqual((1, ""), (second.contract_id, second.missing))
+
+    def test_a_sale_somewhere_else_is_not_the_order(self):
+        order = self.taken()
+        self.contract(1, status="finished", start_location_id=HUOLA)
+        self.contract(2, status="finished", wants={AMMO: 1})
+        self.assertEqual(Status.BUYING, self.follow(order).status)
+        self.contract(3, status="finished", price=order.price + 1)
+        self.assertEqual(Status.DONE, self.follow(order).status)
+
+    def test_a_supplier_who_leaves_opens_the_order_again(self):
+        order = self.taken()
+        self.supplier.delete()
+        self.follow(order)
+        self.assertEqual(Status.OPEN, order.status)
+        self.assertIn(
+            "Your ship order needs a new supplier", self.told(self.buyer)
+        )
+        self.assertEqual(2, len(self.told(self.other, "supplier")))
+
+    def test_a_contract_that_is_up_outlives_its_supplier(self):
+        order = self.taken()
+        contract = self.contract()
+        self.follow(order)
+        self.supplier.delete()
+        self.assertEqual(Status.READY, self.follow(order).status)
+        contract.status = "finished"
+        contract.save()
+        self.assertEqual(Status.DONE, self.follow(order).status)
+
+    def test_a_buyer_who_leaves_ends_the_order(self):
+        order = self.taken()
+        self.buyer.delete()
+        self.assertEqual(Status.CANCELLED, self.follow(order).status)
+        self.assertIn(
+            "A ship order was cancelled", self.told(self.supplier, "supplier")
+        )
+
+    def test_the_deadline_waits_for_a_fresh_look(self):
+        order = self.taken()
+        self.contract()
+        self.follow(order)
+        ShipOrder.objects.update(accept_by=timezone.now())
+        self.assertEqual(Status.READY, self.follow(order).status)
+        # Never longer than a day.
+        ShipOrder.objects.update(
+            accept_by=timezone.now() - timedelta(days=1, minutes=1)
+        )
+        self.assertEqual(Status.RELEASED, self.follow(order).status)
+
     def test_not_accepted_in_time_releases_the_ships(self):
         order = self.taken()
         contract = self.contract()
         self.follow(order)
         ShipOrder.objects.update(accept_by=timezone.now())
+        EveCharacterSyncState.objects.create(
+            character=order.character,
+            section=CONTRACTS,
+            next_due_at=timezone.now(),
+            synced_at=timezone.now(),
+        )
         self.follow(order)
         self.assertEqual(Status.RELEASED, order.status)
         self.assertIn("Your ship order ended", self.told(self.buyer))

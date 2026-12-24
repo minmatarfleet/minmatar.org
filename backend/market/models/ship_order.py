@@ -78,9 +78,12 @@ class ShipOrder(models.Model):
     status = models.CharField(
         max_length=16, choices=Status.choices, default=Status.OPEN
     )
+    # Kept when the account goes: a supplier may have bought the ships.
     buyer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
         related_name="ship_orders",
     )
     character = models.ForeignKey(

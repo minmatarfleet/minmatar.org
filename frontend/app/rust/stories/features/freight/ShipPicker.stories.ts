@@ -45,7 +45,7 @@ export const TooMuchForAnyone = {
         await waitFor(() => expect(canvas.getByText('No hauler can take 3.09B.')).toBeVisible())
         await expect(canvas.getByText('Maeve has room for 2.6B.')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeDisabled()
-        await userEvent.click(canvas.getByRole('button', { name: 'Send only the Bhaalgorn, Machariel' }))
+        await userEvent.click(await canvas.findByRole('button', { name: 'Send only the Bhaalgorn, Machariel' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeEnabled())
     },
 }
@@ -55,7 +55,7 @@ export const OtherRoute = {
         const canvas = within(canvasElement)
         await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Route' }), 'Huola → Amamake')
         await waitFor(() => expect(canvas.getByText('Nobody is heading to Amamake yet')).toBeVisible())
-        await expect(canvas.queryByRole('checkbox', { name: /Bhaalgorn/ })).toBeNull()
+        await waitFor(() => expect(canvas.queryByRole('checkbox', { name: /Bhaalgorn/ })).toBeNull())
         await expect(canvas.getByRole('checkbox', { name: /Hurricane/ })).toBeInTheDocument()
     },
 }
