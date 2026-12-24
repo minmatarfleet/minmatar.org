@@ -1,0 +1,122 @@
+---
+/** "Buy hangars in Hek": the price, how much to spend, and what that makes in Jita at the station's rounded totals. */
+import type { ExportStation } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    station:    ExportStation;
+    /** Percent of the sale. */
+    sales_tax:  number;
+}
+
+const { station, sales_tax } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { OFFER_BUDGET, OFFER_PERCENT } from '@helpers/exports'
+import { fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+
+const id = `exports-offer-${station.location_id}`
+const rows = [
+    ['sells', 'isk(sells())'],
+    ['pays', 'isk(pays())'],
+    ['tax', 'isk(tax())'],
+] as const
+---
+
+<form
+    class="[ exports-offer ph-no-capture ]"
+    hx-post={translatePath('/partials/exports_offer_component/')}
+    hx-target="find [data-error]"
+    hx-swap="innerHTML"
+    hx-disabled-elt="find button"
+    x-data={`{
+        percent: ${OFFER_PERCENT},
+        budget: ${OFFER_BUDGET},
+        pays() { return Math.min(this.budget, ${station.worth} * this.percent / 100) },
+        sells() { return this.percent ? this.pays() * 100 / this.percent : 0 },
+        tax() { return this.sells() * ${sales_tax} / 100 },
+        makes() { return this.sells() - this.pays() - this.tax() },
+        m3() { return Math.round(${station.m3} * this.sells() / ${station.worth} / 1000) * 1000 },
+        isk(value) {
+            const size = Math.abs(value)
+            const [unit, letter] = size >= 1e9 ? [1e9, 'B'] : [1e6, 'M']
+            return (value < 0 ? '\u2212' : '') + Number((size / unit).toPrecision(3)) + letter
+        },
+        full(value) { return value ? value.toLocaleString('en-US') : '' },
+        read(text) { return Number(text.replace(/[^0-9]/g, '')) },
+    }`}
+>
+    <h2>{fill(t('exports.make_title'), { place: station.system_name })}</h2>
+    <p>{station.station}</p>
+    <input type="hidden" name="location" value={station.location_id} />
+    <div class="[ exports-offer__fields ]">
+        <label for={`${id}-percent`}>{t('exports.percent')}
+            <Input id={`${id}-percent`} type="number" name="percent" min="50" max="100" step="1" required x-model.number="percent" />
+        </label>
+        <label for={`${id}-budget`}>{t('exports.budget')}
+            <Input id={`${id}-budget`} type="text" name="budget" inputmode="numeric" autocomplete="off" required x-bind:value="full(budget)" x-on:input="budget = read($el.value); $el.value = full(budget)" />
+        </label>
+    </div>
+    <dl>
+        {rows.map(([row, value]) => <div><dt>{t(`exports.${row}`)}</dt><dd x-text={value}></dd></div>)}
+        <div><dt>{t('exports.col.volume')}</dt><dd x-text={`'${t('exports.m3')}'.replace('{m3}', m3().toLocaleString('en-US'))`}></dd></div>
+        <div class="[ exports-offer__makes ]"><dt>{t('exports.makes')}</dt><dd x-text="isk(makes())"></dd></div>
+    </dl>
+    <div data-error></div>
+    <Button type="submit" color="fleet-red" size="sm">{fill(t('exports.send'), { count: station.pilots })}</Button>
+</form>
+
+<style lang="scss">
+    .exports-offer {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        p,
+        dl,
+        dd {
+            margin: 0;
+        }
+
+        dl > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-block: var(--space-2xs);
+
+            &:not(:last-child) {
+                border-block-end: 1px solid var(--border-color);
+            }
+        }
+
+        dd {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .exports-offer__fields {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: var(--space-s);
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+    }
+
+    .exports-offer__makes dt {
+        color: var(--highlight);
+    }
+
+    .exports-offer .exports-offer__makes dd {
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+    }
+</style>

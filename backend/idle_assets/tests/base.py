@@ -45,6 +45,7 @@ from groups.models import AffiliationType, PilotFeature, UserAffiliation
 BASE = "/api/idle-assets"
 MILLION = 1_000_000
 AMAMAKE, HEK, DAL = 30002537, 30002053, 30002526
+FREIGHTER = 20185
 KEEPSTAR = 1_022_167_642_188
 HEK_STATION, DAL_STATION = 60_005_686, 60_004_588
 TYPHOON, DRAKE, REVELATION, AEON, IBIS = 644, 24698, 19720, 23919, 601
@@ -60,6 +61,7 @@ PRICES = {
     REVELATION: 3000 * MILLION,
     AEON: 30_000 * MILLION,
     IBIS: 1,
+    FREIGHTER: 1500 * MILLION,
     LASER: 4 * MILLION,
     OGRE: MILLION,
 }
@@ -74,9 +76,15 @@ class IdleAssetsBase(TestCase):
         self.client = Client()
         self.next_id = 1000
         self._universe()
-        for where in ("ships", "items", "others"):
+        for where in (
+            "helpers.ships",
+            "helpers.items",
+            "helpers.others",
+            "helpers.exports",
+            "endpoints.export_rows",
+        ):
             patcher = patch(
-                f"idle_assets.helpers.{where}.get_prices_by_type_id",
+                f"idle_assets.{where}.get_prices_by_type_id",
                 side_effect=lambda ids: {
                     i: PRICES[i] for i in ids if i in PRICES
                 },
@@ -123,6 +131,7 @@ class IdleAssetsBase(TestCase):
             (LANCER, "Valravn", 4594, category),
             (AEON, "Aeon", 659, category),
             (IBIS, "Ibis", 237, category),
+            (FREIGHTER, "Charon", 513, category),
             (LASER, "Mega Pulse Laser II", 53, modules),
             (OGRE, "Ogre II", 100, modules),
         ):

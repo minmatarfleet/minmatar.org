@@ -2,6 +2,7 @@
  * Sibling pages shown as tabs under a PageHeading (#3619). Each group is defined
  * once here, so every page in the group shows the same tabs in the same order.
  */
+import { EXPORTS_PATH } from '@helpers/exports'
 import type { PageHeadingTab } from '@dtypes/layout_components'
 import { PRICES_PARAM } from '@helpers/loyalty_prices'
 
@@ -100,6 +101,11 @@ export function freight_tabs(t: Translate, translatePath: TranslatePath, can_man
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/freight/contracts/history/') },
         ...(can_manage ? [{ id: 'settings', label: t('freight.routes.link'), href: translatePath('/market/freight/routes/'), icon: 'cog' as const }] : []),
     ]
+}
+
+/** Freight's tabs on the Exports page alone: while it is hidden, no other Freight page has the tab (docs/idle-assets.md). */
+export function exports_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [...freight_tabs(t, translatePath, false), { id: 'exports', label: t('exports.tab'), href: translatePath(EXPORTS_PATH) }]
 }
 
 /** Assets nobody uses (docs/idle-assets.md). Hidden for now: no other page links here. The API says who has the last three. */

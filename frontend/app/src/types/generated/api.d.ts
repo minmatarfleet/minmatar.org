@@ -8111,6 +8111,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/idle-assets/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What stations hold in total that nobody flies */
+        get: operations["idle_assets_endpoints_get_exports_get_exports"];
+        put?: never;
+        /** Offer to buy the ships nobody flies at a station */
+        post: operations["idle_assets_endpoints_post_export_post_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A hauler's own offer, and who said yes to it */
+        get: operations["idle_assets_endpoints_get_export_get_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop buying: nobody else can say yes */
+        post: operations["idle_assets_endpoints_post_export_stop_post_export_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/idle-assets/mine": {
         parameters: {
             query?: never;
@@ -8139,6 +8191,23 @@ export interface paths {
         get: operations["idle_assets_endpoints_get_mine_everything_get_mine_everything"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sell the ticked ships to a freighter pilot */
+        post: operations["idle_assets_endpoints_post_offer_accept_post_offer_accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18221,7 +18290,13 @@ export interface components {
             in_asset_safety: boolean;
             /** Kinds */
             kinds: components["schemas"]["AssetKind"][];
+            offer?: components["schemas"]["AssetOffer"] | null;
             place: components["schemas"]["AssetPlace"];
+            /**
+             * Sale
+             * @default []
+             */
+            sale?: components["schemas"]["AssetSaleContract"][];
             /** Ships */
             ships: number;
             /** To Free */
@@ -18233,6 +18308,40 @@ export interface components {
         AssetKind: {
             /** Count */
             count: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * AssetOffer
+         * @description A freighter pilot's offer for the ships in one place.
+         */
+        AssetOffer: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Isk */
+            isk: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Ships */
+            ships: components["schemas"]["AssetOfferShip"][];
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** AssetOfferShip */
+        AssetOfferShip: {
+            /** Count */
+            count: number;
+            /** Isk */
+            isk: number;
             /** Type Id */
             type_id: number;
             /** Type Name */
@@ -18297,6 +18406,28 @@ export interface components {
             /** System Name */
             system_name: string | null;
         };
+        /**
+         * AssetSaleContract
+         * @description What one character contracts to the buyer, in game.
+         */
+        AssetSaleContract: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Isk */
+            isk: number;
+            /** Ready */
+            ready: boolean;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+        };
         /** AssetStaging */
         AssetStaging: {
             /** Location Id */
@@ -18356,6 +18487,8 @@ export interface components {
             alliance: boolean;
             /** Corporation */
             corporation: boolean;
+            /** Exports */
+            exports: boolean;
             /** Settings */
             settings: boolean;
         };
@@ -28780,6 +28913,128 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** ExportAcceptRequest */
+        ExportAcceptRequest: {
+            /** Type Ids */
+            type_ids: number[];
+        };
+        /** ExportOfferCreated */
+        ExportOfferCreated: {
+            /** Offer Id */
+            offer_id: number;
+        };
+        /** ExportOfferRequest */
+        ExportOfferRequest: {
+            /** Budget */
+            budget: number;
+            /** Location Id */
+            location_id: number;
+            /** Percent */
+            percent: number;
+        };
+        /** ExportOfferResponse */
+        ExportOfferResponse: {
+            /** Asked */
+            asked: number;
+            /** Budget */
+            budget: number;
+            /** Is Open */
+            is_open: boolean;
+            /** M3 */
+            m3: number;
+            /** Makes */
+            makes: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Pays */
+            pays: number;
+            /** Percent */
+            percent: number;
+            /** Sellers */
+            sellers: components["schemas"]["ExportSeller"][];
+            /** Selling */
+            selling: number;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportOfferSummary */
+        ExportOfferSummary: {
+            /** Asked */
+            asked: number;
+            /** Is Open */
+            is_open: boolean;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Selling */
+            selling: number;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportSeller */
+        ExportSeller: {
+            /** Isk */
+            isk: number;
+            /** M3 */
+            m3: number;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** Ships */
+            ships: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "said_yes" | "ready" | "bought";
+        };
+        /**
+         * ExportStation
+         * @description What a station holds in total: rounded, five pilots or more.
+         */
+        ExportStation: {
+            /** Location Id */
+            location_id: number;
+            /** M3 */
+            m3: number;
+            /** Pilots */
+            pilots: number;
+            /** Security */
+            security: number | null;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** ExportsResponse */
+        ExportsResponse: {
+            /** Offers */
+            offers: components["schemas"]["ExportOfferSummary"][];
+            /** Sales Tax */
+            sales_tax: number;
+            /** Stations */
+            stations: components["schemas"]["ExportStation"][];
+        };
         /** ExternalGuildBindingIn */
         ExternalGuildBindingIn: {
             /** Alert Channel Id */
@@ -33730,6 +33985,8 @@ export interface components {
             private: boolean;
             /** Rest */
             rest: components["schemas"]["AssetHangar"][];
+            /** Sales */
+            sales: components["schemas"]["AssetSaleContract"][];
         };
         /** IdleCapitalsResponse */
         IdleCapitalsResponse: {
@@ -71428,6 +71685,173 @@ export interface operations {
             };
         };
     };
+    idle_assets_endpoints_get_exports_get_exports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_post_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_export_get_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_stop_post_export_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     idle_assets_endpoints_get_mine_get_mine: {
         parameters: {
             query?: never;
@@ -71477,6 +71901,59 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_offer_accept_post_offer_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetSaleContract"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

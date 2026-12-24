@@ -58,6 +58,36 @@ class NeededAssetsContract(Schema):
     isk: int
 
 
+class AssetOfferShip(AssetKind):
+    # What the buyer pays for all of them.
+    isk: int
+
+
+class AssetOffer(Schema):
+    """A freighter pilot's offer for the ships in one place."""
+
+    offer_id: int
+    buyer_id: int
+    buyer_name: str
+    percent: int
+    until: date
+    isk: int
+    ships: list[AssetOfferShip]
+
+
+class AssetSaleContract(Schema):
+    """What one character contracts to the buyer, in game."""
+
+    character_id: int
+    character_name: str
+    buyer_id: int
+    buyer_name: str
+    station: str
+    isk: int
+    ships: list[AssetKind]
+    ready: bool
+
+
 class AssetHangar(Schema):
     place: AssetPlace
     kinds: list[AssetKind]
@@ -67,6 +97,10 @@ class AssetHangar(Schema):
     in_asset_safety: bool
     # 0 outside asset safety.
     to_free: int
+    # Only on the pilot's own idle ships.
+    offer: AssetOffer | None = None
+    # Said yes: what is left to contract, or waits for the buyer.
+    sale: list[AssetSaleContract] = []
 
 
 class AssetAskRow(Schema):
@@ -95,6 +129,8 @@ class IdleAssetsResponse(Schema):
     bring: list[AssetToBring]
     items: list[NeededAsset]
     item_contracts: list[NeededAssetsContract]
+    # Said yes to a freighter pilot, for ships that aren't under `rest`.
+    sales: list[AssetSaleContract]
     rest: list[AssetHangar]
 
 
@@ -122,6 +158,7 @@ class AssetsAccessResponse(Schema):
     corporation: bool
     alliance: bool
     settings: bool
+    exports: bool
 
 
 class AssetStaging(Schema):
@@ -225,3 +262,67 @@ class AssetOrganizerRow(Schema):
 
 class AssetOrganizerRequest(Schema):
     pilot_name: str = Field(min_length=1, max_length=100)
+
+
+class ExportStation(Schema):
+    """What a station holds in total: rounded, five pilots or more."""
+
+    location_id: int
+    system_name: str
+    security: float | None
+    station: str
+    pilots: int
+    m3: int
+    worth: int
+
+
+class ExportOfferSummary(Schema):
+    offer_id: int
+    system_name: str
+    station: str
+    percent: int
+    until: date
+    is_open: bool
+    # In fives, 0 for fewer.
+    asked: int
+    selling: int
+
+
+class ExportsResponse(Schema):
+    stations: list[ExportStation]
+    offers: list[ExportOfferSummary]
+    # Percent of the sale in Jita, for the sum on the offer.
+    sales_tax: float
+
+
+class ExportOfferRequest(Schema):
+    location_id: int
+    percent: int = Field(ge=50, le=100)
+    budget: int = Field(ge=10_000_000, le=1_000_000_000_000)
+
+
+class ExportOfferCreated(Schema):
+    offer_id: int
+
+
+class ExportSeller(Schema):
+    pilot_id: int
+    pilot_name: str
+    ships: int
+    m3: int
+    isk: int
+    state: Literal["said_yes", "ready", "bought"]
+
+
+class ExportOfferResponse(ExportOfferSummary):
+    budget: int
+    # Of everything the pilots said yes to.
+    pays: int
+    m3: int
+    makes: int
+    sellers: list[ExportSeller]
+    ships: list[AssetKind]
+
+
+class ExportAcceptRequest(Schema):
+    type_ids: list[int] = Field(min_length=1, max_length=500)

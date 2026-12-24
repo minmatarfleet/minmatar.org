@@ -2525,8 +2525,26 @@
             "title": "Kinds",
             "type": "array"
           },
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "place": {
             "$ref": "#/components/schemas/AssetPlace"
+          },
+          "sale": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AssetSaleContract"
+            },
+            "title": "Sale",
+            "type": "array"
           },
           "ships": {
             "title": "Ships",
@@ -2574,6 +2592,82 @@
           "count"
         ],
         "title": "AssetKind",
+        "type": "object"
+      },
+      "AssetOffer": {
+        "description": "A freighter pilot's offer for the ships in one place.",
+        "properties": {
+          "buyer_id": {
+            "title": "Buyer Id",
+            "type": "integer"
+          },
+          "buyer_name": {
+            "title": "Buyer Name",
+            "type": "string"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/AssetOfferShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "buyer_id",
+          "buyer_name",
+          "percent",
+          "until",
+          "isk",
+          "ships"
+        ],
+        "title": "AssetOffer",
+        "type": "object"
+      },
+      "AssetOfferShip": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "count",
+          "isk"
+        ],
+        "title": "AssetOfferShip",
         "type": "object"
       },
       "AssetOrganizerRequest": {
@@ -2761,6 +2855,58 @@
         "title": "AssetPlace",
         "type": "object"
       },
+      "AssetSaleContract": {
+        "description": "What one character contracts to the buyer, in game.",
+        "properties": {
+          "buyer_id": {
+            "title": "Buyer Id",
+            "type": "integer"
+          },
+          "buyer_name": {
+            "title": "Buyer Name",
+            "type": "string"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "buyer_id",
+          "buyer_name",
+          "station",
+          "isk",
+          "ships",
+          "ready"
+        ],
+        "title": "AssetSaleContract",
+        "type": "object"
+      },
       "AssetStaging": {
         "properties": {
           "location_id": {
@@ -2899,6 +3045,10 @@
             "title": "Corporation",
             "type": "boolean"
           },
+          "exports": {
+            "title": "Exports",
+            "type": "boolean"
+          },
           "settings": {
             "title": "Settings",
             "type": "boolean"
@@ -2907,7 +3057,8 @@
         "required": [
           "corporation",
           "alliance",
-          "settings"
+          "settings",
+          "exports"
         ],
         "title": "AssetsAccessResponse",
         "type": "object"
@@ -28174,6 +28325,321 @@
         "title": "ExitSurveySubmitResponse",
         "type": "object"
       },
+      "ExportAcceptRequest": {
+        "properties": {
+          "type_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Type Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type_ids"
+        ],
+        "title": "ExportAcceptRequest",
+        "type": "object"
+      },
+      "ExportOfferCreated": {
+        "properties": {
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offer_id"
+        ],
+        "title": "ExportOfferCreated",
+        "type": "object"
+      },
+      "ExportOfferRequest": {
+        "properties": {
+          "budget": {
+            "maximum": 1000000000000,
+            "minimum": 10000000,
+            "title": "Budget",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 100,
+            "minimum": 50,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location_id",
+          "percent",
+          "budget"
+        ],
+        "title": "ExportOfferRequest",
+        "type": "object"
+      },
+      "ExportOfferResponse": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "budget": {
+            "title": "Budget",
+            "type": "integer"
+          },
+          "is_open": {
+            "title": "Is Open",
+            "type": "boolean"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "makes": {
+            "title": "Makes",
+            "type": "integer"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "pays": {
+            "title": "Pays",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "sellers": {
+            "items": {
+              "$ref": "#/components/schemas/ExportSeller"
+            },
+            "title": "Sellers",
+            "type": "array"
+          },
+          "selling": {
+            "title": "Selling",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "system_name",
+          "station",
+          "percent",
+          "until",
+          "is_open",
+          "asked",
+          "selling",
+          "budget",
+          "pays",
+          "m3",
+          "makes",
+          "sellers",
+          "ships"
+        ],
+        "title": "ExportOfferResponse",
+        "type": "object"
+      },
+      "ExportOfferSummary": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "is_open": {
+            "title": "Is Open",
+            "type": "boolean"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "selling": {
+            "title": "Selling",
+            "type": "integer"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "system_name",
+          "station",
+          "percent",
+          "until",
+          "is_open",
+          "asked",
+          "selling"
+        ],
+        "title": "ExportOfferSummary",
+        "type": "object"
+      },
+      "ExportSeller": {
+        "properties": {
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "pilot_id": {
+            "title": "Pilot Id",
+            "type": "integer"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "said_yes",
+              "ready",
+              "bought"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pilot_id",
+          "pilot_name",
+          "ships",
+          "m3",
+          "isk",
+          "state"
+        ],
+        "title": "ExportSeller",
+        "type": "object"
+      },
+      "ExportStation": {
+        "description": "What a station holds in total: rounded, five pilots or more.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "security": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location_id",
+          "system_name",
+          "security",
+          "station",
+          "pilots",
+          "m3",
+          "worth"
+        ],
+        "title": "ExportStation",
+        "type": "object"
+      },
+      "ExportsResponse": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/ExportOfferSummary"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "sales_tax": {
+            "title": "Sales Tax",
+            "type": "number"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/ExportStation"
+            },
+            "title": "Stations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stations",
+          "offers",
+          "sales_tax"
+        ],
+        "title": "ExportsResponse",
+        "type": "object"
+      },
       "ExternalGuildBindingIn": {
         "properties": {
           "alert_channel_id": {
@@ -40704,6 +41170,13 @@
             },
             "title": "Rest",
             "type": "array"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/AssetSaleContract"
+            },
+            "title": "Sales",
+            "type": "array"
           }
         },
         "required": [
@@ -40714,6 +41187,7 @@
           "bring",
           "items",
           "item_contracts",
+          "sales",
           "rest"
         ],
         "title": "IdleAssetsResponse",
@@ -115664,6 +116138,227 @@
         ]
       }
     },
+    "/api/idle-assets/exports": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_exports_get_exports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What stations hold in total that nobody flies",
+        "tags": [
+          "Idle assets"
+        ]
+      },
+      "post": {
+        "operationId": "idle_assets_endpoints_post_export_post_export",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportOfferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOfferCreated"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Offer to buy the ships nobody flies at a station",
+        "tags": [
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/exports/{offer_id}": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_export_get_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOfferResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A hauler's own offer, and who said yes to it",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/exports/{offer_id}/stop": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_export_stop_post_export_stop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Stop buying: nobody else can say yes",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
     "/api/idle-assets/mine": {
       "get": {
         "operationId": "idle_assets_endpoints_get_mine_get_mine",
@@ -115734,6 +116429,88 @@
           }
         ],
         "summary": "Every ship of the pilot's own, by place",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/offers/{offer_id}/accept": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_offer_accept_post_offer_accept",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportAcceptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetSaleContract"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Sell the ticked ships to a freighter pilot",
         "tags": [
           "Idle assets",
           "Idle assets"

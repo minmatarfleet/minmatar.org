@@ -1,0 +1,150 @@
+---
+/** "Sell your Hek hangar": what the freighter pilot pays for each kind, ticked to sell. The API works the price out again. */
+import type { AssetOffer } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    offer:  AssetOffer;
+    place:  string;
+    id:     string;
+    error?: string;
+}
+
+const { offer, place, id, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { assets_isk } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import SeedingTick from '@components/blocks/market_seeding/SeedingTick.astro'
+
+const ships = JSON.stringify(Object.fromEntries(offer.ships.map(({ type_id, count, isk }) => [type_id, { count, isk }])))
+const words = JSON.stringify({ one: t('assets_page.sell_ships_one'), many: t('assets_page.sell_ships'), none: t('assets_page.sell_none') })
+const count = offer.ships.reduce((sum, ship) => sum + ship.count, 0)
+---
+
+<form
+    id={id}
+    class="[ assets-sell ph-no-capture ]"
+    hx-post={translatePath('/partials/assets_sell_component/')}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-disabled-elt="find button"
+    x-data={`{
+        picked: ${JSON.stringify(offer.ships.map(({ type_id }) => String(type_id)))},
+        ships: ${ships},
+        words: ${words},
+        total(field) { return this.picked.reduce((sum, id) => sum + this.ships[id][field], 0) },
+        label() {
+            const count = this.total('count')
+            return count ? this.words[count === 1 ? 'one' : 'many'].replace('{count}', count.toLocaleString('en-US')) : this.words.none
+        },
+        isk() {
+            const isk = this.total('isk')
+            const [size, letter] = isk >= 1e9 ? [1e9, 'B'] : [1e6, 'M']
+            return Number((isk / size).toPrecision(isk >= size * 100 ? 3 : 2)) + letter
+        },
+    }`}
+>
+    <h2>{fill(t('assets_page.sell_title'), { place })}</h2>
+    <input type="hidden" name="offer" value={offer.offer_id} />
+    <input type="hidden" name="id" value={id} />
+    <ul>
+        {offer.ships.map((ship) =>
+            <li x-bind:class={`{ 'is-off': !picked.includes('${ship.type_id}') }`}>
+                <SeedingTick name="type" value={String(ship.type_id)} checked x-model="picked">
+                    <img src={get_type_icon(ship.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                    <strong>{ship.type_name}</strong>
+                </SeedingTick>
+                <span class="[ assets-sell__count ]">{ship.count > 1 && number_thousand_separator(ship.count)}</span>
+                <span class="[ assets-sell__isk ]">{assets_isk(ship.isk)}</span>
+            </li>
+        )}
+    </ul>
+    <div class="[ assets-sell__buyer ]">
+        <img src={get_player_icon(offer.buyer_id, 64)} width="64" height="64" alt="" />
+        <p><strong>{offer.buyer_name}</strong> {fill(t('assets_page.sell_terms'), { percent: offer.percent, date: eve_day_short(lang, offer.until) })}</p>
+        <strong class="[ assets-sell__total ]" x-text="isk()">{assets_isk(offer.isk)}</strong>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    <Button type="submit" color="fleet-red" size="sm" x-bind:disabled="!picked.length">
+        <span x-text="label()">{fill(t('assets_page.sell_ships'), { count })}</span>
+    </Button>
+</form>
+
+<style lang="scss">
+    .assets-sell {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        ul {
+            max-height: 50vh;
+            margin: 0;
+            padding: 0;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto 4rem;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: var(--space-xl);
+            border-block-end: 1px solid var(--border-color);
+            color: var(--highlight);
+        }
+
+        .is-off {
+            color: var(--faded);
+
+            img,
+            strong {
+                opacity: 0.5;
+            }
+        }
+
+        p {
+            margin: 0;
+        }
+
+        img {
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+    }
+
+    .assets-sell__count {
+        color: var(--faded);
+    }
+
+    .assets-sell__isk {
+        text-align: end;
+    }
+
+    .assets-sell__buyer {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            border-radius: 50%;
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .assets-sell .assets-sell__total {
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+    }
+</style>

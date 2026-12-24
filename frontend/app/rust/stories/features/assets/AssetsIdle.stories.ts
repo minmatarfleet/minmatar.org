@@ -1,6 +1,6 @@
 import { expect, userEvent, within } from 'storybook/test'
 import AssetsIdle from '@components/blocks/idle_assets/AssetsIdle.astro'
-import { idle_assets, many_to_bring, nothing_idle } from '../../../fixtures/features/idle_assets'
+import { hek_sale, idle_assets, many_to_bring, nothing_idle } from '../../../fixtures/features/idle_assets'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -56,5 +56,16 @@ export const NotShared = {
     args: { assets: { ...nothing_idle, assets_seen: false } },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByRole('link', { name: 'Share your assets' })).toHaveAttribute('href', '/account/')
+    },
+}
+
+/** The ships left the hangar once they were contracted; the contract still shows. */
+export const Contracted = {
+    args: { assets: { ...nothing_idle, sales: [{ ...hek_sale, ready: true }] } },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('heading', { name: 'Contract it to Vyra Kell' })).toBeInTheDocument()
+        await expect(canvas.getByText('Contract ready. Vyra Kell accepts it in game.')).toBeInTheDocument()
+        await expect(canvas.queryByText('Nothing sitting idle')).toBeNull()
     },
 }

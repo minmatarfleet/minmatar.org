@@ -12,6 +12,7 @@ from notifications.registry import NotificationType, register
 
 SHIP_ASK_KEY = "assets.ship_ask"
 ITEM_ASK_KEY = "assets.item_ask"
+EXPORT_OFFER_KEY = "assets.export_offer"
 ASSETS_PATH = "/assets/"
 
 
@@ -89,4 +90,44 @@ ITEM_ASK = _type(
     "A Discord DM when someone asks for items our fitting orders need.",
     render_item_ask,
     ("I'll sell them", "Keep them"),
+)
+
+
+def render_export_offer(ctx: dict) -> dict:
+    ships = "1 ship" if ctx["ships"] == 1 else f"{ctx['ships']} ships"
+    title = f"{ctx['isk']} for {ships}"
+    body = (
+        "You haven't flown them in 90 days.\n"
+        f"{ctx['buyer']} buys at {ctx['percent']}% of Jita, "
+        f"until {ctx['until']}."
+    )
+    url = site_url(ASSETS_PATH)
+    return {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_embed": {
+            "title": title,
+            "url": url,
+            "description": body,
+            "color": 0xB7321E,
+        },
+        "discord_link": {"label": "See the offer", "url": url},
+    }
+
+
+EXPORT_OFFER = register(
+    NotificationType(
+        key=EXPORT_OFFER_KEY,
+        feature="assets",
+        label="An offer for your ships",
+        description=(
+            "A Discord DM when a freighter pilot offers to buy ships you "
+            "don't fly."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_export_offer,
+        needs_feature="idle_assets.view",
+    )
 )

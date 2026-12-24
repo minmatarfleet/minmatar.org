@@ -57,6 +57,7 @@
         { "path": "/assets/corporation/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },
         { "path": "/assets/alliance/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },
         { "path": "/assets/settings/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },
+        { "path": "/market/freight/exports/", "expect": { "outsider": 403, "member": 403, "hoarder": 200 }, "phone": "hoarder" },
         { "path": "/universe/jump-planner/", "needs_sde": true, "expect": { "outsider": 403, "member": 200, "admin": 200 }, "phone": "member" },
         { "path": "/structures/", "expect": { "member": 200 } },
         { "path": "/intel/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
