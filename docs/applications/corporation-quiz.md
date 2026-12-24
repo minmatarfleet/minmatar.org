@@ -25,19 +25,24 @@ the one with more pilots when they play.
 
 | Answer | Points | Fits when |
 | --- | --- | --- |
-| New to EVE | 5 | It is the Academy, which is always this answer's result |
+| New to EVE | 5 | It is the Academy, which is this answer's result, unless they want to mine (below) |
 | New to PvP | 5 | No *required* rule asks for kills, skill points or ships, and it isn't the Academy |
 | Experienced | 5 | It isn't the Academy |
-| Small gangs, big fleets | 4 | 45% of its kills are in small gangs, 50% in fleets |
+| Small gangs, big fleets | 4 | 35% of its kills are in small gangs, 30% in fleets |
 | Black ops, capitals, mining | 4 | At least 3 pilots do it, and one in four |
 | When | 3 | The region is in its timezones |
-| Small, big | 1 | Under 40 pilots, or 40 and more |
+| Small, big | 2 | Under 40 pilots, or 40 and more |
 
+- **Mining corporations** are the ones whose profile says mining, not "both". They are left out of small gangs, big fleets,
+  black ops and capitals. A pilot new to EVE who wants to mine gets one instead of the Academy, which teaches PvP; without one
+  that asks for nothing, the Academy.
+- An experienced pilot always fits, so the result page says what the corporation requires (Rattini Tribe's skill points).
 - Black ops counts pilots on kills in Black Ops hulls in the last 90 days, because that tribe's roster is hidden. The page says
   whether a corporation flies them, never how many pilots do. Capitals
   counts the capital tribe groups' members, and mining the Mining group's.
 - "When" is on the pilot's own clock. The region whose evening (18:00 to 23:00) is closest to it is the one matched.
-- A requirement written only in a corporation's text isn't a rule, so the quiz can't see it.
+- A requirement written only in a corporation's text, or marked preferred, isn't a rule, so the quiz sends new pilots there
+  anyway. The CEO adds a required one in the corporation's settings.
 - Fight sizes and pilots come from the cached corporation stats
   ([cached aggregates](../architecture/cached-aggregates.md)). Until they are in, a corporation doesn't fit on them. What the
   quiz knows is itself kept for five minutes, so a changed setting takes that long to show.

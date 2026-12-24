@@ -104,6 +104,17 @@ describe('the lines of a result', () => {
         expect(texts(strict).slice(1, 3)).toEqual(['- US evenings: USTZ and EUTZ', '- New to PvP: Asks for 50M skill points'])
     })
 
+    it('tells an experienced pilot what the corporation asks for', () => {
+        const strict = { ...soltech, need: { kind: 'skill_points' as const, amount: 50_000_000 } }
+        expect(texts(strict, { ...answers, experience: 'experienced' })[2]).toBe('+ Experienced: Asks for 50M skill points')
+    })
+
+    it('does not call a mining corporation made for new pilots', () => {
+        const miners = { ...soltech, new_pilots_line: '' }
+        expect(texts(miners, { ...answers, activity: 'mining', experience: 'new_to_eve' })[2]).toBe('+ New to EVE: No kills or skill points needed')
+        expect(texts(miners, { ...answers, experience: 'new_to_eve' })[2]).toBe('+ New to EVE: Made for new pilots')
+    })
+
     it('names no region for hours that are somebody else\'s evening', () => {
         expect(texts(soltech, { ...answers, when: 'late_nights', offset: BERLIN })[1]).toBe('+ Late nights: 63 pilots in USTZ')
     })

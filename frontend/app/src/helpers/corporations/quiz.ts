@@ -151,13 +151,16 @@ export function quiz_lines(t: Translate, lang: string, answers: QuizAnswers, cor
 
     if (answers.experience !== 'experienced') {
         const own_words = corporation.new_pilots_line
-            || t(answers.experience === 'new_to_eve' ? 'corporations.quiz.for_new_pilots' : 'corporations.quiz.nothing_needed')
+            || t(answers.experience === 'new_to_eve' && answers.activity !== 'mining' ? 'corporations.quiz.for_new_pilots' : 'corporations.quiz.nothing_needed')
         const missing = corporation.need ? need_text(t, NEEDED, corporation.need) : ''
         lines.push({
             fits: corporation.fits_experience,
             label: t(`corporations.quiz.${answers.experience}`),
             detail: corporation.fits_experience ? own_words : missing,
         })
+    } else if (corporation.need) {
+        // Experienced pilots can still fall short of what it asks for.
+        lines.push({ fits: true, label: t('corporations.quiz.experienced'), detail: need_text(t, NEEDED, corporation.need) })
     }
 
     if (answers.size !== 'either')
