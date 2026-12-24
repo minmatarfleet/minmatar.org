@@ -5,9 +5,9 @@
 // which a backend test writes from the real tools.
 
 export const GROUP_TOOLS = {
-    account: ['whoami'],
-    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports'],
-    ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting'],
+    account: ['whoami', 'get_rules'],
+    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet'],
+    ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting', 'plan_training'],
     srp: ['check_srp', 'list_srp_requests'],
     tribes: ['get_tribe'],
     corporations: ['get_corporation'],
@@ -17,7 +17,7 @@ export const GROUP_TOOLS = {
     structures: ['list_structures', 'list_timers', 'get_intel'],
     campaigns: ['get_campaign'],
     learning: ['get_learning', 'find_a_mentor'],
-    tasks: ['get_my_tasks', 'search_site'],
+    tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'search_site'],
     team: ['list_team_tasks'],
     applicants: ['list_group_applicants'],
     surveys: ['get_survey_results'],
