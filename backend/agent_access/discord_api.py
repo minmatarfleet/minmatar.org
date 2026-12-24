@@ -37,13 +37,17 @@ def snowflake(value, name: str) -> str:
     return text
 
 
-def _request(method: str, path: str, **kwargs):
+def _request(method: str, path: str, *, reason: str = "", **kwargs):
+    """`reason` goes in the server's own audit log on Discord."""
     _assert_discord_http_allowed()
+    headers = {"Authorization": f"Bot {settings.DISCORD_BOT_TOKEN}"}
+    if reason:
+        headers["X-Audit-Log-Reason"] = quote(reason[:300])
     try:
         response = _session.request(
             method,
             f"{BASE_URL}{path}",
-            headers={"Authorization": f"Bot {settings.DISCORD_BOT_TOKEN}"},
+            headers=headers,
             timeout=TIMEOUT_SECONDS,
             **kwargs,
         )
@@ -105,4 +109,45 @@ def close_thread(thread_id: str) -> dict:
         "PATCH",
         f"/channels/{thread_id}",
         json={"archived": True, "locked": True},
+    )
+
+
+# Setting up a server (`server_tools.py`). Nothing here deletes.
+
+
+def create_channel(guild_id: str, payload: dict, reason: str) -> dict:
+    return _request(
+        "POST", f"/guilds/{guild_id}/channels", json=payload, reason=reason
+    )
+
+
+def edit_channel(channel_id: str, payload: dict, reason: str) -> dict:
+    return _request(
+        "PATCH", f"/channels/{channel_id}", json=payload, reason=reason
+    )
+
+
+def set_overwrite(
+    channel_id: str, target_id: str, payload: dict, reason: str
+) -> None:
+    _request(
+        "PUT",
+        f"/channels/{channel_id}/permissions/{target_id}",
+        json=payload,
+        reason=reason,
+    )
+
+
+def create_role(guild_id: str, payload: dict, reason: str) -> dict:
+    return _request(
+        "POST", f"/guilds/{guild_id}/roles", json=payload, reason=reason
+    )
+
+
+def edit_role(guild_id: str, role_id: str, payload: dict, reason: str) -> dict:
+    return _request(
+        "PATCH",
+        f"/guilds/{guild_id}/roles/{role_id}",
+        json=payload,
+        reason=reason,
     )

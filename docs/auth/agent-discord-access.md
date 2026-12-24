@@ -29,9 +29,33 @@ where the ticket panel lives, is not. A read block on #help or its category stil
 `writes_enabled` still switches them off. A ticket the agent closes records the key's name in its close reason and
 the key's creator as *closed by*.
 
-There are no tools for bans, kicks, roles, channel permissions, webhooks, invites, edits or deletes, so the bot's
-other rights (Administrator on some servers) are out of the agent's reach. `send_message` never pings
+There are no tools for bans, kicks, webhooks, invites or deletes, so the bot's other rights (Administrator on some servers) are
+out of the agent's reach. A key has no tool for channels or roles either; a superuser's own sign-in does ([below](#channels-and-roles)). `send_message` never pings
 `@everyone`, `@here` or roles; it pings only the users passed in `mention_user_ids`.
+
+### Channels and roles
+
+A superuser's admin sign-in ([agent-pilot-sign-in.md](agent-pilot-sign-in.md)) can set up the **main Minmatar Fleet server**
+(`DISCORD_GUILD_ID`), and no other. Agent keys aren't offered these tools, because they also run without a person there. Code:
+`backend/agent_access/server_tools.py`. BearThatCares, Dec 24, 2026: assistants create and edit channels, and "deleting channels and
+stuff needs a human".
+
+| Tool | What it does |
+| --- | --- |
+| `get_channel_settings` | One channel's settings, and what each role or member may do there |
+| `create_channel` | A text, voice, stage, forum or announcement channel, or a category. In a category it starts with the category's permissions; `private` hides it from everyone |
+| `edit_channel` | Name, topic, category, position, slowmode, age limit, voice limit. Permissions stay, also when it moves |
+| `set_channel_permissions` | What one role or member may see and do in a channel. Rights that aren't named stay |
+| `create_role` | A role without any rights |
+| `edit_role` | A role's name, color, and whether it is shown apart or can be pinged. The name of a role the site gives out changes on the site |
+
+- **Nothing deletes**, and there is no tool to give someone a role.
+- **No moderator's right can be handed out**: the list is `server_tools.PERMISSIONS`. Managing channels, roles, messages or threads,
+  kicking, banning and pinging everyone are set by a person on Discord, because whoever has them can delete.
+- An edit answers with the values before and after. Discord's own audit log names the superuser's sign-in.
+- The edits carry `destructiveHint`, so an app asks the person before each one unless they told it not to.
+- `writes_enabled`, the write limits and the read blocks apply. A second channel or role with the same name is refused.
+- When Discord never answers, the tool says it may be done and where to look first.
 
 ### Creating threads
 
