@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fleets.helpers.fc_rights import is_fleet_fc
+
 NAME_LENGTH = 64
 
 
@@ -14,7 +16,7 @@ def fc_fleet(request, fleet_id: int):
     fleet = EveFleet.objects.filter(id=fleet_id).first()
     if not fleet:
         return None, (404, None)
-    if request.user != fleet.created_by:
+    if not is_fleet_fc(request.user, fleet):
         return None, (403, None)
     if not EveFleetFightTimeline.objects.filter(eve_fleet=fleet).exists():
         return None, (404, None)

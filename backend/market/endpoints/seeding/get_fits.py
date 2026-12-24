@@ -7,6 +7,7 @@ from market.helpers.seeding.fits import seeding_fits
 from market.helpers.seeding.markets import (
     MARKET_HOME,
     MarketKey,
+    as_shown,
     seeding_location_or_404,
 )
 
@@ -28,4 +29,5 @@ class SeedingFitsResponse(Schema):
     response=SeedingFitsResponse,
 )
 def get_seeding_fits(request, market: MarketKey = MARKET_HOME):
-    return seeding_fits(seeding_location_or_404(market))
+    payload = seeding_fits(seeding_location_or_404(market))
+    return as_shown(market, payload)

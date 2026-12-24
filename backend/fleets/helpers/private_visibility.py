@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from django.db.models import Q
 
+from fleets.helpers.fc_rights import is_fleet_fc
+
 
 def private_hidden_q(prefix: str = "") -> Q:
     """Fleets that are private and not yet declassified."""
@@ -63,7 +65,7 @@ def private_fleet_visible_to(user, fleet) -> bool:
         return True
     if not getattr(user, "is_authenticated", False) or not user.pk:
         return False
-    if fleet.created_by_id and fleet.created_by_id == user.pk:
+    if is_fleet_fc(user, fleet):
         return True
     if sees_every_private_fleet(user):
         return True
@@ -80,7 +82,13 @@ def private_fleet_hidden_from(user, fleet_id) -> bool:
         EveFleet.objects.filter(
             pk=fleet_id, invite_only=True, declassified_at__isnull=True
         )
-        .only("id", "invite_only", "declassified_at", "created_by_id")
+        .only(
+            "id",
+            "invite_only",
+            "declassified_at",
+            "created_by_id",
+            "ally_fleet",
+        )
         .first()
     )
     return fleet is not None and not private_fleet_visible_to(user, fleet)

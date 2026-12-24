@@ -1,11 +1,19 @@
-"""Offboard tribe memberships when affiliation no longer grants tribes.apply."""
+"""End tribe memberships and chief seats a pilot no longer qualifies for."""
 
 import logging
 
+from django.db import transaction
 from django.utils import timezone
 
 from groups.helpers.feature_access import can_use_feature
-from tribes.models import TribeGroupMembership
+from tribes.helpers.chiefs import display_name
+from tribes.helpers.config_log import log_change
+from tribes.models import (
+    Tribe,
+    TribeGroup,
+    TribeGroupChief,
+    TribeGroupMembership,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,3 +58,80 @@ def offboard_tribe_memberships_without_feature(user) -> int:
         inactivate_tribe_membership(membership)
         count += 1
     return count
+
+
+def may_lead_group(user, tribe_group: TribeGroup) -> bool:
+    """A group's chief must be able to join the group."""
+    return can_use_feature(user, "tribes.apply", tribe_group=tribe_group)
+
+
+def may_lead_tribe(user, tribe: Tribe) -> bool:
+    """A tribe's chief must be able to join one of its active groups. A tribe
+    without any keeps its chief: there is no group to ask."""
+    groups = list(
+        TribeGroup.objects.filter(
+            tribe=tribe, is_active=True
+        ).prefetch_related("allowed_affiliations")
+    )
+    return not groups or any(may_lead_group(user, group) for group in groups)
+
+
+def empty_chief_seats_without_feature(user) -> int:
+    """Empty the seats of a pilot who can no longer join what they lead."""
+    count = 0
+    seats = TribeGroupChief.objects.filter(user=user).select_related(
+        "tribe_group__tribe"
+    )
+    for seat in seats:
+        group = seat.tribe_group
+        if may_lead_group(user, group):
+            continue
+        with transaction.atomic():
+            seat.delete()
+            _log_emptied(user, group.tribe, group)
+        count += 1
+    for tribe in Tribe.objects.filter(chief=user):
+        if may_lead_tribe(user, tribe):
+            continue
+        with transaction.atomic():
+            # Only while they still hold it: someone may have been seated.
+            emptied = Tribe.objects.filter(pk=tribe.pk, chief=user).update(
+                chief=None, updated_at=timezone.now()
+            )
+            if emptied:
+                _log_emptied(user, tribe, None)
+        count += emptied
+    return count
+
+
+def _log_emptied(user, tribe: Tribe, group: TribeGroup | None) -> None:
+    label = f"{tribe.name} / {group.name}" if group else tribe.name
+    log_change(
+        None,
+        "chief_left",
+        f"{display_name(user)} can no longer join {label}; "
+        "their chief seat was emptied",
+        tribe=tribe,
+        group=group,
+        before={"chief_user_id": user.pk},
+    )
+
+
+def offboard_from_tribes(user) -> int:
+    """End every seat and membership the user no longer qualifies for."""
+    return empty_chief_seats_without_feature(
+        user
+    ) + offboard_tribe_memberships_without_feature(user)
+
+
+def users_to_check() -> set[int]:
+    """Everyone with an open membership or a chief seat."""
+    return {
+        *TribeGroupMembership.objects.filter(
+            status__in=_OPEN_STATUSES
+        ).values_list("user_id", flat=True),
+        *TribeGroupChief.objects.values_list("user_id", flat=True),
+        *Tribe.objects.filter(chief_id__isnull=False).values_list(
+            "chief_id", flat=True
+        ),
+    }

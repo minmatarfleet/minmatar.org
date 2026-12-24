@@ -36,6 +36,13 @@ def seeding_location_or_404(market: str) -> EveLocation:
     return location
 
 
+def as_shown(market: str, payload: dict) -> dict:
+    """The payload as the public page gets it: a deployment is never named."""
+    if market == MARKET_HOME:
+        return payload
+    return {**payload, "location_name": ""}
+
+
 def seeding_markets() -> list[dict]:
     """The switch. A deployment is never named: the page is public."""
     home = seeding_location(MARKET_HOME)
