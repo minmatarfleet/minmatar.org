@@ -48,11 +48,15 @@ from structures.locations import can_manage as manages_places
 from structures.locations import can_view_alliance
 from surveys.helpers.permissions import can_view_results
 from taskboard.teams import Membership
+from tribes.helpers.config import can_configure
+from tribes.helpers.structure import can_manage_structure
 
 from . import (
     affiliation_tools,
     buy_order_tools,
     change_tools,
+    corporation_page_tools,
+    corporation_people_tools,
     corp_tools,
     fight_tools,
     fitting_tools,
@@ -72,6 +76,8 @@ from . import (
     setting_tools,
     trade_setting_tools,
     structure_tools,
+    tribe_group_tools,
+    tribe_member_tools,
     tribe_tools,
 )
 from .arguments import text, whole_id
@@ -198,6 +204,27 @@ def corporation_leader(principal: Principal) -> bool:
     return corp_tools.leads_a_corporation(principal.user)
 
 
+def corporation_ceo(principal: Principal) -> bool:
+    """Answers for a corporation's departures: its CEO (or a superuser)."""
+    return corporation_people_tools.answers_departures(principal.user)
+
+
+def application_reviewer(principal: Principal) -> bool:
+    """Reviews some corporation's applicants: its CEO, directors and
+    recruiters, and whoever has the site's review permission."""
+    return corporation_people_tools.reviews_applicants(principal.user)
+
+
+def trial_promoter(principal: Principal) -> bool:
+    """Ends trials: CEOs, directors and the People Team."""
+    return corporation_people_tools.ends_trials(principal.user)
+
+
+def recruitment_scout(principal: Principal) -> bool:
+    """Runs the recruitment scout on the site."""
+    return can_use_feature(principal.user, "recruitment.scout")
+
+
 def doctrine_proposer(principal: Principal) -> bool:
     """Proposes doctrine and fitting changes on the site: Readiness members
     by default (`fittings.doctrine.propose`), or a superuser."""
@@ -218,6 +245,16 @@ def doctrine_browser(principal: Principal) -> bool:
 def group_chief(principal: Principal) -> bool:
     """Decides who joins some tribe group (or a superuser)."""
     return principal.user.is_superuser or bool(principal.leads.tribes)
+
+
+def structure_manager(principal: Principal) -> bool:
+    """The People Team: changes who leads tribes (or a superuser)."""
+    return mcp_member(principal) and can_manage_structure(principal.user)
+
+
+def tribe_configurer(principal: Principal) -> bool:
+    """Sets who may join a tribe group, and its switches."""
+    return mcp_member(principal) and can_configure(principal.user)
 
 
 def superuser(principal: Principal) -> bool:
@@ -432,6 +469,10 @@ CHANGE_TOOLS = (
     *trade_setting_tools.TRADE_SETTING_TOOLS,
     *order_tools.ORDER_TOOLS,
     *tribe_tools.TRIBE_TOOLS,
+    *tribe_member_tools.MEMBER_TOOLS,
+    *tribe_group_tools.GROUP_TOOLS,
+    *corporation_people_tools.PEOPLE_TOOLS,
+    *corporation_page_tools.PAGE_TOOLS,
     *fleet_tools.FLEET_TOOLS,
     *fight_tools.FIGHT_TOOLS,
     *structure_tools.STRUCTURE_TOOLS,
@@ -528,6 +569,24 @@ CHANGE_GATES: dict[str, Gate] = {
     "place_industry_order": order_placer,
     "cancel_industry_order": order_canceller,
     "set_group_channel": superuser,
+    "decide_tribe_application": group_chief,
+    "invite_to_group": group_chief,
+    "change_group_rank": group_chief,
+    "change_group_requirement": group_chief,
+    "change_group_page": group_chief,
+    "change_group_event": group_chief,
+    "change_group_rules": tribe_configurer,
+    "change_tribe_chief": structure_manager,
+    "decline_corporation_application": application_reviewer,
+    "promote_trial_member": trial_promoter,
+    "change_pilot_leave": corporation_leader,
+    "make_alumni": corporation_leader,
+    "answer_departures": corporation_ceo,
+    "refresh_corporation": corporation_leader,
+    "change_corporation_page": corporation_leader,
+    "change_corporation_requirement": corporation_leader,
+    "change_corporation_reddit_post": corporation_leader,
+    "track_scout_reply": recruitment_scout,
     "schedule_fleet": fleet_scheduler,
     "set_fleet_ships": fleet_commander,
     "sort_fleet_fights": fleet_commander,
