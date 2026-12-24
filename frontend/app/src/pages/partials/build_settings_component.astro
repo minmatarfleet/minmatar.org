@@ -7,14 +7,14 @@ import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
 
 import { build_page_url, own_blueprint, parse_build_choice } from '@helpers/build_profit'
-import { form_build_settings, save_build_settings } from '@helpers/build_settings'
+import { form_build_settings, read_build_settings, save_build_settings } from '@helpers/build_settings'
 import { HTTP_404_Not_Found, partial_redirect } from '@helpers/http_responses'
 
 if (Astro.request.method !== 'POST') return HTTP_404_Not_Found()
 
 const form = await Astro.request.formData()
 const text = (name: string) => String(form.get(name) ?? '')
-save_build_settings(Astro.cookies, form_build_settings(form))
+save_build_settings(Astro.cookies, form_build_settings(form, read_build_settings(Astro.cookies)))
 
 const choice = parse_build_choice(new URLSearchParams(text('query')))
 if (choice && form.has('was') && `${text('me')}-${text('te')}` !== text('was'))

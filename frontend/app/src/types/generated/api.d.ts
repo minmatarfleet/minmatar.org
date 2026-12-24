@@ -19850,6 +19850,34 @@ export interface components {
             unpriced: string[];
         };
         /**
+         * BuildMarketChoiceSchema
+         * @description What everything together earns at one market, at the picked location.
+         *     Things our staging market doesn't trade count at their Jita price.
+         */
+        BuildMarketChoiceSchema: {
+            /** Can Sell */
+            can_sell: boolean;
+            /** Days To Sell */
+            days_to_sell?: number | null;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "staging" | "jita" | "jita_buy";
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Picked */
+            picked: boolean;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** System Name */
+            system_name?: string | null;
+            /** Unit Price Isk */
+            unit_price_isk?: number | null;
+            /** Usual */
+            usual: boolean;
+        };
+        /**
          * BuildMarketSchema
          * @description Where the finished item sells, and how fast.
          */
@@ -19858,6 +19886,11 @@ export interface components {
             days_to_sell?: number | null;
             /** Fees Percent */
             fees_percent: number;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "staging" | "jita" | "jita_buy";
             /** Sold */
             sold?: number | null;
             /** System Name */
@@ -20003,6 +20036,8 @@ export interface components {
             location?: string | null;
             /** Locations */
             locations: components["schemas"]["BuildLocationSchema"][];
+            /** Markets */
+            markets: components["schemas"]["BuildMarketChoiceSchema"][];
             /** Parts */
             parts: components["schemas"]["BuildPartSchema"][];
             refiner?: components["schemas"]["BuildPickedRefinerSchema"] | null;
@@ -20043,7 +20078,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            sell_in?: "" | "jita";
+            sell_in?: "" | "staging" | "jita" | "jita_buy";
             /**
              * Use Stock
              * @default true
@@ -41559,6 +41594,8 @@ export interface components {
             days_to_sell?: number | null;
             /** Is Ship */
             is_ship: boolean;
+            /** Market */
+            market?: ("staging" | "jita" | "jita_buy") | null;
             /** Name */
             name: string;
             /** Quantity */

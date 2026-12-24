@@ -4,7 +4,7 @@ import type {
     BuildIdea,
     BuildImprovements,
     BuildItem,
-    BuildLocation,
+    BuildLocation, BuildMarketChoice,
     BuildPart,
     BuildProfit,
     BuybackHistoryRow,
@@ -942,6 +942,16 @@ const build_location = (key: string, system_name: string, [materials, jobs, frei
     }
 }
 
+const build_market = (key: BuildMarketChoice['key'], unit_price: number | null, profit: number, margin_percent: number, picked = false): BuildMarketChoice => ({
+    key, picked, margin_percent,
+    system_name: key === 'staging' ? 'Amamake' : null,
+    usual: picked,
+    can_sell: true,
+    unit_price_isk: unit_price === null ? null : unit_price * M,
+    days_to_sell: null,
+    profit_isk: profit * M,
+})
+
 const build_item: BuildItem = {
     type_id: 22456,
     name: 'Sabre',
@@ -951,7 +961,7 @@ const build_item: BuildItem = {
     quantity: 20,
     quantity_step: 1,
     month_quantity: null,
-    market: { system_name: 'Amamake', unit_price_isk: 48.1 * M, sold: 27, days_to_sell: 21, fees_percent: 5 },
+    market: { key: 'staging', system_name: 'Amamake', unit_price_isk: 48.1 * M, sold: 27, days_to_sell: 21, fees_percent: 5 },
     here: {
         cost_isk: 647 * M,
         profit_isk: 267 * M,
@@ -983,6 +993,7 @@ export const build_profit: BuildProfit = {
         build_location('auner', 'Auner', [580, 142, 47], 914),
         build_location('gukarla', 'Gukarla', [520, 163, 176], 914),
     ],
+    markets: [build_market('staging', 48.1, 267, 29.2, true), build_market('jita', 44, 112, 13.4), build_market('jita_buy', 39.6, 41, 5.4)],
     parts: [
         build_part(16670, 'Crystalline Carbonide', true, 9.5, 18),
         build_part(16673, 'Fernite Carbide', true, 4.1, 11),
@@ -1049,6 +1060,7 @@ export const build_list: BuildProfit = {
             here: { ...build_item.here!, profit_isk: -40 * M, margin_percent: -2, blueprint_me: 10, blueprint_te: 20, invention: null, build_type_ids: [57478] },
         },
     ],
+    markets: [build_market('staging', null, 267, 29.2, true), build_market('jita', null, 112, 13.4), build_market('jita_buy', null, 41, 5.4)],
 }
 export const build_list_choice: BuildChoice = {
     ...build_choice,
@@ -1073,6 +1085,7 @@ export const build_loss: BuildProfit = {
         { ...build_location('amamake', 'Amamake', [245, 20, 24], 271), unpriced: ['Gel-Matrix Biopaste'] },
         build_location('gukarla', 'Gukarla', [240, 20, 171], 271),
     ],
+    markets: [build_market('staging', 0.0285, -18, -6.6, true), build_market('jita', 0.0271, -32, -12.4), build_market('jita_buy', 0.0244, -53, -22.4)],
     parts: [],
     inventions: [],
     refiner: null,
@@ -1089,10 +1102,15 @@ export const build_reaction: BuildProfit = {
         is_reaction: true,
         quantity: 100_000,
         quantity_step: 200,
-        market: { system_name: null, unit_price_isk: 14_500, sold: null, days_to_sell: null, fees_percent: 5 },
+        market: { key: 'jita', system_name: null, unit_price_isk: 14_500, sold: null, days_to_sell: null, fees_percent: 5 },
         here: { cost_isk: 1210 * M, profit_isk: 168 * M, margin_percent: 12.2, blueprint_me: 0, blueprint_te: 0, own_blueprint: false, invention: null, build_type_ids: [] },
     }],
     locations: [build_location('amamake', 'Amamake', [1100, 60, 50], 1378)],
+    markets: [
+        { ...build_market('staging', null, 0, 0), can_sell: false, profit_isk: null, margin_percent: null },
+        build_market('jita', 0.0145, 168, 12.2, true),
+        build_market('jita_buy', 0.0138, 122, 9.2),
+    ],
 }
 
 export const build_ideas: BuildIdea[] = [
@@ -1165,7 +1183,7 @@ const plan_stages: SavedPlan['stages'] = [
 ]
 const plan_at = (number: number, stage: Partial<PlanStage>): SavedPlan => ({
     id: 7,
-    items: [{ type_id: 22456, name: 'Sabre', is_ship: true, quantity: 20, sells_in: 'Amamake', days_to_sell: 21 }],
+    items: [{ type_id: 22456, name: 'Sabre', is_ship: true, quantity: 20, sells_in: 'Amamake', market: 'staging', days_to_sell: 21 }],
     system_name: 'Amamake',
     cost_isk: 619 * M,
     profit_isk: 267 * M,

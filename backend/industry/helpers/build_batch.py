@@ -29,7 +29,14 @@ from eveonline.helpers.universe import resolve_types_by_name
 from industry.helpers.blueprint_efficiency import (
     default_blueprint_me_te_percent,
 )
-from industry.helpers.build_options import BuildOptions, ItemChoice, Refiner
+from industry.helpers.build_options import (
+    JITA,
+    JITA_BUY,
+    STAGING,
+    BuildOptions,
+    ItemChoice,
+    Refiner,
+)
 from industry.helpers.build_planner import get_recipe
 from industry.helpers.build_profit import (
     MAX_QUANTITY,
@@ -42,6 +49,7 @@ from industry.helpers.build_profit import (
     freight_in_isk,
     freight_out_isk,
     margin_percent,
+    sold_elsewhere,
 )
 from industry.helpers.build_supplies import stock_left
 from industry.helpers.invention_planner import invention_outcomes
@@ -50,6 +58,7 @@ from industry.helpers.reported_facilities import (
     get_facility,
     list_facilities,
 )
+from industry.helpers.sell_markets import SellMarket, pick_market
 from industry.helpers.stored_data import stored_data
 from industry.models import InventionDecryptor
 
@@ -178,6 +187,89 @@ def _parts(rows: List[dict]) -> List[dict]:
         )
     merged.sort(key=lambda part: (-(part["saving_isk"] or 0), part["name"]))
     return merged
+
+
+def _with_days(item: dict) -> dict:
+    """The item's market, and how long its batch takes to sell there."""
+    market = SellMarket(**item["market"])
+    return {
+        **item["market"],
+        "days_to_sell": market.days_to_sell(item["quantity"]),
+    }
+
+
+def _markets_for(items: List[dict], sell_in: str) -> List[SellMarket]:
+    """Where each item sells when the pilot picks ``sell_in``."""
+    return [
+        pick_market(
+            {
+                key: SellMarket(**market)
+                for key, market in item["markets"].items()
+            },
+            sell_in,
+            is_reaction=item["is_reaction"],
+        )
+        for item in items
+    ]
+
+
+def _market_key(items: List[dict], sell_in: str) -> str:
+    """The one market that stands for them all: our own when anything sells
+    there."""
+    keys = {market.key for market in _markets_for(items, sell_in)}
+    return STAGING if STAGING in keys else keys.pop()
+
+
+def _compare_markets(
+    items: List[dict],
+    rows: List[dict],
+    facility: Facility,
+    options: BuildOptions,
+) -> List[dict]:
+    """What the batch earns at each market when it is built at one location.
+    ``rows`` are the items' own there, before they share the freight."""
+    picked = _market_key(items, options.sell_in)
+    usual = _market_key(items, "")
+    compared = []
+    for key in (STAGING, JITA, JITA_BUY):
+        if key not in items[0]["markets"]:
+            continue
+        # The usual market is what "" gives, reactions in Jita and all.
+        sell_in = "" if key == usual and options.sell_in != key else key
+        markets = _markets_for(items, sell_in)
+        total = _location(
+            _share_freight(
+                facility,
+                [
+                    sold_elsewhere(item, row, market, facility, options)
+                    for item, row, market in zip(items, rows, markets)
+                ],
+            )
+        )
+        # Nothing of the batch is traded at our own market.
+        sells = any(market.key == key for market in markets)
+        days = [
+            market.days_to_sell(item["quantity"])
+            for item, market in zip(items, markets)
+        ]
+        compared.append(
+            {
+                "key": key,
+                "system_name": items[0]["markets"][key]["system_name"],
+                "picked": key == picked,
+                "usual": key == usual,
+                "can_sell": sells and total["profit_isk"] is not None,
+                "unit_price_isk": (
+                    markets[0].unit_price_isk
+                    if sells and len(items) == 1
+                    else None
+                ),
+                "days_to_sell": max(filter(None, days), default=None),
+                "profit_isk": total["profit_isk"] if sells else None,
+                "margin_percent": total["margin_percent"] if sells else None,
+            }
+        )
+    return compared
 
 
 def _sort_key(location: dict):
@@ -379,6 +471,13 @@ def build_batch(request: BatchRequest) -> dict:
             locations[0]["key"] if locations else None,
         )
         rows = rows_at.get(picked) or []
+        markets = (
+            _compare_markets(
+                items, at[picked], facilities[picked], request.options
+            )
+            if picked
+            else []
+        )
         inventions = (
             [
                 {
@@ -396,11 +495,16 @@ def build_batch(request: BatchRequest) -> dict:
         )
     return {
         "items": [
-            {**item, "here": rows[index] if rows else None}
+            {
+                **item,
+                "market": _with_days(item),
+                "here": rows[index] if rows else None,
+            }
             for index, item in enumerate(items)
         ],
         "location": picked,
         "locations": locations,
+        "markets": markets,
         "parts": _parts(rows),
         "inventions": inventions,
     }
