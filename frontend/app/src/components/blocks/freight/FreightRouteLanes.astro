@@ -1,11 +1,11 @@
 ---
 /**
- * The standard routes table: one group per lane (A ⇄ B when both
- * directions exist, else one way) with its chips, then a row per
- * direction: the standard and alliance logistics prices, the collateral
- * fee, accept · done days and the Live switch. A row opens the route
- * editor in the page's modal. `off_routes` (the Live view) collapse under
- * "N routes switched off".
+ * The standard routes table: one row per lane (A ⇄ B when both directions
+ * are shown, else A → B) with the price out, the price back and the
+ * collateral fee; on a phone the two prices share a cell ("300 / 350", or
+ * one when they match). A second route the same way gets its own row. A row opens the route editor in the page's modal,
+ * where the rest of a route is set. A yellow tag says when a price needs a
+ * look. `off_routes` (the Live view) collapse under "N routes switched off".
  */
 import type { FreightManageRoute } from '@dtypes/api.minmatar.org'
 import type { FreightLane } from '@helpers/market_settings'
@@ -29,22 +29,15 @@ import { query_string } from '@helpers/string'
 
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Tag from '@components/blocks/Tag.astro'
-import SecurityStatus from '@components/blocks/sde/SecurityStatus.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
 
 const partial_url = (values: Record<string, string>) => translatePath(`/partials/freight_routes_component/?${query_string(values)}`)
 const place = (location: FreightManageRoute['origin']) => location?.short_name ?? '?'
 const route_name = (route: FreightManageRoute) => `${place(route.origin)} → ${place(route.destination)}`
-const standard_price = (route: FreightManageRoute) => route.route_type === 'fixed'
-    ? t('manage.freight.price_flat').replace('~FEE', isk_input_text(route.fixed_fee_millions * 1e6))
-    : number_thousand_separator(route.isk_per_m3)
 const short_price = (route: FreightManageRoute) => route.route_type === 'fixed'
     ? t('manage.freight.price_flat').replace('~FEE', isk_input_text(route.fixed_fee_millions * 1e6))
     : t('manage.freight.price_rate').replace('~RATE', number_thousand_separator(route.isk_per_m3))
-const days = (route: FreightManageRoute) => t('manage.freight.days_pair')
-    .replace('~ACCEPT', String(route.expiration_days))
-    .replace('~COMPLETE', String(route.days_to_complete))
 const open_editor = (route: FreightManageRoute) => `show_modal({ partial: ${JSON.stringify(partial_url({ part: 'editor', id: String(route.route_id) }))} })`
 const live_switch = (route: FreightManageRoute) => ({
     'hx-post': partial_url({ part: 'switch', id: String(route.route_id) }),
@@ -53,85 +46,76 @@ const live_switch = (route: FreightManageRoute) => ({
     'hx-swap': 'none',
     'x-on:htmx:after-request': `if (!$event.detail.successful) { $el.checked = !$el.checked; if (typeof show_alert_dialog === 'function') show_alert_dialog({ title: ${JSON.stringify(t('manage.freight.live_failed'))}, content: $event.detail.xhr.responseText }) }`,
 })
+const amount = (route: FreightManageRoute) => route.route_type === 'fixed'
+    ? t('manage.freight.price_flat').replace('~FEE', isk_input_text(route.fixed_fee_millions * 1e6))
+    : number_thousand_separator(route.isk_per_m3)
+const collateral = (route: FreightManageRoute) => `${share_to_percent(route.collateral_modifier) || '0'}%`
+const joined = (values: string[]) => [...new Set(values.filter(Boolean))].join(' / ')
+const rows = lanes.flatMap((lane) => {
+    const same_way = (route: FreightManageRoute) => route.origin?.location_id === lane.routes[0].origin?.location_id
+    const outs = lane.routes.filter(same_way)
+    const backs = lane.routes.filter((route) => !same_way(route))
+    return Array.from({ length: Math.max(outs.length, backs.length) }, (_, index) => {
+        const routes = [outs[index], backs[index]].filter((route) => route !== undefined)
+        const [out, back] = routes
+        const off = routes.every((route) => !route.active)
+        // One way switched off says so by its price; a row that is all off has a tag.
+        const price = (route: FreightManageRoute | undefined) => !route ? '' : route.active || off
+            ? amount(route)
+            : `${amount(route)} (${t('manage.freight.view_off')})`
+        return {
+            out,
+            back,
+            off,
+            price_out: price(out),
+            price_back: price(back),
+            collateral: joined(routes.map(collateral)),
+            freeform_above: index === 0 ? lane.freeform_above : null,
+            fee_never: routes.some((route) => route.fee_never_applies),
+        }
+    })
+})
 const columns = [
     { label: t('manage.freight.col_route') },
-    { label: t('manage.freight.col_standard'), align: 'num' as const },
-    { label: t('manage.freight.col_alliance'), align: 'num' as const, phone: false },
+    { label: t('manage.freight.col_price'), align: 'num' as const },
+    { label: t('manage.freight.col_back'), align: 'num' as const, phone: false },
     { label: t('manage.freight.col_collateral'), align: 'num' as const, phone: false },
-    { label: t('manage.freight.col_days'), align: 'num' as const, phone: false },
-    { label: t('manage.freight.col_live'), align: 'act' as const },
-    { label: t('manage.kit.open_column'), align: 'act' as const, hidden: true },
 ]
 ---
 
 <div class="[ freight-lanes ]">
-    {lanes.length > 0 &&
-        <ManageTable caption={t('manage.freight.caption')} columns={columns} expandable={false} min_width="48rem">
-            {lanes.map((lane) => (
-                <tbody class="[ freight-lane ]" x-data>
-                    <tr class="[ freight-lane__head ]">
-                        <th scope="rowgroup" colspan={columns.length}>
-                            <div class="[ freight-lane__bar ]">
-                            <span class="[ freight-lane__name ]">
-                                <span>{place(lane.from)}</span>
-                                {lane.from?.security != null && <SecurityStatus security={lane.from.security} system_id={lane.from.solar_system_id} />}
-                                <span aria-hidden="true">{lane.two_way ? '⇄' : '→'}</span>
-                                <span class="[ visually-hidden ]">{lane.two_way ? t('manage.freight.and_back') : t('manage.freight.to')}</span>
-                                <span>{place(lane.to)}</span>
-                                {lane.to?.security != null && <SecurityStatus security={lane.to.security} system_id={lane.to.solar_system_id} />}
-                            </span>
-                            <span class="[ freight-lane__tags ]">
-                                {lane.freeform_above !== null &&
-                                    <Tag variant="outline" color="fleet-yellow" text={t('manage.freight.freeform_cheaper').replace('~M3', number_thousand_separator(lane.freeform_above))} />
-                                }
-                                {lane.routes.some((route) => route.fee_never_applies) &&
-                                    <Tag variant="outline" color="fleet-yellow" text={t('manage.freight.view_fee_never')} />
-                                }
-                                {lane.shadow && <Tag variant="outline" color="alliance-blue" text={t('manage.freight.shadow_contracts')} />}
-                                <Tag variant="outline" text={lane.two_way ? (lane.same ? t('manage.freight.same_both_ways') : t('manage.freight.priced_each_way')) : t('manage.freight.one_way')} />
-                            </span>
-                            </div>
-                        </th>
+    {rows.length > 0 &&
+        <ManageTable caption={t('manage.freight.caption')} columns={columns} expandable={false} min_width="32rem">
+            {rows.map(({ out, back, off, price_out, price_back, collateral, freeform_above, fee_never }) => (
+                <tbody x-data class:list={[{ 'is-dim': off }]}>
+                    <tr
+                        class="[ manage-row freight-lane ]"
+                        x-on:click={`if (!$event.target.closest('button')) ${open_editor(out)}`}
+                    >
+                        <td>
+                            <StylessButton type="button" class="[ freight-lane__open ]" x-on:click={open_editor(out)}>
+                                {place(out.origin)}{' '}
+                                <span aria-hidden="true" class="[ freight-lane__arrow ]">{back ? '⇄' : '→'}</span>
+                                <span class="[ visually-hidden ]">{back ? t('manage.freight.and_back') : t('manage.freight.to')}</span>{' '}
+                                {place(out.destination)}
+                            </StylessButton>
+                            {(off || freeform_above !== null || fee_never) &&
+                                <span class="[ freight-lane__tags ]">
+                                    {off && <Tag variant="outline" text={t('manage.freight.view_off')} />}
+                                    {freeform_above !== null &&
+                                        <Tag variant="outline" color="fleet-yellow" text={t('manage.freight.freeform_cheaper').replace('~M3', number_thousand_separator(freeform_above))} />
+                                    }
+                                    {fee_never && <Tag variant="outline" color="fleet-yellow" text={t('manage.freight.view_fee_never')} />}
+                                </span>
+                            }
+                        </td>
+                        <td class="num">
+                            <span class="[ freight-lane__out ]">{price_out}</span>
+                            <span class="[ freight-lane__both ]">{joined([price_out, price_back])}</span>
+                        </td>
+                        <td class="num is-wide">{price_back}</td>
+                        <td class="num is-wide">{collateral}</td>
                     </tr>
-                    {lane.routes.map((route) => (
-                        <tr
-                            class:list={['[ manage-row freight-lane__row ]', { 'is-dim': !route.active }]}
-                            x-on:click={`if (!$event.target.closest('label, input, button')) ${open_editor(route)}`}
-                        >
-                            <td>
-                                <StylessButton type="button" class="[ freight-lane__open ]" x-on:click={open_editor(route)}>
-                                    {route_name(route)}
-                                </StylessButton>
-                            </td>
-                            <td class="num">{standard_price(route)}</td>
-                            <td class="num is-wide">
-                                {route.route_type === 'fixed' || route.alliance_isk_per_m3 == null
-                                    ? <span class="[ manage-muted ]">{t('manage.freight.same')}</span>
-                                    : number_thousand_separator(route.alliance_isk_per_m3)}
-                            </td>
-                            <td class="num is-wide">{`${share_to_percent(route.collateral_modifier) || '0'}%`}</td>
-                            <td class="num is-wide">{days(route)}</td>
-                            <td class="act">
-                                <ManageSwitch
-                                    name="active"
-                                    label={t('manage.freight.live_for').replace('~NAME', route_name(route))}
-                                    hide_label={true}
-                                    checked={route.active}
-                                    {...live_switch(route)}
-                                />
-                            </td>
-                            <td class="[ manage-row__chevron act ]">
-                                <StylessButton
-                                    type="button"
-                                    class="[ manage-chevron ]"
-                                    aria-label={t('manage.freight.open_row').replace('~NAME', route_name(route))}
-                                    x-on:click={open_editor(route)}
-                                >
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-                                </StylessButton>
-                            </td>
-                        </tr>
-                    ))}
                 </tbody>
             ))}
         </ManageTable>
@@ -167,40 +151,39 @@ const columns = [
         gap: var(--space-s);
     }
 
-    .freight-lane__head th {
-        padding-block: var(--space-xs) var(--space-3xs);
-        text-align: start;
-        font-weight: normal;
-    }
-
-    .freight-lane__bar,
-    .freight-lane__tags {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3xs) var(--space-xs);
-    }
-
-    .freight-lane__tags {
-        justify-content: flex-end;
-    }
-
-    .freight-lane__name {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: var(--space-3xs);
-        color: var(--highlight);
-        font-weight: 600;
+    .freight-lane {
+        cursor: pointer;
     }
 
     .freight-lane__open {
         text-align: start;
+        color: var(--highlight);
+        font-weight: 600;
     }
 
-    .freight-lane__row {
-        cursor: pointer;
+    .freight-lane__arrow {
+        color: var(--fleet-yellow);
+    }
+
+    .freight-lane__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs);
+        margin-block-start: var(--space-3xs);
+    }
+
+    .freight-lane__both {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .freight-lane__out {
+            display: none;
+        }
+
+        .freight-lane__both {
+            display: inline;
+        }
     }
 
     .freight-lanes__off {
