@@ -12,7 +12,7 @@ import Page from '@/pages/mcp/index.astro'
 import { ADMIN_GROUPS, GROUP_TOOLS, PERSONA_GROUPS, type McpPersona } from '@/data/mcp/tools'
 import contract from '../contracts/agent_pilot_tools.json'
 
-const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean, area: string }>
+const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean, area: string, changes: boolean }>
 
 // The gates every member passes once the areas are switched on.
 const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer']

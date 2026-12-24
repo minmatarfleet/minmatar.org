@@ -1,0 +1,159 @@
+"""Requests and responses of /api/intel/standings."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Literal
+
+from ninja import Schema
+from pydantic import Field
+
+from app.limits import MAX_PASTE_CHARS
+
+GroupKind = Literal["alliance", "corporation"]
+Standing = Literal["friend", "frenemy", "developing", "enemy", "neutral"]
+Audience = Literal["alliance", "fleet_commanders", "diplomats"]
+RecordKind = Literal["structure", "staging", "ship_cache", "contact", "note"]
+Purpose = Literal["main", "capitals", "militia", "other"]
+
+
+class StandingGroupRef(Schema):
+    kind: GroupKind
+    id: int
+    name: str
+
+
+class StandingGroup(StandingGroupRef):
+    standing: Standing
+    stagings: list[str]
+    structures: int
+
+
+class StartingGroup(StandingGroupRef):
+    standing: Standing
+
+
+class StartingCampaign(Schema):
+    id: int
+    name: str
+    groups: list[StartingGroup]
+
+
+class StandingsResponse(Schema):
+    groups: list[StandingGroup]
+    can_edit: bool
+    campaign: StartingCampaign | None = Field(
+        description="Before anyone added a group: whose sides to start from."
+    )
+
+
+class StandingSearchResult(StandingGroupRef):
+    standing: Standing | None
+
+
+class StandingSearchResponse(Schema):
+    results: list[StandingSearchResult]
+
+
+class ShipCount(Schema):
+    type_id: int
+    name: str
+    count: int
+
+
+class RecordOut(Schema):
+    id: int
+    kind: RecordKind
+    audience: Audience
+    system_id: int | None
+    system_name: str
+    place: str
+    type_id: int | None
+    purpose: str
+    ships: list[ShipCount]
+    text: str
+    character_id: int | None
+    character_name: str
+    role: str
+    discord_name: str
+    discord_id: str | None
+    our_character_id: int | None
+    our_character_name: str
+    writer_id: int | None
+    writer_name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class KnownStructure(Schema):
+    record_id: int | None = Field(
+        description="Set when it was saved here; null when it was reported."
+    )
+    type_id: int
+    type_name: str
+    system_name: str
+    place: str
+    state: str
+    timer: datetime | None
+    last_seen: datetime | None
+    audience: Audience
+
+
+class FliesWith(Schema):
+    kind: str
+    id: int
+    name: str
+    relation: str
+    likely: bool
+    affiliation_id: int | None
+    share: float | None
+    since: date | None
+
+
+class GroupPageResponse(StandingGroupRef):
+    standing: Standing | None
+    can_edit: bool
+    reading: bool = Field(description="Its kills are being read for now.")
+    main_alliance: str
+    records: list[RecordOut]
+    structures: list[KnownStructure]
+    flies_with: list[FliesWith]
+
+
+class StandingRequest(Schema):
+    standing: Standing
+    main_alliance: str | None = Field(
+        default=None,
+        max_length=128,
+        description="Exact name; empty for none, left out to keep it.",
+    )
+
+
+class RecordFields(Schema):
+    audience: Audience
+    system_id: int | None = None
+    place: str = Field(default="", max_length=100)
+    type_id: int | None = None
+    purpose: Purpose | None = None
+    ships: str = Field(default="", max_length=MAX_PASTE_CHARS)
+    text: str = Field(default="", max_length=4000)
+    pilot: str = Field(default="", max_length=64)
+    role: str = Field(default="", max_length=100)
+    discord_name: str = Field(default="", max_length=100)
+    our_pilot: str = Field(default="", max_length=64)
+
+
+class RecordRequest(RecordFields):
+    kind: RecordKind
+
+
+class DoneResponse(Schema):
+    ok: bool = True
+
+
+class CampaignStandingsRequest(Schema):
+    campaign_id: int
+
+
+class CampaignStandingsResponse(Schema):
+    added: int

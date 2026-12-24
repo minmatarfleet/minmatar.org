@@ -1,0 +1,104 @@
+---
+/**
+ * A change on a group's page (pages/intel/affiliations/[kind]/[eve_id].astro).
+ *
+ * POST ?kind&eve_id  action=standing (standing, main_alliance), remove, read,
+ *                    save or save_another (kind and its fields; record_id to
+ *                    change one), delete (record_id), decide (affiliation_id,
+ *                    status). Answers with the whole page block, or with the
+ *                    refusal in the form that sent it (error_id).
+ *
+ * no-error-refetch: a change shows its refusal in the form that sent it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { IntelRecordKind, IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+import { decide_affiliation } from '@helpers/api.minmatar.org/intel_affiliations'
+import {
+    change_record,
+    get_standing_group,
+    read_kill_history,
+    remove_record,
+    remove_standing,
+    save_record,
+    set_standing,
+} from '@helpers/api.minmatar.org/intel_standings'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { parse_decision, parse_entity_kind, parse_id } from '@helpers/intel_affiliations'
+import { parse_record_kind, parse_standing, read_record_form } from '@helpers/intel_standings'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { query_string } from '@helpers/string'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const kind = parse_entity_kind(Astro.url.searchParams.get('kind'))
+const eve_id = parse_id(Astro.url.searchParams.get('eve_id'))
+if (!kind || kind === 'character' || !eve_id) return HTTP_404_Not_Found()
+
+let open_at: IntelRecordKind | undefined
+let refusal = ''
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const action = form_text(form, 'action')
+    const record_id = form_int(form, 'record_id')
+    const record_kind = parse_record_kind(form_text(form, 'kind'))
+    const standing = parse_standing(form_text(form, 'standing'))
+    const decision = parse_decision(form_text(form, 'status'))
+    const affiliation_id = form_int(form, 'affiliation_id')
+    try {
+        if (action === 'standing') {
+            if (!standing) refusal = t('intel.standings.pick_standing')
+            else await set_standing(auth_token, kind, eve_id, { standing, main_alliance: form_text(form, 'main_alliance') })
+        } else if (action === 'remove') {
+            await remove_standing(auth_token, kind, eve_id)
+            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/intel/affiliations/') } })
+        } else if (action === 'read') {
+            await read_kill_history(auth_token, kind, eve_id)
+        } else if (action === 'delete' && record_id) {
+            await remove_record(auth_token, record_id)
+        } else if (action === 'decide' && affiliation_id && decision) {
+            await decide_affiliation(auth_token, affiliation_id, { status: decision })
+        } else if ((action === 'save' || action === 'save_another') && record_kind) {
+            const fields = read_record_form(form)
+            if (record_id) await change_record(auth_token, record_id, fields)
+            else await save_record(auth_token, kind, eve_id, { kind: record_kind, ...fields })
+            if (action === 'save_another') open_at = record_kind
+        } else {
+            return HTTP_400_Bad_Request()
+        }
+    } catch (error) {
+        refusal = error_text(error, t('intel.standings.failed'))
+    }
+    if (refusal) {
+        // Into the form, which stays open with what was typed.
+        const error_id = form_text(form, 'error_id').replace(/[^\w-]/g, '')
+        Astro.response.headers.set('HX-Retarget', `#${error_id || 'standing-edit-error'}`)
+        Astro.response.headers.set('HX-Reswap', 'innerHTML')
+    }
+}
+
+let group: IntelStandingGroupPage | null = null
+if (!refusal) {
+    try {
+        group = await get_standing_group(auth_token, kind, eve_id)
+    } catch (error) {
+        if ((error as Error).cause === 403) return HTTP_403_Forbidden()
+        if ((error as Error).cause === 404) return HTTP_404_Not_Found()
+    }
+}
+
+const url = translatePath(`/partials/affiliation_group_component/?${query_string({ kind, eve_id })}`)
+
+import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
+---
+
+{refusal
+    ? refusal
+    : group
+        ? <StandingGroup group={group} url={url} open_at={open_at} />
+        : <p id="standing-group" role="alert">{t('intel.standings.saved_not_shown')}</p>
+}

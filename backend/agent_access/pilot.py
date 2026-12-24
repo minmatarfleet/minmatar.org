@@ -39,6 +39,7 @@ from surveys.helpers.permissions import can_view_results
 from taskboard.teams import Membership
 
 from . import (
+    change_tools,
     corp_tools,
     fitting_tools,
     industry_tools,
@@ -46,6 +47,7 @@ from . import (
     media_tools,
     oauth,
     read_tools,
+    rules,
 )
 from .esi_tools import ESI
 from .mcp import Server
@@ -100,6 +102,11 @@ class Principal:
         return AgentAreaSwitch.switched_on()
 
     @cached_property
+    def areas_changing(self) -> frozenset[str]:
+        """The areas whose tools may also change something."""
+        return AgentAreaSwitch.changes_on()
+
+    @cached_property
     def leads(self) -> Membership:
         """The corporations, tribe groups and screens this pilot leads,
         read once for this request."""
@@ -119,6 +126,16 @@ class PilotTool:
     validate: bool = False
     # The area whose switch must be on; "" for a tool without one.
     area: str = ""
+    # It changes something in its area, which has a switch of its own.
+    # Without an area it comes with the first area that may change.
+    changes: bool = False
+
+    def switched_off(self, principal: Principal) -> bool:
+        if not self.area:
+            return self.changes and not principal.areas_changing
+        return self.area not in (
+            principal.areas_changing if self.changes else principal.areas_on
+        )
 
     def __post_init__(self):
         if not callable(self.gate):
@@ -229,6 +246,7 @@ def _local_tool(
     handler,
     read_only=True,
     area="",
+    changes=False,
 ):
     definition = {
         "name": name,
@@ -267,6 +285,7 @@ def _local_tool(
         run=run,
         validate=True,
         area=area,
+        changes=changes,
     )
 
 
@@ -282,6 +301,31 @@ def _read_tool(tool: read_tools.ReadTool) -> PilotTool:
         ),
         area=str(tool.area),
     )
+
+
+def _change_tool(tool: rules.ChangeTool) -> PilotTool:
+    return _local_tool(
+        tool.name,
+        f"{tool.description} Call it without a code to preview; get_rules "
+        "says how to save.",
+        {**tool.properties, **rules.RULE_PROPERTIES},
+        list(tool.required),
+        mcp_member,
+        lambda principal, args, meta: rules.run(tool, principal, args),
+        read_only=False,
+        area=str(tool.area),
+        changes=True,
+    )
+
+
+def _get_rules(principal: Principal, args: dict, meta: dict):
+    # pylint: disable=unused-argument
+    offered = [
+        tool
+        for tool in change_tools.CHANGE_TOOLS
+        if authorize(principal, ALL_TOOLS[tool.name])
+    ]
+    return rules.described(offered), None
 
 
 # Reading tools that aren't for every pilot.
@@ -418,6 +462,17 @@ PILOT_TOOLS = [
         for name, description, properties, required, handler in specs
     ),
     *(_read_tool(tool) for tool in read_tools.READ_TOOLS),
+    _local_tool(
+        "get_rules",
+        "The rules for changing something: how to save, the limits, and "
+        "each action's mode and questions.",
+        {},
+        [],
+        mcp_member,
+        _get_rules,
+        changes=True,
+    ),
+    *(_change_tool(tool) for tool in change_tools.CHANGE_TOOLS),
 ]
 
 
@@ -500,7 +555,7 @@ def authorize(principal: Principal, tool: PilotTool | None) -> bool:
     """May this pilot use this tool? The only place that decides."""
     if tool is None or ALL_TOOLS.get(tool.name) is not tool:
         return False
-    if tool.area and tool.area not in principal.areas_on:
+    if tool.switched_off(principal):
         return False
     try:
         return bool(tool.gate(principal))
@@ -617,7 +672,7 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
         if refused:
             _revoke_if_probing(principal)
 
-    if tool and tool.area and tool.area not in principal.areas_on:
+    if tool and tool.switched_off(principal):
         # An app keeps the tool list it read before the switch went off:
         # using it isn't probing, so it doesn't count toward revoking.
         audit(False, False, "area switched off")

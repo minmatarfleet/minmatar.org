@@ -1,0 +1,196 @@
+---
+/** Every structure we know, filtered on the page. */
+import type { IntelKnownStructure, IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    structures: IntelKnownStructure[];
+    records:    IntelRecord[];
+    can_edit:   boolean;
+    standing:   IntelStandingValue | null;
+    url:        string;
+}
+
+const { structures, records, can_edit, standing, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { get_type_render } from '@helpers/eve_image'
+import { structure_place, structure_state } from '@helpers/intel_standings'
+
+const SHOWN = 11
+const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b))
+const types = unique(structures.map((row) => row.type_name))
+const systems = unique(structures.map((row) => row.system_name))
+const rows = structures.map((row) => ({
+    ...row,
+    record: records.find((record) => record.id === row.record_id),
+    where: structure_place(row),
+    state: structure_state(row, t, lang),
+}))
+const search = (row: IntelKnownStructure) => `${row.type_name} ${row.system_name} ${row.place}`.toLowerCase()
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+---
+
+{structures.length === 0
+    ? <EmptyState prominent title={t('intel.standings.no_structures')} hint={can_edit ? t('intel.standings.no_structures_hint') : undefined} />
+    : (
+        <div
+            class="[ standing-structures ]"
+            x-data={`{
+                all: ${rows.length <= SHOWN}, type: '', system: '', q: '',
+                filtered() { return Boolean(this.type || this.system || this.q.trim()) },
+                shows(el, index) {
+                    if (this.type && el.dataset.type !== this.type) return false
+                    if (this.system && el.dataset.system !== this.system) return false
+                    if (this.q.trim() && !el.dataset.search.includes(this.q.trim().toLowerCase())) return false
+                    return this.all || this.filtered() || index < ${SHOWN}
+                }
+            }`}
+        >
+            <div class="[ standing-structures__filters ]">
+                <div class="[ standing-structures__selects ]">
+                    <Select size="sm" x-model="type" aria-label={t('intel.standings.all_types')}>
+                        <option value="">{t('intel.standings.all_types')}</option>
+                        {types.map((type) => <option value={type}>{type}</option>)}
+                    </Select>
+                    <Select size="sm" x-model="system" aria-label={t('intel.standings.all_systems')}>
+                        <option value="">{t('intel.standings.all_systems')}</option>
+                        {systems.map((system) => <option value={system}>{system}</option>)}
+                    </Select>
+                </div>
+                <div class="[ standing-structures__search ]">
+                    <Input type="search" size="sm" x-model="q" aria-label={t('intel.standings.find_structure')} placeholder={t('intel.standings.find_structure')} />
+                </div>
+            </div>
+            <div class="[ standing-structures__head ]" aria-hidden="true">
+                <span>{t('intel.standings.column.structure')}</span>
+                <span>{t('intel.standings.column.where')}</span>
+                <span>{t('intel.standings.column.state')}</span>
+                <span>{t('intel.standings.column.seen')}</span>
+            </div>
+            <ul role="list">
+                {rows.map((row, index) => (
+                    <li data-type={row.type_name} data-system={row.system_name} data-search={search(row)} x-show={`shows($el, ${index})`} {...(index >= SHOWN ? { 'x-cloak': true } : {})}>
+                        <span class="[ standing-structures__type ]">
+                            <img src={get_type_render(row.type_id, 128)} alt="" width="48" height="48" loading="lazy" />
+                            <strong>
+                                {can_edit && row.record
+                                    ? (
+                                        <DialogButton styless max_width="34rem" class="[ standing-link ]">
+                                            {row.type_name}
+                                            <StandingRecordForm slot="dialog" kind="structure" url={url} standing={standing} record={row.record} />
+                                        </DialogButton>
+                                    )
+                                    : row.type_name
+                                }
+                            </strong>
+                            {row.audience !== 'alliance' &&
+                                <span title={t('intel.standings.not_everyone')}><LockIcon aria-hidden="true" /><span class="[ sr-only ]">{t('intel.standings.not_everyone')}</span></span>
+                            }
+                        </span>
+                        <span class="[ standing-structures__where ]">{row.system_name}{row.where && <small>{row.where}</small>}</span>
+                        <span class:list={['[ standing-structures__state ]', { 'is-timer': row.timer }]}>{row.state}</span>
+                        <span class="[ standing-structures__seen ]">{row.last_seen ? eve_day_short(lang, row.last_seen) : ''}</span>
+                    </li>
+                ))}
+            </ul>
+            {rows.length > SHOWN &&
+                <Button type="button" x-show="!all && !filtered()" x-on:click="all = true">{t('intel.standings.show_all').replace('~N', String(rows.length))}</Button>
+            }
+        </div>
+    )
+}
+
+<style lang="scss">
+    .standing-structures {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-s);
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li,
+        .standing-structures__head {
+            display: grid;
+            grid-template-columns: 3fr 3fr 3fr 1fr;
+            align-items: center;
+            gap: var(--space-s);
+        }
+
+        li {
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        strong { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+    }
+
+    // x-show writes display:none inline, which wins over the grid.
+    .standing-structures__head {
+        color: var(--neutral-400);
+        font-size: var(--step--1);
+
+        span:last-child { text-align: right; }
+    }
+
+    .standing-structures__selects {
+        display: flex;
+        gap: var(--space-2xs);
+    }
+
+    .standing-structures__search { display: none; }
+
+    .standing-structures__type {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .standing-structures__where {
+        display: flex;
+        flex-direction: column;
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .standing-structures__state.is-timer { color: var(--fleet-red-300); }
+    .standing-structures__seen { text-align: right; }
+
+    @media (max-width: 48rem) {
+        .standing-structures__selects,
+        .standing-structures .standing-structures__head { display: none; }
+
+        .standing-structures__search { display: block; }
+
+        .standing-structures li {
+            grid-template-columns: 1fr auto;
+            gap: 0 var(--space-s);
+        }
+
+        .standing-structures__type { grid-column: 1; }
+        .standing-structures__seen { grid-area: 1 / 2; }
+
+        .standing-structures__where,
+        .standing-structures__state {
+            grid-column: 1 / -1;
+            padding-left: calc(3rem + var(--space-s));
+
+            &:empty { display: none; }
+        }
+    }
+</style>

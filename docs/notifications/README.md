@@ -108,6 +108,8 @@ instead.
 | `freight.ships.run` | A hauler: their offer was approved or declined, a pilot booked | Discord (on) |
 | `freight.ships.wanted` | Capital pilots on the Ships list, when a pilot waits for a hauler, at most once a day for each route | Discord (on) |
 | `freight.ships.check` | Freight managers, when a new hauler's first offer waits for them | Discord (on) |
+| `market.ship_orders.buyer` | A pilot who ordered ships ([ship orders](../ship-orders.md)): taken, given back, ready to accept, released, nobody took it | Discord (on) |
+| `market.ship_orders.supplier` | Pilots who can supply, when ships are ordered; and an order's supplier: contract problem, accepted, cancelled, released | Discord (on) |
 | `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.membership_approved` | The pilot, when a chief approves their application, with the chief's note (the group's default unless edited); Open group button before Mark as read. On by default: it answers what the pilot asked ([membership review](../tribes/membership-review.md)) | Discord (on), Web (off) |

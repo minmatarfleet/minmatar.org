@@ -31,6 +31,20 @@ def route_max_collateral(route: EveFreightRoute) -> Optional[int]:
     return route.max_collateral
 
 
+def contracts_needed(
+    route: EveFreightRoute, m3: float, collateral: int
+) -> int:
+    """How many contracts a cargo takes within the route's limits."""
+    contracts = 1
+    for amount, most in (
+        (m3, route_max_m3(route)),
+        (collateral, route_max_collateral(route)),
+    ):
+        if most:
+            contracts = max(contracts, math.ceil(amount / most))
+    return contracts
+
+
 def validate_route_contract(
     route: EveFreightRoute,
     m3: Union[int, float],

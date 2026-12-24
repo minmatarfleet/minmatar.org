@@ -76,6 +76,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `buyback.manage` | `tribe_membership` | `buyback.change_evebuybacksettings` | Mining tribe group (`supply.mining`): buyback rates, location, accepted items |
 | `freight.manage` | `tribe_chief` | `freight.change_evefreightroute` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief manage freight standard routes, freeform pricing, add-ons (Express, the alliance logistics list), collateral and the PushX / Black Frog comparison prices, the supported systems, kickout station models, visibility, the service settings (freight corporation, new-route defaults, quote disclaimer), removing a route made in error and reading the change log. Only Fleet Commanders (`pulse.fleet-commanders`) can mark a haul Urgent; alliance logistics is for the CEOs of listed corporations. See `docs/freight/pricing.md`. |
 | `freight.ships` | `auth_group` | — | group `Ships Testers`, while the tab is in testing ([freight/ships.md](../freight/ships.md)) |
+| `market.ship_orders` | `auth_group` | — | group `Ship Orders Testers`, while the pages are in testing ([ship-orders.md](../ship-orders.md)) |
 | `freight.contracts.view_all` | `tribe_membership` | — | Freighters tribe group (`supply.freighters`): see every open contract on `/market/freight/contracts/`, with rewards and collateral, and open a finished one in the history to its route, amounts, delivery time and quote check. The server leaves those fields out for everyone else. Everyone else sees only the contracts their own characters issued; visitors see none. `freight.manage` holders and superusers also see every contract. |
 
 In Freight Routes, managers can enable **Shadow contracts** for one direction. The calculator and contract listings show those routes and contracts to signed-in Alliance members and site superusers. A shadow toggle applies to every route and existing contract with the same origin and destination. Retire a shadow route to stop new quotes and keep its contract history private. The public homepage excludes shadow contracts from its freight count and volume.
@@ -105,6 +106,9 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
+| `intel.standings` | `affiliation` | | Alliance: [affiliations](../intel/affiliations.md) |
+| `intel.standings.fleet_commanders` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): set standings, add and confirm; see what is saved for Fleet Commanders |
+| `intel.standings.diplomats` | `tribe_membership` | | Diplomacy (`support.diplomacy`): the same, and see what is saved for Diplomats |
 | `intel.tasks` | `tribe_membership` | | Recon (`intel.scouts`): scout for fleets ([scouting](../fleets/scouting.md)), record a structure's condition |
 | `intel.tasks.manage` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): mark hitlist targets; `fleets.manage_any` holders (Strategic FCs) may too |
 | `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`), Recon (`intel.scouts`) |

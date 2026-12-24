@@ -1,0 +1,534 @@
+"""The rule check every change by an assistant passes (#3850, step 2).
+
+A change tool is called twice. The first call previews: it saves nothing and
+answers what would change, the action's questions and a one-time code. The
+second sends the same change with the code, the current value, a reason and
+an answer to each question. `run()` checks all of it here, in code, and only
+then saves through the website's own endpoint function.
+
+A refusal by a rule is a tool error that names the rule, what is saved now
+and the next call that would pass. It never counts toward ending the
+sign-in: only calling a tool the pilot isn't offered does.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+import secrets
+import unicodedata
+from dataclasses import dataclass, field
+from datetime import timedelta
+from typing import Callable
+from urllib.parse import urlsplit
+
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.utils import timezone
+
+from app.profanity import find_profanity
+
+from .models import AgentChange, AgentPilotCall, AgentPilotSettings
+from .site_calls import SiteRefused
+
+logger = logging.getLogger(__name__)
+
+# A link needs no https:// to be followed or copied.
+LINKS = re.compile(
+    r"[a-z][\w+.-]*:\\*//[^\s<>()\[\]]+"
+    r"|(?<![\w:/])//[^\s<>()\[\]]+"
+    r"|\b(?:mailto|javascript|data):\S+"
+    r"|(?<![\w@./-])(?:[\w-]+\.)+[a-z]{2,}/[^\s<>()\[\]]*"
+    r"|(?<![\w@./-])www\.[^\s<>()\[\]]+"
+    r"|(?<![\w@./-])(?:[\w-]+\.)+"
+    r"(?:com|net|org|gg|io|me|co|ru|cn|xyz|info|link|app|dev|site|online|"
+    r"top|ly|tv|shop|club|biz)\b",
+    re.I,
+)
+
+CODE_LASTS = timedelta(minutes=10)
+MIN_REASON, MAX_REASON = 20, 500
+MIN_ANSWER = 2
+SAME_MISTAKES = 3
+PAUSE = timedelta(minutes=15)
+
+RIGHT_AWAY = "right_away"
+NEEDS_APPROVAL = "needs_approval"
+
+# Pilots read what an assistant writes, so a link goes only to these sites
+# and their subdomains.
+LINK_SITES = (
+    "minmatar.org",
+    "zkillboard.com",
+    "eveonline.com",
+    "evewho.com",
+    "dotlan.net",
+)
+
+PREVIEW_FIRST = "preview first"
+CURRENT_VALUE = "know the current value"
+REASON = "give a reason"
+CHECKLIST = "answer the checklist"
+ONE_TARGET = "one clear target"
+CLEAN_TEXT = "clean text"
+A_DAY = "changes right away"
+APPROVAL = "needs approval"
+NO_CHANGE = "nothing to change"
+SITE = "the site said no"
+FITTING_VALUE = "a value that fits"
+
+# What the rules add to a change tool's own arguments.
+RULE_PROPERTIES = {
+    "code": {
+        "type": "string",
+        "description": "The one-time code from this change's preview. Leave "
+        "it out to preview.",
+        "maxLength": 64,
+    },
+    "current": {
+        "type": "string",
+        "description": "What is saved now, exactly as the preview says it. "
+        "Needed with the code.",
+        "maxLength": 4000,
+    },
+    "reason": {
+        "type": "string",
+        "description": f"Why, for a person to read: {MIN_REASON} to "
+        f"{MAX_REASON} characters. Needed with the code.",
+        "maxLength": 2000,
+    },
+    "answers": {
+        "type": "string",
+        "description": "Your answer to each of the preview's questions, one "
+        "a line, in their order. Needed with the code.",
+        "maxLength": 2000,
+    },
+}
+
+
+class RuleRefused(Exception):
+    """A rule said no: which one, what is so now, and what would pass."""
+
+    def __init__(self, rule: str, what: str, following: str):
+        super().__init__(f"Refused: {rule}.\n{what}\nNext: {following}")
+
+
+@dataclass(frozen=True)
+class Plan:
+    """One change, worked out and not saved."""
+
+    target: str  # what it changes, in words
+    before: str
+    after: str
+    save: Callable[[], object]  # calls the website's own function
+    now: Callable[[], str]  # what is saved, read again
+    # More for the pilot to see in the preview.
+    about: dict = field(default_factory=dict)
+    # Text a person will read, checked before anything is saved.
+    text: str = ""
+    # What Undo needs beyond `before`. Kept, never shown to the assistant.
+    old: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Action:
+    """What one action of a tool needs. Without a mode it needs approval."""
+
+    questions: tuple[str, ...]
+    mode: str = NEEDS_APPROVAL
+
+
+@dataclass(frozen=True)
+class ChangeTool:
+    name: str
+    area: str
+    description: str
+    properties: dict
+    required: tuple[str, ...]
+    # The argument that names the action.
+    verb: str
+    actions: dict[str, Action]
+    plan: Callable[..., Plan]  # (user, args)
+    # The arguments that say what is being changed: the same mistake about
+    # the same thing is what pauses a tool.
+    about: tuple[str, ...] = ()
+
+
+def one_match(kind: str, wanted: str, options: dict) -> object:
+    """The one option this text names, by its key, its name or part of it.
+
+    `options` maps each key to (name, value)."""
+    text = " ".join(str(wanted).split()).casefold()
+    if not text:
+        found = {}
+    elif text in options:
+        return options[text][1]
+    else:
+        found = {k: o for k, o in options.items() if o[0].casefold() == text}
+        found = found or {
+            k: o for k, o in options.items() if text in o[0].casefold()
+        }
+    if len(found) == 1:
+        return next(iter(found.values()))[1]
+    listed = found or options
+    names = ", ".join(
+        f"{name} ({key})" for key, (name, _) in list(listed.items())[:20]
+    )
+    more = f" and {len(listed) - 20} more" if len(listed) > 20 else ""
+    raise RuleRefused(
+        ONE_TARGET,
+        f"“{str(wanted)[:80]}” matches {len(found) or 'no'} {kind}. "
+        f"There is: {names or 'none'}{more}.",
+        f"the same call with one of those as the {kind}. The part in "
+        "brackets always matches only one.",
+    )
+
+
+def check_text(text: str, what: str) -> None:
+    """Refuse text pilots shouldn't get from an assistant."""
+    problem = ""
+    text = unicodedata.normalize("NFKC", text)
+    words = find_profanity(text)
+    if words:
+        problem = f"It has a word we don't post: {', '.join(words)}."
+    elif re.search(r"@(everyone|here)\b|<[@#][!&]?\d+>", text, re.I):
+        problem = "It would ping people."
+    else:
+        for link in LINKS.findall(text):
+            if not _link_allowed(link):
+                problem = f"It links to a site not on our list: {link[:100]}"
+                break
+    if problem:
+        raise RuleRefused(
+            CLEAN_TEXT,
+            problem,
+            f"the same call with that taken out of the {what}. Links may go "
+            f"to {', '.join(LINK_SITES)}.",
+        )
+
+
+def _link_allowed(link: str) -> bool:
+    if link.startswith("//"):
+        link = f"https:{link}"
+    elif not re.match(r"[a-z][\w+.-]*:", link, re.I):
+        link = f"https://{link}"
+    try:
+        parts = urlsplit(link)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return False
+    return (
+        parts.scheme.lower() in ("http", "https")
+        and "@" not in parts.netloc
+        and "\\" not in link
+        and any(host == s or host.endswith(f".{s}") for s in LINK_SITES)
+    )
+
+
+# Running a change --------------------------------------------------------
+
+
+def run(tool: ChangeTool, principal, args: dict):
+    """(output, error) for one call of a change tool."""
+    paused = paused_until(tool, principal.user)
+    if paused:
+        return None, (
+            f"Paused: the same mistake {SAME_MISTAKES} times. {tool.name} "
+            f"works again at {paused:%H:%M} EVE time. Nothing changed. "
+            "Until then, tell the pilot what went wrong."
+        )
+    try:
+        if args.get("code"):
+            return _save(tool, principal, args), None
+        return _preview(tool, principal, args), None
+    except RuleRefused as e:
+        return None, str(e)
+    except SiteRefused as e:
+        return None, str(
+            RuleRefused(
+                SITE,
+                str(e),
+                f"change what it names and preview {tool.name} again, or "
+                "tell the pilot.",
+            )
+        )
+
+
+def _planned(tool: ChangeTool, user, args: dict) -> tuple[Action, Plan]:
+    verb = args[tool.verb]
+    action = tool.actions.get(verb) or Action(())
+    if action.mode != RIGHT_AWAY:
+        raise RuleRefused(
+            APPROVAL,
+            f"{tool.name} with {tool.verb} {verb} needs a person's approval, "
+            "and an assistant can't ask for one yet. Nothing changed.",
+            "tell the pilot to do this one on the site.",
+        )
+    plan = tool.plan(user, args)
+    if plan.before == plan.after:
+        raise RuleRefused(
+            NO_CHANGE,
+            f"{plan.target} is already so: {plan.before}.",
+            "nothing, unless the pilot wants something else.",
+        )
+    if plan.text:
+        check_text(plan.text, "text")
+    return action, plan
+
+
+def _change_args(args: dict) -> dict:
+    return {k: v for k, v in args.items() if k not in RULE_PROPERTIES}
+
+
+def _hash(code: str) -> str:
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+def _preview(tool: ChangeTool, principal, args: dict) -> dict:
+    action, plan = _planned(tool, principal.user, args)
+    _check_left_today(principal.user)
+    code = secrets.token_urlsafe(9)
+    AgentChange.objects.create(
+        user=principal.user,
+        grant=principal.grant,
+        area=tool.area,
+        tool=tool.name,
+        action=args[tool.verb],
+        target=plan.target[:200],
+        arguments=_change_args(args),
+        before=plan.before,
+        after=plan.after,
+        old=plan.old,
+        code_hash=_hash(code),
+        expires_at=timezone.now() + CODE_LASTS,
+    )
+    return {
+        "saved": False,
+        "target": plan.target,
+        "current": plan.before,
+        "after": plan.after,
+        **plan.about,
+        "questions": list(action.questions),
+        "code": code,
+        "next": f"Nothing is saved yet. If this is what the pilot asked for, "
+        f"call {tool.name} again with the same arguments plus this code, "
+        "current, reason and answers. The code works once, for 10 minutes.",
+    }
+
+
+def _save(tool: ChangeTool, principal, args: dict) -> dict:
+    user = principal.user
+    change = _previewed(tool, user, args)
+    action, plan = _planned(tool, user, args)
+    current = args.get("current", "")
+    if " ".join(current.split()) != " ".join(plan.before.split()):
+        raise RuleRefused(
+            CURRENT_VALUE,
+            f"{plan.target} is now: {plan.before}. You sent: "
+            f"{current[:200] or 'nothing'}.",
+            "read that, and if the change still makes sense, preview it "
+            "again.",
+        )
+    if (change.before, change.after) != (plan.before, plan.after):
+        raise RuleRefused(
+            CURRENT_VALUE,
+            f"{plan.target} moved since the preview. It is now: "
+            f"{plan.before}. This would make it: {plan.after}.",
+            f"preview {tool.name} again.",
+        )
+    reason = " ".join(args.get("reason", "").split())
+    if not MIN_REASON <= len(reason) <= MAX_REASON:
+        raise RuleRefused(
+            REASON,
+            f"The reason is {len(reason)} characters. It must be "
+            f"{MIN_REASON} to {MAX_REASON}.",
+            "the same call with why the pilot wants this, in a sentence.",
+        )
+    check_text(reason, "reason")
+    answers = _answers(action, args.get("answers", ""))
+    _claim(change, plan, user, reason, answers)
+    try:
+        plan.save()
+    except SiteRefused as e:
+        _finish(change, AgentChange.Status.REFUSED, error=str(e))
+        raise
+    except Exception:
+        _finish(change, AgentChange.Status.FAILED, error="Internal error")
+        raise
+    now = plan.now()
+    _finish(change, AgentChange.Status.SAVED, after=now)
+    return {
+        "saved": True,
+        "target": plan.target,
+        "before": plan.before,
+        "now": now,
+        "next": (
+            "Tell the pilot what changed."
+            if now == plan.after
+            else f"The preview said {plan.after}. Tell the pilot what it is "
+            "now instead."
+        ),
+    }
+
+
+def _previewed(tool: ChangeTool, user, args: dict) -> AgentChange:
+    """The preview this code came from, still good for this exact change."""
+    change = AgentChange.objects.filter(
+        user=user, tool=tool.name, code_hash=_hash(args["code"])
+    ).first()
+    if change is None:
+        problem = "That code isn't from a preview of this tool."
+    elif change.status != AgentChange.Status.PREVIEW:
+        problem = "That code was used already. A code works once."
+    elif change.expires_at <= timezone.now():
+        problem = "That code is over 10 minutes old."
+    elif change.arguments != _change_args(args):
+        problem = (
+            "That code is for another change: "
+            f"{change.target}, {change.action}."
+        )
+    else:
+        return change
+    raise RuleRefused(
+        PREVIEW_FIRST,
+        problem,
+        f"{tool.name} with the same arguments and no code. It answers with "
+        "a new one.",
+    )
+
+
+def _answers(action: Action, text: str) -> list[str]:
+    answers = [line.strip() for line in text.splitlines() if line.strip()]
+    if len(answers) != len(action.questions) or any(
+        len(answer) < MIN_ANSWER for answer in answers
+    ):
+        raise RuleRefused(
+            CHECKLIST,
+            f"There are {len(action.questions)} questions and you sent "
+            f"{len(answers)} answers: {' / '.join(action.questions)}",
+            "the same call with answers: one line for each question, in "
+            "that order.",
+        )
+    return [
+        f"{question} {answer}"
+        for question, answer in zip(action.questions, answers)
+    ]
+
+
+def _check_left_today(user) -> None:
+    limit = AgentPilotSettings.get().changes_per_day
+    day_ago = timezone.now() - timedelta(days=1)
+    done = AgentChange.objects.filter(
+        user=user,
+        saved_at__gte=day_ago,
+        status__in=(AgentChange.Status.SAVING, AgentChange.Status.SAVED),
+    ).count()
+    if done >= limit:
+        raise RuleRefused(
+            A_DAY,
+            f"This pilot's assistants made {done} changes in 24 hours. The "
+            f"most is {limit}.",
+            "wait until tomorrow, or tell the pilot to do it on the site.",
+        )
+
+
+def _claim(
+    change: AgentChange, plan: Plan, user, reason: str, answers: list[str]
+):
+    """Use the code up before saving, so two calls at once save one time.
+
+    The old value was written with the preview, so it is on record whatever
+    the save does."""
+    with transaction.atomic():
+        # Changes by one pilot take turns, so the day's limit holds.
+        User.objects.select_for_update().get(pk=user.pk)
+        _check_left_today(user)
+        now = plan.now()
+        if now != plan.before:
+            raise RuleRefused(
+                CURRENT_VALUE,
+                f"{plan.target} moved just now. It is: {now}.",
+                f"preview {change.tool} again.",
+            )
+        claimed = AgentChange.objects.filter(
+            pk=change.pk, status=AgentChange.Status.PREVIEW
+        ).update(
+            status=AgentChange.Status.SAVING,
+            reason=reason,
+            answers=answers,
+            saved_at=timezone.now(),
+        )
+    if not claimed:
+        raise RuleRefused(
+            PREVIEW_FIRST,
+            "That code was used already. A code works once.",
+            "preview the change again.",
+        )
+
+
+def _finish(change: AgentChange, status: str, **fields) -> None:
+    if "error" in fields:
+        fields["error"] = fields["error"][:300]
+    AgentChange.objects.filter(pk=change.pk).update(status=status, **fields)
+
+
+# No hammering ------------------------------------------------------------
+
+
+def paused_until(tool: ChangeTool, user):
+    """When this tool works again, if the pilot's assistant made the same
+    mistake about the same thing three times within 15 minutes."""
+    now = timezone.now()
+    calls = AgentPilotCall.objects.filter(
+        user=user,
+        tool=tool.name,
+        created_at__gte=now - 2 * PAUSE,
+        error__startswith="Refused: ",
+    ).order_by("created_at", "pk")
+    seen: dict[tuple, list] = {}
+    until = None
+    for call in calls:
+        rule = call.error.split("\n", 1)[0]
+        about = tuple(str(call.arguments.get(k)) for k in tool.about)
+        times = seen.setdefault((rule, about), [])
+        times.append(call.created_at)
+        if len(times) < SAME_MISTAKES:
+            continue
+        if times[-1] - times[-SAME_MISTAKES] <= PAUSE:
+            ends = times[-1] + PAUSE
+            if ends > now:
+                until = max(until or ends, ends)
+    return until
+
+
+# What the rules are ------------------------------------------------------
+
+
+def described(tools: list[ChangeTool]) -> dict:
+    """The limits and each action's mode and questions, for `get_rules`."""
+    return {
+        "how": "Call a change tool once to preview: nothing is saved. Read "
+        "the preview, then call it again with the same arguments plus code, "
+        "current, reason and answers.",
+        "limits": {
+            "code_lasts_minutes": int(CODE_LASTS.total_seconds() // 60),
+            "reason_characters": f"{MIN_REASON} to {MAX_REASON}",
+            "changes_right_away_a_day": (
+                AgentPilotSettings.get().changes_per_day
+            ),
+            "same_mistake": f"{SAME_MISTAKES} times pauses that tool for "
+            f"{int(PAUSE.total_seconds() // 60)} minutes",
+            "links_may_go_to": list(LINK_SITES),
+        },
+        "tools": {
+            tool.name: {
+                verb: {
+                    "mode": action.mode,
+                    "questions": list(action.questions),
+                }
+                for verb, action in tool.actions.items()
+            }
+            for tool in tools
+        },
+    }

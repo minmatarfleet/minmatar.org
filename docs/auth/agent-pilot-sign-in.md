@@ -110,8 +110,47 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 
 ### Tools that change something
 
-A new tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md) (decided, not built yet): each action is
-done right away or waits for the area's chief, and no tool approves what an assistant filed.
+Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
+for the area's chief, and no tool approves what an assistant filed. Step 2 of #3850 has the pilot's own actions, all **right away**:
+
+| Area | Tool | What it changes |
+| --- | --- | --- |
+| `fleets` | `answer_fleet` | coming or not, one character's ship, Logi FC |
+| `ships` | `plan_training` | one character's queue of ships to train for |
+| `tasks` | `act_on_task` | done, later, not now, bring back, take, hand back, comment |
+| `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
+| any | `get_rules` | nothing: the limits, and each action's mode and questions |
+
+**An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
+it and no more. Both must be on for its tools here.
+
+`change_tools.py` works out one change (a `Plan`) and `rules.py` decides whether it is saved. The tool is called twice:
+
+1. **Preview.** Without a `code` nothing is saved. The answer has the current value, the value after, the action's questions and a
+   one-time code. It writes an `AgentChange` row with both values (Django admin, "Agent changes").
+2. **Save.** The same arguments plus `code`, `current`, `reason` and `answers`. Then the website's own endpoint function saves it.
+
+| Rule | What is checked |
+| --- | --- |
+| Preview first | The code is this pilot's, from this exact change, unused and under 10 minutes old |
+| Know the current value | `current` is what is saved now, and nothing moved since the preview |
+| Give a reason | 20 to 500 characters |
+| Answer the checklist | One answer for each question |
+| One clear target | A name matches one character, ship or setting. Otherwise the matches come back and nothing changes |
+| Clean text | No profanity, pings, or links (with or without `https://`) to sites that aren't in `rules.LINK_SITES` |
+| Changes right away | `changes_per_day` on **Agent pilot sign-in settings**, 50 in 24 hours for each pilot |
+| No hammering | The same mistake about the same thing three times in 15 minutes pauses that tool for 15 minutes |
+
+An action without a mode in the code needs approval, and until requests exist (#3844) that means it is refused. A refusal names the
+rule, what is saved now and the next call that would pass. It is a tool error and never counts toward revoking the sign-in.
+
+An assistant never switches the message about a new sign-in (`agent.sign_in`): that is how a pilot notices an app they didn't connect.
+
+What Undo needs and the text doesn't say, such as a task's old detail, goes in `Plan.old`: it is kept and never shown to the
+assistant. A fit an FC typed in is named by its hull, because its name is someone's own words.
+
+To add one: a `ChangeTool` in `change_tools.py` with an `Action` (mode and questions) for each action, and a plan function that
+returns the value before, the value after and the call that saves it.
 
 ### Tool schemas work in every app
 

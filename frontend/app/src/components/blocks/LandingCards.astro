@@ -1,8 +1,8 @@
 ---
 /**
  * Every link of a landing page (/market/, /ships/, /industry/, /alliance/) on one
- * screen: a muted picture, a name and one short line, all of it one link. More than
- * three cards make a row of two, then the rest. On a phone the cards are rows of one
+ * screen: a muted picture, a name and one short line, all of it one link. Four or
+ * five cards make a row of two, then the rest; six make two rows of three. On a phone the cards are rows of one
  * height, with the picture fading in on the right.
  */
 import type { LandingCardData } from '@dtypes/layout_components'
@@ -23,7 +23,12 @@ const {
 
 delete attributes.class
 
-const rows = cards.length > 3
+const rows = cards.length === 6
+    ? [
+        { cards: cards.slice(0, 3), picture: 'short' },
+        { cards: cards.slice(3), picture: 'short' },
+    ]
+    : cards.length > 3
     ? [
         { cards: cards.slice(0, 2), picture: 'wide' },
         { cards: cards.slice(2), picture: 'short' },

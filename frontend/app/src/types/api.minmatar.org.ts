@@ -51,6 +51,11 @@ export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type AccountDeletionSummary = ApiResponse<'AccountDeletionSummarySchema'>
 export type Assistants = ApiResponse<'AssistantsSchema'>
 export type AssistantCall = ApiResponse<'RecentCallSchema'>
+export type ShipOrderCatalog = ApiResponse<'ShipOrderCatalog'>
+export type MyShipOrders = ApiResponse<'MyShipOrders'>
+export type MyShipOrder = ApiResponse<'MyShipOrder'>
+export type ShipOrderSupply = ApiResponse<'ShipOrderSupply'>
+export type SupplyOrder = ApiResponse<'SupplyOrder'>
 export type ShipsState = ApiResponse<'ShipsState'>
 export type ShipHaulerRun = ApiResponse<'HaulerRun'>
 export type ShipBooking = ApiResponse<'ShipBookingOut'>
@@ -3139,6 +3144,22 @@ export type AssociateRequest = ApiResponse<'AssociateRequestResponse'>
 export type AssociateCorporation = ApiResponse<'AssociateCorporationResponse'>
 export type AssociateChecks = ApiResponse<'AssociateChecksResponse'>
 export type AssociateActionBody = ApiRequest<'AssociateActionRequest'>
+
+// Affiliations: where we stand with other groups (/api/intel/standings)
+export type IntelStandings = ApiResponse<'StandingsResponse'>
+export type IntelStandingGroup = IntelStandings['groups'][number]
+export type IntelStartingCampaign = NonNullable<IntelStandings['campaign']>
+export type IntelStandingValue = IntelStandingGroup['standing']
+export type IntelStandingResult = ApiResponse<'StandingSearchResult'>
+export type IntelStandingGroupPage = ApiResponse<'GroupPageResponse'>
+export type IntelStandingBody = ApiRequest<'StandingRequest'>
+export type IntelRecord = ApiResponse<'RecordOut'>
+export type IntelRecordKind = IntelRecord['kind']
+export type IntelRecordAudience = IntelRecord['audience']
+export type IntelRecordBody = ApiRequest<'RecordRequest'>
+export type IntelRecordPatch = ApiRequest<'RecordFields'>
+export type IntelKnownStructure = ApiResponse<'KnownStructure'>
+export type IntelFliesWith = ApiResponse<'FliesWith'>
 
 // Stamps and positions (/api/achievements)
 export type PilotAchievements = ApiResponse<'PilotAchievements'>

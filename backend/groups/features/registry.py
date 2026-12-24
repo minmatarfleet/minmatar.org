@@ -505,6 +505,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_auth_group_names=_aff("Ships Testers"),
     ),
+    "market.ship_orders": FeatureDefinition(
+        code="market.ship_orders",
+        label="Ship orders",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Order fitted ships to a place, and supply such orders. In "
+            "testing, so only the Ship Orders Testers group; to open it, "
+            "give it the affiliation scope and Alliance "
+            "(docs/ship-orders.md)."
+        ),
+        default_auth_group_names=_aff("Ship Orders Testers"),
+    ),
     "publishing.submit": FeatureDefinition(
         code="publishing.submit",
         label="Submit media for the alliance's socials",
@@ -677,6 +689,36 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         staff_permission="intel.change_intelaffiliation",
         legacy_permission="intel.change_intelaffiliation",
+    ),
+    "intel.standings": FeatureDefinition(
+        code="intel.standings",
+        label="View affiliations",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "See where we stand with other groups, and what is saved about "
+            "them for everyone in the alliance."
+        ),
+        default_affiliation_names=_aff("Alliance"),
+    ),
+    "intel.standings.fleet_commanders": FeatureDefinition(
+        code="intel.standings.fleet_commanders",
+        label="Affiliations, as a Fleet Commander",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Set standings, add what we know about a group, and see what is "
+            "saved for Fleet Commanders."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
+    ),
+    "intel.standings.diplomats": FeatureDefinition(
+        code="intel.standings.diplomats",
+        label="Affiliations, as a Diplomat",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Everything a Fleet Commander can do on Affiliations, and see "
+            "what is saved for Diplomats."
+        ),
+        default_tribe_group_codes=_tribe_codes("support.diplomacy"),
     ),
     "intel.tasks": FeatureDefinition(
         code="intel.tasks",

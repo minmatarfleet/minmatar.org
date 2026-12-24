@@ -44,3 +44,9 @@ test('the SRP card is only for pilots who can open it', () => {
     expect(hrefs(true)).toEqual(['/ships/fittings/', '/ships/doctrines/', '/ships/srp/'])
     expect(hrefs(false)).toEqual(['/ships/fittings/', '/ships/doctrines/'])
 })
+
+test('the Ship orders card is only for pilots who can order', () => {
+    const hrefs = (can_order: boolean) => market_cards(t, translatePath, null, can_order).map((card) => card.href)
+    expect(hrefs(true).at(-1)).toBe('/market/ship-orders/')
+    expect(hrefs(false)).not.toContain('/market/ship-orders/')
+})
