@@ -37,7 +37,7 @@ export default {
 export const Profit = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('267M')).toBeVisible()
+        await expect(canvas.getAllByText('267M')[0]).toBeVisible()
         await expect(canvas.getByText('3 weeks')).toBeVisible()
         await userEvent.click(canvas.getByRole('button', { name: 'More Amount' }))
         await waitFor(() => expect(canvas.getByLabelText('Amount')).toHaveValue('21'))
@@ -60,7 +60,7 @@ export const ToBuyOrders = {
 export const Loss = {
     args: args_for(build_loss),
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByText('−18M')).toBeVisible()
+        await expect(within(canvasElement).getAllByText('−18M')[0]).toBeVisible()
     },
 }
 
