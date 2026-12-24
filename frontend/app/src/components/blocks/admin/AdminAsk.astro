@@ -50,7 +50,7 @@ const hint = t('admin.ask_hint').replace('{example}', () => example)
         new_tab={connected}
         href={connected ? chat_url : translatePath('/mcp/')}
         data-start={connected ? chat_url : undefined}
-        x-bind:href={connected ? '$el.dataset.start + encodeURIComponent(request.trim())' : undefined}
+        x-effect={connected ? '$el.href = $el.dataset.start + encodeURIComponent(request.trim())' : undefined}
     >
         <ClaudeIcon slot="icon" size={18} mono={true} class="[ admin-ask__phone ]" />
         {connected
