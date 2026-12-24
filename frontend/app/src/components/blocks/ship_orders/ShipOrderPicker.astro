@@ -10,11 +10,13 @@ import type { ShipPicks } from '@helpers/ship_orders'
 interface Props {
     catalog:    ShipOrderCatalog;
     picks?:     ShipPicks;
+    /** The doctrine the pilot was on, kept when the place changes. */
+    doctrine_id?: number | null;
     error?:     string;
     url:        string;
 }
 
-const { catalog, picks = {}, error = '', url } = Astro.props
+const { catalog, picks = {}, doctrine_id = null, error = '', url } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
@@ -33,7 +35,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 const place = catalog.destination?.name ?? ''
 // The first doctrine with a ship to order.
 const priced = new Set(catalog.fits.flatMap((fit) => (fit.price === null ? [] : fit.doctrine_ids)))
-const doctrine = (catalog.doctrines.find((row) => priced.has(row.id)) ?? catalog.doctrines[0])?.id ?? 0
+const doctrine = (catalog.doctrines.find((row) => row.id === doctrine_id) ?? catalog.doctrines.find((row) => priced.has(row.id)) ?? catalog.doctrines[0])?.id ?? 0
 const ready = catalog.ready_on ? haul_day(catalog.ready_on, lang) : ''
 const can_pick = new Set(catalog.fits.filter((fit) => fit.price !== null).map((fit) => String(fit.fitting_id)))
 const data = {
@@ -55,6 +57,7 @@ const data = {
         order_one: t('ship_orders.order_count_one'),
         order_many: t('ship_orders.order_count_many'),
         add: t('ship_orders.add_about'),
+        add_bigger: t('ship_orders.add_bigger'),
     },
 }
 const HIDDEN = 'display: none'
@@ -75,15 +78,19 @@ const HIDDEN = 'display: none'
         get chosen() { return this.fits.filter((fit) => this.picks[fit.id] > 0) },
         get count() { return this.chosen.reduce((sum, fit) => sum + this.picks[fit.id], 0) },
         get total() { return this.chosen.reduce((sum, fit) => sum + this.picks[fit.id] * fit.price, 0) },
-        get contracts() {
-            const parts = this.chosen.reduce((sum, fit) => sum + this.picks[fit.id] * fit.parts, 0)
-            return this.contract_isk ? Math.max(1, Math.ceil(parts / this.contract_isk)) : 1
+        get short_m3() { return this.missing_m3(this.picks) },
+        missing_m3(picks) {
+            const sum = (key) => this.fits.reduce((all, fit) => all + (picks[fit.id] ?? 0) * fit[key], 0)
+            const contracts = this.contract_isk ? Math.max(1, Math.ceil(sum('parts') / this.contract_isk)) : 1
+            return Math.max(0, this.least * contracts - sum('m3'))
         },
-        get short_m3() { return Math.max(0, this.least * this.contracts - this.chosen.reduce((sum, fit) => sum + this.picks[fit.id] * fit.m3, 0)) },
         get hint() {
             if (!this.count || !this.short_m3) return ''
             const biggest = [...this.chosen].sort((a, b) => b.m3 - a.m3)[0]
-            return this.text.add.replace('{count}', Math.ceil(this.short_m3 / biggest.m3)).replace('{name}', biggest.name)
+            const more = Math.ceil(this.short_m3 / biggest.m3)
+            // Too many to order, or worth so much that they need another freight contract.
+            if (this.count + more > this.most || this.missing_m3({ ...this.picks, [biggest.id]: this.picks[biggest.id] + more })) return this.text.add_bigger
+            return this.text.add.replace('{count}', more).replace('{name}', biggest.name)
         },
         get button() { return (this.count === 1 ? this.text.order_one : this.text.order_many).replace('{count}', this.count) },
         get ok() { return this.can_order && this.count > 0 && !this.short_m3 },
@@ -115,7 +122,7 @@ const HIDDEN = 'display: none'
     }
 
     <div class="[ order-picker__filters ]">
-        <Select size="sm" aria-label={t('ship_orders.doctrine')} x-model="doctrine" x-on:change="search = ''">
+        <Select size="sm" name="doctrine" aria-label={t('ship_orders.doctrine')} x-model="doctrine" x-on:change="search = ''">
             {catalog.doctrines.map((row) => <option value={row.id} selected={row.id === doctrine}>{row.name}</option>)}
         </Select>
         <Input size="sm" type="search" placeholder={t('ship_orders.search')} aria-label={t('ship_orders.search')} x-model="search" />
@@ -162,6 +169,7 @@ const HIDDEN = 'display: none'
                                         class="[ order-picker__add ]"
                                         aria-label={fill(t('ship_orders.add_named'), { name: fit.name })}
                                         x-show={`!(picks['${id}'] > 0)`}
+                                        x-bind:disabled="count >= most"
                                         x-on:click={`change('${id}', 1); $nextTick(() => $refs.more_${id}.focus())`}
                                         x-ref={`add_${id}`}
                                     >{t('ship_orders.add')}</StylessButton>
@@ -195,6 +203,7 @@ const HIDDEN = 'display: none'
 
         <aside class="[ ship-orders__card order-picker__summary ]" aria-labelledby="ship-order-total">
             <h2 id="ship-order-total">{t('ship_orders.your_order')}</h2>
+            <p class="[ ship-orders__muted ]" x-show="count >= most" style={HIDDEN}>{fill(t('ship_orders.at_most'), { count: catalog.max_ships })}</p>
             <p class="[ ship-orders__muted ]" x-show="count === 0">{t('ship_orders.pick')}</p>
             <ul class="[ order-picker__lines ]" role="list" x-show="count > 0" style={HIDDEN}>
                 <template x-for="fit in chosen" x-bind:key="fit.id">
@@ -343,6 +352,11 @@ const HIDDEN = 'display: none'
         &:hover {
             border-color: var(--fleet-yellow);
         }
+    }
+
+    .order-picker__add:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
     }
 
     .order-picker__stepper {

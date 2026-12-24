@@ -45,13 +45,14 @@ test('only testers get the tabs', async () => {
 })
 
 describe('Order', () => {
-    test('another place keeps the ships picked', async () => {
+    test('another place keeps the ships picked and the doctrine', async () => {
         request.mockResolvedValue(catalog)
-        const html = await (await call(OrderPartial, '?destination_id=1002&ship=11:5&ship=15:2')).text()
+        const html = await (await call(OrderPartial, '?destination_id=1002&doctrine=2&ship=11:5&ship=15:2')).text()
         expect(calls()[0][1]).toContain('destination_id=1002')
         // The Devoter has no price, so it can't stay picked.
         expect(html.replaceAll('&#34;', '"').replaceAll('&quot;', '"')).toContain('"picks":{"11":5}')
         expect(html).toContain('No price yet')
+        expect(html).toMatch(/<option value="2" selected[^>]*>\s*Frigates/)
     })
 
     test('ordering sends the ships and the price shown, then goes to Your orders', async () => {

@@ -2,7 +2,7 @@
 /**
  * Ship orders › Order (pages/market/ship-orders/index.astro).
  *
- * GET   ?destination_id= the place; ship=<fitting_id>:<count> (repeated) what is picked
+ * GET   ?destination_id= the place; doctrine= the one shown; ship=<fitting_id>:<count> (repeated) what is picked
  * POST  the same fields and price, the total shown. Goes to Your orders when it is
  *       placed; otherwise the picker again, saying why not.
  */
@@ -24,11 +24,13 @@ const url = translatePath('/partials/ship_orders_order_component/')
 const params = Astro.url.searchParams
 let destination_id = parseInt(params.get('destination_id') ?? '') || null
 let picks = read_ship_picks(params.getAll('ship'))
+let doctrine_id = parseInt(params.get('doctrine') ?? '') || null
 let error = ''
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     destination_id = form_int(form, 'destination_id')
+    doctrine_id = form_int(form, 'doctrine')
     picks = read_ship_picks(form.getAll('ship'))
     const ships = Object.entries(picks).map(([fitting_id, quantity]) => ({ fitting_id: Number(fitting_id), quantity }))
     try {
@@ -55,6 +57,6 @@ import ShipOrderPicker from '@components/blocks/ship_orders/ShipOrderPicker.astr
 {fetching_error || !catalog
     ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(params.get('delay') ?? '0') || 0 }} />
     : catalog.destination && catalog.fits.length > 0
-    ? <ShipOrderPicker catalog={catalog} picks={picks} error={error} url={url} />
+    ? <ShipOrderPicker catalog={catalog} picks={picks} doctrine_id={doctrine_id} error={error} url={url} />
     : <EmptyState prominent title={t('ship_orders.nowhere')} />
 }

@@ -13,6 +13,7 @@ export default {
     argTypes: {
         catalog: { control: 'object', description: '`ShipOrderCatalog`: the places, and every fit with its price at the chosen one.' },
         picks: { control: 'object', description: 'Fitting id → how many, kept when the place changes.' },
+        doctrine_id: { control: 'number', description: 'The doctrine the pilot was on, kept when the place changes.' },
         error: { control: 'text', description: 'Why the last order was refused.' },
         url: { control: 'text', description: 'The Order partial.' },
     },
@@ -52,6 +53,22 @@ export const Refused = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('alert')).toBeVisible()
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Order 8 ships' })).toBeEnabled())
+    },
+}
+
+export const FullOrder = {
+    args: { picks: { 14: 50 }, doctrine_id: 2 },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await waitFor(() => expect(canvas.getByText('At most 50 ships in one order.')).toBeVisible())
+        await expect(await canvas.findByRole('button', { name: 'Add Arty Rifter' })).toBeDisabled()
+    },
+}
+
+export const TooSmallToEverFill = {
+    args: { catalog: { ...catalog, contract_isk: 100_000_000 }, picks: { 14: 1 } },
+    play: async ({ canvasElement }: Ctx) => {
+        await waitFor(() => expect(within(canvasElement).getByText('Add bigger ships to fill a freight contract.')).toBeVisible())
     },
 }
 

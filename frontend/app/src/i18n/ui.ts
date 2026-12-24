@@ -11959,6 +11959,8 @@ export const ui = {
         'ship_orders.order_count_one': 'Order 1 ship',
         'ship_orders.order_count_many': 'Order {count} ships',
         'ship_orders.add_about': 'Add about {count} × {name}.',
+        'ship_orders.add_bigger': 'Add bigger ships to fill a freight contract.',
+        'ship_orders.at_most': 'At most {count} ships in one order.',
         'ship_orders.freight_minimum': 'The freight minimum is {fee}.',
         'ship_orders.pay_when': 'You pay when you accept the contract in {place}.',
         'ship_orders.needs_contracts': 'Give your main character contract access to order ships.',

@@ -380,12 +380,12 @@ def _done(order: ShipOrder) -> bool:
 
 
 def _read_since(order: ShipOrder) -> bool:
-    """Whether the contracts were read after the deadline: until then the
+    """Whether the buyer's contracts were read after the deadline: until then the
     buyer may have accepted without the site knowing."""
     return (
         order.accept_by + WAIT_FOR_SYNC <= timezone.now()
         or EveCharacterSyncState.objects.filter(
-            character__in=(order.character_id, order.supplier_character_id),
+            character=order.character_id,
             section=CONTRACTS,
             synced_at__gte=order.accept_by,
         ).exists()

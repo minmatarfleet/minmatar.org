@@ -18,4 +18,5 @@ A pilot orders fitted doctrine ships to a place, another pilot supplies them, an
 | Deliver to | In the tabs' row | Over the total, in the filters' row | The place reloads the prices, so it sits with the picker |
 | Contract the ships | To, price, place | Also the expiration, and a button that copies the name | The game asks for all four |
 | An order taken by mistake | Nothing | "Give this order back" | Without it the buyer waits for nobody |
+| Who can see it | A setting and a link to it | The group `Ship Orders Testers` | The owner chose to reuse the feature groups the site has |
 | A wrong contract | Nothing | A red line that says what to change | The buyer only hears of a contract they can accept |
