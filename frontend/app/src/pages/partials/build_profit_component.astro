@@ -2,7 +2,8 @@
 /**
  * What the items earn (pages/industry/planner). GET with the header's form
  * (`parse_build_choice` reads it) answers with the tabs and, out of band, the
- * header; the page's address follows the choice.
+ * header; the page's address follows the choice. Where it sells and who hauls
+ * it count for everything planned, so those go in the settings cookie.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -10,7 +11,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { BuildProfit } from '@dtypes/api.minmatar.org'
 import { get_build_profit } from '@helpers/api.minmatar.org/industry'
 import { BUILD_PROFIT_ID, build_page_url, build_partial_url, build_request, parse_build_choice } from '@helpers/build_profit'
-import { read_build_settings } from '@helpers/build_settings'
+import { read_build_settings, save_build_settings, with_page_choices } from '@helpers/build_settings'
 import { forwarded_for } from '@helpers/forwarded_for'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -18,7 +19,10 @@ import { get_request_user } from '@helpers/request_user'
 const choice = parse_build_choice(Astro.url.searchParams)
 if (!choice) return HTTP_404_Not_Found()
 const { auth_token } = get_request_user(Astro)
-const settings = read_build_settings(Astro.cookies)
+const saved = read_build_settings(Astro.cookies)
+const settings = with_page_choices(saved, Astro.url.searchParams)
+if (JSON.stringify(settings) !== JSON.stringify(saved))
+    save_build_settings(Astro.cookies, settings)
 
 let profit: BuildProfit | null = null
 let fetch_error: Error | null = null

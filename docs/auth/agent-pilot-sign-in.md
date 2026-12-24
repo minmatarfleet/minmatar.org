@@ -46,7 +46,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | Readiness members: whoever may propose doctrine or fitting changes on the site (`fittings.doctrine.propose`, or a `fittings.change_doctrine*` permission) | `fitting_tools.can_propose` | `list_doctrines`, `get_doctrine`, `list_fittings`, `get_fitting` and `list_change_requests` (read-only), `set_fitting_tags` (a fit's categories, applied at once with no review; see [fittings](../fittings.md)), and `propose_fitting`, `propose_fitting_change`, `propose_refit`, `propose_module_substitution`, `propose_doctrine`, `propose_doctrine_change` and `withdraw_proposal` ([below](#doctrine-and-fitting-proposals)) |
 | The Readiness chief: whoever has `fittings.doctrine.approve` (by default the Readiness group's chiefs, including its timezone seats, and the Pulse tribe's chief; the executor while Pulse has no chief) | `fitting_tools.is_readiness_chief` | the same five read-only tools, `set_fitting_tags`, and `review_change_request`, which approves or rejects a pending doctrine or fitting change through the website's own review endpoint, so its per-tier rules and the pending-only check apply. It refuses every change an assistant proposed |
 | Superusers | pass every gate above, as on the site | all of the above |
-| Superusers who tick **Also give it admin tools** on the consent page (claude.ai, Claude Code or the Gemini CLI; never ChatGPT) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message`, `create_thread` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
+| Superusers who tick **Also give it admin tools** on the consent page (claude.ai, Claude Code or the Gemini CLI; never ChatGPT) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them, plus creating and editing the main Discord server's channels and roles ([agent-discord-access.md](agent-discord-access.md#channels-and-roles)): post targets (except that any target in a server opens all its channels to `send_message`, `create_thread` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
 
 ### Reading tools, one area at a time
 
@@ -63,7 +63,7 @@ no tools to anyone, superusers included. An app that still calls one gets "Unkno
 | `corporations` | `get_corporation` | every pilot |
 | `freight` | `quote_freight`, `appraise_buyback` | every pilot |
 | `industry` | `list_industry_orders`, `get_industry_order`, `get_product` | every pilot |
-| `market` | `get_market`, `get_lp` | every pilot |
+| `market` | `get_market`, `get_lp` | every pilot; `get_market`'s sections `hubs`, `tracked` and `not_tracked` answer only `market.manage`, as on the site |
 | `structures` | `list_structures`, `list_timers`; `get_intel`; `get_affiliations` | every pilot; `intel.view`; whoever sees Affiliations on the site (`affiliations_viewer`) |
 | `campaigns` | `get_campaign` | every pilot |
 | `learning` | `get_learning`, `find_a_mentor` | every pilot |
@@ -112,8 +112,9 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 ### Tools that change something
 
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
-for the area's chief, and no tool approves what an assistant filed. Those that exist are the pilot's own actions, and
-Affiliations for whoever may change them on the site (`affiliations_editor`). All are **right away**:
+for the area's chief, and no tool approves what an assistant filed. Those that exist are the pilot's own actions,
+Affiliations for whoever may change them on the site (`affiliations_editor`), and what market hubs keep in stock for the Market group
+(`market_manager`, the `market.manage` feature). All are **right away**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -123,6 +124,7 @@ Affiliations for whoever may change them on the site (`affiliations_editor`). Al
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
 | `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations |
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
+| `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 
 **An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
@@ -159,6 +161,12 @@ the site: removing a group or a record, undoing a decision, starting from a camp
 pilots than now, since a leak can't be taken back. Setting a main alliance and confirming a likely link delete the site's other guesses
 about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
+
+**Market tracking** (`market_tools.py`). One call starts and stops tracking up to 50 fits at one hub, in one list (`contracts` or
+`market`), and counts as one change. The preview names what it adds, removes and leaves alone, and points out a fit the hub's
+settings page doesn't offer (`check_first`). It is saved through the site's own endpoint once for each fit, in one transaction, so all
+are saved or none, and each has its line and its Undo under Admin, Changes. Items kept in stock, a whole doctrine at once, and adding or
+removing a hub stay on the site.
 
 To add one: a `ChangeTool` in `change_tools.py` (or a file of its own area, listed in `pilot.CHANGE_TOOLS`) with an `Action` (mode and questions) for each action, and a plan function that
 returns the value before, the value after and the call that saves it.

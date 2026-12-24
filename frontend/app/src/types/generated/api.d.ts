@@ -4533,6 +4533,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/features/{code}/characters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Characters added to a feature, for the people who manage it */
+        get: operations["groups_endpoints_get_characters_get_characters"];
+        put?: never;
+        /**
+         * Let a character's owner, on all their characters, see a feature
+         * @description By exact name. The character may not be on the site yet: access starts when its owner signs in with it.
+         */
+        post: operations["groups_endpoints_post_character_post_character"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/features/{code}/characters/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a character off a feature's list */
+        delete: operations["groups_endpoints_delete_character_delete_character"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed/": {
         parameters: {
             query?: never;
@@ -19896,6 +19934,34 @@ export interface components {
             unpriced: string[];
         };
         /**
+         * BuildMarketChoiceSchema
+         * @description What everything together earns at one market, at the picked location.
+         *     Things our staging market doesn't trade count at their Jita price.
+         */
+        BuildMarketChoiceSchema: {
+            /** Can Sell */
+            can_sell: boolean;
+            /** Days To Sell */
+            days_to_sell?: number | null;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "staging" | "jita" | "jita_buy";
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Picked */
+            picked: boolean;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** System Name */
+            system_name?: string | null;
+            /** Unit Price Isk */
+            unit_price_isk?: number | null;
+            /** Usual */
+            usual: boolean;
+        };
+        /**
          * BuildMarketSchema
          * @description Where the finished item sells, and how fast.
          */
@@ -19904,6 +19970,11 @@ export interface components {
             days_to_sell?: number | null;
             /** Fees Percent */
             fees_percent: number;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "staging" | "jita" | "jita_buy";
             /** Sold */
             sold?: number | null;
             /** System Name */
@@ -20049,6 +20120,8 @@ export interface components {
             location?: string | null;
             /** Locations */
             locations: components["schemas"]["BuildLocationSchema"][];
+            /** Markets */
+            markets: components["schemas"]["BuildMarketChoiceSchema"][];
             /** Parts */
             parts: components["schemas"]["BuildPartSchema"][];
             refiner?: components["schemas"]["BuildPickedRefinerSchema"] | null;
@@ -20089,7 +20162,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            sell_in?: "" | "jita";
+            sell_in?: "" | "staging" | "jita" | "jita_buy";
             /**
              * Use Stock
              * @default true
@@ -29452,6 +29525,18 @@ export interface components {
             system_id: number;
             /** System Name */
             system_name: string;
+        };
+        /** FeatureCharacterAdd */
+        FeatureCharacterAdd: {
+            /** Character Name */
+            character_name: string;
+        };
+        /** FeatureCharacterResponse */
+        FeatureCharacterResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
         };
         /** FeaturePreferencesSchema */
         FeaturePreferencesSchema: {
@@ -41544,6 +41629,8 @@ export interface components {
             days_to_sell?: number | null;
             /** Is Ship */
             is_ship: boolean;
+            /** Market */
+            market?: ("staging" | "jita" | "jita_buy") | null;
             /** Name */
             name: string;
             /** Quantity */
@@ -63551,6 +63638,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlagClearResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    groups_endpoints_get_characters_get_characters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureCharacterResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    groups_endpoints_post_character_post_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureCharacterAdd"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureCharacterResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    groups_endpoints_delete_character_delete_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureCharacterResponse"][];
                 };
             };
             /** @description Forbidden */

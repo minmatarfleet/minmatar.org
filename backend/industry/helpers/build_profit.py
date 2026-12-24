@@ -3,8 +3,8 @@
 Answers "is this worth making, and where?" before anyone makes a plan. For
 every planner facility it works out which parts are cheaper to build than to
 buy, costs that plan with freight, and compares it with what the item sells
-for: the lowest price at our staging market, or Jita for reactions and for
-items our market doesn't trade. `build_batch` adds several items up.
+for where the pilot sells it (`sell_markets`). `build_batch` adds several
+items up.
 """
 
 from __future__ import annotations
@@ -13,15 +13,11 @@ import logging
 import math
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field, replace
-from datetime import timedelta
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-from django.db.models import DecimalField, F, Min, Sum
-from django.utils import timezone
 from eveuniverse.models import EveType
 
 from app.cache import CachedRollup
-from eveonline.models import EveLocation
 from freight.helpers.freeform import (
     STANDARD,
     FreightQuoteError,
@@ -37,7 +33,6 @@ from industry.helpers.blueprint_efficiency import (
     is_faction_navy_hull,
 )
 from industry.helpers.build_options import (
-    JITA,
     BuildOptions,
     ItemChoice,
     Refiner,
@@ -80,19 +75,19 @@ from industry.helpers.plan_costing import (
     navy_bpc_isk_for_product,
 )
 from industry.helpers.reported_facilities import Facility, list_facilities
+from industry.helpers.sell_markets import (
+    SALES_DAYS,
+    SellMarket,
+    pick_market,
+    sell_markets,
+)
 from industry.helpers.stored_data import read_once, stored_data
 from industry.helpers.type_breakdown import ACTIVITY_REACTION
 from industry.models import InventionDecryptor
 from market.helpers.pricing import baseline_location
-from market.helpers.restock import restock_location
-from market.models import EveMarketInferredSale
-from market.models.item import EveMarketItemOrder
 
 logger = logging.getLogger(__name__)
 
-# Sales tax and broker fees, taken off what the item sells for.
-SELLING_FEES_PERCENT = 5.0
-SALES_DAYS = 28
 MONTH_DAYS = 30
 # A bought part can leave another part's job too small to be worth it, so the
 # choice is made again on the smaller plan, a few times at most.
@@ -104,7 +99,7 @@ DEFAULT_REACTION_RUNS = 100
 
 CACHE_SECONDS = 5 * 60
 PROFIT = CachedRollup(
-    key="industry:build_profit:v3:{choice}",
+    key="industry:build_profit:v4:{choice}",
     ttl=CACHE_SECONDS,
     lock_key="industry:build_profit:computing:{choice}",
     lock_ttl=60,
@@ -127,17 +122,6 @@ SIZES = CachedRollup(
     lock_key="industry:build_sizes:computing:{choice}",
     lock_ttl=60,
 )
-
-
-@dataclass(frozen=True)
-class SellMarket:
-    """Where the item is sold, and how fast it goes."""
-
-    # The staging market's system, or None when it is sold in Jita.
-    system_name: Optional[str]
-    unit_price_isk: Optional[float]
-    # Units sold there in the last SALES_DAYS. None in Jita.
-    sold: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -197,6 +181,8 @@ class LocationProfit:
     jobs_and_tax_isk: int
     blueprint_isk: int
     freight_isk: int
+    # The part of it that brings the materials in.
+    freight_in_isk: int
     # What it sells for, less fees. None when the item has no price.
     revenue_isk: Optional[int]
     profit_isk: Optional[int]
@@ -677,8 +663,9 @@ def owns_blueprint(plan: BuildPlan) -> bool:
 
 
 def _navy_blueprint(eve_type: EveType, plan: BuildPlan) -> Tuple[int, bool]:
-    """(cost of a navy hull's copies, whether we know that cost)."""
-    if owns_blueprint(plan) or not is_faction_navy_hull(eve_type):
+    """(cost of a navy hull's copies, whether we know that cost). Copies the
+    pilot has count too: they cost LP that would sell too."""
+    if not is_faction_navy_hull(eve_type):
         return 0, True
     cost, _ = navy_bpc_isk_for_product(
         product_type_id=eve_type.id,
@@ -763,22 +750,17 @@ def _plan_profit(
         navy_bpc_isk=blueprint_isk,
         include_line_items=False,
     )
-    freight_in = freight_out = Shipment()
+    freight_in = Shipment()
     if options.freight:
         freight_in = Shipment(
             cost.input_freight.volume_m3, cost.materials_jita_sell_isk
         )
-    revenue = None
-    if market.unit_price_isk:
-        gross = market.unit_price_isk * quantity
-        revenue = int(gross * (1 - SELLING_FEES_PERCENT / 100))
-        if market.system_name is None and options.freight:
-            freight_out = Shipment(
-                eve_type_volume_m3(eve_type) * quantity, int(gross)
-            )
-    freight = freight_in_isk(facility, freight_in) + freight_out_isk(
-        facility, freight_out
+    revenue = market.after_fees_isk(quantity)
+    freight_out = shipment_to_market(
+        market, quantity, eve_type_volume_m3(eve_type), options
     )
+    inbound = freight_in_isk(facility, freight_in)
+    freight = inbound + freight_out_isk(facility, freight_out)
 
     materials = round(
         (
@@ -814,6 +796,7 @@ def _plan_profit(
         jobs_and_tax_isk=jobs_and_tax,
         blueprint_isk=blueprint_isk,
         freight_isk=freight,
+        freight_in_isk=inbound,
         revenue_isk=revenue,
         profit_isk=profit,
         margin_percent=margin_percent(profit, revenue),
@@ -839,53 +822,57 @@ def _plan_profit(
     )
 
 
+def shipment_to_market(
+    market: SellMarket,
+    quantity: int,
+    unit_m3: float,
+    options: BuildOptions,
+) -> Shipment:
+    """The finished goods on their way to Jita. Nothing when they sell at our
+    own market, have no price, or the pilot hauls."""
+    if (
+        market.system_name is not None
+        or not market.unit_price_isk
+        or not options.freight
+    ):
+        return Shipment()
+    return Shipment(unit_m3 * quantity, int(market.unit_price_isk * quantity))
+
+
+def sold_elsewhere(
+    item: dict,
+    row: dict,
+    market: SellMarket,
+    facility: Facility,
+    options: BuildOptions,
+) -> dict:
+    """An item's row at one location (`build_profit`) when it is sold at
+    another market. Only the price and the way there change, so nothing is
+    planned again."""
+    revenue = market.after_fees_isk(item["quantity"])
+    load = shipment_to_market(
+        market, item["quantity"], item["volume_m3"], options
+    )
+    freight = row["freight_in_isk"] + freight_out_isk(facility, load)
+    cost = row["cost_isk"] - row["freight_isk"] + freight
+    profit = revenue - cost if revenue is not None else None
+    return {
+        **row,
+        "freight_out": asdict(load),
+        "freight_isk": freight,
+        "cost_isk": cost,
+        "revenue_isk": revenue,
+        "profit_isk": profit,
+        "margin_percent": margin_percent(profit, revenue),
+    }
+
+
 def margin_percent(
     profit: Optional[int], revenue: Optional[int]
 ) -> Optional[float]:
     if profit is None or not revenue:
         return None
     return round(100 * profit / revenue, 1)
-
-
-# Where it sells -------------------------------------------------------------
-
-
-def _recent_sales(location: EveLocation):
-    return EveMarketInferredSale.objects.filter(
-        location=location,
-        inferred_at__gte=timezone.now() - timedelta(days=SALES_DAYS),
-    )
-
-
-def sell_market(eve_type: EveType, *, in_jita: bool) -> SellMarket:
-    """The staging market's lowest price, else what it sold for lately.
-    Items that market doesn't trade sell in Jita."""
-    location = None if in_jita else restock_location()
-    if location is not None:
-        sales = _recent_sales(location).filter(item=eve_type)
-        totals = sales.aggregate(
-            units=Sum("quantity"),
-            isk=Sum(
-                F("quantity") * F("price"),
-                output_field=DecimalField(max_digits=40, decimal_places=2),
-            ),
-        )
-        sold = int(totals["units"] or 0)
-        price = EveMarketItemOrder.objects.filter(
-            location=location, item=eve_type, is_buy_order=False
-        ).aggregate(lowest=Min("price"))["lowest"]
-        if price is None and sold:
-            price = totals["isk"] / sold
-        if price:
-            return SellMarket(
-                system_name=location.solar_system_name,
-                unit_price_isk=float(price),
-                sold=sold,
-            )
-    price = jita_sell_unit_prices_by_type_id([eve_type.id]).get(eve_type.id)
-    return SellMarket(
-        system_name=None, unit_price_isk=float(price) if price else None
-    )
 
 
 # The answer -----------------------------------------------------------------
@@ -907,7 +894,9 @@ class _Item:
     recipe: Recipe
     # With the quantity filled in.
     choice: ItemChoice
+    # Where it sells, and everywhere it could.
     market: SellMarket
+    markets: Dict[str, SellMarket]
 
 
 def _load_item(choice: ItemChoice, options: BuildOptions) -> _Item:
@@ -929,13 +918,13 @@ def _load_item(choice: ItemChoice, options: BuildOptions) -> _Item:
         raise ValueError(f"Unknown decryptor {choice.decryptor}")
     if choice.quantity is None:
         choice = replace(choice, quantity=default_quantity(eve_type, recipe))
-    is_reaction = recipe.activity_id == ACTIVITY_REACTION
-    return _Item(
-        eve_type,
-        recipe,
-        choice,
-        sell_market(eve_type, in_jita=is_reaction or options.sell_in == JITA),
+    markets = sell_markets(eve_type)
+    market = pick_market(
+        markets,
+        options.sell_in,
+        is_reaction=recipe.activity_id == ACTIVITY_REACTION,
     )
+    return _Item(eve_type, recipe, choice, market, markets)
 
 
 def _month_quantity(quantity: int, step: int, market: SellMarket):
@@ -987,15 +976,9 @@ def _compute(choice: ItemChoice, options: BuildOptions) -> dict:
         "month_quantity": _month_quantity(
             quantity, recipe.product_quantity, market
         ),
-        "market": {
-            **asdict(market),
-            "fees_percent": SELLING_FEES_PERCENT,
-            "days_to_sell": (
-                math.ceil(quantity * SALES_DAYS / market.sold)
-                if market.sold
-                else None
-            ),
-        },
+        "volume_m3": eve_type_volume_m3(eve_type),
+        "market": asdict(market),
+        "markets": {key: asdict(other) for key, other in item.markets.items()},
         "locations": [asdict(row) for row in locations],
     }
 

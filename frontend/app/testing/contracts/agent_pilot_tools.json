@@ -36,6 +36,12 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "change_market_tracking": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "market_manager"
+    },
     "change_my_preferences": {
       "admin": false,
       "area": "tasks",
@@ -84,6 +90,18 @@
       "changes": false,
       "gate": "corporation_leader"
     },
+    "create_channel": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "create_role": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
     "create_thread": {
       "admin": true,
       "area": "",
@@ -97,6 +115,18 @@
       "gate": "admin_only"
     },
     "draft_story": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "edit_channel": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "edit_role": {
       "admin": true,
       "area": "",
       "changes": false,
@@ -145,6 +175,12 @@
       "gate": "mcp_member"
     },
     "get_channel_info": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "get_channel_settings": {
       "admin": true,
       "area": "",
       "changes": false,
@@ -547,6 +583,12 @@
       "gate": "admin_only"
     },
     "send_message": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "set_channel_permissions": {
       "admin": true,
       "area": "",
       "changes": false,

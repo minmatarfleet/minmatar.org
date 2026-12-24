@@ -54,12 +54,13 @@ const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
                     }
                     <span>
                         <span><strong>{people ? ship.character_name : ship.type_name}</strong>{ship.count > 1 && <span class="[ assets-ship__count ]"> × {number_thousand_separator(ship.count)}</span>}</span>
-                        <small class:list={{ 'assets-list__wide': !people }}>{people ? character_role(ship, t) : ship.group_name}</small>
+                        <small class="[ assets-list__wide ]">{people ? character_role(ship, t) : ship.group_name}</small>
+                        {people && <small class="[ assets-list__phone ]">{alliance && ship.pilot_id === ship.character_id ? ship.corporation_name : character_role(ship, t)}</small>}
                     </span>
                 </div>
                 <div role="cell" class="[ assets-ship__second ]">
                     {people && alliance
-                        ? <span class="[ assets-ship__corporation ]"><img src={get_corporation_logo(ship.corporation_id, 64)} width="64" height="64" alt="" loading="lazy" />{ship.corporation_name}</span>
+                        ? <span class="[ assets-ship__corporation ]"><img src={get_corporation_logo(ship.corporation_id, 64)} width="64" height="64" alt="" loading="lazy" /><span class="[ assets-list__wide ]">{ship.corporation_name}</span></span>
                         : by === 'place'
                             ? <span class="[ assets-ship__owner ]">
                                 <img src={get_player_icon(ship.character_id, 64)} class="[ is-face ]" width="64" height="64" alt="" loading="lazy" />
@@ -222,7 +223,7 @@ const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
             display: contents;
 
             > img {
-                grid-row: 1 / span 4;
+                grid-row: 1 / span 3;
             }
         }
 
@@ -240,8 +241,9 @@ const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
             display: none;
         }
 
-        .assets-ship__corporation img {
-            display: none;
+        .assets-ship__second:has(.assets-ship__corporation) {
+            grid-area: 1 / 3 / span 3;
+            justify-content: center;
         }
 
         .assets-ship__reason strong {
@@ -249,7 +251,7 @@ const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
         }
 
         .assets-ship .assets-list__worth {
-            grid-area: 1 / 3 / span 4;
+            grid-area: 1 / 3 / span 3;
         }
 
         .assets-ship__end {

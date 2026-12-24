@@ -63,6 +63,7 @@ export type MyShipBooking = ApiResponse<'MyBooking'>
 export type ShipRun = ApiResponse<'RunOut'>
 export type ShipOfferOptions = ApiResponse<'OfferOptions'>
 export type ShipHaulingOverview = ApiResponse<'ShipHaulingOverview'>
+export type FeatureCharacter = ApiResponse<'FeatureCharacterResponse'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
@@ -1460,6 +1461,8 @@ export type BuildImprovements = ApiResponse<'BuildImprovementsSchema'>
 export type BuildProfitRequest = ApiRequest<'BuildProfitRequestSchema'>
 export type BuildSettingsBody = ApiRequest<'BuildSettingsSchema'>
 export type BuildLocation = ApiResponse<'BuildLocationSchema'>
+/** What everything earns at one market, at the picked location. */
+export type BuildMarketChoice = ApiResponse<'BuildMarketChoiceSchema'>
 export type BuildItem = ApiResponse<'BuildItemSchema'>
 export type BuildPart = ApiResponse<'BuildPartSchema'>
 /** The items of a pasted list that can be built, and the names left out. */

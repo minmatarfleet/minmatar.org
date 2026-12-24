@@ -1,8 +1,9 @@
 ---
-/** The frame of the three Ship orders pages: who may see them, the tabs, and the tab's partial. */
+/** The frame of the three Ship orders pages: who may see them, the tabs, the tab's partial, and for superusers the characters in testing. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_gates, legacy_superuser } from '@helpers/gates'
 import { ship_orders_tabs } from '@helpers/page_tabs'
 
 interface Props {
@@ -18,6 +19,7 @@ import PageHeading from '@components/page/PageHeading.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 const title = t('ship_orders.title')
+const can_add_characters = legacy_superuser(await get_gates(Astro))
 const breadcrumbs = [
     { page_title: t('market.page_title'), accumulated_path: '/market/' },
     { page_title: title, accumulated_path: '/market/ship-orders/' },
@@ -44,5 +46,6 @@ const breadcrumbs = [
             active_tab={tab}
         />
         <LazyPartial url={partial} />
+        {can_add_characters && <LazyPartial url={translatePath('/partials/feature_characters_component/?code=market.ship_orders')} />}
     </PageWide>
 </Viewport>

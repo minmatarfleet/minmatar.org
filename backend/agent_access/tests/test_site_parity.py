@@ -16,6 +16,7 @@ from agent_access import (
     change_tools,
     fitting_tools,
     industry_tools,
+    market_tools,
     read_tools,
     rules,
     site_calls,
@@ -59,7 +60,12 @@ class EndpointRightsTest(ReadCase):
             for tool in read_tools.READ_TOOLS
             for section in tool.sections.values()
         }
-        for module in (change_tools, fitting_tools, industry_tools):
+        for module in (
+            change_tools,
+            fitting_tools,
+            industry_tools,
+            market_tools,
+        ):
             found |= {
                 value
                 for value in vars(module).values()
