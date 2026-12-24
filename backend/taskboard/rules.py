@@ -46,12 +46,21 @@ from exits.models import Departure, FlaggedJoin, RejoinFlag
 from fittings.helpers.restock import Restock, ShortShip, ships_to_restock
 from fittings.models import EveDoctrineChangeRequest, EveFittingChangeRequest
 from fleets.models import EveFleetInvite, NpsiEventSource
-from manage_hub.assistant_requests import SCREEN_NAMES, person_name
+from manage_hub.assistant_requests import (
+    THE_PILOT,
+    approvers,
+    area_name,
+    corporation_of,
+    group_of,
+    has_leaders,
+    person_name,
+)
 from manage_hub.models import AssistantRequest
 from manage_hub.summary import npsi_feeds, payout_codes, reddit_posts
 from reddit.models import RedditPostChangeRequest, RedditPostTemplate
 from taskboard.models import TeamKind, Weight
 from taskboard.teams import REQUEST_APPROVERS
+from tribes.helpers.chiefs import group_chief_ids
 from tribes.models import (
     TribeExternalGuildSeat,
     TribeGroup,
@@ -864,41 +873,61 @@ def collect_doctrine_changes(user_ids=None) -> list[Item]:
     ]
 
 
+def _request_team(approver: str) -> dict:
+    """Whose task a request is: its chiefs', its corporation's, or, with
+    nobody there to decide, the superusers'."""
+    group, corporation = group_of(approver), corporation_of(approver)
+    deciders = {person.pk for person in approvers(approver)}
+    if group and deciders & group_chief_ids(group):
+        return {
+            "team_kind": TeamKind.TRIBE_GROUP,
+            "team_id": group.pk,
+            "team_role": REQUEST_APPROVERS,
+            "team_label": group.name,
+        }
+    if corporation and has_leaders(corporation):
+        return {
+            "team_kind": TeamKind.CORPORATION,
+            "team_id": corporation.corporation_id,
+            "team_role": "leaders",
+            "team_label": corporation.name,
+        }
+    return {
+        "team_kind": TeamKind.STAFF,
+        "team_id": None,
+        "team_role": "assistants",
+        "team_label": "",
+    }
+
+
 def collect_assistant_requests(user_ids=None) -> list[Item]:
     del user_ids  # a team rule collects for everyone
 
-    groups = {
-        group.code: group
-        for group in TribeGroup.objects.filter(is_active=True)
-        .exclude(code="")
-        .filter(chief_seats__user__is_active=True)
-        .distinct()
-    }
-    items = []
-    for request in (
+    # A pilot answers their own from the link their assistant gives them.
+    waiting = list(
         AssistantRequest.objects.waiting()
+        .exclude(approver_group=THE_PILOT)
         .select_related("asked_by__eveplayer__primary_character")
         .annotate(count=Count("changes"))
-    ):
-        area = SCREEN_NAMES.get(request.screen, request.screen)
-        group = groups.get(request.approver_group)
-        items.append(
-            Item(
-                source_key=f"assistant_request:{request.pk}",
-                title=f"Approve {request.count} {area} "
-                f"change{_plural(request.count)}",
-                detail=f"{person_name(request.asked_by)} asked "
-                f"with {request.assistant}",
-                link_url=f"/admin/approve/{request.pk}/",
-                link_label="Review",
-                team_kind=TeamKind.TRIBE_GROUP if group else TeamKind.STAFF,
-                team_id=group.pk if group else None,
-                team_role=REQUEST_APPROVERS if group else "assistants",
-                team_label=group.name if group else "",
-                since=request.created_at,
-            )
+    )
+    teams = {
+        approver: _request_team(approver)
+        for approver in {request.approver_group for request in waiting}
+    }
+    return [
+        Item(
+            source_key=f"assistant_request:{request.pk}",
+            title=f"Approve {request.count} {area_name(request.screen)} "
+            f"change{_plural(request.count)}",
+            detail=f"{person_name(request.asked_by)} asked "
+            f"with {request.assistant}",
+            link_url=f"/admin/approve/{request.pk}/",
+            link_label="Review",
+            since=request.created_at,
+            **teams[request.approver_group],
         )
-    return items
+        for request in waiting
+    ]
 
 
 def collect_reddit_posts(user_ids=None) -> list[Item]:
