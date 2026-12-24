@@ -169,7 +169,7 @@ describe('run_jump_action', () => {
 })
 
 describe('jump_tab_path', () => {
-    test('opens the tab on Universe, with a choice or without', () => {
+    it('opens the tab on Universe, with a choice or without', () => {
         expect(jump_tab_path('ship=19720&to=30002537')).toBe('/universe/?ship=19720&to=30002537#jumps')
         expect(jump_tab_path('')).toBe('/universe/#jumps')
     })
