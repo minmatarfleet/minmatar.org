@@ -423,7 +423,8 @@ class RuleTest(ChangeCase):
         )
         data, _ = self.result("get_rules")
         self.assertEqual(
-            sorted(data["tools"]), ["act_on_task", "change_my_preferences"]
+            sorted(data["tools"]),
+            ["act_on_task", "change_my_preferences", "open_help_ticket"],
         )
         done = data["tools"]["act_on_task"]["done"]
         self.assertEqual(done["mode"], "right_away")

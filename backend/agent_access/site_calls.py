@@ -43,6 +43,7 @@ WRITTEN_FIELDS = frozenset(
         "answer",
         "answer_text",
         "answers",
+        "application_note",
         "application_text",
         "bio",
         "biography",

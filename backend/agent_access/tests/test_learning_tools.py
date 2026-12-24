@@ -49,7 +49,7 @@ class LearningCase(ChangeCase):
             days=list(avail.ALL_DAYS),
         )
 
-    def a_class(self, slug="small-gang", *mentors, **fields):
+    def a_class(self, slug, *mentors, **fields):
         found = MentorClass.objects.create(
             slug=slug,
             title=slug.replace("-", " ").title(),
@@ -205,7 +205,7 @@ class TeachAClassTest(LearningCase):
         self.assertEqual(profile.status, MentorProfile.STATUS_APPLIED)
 
     def test_a_pilot_who_is_not_a_mentor_teaches_nothing(self):
-        self.a_class()
+        self.a_class("small-gang")
         args = {"action": "teach", "class": "small-gang"}
         preview = self.preview("teach_a_class", **args)
         self.refused(
@@ -287,7 +287,7 @@ class TeachAClassTest(LearningCase):
 
     def test_a_mentor_starts_and_stops_teaching(self):
         self.mentor(self.pilot)
-        lesson = self.a_class()
+        lesson = self.a_class("small-gang")
         args = {"class": lesson.slug}
         self.change("teach_a_class", action="teach", **args)
         self.assertTrue(lesson.teachers.exists())

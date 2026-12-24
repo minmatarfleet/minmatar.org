@@ -55,8 +55,6 @@ from learning.mentors.schemas import (
     MentorStatusBody,
 )
 from learning.models import (
-    Certificate,
-    Learning,
     MentorClass,
     MentorClassTeacher,
     MentorProfile,
