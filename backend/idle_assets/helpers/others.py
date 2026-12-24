@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Iterable
 
+from django.contrib.auth.models import User
 from django.db.models import F, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -83,11 +84,19 @@ def _piles(rows, location: str, units: str, scope: Scope) -> list[Pile]:
         .values_list("owner", "type_id", "place")
         .annotate(units=Sum(units))
     )
-    return [
+    piles = [
         Pile(*row)
         for row in grouped
         if row[0] not in scope.hidden_user_ids
         and row[2] not in scope.hidden_location_ids
+    ]
+    if not scope.hidden_system_ids:
+        return piles
+    found = places({pile.location_id for pile in piles})
+    return [
+        pile
+        for pile in piles
+        if found[pile.location_id].system_id not in scope.hidden_system_ids
     ]
 
 
@@ -133,7 +142,14 @@ def pilot_rows(
     piles: list[Pile], flown: dict[tuple[int, int], datetime] | None = None
 ) -> list[PilotRow]:
     """With names, the biggest pile first."""
-    mains = primary_refs_for_users({pile.user_id for pile in piles})
+    user_ids = {pile.user_id for pile in piles}
+    # Somebody without a main is still somebody: they are in the totals.
+    mains = {
+        user_id: (0, username)
+        for user_id, username in User.objects.filter(
+            id__in=user_ids
+        ).values_list("id", "username")
+    } | primary_refs_for_users(user_ids)
     names = dict(
         EveType.objects.filter(
             id__in={pile.type_id for pile in piles}
@@ -303,8 +319,10 @@ def needed_from_pilots(
     scope: Scope, type_id: int | None = None
 ) -> tuple[list[NeededFromPilots], list[Pile]]:
     need: Counter = Counter()
+    own: dict[int, Counter] = defaultdict(Counter)
     for order in order_needs():
         need.update(order.units)
+        own[order.owner_id].update(order.units)
     if type_id is not None:
         need = Counter({type_id: need[type_id]} if need[type_id] else {})
     piles = _piles(
@@ -313,6 +331,12 @@ def needed_from_pilots(
         "quantity",
         scope,
     )
+    # Nobody sells to their own order.
+    piles = [
+        pile
+        for pile in piles
+        if need[pile.type_id] > own[pile.user_id][pile.type_id]
+    ]
     have: Counter = Counter()
     for pile in piles:
         have[pile.type_id] += pile.count

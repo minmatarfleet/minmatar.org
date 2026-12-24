@@ -113,7 +113,7 @@ const what = (pilot: AssetPilot) => capitals
                 <span x-text="say('button')">{ticked.length ? counted(t, 'assets_page.ask', ticked.length) : t('assets_page.ask_none')}</span>
                 <form
                     slot="dialog"
-                    class="[ assets-ask ]"
+                    class="[ assets-ask ph-no-capture ]"
                     hx-post={translatePath('/partials/assets_pilots_component/')}
                     hx-target={`#assets-pilots-${key}`}
                     hx-swap="outerHTML"

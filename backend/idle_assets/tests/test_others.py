@@ -10,7 +10,7 @@ from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from eveonline.models import EveCharacter, EveLocation
+from eveonline.models import EveCharacter, EveLocation, EvePlayer
 from groups.models import UserCommunityStatus
 from idle_assets.helpers import asks
 from idle_assets.models import (
@@ -170,6 +170,14 @@ class WhoSeesWhatTests(OthersBase):
         self.corporation.directors.clear()
         self.assertEqual(404, self.status("/corporation/capitals", director))
 
+    def test_a_director_who_left_is_out_before_the_roles_are_read_again(self):
+        director = self.director()
+        EveCharacter.objects.filter(user=director).update(
+            corporation_id=self.other_corporation.corporation_id
+        )
+        self.assertEqual(404, self.status("/corporation/capitals", director))
+        self.assertFalse(self.read("/access", director)["corporation"])
+
     def test_an_organizer_sees_the_alliance_without_supers(self):
         organizer = self.organizer()
         page = self.read("/alliance/capitals", organizer)
@@ -234,15 +242,23 @@ class WhoSeesWhatTests(OthersBase):
         EveLocation.objects.create(
             location_id=DAL_STATION,
             location_name="Dal",
-            solar_system_id=1,
+            solar_system_id=30002526,
             solar_system_name="Dal",
             deployment_active=True,
             audience=EveLocation.AUDIENCE_GROUPS,
         )
+        # Next door in the same system gives it away as well.
+        next_door = EveLocation.objects.create(
+            location_id=DAL_STATION + 1,
+            location_name="Dal - Fortizar",
+            solar_system_id=30002526,
+            solar_system_name="Dal",
+        )
+        self.own(self.pilot, REVELATION, next_door.location_id)
         page = self.read("/alliance/capitals", organizer)
         self.assertEqual(3, page["total"])
         self.assertEqual(
-            7, self.read("/alliance/capitals", self.root)["total"]
+            8, self.read("/alliance/capitals", self.root)["total"]
         )
 
     def test_opening_is_recorded_without_a_pilots_name(self):
@@ -272,6 +288,9 @@ class WhoSeesWhatTests(OthersBase):
             self.assertFalse(page.has_view_permission(request), model)
             request.user = self.root
             self.assertTrue(page.has_view_permission(request), model)
+            self.assertEqual(
+                model is not AssetsRecord, page.has_delete_permission(request)
+            )
 
     def test_an_unknown_place_or_hull_is_not_found(self):
         organizer = self.organizer()
@@ -308,6 +327,25 @@ class ListTests(OthersBase):
         }
         flown = (timezone.now() - timedelta(days=170)).date().isoformat()
         self.assertEqual({"Jorn Vask": flown, "Sten Orlo": None}, rows)
+
+    def test_a_place_where_everybody_flies_is_left_out(self):
+        organizer = self.organizer()
+        self.own(self.halla, REVELATION, DAL_STATION)
+        self.flew(self.halla, REVELATION, days_ago=1)
+        places = self.read("/alliance/capitals", organizer)["places"]
+        self.assertEqual(
+            [HEK_STATION], [row["place"]["location_id"] for row in places]
+        )
+
+    def test_a_pilot_without_a_main_still_has_a_row(self):
+        EvePlayer.objects.filter(user=self.sten).delete()
+        rows = self.read("/alliance/capitals/pilots", self.organizer())
+        self.assertIn(self.sten.username, {row["pilot_name"] for row in rows})
+
+    def test_nobody_is_asked_to_sell_to_their_own_order(self):
+        self.stock(self.halla, LASER, 500)
+        (item,) = self.read("/alliance/items", self.organizer())["items"]
+        self.assertEqual(120, item["have"])
 
     def test_doctrine_ships_at_staging_and_elsewhere(self):
         organizer = self.organizer()
@@ -423,6 +461,15 @@ class AskTests(OthersBase):
         self.assertEqual(
             ["I'll sell it", "I'll move it", "Keep it there"],
             [button["label"] for button in row["components"]],
+        )
+
+    def test_a_note_that_names_a_place_is_refused(self):
+        for note in ("Your dread in HEK, please", "To Amamake by Friday"):
+            response = self.ask(self.pilot, note=note)
+            self.assertEqual(400, response.status_code, note)
+        self.assertEqual(0, AssetAsk.objects.count())
+        self.assertEqual(
+            200, self.ask(self.pilot, note="Heks and hexes").status_code
         )
 
     def test_someone_else_cannot_answer(self):

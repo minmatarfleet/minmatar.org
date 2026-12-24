@@ -5,7 +5,13 @@ from authentication import AuthBearer
 from idle_assets.endpoints.common import NOT_FOUND
 from idle_assets.endpoints.schemas import AssetAskRequest, AssetAskResponse
 from idle_assets.helpers.access import denied
-from idle_assets.helpers.asks import ASKS_A_DAY, NotFound, TooMany, ask
+from idle_assets.helpers.asks import (
+    ASKS_A_DAY,
+    NamesAPlace,
+    NotFound,
+    TooMany,
+    ask,
+)
 from idle_assets.helpers.scopes import ScopeName, scope_for
 
 router = Router(tags=["Idle assets"])
@@ -15,6 +21,7 @@ router = Router(tags=["Idle assets"])
     "/{scope_name}/asks",
     response={
         200: AssetAskResponse,
+        400: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
         429: ErrorResponse,
@@ -43,6 +50,11 @@ def post_ask(request, scope_name: ScopeName, payload: AssetAskRequest):
         )
     except NotFound:
         return 404, NOT_FOUND
+    except NamesAPlace as place:
+        return 400, ErrorResponse(
+            detail=f"Leave {place} out of the note: it goes to Discord, "
+            "which never says where ships are."
+        )
     except TooMany:
         return 429, ErrorResponse(
             detail=f"You can ask {ASKS_A_DAY} pilots a day. "

@@ -57,3 +57,6 @@ class AssetsRecordAdmin(SuperuserReadsAdmin):
     list_select_related = ("by",)
     list_filter = ("action",)
     search_fields = ("by__username", "what")
+
+    def has_delete_permission(self, request, obj=None):
+        return False

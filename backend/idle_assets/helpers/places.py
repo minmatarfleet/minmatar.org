@@ -110,17 +110,23 @@ class Stagings:
         return any(staging.has(place) for staging in self.all)
 
 
-def undisclosed_ids(user) -> set[int]:
-    """Deployments this user may not know about. Ships there are left out of
-    what they see: many of ours in one odd place would give it away."""
-    known = {row["location_id"] for row in stagings_for(user).deployments}
+def undisclosed(user) -> tuple[frozenset[int], frozenset[int]]:
+    """Locations and systems of deployments this user may not know about.
+    Ships anywhere in those systems are left out of what they see: many of
+    ours in one odd place would give it away."""
+    seen = viewer_stagings(user)
+    known = {staging.location_id for staging in seen.all}
+    rows = [
+        row
+        for row in EveLocation.objects.filter(
+            deployment_active=True, staging_active=False
+        ).values_list("location_id", "solar_system_id")
+        if row[0] not in known
+    ]
     return (
-        set(
-            EveLocation.objects.filter(
-                deployment_active=True, staging_active=False
-            ).values_list("location_id", flat=True)
-        )
-        - known
+        frozenset(location_id for location_id, _ in rows),
+        frozenset(system_id for _, system_id in rows if system_id)
+        - {staging.system_id for staging in seen.all},
     )
 
 

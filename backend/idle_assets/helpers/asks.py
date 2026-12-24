@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -47,6 +48,10 @@ class NotFound(Exception):
 
 class TooMany(Exception):
     """The sender has asked enough for today."""
+
+
+class NamesAPlace(Exception):
+    """The note says where a ship is, and Discord mustn't."""
 
 
 @dataclass(frozen=True)
@@ -105,6 +110,15 @@ def _askable(piles: list[Pile], to: Staging | None) -> list[Pile]:
     return out
 
 
+def _check_note(note: str, sender, piles: list[Pile]) -> None:
+    names = {staging.name for staging in viewer_stagings(sender).all}
+    for place in places({pile.location_id for pile in piles}).values():
+        names |= {place.system_name, place.station}
+    for name in names - {None, ""}:
+        if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", note, re.I):
+            raise NamesAPlace(name)
+
+
 def _what(kind: str, name: str, count: int) -> str:
     if kind == AssetAsk.Kind.ITEM:
         return f"{count:,} {name}"
@@ -138,6 +152,7 @@ def ask(
         if to is None:
             raise NotFound
     piles = [visible[key] for key in keys]
+    _check_note(note, sender, piles)
     names = dict(
         EveType.objects.filter(
             id__in={pile.type_id for pile in piles}
@@ -240,7 +255,7 @@ def answer_from_discord(user, ask_id, says_yes: bool) -> str:
     except NotFound:
         return over
     if not says_yes:
-        return "Got it, we won't ask again this month."
+        return "Got it, it stays where it is."
     if is_item:
         return "Thank you. The contract to make is on your Assets page."
     return "Thank you. Your Assets page can plan the way."

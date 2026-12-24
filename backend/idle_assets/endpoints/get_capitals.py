@@ -53,6 +53,8 @@ def get_capitals(request, scope_name: ScopeName):
                 total=row.total,
             )
             for row in rows
+            # Where somebody flies theirs is none of our business here.
+            if row.idle or scope.sees_supers
         ],
         stagings=staging_rows(viewer_stagings(request.user)),
     )

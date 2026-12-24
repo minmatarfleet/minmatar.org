@@ -36,12 +36,12 @@ same 404 as for something that doesn't exist. Every list, total and ask is worke
 
 | | |
 | --- | --- |
-| Corporation | CEOs and directors, for the corporations they lead today. Never the feature `characters.view_staff` |
+| Corporation | CEOs and directors, for the corporations they lead, while that character is still a member. Never the feature `characters.view_staff` |
 | Alliance | Organizers (`AssetOrganizer`) whose main is in the alliance, and superusers. Superusers edit the list at `/assets/settings/`. It is a list, not a Discord role's group, so nobody gets in by being given a role |
-| Left out, totals too | Private pilots, supercarriers and titans (superusers see both), pilots who left, ships in asset safety, and ships at a deployment the viewer may not know about |
+| Left out, totals too | Private pilots, supercarriers and titans (superusers see both), pilots who left, ships in asset safety, and ships in the system of a deployment the viewer may not know about |
 | Capitals | By place, with how many haven't flown for 90 days |
 | Doctrine ships | Idle doctrine hulls away from every staging the viewer knows |
-| Items | What draft fitting orders still need and pilots have where we build |
+| Items | What draft fitting orders still need and pilots have where we build, never for the pilot's own order |
 
 ## Asking pilots
 
@@ -49,8 +49,13 @@ same 404 as for something that doesn't exist. Every list, total and ask is worke
 days, three times a week at most by everyone together, and one person can ask 60 a day. While the pages are hidden, pilots who can't open them get no message.
 
 The message goes out as `assets.ship_ask` or `assets.item_ask` (`notify_user`, so a pilot can turn it off). It names the ship but never where it is, or which staging
-it should go to: Discord isn't ours. The page tells the pilot both. **I'll move it** and **Keep it there** answer in Discord; **I'll sell it** opens the page. The sender
+it should go to: Discord isn't ours. A note that names either is refused. The page tells the pilot both. **I'll move it** and **Keep it there** answer in Discord; **I'll sell it** opens the page. The sender
 sees the answer next to the pilot's name.
+
+## Kept out of analytics and error reports
+
+`AssetsRoot.astro` and the dialogs carry `ph-no-capture`, so PostHog records no click there; `analytics_redact.js` takes `pilot=` out of every address.
+`scrub_whereabouts` (`backend/app/monitoring.py`) drops local variables and the request body from errors under `/api/idle-assets` or in `idle_assets`.
 
 ## The record
 
