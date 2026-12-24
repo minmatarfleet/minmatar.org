@@ -33045,6 +33045,11 @@ export interface components {
             standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
             /** Structures */
             structures: components["schemas"]["KnownStructure"][];
+            /**
+             * Talking About
+             * @description Only while developing.
+             */
+            talking_about: string;
         };
         /** GroupRef */
         GroupRef: {
@@ -47485,6 +47490,11 @@ export interface components {
             standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
             /** Structures */
             structures: number;
+            /**
+             * Talking About
+             * @description Only while developing.
+             */
+            talking_about: string;
         };
         /** StandingGroupRef */
         StandingGroupRef: {
@@ -47510,6 +47520,11 @@ export interface components {
              * @enum {string}
              */
             standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /**
+             * Talking About
+             * @description What we talk about with a developing group. Everyone in the alliance reads it. Left out to keep it; any other standing clears it.
+             */
+            talking_about?: string | null;
         };
         /** StandingSearchResponse */
         StandingSearchResponse: {

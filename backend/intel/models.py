@@ -369,6 +369,13 @@ class IntelStanding(models.Model):
         IntelEntity, on_delete=models.CASCADE, related_name="standing"
     )
     standing = models.CharField(max_length=16, choices=Standing.choices)
+    talking_about = models.CharField(
+        max_length=80,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="While developing only. Everyone who sees the list reads it.",
+    )
     set_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,

@@ -97,6 +97,13 @@ export function staging_line(group: Pick<IntelStandingGroup, 'standing' | 'stagi
 export const structures_line = (count: number, t: Translate): string =>
     count === 0 ? '' : count === 1 ? t('intel.standings.structure_one') : t('intel.standings.structure_count').replace('~N', String(count))
 
+/** Under a group's name in the list: what we talk about, what we agreed or else where they stage, and their structures. */
+export function group_lines(group: IntelStandingGroup, can_edit: boolean, t: Translate, lang: string): string[] {
+    const talks = group.talking_about ? t('intel.standings.talking_about').replace('~TOPIC', () => group.talking_about) : ''
+    const agreed = agreements_line(group.agreements, t, lang)
+    return [talks, agreed, talks || agreed ? '' : staging_line(group, can_edit, t), structures_line(group.structures, t)].filter(Boolean)
+}
+
 /** "40 Abaddon, 12 Damnation", and how many more hulls. */
 export function ships_line(ships: IntelRecord['ships'], t: Translate, shown = 2): string {
     const line = ships.slice(0, shown).map((ship) => `${ship.count} ${ship.name}`).join(', ')

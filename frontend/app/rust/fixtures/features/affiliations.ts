@@ -3,7 +3,7 @@ import type { IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRec
 // Every group, pilot and place here is invented.
 
 const group = (id: number, name: string, standing: IntelStandingGroup['standing'], stagings: string[] = [], structures = 0): IntelStandingGroup => ({
-    kind: 'alliance', id, name, standing, agreements: [], stagings, structures,
+    kind: 'alliance', id, name, standing, talking_about: '', agreements: [], stagings, structures,
 })
 
 const enemies = ['Glass Lantern', 'Copper Wake', 'Salt Wardens', 'Hollow Bell', 'Gravel Pact', 'Night Ferry', 'Tin Harvest', 'Grey Mile']
@@ -14,6 +14,7 @@ export const standings: IntelStandings = {
     groups: [
         group(101, 'Harbor Lights', 'friend', ['Amamake']),
         { ...group(102, 'Paper Wolves', 'frenemy'), agreements: [{ agreement: 'non_interference', until: null }, { agreement: 'non_aggression', until: '2026-12-27' }] },
+        { ...group(103, 'Quiet Orbit', 'developing', ['Tama']), talking_about: 'docking in Huola' },
         ...enemies.map((name, index) => group(110 + index, name, 'enemy', index === 0 ? ['Huola', 'Lamaa'] : [], index === 0 ? 72 : 0)),
     ],
 }
@@ -94,6 +95,7 @@ export const enemy: IntelStandingGroupPage = {
     id: 110,
     name: 'Glass Lantern',
     standing: 'enemy',
+    talking_about: '',
     can_edit: true,
     reading: false,
     main_alliance: '',
