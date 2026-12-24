@@ -13119,7 +13119,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The corporation that fits four answers best, a line for each answer, and up to two others (public) */
+        /** The corporation that fits the answers best, a line for each answer, and up to two others (public) */
         get: operations["recruitment_router_get_quiz_match"];
         put?: never;
         post?: never;
@@ -43410,12 +43410,16 @@ export interface components {
         QuizCorporation: {
             /** Activity Measure */
             activity_measure: number | null;
+            /** Capital Pilots */
+            capital_pilots: number;
             /** Corporation Id */
             corporation_id: number;
             /** Corporation Name */
             corporation_name: string;
             /** Fits Activity */
             fits_activity: boolean;
+            /** Fits Characters */
+            fits_characters: boolean;
             /** Fits Experience */
             fits_experience: boolean;
             /** Fits Region */
@@ -43472,6 +43476,8 @@ export interface components {
              * @enum {string}
              */
             activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
+            /** Characters */
+            characters?: ("main" | "alts" | "capital_alts") | null;
             /**
              * Client Ip
              * @default
@@ -85032,6 +85038,7 @@ export interface operations {
                 region: "US" | "EU" | "AU";
                 experience: "new_to_eve" | "new_to_pvp" | "experienced";
                 size: "small" | "big" | "either";
+                characters?: ("main" | "alts" | "capital_alts") | null;
             };
             header?: never;
             path?: never;

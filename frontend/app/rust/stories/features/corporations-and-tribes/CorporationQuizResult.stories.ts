@@ -53,6 +53,8 @@ export const AsksForSkillPoints = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Experienced')).toBeVisible()
+        await expect(canvas.getByText('Alts and capitals')).toBeVisible()
+        await expect(canvas.getByText('56 capital pilots')).toBeVisible()
         await expect(canvas.getByText('Asks for 50M skill points')).toBeVisible()
     },
 }

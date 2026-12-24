@@ -11,9 +11,11 @@ export const QUIZ_RESULT_PATH = `${QUIZ_PATH}result/`
 export const QUIZ_ACTIVITIES = ['small_gangs', 'big_fleets', 'black_ops', 'capitals', 'mining', 'everything'] as const
 export const QUIZ_TIMES = ['daytime', 'evenings', 'late_nights', 'weekends'] as const
 export const QUIZ_EXPERIENCES = ['new_to_eve', 'new_to_pvp', 'experienced'] as const
+/** What an experienced pilot brings; nobody else is asked. */
+export const QUIZ_CHARACTERS = ['main', 'alts', 'capital_alts'] as const
 export const QUIZ_SIZES = ['small', 'big', 'either'] as const
-/** The four questions, in order. Each is also its answer's name in the result's address. */
-export const QUIZ_QUESTIONS = ['activity', 'when', 'experience', 'size'] as const
+/** The questions, in order. Each is also its answer's name in the result's address. `characters` is for experienced pilots only. */
+export const QUIZ_QUESTIONS = ['activity', 'when', 'experience', 'characters', 'size'] as const
 
 export type QuizTime = typeof QUIZ_TIMES[number]
 export type QuizRegion = 'US' | 'EU' | 'AU'
@@ -23,6 +25,8 @@ export interface QuizAnswers {
     when:       QuizTime
     experience: typeof QUIZ_EXPERIENCES[number]
     size:       typeof QUIZ_SIZES[number]
+    /** Null when they weren't asked. */
+    characters: typeof QUIZ_CHARACTERS[number] | null
     /** Minutes the pilot's clock is ahead of EVE time. */
     offset:     number
 }
@@ -68,7 +72,8 @@ export function quiz_answers(params: URLSearchParams): QuizAnswers | null {
     const size = one_of(QUIZ_SIZES, params.get('size'))
     const offset = Number(params.get('offset') ?? 0)
     if (!activity || !when || !experience || !size) return null
-    return { activity, when, experience, size, offset: Math.abs(offset) <= MAX_OFFSET ? offset : 0 }
+    const characters = experience === 'experienced' ? one_of(QUIZ_CHARACTERS, params.get('characters')) : null
+    return { activity, when, experience, characters, size, offset: Math.abs(offset) <= MAX_OFFSET ? offset : 0 }
 }
 
 /** The code of the recruitment link the pilot came through (/go/<code>/quiz), if any. */
@@ -160,8 +165,18 @@ export function quiz_lines(t: Translate, lang: string, answers: QuizAnswers, cor
         })
     } else if (corporation.need) {
         // Experienced pilots can still fall short of what it asks for.
-        lines.push({ fits: true, label: t('corporations.quiz.experienced'), detail: need_text(t, NEEDED, corporation.need) })
+        lines.push({ fits: corporation.fits_experience, label: t('corporations.quiz.experienced'), detail: need_text(t, NEEDED, corporation.need) })
     }
+
+    // "Capitals" as what they want to do already has this line.
+    if (answers.characters === 'capital_alts' && answers.activity !== 'capitals')
+        lines.push({
+            fits: corporation.fits_characters,
+            label: t('corporations.quiz.capital_alts'),
+            detail: corporation.pilots === null
+                ? ''
+                : count(t, corporation.capital_pilots > 0 ? 'corporations.quiz.capital_pilots' : 'corporations.quiz.no_capital_pilots', corporation.capital_pilots),
+        })
 
     if (answers.size !== 'either')
         lines.push({

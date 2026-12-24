@@ -11,7 +11,7 @@ const BERLIN = 60
 const NEW_YORK = -300
 const SYDNEY = 600
 
-const answers: QuizAnswers = { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', size: 'small', offset: NEW_YORK }
+const answers: QuizAnswers = { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', characters: null, size: 'small', offset: NEW_YORK }
 const soltech: QuizMatch['corporation'] = {
     corporation_id: 1,
     corporation_name: 'Soltech Armada',
@@ -23,6 +23,8 @@ const soltech: QuizMatch['corporation'] = {
     fits_experience: true,
     need: null,
     new_pilots_line: 'Free ships in their hangars',
+    fits_characters: false,
+    capital_pilots: 0,
     fits_size: false,
     pilots: 108,
 }
@@ -53,8 +55,14 @@ describe('the region a pilot plays in', () => {
 describe("the answers in the result's address", () => {
     const params = (extra = {}) => new URLSearchParams({ activity: 'mining', when: 'weekends', experience: 'experienced', size: 'either', offset: '600', ...extra })
 
-    it('reads the four answers', () => {
-        expect(quiz_answers(params())).toEqual({ activity: 'mining', when: 'weekends', experience: 'experienced', size: 'either', offset: 600 })
+    it('reads the answers', () => {
+        expect(quiz_answers(params())).toEqual({ activity: 'mining', when: 'weekends', experience: 'experienced', characters: null, size: 'either', offset: 600 })
+    })
+
+    it('reads alts and capitals from experienced pilots only', () => {
+        expect(quiz_answers(params({ characters: 'capital_alts' }))?.characters).toBe('capital_alts')
+        expect(quiz_answers(params({ characters: 'toString' }))?.characters).toBeNull()
+        expect(quiz_answers(params({ characters: 'alts', experience: 'new_to_pvp' }))?.characters).toBeNull()
     })
 
     it('refuses a missing or unknown answer', () => {
@@ -107,6 +115,14 @@ describe('the lines of a result', () => {
     it('tells an experienced pilot what the corporation asks for', () => {
         const strict = { ...soltech, need: { kind: 'skill_points' as const, amount: 50_000_000 } }
         expect(texts(strict, { ...answers, experience: 'experienced' })[2]).toBe('+ Experienced: Asks for 50M skill points')
+    })
+
+    it('says whether the corporation flies the capitals they have', () => {
+        const mine = { ...answers, experience: 'experienced' as const, characters: 'capital_alts' as const }
+        expect(texts({ ...soltech, fits_characters: true, capital_pilots: 56 }, mine)).toContain('+ Alts and capitals: 56 capital pilots')
+        expect(texts(soltech, mine)).toContain('- Alts and capitals: No capital pilots')
+        expect(texts(soltech, { ...mine, activity: 'capitals' }).join()).not.toContain('Alts and capitals')
+        expect(texts(soltech, { ...mine, characters: 'alts' }).join()).not.toContain('alts')
     })
 
     it('does not call a mining corporation made for new pilots', () => {
