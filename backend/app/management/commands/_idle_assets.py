@@ -12,6 +12,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveMarketPrice, EveType
 
+from discord.models import DiscordUser
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import (
     EveCharacter,
@@ -105,6 +106,11 @@ def _types(rows: dict, category_id: int, category_name: str) -> None:
 def seed_idle_assets(buyer: User) -> User:
     hoarder = User.objects.create(
         id=HOARDER_ID, username="Hoarder", is_superuser=True
+    )
+    DiscordUser.objects.create(
+        id=900000000000000000 + hoarder.id,
+        user=hoarder,
+        discord_tag="Hoarder#0",
     )
     character = EveCharacter.objects.create(
         character_id=CHARACTER_ID, character_name="Hoarder Pilot", user=hoarder
