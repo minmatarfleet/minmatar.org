@@ -119,6 +119,8 @@ It doesn't stop a message: the sender checks who may get one.
 | `assets.item_ask` | A pilot who has items our fitting orders need, asked the same way: I'll sell them / Keep them | Discord (on) |
 | `assets.export_offer` | A pilot with idle ships a freighter pilot offers to buy ([idle assets](../idle-assets.md)): how much for how many, and See the offer. Never names a place. Two a week at most | Discord (on) |
 | `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
+| `assistants.request_waits` | The people who approve that area, when a pilot's assistant asks for changes that need it (Review button to the request) | Discord (on), Web (on) |
+| `assistants.request_answered` | The pilot who asked, when it is approved (with what was left out), turned down or expires | Discord (on), Web (on) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.membership_approved` | The pilot, when a chief approves their application, with the chief's note (the group's default unless edited); Open group button before Mark as read. On by default: it answers what the pilot asked ([membership review](../tribes/membership-review.md)) | Discord (on), Web (off) |
 | `tribes.membership_declined` | The pilot, when a chief declines their application: the reason, the chief's message and the date they can apply again | Discord (on), Web (off) |

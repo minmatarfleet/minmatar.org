@@ -20,7 +20,7 @@ export type ManageScreenKey =
     | 'guides' | 'certificates' | 'onboarding' | 'skillsets'
     | 'doctrines' | 'srp_amounts'
     | 'tribes' | 'surveys' | 'esi_health' | 'media'
-    | 'affiliation_types' | 'industry_settings'
+    | 'affiliation_types' | 'industry_settings' | 'assistants'
 export type ManageQueueKey = 'doctrine_changes' | 'reddit_posts' | 'payout_codes' | 'npsi_feeds'
 
 export interface ManageScreenDefinition {
@@ -30,7 +30,7 @@ export interface ManageScreenDefinition {
     /** The site gate the page opens with. */
     gate?:  GateKey;
     /** Or the backend check the page asks the API for. */
-    check?: 'lp_desk';
+    check?: 'lp_desk' | 'assistants';
 }
 
 export interface ManageQueueDefinition {
@@ -48,11 +48,13 @@ export function manage_screen(key: string): ManageScreenDefinition | undefined {
 }
 
 /**
- * The feature the API checks behind the page without a site gate
- * (industry/endpoints/loyalty/auth_helpers.py).
+ * What the API checks behind a page without a site gate: the LP desk's feature
+ * (industry/endpoints/loyalty/auth_helpers.py), and superusers only for
+ * Assistants (manage_hub/assistants_router.py).
  */
-const CHECK_FEATURES: Record<NonNullable<ManageScreenDefinition['check']>, string> = {
-    lp_desk: 'industry.loyalty.manage',
+const CHECKS: Record<NonNullable<ManageScreenDefinition['check']>, (gates: GateContext) => boolean> = {
+    lp_desk: (gates) => gates.features.includes('industry.loyalty.manage'),
+    assistants: legacy_superuser,
 }
 
 /**
@@ -65,7 +67,7 @@ export function reachable_manage_screens(gates: GateContext): ManageScreenDefini
 
     return MANAGE_SCREENS.filter((screen) => {
         if (screen.check)
-            return gates.features.includes(CHECK_FEATURES[screen.check])
+            return CHECKS[screen.check](gates)
         // Custom gate (helpers/doctrine_editor.ts): superuser or the feature.
         if (screen.gate === 'fittings.doctrine.edit')
             return (gates.gate_source !== 'features' && legacy_superuser(gates))

@@ -209,6 +209,7 @@ ROUTES: dict[str, str] = {
     "groups.": "community",
     "tribes.": "community",
     "learning.": "community",
+    "manage_hub.": "community",
     "applications.": "community",
     "notifications.": "community",
     "reddit.": "community",

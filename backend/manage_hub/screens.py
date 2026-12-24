@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
+from typing import Optional
 
 from groups.helpers.feature_access import get_user_feature_codes
 from industry.endpoints.loyalty.auth_helpers import can_manage_buyback
@@ -157,10 +158,17 @@ SCREENS: tuple[Screen, ...] = (
     Screen("task_rules", "site", gate="tasks.manage"),
     Screen("weekly_dm", "site", gate="tasks.manage"),
     Screen("esi_health", "site", gate="esi_health.manage"),
+    Screen("assistants", "site", check="assistants"),
 )
 
+
 # Pages that ask the API instead of a site gate, by the check they ask.
+def _is_superuser(user) -> bool:
+    return user.is_superuser
+
+
 CHECKS = {
+    "assistants": _is_superuser,
     "lp_desk": can_manage_buyback,
 }
 
@@ -198,11 +206,14 @@ class GateEvaluator:
         return self.allows(screen.gate)
 
 
-def save_feature(screen_key: str) -> str:
+def save_feature(screen_key: str) -> Optional[str]:
     """The feature the screen's save endpoints ask for. Opening a screen can
-    take less: the site's gates may still read the older permissions."""
+    take less: the site's gates may still read the older permissions.
+    None where only superusers save."""
     screen = next(row for row in SCREENS if row.key == screen_key)
-    return screen.saves_with or GATES[screen.gate].feature
+    if screen.saves_with:
+        return screen.saves_with
+    return GATES[screen.gate].feature if screen.gate else None
 
 
 def _signed_in(user) -> bool:

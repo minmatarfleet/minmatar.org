@@ -14,7 +14,7 @@ test('the gear opens Admin with the ten areas, and a screen opens beside the lis
     await page.waitForURL('**/admin/')
     const nav = page.getByRole('navigation', { name: 'What you manage' })
     const areas = (await nav.locator('.admin-nav__area').allInnerTexts()).map((text) => text.trim())
-    assert.deepEqual(areas, ['Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site', 'Changes'])
+    assert.deepEqual(areas.map((text) => text.split(/\s*\n/)[0]), ['To approve', 'Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site', 'Changes'])
     await shot(page, 'index-desktop')
 
     await nav.getByText('Market', { exact: true }).click()
@@ -157,6 +157,69 @@ test('on a phone what was found takes the place of the list @phone', async ({ vi
     assert.equal(await page.locator('.admin-nav').isVisible(), false)
     await no_sideways_scroll(page)
     await shot(page, 'find-phone')
+})
+
+test('a request is opened from To approve, one change is left out, and the rest are saved', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/')
+    await page.getByRole('navigation', { name: 'What you manage' }).getByRole('link', { name: /^To approve/ }).click()
+    await page.waitForURL('**/admin/approve/')
+    await shot(page, 'approve-desktop')
+    await page.getByRole('link', { name: /^Freight, / }).first().click()
+    await page.waitForURL('**/admin/approve/*/')
+    const boxes = page.locator('.admin-request input[name="change"]')
+    const total = await boxes.count()
+    assert.ok(total > 1)
+    await shot(page, 'request-desktop')
+    // The box itself is drawn by its label, and the keyboard reaches it.
+    await boxes.last().focus()
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: `Approve ${total - 1} of ${total}` }).click()
+    await page.getByText(/^Approved by /).waitFor()
+    await page.getByText('Left out').waitFor()
+    await shot(page, 'request-approved')
+
+    await page.goto(new URL('/admin/changes/', page.url()).href)
+    assert.match(await page.locator('.admin-change').first().innerText(), /Member Pilot with Claude, approved by /)
+    await shot(page, 'changes-assistant')
+})
+
+test('the pilot who asked can open the request, with no Admin around it, and take it back', async ({ visit }) => {
+    const admin = await visit('admin', '/admin/approve/')
+    const path = await admin.page.getByRole('link', { name: /^Freight, / }).first().getAttribute('href')
+    await visit('leader', path, { expect_status: 404 })
+    const { page } = await visit('member', path)
+    await page.getByText('Waiting for approval').waitFor()
+    assert.equal(await page.getByRole('navigation', { name: 'What you manage' }).count(), 0)
+    await shot(page, 'request-asker')
+    await page.getByRole('button', { name: 'Withdraw' }).click()
+    await page.getByText(/^Withdrawn/).waitFor()
+})
+
+test('a superuser turns off approval for one action, and it stays off @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/assistants/', { width: 'phone' })
+    const name = 'Route prices and limits needs approval'
+    const row = page.locator('.admin-assistant', { hasText: 'Route prices and limits' })
+    await row.getByText('Freighters chiefs').or(row.getByText('Superusers')).waitFor()
+    await no_sideways_scroll(page)
+    await shot(page, 'assistants-phone')
+    const count = page.locator('#assistants-market-count')
+    const before = (await count.innerText()).trim()
+    await page.getByRole('checkbox', { name }).focus()
+    await page.keyboard.press('Space')
+    await page.waitForFunction((text) => document.querySelector('#assistants-market-count')?.textContent.trim() !== text, before)
+    await page.reload()
+    assert.equal(await page.getByRole('checkbox', { name }).isChecked(), false)
+    await shot(page, 'assistants-phone-off')
+})
+
+test('on a phone the two buttons stay at the foot of a request @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/approve/', { width: 'phone' })
+    await shot(page, 'approve-phone')
+    await page.getByRole('link', { name: /^Freight, / }).first().click()
+    await page.getByRole('button', { name: 'Turn down' }).waitFor()
+    await page.getByRole('link', { name: 'To approve' }).waitFor()
+    await no_sideways_scroll(page)
+    await shot(page, 'request-phone')
 })
 
 test('the button that adds something says whether its form is open', async ({ visit }) => {

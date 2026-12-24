@@ -89,6 +89,8 @@
         { "path": "/admin/", "expect": { "anonymous": 200, "member": 404, "leader": 200, "admin": 200 }, "phone": "admin" },
         { "path": "/admin/campaigns/", "expect": { "member": 404, "admin": 200 }, "phone": "admin" },
         { "path": "/admin/changes/", "expect": { "member": 404, "leader": 200, "admin": 200 }, "phone": "admin" },
+        { "path": "/admin/approve/", "expect": { "member": 404, "leader": 200, "admin": 200 }, "phone": "admin" },
+        { "path": "/admin/assistants/", "expect": { "leader": 404, "admin": 200 }, "phone": "admin" },
         { "path": "/admin/corporations/", "expect": { "leader": 404, "admin": 200 }, "phone": "admin" },
         { "path": "/admin/surveys/", "expect": { "member": 404, "admin": 200 }, "phone": "admin" },
         { "path": "/tasks/settings/rules/", "expect": { "admin": 200 }, "phone": "admin" },
