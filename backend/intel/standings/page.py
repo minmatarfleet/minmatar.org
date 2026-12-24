@@ -12,13 +12,17 @@ from intel.models import (
     IntelAffiliation,
     IntelBloc,
     IntelEntity,
+    IntelGroupRead,
     IntelRecord,
     IntelStanding,
 )
 from intel.standings import flies_with as flying
 from intel.standings.access import Viewer, visible_records
 from intel.standings.campaign import starting_campaign
+from intel.standings.evidence import FIGHTS_DAYS
 from intel.standings.groups import read_history
+from intel.standings.kills import want
+from intel.standings.recommendations import recommendations
 from intel.standings.records import records_out
 from intel.standings.structures import structure_counts, structures_of
 
@@ -71,12 +75,15 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
     reading = False
     if viewer.can_edit and entity.pk:
         reading = read_history(entity) and entity.investigated_at is None
+        if standing is None:
+            want(entity)
     records = (
         list(visible_records(viewer).filter(entity=entity))
         if entity.pk
         else []
     )
     main = flying.confirmed_main(entity) if viewer.can_edit else None
+    structures = structures_of(user, viewer, entity)
     return {
         "kind": entity.kind,
         "id": entity.eve_id,
@@ -86,8 +93,25 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
         "reading": reading,
         "main_alliance": main.bloc.anchor.name if main else "",
         "records": records_out(records),
-        "structures": structures_of(user, viewer, entity),
+        "structures": structures,
         "flies_with": flying.flies_with(entity, with_why=viewer.can_edit),
+        # That we read a group without a standing is for its editors only.
+        "fights_in": (
+            _fights_in(entity) if standing or viewer.can_edit else None
+        ),
+        "recommendations": recommendations(user, viewer, entity, structures),
+    }
+
+
+def _fights_in(entity: IntelEntity) -> dict | None:
+    """Where they got their kills, and over how many days we know that."""
+    read = IntelGroupRead.objects.filter(entity=entity).first()
+    if read is None or read.read_at is None or not read.fights_in:
+        return None
+    covered = read.read_at - (read.covered_from or read.read_at)
+    return {
+        "days": max(1, min(FIGHTS_DAYS, covered.days)),
+        "systems": read.fights_in,
     }
 
 

@@ -1,4 +1,4 @@
-import type { IntelFliesWith, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandings } from '@dtypes/api.minmatar.org'
+import type { IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandings } from '@dtypes/api.minmatar.org'
 
 // Every group, pilot and place here is invented.
 
@@ -59,6 +59,30 @@ const structure = (type_id: number, type_name: string, system_name: string, fiel
     record_id: null, type_id, type_name, system_name, place: '', state: '', timer: null, last_seen: '2026-12-22T10:00:00Z', audience: 'alliance', ...fields,
 })
 
+const kill = (killmail_id: number, at: string, type_id: number, type_name: string, place = ''): IntelRecommendation['proof'][number] => ({
+    at, type_id, type_name, place, killmail_id, other_kind: 'alliance', other_id: 116, other_name: 'Tin Harvest',
+})
+
+const likely = (key: string, reason: IntelRecommendation['reason'], system_name: string, fields: Partial<IntelRecommendation>): IntelRecommendation => ({
+    key, reason, system_name, kind: 'structure', type_id: null, type_name: '', places: [], count: 1, pilots: 0, days: 0, name: '', who: '', proof: [], ...fields,
+})
+
+const drill = { type_id: 81826, type_name: 'Metenox Moon Drill' }
+const recommendations: IntelRecommendation[] = [
+    likely('drill:1', 'drill_lost', 'Kourmonen', { ...drill, places: ['VII, moon 4'], proof: [kill(2, '2026-11-28T10:00:00Z', 81826, drill.type_name), kill(1, '2026-10-03T10:00:00Z', 81826, drill.type_name)] }),
+    likely('offices:1', 'offices_destroyed', 'Lamaa', {
+        type_id: 2233, type_name: 'Customs Office', places: ['I', 'III'], count: 2,
+        proof: [kill(4, '2026-12-09T11:00:00Z', 2233, 'Customs Office', 'I'), kill(3, '2026-12-09T10:00:00Z', 2233, 'Customs Office', 'III')],
+    }),
+    likely('staging:1', 'deaths', 'Kamela', { kind: 'staging', places: ['Their Fortizar'], pilots: 19, days: 14, proof: [kill(5, '2026-12-20T10:00:00Z', 587, 'Rifter')] }),
+    likely('cache:1', 'new_ship', 'Huola', { kind: 'ship_cache', pilots: 16, days: 9 }),
+    likely('timer:1', 'timer_owner', 'Lamaa', { type_id: 35833, type_name: 'Fortizar', places: ['Wax Works'], proof: [{ ...kill(0, '2026-12-14T10:00:00Z', 35833, 'Fortizar'), killmail_id: null }] }),
+    likely('scan:1', 'scan', 'Kamela', { type_id: 35832, type_name: 'Astrahus', places: ['Glass Lantern forward base'], name: 'Glass Lantern forward base', who: 'Tovi Karsk', proof: [{ ...kill(0, '2026-12-12T10:00:00Z', 35832, 'Astrahus'), killmail_id: null }] }),
+    likely('skyhook:1', 'skyhook_lost', 'Kourmonen', { type_id: 81080, type_name: 'Orbital Skyhook', places: ['III'], proof: [kill(6, '2026-12-02T10:00:00Z', 81080, 'Orbital Skyhook')] }),
+    likely('timer:2', 'timer_defended', 'Kamela', { type_id: 35832, type_name: 'Astrahus', pilots: 12, proof: [{ ...kill(0, '2026-11-14T10:00:00Z', 35832, 'Astrahus'), killmail_id: null }] }),
+    likely('bridge:1', 'holds', 'Lamaa', { type_id: 35841, type_name: 'Ansiblex Jump Gate' }),
+]
+
 export const enemy: IntelStandingGroupPage = {
     kind: 'alliance',
     id: 110,
@@ -81,11 +105,18 @@ export const enemy: IntelStandingGroupPage = {
         structure(2233, 'Customs Office', 'Lamaa', { record_id: 6, place: 'II' }),
     ],
     flies_with: [flies(120, 'Little Lantern', 'pet', true, 0.58), flies(121, 'Salt Wardens', 'ally', false, 0.34)],
+    fights_in: { days: 30, systems: [{ system_id: 30003067, name: 'Huola', kills: 1142 }, { system_id: 30003068, name: 'Kourmonen', kills: 88 }, { system_id: 30003063, name: 'Lamaa', kills: 1 }] },
+    recommendations: {
+        ready: true,
+        items: recommendations,
+        decided: [{ ...likely('drill:2', 'drill_lost', 'Lamaa', { ...drill, places: ['V, moon 1'] }), id: 7, verdict: 'confirmed' }],
+    },
 }
 
 export const enemy_for_a_pilot: IntelStandingGroupPage = {
     ...enemy,
     can_edit: false,
+    recommendations: null,
     records: enemy.records.filter((row) => row.audience === 'alliance'),
 }
 
@@ -94,6 +125,8 @@ export const friend: IntelStandingGroupPage = {
     id: 101,
     name: 'Harbor Lights',
     standing: 'friend',
+    fights_in: null,
+    recommendations: { ready: true, items: [], decided: [] },
     structures: [],
     flies_with: [],
     records: [
@@ -108,6 +141,8 @@ export const unread: IntelStandingGroupPage = {
     name: 'Broken Compass',
     standing: null,
     reading: true,
+    fights_in: null,
+    recommendations: { ready: false, items: [], decided: [] },
     records: [],
     structures: [],
     flies_with: [],

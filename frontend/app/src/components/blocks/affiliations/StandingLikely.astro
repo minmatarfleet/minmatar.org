@@ -1,0 +1,155 @@
+---
+/** The three surest recommendations on Overview; the rest is in their tab. */
+import type { IntelRecommendation } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    rows:   IntelRecommendation[];
+    url:    string;
+}
+
+const { rows, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { get_type_render } from '@helpers/eve_image'
+import { recommendation_picture, recommendation_place, recommendation_title, recommendation_why } from '@helpers/intel_standings'
+
+const SHOWN = 3
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.astro'
+---
+
+<section class="[ standing-section standing-likely ]">
+    <header>
+        <h2>{t('intel.standings.recommendations')}</h2>
+        <a class="[ standing-link ]" href="#recommendations">{t('intel.standings.recommendations.all').replace('~N', String(rows.length))}</a>
+    </header>
+    <p id="standing-likely-error" class="[ standing-likely__error ]" role="alert"></p>
+    <ul role="list">
+        {rows.slice(0, SHOWN).map((row) => (
+            <li>
+                <img src={get_type_render(recommendation_picture(row), 512)} alt="" width="512" height="288" loading="lazy" />
+                <div class="[ standing-likely__text ]">
+                    <strong>{row.system_name}</strong>
+                    <span>{recommendation_title(row, t)}</span>
+                    {recommendation_place(row) && <small>{recommendation_place(row)}</small>}
+                    <small class="[ standing-likely__why ]">{recommendation_why(row, t, lang)}</small>
+                </div>
+                <div class="[ standing-likely__buttons ]"><StandingVerdict row={row} url={url} error_id="standing-likely-error" /></div>
+                <a class="[ standing-likely__open ]" href="#recommendations" aria-label={`${recommendation_title(row, t)}, ${row.system_name}`}><CaretIcon class="[ -rotate-90 ]" /></a>
+            </li>
+        ))}
+    </ul>
+</section>
+
+<style lang="scss">
+    .standing-likely {
+        header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        header a {
+            color: var(--foreground);
+            text-decoration: underline;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-1);
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+            gap: var(--space-m);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            flex-direction: column;
+            background: var(--component-background);
+            overflow-wrap: anywhere;
+        }
+
+        img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            mask-image: linear-gradient(var(--black) 50%, transparent);
+        }
+
+        strong {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            text-transform: uppercase;
+        }
+
+        span { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+    }
+
+    .standing-likely__error {
+        margin: 0;
+        color: var(--fleet-red-300);
+
+        &:empty { display: none; }
+    }
+
+    .standing-likely__text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: 0 var(--space-s);
+    }
+
+    .standing-likely__buttons { padding: var(--space-s); }
+    .standing-likely__open { display: none; }
+
+    // Rows on a phone; the buttons are with the evidence, in the tab.
+    @media (max-width: 48rem) {
+        .standing-likely ul { gap: 0; }
+
+        .standing-likely li {
+            position: relative;
+            flex-direction: row;
+            align-items: center;
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+            background: none;
+
+            img {
+                flex: none;
+                width: 4.75rem;
+                aspect-ratio: 1;
+                mask-image: none;
+            }
+        }
+
+        .standing-likely__text { padding: 0; }
+
+        .standing-likely__buttons,
+        .standing-likely .standing-likely__why { display: none; }
+
+        .standing-likely__open {
+            display: flex;
+            color: var(--foreground);
+
+            &::after {
+                position: absolute;
+                inset: 0;
+                content: '';
+            }
+        }
+    }
+</style>

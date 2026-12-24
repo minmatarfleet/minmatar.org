@@ -28,7 +28,10 @@ const caches = of_kind('ship_cache')
 const contacts = of_kind('contact')
 const notes = of_kind('note')
 const saved = standing !== null || group.records.length > 0 || group.structures.length > 0
-const nothing = [stagings, caches, contacts, group.flies_with].every((rows) => rows.length === 0)
+const { recommendations, fights_in } = group
+// Friends and frenemies have them in their tab only.
+const top = standing === 'friend' || standing === 'frenemy' ? [] : (recommendations?.items ?? [])
+const nothing = !fights_in && [stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
 const shared = { can_edit, standing, url }
 
 const tabs = [
@@ -37,6 +40,7 @@ const tabs = [
         { id: 'structures', label: t('intel.standings.tab.structures') },
         { id: 'notes', label: t('intel.standings.tab.notes') },
     ] : []),
+    ...(recommendations ? [{ id: 'recommendations', label: t('intel.standings.tab.recommendations') }] : []),
 ]
 
 import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
@@ -48,6 +52,9 @@ import StandingAdd from '@components/blocks/affiliations/StandingAdd.astro'
 import StandingContacts from '@components/blocks/affiliations/StandingContacts.astro'
 import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
 import StandingFliesWith from '@components/blocks/affiliations/StandingFliesWith.astro'
+import StandingFightsIn from '@components/blocks/affiliations/StandingFightsIn.astro'
+import StandingLikely from '@components/blocks/affiliations/StandingLikely.astro'
+import StandingRecommendations from '@components/blocks/affiliations/StandingRecommendations.astro'
 import StandingNotes from '@components/blocks/affiliations/StandingNotes.astro'
 import StandingPlaces from '@components/blocks/affiliations/StandingPlaces.astro'
 import StandingStructures from '@components/blocks/affiliations/StandingStructures.astro'
@@ -80,7 +87,13 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
                         {caches.length > 0 && <StandingPlaces title={t('intel.standings.ship_caches')} records={caches} {...shared} />}
                     </div>
                 }
-                {group.flies_with.length > 0 && <StandingFliesWith groups={group.flies_with} can_edit={can_edit} url={url} />}
+                {top.length > 0 && <StandingLikely rows={top} url={url} />}
+                {(group.flies_with.length > 0 || fights_in) &&
+                    <div class="[ standing-group__company ]">
+                        {group.flies_with.length > 0 && <StandingFliesWith groups={group.flies_with} can_edit={can_edit} url={url} />}
+                        {fights_in && <StandingFightsIn fights={fights_in} />}
+                    </div>
+                }
                 {nothing && (group.reading
                     ? (
                         <EmptyState title={t('intel.standings.reading')} hint={t('intel.standings.reading_hint')}>
@@ -99,6 +112,11 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
         {saved &&
             <SectionTabPanel id="notes" id_prefix="standing">
                 <StandingNotes records={notes} {...shared} />
+            </SectionTabPanel>
+        }
+        {recommendations &&
+            <SectionTabPanel id="recommendations" id_prefix="standing">
+                <StandingRecommendations recommendations={recommendations} url={url} />
             </SectionTabPanel>
         }
     </SectionTabs>
@@ -161,6 +179,14 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
         gap: var(--space-l) var(--space-m);
+    }
+
+    .standing-group__company {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+        gap: var(--space-m);
+        align-items: start;
+        max-width: 80rem;
     }
 
     // Shared by the sections inside.

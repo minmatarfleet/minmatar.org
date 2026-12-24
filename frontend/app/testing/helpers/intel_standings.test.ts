@@ -6,10 +6,17 @@ import {
     PURPOSES,
     RECORD_KINDS,
     STANDINGS,
+    RULES,
+    decided_line,
     default_audience,
     parse_record_kind,
     parse_standing,
+    parse_verdict,
     read_record_form,
+    recommendation_picture,
+    recommendation_place,
+    recommendation_title,
+    recommendation_why,
     relation_label,
     ships_line,
     ships_text,
@@ -34,6 +41,9 @@ describe('intel standings key families', () => {
             ...['main', 'pet', 'alt', 'ally', 'associate', 'member'].map((value) => `relation.${value}`),
             // EveStructure conditions, then EveStructureTimer states.
             ...['reinforced', 'low_power', 'abandoned'].map((value) => `state.${value}`),
+            ...RULES.flatMap((rule) => [`recommendations.rule.${rule.id}`, `recommendations.means.${rule.id}`]),
+            ...['drill_lost', 'drill_lost_more', 'drill_destroyed', 'skyhook_lost', 'skyhook_lost_more', 'offices_destroyed', 'offices_destroyed_more', 'deaths', 'new_ship', 'timer_owner', 'timer_defended', 'scan', 'holds']
+                .map((value) => `recommendations.why.${value}`),
             ...['anchoring', 'armor', 'hull', 'unanchoring'].map((value) => `timer.${value}`),
         ]
         expect(keys.filter((key) => !(`intel.standings.${key}` in ui.en))).toEqual([])
@@ -122,5 +132,37 @@ describe('the record form', () => {
         expect(default_audience('staging', 'friend')).toBe('alliance')
         expect(default_audience('structure', 'enemy')).toBe('alliance')
         expect(default_audience('note', 'friend')).toBe('fleet_commanders')
+    })
+})
+
+describe('recommendations', () => {
+    const proof = (at: string) => ({ at, type_id: 1, type_name: '', place: '', killmail_id: 1, other_kind: '', other_id: null, other_name: '' })
+    const row = { kind: 'structure' as const, type_id: 2233, type_name: 'Customs Office', system_name: 'Huola', places: ['I', 'II'], count: 2, pilots: 0, days: 0, name: '', who: '', proof: [] }
+    const why = (fields: object) => recommendation_why({ reason: 'holds', ...row, ...fields }, t, 'en')
+
+    it('say why in one sentence, oldest day first', () => {
+        expect(why({ reason: 'drill_lost', count: 1, proof: [proof('2026-11-28T10:00:00Z'), proof('2026-10-03T10:00:00Z')] })).toBe('They lost drills here Oct 3 and Nov 28.')
+        expect(why({ reason: 'drill_lost', count: 1, proof: [proof('2026-11-28T10:00:00Z')] })).toBe('They lost a drill here Nov 28.')
+        expect(why({ reason: 'offices_destroyed', proof: [proof('2026-12-09T10:00:00Z'), proof('2026-12-09T09:00:00Z')] })).toBe('They destroyed all 2 on Dec 9.')
+        expect(why({ reason: 'deaths', pilots: 19, days: 14 })).toBe('19 of their pilots died here on 14 different days.')
+        expect(why({ reason: 'scan', name: 'Room $& ~COUNT', proof: [proof('2026-12-12T10:00:00Z')] })).toBe('“Room $& ~COUNT” on a D-scan someone shared Dec 12.')
+    })
+
+    it('are named by what they are', () => {
+        expect(recommendation_title(row, t)).toBe('2 customs offices')
+        expect(recommendation_title({ ...row, count: 1 }, t)).toBe('Customs Office')
+        expect(recommendation_title({ ...row, kind: 'staging' }, t)).toBe('Staging')
+        expect(recommendation_place(row)).toBe('I, II')
+        expect(recommendation_picture(row)).toBe(2233)
+        expect(recommendation_picture({ kind: 'ship_cache', type_id: null })).toBe(24692)
+        expect(recommendation_picture({ kind: 'staging', type_id: null })).toBe(35833)
+    })
+
+    it('say where a decision put them', () => {
+        expect(decided_line({ ...row, verdict: 'confirmed' }, t)).toBe('2 customs offices in Huola added to Structures')
+        expect(decided_line({ ...row, kind: 'staging', verdict: 'confirmed' }, t)).toBe('Staging in Huola added to Overview')
+        expect(decided_line({ ...row, count: 1, verdict: 'rejected' }, t)).toBe('Not theirs: Customs Office in Huola')
+        expect(parse_verdict('confirmed')).toBe('confirmed')
+        expect(parse_verdict('maybe')).toBeFalsy()
     })
 })

@@ -1,0 +1,316 @@
+---
+/**
+ * What they probably own, surest first. A row opens to the kills behind it;
+ * Confirm and Not theirs can both be undone for a day.
+ */
+import type { IntelRecommendations } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    recommendations:    IntelRecommendations;
+    url:                string;
+}
+
+const { recommendations, url } = Astro.props
+const { items, decided, ready } = recommendations
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { get_type_render } from '@helpers/eve_image'
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { RULES, decided_line, recommendation_picture, recommendation_place, recommendation_title, recommendation_why } from '@helpers/intel_standings'
+import { sneak_picture } from '@helpers/sneak'
+
+const SHOWN = 8
+const ERROR_ID = 'standing-recommendations-error'
+const rows = items.map((row) => ({
+    row,
+    title: recommendation_title(row, t),
+    kills: row.proof.filter((proof) => proof.killmail_id !== null),
+}))
+const undo = (decision_id: number) => ({
+    'hx-post': url,
+    'hx-target': '#standing-group',
+    'hx-swap': 'outerHTML',
+    'hx-disabled-elt': 'this',
+    'hx-vals': JSON.stringify({ action: 'undo', decision_id, error_id: ERROR_ID }),
+})
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ExternalLink from '@components/blocks/ExternalLink.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.astro'
+---
+
+<div class="[ standing-recs ]" x-data={`{ all: ${rows.length <= SHOWN} }`}>
+    <header>
+        {rows.length > 0 && <span>{t('intel.standings.recommendations.surest')}</span>}
+        <DialogButton styless max_width="40rem" class="[ standing-link ]">
+            {t('intel.standings.recommendations.how')}
+            <div slot="dialog">
+                <h2>{t('intel.standings.recommendations.how')}</h2>
+                <ul class="[ standing-recs__rules ]" role="list">
+                    {RULES.map((rule) => (
+                        <li>
+                            <img src={get_type_render(rule.picture, 64)} alt="" width="48" height="48" loading="lazy" />
+                            <strong>{t(t_key('intel.standings.recommendations.rule.', rule.id))}</strong>
+                            <span>{t(t_key('intel.standings.recommendations.means.', rule.id))}</span>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </DialogButton>
+    </header>
+    <p id={ERROR_ID} class="[ standing-recs__error ]" role="alert"></p>
+
+    {decided.length > 0 &&
+        <ul class="[ standing-recs__decided ]" role="list">
+            {decided.map((row) => {
+                const line = decided_line(row, t)
+                return (
+                    <li>
+                        <span>{line}</span>
+                        <StylessButton type="button" class="[ standing-link ]" {...undo(row.id)} aria-label={t('intel.standings.recommendations.undo_named').replace('~NAME', () => line)}>{t('intel.standings.recommendations.undo')}</StylessButton>
+                    </li>
+                )
+            })}
+        </ul>
+    }
+
+    {rows.length === 0 && (ready
+        ? <EmptyState prominent title={t('intel.standings.recommendations.none')} hint={t('intel.standings.recommendations.none_hint')} />
+        : (
+            <EmptyState title={t('intel.standings.reading')} hint={t('intel.standings.recommendations.reading_hint')}>
+                <img slot="picture" {...sneak_picture('lens')} />
+            </EmptyState>
+        )
+    )}
+
+    <ul class="[ standing-recs__rows ]" role="list">
+        {rows.map(({ row, title, kills }, index) => (
+            <li
+                x-data="{ open: false }"
+                x-bind:class="{ 'is-open': open }"
+                {...(index >= SHOWN ? { 'x-show': 'all', 'x-cloak': true } : {})}
+            >
+                <img src={get_type_render(recommendation_picture(row), 128)} alt="" width="48" height="48" loading="lazy" />
+                <div class="[ standing-recs__what ]">
+                    <strong>{title}</strong>
+                    <span>{row.system_name}{recommendation_place(row) && <small>{recommendation_place(row)}</small>}</span>
+                </div>
+                <p class="[ standing-recs__why ]">{recommendation_why(row, t, lang)}</p>
+                <div class="[ standing-recs__buttons ]"><StandingVerdict row={row} url={url} error_id={ERROR_ID} /></div>
+                <StylessButton
+                    type="button"
+                    class:list={['[ standing-recs__open ]', { 'has-no-kills': kills.length === 0 }]}
+                    x-on:click="open = !open"
+                    x-bind:aria-expanded="open"
+                    aria-label={t(kills.length > 0 ? 'intel.standings.recommendations.kills_behind' : 'intel.standings.recommendations.details').replace('~NAME', () => `${title}, ${row.system_name}`)}
+                ><CaretIcon /></StylessButton>
+                {kills.length > 0 &&
+                    <ul class="[ standing-recs__kills ]" role="list">
+                        {kills.map((kill) => {
+                            const day = eve_day_short(lang, kill.at)
+                            return (
+                                <li>
+                                    <time datetime={kill.at}>{day}</time>
+                                    <span>{t('intel.standings.recommendations.destroyed').replace('~TYPE', () => kill.type_name)}{kill.place && row.places.length > 1 && <small>{kill.place}</small>}</span>
+                                    {kill.other_id && kill.other_kind &&
+                                        <span class="[ standing-recs__other ]">
+                                            <small>{t(row.reason === 'offices_destroyed' || row.reason === 'drill_destroyed' ? 'intel.standings.recommendations.owned_by' : 'intel.standings.recommendations.killed_by')}</small>
+                                            <img src={intel_entity_image(kill.other_kind, kill.other_id, 64)} alt={kill.other_name} title={kill.other_name} width="24" height="24" loading="lazy" />
+                                        </span>
+                                    }
+                                    <ExternalLink href={`https://zkillboard.com/kill/${kill.killmail_id}/`} aria-label={t('intel.standings.recommendations.open_kill').replace('~DAY', day)}><ExternalPageIcon size={16} /></ExternalLink>
+                                </li>
+                            )
+                        })}
+                    </ul>
+                }
+            </li>
+        ))}
+    </ul>
+    {rows.length > SHOWN &&
+        <Button type="button" x-show="!all" x-on:click="all = true">{t('intel.standings.show_all').replace('~N', String(rows.length))}</Button>
+    }
+</div>
+
+<style lang="scss">
+    .standing-recs {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-s);
+
+            > :global(:only-child) { margin-left: auto; }
+        }
+
+        p { margin: 0; }
+        strong { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+    }
+
+    // The rules are in a dialog, outside the block.
+    :is(.standing-recs__rows, .standing-recs__decided, .standing-recs__kills, .standing-recs__rules) {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .standing-recs__error {
+        color: var(--fleet-red-300);
+
+        &:empty { display: none; }
+    }
+
+    .standing-recs__decided li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding-block: var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .standing-recs__rows > li {
+        display: grid;
+        grid-template: "picture what why buttons open" auto "kills kills kills kills kills" auto / 3rem 3fr 4fr auto 2.75rem;
+        align-items: center;
+        column-gap: var(--space-s);
+        padding-block: var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+        overflow-wrap: anywhere;
+
+        > img { grid-area: picture; }
+    }
+
+    .standing-recs__what {
+        grid-area: what;
+        display: flex;
+        flex-direction: column;
+
+        span { color: var(--highlight); }
+        small { margin-left: var(--space-2xs); }
+    }
+
+    .standing-recs__why {
+        grid-area: why;
+        font-size: var(--step--1);
+    }
+
+    .standing-recs__buttons { grid-area: buttons; }
+
+    .standing-recs :global(.standing-recs__open) {
+        grid-area: open;
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        color: var(--foreground);
+    }
+
+    .standing-recs .is-open :global(.standing-recs__open svg) { rotate: 180deg; }
+
+    .standing-recs__kills {
+        grid-area: kills;
+        display: none;
+        padding-left: calc(3rem + var(--space-s));
+
+        .is-open > & { display: block; }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            min-height: 2.75rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        time {
+            flex: none;
+            width: 3.5rem;
+            color: var(--neutral-400);
+        }
+
+        small { margin-left: var(--space-2xs); }
+        :global(a) { padding: var(--space-2xs); }
+    }
+
+    .standing-recs__other {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        margin-left: auto;
+    }
+
+    .standing-recs__kills li > :global(a:nth-child(3)) { margin-left: auto; }
+
+    .standing-recs__rules li {
+        display: grid;
+        grid-template-columns: 3rem 1fr 1fr;
+        align-items: center;
+        gap: var(--space-s);
+        padding-block: var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+
+        strong { color: var(--highlight); }
+    }
+
+    @media (min-width: 48.01rem) {
+        // Nothing more to open: the sentence says it all.
+        .standing-recs :global(.standing-recs__open.has-no-kills) { visibility: hidden; }
+    }
+
+    @media (max-width: 48rem) {
+        // The row opens to why, the kills and the buttons.
+        .standing-recs__rows > li {
+            position: relative;
+            grid-template: "open picture what" auto "why why why" auto "kills kills kills" auto "buttons buttons buttons" auto / 1.5rem 3rem 1fr;
+            row-gap: 0;
+        }
+
+        .standing-recs :global(.standing-recs__open) {
+            width: 1.5rem;
+
+            // The whole head of the row opens it.
+            &::after {
+                position: absolute;
+                inset: 0 0 auto;
+                height: 4rem;
+                content: '';
+            }
+        }
+
+        .standing-recs__why,
+        .standing-recs__buttons {
+            display: none;
+            padding-block: var(--space-2xs);
+
+            .is-open > & { display: block; }
+        }
+
+        .standing-recs__kills { padding-left: 0; }
+
+        .standing-recs__other small {
+            position: absolute;
+            clip-path: inset(50%);
+        }
+
+        .standing-recs__rules li {
+            grid-template-columns: 3rem 1fr;
+            gap: 0 var(--space-s);
+
+            img { grid-row: 1 / 3; }
+        }
+    }
+</style>

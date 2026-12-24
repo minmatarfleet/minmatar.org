@@ -1,6 +1,6 @@
 # Affiliations: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3875](https://github.com/minmatarfleet/minmatar.org/issues/3875)). The screens are the images in this folder. Sizes are measured on the boards,
+Status: approved design ([#3875](https://github.com/minmatarfleet/minmatar.org/issues/3875)), built but for agreements and the blue in EVE warnings. The screens are the images in this folder. Sizes are measured on the boards,
 in pixels: use the nearest token, not the number.
 
 Every group, emblem, system, pilot, agreement, staging, ship cache and note on these images is invented, and so is every number. The

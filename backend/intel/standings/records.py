@@ -134,7 +134,7 @@ def discord_of(character_ids) -> dict[int, tuple[int, str]]:
     }
 
 
-def _system_name(system_id: int | None) -> str:
+def system_name(system_id: int | None) -> str:
     """The system's name, from the map; a system it lacks from eveuniverse."""
     name = load_map()["systems"].get(str(system_id or 0))
     if name:
@@ -148,7 +148,7 @@ def _system_name(system_id: int | None) -> str:
 
 
 def _fill_place(record: IntelRecord, payload) -> None:
-    record.system_name = _system_name(payload.system_id)
+    record.system_name = system_name(payload.system_id)
     if not record.system_name:
         raise RecordError("Pick a system from the list.")
     record.solar_system_id = payload.system_id
