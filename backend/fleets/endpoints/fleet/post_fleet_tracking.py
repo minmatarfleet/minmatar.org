@@ -9,6 +9,7 @@ from authentication import AuthBearer
 
 from eveonline.helpers.characters import user_characters
 from fleets.endpoints.schemas import StartFleetRequest
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.helpers.fleet_boss import ESI_UNANSWERED, NO_BOSS
 from fleets.models import EveFleet
 
@@ -31,7 +32,7 @@ def start_fleet(
     request, fleet_id: int, payload: Optional[StartFleetRequest] = None
 ):
     fleet = EveFleet.objects.get(id=fleet_id)
-    if request.user != fleet.created_by:
+    if not is_fleet_fc(request.user, fleet):
         return 403, ErrorResponse.warn(
             "Not authorized to start this fleet",
             f"User {request.user.username} does not have permission to start tracking fleet {fleet_id}",

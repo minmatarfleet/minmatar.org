@@ -19,6 +19,7 @@ from market.endpoints.schemas import (
     MarketContractSellerResponse,
 )
 from market.helpers.contract_stock import outstanding_stock_q
+from market.helpers.public_markets import public_market_ids
 from market.helpers.readiness import fitting_readiness
 from market.models import (
     EveMarketContract,
@@ -148,6 +149,8 @@ def fetch_eve_market_contracts(request, location_id: int):
     try:
         location = EveLocation.objects.get(location_id=location_id)
     except EveLocation.DoesNotExist:
+        return []
+    if not public_market_ids([location_id]):
         return []
 
     contracts_at_location = EveMarketContract.objects.filter(

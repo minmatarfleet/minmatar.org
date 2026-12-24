@@ -15,6 +15,7 @@ from app.throttles import CallerRateThrottle
 from authentication import AuthBearer, AuthOptional
 from fleets.endpoints.helpers import _fleet_authorized
 from fleets.models import EveFleet
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.helpers.private_visibility import private_fleet_hidden_from
 from fittings.models import EveFitting
 
@@ -300,8 +301,8 @@ def get_saved_log(request, log_id: int):
     try:
         db_log = CombatLog.objects.get(id=log_id)
 
-        if db_log.fleet:
-            fc_id = db_log.fleet.created_by_id
+        if db_log.fleet and is_fleet_fc(request.user, db_log.fleet):
+            fc_id = request.user.id
         else:
             fc_id = None
 

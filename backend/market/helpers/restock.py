@@ -30,6 +30,7 @@ from eveuniverse.models import EveType
 from fittings.eft import item_quantities
 from fittings.models import EveFitting
 from market.helpers.contract_stock import outstanding_stock_q
+from market.helpers.public_markets import public_market_ids
 from market.helpers.contracts import finished_contract_volume_by_fitting
 from market.helpers.health_common import (
     VOLUME_DAYS_7,
@@ -72,11 +73,18 @@ CONTRACTS = CachedRollup(
 
 
 def restock_location(location_id: int | None = None) -> EveLocation | None:
-    """The market to restock: the one asked for, or the first active one."""
-    locations = EveLocation.objects.filter(market_active=True)
+    """The market to restock: the one asked for, or the first active one.
+    Never the deployment staging: these pages are public and name it."""
+    locations = EveLocation.objects.filter(market_active=True).exclude(
+        deployment_active=True, staging_active=False
+    )
     if location_id is not None:
         locations = locations.filter(location_id=location_id)
-    # The home staging first: a deployment's market may be tracked too.
+    locations = locations.filter(
+        location_id__in=public_market_ids(
+            locations.values_list("location_id", flat=True)
+        )
+    )
     return locations.order_by("-staging_active", "location_id").first()
 
 
