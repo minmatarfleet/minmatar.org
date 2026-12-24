@@ -31,6 +31,7 @@ def _group(eve_id: int, name: str, standing: str = "") -> IntelEntity:
         kind=IntelEntity.Kind.ALLIANCE,
         eve_id=eve_id,
         name=name,
+        sightings=1,
         # Read already: the page must not queue zKillboard here.
         status=IntelEntity.Status.DONE,
         investigated_at=now,
