@@ -124,6 +124,7 @@ from market.endpoints.fitting_buy_orders.get_orders import (
 )
 from market.endpoints.get_market_health import get_market_health_endpoint
 from market.endpoints.get_sell_orders import get_sell_orders
+from market.endpoints.hubs.get_hub_expectations import get_hub_expectations
 from market.endpoints.hubs.list_hubs import list_hubs
 from market.endpoints.seeding.get_fits import get_seeding_fits
 from market.endpoints.seeding.get_items import get_seeding_items
@@ -187,6 +188,29 @@ def simple_settings(data: dict) -> dict:
             if isinstance(value, (bool, int, float, str))
         }
     }
+
+
+def _stock(data: dict, tracked: bool) -> dict:
+    """A hub's fits by list, under the names change_market_tracking takes."""
+    return {
+        name: [
+            {key: row[key] for key in ("fitting_id", "fitting_name", *more)}
+            for row in data[rows]
+            if row["tracked"] is tracked
+        ]
+        for name, rows, more in (
+            ("contracts", "contracts", ("current",)),
+            ("market", "fittings", ()),
+        )
+    }
+
+
+def tracked_stock(data: dict) -> dict:
+    return {**_stock(data, True), "items": data["items"]}
+
+
+def stock_not_tracked(data: dict) -> dict:
+    return _stock(data, False)
 
 
 @dataclass(frozen=True)
@@ -609,12 +633,18 @@ READ_TOOLS = (
     ReadTool(
         "get_market",
         AgentArea.MARKET,
-        "The alliance's markets. Sections: hubs (default), for_sale (stock "
+        "The alliance's markets. Sections: hubs (default, for the Market "
+        "group), tracked (what a hub keeps in stock) and not_tracked (the "
+        "fits it could), both for the Market group too, for_sale (stock "
         "and prices at a hub), health (how well a hub is stocked), to_bring "
         "(items worth bringing), fits_to_bring (fitted ships worth "
         "bringing), fitting_orders (fitting buy orders).",
         {
             "hubs": Section(list_hubs),
+            "tracked": Section(get_hub_expectations, trim=tracked_stock),
+            "not_tracked": Section(
+                get_hub_expectations, trim=stock_not_tracked
+            ),
             "for_sale": Section(get_sell_orders, needs=("location_id",)),
             "health": Section(get_market_health_endpoint),
             "to_bring": Section(get_seeding_items),

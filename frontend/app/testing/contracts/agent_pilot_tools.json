@@ -36,6 +36,12 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "change_market_tracking": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "market_manager"
+    },
     "change_my_preferences": {
       "admin": false,
       "area": "tasks",
