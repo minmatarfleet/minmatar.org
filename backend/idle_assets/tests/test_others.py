@@ -12,20 +12,22 @@ from django.utils import timezone
 
 from eveonline.models import EveCharacter, EveLocation, EvePlayer
 from groups.models import UserCommunityStatus
+from idle_assets.endpoints import get_overview
 from idle_assets.helpers import asks
 from idle_assets.models import (
     AssetAsk,
     AssetOrganizer,
     AssetsRecord,
+    HullUse,
     PrivateAssets,
 )
+from idle_assets.tasks import refresh_hull_uses_task
 from idle_assets.tests.base import (
     AEON,
     DAL_STATION,
     DRAKE,
     HEK_STATION,
     KEEPSTAR,
-    LANCER,
     LASER,
     MILLION,
     OGRE,
@@ -43,10 +45,9 @@ from notifications.models import NotificationDelivery
 from notifications.registry import get_type
 
 LISTS = (
-    "/capitals",
-    "/capitals/pilots",
-    "/doctrine-ships",
-    f"/doctrine-ships/{TYPHOON}/pilots",
+    "/overview?by=pilot",
+    f"/ships?by=ship&key={REVELATION}",
+    f"/ships/ask?by=ship&key={REVELATION}",
     "/items",
     f"/items/{LASER}/pilots",
 )
@@ -74,6 +75,7 @@ class OthersBase(IdleAssetsBase):
         FittingBuyOrderItem.objects.create(
             order=order, eve_type_id=LASER, needed_qty=600, buy_qty=600
         )
+        self.refresh()
 
     def stock(self, user, type_id, quantity, location_id=KEEPSTAR):
         CharacterStock.objects.create(
@@ -93,7 +95,13 @@ class OthersBase(IdleAssetsBase):
         return self.halla
 
     def names(self, path, user):
-        return sorted({row["pilot_name"] for row in self.read(path, user)})
+        page = self.read(path, user)
+        if isinstance(page, dict):
+            page = page.get("groups") or page.get("pilots") or page["ships"]
+        return sorted({row.get("pilot_name") or row["name"] for row in page})
+
+    def total(self, tab, user):
+        return self.read(f"/{tab}/overview", user)["ships"]
 
     def status(self, path, user):
         return self.call("get", path, user).status_code
@@ -154,11 +162,9 @@ class WhoSeesWhatTests(OthersBase):
 
     def test_a_director_sees_their_own_corporation_only(self):
         director = self.director()
-        for path in (
-            "/capitals/pilots",
-            f"/doctrine-ships/{TYPHOON}/pilots",
-            f"/items/{LASER}/pilots",
-        ):
+        for path in LISTS:
+            if path == "/items":
+                continue
             with self.subTest(path=path):
                 self.assertEqual(
                     ["Jorn Vask", "Mira Tash"],
@@ -179,52 +185,72 @@ class WhoSeesWhatTests(OthersBase):
 
     def test_losing_the_role_ends_it_on_the_next_request(self):
         director = self.director()
-        self.assertEqual(200, self.status("/corporation/capitals", director))
+        self.assertEqual(200, self.status("/corporation/overview", director))
         self.corporation.directors.clear()
-        self.assertEqual(404, self.status("/corporation/capitals", director))
+        self.assertEqual(404, self.status("/corporation/overview", director))
 
     def test_a_director_who_left_is_out_before_the_roles_are_read_again(self):
         director = self.director()
         EveCharacter.objects.filter(user=director).update(
             corporation_id=self.other_corporation.corporation_id
         )
-        self.assertEqual(404, self.status("/corporation/capitals", director))
+        self.assertEqual(404, self.status("/corporation/overview", director))
         self.assertFalse(self.read("/access", director)["corporation"])
 
     def test_an_organizer_sees_the_alliance_without_supers(self):
         organizer = self.organizer()
-        page = self.read("/alliance/capitals", organizer)
-        self.assertEqual((3, 3), (page["idle"], page["total"]))
-        self.assertFalse(page["sees_supers"])
-        self.assertEqual(0, page["places"][0]["supers"])
-        rows = self.read("/alliance/capitals/pilots", organizer)
-        self.assertEqual({REVELATION}, {row["type_id"] for row in rows})
-        self.assertEqual(404, self.status("/corporation/capitals", organizer))
-
-    def test_a_superuser_sees_supers_and_private_pilots(self):
-        PrivateAssets.objects.create(user=self.pilot)
-        page = self.read("/alliance/capitals", self.root)
-        self.assertEqual((6, 3), (page["total"], page["places"][0]["supers"]))
-        self.assertIn(
-            "Mira Tash", self.names("/alliance/capitals/pilots", self.root)
+        page = self.read("/alliance/overview?by=ship", organizer)
+        self.assertEqual(
+            [("Revelation", 3), ("Typhoon", 6)],
+            [(row["name"], row["ships"]) for row in page["groups"]],
         )
-        self.assertTrue(self.read("/access", self.root)["settings"])
+        self.assertEqual(
+            (9, 3, 2),
+            tuple(page[key] for key in ("ships", "pilots", "corporations")),
+        )
+        self.assertEqual(
+            404, self.status(f"/alliance/ships?by=ship&key={AEON}", organizer)
+        )
+        self.assertEqual(404, self.status("/corporation/overview", organizer))
+
+    def test_a_superuser_is_not_an_organizer(self):
+        for path in LISTS:
+            with self.subTest(path=path):
+                self.assertEqual(
+                    404, self.status(f"/alliance{path}", self.root)
+                )
+        access = self.read("/access", self.root)
+        self.assertEqual(
+            (False, True), (access["alliance"], access["settings"])
+        )
+        # On the list they see what every organizer sees.
+        self.organizer(self.root)
+        PrivateAssets.objects.create(user=self.pilot)
+        self.assertEqual(
+            ["Jorn Vask", "Sten Orlo"],
+            self.names("/alliance/overview?by=pilot", self.root),
+        )
+        self.assertEqual(6, self.total("alliance", self.root))
 
     def test_private_pilots_are_out_of_names_and_totals(self):
         PrivateAssets.objects.create(user=self.pilot)
         organizer = self.organizer()
-        self.assertEqual(
-            2, self.read("/alliance/capitals", organizer)["total"]
-        )
-        self.assertEqual(
-            4, self.read("/alliance/doctrine-ships", organizer)["far"]
-        )
+        self.assertEqual(6, self.total("alliance", organizer))
         (item,) = self.read("/alliance/items", organizer)["items"]
         self.assertEqual(80, item["have"])
-        for path in LISTS[1::2]:
+        for path in LISTS:
+            if path == "/items":
+                continue
             self.assertEqual(
                 ["Jorn Vask", "Sten Orlo"],
                 self.names(f"/alliance{path}", organizer),
+            )
+        for path in ("ships", "ships/ask"):
+            self.assertEqual(
+                404,
+                self.status(
+                    f"/alliance/{path}?by=pilot&key={self.pilot.id}", organizer
+                ),
             )
 
     def test_leaving_or_going_on_leave_ends_an_organizers_view(self):
@@ -232,12 +258,12 @@ class WhoSeesWhatTests(OthersBase):
         character = organizer.evecharacter_set.first()
         character.alliance_id = OUTSIDE_ALLIANCE
         character.save()
-        self.assertEqual(404, self.status("/alliance/capitals", organizer))
+        self.assertEqual(404, self.status("/alliance/overview", organizer))
         character.alliance_id = self.pilot.evecharacter_set.first().alliance_id
         character.save()
-        self.assertEqual(200, self.status("/alliance/capitals", organizer))
+        self.assertEqual(200, self.status("/alliance/overview", organizer))
         UserCommunityStatus.objects.create(user=organizer, status="on_leave")
-        self.assertEqual(403, self.status("/alliance/capitals", organizer))
+        self.assertEqual(403, self.status("/alliance/overview", organizer))
 
     def test_a_pilot_who_left_is_no_longer_listed(self):
         organizer = self.organizer()
@@ -246,7 +272,7 @@ class WhoSeesWhatTests(OthersBase):
         )
         self.assertEqual(
             ["Jorn Vask", "Mira Tash"],
-            self.names("/alliance/capitals/pilots", organizer),
+            self.names("/alliance/overview", organizer),
         )
 
     def test_ships_at_an_undisclosed_deployment_are_left_out(self):
@@ -268,24 +294,31 @@ class WhoSeesWhatTests(OthersBase):
             solar_system_name="Dal",
         )
         self.own(self.pilot, REVELATION, next_door.location_id)
-        page = self.read("/alliance/capitals", organizer)
-        self.assertEqual(3, page["total"])
+        self.assertEqual(9, self.total("alliance", organizer))
         self.assertEqual(
-            8, self.read("/alliance/capitals", self.root)["total"]
+            404,
+            self.status(
+                f"/alliance/ships?by=place&key={DAL_STATION}", organizer
+            ),
         )
 
     def test_opening_is_recorded_without_a_pilots_name(self):
         organizer = self.organizer()
-        self.read("/alliance/capitals", organizer)
-        self.assertEqual(0, AssetsRecord.objects.count())
-        self.read(
-            f"/alliance/capitals/pilots?location_id={HEK_STATION}", organizer
-        )
-        row = AssetsRecord.objects.get()
+        self.ships("alliance", organizer, by="pilot", key=self.pilot.id)
+        self.ships("alliance", organizer, by="place", key=HEK_STATION)
+        self.read("/alliance/overview?by=corporation", organizer)
         self.assertEqual(
-            (organizer, "opened", "Idle capitals (alliance) in Hek"),
-            (row.by, row.action, row.what),
+            {
+                (organizer.id, "opened", "One pilot's ships (alliance)"),
+                (organizer.id, "opened", "Ships in Hek (alliance)"),
+                (organizer.id, "opened", "Assets by corporation (alliance)"),
+            },
+            set(AssetsRecord.objects.values_list("by", "action", "what")),
         )
+        self.read("/mine/overview", organizer)
+        self.assertEqual(3, AssetsRecord.objects.count())
+        self.read("/alliance/overview?by=pilot&offset=1", organizer)
+        self.assertEqual(4, AssetsRecord.objects.count())
 
     def test_only_superusers_read_the_record(self):
         staff = self.make_pilot("Clerk", 120, is_staff=True)
@@ -308,8 +341,11 @@ class WhoSeesWhatTests(OthersBase):
     def test_an_unknown_place_or_hull_is_not_found(self):
         organizer = self.organizer()
         for path in (
-            f"/capitals/pilots?location_id={DAL_STATION}",
-            f"/doctrine-ships/{DRAKE}/pilots",
+            f"/ships?by=place&key={DAL_STATION}",
+            f"/ships?by=ship&key={DRAKE}",
+            f"/ships/ask?by=ship&key={DRAKE}",
+            "/ships?by=pilot&key=999999",
+            "/overview?corporation_id=999999",
             f"/items/{OGRE}/pilots",
         ):
             with self.subTest(path=path):
@@ -319,40 +355,147 @@ class WhoSeesWhatTests(OthersBase):
 
 
 class ListTests(OthersBase):
-    def test_capitals_flown_lately_count_but_are_not_idle(self):
+    def test_why_each_ship_is_idle(self):
         organizer = self.organizer()
+        self.own(self.pilot, DRAKE, HEK_STATION)
+        self.own(self.jorn, DRAKE, HEK_STATION, in_asset_safety=True)
         self.flew(self.pilot, REVELATION, days_ago=10)
         self.flew(self.jorn, REVELATION, days_ago=170)
-        page = self.read("/alliance/capitals", organizer)
-        (place,) = page["places"]
+        self.refresh()
+        page = self.read("/alliance/overview", organizer)
         self.assertEqual(
-            ("Hek", 3, 2, 3),
-            (
-                place["place"]["system_name"],
-                place["dreadnoughts"],
-                place["idle"],
-                place["total"],
-            ),
+            {
+                "wrong_place": (8, 2 * 3000 * MILLION + 6 * 200 * MILLION),
+                "never_used": (1, 50 * MILLION),
+                "not_used_lately": (0, 0),
+                "cannot_fly": (0, 0),
+                "in_safety": (1, 50 * MILLION),
+            },
+            {
+                row["reason"]: (row["ships"], row["worth"])
+                for row in page["reasons"]
+            },
         )
         rows = {
-            row["pilot_name"]: row["last_flown"]
-            for row in self.read("/alliance/capitals/pilots", organizer)
+            row["pilot_name"]: (row["reason"], row["last_used"])
+            for row in self.ships("alliance", organizer, key=REVELATION)
         }
-        flown = (timezone.now() - timedelta(days=170)).date().isoformat()
-        self.assertEqual({"Jorn Vask": flown, "Sten Orlo": None}, rows)
 
-    def test_a_lancer_is_a_dreadnought_among_the_capitals(self):
-        self.own(self.pilot, LANCER, DAL_STATION)
-        places = self.read("/alliance/capitals", self.organizer())["places"]
+        def day(days_ago):
+            at = timezone.now() - timedelta(days=days_ago)
+            return at.date().isoformat()
+
         self.assertEqual(
-            {HEK_STATION: (3, 3), DAL_STATION: (1, 1)},
             {
-                row["place"]["location_id"]: (
-                    row["dreadnoughts"],
-                    row["total"],
-                )
-                for row in places
+                "Mira Tash": (None, day(10)),
+                "Jorn Vask": ("wrong_place", day(170)),
+                "Sten Orlo": ("wrong_place", None),
             },
+            rows,
+        )
+        self.assertEqual(
+            ["Jorn Vask"],
+            self.names("/alliance/overview?reason=in_safety", organizer),
+        )
+
+    def test_a_hull_we_have_not_looked_at_has_no_reason(self):
+        organizer = self.organizer()
+        HullUse.objects.all().delete()
+        self.own(self.pilot, DRAKE, HEK_STATION, in_asset_safety=True)
+        page = self.read("/alliance/overview", organizer)
+        self.assertEqual(
+            {"in_safety"},
+            {row["reason"] for row in page["reasons"] if row["ships"]},
+        )
+        for row in self.ships("alliance", organizer):
+            self.assertIsNone(row["reason"])
+
+    def test_the_task_forgets_who_left(self):
+        self.assertTrue(HullUse.objects.filter(user=self.sten).exists())
+        EveCharacter.objects.filter(user=self.sten).update(
+            alliance_id=OUTSIDE_ALLIANCE
+        )
+        refresh_hull_uses_task()
+        self.assertFalse(HullUse.objects.filter(user=self.sten).exists())
+        self.assertTrue(HullUse.objects.filter(user=self.jorn).exists())
+
+    def test_a_corporation_leads_to_its_pilots(self):
+        organizer = self.organizer()
+        page = self.read("/alliance/overview?by=corporation", organizer)
+        self.assertEqual(
+            {(501, "Corporation 501", 2), (502, "Corporation 502", 1)},
+            {
+                (row["key"], row["name"], row["pilots"])
+                for row in page["groups"]
+            },
+        )
+        page = self.read("/alliance/overview?corporation_id=502", organizer)
+        self.assertEqual(
+            (502, "Corporation 502", 3),
+            (page["corporation_id"], page["corporation_name"], page["ships"]),
+        )
+        self.assertEqual(["Sten Orlo"], [r["name"] for r in page["groups"]])
+
+    def test_fifty_pilots_at_a_time(self):
+        organizer = self.organizer()
+        with patch.object(get_overview, "GROUPS_A_PAGE", 2):
+            first = self.read("/alliance/overview", organizer)
+            rest = self.read("/alliance/overview?offset=2", organizer)
+        self.assertEqual((2, 1), (len(first["groups"]), first["more"]))
+        self.assertEqual((1, 0), (len(rest["groups"]), rest["more"]))
+        self.assertEqual(
+            {"Mira Tash", "Jorn Vask", "Sten Orlo"},
+            {row["name"] for row in first["groups"] + rest["groups"]},
+        )
+
+    def test_who_can_be_asked(self):
+        """Not what is in asset safety, where we fly, or not idle."""
+        organizer = self.organizer()
+        for place, extra in (
+            (KEEPSTAR, {}),
+            (DAL_STATION, {"in_asset_safety": True}),
+        ):
+            self.own(self.pilot, DRAKE, place, **extra)
+        self.flew(self.pilot, TYPHOON, days_ago=1)
+        self.refresh()
+        path = f"?by=pilot&key={self.pilot.id}"
+        self.assertEqual(
+            1, self.read(f"/alliance/ships{path}", organizer)["askable"]
+        )
+        page = self.read(f"/alliance/ships/ask{path}", organizer)
+        self.assertEqual(
+            [("Revelation", 1, "Hek")],
+            [
+                (row["type_name"], row["count"], row["system_name"])
+                for row in page["pilots"]
+            ],
+        )
+        self.assertEqual(
+            ["Amamake"], [row["name"] for row in page["stagings"]]
+        )
+
+    def test_who_was_asked_makes_room_for_the_next(self):
+        organizer = self.organizer()
+        path = f"/alliance/ships/ask?by=ship&key={TYPHOON}"
+        other = self.make_pilot("Second", 881)
+        for user, count in ((self.pilot, 5), (other, 1)):
+            self.own(user, TYPHOON, DAL_STATION, count)
+        self.refresh()
+        with patch("idle_assets.endpoints.get_ships_to_ask.ASKS_A_DAY", 1):
+            page = self.read(path, organizer)
+            (first,) = page["pilots"]
+            AssetAsk.objects.create(
+                pilot_id=first["user_id"],
+                asked_by=organizer,
+                kind=AssetAsk.Kind.SHIP,
+                type_id=TYPHOON,
+                count=1,
+                from_location_id=first["location_id"],
+            )
+            (second,) = self.read(path, organizer)["pilots"]
+        self.assertNotEqual(
+            (first["user_id"], first["location_id"]),
+            (second["user_id"], second["location_id"]),
         )
 
     def test_an_order_for_a_hull_shows_nobodys(self):
@@ -373,44 +516,17 @@ class ListTests(OthersBase):
                     self.status(f"/alliance/items/{hull}/pilots", organizer),
                 )
 
-    def test_a_place_where_everybody_flies_is_left_out(self):
-        organizer = self.organizer()
-        self.own(self.halla, REVELATION, DAL_STATION)
-        self.flew(self.halla, REVELATION, days_ago=1)
-        places = self.read("/alliance/capitals", organizer)["places"]
-        self.assertEqual(
-            [HEK_STATION], [row["place"]["location_id"] for row in places]
-        )
-
     def test_a_pilot_without_a_main_still_has_a_row(self):
         EvePlayer.objects.filter(user=self.sten).delete()
-        rows = self.read("/alliance/capitals/pilots", self.organizer())
-        self.assertIn(self.sten.username, {row["pilot_name"] for row in rows})
+        self.assertIn(
+            self.sten.username,
+            self.names("/alliance/overview", self.organizer()),
+        )
 
     def test_nobody_is_asked_to_sell_to_their_own_order(self):
         self.stock(self.halla, LASER, 500)
         (item,) = self.read("/alliance/items", self.organizer())["items"]
         self.assertEqual(120, item["have"])
-
-    def test_doctrine_ships_at_staging_and_elsewhere(self):
-        organizer = self.organizer()
-        self.own(self.pilot, TYPHOON, KEEPSTAR)
-        self.flew(self.sten, TYPHOON, days_ago=1)
-        page = self.read("/alliance/doctrine-ships", organizer)
-        self.assertEqual(
-            ["Amamake"], [row["name"] for row in page["stagings"]]
-        )
-        (ship,) = page["ships"]
-        self.assertEqual(([1], 4), (ship["at"], ship["elsewhere"]))
-        self.assertEqual(
-            [("Jorn Vask", 2, "Hek"), ("Mira Tash", 2, "Hek")],
-            [
-                (row["pilot_name"], row["count"], row["system_name"])
-                for row in self.read(
-                    f"/alliance/doctrine-ships/{TYPHOON}/pilots", organizer
-                )
-            ],
-        )
 
     def test_items_our_orders_need(self):
         organizer = self.organizer()
@@ -436,6 +552,7 @@ class ListTests(OthersBase):
             self.own(user, REVELATION, DAL_STATION)
             self.own(user, TYPHOON, DAL_STATION)
             self.stock(user, LASER, 1)
+        self.refresh()
         self.assertLessEqual(queries(), few)
 
 
@@ -487,7 +604,9 @@ class AskTests(OthersBase):
         self.assertEqual([], self.read("/mine", self.pilot)["asks"])
         rows = {
             row["pilot_name"]: row["answer"]
-            for row in self.read("/alliance/capitals/pilots", self.halla)
+            for row in self.read(
+                f"/alliance/ships/ask?by=ship&key={REVELATION}", self.halla
+            )["pilots"]
         }
         self.assertEqual("moving", rows["Mira Tash"])
         self.assertIsNone(rows["Jorn Vask"])

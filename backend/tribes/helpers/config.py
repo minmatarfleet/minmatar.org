@@ -59,6 +59,15 @@ def can_grant(user) -> bool:
     return can_configure(user) and bool(getattr(user, "is_superuser", False))
 
 
+def can_link_channel(user) -> bool:
+    """Superusers only, so nobody looks through or posts into channels that
+    aren't theirs (BearThatCares, Dec 24, 2026)."""
+    return bool(getattr(user, "is_superuser", False))
+
+
+LINK_REFUSED = "Only superusers can choose a Discord channel."
+
+
 CONFIGURE_REFUSED = (
     "Only superusers and staff with the tribes.change_tribegroup permission "
     "can change this."
@@ -110,6 +119,8 @@ def update_tribe_details(
             if discord_channel_id is not None and discord_channel_id <= 0:
                 raise StructureError("That isn't a Discord channel id.")
             if discord_channel_id != tribe.discord_channel_id:
+                if not can_link_channel(by):
+                    raise StructureError(LINK_REFUSED, status_code=403)
                 changes_before["discord_channel_id"] = tribe.discord_channel_id
                 changes_after["discord_channel_id"] = discord_channel_id
                 tribe.discord_channel_id = discord_channel_id

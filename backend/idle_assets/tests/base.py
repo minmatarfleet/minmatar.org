@@ -41,6 +41,7 @@ from groups.management.commands.sync_pilot_features import (
     Command as SyncFeatures,
 )
 from groups.models import AffiliationType, PilotFeature, UserAffiliation
+from idle_assets.helpers.hull_use import refresh_hull_uses
 
 BASE = "/api/idle-assets"
 MILLION = 1_000_000
@@ -77,7 +78,7 @@ class IdleAssetsBase(TestCase):
         self.next_id = 1000
         self._universe()
         for where in (
-            "helpers.ships",
+            "helpers.overview",
             "helpers.items",
             "helpers.others",
             "helpers.exports",
@@ -272,6 +273,16 @@ class IdleAssetsBase(TestCase):
             join_time=at, last_seen_at=at
         )
         return member
+
+    def ships(self, tab, user, by="ship", key=TYPHOON, **extra):
+        """The rows inside one group."""
+        query = "".join(f"&{name}={value}" for name, value in extra.items())
+        page = self.read(f"/{tab}/ships?by={by}&key={key}{query}", user)
+        return page["ships"]
+
+    def refresh(self):
+        """What the task does every few hours."""
+        refresh_hull_uses()
 
     def doctrine(self, type_id, *locations, name="Doctrine"):
         fitting = EveFitting.objects.create(

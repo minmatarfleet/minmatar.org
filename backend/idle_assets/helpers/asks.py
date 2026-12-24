@@ -17,10 +17,9 @@ from idle_assets.helpers.access import FEATURE
 from idle_assets.helpers.others import (
     ASK_LASTS,
     Pile,
-    capitals,
-    doctrine_ships,
     needed_from_pilots,
 )
+from idle_assets.helpers.overview import askable, holdings
 from idle_assets.helpers.places import Staging, places, viewer_stagings
 from idle_assets.helpers.scopes import Scope, record
 from idle_assets.models import AssetAsk, AssetsRecord
@@ -64,13 +63,12 @@ class Asked:
 def _visible(scope: Scope, viewer, kind: str, type_ids: set[int]) -> dict:
     """Key -> pile of everything this person may ask about."""
     if kind == AssetAsk.Kind.ITEM:
-        piles = needed_from_pilots(scope)[1]
+        seen = {pile.key: pile for pile in needed_from_pilots(scope)[1]}
     else:
-        piles = [
-            *capitals(scope).idle,
-            *doctrine_ships(scope, viewer_stagings(viewer)).far,
-        ]
-    return {pile.key: pile for pile in piles if pile.type_id in type_ids}
+        seen = askable(holdings(viewer, scope), viewer_stagings(viewer))
+    return {
+        key: pile for key, pile in seen.items() if pile.type_id in type_ids
+    }
 
 
 def _askable(piles: list[Pile], to: Staging | None) -> list[Pile]:

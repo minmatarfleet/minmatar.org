@@ -168,9 +168,15 @@ def create_tribe(
         # Wiring a tribe to Discord is a configuration right, not People
         # Team's; refuse before anything is created.
         # pylint: disable-next=import-outside-toplevel
-        from tribes.helpers.config import require_configure
+        from tribes.helpers.config import (
+            LINK_REFUSED,
+            can_link_channel,
+            require_configure,
+        )
 
         require_configure(by)
+        if discord_channel_id is not None and not can_link_channel(by):
+            raise StructureError(LINK_REFUSED, status_code=403)
     name = _clean_name(name)
     slug = slugify(slug or name)[:128]
     if not slug:

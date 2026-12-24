@@ -12,7 +12,12 @@ from tribes.endpoints.publishing.schemas import (
 )
 from tribes.endpoints.publishing.serializers import serialize_publishing
 from tribes.helpers import user_can_manage_group
-from tribes.helpers.config import can_configure, toggle_changes
+from tribes.helpers.config import (
+    LINK_REFUSED,
+    can_configure,
+    can_link_channel,
+    toggle_changes,
+)
 from tribes.helpers.config_log import log_change
 from tribes.helpers.discord_channels import channels_of_kind
 from tribes.models import TribeGroup, TribeGroupMembership
@@ -25,7 +30,7 @@ ROUTE_SPEC = {
         "Managers of the group only. Every field is optional. Chosen "
         "publishers are given as character ids of active members. The "
         "fleets, events, open-fleets and alliance-posts switches change "
-        "only with tribes.configure."
+        "only with tribes.configure, and the channel only for superusers."
     ),
     "response": {
         200: TribeGroupPublishingSchema,
@@ -159,6 +164,12 @@ def patch_group_publishing(
     if isinstance(publishers, tuple):
         return publishers
     if "discord_channel_id" in payload.model_fields_set:
+        # Sent back unchanged is fine, as with the switches.
+        if (
+            payload.discord_channel_id != group.discord_channel_id
+            and not can_link_channel(request.user)
+        ):
+            return 403, {"detail": LINK_REFUSED}
         error = _channel_error(payload.discord_channel_id)
         if error:
             return error
@@ -177,4 +188,4 @@ def patch_group_publishing(
             )
         for kind, user_ids in publishers.items():
             getattr(group, f"{kind}_publishers").set(user_ids)
-    return 200, serialize_publishing(group)
+    return 200, serialize_publishing(group, request.user)

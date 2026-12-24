@@ -20,6 +20,7 @@ from manage_hub.assistant_requests import (
     approve,
     current_values,
     may_answer,
+    one_off,
     sees_values,
     turn_down,
     waiting_for,
@@ -83,6 +84,7 @@ class RequestChangeResponse(Schema):
     asked_from: Any = None
     hidden: bool = False
     new: Any = None
+    # "text": both values are sentences a person reads.
     unit: str
     # Whether the thing it changes still exists.
     exists: bool
@@ -162,7 +164,7 @@ def _detail(user, request) -> RequestResponse:
     people = _people([request.asked_by, request.decided_by])
     waiting = request.is_waiting
     shown = sees_values(user, request)
-    now = current_values(request) if waiting else {}
+    now = current_values(request, user) if waiting else {}
     state = request.state
     if state == AssistantRequest.State.WAITING and not waiting:
         state = AssistantRequest.State.EXPIRED
@@ -185,7 +187,7 @@ def _detail(user, request) -> RequestResponse:
                 unit=(
                     ACTIONS[change.action].fields.get(change.field, "")
                     if change.action in ACTIONS
-                    else ""
+                    else "text" if one_off(request) else ""
                 ),
                 exists=not waiting or change.pk in now,
                 outcome=change.outcome,

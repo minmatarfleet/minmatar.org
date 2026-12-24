@@ -20,8 +20,10 @@ interface Props {
     group_id?:          number | null;
     /** The current name (rename, archive, restore). */
     name?:              string;
-    /** Superusers (tribes.configure): a new tribe also takes its Discord server and channel. */
+    /** tribes.configure: a new tribe also takes its Discord server. */
     configure?:         boolean;
+    /** Superusers: and its channel. */
+    can_link_channel?:  boolean;
     [propName: string]: any;
 }
 
@@ -31,6 +33,7 @@ const {
     group_id = null,
     name = '',
     configure = false,
+    can_link_channel = false,
     ...attributes
 } = Astro.props
 
@@ -144,10 +147,12 @@ import Textarea from '@components/blocks/Textarea.astro'
                                 <label for={`${form_id}-guild`}>{t('tribes.admin.tribe_guild')}</label>
                                 <Input id={`${form_id}-guild`} name="discord_guild_id" inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
                             </Flexblock>
-                            <Flexblock gap="var(--space-3xs)">
-                                <label for={`${form_id}-channel`}>{t('tribes.admin.tribe_channel')}</label>
-                                <Input id={`${form_id}-channel`} name="discord_channel_id" inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
-                            </Flexblock>
+                            {can_link_channel &&
+                                <Flexblock gap="var(--space-3xs)">
+                                    <label for={`${form_id}-channel`}>{t('tribes.admin.tribe_channel')}</label>
+                                    <Input id={`${form_id}-channel`} name="discord_channel_id" inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
+                                </Flexblock>
+                            }
                         </>
                     }
                     {(mode === 'new_tribe' || mode === 'new_group') &&

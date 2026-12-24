@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import AssetsPilots from '@components/blocks/idle_assets/AssetsPilots.astro'
-import { answered_pilots, capital_pilots, stagings } from '../../../fixtures/features/idle_assets'
+import { answered_pilots, idle_pilots, stagings } from '../../../fixtures/features/idle_assets'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -9,9 +9,9 @@ export default {
     component: AssetsPilots,
     parameters: {
         layout: 'fullscreen',
-        docs: { description: { component: 'Whose idle ships or items they are, inside an open row: a tick for each pilot to ask, the ask dialog, and what the asked ones answered.' } },
+        docs: { description: { component: 'Whose idle ships or items they are, of an item or under an open line: a tick for each pilot to ask, the ask dialog, and what the asked ones answered.' } },
     },
-    args: { pilots: capital_pilots, scope: 'alliance', view: 'capitals', stagings, id: 1022167642190 },
+    args: { pilots: idle_pilots, scope: 'alliance', fields: { by: 'place', key: '1022167642190' }, stagings, id: 'assets-pilots-place-1022167642190' },
 }
 
 export const Default = {
@@ -22,7 +22,7 @@ export const Default = {
         await waitFor(() => expect(ask).toHaveTextContent('Ask 3 pilots'))
         await userEvent.click(ask)
         const dialog = within(document.body)
-        await waitFor(() => expect(dialog.getByRole('heading', { name: 'Ask 3 pilots in Frarn' })).toBeVisible())
+        await waitFor(() => expect(dialog.getByRole('heading', { name: 'Ask 3 pilots' })).toBeVisible())
         await expect(dialog.getByRole('radio', { name: 'Amamake' })).toBeChecked()
         const form = dialog.getByRole('button', { name: 'Send on Discord' }).closest('form') as HTMLFormElement
         await waitFor(() => expect(new FormData(form).getAll('pilot')).toEqual(['1:19720:1022167642190', '3:19724:1022167642190', '4:19726:1022167642190']))
@@ -45,11 +45,12 @@ export const Answers = {
 /** Ticked until our orders have enough. */
 export const Items = {
     args: {
-        view: 'items',
-        id: 3057,
+        items: true,
+        id: 'assets-pilots-item-3057',
+        fields: { item: '3057' },
         need: 300,
         stagings: [],
-        pilots: capital_pilots.map((pilot, index) => ({ ...pilot, type_id: 3057, type_name: 'Mega Pulse Laser II', count: 210 - index * 20 })),
+        pilots: idle_pilots.map((pilot, index) => ({ ...pilot, type_id: 3057, type_name: 'Mega Pulse Laser II', count: 210 - index * 20 })),
     },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
@@ -60,7 +61,7 @@ export const Items = {
 
 /** Capitals already at the only staging: nothing to ask. */
 export const AtStaging = {
-    args: { id: stagings[0].location_id, stagings: [stagings[0]], pilots: capital_pilots.map((pilot) => ({ ...pilot, system_name: stagings[0].name })) },
+    args: { stagings: [stagings[0]], pilots: idle_pilots.map((pilot) => ({ ...pilot, system_name: stagings[0].name })) },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.queryByRole('checkbox')).toBeNull()

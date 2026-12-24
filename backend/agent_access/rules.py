@@ -18,7 +18,7 @@ import logging
 import re
 import secrets
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from typing import Callable
 from urllib.parse import urlsplit
@@ -28,10 +28,19 @@ from django.db import transaction
 from django.utils import timezone
 
 from app.profanity import find_profanity
-from manage_hub.assistant_actions import ActionRefused, needs_approval
-from manage_hub.assistant_requests import Ask, change_settings, would_save
+from manage_hub.assistant_actions import (
+    SUPERUSERS,
+    ActionRefused,
+    needs_approval,
+)
+from manage_hub.assistant_requests import (
+    THE_PILOT,
+    Ask,
+    change_settings,
+    would_save,
+)
 
-from . import drafts, oauth
+from . import drafts, oauth, one_offs
 from .models import AgentChange, AgentPilotCall, AgentPilotSettings
 from .refusals import (
     A_DAY,
@@ -131,6 +140,21 @@ class Plan:
     # A change on a settings screen, which may have to wait for approval
     # (manage_hub.assistant_requests).
     ask: Ask | None = None
+    # Who decides, when it depends on what is changed: overrides the
+    # action's own (one_offs.py).
+    approver: str | None = None
+    # Filled in by `planned()`.
+    args: dict = field(default_factory=dict)
+
+
+# Action.approver, when each plan names its own.
+PLAN_SAYS = "@plan"
+_WHO_APPROVES = {
+    None: "nobody: on the site only",
+    PLAN_SAYS: "the group's chiefs or the corporation's CEO and directors",
+    THE_PILOT: "the pilot, on the site",
+    SUPERUSERS: "superusers",
+}
 
 
 @dataclass(frozen=True)
@@ -142,6 +166,11 @@ class Action:
     # A key of manage_hub.assistant_actions.ACTIONS: superusers choose its
     # mode on the site.
     setting: str = ""
+    # Who approves a one-off action, as manage_hub.assistant_requests names
+    # them: THE_PILOT, a tribe group's code, SUPERUSERS, or what
+    # `group_chiefs` and `corporation_leaders` answer. PLAN_SAYS: the plan
+    # has it. None: an assistant can't ask for this one.
+    approver: str | None = None
 
     @property
     def mode(self) -> str:
@@ -282,7 +311,8 @@ def guarded(name: str, about: tuple[str, ...], user, answer: Callable):
 def planned(tool: ChangeTool, user, args: dict) -> tuple[Action, Plan]:
     verb = args[tool.verb]
     action = tool.actions.get(verb) or Action(())
-    if action.mode != RIGHT_AWAY and not action.setting:
+    one_off = action.mode != RIGHT_AWAY and not action.setting
+    if one_off and action.approver is None:
         raise RuleRefused(
             APPROVAL,
             f"{tool.name} with {tool.verb} {verb} needs a person's approval, "
@@ -298,6 +328,11 @@ def planned(tool: ChangeTool, user, args: dict) -> tuple[Action, Plan]:
         )
     if plan.text:
         check_text(plan.text, "text")
+    if one_off:
+        approver = action.approver if plan.approver is None else plan.approver
+        if approver == PLAN_SAYS:
+            raise ValueError(f"{tool.name} {verb}: its plan names no approver")
+        plan = replace(plan, approver=approver, args=_change_args(args))
     return action, plan
 
 
@@ -312,7 +347,9 @@ def _hash(code: str) -> str:
 def _preview(tool: ChangeTool, principal, args: dict) -> dict:
     action, plan = planned(tool, principal.user, args)
     waits = action.mode != RIGHT_AWAY
-    if waits:
+    if waits and not plan.ask:
+        one_offs.check_room(principal.user, tool, args[tool.verb], plan)
+    elif waits:
         drafts.check_room(principal.user, plan.ask)
     else:
         check_left_today(principal.user)
@@ -346,10 +383,15 @@ def _preview(tool: ChangeTool, principal, args: dict) -> dict:
         f"call {tool.name} again with the same arguments plus this code, "
         "current, reason and answers. The code works once, for 10 minutes."
         + (
-            " It then goes on the pilot's draft: nothing changes until "
-            "send_request sends it and a person approves it."
-            if waits
-            else ""
+            ""
+            if not waits
+            else (
+                " It then goes on the pilot's draft: nothing changes until "
+                "send_request sends it and a person approves it."
+                if plan.ask
+                else " It then waits on the site: nothing changes until "
+                "a person approves it there."
+            )
         ),
     }
 
@@ -385,6 +427,8 @@ def _save(tool: ChangeTool, principal, args: dict, offered: Callable) -> dict:
     check_text(reason, "reason")
     answers = _answers(action, args.get("answers", ""))
     check_text(args.get("answers", ""), "answers")
+    if action.mode != RIGHT_AWAY and not plan.ask:
+        return one_offs.file(tool, change, plan, principal, reason, answers)
     if action.mode != RIGHT_AWAY:
         drafts.keep(change, plan, user, reason, answers)
         return _drafted(plan, user, offered())
@@ -569,8 +613,9 @@ def described(tools: list[ChangeTool]) -> dict:
     return {
         "how": "Call a change tool once to preview: nothing is saved. Read "
         "the preview, then call it again with the same arguments plus code, "
-        "current, reason and answers. A change that needs approval goes on "
-        "a draft: send_request sends the draft to the people who decide.",
+        "current, reason and answers. A change that needs approval waits "
+        "for a person on the site; a price goes on a draft first, and "
+        "send_request sends the draft to the people who decide.",
         "limits": {
             "code_lasts_minutes": int(CODE_LASTS.total_seconds() // 60),
             "reason_characters": f"{MIN_REASON} to {MAX_REASON}",
@@ -592,6 +637,15 @@ def described(tools: list[ChangeTool]) -> dict:
                 verb: {
                     "mode": action.mode,
                     "questions": list(action.questions),
+                    **(
+                        {
+                            "approved_by": _WHO_APPROVES.get(
+                                action.approver, "the group's chiefs"
+                            )
+                        }
+                        if action.mode != RIGHT_AWAY and not action.setting
+                        else {}
+                    ),
                 }
                 for verb, action in tool.actions.items()
             }
