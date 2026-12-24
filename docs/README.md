@@ -44,7 +44,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/ship-orders/README.md](design/ship-orders/README.md) | current | The approved Ship orders pages, built (#3882, [ship-orders.md](ship-orders.md)), and what differs from the images |
 | [design/idle-assets/README.md](design/idle-assets/README.md) | current | The approved idle assets pages (#3880). All of it is built, hidden ([idle-assets.md](idle-assets.md)): pilots, directors, executors and freighter exports, who sees what, why it launches hidden, phone layout and what it builds on |
 | [design/restock-task/README.md](design/restock-task/README.md) | current | The approved restock task: what to buy, then which ship gets what, on desktop and phone |
-| [design/sourcing/README.md](design/sourcing/README.md) | current | The approved Sourcing tab on Fitting orders, not built yet (#3889): items that spike or run out, posted for pilots to buy ahead at a fixed price: what changed while designing it, structure, how the numbers work, phone layout and what it builds on |
+| [design/sourcing/README.md](design/sourcing/README.md) | current | The approved Sourcing tab on Fitting orders, backend built (#3889, [market-sourcing.md](market-sourcing.md)): items that spike or run out, posted for pilots to buy ahead at a fixed price: what changed while designing it, structure, how the numbers work, phone layout and what it builds on |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/settings-changes.md](architecture/settings-changes.md) | current | Admin › Changes: how a settings save records its old and new values, who sees which change, what Undo does and refuses, and how to add a setting |
@@ -70,6 +70,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/nav-click-latency-plan.md](architecture/nav-click-latency-plan.md) | current | Faster nav clicks: gates cache, parallel backend calls, Campaigns and Fleets skeletons, and what was measured |
 | [market-pricing.md](market-pricing.md) | current | Which market price source to use where |
 | [market-seeding.md](market-seeding.md) | current | What to bring to a staging market, seeding orders, the live market report |
+| [market-sourcing.md](market-sourcing.md) | current | Sourcing: parts for fitting orders that pilots buy ahead of time: what is recommended, prices, limits, claims and how they end |
 | [ship-orders.md](ship-orders.md) | current | Ship orders: ordering fitted doctrine ships, supplying them, prices, contract checks, and turning it on |
 | [freight/pricing.md](freight/pricing.md) | current | Freight quotes: freeform formula, core routes, system bank, blocked stations, discount codes, PushX check |
 | [freight/ships.md](freight/ships.md) | current | Freight › Ships: moving doctrine ships in a capital's ship bay; booking, limits, contract checks, haulers, messages, and turning it on |

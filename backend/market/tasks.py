@@ -48,6 +48,8 @@ from market.models import (
 )
 from market.ship_orders.follow import follow_orders
 from market.ship_orders.messages import tell_suppliers
+from market.sourcing.follow import follow_claims
+from market.sourcing.recommend import refresh_recommendations
 
 logger = logging.getLogger(__name__)
 
@@ -645,3 +647,16 @@ def tell_ship_suppliers(order_id: int, but_id: int | None = None) -> None:
     ).first()
     if order is not None:
         tell_suppliers(order, but_id)
+
+
+@app.task(expires=10 * 60, exclusive=10 * 60)
+def follow_sourcing_claims() -> int:
+    """Match pilots' contracts to sourcing claims, and end the claims nobody
+    acted on. Reads stored orders, purchases and contracts: no ESI."""
+    return follow_claims()
+
+
+@app.task
+def refresh_sourcing_recommendations() -> int:
+    """Work out which parts spiked or were substituted in past orders."""
+    return refresh_recommendations()

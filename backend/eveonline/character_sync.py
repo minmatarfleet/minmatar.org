@@ -96,6 +96,10 @@ INDUSTRY_INTERVAL = timedelta(hours=1)
 # go. Also the two characters of a ship order a supplier is working on. A
 # handful of characters at a time.
 SHIP_HAUL_INTERVAL = timedelta(minutes=15)
+# A pilot who claimed items to source: did they put a buy order up, or buy?
+# Only until the site has seen it, so a few pilots for three days at most.
+SOURCING_ORDERS_INTERVAL = timedelta(hours=2)
+SOURCING_WALLET_INTERVAL = timedelta(hours=6)
 ON_LEAVE_INTERVAL = timedelta(hours=72)
 PI_PLANETS_INTERVAL = timedelta(hours=72)
 PI_TRIBE_GROUP_CODES = (
@@ -365,6 +369,10 @@ class Audiences:
     ship_haulers: set[int] = field(default_factory=set)
     ship_orders: set[int] = field(default_factory=set)
     export_buyers: set[int] = field(default_factory=set)
+    # Who pays for sourced items: every contract is made out to them.
+    sourcing_payers: set[int] = field(default_factory=set)
+    # Pilots whose claim the site has seen no buy order or purchase for.
+    sourcing_starters: set[int] = field(default_factory=set)
     job_assignees: set[int] = field(default_factory=set)
     on_leave: set[int] = field(default_factory=set)
     pi: set[int] = field(default_factory=set)
@@ -383,6 +391,8 @@ class Audiences:
             | self.ship_haulers
             | self.ship_orders
             | self.export_buyers
+            | self.sourcing_payers
+            | self.sourcing_starters
             | self.job_assignees
         )
 
@@ -395,15 +405,19 @@ class Audiences:
                 or pk in self.ship_haulers
                 or pk in self.ship_orders
                 or pk in self.export_buyers
+                or pk in self.sourcing_payers
             )
         if section == CONTRACT_ITEMS:
             return (
                 pk in self.ship_haulers
                 or pk in self.ship_orders
                 or pk in self.export_buyers
+                or pk in self.sourcing_payers
             )
         if section == INDUSTRY_JOBS:
             return pk in self.job_assignees
+        if section in (ORDERS, WALLET):
+            return pk in self.sourcing_starters
         return False
 
     def interval(self, section: Section, pk: int) -> timedelta:
@@ -416,8 +430,13 @@ class Audiences:
             pk in self.ship_haulers
             or pk in self.ship_orders
             or pk in self.export_buyers
+            or pk in self.sourcing_payers
         ):
             return SHIP_HAUL_INTERVAL
+        if name == ORDERS and pk in self.sourcing_starters:
+            return SOURCING_ORDERS_INTERVAL
+        if name == WALLET and pk in self.sourcing_starters:
+            return SOURCING_WALLET_INTERVAL
         if name == CONTRACTS and pk in self.contract_owners:
             return INDUSTRY_INTERVAL
         if name == INDUSTRY_JOBS and pk in self.job_assignees:
@@ -523,7 +542,7 @@ def load_audiences(character_pks: Iterable[int] | None = None) -> Audiences:
     from fleets.models import EveFleetInstanceMember
     from freight.models import ShipBooking
     from idle_assets.models import ExportOffer
-    from market.models import ShipOrder
+    from market.models import ShipOrder, SourcingClaim
     from groups.models import UserCommunityStatus
     from industry.models import IndustryOrder, IndustryOrderItemAssignment
     from tribes.models import TribeGroupMembership
@@ -591,6 +610,20 @@ def load_audiences(character_pks: Iterable[int] | None = None) -> Audiences:
         pks,
     )
 
+    claims = SourcingClaim.objects.filter(status=SourcingClaim.Status.ACTIVE)
+    sourcing_payers = _character_pks(
+        EveCharacter.objects.filter(
+            pk__in=claims.values("item__posting__character_id")
+        ),
+        pks,
+    )
+    sourcing_starters = _characters_of_users(
+        claims.filter(started_at=None, pilot__isnull=False).values_list(
+            "pilot_id", flat=True
+        ),
+        pks,
+    )
+
     assigned = IndustryOrderItemAssignment.objects.filter(
         order_item__order__fulfilled_at__isnull=True,
         delivered_at__isnull=True,
@@ -625,6 +658,8 @@ def load_audiences(character_pks: Iterable[int] | None = None) -> Audiences:
         ship_haulers=ship_haulers,
         ship_orders=ship_orders,
         export_buyers=export_buyers,
+        sourcing_payers=sourcing_payers,
+        sourcing_starters=sourcing_starters,
         job_assignees=job_assignees,
         on_leave=on_leave,
         pi=pi,

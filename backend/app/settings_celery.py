@@ -33,6 +33,14 @@ CELERYBEAT_MARKET = [
         },
     ),
     (
+        "[Market] Follow sourcing claims",
+        {
+            "task": "market.tasks.follow_sourcing_claims",
+            "schedule": crontab(minute="4-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
         "[Market] Fetch Market Contracts",
         {
             "task": "market.tasks.fetch_eve_market_contracts",
