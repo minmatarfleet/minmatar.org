@@ -6,6 +6,7 @@ Each saves with the website's own endpoint, which decides who may.
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
 
 from django.db.models import Q
@@ -61,6 +62,7 @@ from learning.models import (
     MentorRequest,
     UserCertificateAward,
 )
+from learning.mentors.service import is_full
 from timezones.brackets import BRACKETS_BY_CODE
 
 from . import site_calls
@@ -105,8 +107,14 @@ def _request_of(user, args: dict, verb: str) -> MentorRequest:
 
 def _booked(moment: datetime, bring: str) -> str:
     return f"booked for {eve_time(moment)}" + (
-        f", bring {bring}" if bring else ""
+        f", bring list {_mark(bring)}" if bring else ""
     )
+
+
+def _mark(words: str) -> str:
+    """Another pilot's words, by a fingerprint: a state isn't the place for
+    text that nobody marked as written by a person."""
+    return hashlib.sha256(words.encode()).hexdigest()[:8]
 
 
 def _state(request_id: int) -> str:
@@ -147,6 +155,15 @@ def _plan_cancel(user, req: MentorRequest) -> Plan:
     )
 
 
+OUTCOME_NEXT = {
+    MentorRequest.OUTCOME_DONE: "The class closes as done.",
+    MentorRequest.OUTCOME_ANOTHER: "The class closes as done.",
+    MentorRequest.OUTCOME_NO_SHOW: "The class closes as a no-show.",
+    MentorRequest.OUTCOME_MOVED: "The booked time is cleared, and the mentor "
+    "picks a new one.",
+}
+
+
 def _plan_how_it_went(user, args: dict, req: MentorRequest) -> Plan:
     as_mentor = req.mentor.user_id == user.pk
     choices = dict(req.OUTCOME_CHOICES if as_mentor else req.RATING_CHOICES)
@@ -171,6 +188,7 @@ def _plan_how_it_went(user, args: dict, req: MentorRequest) -> Plan:
             "class": req.mentor_class.title,
             "note": note,
             "who_reads_it": "Alliance leadership. It can't be changed after.",
+            **({"next": OUTCOME_NEXT[answer]} if as_mentor else {}),
         },
         text=note,
     )
@@ -237,6 +255,11 @@ def _plan_ask(user, args: dict) -> Plan:
     before = _my_request(user, class_id)
     if before != "not asked":
         raise SiteRefused("You already have this class asked or booked.")
+    unmet = [r["label"] for r in detail["requirements"] if not r["met"]]
+    if unmet:
+        raise SiteRefused(f"You don't meet: {'; '.join(unmet)}.")
+    if is_full(MentorProfile.objects.get(pk=mentor["mentor_id"])):
+        raise SiteRefused("That mentor is full this week. Try another.")
     return Plan(
         target=f"The class {detail['title']}",
         before=before,
@@ -333,8 +356,11 @@ def _teaches(user, class_id: int) -> str:
 
 def _plan_teaching(user, args: dict, verb: str) -> Plan:
     mentor_class = _class_named(need(args, "class", verb))
-    # A draft is there only for who may see it.
-    title = site_calls.call(user, get_class, slug=mentor_class.slug)["title"]
+    title = mentor_class.title
+    if not mentor_class.teachers.filter(mentor__user=user).exists():
+        # A draft is there only for who may see it.
+        found = site_calls.call(user, get_class, slug=mentor_class.slug)
+        title = found["title"]
     function = post_class_teach if verb == "teach" else delete_class_teach
     return Plan(
         target=f"The class {title}",
@@ -356,6 +382,12 @@ def _mentor_status(user) -> str:
 
 def _plan_apply(user, args: dict) -> Plan:
     note = args.get("note", "").strip()
+    profile = MentorProfile.objects.filter(user=user).first()
+    if profile and profile.status in (
+        MentorProfile.STATUS_APPLIED,
+        MentorProfile.STATUS_APPROVED,
+    ):
+        raise SiteRefused("This pilot has already asked, or is a mentor.")
     return Plan(
         target="Mentoring",
         before=_mentor_status(user),
@@ -390,6 +422,7 @@ def _plan_time(user, args: dict, req: MentorRequest, verb: str) -> Plan:
         ),
         about={
             "class": req.mentor_class.title,
+            "bring": bring,
             "both_play_at": times["slots"][:12],
             "tells": "Both pilots get a Discord message with the time.",
         },

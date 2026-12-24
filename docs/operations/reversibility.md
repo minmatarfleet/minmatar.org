@@ -53,7 +53,7 @@ When an action is in two tiers (a database change that also changes Discord role
 | Guides, certificates and creators' items: text, guide list, featured or hidden | 1 | Undo under Admin, Changes | |
 | A help ticket a pilot's assistant opens | 2 | Close it; the team was already pinged | One a minute for each pilot |
 | A class with a mentor: asked, booked, moved, cancelled, passed on | 2 | Ask or book again; the other pilot was already messaged | An answer about how a class went can't be changed |
-| Finishing a project | 2 | Its open tasks close; `AgentChange` keeps which, and a leader opens them again | |
+| Finishing a project | 3 | Its open tasks close, and nothing on the site opens either again. Django admin can; `AgentChange` keeps which tasks | The preview says so, and counts the tasks |
 | Affiliations: setting a main alliance or confirming a likely link | 3 | Only a restore brings back the other guesses it deleted | People on the site; assistants have no action for it |
 | Anything that moves ISK or items, changes a price, a buyback or freight quote, a payout | 4 | | Pilots act on it in game. A price a pilot's assistant asks for (freight, SRP amounts) waits for the area's chief or a superuser ([assistant-actions.md](../architecture/assistant-actions.md)) |
 | Anything in game (contracts, mail, fleet invites, standings) | 4 | | ESI writes have no agent tool: always a person |

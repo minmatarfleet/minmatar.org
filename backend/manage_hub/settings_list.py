@@ -149,6 +149,23 @@ def _set_guides(certificate, slugs) -> None:
     set_guides(certificate, slugs or [])
 
 
+def _certificate_problem(certificate, fields) -> Optional[str]:
+    if certificate.published and not certificate.certificate_learnings.count():
+        return "A published certificate needs at least one guide."
+    return None
+
+
+def _sync_class(user, mentor_class, rows) -> None:
+    # pylint: disable=import-outside-toplevel
+    from learning.mentors.service import sync_learning
+
+    sync_learning(mentor_class)
+
+
+def _mentor_title(profile) -> str:
+    return f"Mentors, {profile.user.username}"
+
+
 def _price_history_actor(user, currency) -> None:
     currency.history_changed_by = user
 
@@ -521,6 +538,30 @@ SETTINGS: dict[str, Setting] = {
         ),
         extras={"guides": Extra(_guide_slugs, _set_guides)},
         labels={"guides": "guides"},
+        problem=_certificate_problem,
+    ),
+    "learning.MentorClass": Setting(
+        "guides",
+        _under("Classes", "title"),
+        (
+            "title",
+            "summary",
+            "outline",
+            "minutes",
+            "where",
+            "requirements",
+            "cover_image_url",
+            "status",
+        ),
+        # Publishing and hiding are for a person who looks at the class.
+        kept_fields=frozenset({"status"}),
+        after_undo=_sync_class,
+    ),
+    "learning.MentorProfile": Setting(
+        "guides",
+        _mentor_title,
+        ("status",),
+        kept_fields=frozenset({"status"}),
     ),
     "creators.CreatorItem": Setting(
         "creators",

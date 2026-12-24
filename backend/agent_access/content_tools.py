@@ -59,6 +59,7 @@ from .setting_tools import read, show
 from .site_calls import NOT_FOUND, SiteRefused
 
 MAX_POST = 20_000
+MAX_TITLE = 100
 MAX_PILOTS = 50
 
 
@@ -83,16 +84,28 @@ POST_ACTIONS = {
 }
 
 
-def _tag_ids(user, value: str) -> list[int]:
+def _tags(user, value: str) -> dict[int, str]:
+    """The tags named, by id."""
     tags = {
-        str(row["tag_id"]): (row["tag"], row["tag_id"])
+        str(row["tag_id"]): (row["tag"], row)
         for row in site_calls.call(user, get_tags)
     }
-    return [one_match("tag", name, tags) for name in listed(value)]
+    rows = [one_match("tag", name, tags) for name in listed(value)]
+    return {row["tag_id"]: row["tag"] for row in rows}
+
+
+def _free_title(title: str, but=None) -> None:
+    """The database keeps titles unique, and the address made from one
+    short; the site's own form answers either with an error."""
+    if len(title) > MAX_TITLE:
+        raise misfit(f"A post's title is at most {MAX_TITLE} characters.")
+    if EvePost.objects.filter(title__iexact=title).exclude(pk=but).exists():
+        raise SiteRefused("Another post has that title.")
 
 
 def _plan_draft(user, args: dict) -> Plan:
     title = need(args, "title", "draft").strip()
+    _free_title(title)
     content = need(args, "content", "draft").strip()
     summary = need(args, "summary", "draft").strip()
     group = None
@@ -107,7 +120,7 @@ def _plan_draft(user, args: dict) -> Plan:
         state="draft",
         seo_description=summary,
         content=content,
-        tag_ids=_tag_ids(user, args.get("tags", "")),
+        tag_ids=list(_tags(user, args.get("tags", ""))),
         host_group_id=group.pk if group else None,
     )
 
@@ -131,6 +144,13 @@ def _plan_draft(user, args: dict) -> Plan:
     )
 
 
+POST_STATUS = {
+    "draft": "A draft, for the pilot and whoever may publish it.",
+    "published": "Published: pilots see the change at once.",
+    "trash": "In the trash. It stays there.",
+}
+
+
 def _plan_edit_post(user, args: dict) -> Plan:
     post_id = _need_id(args, "post_id", "edit")
     mine = EvePost.objects.filter(pk=post_id, user=user).first()
@@ -139,8 +159,12 @@ def _plan_edit_post(user, args: dict) -> Plan:
     changes = given(args, "title", "content", "summary")
     if any(not value for value in changes.values()):
         raise misfit("A post's title, summary and content can't be empty.")
+    if "title" in changes:
+        _free_title(changes["title"], but=post_id)
+    tags = None
     if "tags" in args:
-        changes["tags"] = sorted(_tag_ids(user, args["tags"]))
+        tags = _tags(user, args["tags"])
+        changes["tags"] = sorted(tags.values())
         if not changes["tags"]:
             raise misfit("Taking every tag off is done on the site.")
 
@@ -149,16 +173,19 @@ def _plan_edit_post(user, args: dict) -> Plan:
         return {
             **post,
             "summary": post["seo_description"],
-            "tags": sorted(post["tag_ids"]),
+            "tags": sorted(
+                EveTag.objects.filter(pk__in=post["tag_ids"]).values_list(
+                    "tag", flat=True
+                )
+            ),
         }
 
     payload = UpdateEvePostRequest(
         title=changes.get("title"),
         content=changes.get("content"),
         seo_description=changes.get("summary"),
-        tag_ids=changes.get("tags"),
+        tag_ids=None if tags is None else list(tags),
     )
-    published = mine.state == "published"
     return edit(
         f"The post “{mine.title}”",
         saved,
@@ -166,12 +193,9 @@ def _plan_edit_post(user, args: dict) -> Plan:
         lambda: site_calls.call(
             user, update_post, post_id=post_id, payload=payload
         ),
+        also=("state",),
         about={
-            "status": (
-                "Published: pilots see the change at once."
-                if published
-                else "A draft: only the pilot sees it."
-            ),
+            "status": POST_STATUS[mine.state],
             "it_will_be": changes,
         },
         text="\n".join(given(args, "title", "summary", "content").values()),
@@ -264,7 +288,7 @@ def _plan_item(user, args: dict) -> Plan:
         return CreatorItem.objects.values("hidden", "featured").get(pk=item.pk)
 
     return edit(
-        f"The {item.get_kind_display()} “{item.title[:100]}”",
+        f"{item.get_kind_display()} {item.pk} by a creator",
         saved,
         changes,
         lambda: site_calls.call(
@@ -273,7 +297,7 @@ def _plan_item(user, args: dict) -> Plan:
             item_id=item.pk,
             payload=ModerationItemRequest(**changes),
         ),
-        about={"link": item.url},
+        about={"title": {site_calls.WRITTEN: item.title}, "link": item.url},
     )
 
 
@@ -374,45 +398,59 @@ SURVEY_ACTIONS = {
 
 
 def _questions(value: str, saved: list[dict]) -> list[dict]:
-    """One a line: type | question | choice, choice | required. A question
-    the survey already has keeps its key, and with it its answers."""
-    keys = {row["label"]: row["key"] for row in saved}
+    """One a line, as `_question_line` writes it. A line that didn't change
+    is the saved question as it is; one the survey already has keeps its key,
+    and with it its answers, and its help unless there is a new one."""
+    lines = {_question_line(row): row for row in saved}
+    known = {row["label"]: row for row in saved}
     found = []
     for line in value.splitlines():
-        if not line.strip():
+        line = line.strip()
+        if not line:
             continue
-        parts = [part.strip() for part in line.split("|")] + ["", ""]
-        if len(parts) < 4 or parts[0] not in QUESTION_TYPES:
+        if line in lines:
+            found.append(lines[line])
+            continue
+        parts = [part.strip() for part in line.split("|")]
+        if not 2 <= len(parts) <= 5 or parts[0] not in QUESTION_TYPES:
             raise misfit(
                 "questions is one question a line: type | question | "
-                "choice, choice | required. The types are "
+                "choice; choice | required | help. The types are "
                 f"{', '.join(QUESTION_TYPES)}."
             )
-        kind, label, choices, required = parts[:4]
+        kind, label, choices, required, more = parts + [""] * (5 - len(parts))
+        before = known.get(label, {})
         found.append(
             {
-                "key": keys.get(label, ""),
+                "key": before.get("key", ""),
                 "type": kind,
                 "label": label,
-                "choices": listed(choices),
+                "help": more or before.get("help", ""),
+                "choices": [
+                    choice.strip()
+                    for choice in choices.split(";")
+                    if choice.strip()
+                ],
                 "required": required.casefold() == "required",
             }
         )
     return found
 
 
+def _question_line(row: dict) -> str:
+    return " | ".join(
+        (
+            row["type"],
+            row["label"],
+            "; ".join(row.get("choices") or []),
+            "required" if row.get("required") else "",
+            row.get("help") or "",
+        )
+    ).rstrip(" |")
+
+
 def _question_lines(rows: list[dict]) -> list[str]:
-    return [
-        " | ".join(
-            (
-                row["type"],
-                row["label"],
-                ", ".join(row.get("choices") or []),
-                "required" if row.get("required") else "",
-            )
-        ).rstrip(" |")
-        for row in rows
-    ]
+    return [_question_line(row) for row in rows]
 
 
 def _plan_new_survey(user, args: dict) -> Plan:
@@ -497,6 +535,7 @@ def _plan_survey(user, args: dict) -> Plan:
             campaign_id=survey_id,
             payload=UpdateCampaignRequest(**body),
         ),
+        about={"it_will_be": changes},
         text="\n".join(given(args, "title", "questions").values()),
     )
 
@@ -580,7 +619,7 @@ CONTENT_TOOLS = (
         {
             "action": choice_of("What to do.", POST_ACTIONS),
             "post_id": whole_id("For edit: the pilot's own post."),
-            "title": text("The title.", 250),
+            "title": text("The title.", MAX_TITLE),
             "summary": text("One or two sentences for lists and links.", 300),
             "content": text("The post, in Markdown.", MAX_POST),
             "tags": text("Tags by name, comma-separated.", 500),
@@ -688,7 +727,8 @@ CONTENT_TOOLS = (
             "closes_at": text("For edit: EVE time, 2027-01-05 20:00.", 40),
             "questions": text(
                 "For edit: every extra question, one a line: type | question "
-                "| choice, choice | required. One left out is taken off. "
+                "| choice; choice | required | help. One left out is taken "
+                "off. "
                 f"Types: {', '.join(QUESTION_TYPES)}.",
                 8000,
             ),

@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest import mock
 
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from agent_access import learning_tools
@@ -15,6 +16,7 @@ from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
+from learning.guide_lists import guide_slugs, set_guides
 from learning.mentors import availability as avail
 from learning.models import (
     Certificate,
@@ -27,7 +29,7 @@ from learning.models import (
     MentorRequest,
     UserCertificateAward,
 )
-from manage_hub.changes import undo
+from manage_hub.changes import UndoRefused, undo
 
 
 class LearningCase(ChangeCase):
@@ -128,14 +130,7 @@ class BookAClassTest(LearningCase):
     def test_the_sites_rules_hold(self):
         self.lesson.requirements = [{"kind": "accounts", "value": "3"}]
         self.lesson.save()
-        preview = self.preview("book_a_class", **self.ask())
-        self.assertFalse(preview["requirements"][0]["met"])
-        text = self.refused(
-            "the site said no",
-            "book_a_class",
-            **self.ask(),
-            **self.confirmed(preview),
-        )
+        text = self.refused("the site said no", "book_a_class", **self.ask())
         self.assertIn("You don't meet", text)
         self.assertFalse(MentorRequest.objects.exists())
 
@@ -230,7 +225,9 @@ class TeachAClassTest(LearningCase):
             request_id=asked.pk,
             starts_at=f"{later:%Y-%m-%d %H:%M}",
         )
-        self.assertIn("bring A Rifter", data["now"])
+        # A pilot's words are never part of a state (they could give orders).
+        self.assertIn("bring list", data["now"])
+        self.assertNotIn("Rifter", data["now"])
         asked.refresh_from_db()
         self.assertEqual(asked.starts_at, later)
 
@@ -386,6 +383,25 @@ class ManagersTest(LearningCase):
         self.refused(
             "a value that fits", "change_guide", action="edit", guide="alpha"
         )
+
+    def test_undo_never_leaves_a_certificate_without_its_guides(self):
+        self.certificate.published = True
+        self.certificate.save()
+        link = self.certificate.certificate_learnings.get()
+        slug = link.learning.slug
+        link.delete()
+        self.change(
+            "change_certificate",
+            action="edit",
+            certificate="Tackle",
+            guides=slug,
+        )
+        with self.assertRaises(UndoRefused):
+            undo(self.pilot, AuditEntry.objects.latest("pk").pk)
+        self.assertEqual(guide_slugs(self.certificate), [slug])
+        with self.assertRaises(ValidationError):
+            set_guides(self.certificate, [slug, "renamed-since"])
+        self.assertEqual(guide_slugs(self.certificate), [slug])
 
     def test_a_certificate_is_given_and_taken_back(self):
         pilot = self.member("student")

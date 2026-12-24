@@ -1,15 +1,18 @@
 """Posts, tags, creators, help topics, automatic tasks, surveys and reading
 settings (#3850, step 6)."""
 
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth.models import Group
+from django.utils import timezone
 
 from agent_access import content_tools, pilot, settings_read
 from agent_access.models import AgentArea, AgentAreaSwitch
 from agent_access.site_calls import SiteRefused
 from agent_access.tests.test_change_tools import ChangeCase
 from audit.models import AuditEntry
+from campaigns.models import Campaign
 from creators.models import CreatorAccount, CreatorItem
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
@@ -96,6 +99,30 @@ class SitePostTest(ContentCase):
         )
         post.refresh_from_db()
         self.assertEqual((post.state, post.content), ("published", "d"))
+
+    def test_a_post_published_after_the_preview_is_not_edited(self):
+        post = EvePost.objects.create(
+            title="Mine", slug="mine", content="old", user=self.pilot
+        )
+        args = {"action": "edit", "post_id": post.pk, "content": "new"}
+        preview = self.preview("write_site_post", **args)
+        EvePost.objects.filter(pk=post.pk).update(state="published")
+        self.refused(
+            "know the current value",
+            "write_site_post",
+            **args,
+            **self.confirmed(preview),
+        )
+        post.refresh_from_db()
+        self.assertEqual(post.content, "old")
+
+    def test_a_title_that_is_taken_is_refused(self):
+        EvePost.objects.create(
+            title="Taken", slug="taken", user=self.member("writer")
+        )
+        self.refused(
+            "the site said no", "write_site_post", **self.draft(title="taken")
+        )
 
     def test_someone_elses_post_and_an_empty_text_are_refused(self):
         theirs = EvePost.objects.create(
@@ -229,7 +256,7 @@ class SurveyTest(ContentCase):
                 "key": "old_key",
                 "type": "agree",
                 "label": "Is it fun?",
-                "help": "",
+                "help": "On a good day",
                 "choices": [],
                 "required": False,
             }
@@ -242,16 +269,16 @@ class SurveyTest(ContentCase):
             title="Spring",
             closes_at="2027-07-01 12:00",
             questions="agree | Is it fun? | | required\n"
-            "single | Where do you live? | Highsec, Lowsec",
+            "single | Where do you live? | Highsec; Yes, Lowsec",
             **named,
         )
         found.refresh_from_db()
         rows = found.spotlight_questions
         self.assertEqual(
-            [(r["key"], r["required"], r["choices"]) for r in rows],
+            [(r["key"], r["required"], r["choices"], r["help"]) for r in rows],
             [
-                ("old_key", True, []),
-                ("where_do_you_live", False, ["Highsec", "Lowsec"]),
+                ("old_key", True, [], "On a good day"),
+                ("where_do_you_live", False, ["Highsec", "Yes, Lowsec"], ""),
             ],
         )
         self.assertEqual(found.closes_at.hour, 12)
@@ -382,6 +409,23 @@ class ReadSettingsTest(ContentCase):
             [row["label"] for row in found["data"]],
             [row["label"] for row in site],
         )
+
+    def test_an_undisclosed_campaign_is_never_found(self):
+        self.make_superuser()
+        now = timezone.now()
+        for name, undisclosed in (("Quiet Storm", True), ("Loud", False)):
+            Campaign.objects.create(
+                name=name,
+                slug=name.lower().replace(" ", "-"),
+                short_code=name[:3].upper(),
+                undisclosed=undisclosed,
+                start_at=now,
+                end_at=now + timedelta(days=9),
+            )
+        found, _ = self.result("find_settings", search="loud")
+        self.assertIn("Loud", str(found["data"]))
+        found, _ = self.result("find_settings", search="quiet")
+        self.assertEqual(found["data"], [])
 
     def test_a_manager_reads_only_their_own_screens(self):
         tags = Group.objects.create(name="Taggers")

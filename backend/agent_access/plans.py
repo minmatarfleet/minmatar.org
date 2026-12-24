@@ -13,6 +13,8 @@ from .arguments import misfit
 from .rules import Plan
 
 LONGEST_SHOWN = 200
+# A list is what the pilot reads to see what goes and what comes.
+LONGEST_LIST = 1500
 
 
 def shown(value) -> str:
@@ -21,7 +23,9 @@ def shown(value) -> str:
     if isinstance(value, bool):
         return "on" if value else "off"
     if isinstance(value, (list, tuple)):
-        return ", ".join(str(item) for item in value) or "none"
+        value = ", ".join(str(item) for item in value)
+        if len(value) <= LONGEST_LIST:
+            return value or "none"
     text = " ".join(str("" if value is None else value).split())
     if len(text) <= LONGEST_SHOWN:
         return text or "none"
@@ -38,20 +42,23 @@ def edit(
     read: Callable[[], dict],
     changes: dict[str, Any],
     save: Callable[[], object],
+    also: tuple[str, ...] = (),
     **more,
 ) -> Plan:
-    """Change these fields. `read` answers every field as it is saved."""
+    """Change these fields. `read` answers every field as it is saved.
+    `also` names fields that must not move meanwhile, such as whether a post
+    is published: they are shown, and stay as they are."""
     if not changes:
         raise misfit("It says nothing to change.")
     before = read()
 
     def text(values: dict) -> str:
-        return fields_text({name: values[name] for name in changes})
+        return fields_text({name: values[name] for name in (*also, *changes)})
 
     return Plan(
         target=target,
         before=text(before),
-        after=text(changes),
+        after=text({**before, **changes}),
         save=save,
         now=lambda: text(read()),
         old={name: before[name] for name in changes},

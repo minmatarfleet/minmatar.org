@@ -11,6 +11,7 @@ from __future__ import annotations
 from buyback.endpoints.manage.get_manage_settings import (
     get_manage_settings as get_buyback,
 )
+from campaigns.models import Campaign
 from creators.moderation import list_accounts, list_items
 from esi_health.router import get_corporations as get_esi_corporations
 from esi_health.router import get_pilots as get_esi_pilots
@@ -103,7 +104,7 @@ SECTIONS: dict[str, tuple[str, Section]] = {
     "creators": ("creators", Section(list_accounts)),
     "creator_items": (
         "creators",
-        Section(list_items, names={"search": "q"}),
+        Section(list_items, names={"search": "q"}, written=("title",)),
     ),
     "surveys": ("surveys", Section(list_surveys, rows=SURVEYS)),
     "automatic_tasks": ("task_rules", Section(get_rules)),
@@ -201,7 +202,23 @@ def find_settings(principal, args: dict):
         )
     except SiteRefused as e:
         return None, str(e)
-    rows = [row for row in rows if row["screen"] in shown]
+    hidden = [
+        name.casefold()
+        for name in Campaign.objects.filter(undisclosed=True).values_list(
+            "name", flat=True
+        )
+    ]
+    # An undisclosed campaign is left out, not renamed: a row without a name
+    # would tell whoever guessed it that it exists.
+    rows = [
+        row
+        for row in rows
+        if row["screen"] in shown
+        and not any(
+            name in f"{row['label']} {row['value']}".casefold()
+            for name in hidden
+        )
+    ]
     rows = site_calls.only_containing(
         site_calls.clean(rows), args.get("contains", ""), args.get("skip", 0)
     )

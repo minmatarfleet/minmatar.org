@@ -171,7 +171,10 @@ PROJECT_ACTIONS = {
         RIGHT_AWAY,
     ),
     "finish": Action(
-        ("Is it right that its open tasks close too?",),
+        (
+            "Does the pilot know its open tasks close too, and that it "
+            "can't be opened again?",
+        ),
         RIGHT_AWAY,
     ),
 }
@@ -246,25 +249,31 @@ def _plan_project(user, args: dict) -> Plan:
     if project["status"] == Project.STATUS_FINISHED and verb == "update":
         raise SiteRefused("That project is finished.")
     if verb == "finish":
-        open_ids = list(
-            Task.objects.filter(
-                project_id=project_id, status=Task.STATUS_OPEN
-            ).values_list("pk", flat=True)
+        open_tasks = Task.objects.filter(
+            project_id=project_id, status=Task.STATUS_OPEN
         )
 
         def status() -> str:
-            return Project.objects.get(pk=project_id).get_status_display()
+            now = Project.objects.get(pk=project_id).get_status_display()
+            return f"{now}, {open_tasks.count()} open tasks"
 
         return Plan(
             target=target,
             before=status(),
-            after=dict(Project.STATUS_CHOICES)[Project.STATUS_FINISHED],
+            after=f"{dict(Project.STATUS_CHOICES)[Project.STATUS_FINISHED]}, "
+            "0 open tasks",
             save=lambda: site_calls.call(
                 user, post_project_finish, project_id=project_id
             ),
             now=status,
-            about={"open_tasks_that_close": len(open_ids)},
-            old={"status": project["status"], "open_tasks": open_ids},
+            about={
+                "undo": "None on the site: a finished project and the tasks "
+                "it closed don't open again."
+            },
+            old={
+                "status": project["status"],
+                "open_tasks": list(open_tasks.values_list("pk", flat=True)),
+            },
         )
     health = need(args, "health", "update")
     body = need(args, "details", "update").strip()

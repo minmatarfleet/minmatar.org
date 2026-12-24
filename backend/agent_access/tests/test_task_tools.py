@@ -135,7 +135,7 @@ class RunProjectTest(LeaderCase):
         preview = self.preview(
             "run_project", action="finish", project_id=project.pk
         )
-        self.assertEqual(preview["open_tasks_that_close"], 1)
+        self.assertEqual(preview["current"], "Open, 1 open tasks")
         self.change("run_project", action="finish", project_id=project.pk)
         task.refresh_from_db()
         self.assertEqual(task.status, Task.STATUS_CANCELLED)
@@ -239,7 +239,7 @@ class HelpTicketTest(ChangeCase):
 
     def test_a_ticket_nobody_was_told_about_is_not_kept(self):
         self.link()
-        self.discord.post_message.side_effect = AgentDiscordError("no")
+        self.discord.post_message.side_effect = AgentDiscordError("no", 403)
         preview = self.preview("open_help_ticket", **self.open())
         self.refused(
             "the site said no",
@@ -249,6 +249,36 @@ class HelpTicketTest(ChangeCase):
         )
         self.assertFalse(HelpTicket.objects.exists())
         self.discord.close_thread.assert_called_once()
+
+    def test_a_ticket_stays_when_discord_may_have_told_the_team(self):
+        self.link()
+        self.discord.post_message.side_effect = AgentDiscordError("timeout")
+        preview = self.preview("open_help_ticket", **self.open())
+        self.refused(
+            "the site said no",
+            "open_help_ticket",
+            **self.open(),
+            **self.confirmed(preview),
+        )
+        self.assertEqual(HelpTicket.objects.count(), 1)
+        self.discord.close_thread.assert_not_called()
+        self.refused("the site said no", "open_help_ticket", **self.open())
+
+    def test_the_longest_topic_and_details_fit_one_message(self):
+        self.topic.description = "x" * 4000
+        ticket = HelpTicket(pk=1, body="y" * help_ticket_tools.MAX_BODY)
+        message = (
+            help_ticket_tools._message(  # pylint: disable=protected-access
+                self.topic, ticket, "z" * 150
+            )
+        )
+        size = sum(
+            len(e["title"])
+            + len(e["description"])
+            + len(e.get("footer", {}).get("text", ""))
+            for e in message["embeds"]
+        )
+        self.assertLessEqual(size, 6000)
 
     def test_a_ticket_needs_a_linked_discord_a_live_topic_and_clean_text(self):
         self.refused("the site said no", "open_help_ticket", **self.open())
@@ -296,19 +326,29 @@ class HelpTicketTest(ChangeCase):
         )
         self.discord.close_thread.assert_called_once_with("5")
 
-    def test_a_thread_that_stays_open_keeps_the_ticket_open(self):
+    def test_a_ticket_closes_once_its_note_is_posted(self):
         mine = self.ticket(self.pilot)
         self.discord.close_thread.side_effect = AgentDiscordError("no")
         args = {"action": "close", "ticket_id": mine.pk}
-        preview = self.preview("open_help_ticket", **args)
+        self.change("open_help_ticket", **args)
+        mine.refresh_from_db()
+        self.assertEqual(mine.status, HelpTicket.STATUS_CLOSED)
+
+
+class ProjectFinishTest(LeaderCase):
+    def test_a_task_added_after_the_preview_stops_the_finish(self):
+        project = Project.objects.create(name="Move", lead=self.pilot)
+        args = {"action": "finish", "project_id": project.pk}
+        preview = self.preview("run_project", **args)
+        task = self.task(project=project)
         self.refused(
-            "the site said no",
-            "open_help_ticket",
+            "know the current value",
+            "run_project",
             **args,
             **self.confirmed(preview),
         )
-        mine.refresh_from_db()
-        self.assertEqual(mine.status, HelpTicket.STATUS_OPEN)
+        task.refresh_from_db()
+        self.assertEqual(task.status, Task.STATUS_OPEN)
 
 
 class ThreadNameTest(SimpleTestCase):

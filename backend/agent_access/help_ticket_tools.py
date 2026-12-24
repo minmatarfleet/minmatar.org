@@ -34,11 +34,14 @@ logger = logging.getLogger(__name__)
 
 # The bot allows one new ticket a minute (TICKET_COOLDOWN_SECONDS).
 COOLDOWN = timedelta(seconds=60)
-MAX_BODY = 4000
+# As long as the bot's own form allows. Discord takes 6,000 characters over
+# one message's embeds, and 2,000 beside them.
+MAX_BODY = 2000
+MAX_WELCOME = 3500
 GREEN = 0x2ECC71
 PRIVATE_THREAD = 12
 WEEK_IN_MINUTES = 10080
-MAX_MENTIONS = 100
+MAX_MENTIONS = 80
 
 CLOSE_CUSTOM_ID_PREFIX = "help_ticket_close:"
 CLOSE_REASON_CUSTOM_ID_PREFIX = "help_ticket_close_reason:"
@@ -104,7 +107,7 @@ def _message(category, ticket: HelpTicket, username: str) -> dict:
         "embeds": [
             {
                 "title": category.title,
-                "description": welcome[:4096],
+                "description": welcome[:MAX_WELCOME],
                 "color": GREEN,
             },
             {
@@ -148,6 +151,14 @@ def _open(user, category: HelpRequestCategory, body: str) -> None:
             thread["id"], _message(category, ticket, user.username)
         )
     except AgentDiscordError as e:
+        if e.status is None or e.status >= 500:
+            # Discord may have done it: the team may have been pinged, so the
+            # ticket and its thread stay, and a retry waits its minute.
+            raise SiteRefused(
+                f"Discord didn't answer clearly ({e}). Ticket {ticket.pk} "
+                "is open: have the pilot look for its thread on Discord "
+                "before asking again."
+            ) from e
         # A ticket nobody was told about is no ticket.
         ticket.delete()
         try:
@@ -237,7 +248,11 @@ def _plan_close(user, args: dict) -> Plan:
                 "allowed_mentions": {"parse": []},
             },
         )
-        _discord(discord_api.close_thread, str(ticket.thread_id))
+        try:
+            discord_api.close_thread(str(ticket.thread_id))
+        except AgentDiscordError:
+            # The note is posted, so the ticket is closed all the same.
+            logger.warning("Closed ticket %s: thread stays open", ticket.pk)
         ticket.mark_closed(
             closed_by_discord_id=ticket.opener_discord_id,
             closed_by=user,
