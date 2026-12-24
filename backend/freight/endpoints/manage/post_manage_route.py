@@ -3,7 +3,6 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from eveonline.models import EveLocation
@@ -21,6 +20,7 @@ from freight.models import (
     FreightChangeLog,
     FreightSettings,
 )
+from manage_hub.changes import added
 
 PATH = "/manage/routes"
 METHOD = "post"
@@ -93,7 +93,7 @@ def _values(payload: RouteCreateRequest) -> dict:
 
 
 def _record_added(user, route: EveFreightRoute) -> None:
-    record_change(user, f"Freight route added: {route}")
+    added(user, route, f"Freight route added: {route}")
     log_event(
         user,
         FreightChangeLog.Target.ROUTE,

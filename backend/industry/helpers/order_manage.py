@@ -8,6 +8,7 @@ from django.db.models import Count, Q
 
 from groups.helpers.feature_access import can_use_feature
 from industry.models import IndustryManageAudit, IndustryProduct
+from manage_hub.changes import saving
 
 ORDER_MANAGE_FEATURE = "industry.order.manage"
 SHORT_NAME_MAX = 32
@@ -103,8 +104,9 @@ def apply_location_change(user, location, *, short_name=None, active=None):
             action = IndustryManageAudit.Action.LOCATION_DEACTIVATED
     if not changes:
         return None
-    location.save(update_fields=list(changes))
-    record(user, action, location.location_id, changes)
+    with saving(user, location, kind="delivery"):
+        location.save(update_fields=list(changes))
+        record(user, action, location.location_id, changes)
     return None
 
 
@@ -118,7 +120,7 @@ def set_product_strategy(user, product: IndustryProduct, strategy: str):
         product.clean()
     except ValidationError as exc:
         return "; ".join(exc.messages)
-    with transaction.atomic():
+    with saving(user, product):
         product.save()
         record(
             user,

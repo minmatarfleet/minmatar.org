@@ -82,7 +82,11 @@ def patch_manage_ships_hauler(request, user_id: int, payload: HaulerDecision):
                     f"Ship hauler {name}",
                     changes,
                 )
-                record_change(by, f"Ship hauler {name}: {payload.action}")
+                record_change(
+                    by,
+                    f"Ship hauler {name}: {payload.action}",
+                    screen="freight_routes",
+                )
     except service.ShipsError as exc:
         return refused(exc)
     return 200, overview()

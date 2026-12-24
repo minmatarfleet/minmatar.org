@@ -1,12 +1,15 @@
 """The Manage hub API (mounted at /api/manage/)."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
 from ninja import Router, Schema
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from eveonline.models import EvePlayer
+from audit.models import AuditEntry
+from manage_hub import changes
 from manage_hub import search as entity_search
 from manage_hub.screens import can_reach_any
 from manage_hub.summary import manage_summary
@@ -45,6 +48,107 @@ class ManageEntityMatchResponse(Schema):
     name: str
     detail: str = ""
     icon_url: Optional[str] = None
+
+
+class ChangeValueResponse(Schema):
+    field: str
+    label: str
+    old: Any = None
+    new: Any = None
+    # What a person calls the value, when the stored one is an id or a code.
+    old_text: Optional[str] = None
+    new_text: Optional[str] = None
+
+
+class ChangeResponse(Schema):
+    id: int
+    created_at: datetime
+    # The screen key, "corporation_settings" or "tribe_group_settings".
+    screen: str
+    # What it is about. Blank when only the summary says what happened.
+    title: str
+    summary: str
+    action: str
+    changes: list[ChangeValueResponse]
+    user_name: str
+    character_id: Optional[int] = None
+    can_undo: bool
+    undone: bool
+
+
+class ChangesResponse(Schema):
+    changes: list[ChangeResponse]
+    # Pass as `before` for the next page; none on the last.
+    next_before: Optional[int] = None
+
+
+CHANGES_PAGE = 30
+
+
+def _change_responses(entries, user) -> list[ChangeResponse]:
+    players = {
+        player.user_id: player.primary_character
+        for player in EvePlayer.objects.filter(
+            user_id__in={entry.user_id for entry in entries}
+        ).select_related("primary_character")
+    }
+    rights = changes.SaveRights(user)
+    rows = []
+    for entry in entries:
+        main = players.get(entry.user_id)
+        name = entry.user.username if entry.user else ""
+        rows.append(
+            ChangeResponse(
+                id=entry.pk,
+                created_at=entry.created_at,
+                screen=entry.screen,
+                title=entry.title if entry.action else "",
+                summary=entry.summary,
+                action=entry.action,
+                changes=entry.changes or [],
+                user_name=main.character_name if main else name,
+                character_id=main.character_id if main else None,
+                can_undo=changes.can_undo(user, entry, rights),
+                undone=changes.was_undone(entry),
+            )
+        )
+    return rows
+
+
+@router.get(
+    "/changes",
+    response={200: ChangesResponse},
+    auth=AuthBearer(),
+    summary="What was changed on the settings screens this user can open",
+)
+def get_changes(request, before: Optional[int] = None):
+    entries = changes.visible_changes(request.user)
+    if before is not None:
+        entries = entries.filter(pk__lt=before)
+    page = list(
+        entries.select_related("user", "undone_by")[: CHANGES_PAGE + 1]
+    )
+    rows = page[:CHANGES_PAGE]
+    return ChangesResponse(
+        changes=_change_responses(rows, request.user),
+        next_before=rows[-1].pk if len(page) > CHANGES_PAGE else None,
+    )
+
+
+@router.post(
+    "/changes/{change_id}/undo",
+    response={200: ChangeResponse, 404: ErrorResponse, 409: ErrorResponse},
+    auth=AuthBearer(),
+    summary="Put back what a change changed; refused if it moved since",
+)
+def post_undo_change(request, change_id: int):
+    try:
+        entry = changes.undo(request.user, change_id)
+    except AuditEntry.DoesNotExist:
+        return 404, ErrorResponse(detail="Change not found")
+    except changes.UndoRefused as error:
+        return 409, ErrorResponse(detail=str(error))
+    return 200, _change_responses([entry], request.user)[0]
 
 
 @router.get(

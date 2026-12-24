@@ -418,7 +418,10 @@ class StructureTimerCorrectionTests(TestCase):
         )
         self.assertEqual(204, response.status_code)
         self.assertFalse(EveStructureTimer.objects.exists())
-        self.assertIn("Deleted timer", AuditEntry.objects.get().summary)
+        entry = AuditEntry.objects.get()
+        self.assertIn("Deleted timer", entry.summary)
+        # Listed under Admin › Changes.
+        self.assertEqual("structure_timers", entry.screen)
 
     def test_a_reason_goes_to_the_audit_log_only(self):
         self.grant()

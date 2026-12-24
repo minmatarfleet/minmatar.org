@@ -1,0 +1,42 @@
+---
+// A page of Admin's Changes: ?before= is where it starts, ?after_day= the EVE day the list above it ended on.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ManageChanges } from '@dtypes/api.minmatar.org'
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_manage_changes } from '@helpers/api.minmatar.org/manage'
+
+import AdminChanges from '@components/blocks/admin/AdminChanges.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const { searchParams } = Astro.url
+const before = parseInt(searchParams.get('before') ?? '') || undefined
+const after_day = searchParams.get('after_day') ?? ''
+const delay = parseInt(searchParams.get('delay') ?? '0')
+
+const query = new URLSearchParams()
+if (before) query.set('before', String(before))
+if (after_day) query.set('after_day', after_day)
+
+let list: ManageChanges | null = null
+let error: Error | null = null
+try {
+    list = await get_manage_changes(auth_token, before)
+} catch (failure) {
+    error = failure as Error
+}
+---
+
+{list
+    ? <AdminChanges changes={list.changes} next_before={list.next_before} after_day={after_day || undefined} />
+    : <ErrorRefetch args={{
+        partial: translatePath(`/partials/admin_changes_component/?${query}`),
+        error: error ?? new Error(t('admin.changes_failed')),
+        delay,
+    }} />
+}

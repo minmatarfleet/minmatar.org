@@ -11035,6 +11035,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/manage/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was changed on the settings screens this user can open */
+        get: operations["manage_hub_router_get_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/changes/{change_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put back what a change changed; refused if it moved since */
+        post: operations["manage_hub_router_post_undo_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/manage/search": {
         parameters: {
             query?: never;
@@ -22568,6 +22602,34 @@ export interface components {
             /** Tier */
             tier: string;
         };
+        /** ChangeResponse */
+        ChangeResponse: {
+            /** Action */
+            action: string;
+            /** Can Undo */
+            can_undo: boolean;
+            /** Changes */
+            changes: components["schemas"]["ChangeValueResponse"][];
+            /** Character Id */
+            character_id?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Screen */
+            screen: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Undone */
+            undone: boolean;
+            /** User Name */
+            user_name: string;
+        };
         /** ChangeRun */
         ChangeRun: {
             /**
@@ -22577,6 +22639,21 @@ export interface components {
             action: "day" | "stop" | "open" | "arrive" | "cancel";
             /** Leaves On */
             leaves_on?: string | null;
+        };
+        /** ChangeValueResponse */
+        ChangeValueResponse: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** New */
+            new?: unknown;
+            /** New Text */
+            new_text?: string | null;
+            /** Old */
+            old?: unknown;
+            /** Old Text */
+            old_text?: string | null;
         };
         /** ChangelogEntryInput */
         ChangelogEntryInput: {
@@ -22597,6 +22674,13 @@ export interface components {
              * @default 0
              */
             sort_order?: number;
+        };
+        /** ChangesResponse */
+        ChangesResponse: {
+            /** Changes */
+            changes: components["schemas"]["ChangeResponse"][];
+            /** Next Before */
+            next_before?: number | null;
         };
         /** ChannelPreferenceSchema */
         ChannelPreferenceSchema: {
@@ -78784,6 +78868,68 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_get_changes: {
+        parameters: {
+            query?: {
+                before?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_post_undo_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

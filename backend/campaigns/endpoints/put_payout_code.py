@@ -16,6 +16,7 @@ from campaigns.models import (
 from campaigns.services.sites import rescore_completions
 from eveonline.models import FwPayoutEventCode
 from groups.helpers.feature_access import require_feature
+from manage_hub.changes import saving
 
 MANAGE_FEATURE = "campaigns.manage"
 
@@ -54,7 +55,8 @@ def set_payout_code(
     elif not payload.confirmed:
         row.confirmed_by = ""
         row.confirmed_at = None
-    row.save()
+    with saving(request.user, row):
+        row.save()
     rescore_completions(event_code=event_code)
 
     return {

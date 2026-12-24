@@ -4,7 +4,8 @@ Status: approved design, being built in parts ([#3844](https://github.com/minmat
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number. The pilots,
 changes, routes, rates and percentages are made up.
 
-Built so far: the page, its list and every settings screen inside it. Still to come: Changes and Undo, the search, approvals
+Built so far: the page, its list, every settings screen inside it, and Changes with Undo
+([settings-changes.md](../../architecture/settings-changes.md)). Still to come: the search, approvals
 and asking Claude, and the new Freight, Buyback and Requirements layouts.
 
 ## What we found first

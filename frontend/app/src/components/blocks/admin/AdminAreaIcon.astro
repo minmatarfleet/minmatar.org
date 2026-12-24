@@ -1,5 +1,5 @@
 ---
-/** The icon of one of Admin's ten areas, the same one its section has in the sidebar where there is one. */
+/** The icon of Changes or one of Admin's ten areas, the same one its section has in the sidebar where there is one. */
 import type { ManageGroupKey } from '@helpers/manage'
 
 import CorporationEvEIcon from '@components/icons/CorporationEvEIcon.astro'
@@ -12,17 +12,18 @@ import ShipTreeEvEIcon from '@components/icons/ShipTreeEvEIcon.astro'
 import SkillsEvEIcon from '@components/icons/SkillsEvEIcon.astro'
 
 interface Props {
-    area: ManageGroupKey;
+    area: ManageGroupKey | 'changes';
 }
 
-// These two have no section in the sidebar and no icon component.
+// These have no section in the sidebar and no icon component.
 const IMAGES = {
     tribes:         '/images/icons/48px-Grouplist.png',
     content:        '/images/icons/48px-Satellite.png',
+    changes:        '/images/icons/48px-Log.png',
 }
 const { area } = Astro.props
-const image = area === 'tribes' || area === 'content' ? IMAGES[area] : null
-const Icon = area === 'tribes' || area === 'content' ? null : {
+const image = area === 'tribes' || area === 'content' || area === 'changes' ? IMAGES[area] : null
+const Icon = area === 'tribes' || area === 'content' || area === 'changes' ? null : {
     corporations:   CorporationEvEIcon,
     fleets:         FleetEvEIcon,
     ships:          ShipTreeEvEIcon,

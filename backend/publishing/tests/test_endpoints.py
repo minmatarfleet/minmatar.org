@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from app.testing import auth_headers, connect_code
+from audit.models import AuditEntry
 from publishing import youtube
 from publishing.models import (
     AgentReview,
@@ -356,5 +357,7 @@ class SetupEndpointTests(PublishingTestMixin, TestCase):
 
         self.assertEqual(put(self.submitter, "", "1").status_code, 403)
         self.assertEqual(put(self.superuser, "", "general").status_code, 400)
+        self.assertFalse(AuditEntry.objects.filter(screen="media").exists())
         response = put(self.superuser, "", " 123 ")
         self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(AuditEntry.objects.filter(screen="media").exists())

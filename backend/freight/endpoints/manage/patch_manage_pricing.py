@@ -1,6 +1,5 @@
 """PATCH /manage/pricing - edit the freeform pricing settings."""
 
-from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from freight.endpoints.manage.common import can_manage, forbidden
@@ -13,6 +12,7 @@ from freight.endpoints.manage.pricing_common import (
 )
 from freight.helpers.changelog import log_changes
 from freight.models import FreightChangeLog, FreightPricingSettings
+from manage_hub.changes import saving
 
 PATH = "/manage/pricing"
 METHOD = "patch"
@@ -42,12 +42,13 @@ def patch_manage_pricing(request, payload: PricingSettingsPatch):
             setattr(settings, field, value)
     if changes:
         settings.updated_by = request.user
-        settings.save()
-        log_changes(
-            request.user,
-            FreightChangeLog.Target.SETTINGS,
-            "Pricing",
-            rows,
-        )
-        record_change(request.user, "Freight pricing: " + "; ".join(changes))
+        summary = "Freight pricing: " + "; ".join(changes)
+        with saving(request.user, settings, summary):
+            settings.save()
+            log_changes(
+                request.user,
+                FreightChangeLog.Target.SETTINGS,
+                "Pricing",
+                rows,
+            )
     return 200, pricing_schema(settings)

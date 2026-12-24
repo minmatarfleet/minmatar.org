@@ -1,5 +1,6 @@
 """DELETE /corporations/{corporation_id}/discord - remove the corp's Discord."""
 
+from audit.helpers import record_change
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.schemas import CorporationDiscordSettings
@@ -13,6 +14,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.helpers.corporations.profile import load_corporation
+from manage_hub.settings_list import CORPORATION
 
 PATH = "corporations/{corporation_id}/discord"
 METHOD = "delete"
@@ -34,4 +36,10 @@ def delete_corporation_discord(request, corporation_id: int):
     if not can_edit_corporation_settings(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
     remove_discord_invite(corporation)
+    record_change(
+        request.user,
+        f"{corporation.name}: removed the Discord invite",
+        screen=CORPORATION,
+        corporation_id=corporation.corporation_id,
+    )
     return corporation_discord_settings(corporation)

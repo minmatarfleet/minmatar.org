@@ -14,7 +14,7 @@ test('the gear opens Admin with the ten areas, and a screen opens beside the lis
     await page.waitForURL('**/admin/')
     const nav = page.getByRole('navigation', { name: 'What you manage' })
     const areas = (await nav.locator('.admin-nav__area').allInnerTexts()).map((text) => text.trim())
-    assert.deepEqual(areas, ['Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site'])
+    assert.deepEqual(areas, ['Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site', 'Changes'])
     await shot(page, 'index-desktop')
 
     await nav.getByText('Market', { exact: true }).click()
@@ -46,7 +46,7 @@ test('a director who is also a chief gets those two, with their sections', async
     const { page } = await visit('leader', '/admin/')
     const nav = page.getByRole('navigation', { name: 'What you manage' })
     const areas = (await nav.locator('.admin-nav__area').allInnerTexts()).map((text) => text.trim())
-    assert.deepEqual(areas, ['MegaCorp', 'Carriers'])
+    assert.deepEqual(areas, ['MegaCorp', 'Carriers', 'Changes'])
     await nav.getByText('MegaCorp', { exact: true }).click()
     await nav.getByRole('link', { name: 'Requirements' }).click()
     await page.waitForURL('**/admin/corporations/*/?section=requirements')
@@ -75,6 +75,57 @@ test('on a phone the list is a page, and a screen has the way back @phone', asyn
     await shot(page, 'buyback-phone')
     await page.locator('.admin__back').click()
     await page.waitForURL('**/admin/')
+})
+
+/** Saves a new fuel price on Freight, and returns the row Changes has for it. */
+const change_fuel_price = async (page, price) => {
+    await page.goto(new URL('/market/freight/routes/?section=pricing', page.url()).href)
+    await page.locator('#freight-base-fuel').fill(price)
+    const saved = page.waitForResponse((response) => response.url().includes('freight_settings_component') && response.request().method() === 'POST')
+    await page.locator('form:has(#freight-base-fuel) button[type="submit"]').click()
+    await saved
+    await page.goto(new URL('/admin/changes/', page.url()).href)
+    return page.locator('.admin-change').first()
+}
+
+test('a saved setting is in Changes with its old and new value, and Undo puts it back', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/changes/')
+    await page.getByRole('heading', { name: 'Changes', exact: true }).waitFor()
+    const row = await change_fuel_price(page, '9,111')
+    await page.getByRole('heading', { name: 'Today' }).waitFor()
+    assert.match(await row.innerText(), /→ 9,111/)
+    await shot(page, 'changes-desktop')
+
+    await row.getByRole('button', { name: /^Undo/ }).click()
+    await row.getByText('Undone').waitFor()
+    await page.reload()
+    // The undo is a change of its own, on top.
+    assert.match(await page.locator('.admin-change').first().innerText(), /9,111 →/)
+    assert.match(await page.locator('.admin-change').nth(1).innerText(), /Undone/)
+})
+
+test('a setting that changed again since stays, and the row says so', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/changes/')
+    const id = await (await change_fuel_price(page, '9,222')).getAttribute('data-change')
+    await change_fuel_price(page, '9,333')
+    const row = page.locator(`[data-change="${id}"]`)
+    await row.getByRole('button', { name: /^Undo/ }).click()
+    await row.getByText('It changed again since').waitFor()
+    await shot(page, 'changes-refused')
+    assert.equal(await row.getByRole('button', { name: /^Undo/ }).count(), 0)
+    await page.goto(new URL('/market/freight/routes/?section=pricing', page.url()).href)
+    assert.equal(await page.locator('#freight-base-fuel').inputValue(), '9,333')
+})
+
+test('on a phone a change opens for who made it and Undo @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/changes/', { width: 'phone' })
+    const row = await change_fuel_price(page, '9,444')
+    const undo = row.locator('.admin-change__undo button')
+    assert.equal(await undo.isVisible(), false)
+    await row.locator('.admin-change__toggle').click()
+    await undo.waitFor()
+    await no_sideways_scroll(page)
+    await shot(page, 'changes-phone')
 })
 
 test('the button that adds something says whether its form is open', async ({ visit }) => {

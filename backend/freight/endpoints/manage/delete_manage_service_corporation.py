@@ -1,10 +1,11 @@
 """DELETE /manage/service-corporations/{corporation_id} - stop at-cost hauls."""
 
-from audit.helpers import record_change
+from django.db import transaction
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from freight.endpoints.manage.common import can_manage, forbidden
 from freight.models import FreightServiceCorporation
+from manage_hub.changes import removed
 
 PATH = "/manage/service-corporations/{corporation_id}"
 METHOD = "delete"
@@ -23,8 +24,11 @@ def delete_manage_service_corporation(request, corporation_id: int):
     ).first()
     if row is None:
         return 404, ErrorResponse.new("Corporation not found")
-    row.delete()
-    record_change(
-        request.user, f"Freight corporation service removed: {row.name}"
-    )
+    with transaction.atomic():
+        removed(
+            request.user,
+            row,
+            f"Freight corporation service removed: {row.name}",
+        )
+        row.delete()
     return 204, None

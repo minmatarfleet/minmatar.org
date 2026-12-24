@@ -1,9 +1,9 @@
 """remove_hub"""
 
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
 from eveonline.models import EveLocation
+from manage_hub.changes import saving
 from market.endpoints.hubs.common import (
     allowed,
     forbidden,
@@ -38,12 +38,12 @@ def remove_hub(request, location_id: int):
     # Removing it from the hub list must not stop live baseline prices.
     if not location.price_baseline:
         location.prices_active = False
-    location.save(
-        update_fields=["market_active", "prices_active", "updated_at"]
-    )
-    record_change(
-        request.user,
+    summary = (
         f"Market hub removed: {location.location_name} "
-        f"({location.location_id})",
+        f"({location.location_id})"
     )
+    with saving(request.user, location, summary, kind="hub"):
+        location.save(
+            update_fields=["market_active", "prices_active", "updated_at"]
+        )
     return 200, hub_response(location)

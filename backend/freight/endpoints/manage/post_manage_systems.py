@@ -36,6 +36,7 @@ def post_manage_systems(request, payload: AddSystemsRequest):
             request.user,
             "Freight systems added: "
             + ", ".join(row.name for row in result.added),
+            screen="freight_routes",
         )
     return 200, AddSystemsResponse(
         added=[manage_system_schema(row) for row in result.added],

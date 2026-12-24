@@ -12992,6 +12992,79 @@
         "title": "ChangeRequestResponse",
         "type": "object"
       },
+      "ChangeResponse": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "can_undo": {
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeValueResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "undone": {
+            "title": "Undone",
+            "type": "boolean"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "screen",
+          "title",
+          "summary",
+          "action",
+          "changes",
+          "user_name",
+          "can_undo",
+          "undone"
+        ],
+        "title": "ChangeResponse",
+        "type": "object"
+      },
       "ChangeRun": {
         "properties": {
           "action": {
@@ -13024,6 +13097,52 @@
         "title": "ChangeRun",
         "type": "object"
       },
+      "ChangeValueResponse": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "new": {
+            "title": "New"
+          },
+          "new_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Text"
+          },
+          "old": {
+            "title": "Old"
+          },
+          "old_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Text"
+          }
+        },
+        "required": [
+          "field",
+          "label"
+        ],
+        "title": "ChangeValueResponse",
+        "type": "object"
+      },
       "ChangelogEntryInput": {
         "properties": {
           "body_markdown": {
@@ -13050,6 +13169,33 @@
           "heading"
         ],
         "title": "ChangelogEntryInput",
+        "type": "object"
+      },
+      "ChangesResponse": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ChangesResponse",
         "type": "object"
       },
       "ChannelPreferenceSchema": {
@@ -126655,6 +126801,107 @@
         "tags": [
           "Learning Center",
           "Learning Center"
+        ]
+      }
+    },
+    "/api/manage/changes": {
+      "get": {
+        "operationId": "manage_hub_router_get_changes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What was changed on the settings screens this user can open",
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/changes/{change_id}/undo": {
+      "post": {
+        "operationId": "manage_hub_router_post_undo_change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_id",
+            "required": true,
+            "schema": {
+              "title": "Change Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put back what a change changed; refused if it moved since",
+        "tags": [
+          "Manage"
         ]
       }
     },

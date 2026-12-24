@@ -273,5 +273,10 @@ def assign_rank(
             summary = (
                 f"Moved {who} from rank {old.name} to {rank.name} in {where}"
             )
-        record_audit(by, summary)
+        record_audit(
+            by,
+            summary,
+            screen="tribe_group_settings",
+            tribe_group_id=group.pk,
+        )
     return membership

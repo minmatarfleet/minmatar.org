@@ -9,6 +9,7 @@ from django.utils import timezone
 from requests import HTTPError
 
 from app.testing import make_token
+from audit.models import AuditEntry
 from discord.guild_access import (
     AccessError,
     approve_held,
@@ -454,6 +455,9 @@ class MemberEndpointTestCase(GuildAccessFixture):
         self.assertEqual(
             ["buddy", "pal"], [row["username"] for row in access["exemptions"]]
         )
+        # Listed under Admin › Changes, for this corporation.
+        entry = AuditEntry.objects.get(screen="corporation_settings")
+        self.assertEqual(self.corporation.corporation_id, entry.corporation_id)
         queue_enforce.assert_called_once_with(self.guild.pk)
 
         denied = self.client.put(
