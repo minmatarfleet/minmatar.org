@@ -82,13 +82,16 @@ export async function npm_copy(url, cache = CACHE) {
     }
 }
 
+/** Two stalled tries and npm fit in the 30s a page has to load. */
+const OFFSITE_TIMEOUT_MS = 8000
+
 /**
  * A route handler's response for an off-site file: from the network, with one
  * retry, else from npm. Null when neither has it.
  */
 export async function fetch_offsite(route, copy = npm_copy) {
     const fetch_once = () => route
-        .fetch()
+        .fetch({ timeout: OFFSITE_TIMEOUT_MS })
         .then(async (response) => response.status() >= 500 ? null : ({ status: response.status(), headers: response.headers(), body: await response.body() }))
         .catch(() => null)
     return (await fetch_once()) ?? (await fetch_once()) ?? (await copy(route.request().url()))
