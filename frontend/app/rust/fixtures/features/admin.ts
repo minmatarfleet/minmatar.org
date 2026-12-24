@@ -96,6 +96,21 @@ export const admin_request: ManageRequest = {
     changes: [route(11, 'Jita → Rens', 300), route(12, 'Jita → Hek', 310, 300), route(13, 'Jita → Dodixie', 200)],
 }
 
+/** What the assistant gave for a price: the second is a bigger step than usual. */
+const why = (step = '') => ({
+    reason: 'Fuel went up 12% in two weeks, and haulers skip these contracts.',
+    warning: step,
+    effect: ['105,000 m³ with 1B collateral: 31.5M ISK → 36.8M ISK', '350,000 m³ with 1B collateral: 105.0M ISK → 122.5M ISK'],
+    evidence: [{ text: 'Contract 221870431, Jita → Rens: 98,400 m³ for 29,520,000 ISK, finished', url: '' }, { text: 'Oxygen Isotopes at Jita: 912 ISK', url: '' }],
+    answers: ['Does the return route change too? No, it runs empty and stays at 200.'],
+})
+
+/** The same request with the assistant's reason and evidence. */
+export const admin_request_explained: ManageRequest = {
+    ...admin_request,
+    changes: admin_request.changes.map((change, index) => ({ ...change, why: why(index === 1 ? 'A step of 25%, more than the usual 20%' : '') })),
+}
+
 export const admin_assistant_actions: ManageAssistantAction[] = [
     { key: 'srp.amount', label: 'SRP amounts', area: 'ships', needs_approval: true, approver: '' },
     { key: 'freight.route', label: 'Route prices and limits', area: 'market', needs_approval: true, approver: 'Freighters' },

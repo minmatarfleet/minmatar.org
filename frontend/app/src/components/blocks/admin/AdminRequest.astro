@@ -5,6 +5,10 @@
  * which counts what is ticked, beside Turn down. The pilot who asked gets
  * Withdraw. Once it is answered it says how, and what was left out.
  *
+ * The reason the assistant gave is above the list when every change has the
+ * same one, else under each. A big price step warns in the open; the figures,
+ * the evidence and the assistant's answers are one press away.
+ *
  * Every row carries the value the page showed, so an approval made on an old
  * page is refused. The partial of the same name swaps the whole block.
  */
@@ -21,13 +25,14 @@ const { request, error } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
-import { ago, request_by, request_values } from '@helpers/admin_requests'
+import { ago, request_by, request_values, shared_reason } from '@helpers/admin_requests'
 import { get_player_icon } from '@helpers/eve_image'
 
 import Button from '@components/blocks/Button.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 
 const { can_answer, can_withdraw, state } = request
+const reason = shared_reason(request)
 const possible = request.changes.filter((change) => change.exists).length
 const total = request.changes.length
 
@@ -61,32 +66,58 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
         {request.asked_by?.character_id && <img src={get_player_icon(request.asked_by.character_id, 64)} width="32" height="32" alt="" />}
         {request_by(request, t, lang, true)}
     </p>
+    {reason && <p class="[ admin-request__reason ]">{reason}</p>}
     {answered && <p class="[ admin-request__state ]" role="status">{answered}</p>}
     <ul role="list" class="[ admin-request__changes ]">
         {request.changes.map((change) => {
             const values = request_values(change, t, lang)
             const left_out = change.outcome === 'left_out'
+            const why = change.why
+            const has_more = Boolean(why?.effect?.length || why?.evidence?.length || why?.answers?.length)
             return (
-                <li class:list={['[ admin-request__change ]', { 'is-out': !change.exists || left_out }]}>
-                    {can_answer
-                        ? (
-                            <RadioCheckInput type="checkbox" name="change" value={change.id} checked={change.exists} disabled={!change.exists} class="[ admin-request__tick ]">
-                                <span class="[ admin-request__title ]">{change.title}</span>
-                            </RadioCheckInput>
-                        )
-                        : <span class="[ admin-request__title ]">{change.title}</span>
-                    }
-                    {can_answer && <input type="hidden" name={`now_${change.id}`} value={JSON.stringify(change.now ?? null)} />}
-                    <span class="[ admin-request__value ]">
-                        {change.exists
-                            ? <>
-                                <span>{!change.hidden && values.now}<span class="[ admin-request__new ]"> → <strong>{values.new}</strong></span>{values.unit && <span> {values.unit}</span>}</span>
-                                {state === 'waiting' && values.was && <small>{t('admin.request_was').replace('{value}', values.was)}</small>}
-                                {left_out && <small>{t('admin.request_left_out')}</small>}
-                            </>
-                            : t('admin.request_gone')
+                <li class="[ admin-request__item ]">
+                    <div class:list={['[ admin-request__change ]', { 'is-out': !change.exists || left_out }]}>
+                        {can_answer
+                            ? (
+                                <RadioCheckInput type="checkbox" name="change" value={change.id} checked={change.exists} disabled={!change.exists} class="[ admin-request__tick ]">
+                                    <span class="[ admin-request__title ]">{change.title}</span>
+                                </RadioCheckInput>
+                            )
+                            : <span class="[ admin-request__title ]">{change.title}</span>
                         }
-                    </span>
+                        {can_answer && <input type="hidden" name={`now_${change.id}`} value={JSON.stringify(change.now ?? null)} />}
+                        <span class="[ admin-request__value ]">
+                            {change.exists
+                                ? <>
+                                    <span>{!change.hidden && values.now}<span class="[ admin-request__new ]"> → <strong>{values.new}</strong></span>{values.unit && <span> {values.unit}</span>}</span>
+                                    {state === 'waiting' && values.was && <small>{t('admin.request_was').replace('{value}', values.was)}</small>}
+                                    {left_out && <small>{t('admin.request_left_out')}</small>}
+                                </>
+                                : t('admin.request_gone')
+                            }
+                        </span>
+                    </div>
+                    {why && (why.warning || (why.reason && !reason) || has_more) &&
+                        <div class="[ admin-request__why ]">
+                            {why.warning && <p class="[ admin-request__warning ]">{why.warning}</p>}
+                            {why.reason && !reason && <p>{why.reason}</p>}
+                            {has_more &&
+                                <details>
+                                    <summary>{t('admin.request_evidence')}<span class="[ visually-hidden ]">, {change.title}</span></summary>
+                                    {[...why.effect ?? [], ...why.evidence ?? []].length > 0 &&
+                                        <ul>
+                                            {(why.effect ?? []).map((line) => <li>{line}</li>)}
+                                            {(why.evidence ?? []).map(({ text, url }) => <li>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{text}</a> : text}</li>)}
+                                        </ul>
+                                    }
+                                    {(why.answers ?? []).length > 0 && <>
+                                        <p>{t('admin.request_answers').replace('{assistant}', request.assistant)}</p>
+                                        <ul>{(why.answers ?? []).map((line) => <li>{line}</li>)}</ul>
+                                    </>}
+                                </details>
+                            }
+                        </div>
+                    }
                 </li>
             )
         })}
@@ -133,6 +164,43 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
         list-style: none;
     }
 
+    .admin-request__reason {
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request__item {
+        border-block-end: 1px solid var(--border-color);
+    }
+
+    .admin-request__why {
+        padding-block-end: var(--space-2xs);
+        font-size: var(--step--1);
+        overflow-wrap: anywhere;
+
+        summary {
+            display: flex;
+            align-items: center;
+            width: fit-content;
+            min-height: 2.75rem;
+            color: var(--fleet-yellow);
+            cursor: pointer;
+        }
+
+        ul {
+            margin: 0;
+            padding-inline-start: var(--space-s);
+        }
+
+        details p {
+            margin-block-start: var(--space-2xs);
+        }
+    }
+
+    .admin-request__warning {
+        color: var(--fleet-red);
+        font-weight: 600;
+    }
+
     .admin-request__change {
         display: flex;
         align-items: center;
@@ -140,7 +208,6 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
         gap: var(--space-s);
         min-height: 3.125rem;
         padding-block: var(--space-3xs);
-        border-block-end: 1px solid var(--border-color);
         font-size: var(--step--1);
 
         > :global(label) {

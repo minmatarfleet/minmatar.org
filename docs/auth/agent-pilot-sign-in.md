@@ -112,8 +112,8 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 ### Tools that change something
 
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
-for the area's chief, and no tool approves what an assistant filed. Those that exist are the pilot's own actions, and
-Affiliations for whoever may change them on the site (`affiliations_editor`). All are **right away**:
+for the area's chief, and no tool approves what an assistant filed. The pilot's own actions and Affiliations, for whoever may
+change them on the site (`affiliations_editor`), are **right away**. Freight prices and SRP amounts start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -123,7 +123,10 @@ Affiliations for whoever may change them on the site (`affiliations_editor`). Al
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
 | `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations |
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
+| `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
+| `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
+| any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
 
 **An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
 it and no more. Both must be on for its tools here.
@@ -142,10 +145,29 @@ it and no more. Both must be on for its tools here.
 | Answer the checklist | One answer for each question |
 | One clear target | A name matches one character, ship or setting. Otherwise the matches come back and nothing changes |
 | Clean text | No profanity, pings, or links (with or without `https://`) to sites that aren't in `rules.LINK_SITES` |
+| Bring evidence | A price cites a freight contract between the same two places, a killmail of that ship or a market price, and it exists |
+| Compare the effect | The preview has what five common hauls cost, or what a loss pays, before and after |
+| Price step | Above 20% needs two pieces of evidence and warns the approver. Above 50% is refused, as is a price from or to nothing |
+| Price drift | 50% in 7 days, every step by anyone added up |
+| Changes in one request | 20 |
+| Requests waiting | 3 for each pilot and area, and one for each item, whoever asked |
 | Changes right away | `changes_per_day` on **Agent pilot sign-in settings**, 50 in 24 hours for each pilot |
 | No hammering | The same mistake about the same thing three times in 15 minutes pauses that tool for 15 minutes |
 
-An action without a mode in the code needs approval, and until requests exist (#3844) that means it is refused. A refusal names the
+The price and request limits are fields on **Agent pilot sign-in settings** too (`price_rules.py`, `drafts.py`).
+
+**What needs approval goes on a draft.** Saving such a change changes nothing: its `AgentChange` gets the status Draft for a day,
+and the answer has the whole draft with a code. The assistant reads it back, and `send_request` with that code files it
+(`change_settings`), one request for each area. A draft that changed since it was read has another code, and each change is
+checked again before it is sent: the pilot's right to the tool, the area's switch, the value now, the price rules. The approver
+sees the reason, the figures, the evidence and the checklist answers, marked as the assistant's
+(`AssistantRequestChange.why`). An action with a `setting` (`setting_tools.py`) takes its mode from the switch under Admin, Site,
+Assistants, so it can also be saved right away.
+
+These tools follow the site: a Freighters member without a chief's seat can't open Freight settings, so they aren't offered
+`change_freight`. A pilot who lost the right since asking no longer reads the old values, and an unsent draft can't be sent.
+
+An action without a mode or a `setting` in the code is refused. A refusal names the
 rule, what is saved now and the next call that would pass. It is a tool error and never counts toward revoking the sign-in.
 
 An assistant never switches the message about a new sign-in (`agent.sign_in`): that is how a pilot notices an app they didn't connect.

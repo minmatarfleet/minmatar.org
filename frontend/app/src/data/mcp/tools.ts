@@ -22,6 +22,8 @@ export const GROUP_TOOLS = {
     applicants: ['list_group_applicants'],
     surveys: ['get_survey_results'],
     affiliations: ['change_standing', 'save_group_record'],
+    prices: ['change_freight', 'change_srp_amount'],
+    requests: ['list_requests', 'send_request', 'withdraw_request'],
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
     alliance: ['list_corporations'],
     doctrines: ['list_doctrines', 'get_doctrine', 'list_fittings', 'get_fitting', 'list_change_requests', 'set_fitting_tags'],
@@ -40,7 +42,7 @@ export const ADMIN_GROUPS: readonly McpGroup[] = ['discord', 'esi', 'reddit', 'm
 // What every member gets, after 'account'.
 const MEMBER_GROUPS: readonly McpGroup[] = ['fleets', 'ships', 'srp', 'tribes', 'corporations', 'freight', 'industry', 'market', 'structures', 'campaigns', 'learning', 'tasks']
 
-export type McpPersona = 'member' | 'director' | 'executor' | 'proposer' | 'readiness' | 'diplomat' | 'superuser'
+export type McpPersona = 'member' | 'director' | 'executor' | 'proposer' | 'readiness' | 'diplomat' | 'pricing' | 'superuser'
 
 export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     member: ['account', ...MEMBER_GROUPS],
@@ -50,5 +52,6 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     readiness: ['account', 'team', 'readiness', 'applicants', 'doctrines', ...MEMBER_GROUPS],
     // The third group starts open.
     diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
-    superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    pricing: ['account', 'prices', 'requests', ...MEMBER_GROUPS],
+    superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'requests', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

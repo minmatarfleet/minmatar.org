@@ -25,7 +25,8 @@ const PASSES: Record<McpPersona, string[]> = {
     proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
-    superuser: [...MEMBER, 'affiliations_editor', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager'],
+    superuser: [...MEMBER, 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {
@@ -57,7 +58,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'Superusers']) {
+        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'Price managers', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })

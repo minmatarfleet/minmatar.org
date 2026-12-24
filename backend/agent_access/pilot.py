@@ -49,8 +49,11 @@ from . import (
     media_tools,
     oauth,
     read_tools,
+    request_tools,
     rules,
+    setting_tools,
 )
+from .arguments import text, whole_id
 from .esi_tools import ESI
 from .mcp import Server
 from .models import (
@@ -207,6 +210,16 @@ def intel_viewer(principal: Principal) -> bool:
     return can_use_feature(principal.user, "intel.view")
 
 
+def freight_manager(principal: Principal) -> bool:
+    """Changes freight prices on the site: the Freighters chiefs."""
+    return can_use_feature(principal.user, "freight.manage")
+
+
+def srp_amounts_manager(principal: Principal) -> bool:
+    """Changes SRP amounts on the site."""
+    return can_use_feature(principal.user, "srp.programs.manage")
+
+
 def affiliations_viewer(principal: Principal) -> bool:
     """Reads Affiliations on the site: the alliance, not Associates."""
     return viewer_for(principal.user).can_view
@@ -302,6 +315,7 @@ def _local_tool(
 CHANGE_TOOLS = (
     *change_tools.CHANGE_TOOLS,
     *affiliation_tools.AFFILIATION_TOOLS,
+    *setting_tools.SETTING_TOOLS,
 )
 
 
@@ -336,12 +350,37 @@ def _change_tool(tool: rules.ChangeTool) -> PilotTool:
 
 def _get_rules(principal: Principal, args: dict, meta: dict):
     # pylint: disable=unused-argument
-    offered = [
-        tool
+    offered = _asking_tools(principal).values()
+    return rules.described(list(offered)), None
+
+
+def _asking_tools(principal: Principal) -> dict[str, rules.ChangeTool]:
+    """The change tools this pilot is offered now, by name."""
+    return {
+        tool.name: tool
         for tool in CHANGE_TOOLS
         if authorize(principal, ALL_TOOLS[tool.name])
-    ]
-    return rules.described(offered), None
+    }
+
+
+def _list_requests(principal: Principal, args: dict, meta: dict):
+    # pylint: disable=unused-argument
+    return (
+        request_tools.list_requests(principal, _asking_tools(principal)),
+        None,
+    )
+
+
+def _send_request(principal: Principal, args: dict, meta: dict):
+    # pylint: disable=unused-argument
+    return request_tools.send_request(
+        principal, args, _asking_tools(principal)
+    )
+
+
+def _withdraw_request(principal: Principal, args: dict, meta: dict):
+    # pylint: disable=unused-argument
+    return request_tools.withdraw_request(principal, args)
 
 
 # Reading tools that aren't for every pilot.
@@ -356,6 +395,8 @@ READ_GATES: dict[str, Gate] = {
 CHANGE_GATES: dict[str, Gate] = {
     "change_standing": affiliations_editor,
     "save_group_record": affiliations_editor,
+    "change_freight": freight_manager,
+    "change_srp_amount": srp_amounts_manager,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
@@ -490,6 +531,48 @@ PILOT_TOOLS = [
         changes=True,
     ),
     *(_change_tool(tool) for tool in CHANGE_TOOLS),
+    _local_tool(
+        "list_requests",
+        "The changes on the pilot's draft, not sent yet, and the requests "
+        "their assistants sent for approval, with how each was answered.",
+        {},
+        [],
+        mcp_member,
+        _list_requests,
+        changes=True,
+    ),
+    _local_tool(
+        "send_request",
+        "Send the pilot's draft to the people who decide. Read the whole "
+        "draft back to the pilot first and send it only when they agree. "
+        "Nothing changes until a person approves it on the site.",
+        {
+            "code": text(
+                "The draft's code, from list_requests or the last change "
+                "added to it.",
+                64,
+            )
+        },
+        ["code"],
+        mcp_member,
+        _send_request,
+        read_only=False,
+        changes=True,
+    ),
+    _local_tool(
+        "withdraw_request",
+        "Take back one of the pilot's own requests before it is answered, "
+        "or take one change off the draft.",
+        {
+            "request_id": whole_id("A waiting request, from list_requests."),
+            "draft_change": whole_id("A change on the draft."),
+        },
+        [],
+        mcp_member,
+        _withdraw_request,
+        read_only=False,
+        changes=True,
+    ),
 ]
 
 

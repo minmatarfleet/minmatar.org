@@ -488,7 +488,9 @@ class EveryActionTest(SimpleTestCase):
             )
             for verb, action in tool.actions.items():
                 with self.subTest(tool=tool.name, action=verb):
-                    self.assertEqual(action.mode, rules.RIGHT_AWAY)
+                    # The other modes are a superuser's to choose.
+                    if not action.setting:
+                        self.assertEqual(action.mode, rules.RIGHT_AWAY)
                     self.assertTrue(action.questions)
 
     def test_every_preference_has_a_plan(self):

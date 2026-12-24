@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import AdminRequest from '@components/blocks/admin/AdminRequest.astro'
-import { admin_request } from '../../../fixtures/features/admin'
+import { admin_request, admin_request_explained } from '../../../fixtures/features/admin'
 
 type PlayArgs = { canvasElement: HTMLElement }
 
@@ -28,6 +28,35 @@ export const Default = {
         await expect(canvas.getByText('Was 300 when asked')).toBeInTheDocument()
         await userEvent.click(canvas.getByRole('checkbox', { name: 'Jita → Dodixie' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Approve 2 of 3' })).toBeEnabled())
+    },
+}
+
+/** With the assistant's reason, once for all of them, and what it rests on. */
+export const Explained = {
+    args: { request: admin_request_explained },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getAllByText(/^Fuel went up 12%/)).toHaveLength(1)
+        await expect(canvas.getByText('A step of 25%, more than the usual 20%')).toBeVisible()
+        const [figures] = canvas.getAllByText(/^105,000 m³/)
+        await expect(figures).not.toBeVisible()
+        await userEvent.click(canvas.getAllByText('Figures and evidence')[0])
+        await waitFor(() => expect(figures).toBeVisible())
+    },
+}
+
+/** A reason of its own under each change. */
+export const TwoReasons = {
+    args: {
+        request: {
+            ...admin_request_explained,
+            changes: admin_request_explained.changes.slice(0, 2).map((change, index) => ({ ...change, why: { ...change.why, reason: ['Fuel went up.', 'Nobody takes these contracts.'][index] } })),
+        },
+    },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Fuel went up.')).toBeVisible()
+        await expect(canvas.getByText('Nobody takes these contracts.')).toBeVisible()
     },
 }
 

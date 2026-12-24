@@ -28434,6 +28434,24 @@
         "title": "EventWhereKind",
         "type": "string"
       },
+      "EvidenceResponse": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "EvidenceResponse",
+        "type": "object"
+      },
       "ExitSurveyFormResponse": {
         "description": "The no-login exit or alliance move survey behind a mailed link (#3198).",
         "properties": {
@@ -68094,6 +68112,16 @@
           "unit": {
             "title": "Unit",
             "type": "string"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestWhyResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -68289,6 +68317,47 @@
           "created_at"
         ],
         "title": "RequestRowResponse",
+        "type": "object"
+      },
+      "RequestWhyResponse": {
+        "description": "What the assistant gave for a change. Its words, not proof.",
+        "properties": {
+          "answers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "effect": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Effect",
+            "type": "array"
+          },
+          "evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceResponse"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "warning": {
+            "default": "",
+            "title": "Warning",
+            "type": "string"
+          }
+        },
+        "title": "RequestWhyResponse",
         "type": "object"
       },
       "RequestsBreakdown": {
