@@ -717,6 +717,16 @@
         "keywords": ["universe", "map", "structures", "locations", "timers", "moons", "wormholes"]
     },
     {
+        "slug": "universe.jump-planner",
+        "path": "/universe/jump-planner/",
+        "publish": true,
+        "description": "page_finder.universe.jump-planner.description",
+        "permissions": {
+            "gate": "universe.structures"
+        },
+        "keywords": ["jump", "capital", "dreadnought", "carrier", "freighter", "cyno", "fatigue", "route", "dotlan", "fuel"]
+    },
+    {
         "slug": "structures",
         "path": "/structures/",
         "publish": true,

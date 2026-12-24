@@ -67,7 +67,7 @@ the pilots seen in each system.
 
 - **Channel and role:** `TribeGroup.effective_discord_channel_id` for `intel.scouts` (its own channel, or its tribe's when it has
   none) and `group_role_mention`. The old task posts already went there.
-- **Requests:** `IntelTask` has claims, hand back and the 24-hour lapse, but no link to a fleet and no group to watch.
+- **Requests:** the old `IntelTask` (since removed) had claims, hand back and the 24-hour lapse, but no link to a fleet and no group to watch.
 - **Reading Local:** `intel/services/local.py` counts friendly, neutral and hostile pilots by alliance.
 - **Groups to pick from:** `IntelBloc` and its affiliations.
 - **The tab:** `SectionTabs` in `FleetDetails.astro`.

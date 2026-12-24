@@ -3041,6 +3041,13 @@ export type UniverseMoonChoiceList = ApiResponse<'MoonChoiceList'>
 export type MoonProfit = ApiResponse<'MoonProfit'>
 export type MoonMetenoxKill = ApiResponse<'MoonMetenoxKill'>
 export type UniverseMoonList = ApiResponse<'UniverseMoonList'>
+export type JumpShips = ApiResponse<'JumpShipsResponse'>
+export type JumpOwnedShip = ApiResponse<'JumpOwnedShip'>
+export type JumpRoute = ApiResponse<'JumpRouteResponse'>
+export type JumpPlan = ApiResponse<'JumpPlan'>
+export type JumpStop = ApiResponse<'JumpStop'>
+export type JumpOtherSystem = ApiResponse<'JumpOtherSystem'>
+export type JumpKiller = ApiResponse<'JumpKiller'>
 export type UniverseMoonReport = ApiResponse<'MoonParsingResult'>
 
 // Fleet voice (Mumble): /voice and the fleet Settings voice section

@@ -1,0 +1,98 @@
+---
+/** For a pilot with no capital, or planning for one they don't own: pick a hull. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { JumpShips } from '@dtypes/api.minmatar.org'
+import { JUMP_PLANNER_PATH, jump_query } from '@helpers/jump_planner'
+
+interface Props {
+    others:    JumpShips['others'];
+    owns_one?: boolean;
+}
+
+const { others, owns_one = false } = Astro.props
+const page = translatePath(JUMP_PLANNER_PATH)
+const COMMON = ['Naglfar', 'Revelation', 'Nidhoggur', 'Thanatos', 'Zirnitra', 'Apostle']
+const common = COMMON.flatMap(name => others.filter(ship => ship.type_name === name))
+const rest = others.filter(ship => !COMMON.includes(ship.type_name))
+
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import Select from '@components/blocks/Select.astro'
+---
+
+<ComponentBlock padding_block="var(--space-s)" padding_inline="var(--space-s)">
+    <div class="[ jump-try ]">
+        <h2>{t(owns_one ? 'jump_planner.try_title_owner' : 'jump_planner.try_title')}</h2>
+        <ul>
+            {common.map((ship) =>
+                <li>
+                    <a href={`${page}?${jump_query({ ship: ship.type_id })}`}>
+                        <ItemPicture item_id={ship.type_id} item_name={ship.type_name} size={64} icon_quality={128} />
+                        <span>{ship.type_name}</span>
+                    </a>
+                </li>
+            )}
+        </ul>
+        <form action={page} class="[ jump-try__other ]">
+            <Select name="ship" aria-label={t('jump_planner.try_another')} required>
+                <option value="">{t('jump_planner.try_another')}</option>
+                {rest.map((ship) => <option value={ship.type_id}>{ship.type_name}</option>)}
+            </Select>
+            <Button type="submit">{t('jump_planner.try_pick')}</Button>
+        </form>
+        {!owns_one && <a href={translatePath('/guides/dreadnought-guide/')} class="[ jump-try__train ]">{t('jump_planner.how_to_train')}</a>}
+    </div>
+</ComponentBlock>
+
+<style lang="scss">
+    .jump-try {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li a {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding: var(--space-s);
+            color: var(--highlight);
+            background: var(--border-color);
+            border: 1px solid var(--border-color);
+
+            &:hover,
+            &:focus-visible {
+                border-color: var(--fleet-yellow);
+            }
+        }
+    }
+
+    .jump-try__other {
+        display: grid;
+        grid-template-columns: minmax(0, 20rem) auto;
+        justify-content: start;
+        align-items: center;
+        gap: var(--space-xs);
+    }
+
+    .jump-try__train {
+        font-size: var(--step--1);
+        text-decoration: underline;
+    }
+</style>

@@ -35,6 +35,7 @@ const page_title = t('universe.page_title')
 import Viewport from '@layouts/Viewport.astro'
 import PageDefault from '@components/page/PageDefault.astro'
 import PageTitle from '@components/page/PageTitle.astro'
+import Button from '@components/blocks/Button.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -56,6 +57,7 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
         <Flexblock slot="header" gap="var(--space-2xs)">
             <PageTitle>{page_title}</PageTitle>
             <small>{t('universe.lead')}</small>
+            {show_structures && <Button href={translatePath('/universe/jump-planner/')}>{t('jump_planner.page_title')}</Button>}
         </Flexblock>
 
         <SectionTabs aria_label={t('universe.tabs_label')} id_prefix="universe" tabs={tabs}>

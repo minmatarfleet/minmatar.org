@@ -9,6 +9,8 @@ import type {
     UniverseMoonList,
     UniverseMoonChoiceList,
     UniverseMoonReport,
+    JumpRoute,
+    JumpShips,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
@@ -109,5 +111,19 @@ export async function report_universe_moons(access_token:string, paste:string) {
         method: 'POST',
         token: access_token,
         body: { paste },
+    })
+}
+
+export async function get_jump_ships(access_token:string) {
+    return await api_request<JumpShips>(`${API_ENDPOINT}/jump-planner/ships`, {
+        token: access_token,
+        error: 'Error fetching your capitals',
+    })
+}
+
+export async function get_jump_route(access_token:string, query:string) {
+    return await api_request<JumpRoute>(`${API_ENDPOINT}/jump-planner/route?${query}`, {
+        token: access_token,
+        error: 'Error planning the route',
     })
 }
