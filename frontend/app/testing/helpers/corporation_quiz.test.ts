@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ui } from '@i18n/ui'
 import type { QuizMatch } from '@dtypes/api.minmatar.org'
 import { in_hours, link_code, QUIZ_HOURS, quiz_answers, quiz_lines, quiz_other_text, quiz_region, with_link_code } from '@helpers/corporations/quiz'
 import type { QuizAnswers } from '@helpers/corporations/quiz'
+import { get_quiz_match } from '@helpers/api.minmatar.org/recruitment'
 import { is_noindex_path } from '@helpers/seo'
 
 const t = (key: keyof typeof ui['en']) => ui.en[key] as string
@@ -166,5 +167,19 @@ describe('the other corporations', () => {
         expect(text({ reason: 'region' }).reason).toBe('Flies in US evenings')
         expect(text({ reason: 'region' }, { ...answers, when: 'weekends', offset: SYDNEY }).reason).toBe('Flies on AU weekends')
         expect(text({ reason: 'region' }, { ...answers, when: 'daytime', offset: SYDNEY }).reason).toBe('Flies in USTZ')
+    })
+})
+
+describe('asking the API for the match', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    // The API refuses "null" as an answer.
+    it.each([[null, null], ['alts', 'alts']] as const)('sends alts and capitals only when asked (%s)', async (characters, sent) => {
+        const fetch_mock = vi.fn(async () => new Response('{}', { status: 200 }))
+        vi.stubGlobal('fetch', fetch_mock)
+        await get_quiz_match({ activity: 'mining', region: 'EU', experience: 'experienced', characters, size: 'big' })
+        const [url] = fetch_mock.mock.calls[0] as unknown as [string]
+        expect(new URL(url, 'http://api').searchParams.get('characters')).toBe(sent)
+        expect(new URL(url, 'http://api').searchParams.get('size')).toBe('big')
     })
 })
