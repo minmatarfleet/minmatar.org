@@ -10,9 +10,11 @@ NOT_FOUND = "That plan is finished or deleted"
 
 def find_plan(user, plan_id: int, **options) -> Optional[SavedBuildPlan]:
     """One of the caller's own open plans."""
-    plans = open_plans(user).select_related("user")
+    plans = open_plans(user)
     if options.get("lock"):
-        plans = plans.select_for_update(of=("self",))
+        plans = plans.select_for_update()
+    else:
+        plans = plans.select_related("user")
     return plans.filter(pk=plan_id).first()
 
 
