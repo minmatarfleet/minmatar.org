@@ -48170,6 +48170,11 @@ export interface components {
             pay: number;
             /** Quantity */
             quantity: number;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
             /** Type Id */
             type_id: number;
             /** Wanted */
@@ -48235,8 +48240,6 @@ export interface components {
             needed: components["schemas"]["SourcingNeed"][];
             /** Room Isk */
             room_isk: number;
-            /** Start Days */
-            start_days: number;
         };
         /** SplitSide */
         SplitSide: {

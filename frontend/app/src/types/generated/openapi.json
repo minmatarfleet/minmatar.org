@@ -76785,6 +76785,11 @@
             "title": "Quantity",
             "type": "integer"
           },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -76804,6 +76809,7 @@
           "jita_buy",
           "isk_needed",
           "make",
+          "start_by",
           "due_at"
         ],
         "title": "SourcingNeed",
@@ -76961,16 +76967,11 @@
           "room_isk": {
             "title": "Room Isk",
             "type": "integer"
-          },
-          "start_days": {
-            "title": "Start Days",
-            "type": "integer"
           }
         },
         "required": [
           "has_access",
           "room_isk",
-          "start_days",
           "contract_from",
           "needed",
           "mine",

@@ -1,7 +1,7 @@
 # Sourcing parts for fitting orders: what changed, and how it is built up
 
-Status: approved as a first pass on 2026-12-24 ([#3889](https://github.com/minmatarfleet/minmatar.org/issues/3889)). The backend is built
-([market-sourcing.md](../../market-sourcing.md)), the tab isn't yet. The screens are the images in this folder. Every pilot,
+Status: approved as a first pass on 2026-12-24 ([#3889](https://github.com/minmatarfleet/minmatar.org/issues/3889)). Built, except
+the Discord message for each posting ([market-sourcing.md](../../market-sourcing.md)). The screens are the images in this folder. Every pilot,
 order, amount, count, claim and date on them is made up.
 
 Fitting orders gets a second tab, **Sourcing**. It recommends the parts that usually cost too much or run out when we order them. Whoever

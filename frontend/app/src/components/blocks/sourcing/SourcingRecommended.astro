@@ -1,0 +1,81 @@
+---
+/**
+ * Parts to buy ahead, for whoever posts them: why, how many and what we save.
+ */
+import type { SourcingManage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    manage: SourcingManage;
+    url:    string;
+}
+
+const { manage, url } = Astro.props
+const rows = manage.recommended ?? []
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { isk, whole, why_text } from '@helpers/sourcing'
+import { fill } from '@helpers/text'
+
+const saved = rows.reduce((sum, row) => sum + row.save, 0)
+const of_orders = (count: number, of: number) => fill(t('sourcing.of_orders'), { count, of })
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
+import SourcingPostForm from '@components/blocks/sourcing/SourcingPostForm.astro'
+---
+
+<section class="[ component sourcing__section ]" aria-labelledby="sourcing-recommended">
+    <div class="[ sourcing__head ]">
+        <h2 id="sourcing-recommended">{t('sourcing.recommended')}</h2>
+        {saved > 0 && <p>{t('sourcing.save')} <strong>{isk(saved)}</strong></p>}
+        {manage.can_post
+            ? <div class="[ sourcing__post ]">
+                <DialogButton size="sm" variant="primary" color={undefined} max_width="720px">
+                    {t('sourcing.post')}
+                    <h2 slot="header">{t('sourcing.post')}</h2>
+                    <SourcingPostForm slot="dialog" manage={manage} url={url} />
+                </DialogButton>
+            </div>
+            : <div class="[ sourcing__access ]">
+                <p>{t('sourcing.post_needs_access')}</p>
+                <Button size="sm" href={translatePath('/account/')}>{t('ship_orders.give_access')}</Button>
+            </div>
+        }
+    </div>
+    <div class="[ sourcing__table ]" data-columns="recommended">
+        <div class="[ sourcing__row sourcing__muted ]" aria-hidden="true">
+            <span /><span>{t('sourcing.item')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.why')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.two_weeks')}</span>
+            <span>{t('sourcing.you_save')}</span>
+            <span />
+        </div>
+        {rows.map((row) => (
+            <details>
+                <summary class="[ sourcing__row ]">
+                    <SourcingItem type_id={row.type_id} name={row.name} note={why_text(row, t)} />
+                    <span class="[ sourcing__wide ]">{why_text(row, t)}</span>
+                    <span class="[ sourcing__wide ]">{row.quantity}</span>
+                    <strong>{isk(row.save)}</strong>
+                    <span class="[ sourcing__caret ]" aria-hidden="true"><CaretIcon /></span>
+                </summary>
+                <div class="[ sourcing__open ]">
+                    <dl>
+                        <div><dt>{t('sourcing.jita_sell')}</dt><dd>{whole(row.jita_sell)}</dd></div>
+                        <div class="[ sourcing__strong ]"><dt>{t('sourcing.you_pay')}</dt><dd>{whole(row.pay)}</dd></div>
+                        <div><dt>{t('sourcing.jita_buy')}</dt><dd>{whole(row.jita_buy)}</dd></div>
+                    </dl>
+                    <dl>
+                        <div><dt>{t('sourcing.usual_price')}</dt><dd>{whole(row.usual)}</dd></div>
+                        <div><dt>{t('sourcing.spiked')}</dt><dd>{of_orders(row.spiked, row.used)}</dd></div>
+                        <div><dt>{t('sourcing.substituted')}</dt><dd>{of_orders(row.substituted, row.used)}</dd></div>
+                    </dl>
+                </div>
+            </details>
+        ))}
+    </div>
+</section>

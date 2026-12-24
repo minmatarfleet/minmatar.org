@@ -1,6 +1,6 @@
 """Sourcing: recommending, posting, claiming and following claims (#3889)."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
@@ -457,6 +457,7 @@ class ClaimTestCase(SourcingBase):
         self.assertEqual(
             ("waiting", "Mirre Tash"), (mine["stage"], mine["contract_to"])
         )
+        self.assertEqual([], self.call("get", self.pilot)["needed"])
         self.assertEqual(
             20, self.call("get", self.other)["needed"][0]["quantity"]
         )
@@ -548,6 +549,11 @@ class ClaimTestCase(SourcingBase):
         data = self.call("delete", self.pilot, f"/claims/{claim.pk}")
         self.assertEqual([], data["mine"])
         self.assertEqual(30, data["needed"][0]["quantity"])
+        # The dialog shows the date the claim would really get.
+        self.assertLess(
+            datetime.fromisoformat(data["needed"][0]["start_by"]),
+            timezone.now() + timedelta(days=1, minutes=1),
+        )
         self.claim()
         again = SourcingClaim.objects.latest("pk")
         self.assertLess(
@@ -570,6 +576,7 @@ class FollowTestCase(SourcingBase):
         self.assertEqual(
             30, self.call("get", self.other)["needed"][0]["quantity"]
         )
+        self.assertEqual([], self.call("get", self.pilot)["needed"])
         self.claim(status=400)
 
     def test_waits_for_a_fresh_look_at_the_orders_a_day_at_most(self):

@@ -1,0 +1,83 @@
+---
+/**
+ * Fitting orders › Sourcing (pages/market/fitting_orders/sourcing.astro).
+ *
+ * POST  action=post (item_<type id>=<amount>, repeated), claim (item_id, quantity, price)
+ *       or give_back (claim_id). Answers with the whole tab.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SourcingState } from '@dtypes/api.minmatar.org'
+import { claim_sourcing, get_sourcing, give_back_sourcing, post_sourcing } from '@helpers/api.minmatar.org/sourcing'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { sneak_picture } from '@helpers/sneak'
+import { read_posting } from '@helpers/sourcing'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const url = translatePath('/partials/sourcing_component/')
+let state: SourcingState | null = null
+let fetching_error: Error | false = false
+let error = ''
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const number = (name: string) => form_int(form, name) ?? 0
+    try {
+        switch (form_text(form, 'action')) {
+            case 'post':
+                state = await post_sourcing(auth_token, read_posting(form))
+                break
+            case 'claim':
+                state = await claim_sourcing(auth_token, number('item_id'), number('quantity'), number('price'))
+                break
+            case 'give_back':
+                state = await give_back_sourcing(auth_token, number('claim_id'))
+                break
+        }
+    } catch (caught) {
+        error = error_text(caught, t('manage.kit.confirm_failed'))
+    }
+}
+
+try {
+    state ??= await get_sourcing(auth_token)
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+const manage = state?.manage ?? null
+const nothing = !!state && state.mine.length === 0 && state.needed.length === 0
+// The site is still working the recommendations out: look again in a moment.
+const working = !!manage && manage.recommended === null
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SourcingMine from '@components/blocks/sourcing/SourcingMine.astro'
+import SourcingNeeded from '@components/blocks/sourcing/SourcingNeeded.astro'
+import SourcingPosted from '@components/blocks/sourcing/SourcingPosted.astro'
+import SourcingRecommended from '@components/blocks/sourcing/SourcingRecommended.astro'
+---
+
+{fetching_error || !state
+    ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0 }} />
+    : <div id="sourcing" class="[ sourcing ]">
+        {error && <p class="[ sourcing__error ]" role="alert">{error}</p>}
+        {manage && manage.posted.length > 0 && <SourcingPosted rows={manage.posted} />}
+        {manage && (manage.recommended?.length ?? 0) > 0 && <SourcingRecommended manage={manage} url={url} />}
+        {state.mine.length > 0 && <SourcingMine claims={state.mine} contract_from={state.contract_from} url={url} />}
+        {state.needed.length > 0 && <SourcingNeeded state={state} url={url} />}
+        {working &&
+            <p class="[ sourcing__muted ]" role="status" hx-get={url} hx-trigger="load delay:15s" hx-target="#sourcing" hx-swap="outerHTML">{t('sourcing.working')}</p>
+        }
+        {nothing && !working && !(manage && (manage.posted.length > 0 || manage.recommended!.length > 0)) &&
+            <EmptyState prominent title={t(manage ? 'sourcing.none_recommended' : 'sourcing.none_needed')} hint={t(manage ? 'sourcing.none_recommended_hint' : 'sourcing.none_needed_hint')}>
+                <img slot="picture" {...sneak_picture('basket')} />
+            </EmptyState>
+        }
+    </div>
+}

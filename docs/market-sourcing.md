@@ -4,6 +4,8 @@ Parts that fitting orders keep paying too much for, or can't get, bought ahead o
 
 Code: `backend/market/sourcing/` (`recommend.py`, `pricing.py`, `service.py`, `follow.py`, `state.py`, `messages.py`), `backend/market/endpoints/sourcing/`, `backend/market/models/sourcing.py`. Design: [design/sourcing/README.md](design/sourcing/README.md).
 
+The tab is `/market/fitting_orders/sourcing/` (`frontend/app/src/components/blocks/sourcing/`, one partial, `sourcing_component`). A pilot from outside the alliance who opens Fitting orders lands on it and doesn't get the Orders tab. An item the pilot has claimed, or let fall off, isn't under Items needed for them. Not built yet: the Discord message for each posting, until its channel is chosen.
+
 ## Who can do what
 
 | Action | Who |

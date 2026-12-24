@@ -165,25 +165,32 @@ def claimable_items():
     )
 
 
-def _start_by(user, item: SourcingItem, now, days: int):
-    """Three days, counted from the pilot's first claim on the item: giving
-    it back and claiming it again doesn't start them over."""
-    earlier = (
-        item.claims.filter(pilot=user)
-        .exclude(status=Status.DONE)
-        .order_by("start_by")
-        .first()
-    )
-    if earlier is None:
+def earlier_claims(user, items) -> dict[int, list[SourcingClaim]]:
+    """The pilot's claims on each item, paid ones aside."""
+    out: dict[int, list[SourcingClaim]] = {item.pk: [] for item in items}
+    for row in SourcingClaim.objects.filter(
+        pilot=user, item__in=items
+    ).exclude(status=Status.DONE):
+        out[row.item_id].append(row)
+    return out
+
+
+def start_by(earlier: list[SourcingClaim], now, days: int):
+    """When a buy order has to be up if the pilot claims the item now. Three
+    days, counted from their first claim on it: giving it back and claiming
+    it again doesn't start them over."""
+    if any(row.status == Status.ACTIVE for row in earlier):
+        raise SourcingError("You already claimed this item.")
+    first = min((row.start_by for row in earlier), default=None)
+    if first is None:
         return now + timedelta(days=days)
-    ended = item.claims.filter(
-        pilot=user, status__in=(Status.NOT_STARTED, Status.LATE)
-    ).exists()
-    if ended or earlier.start_by <= now:
+    if first <= now or any(
+        row.status in (Status.NOT_STARTED, Status.LATE) for row in earlier
+    ):
         raise SourcingError(
             "Your last claim on this item ended, so it's for others now."
         )
-    return earlier.start_by
+    return first
 
 
 def claim(user, item_id: int, quantity: int, price: int) -> SourcingClaim:
@@ -205,8 +212,10 @@ def claim(user, item_id: int, quantity: int, price: int) -> SourcingClaim:
         )
         if item is None:
             raise SourcingError("This item isn't needed any more.")
-        if item.claims.filter(pilot=user, status=Status.ACTIVE).exists():
-            raise SourcingError("You already claimed this item.")
+        now = timezone.now()
+        starts = start_by(
+            earlier_claims(user, [item])[item.pk], now, settings.start_days
+        )
         if item.posting.poster_id == user.pk:
             raise SourcingError("You posted this, so others source it.")
         left = left_of(item)
@@ -226,7 +235,6 @@ def claim(user, item_id: int, quantity: int, price: int) -> SourcingClaim:
                 f"You can claim {max(0, room):,} ISK more until your other "
                 "items are paid."
             )
-        now = timezone.now()
         row = SourcingClaim.objects.create(
             item=item,
             pilot=user,
@@ -234,7 +242,7 @@ def claim(user, item_id: int, quantity: int, price: int) -> SourcingClaim:
             quantity=quantity,
             unit_price=pay,
             claimed_at=now,
-            start_by=_start_by(user, item, now, settings.start_days),
+            start_by=starts,
             due_at=item.posting.due_at,
         )
     sync_soon(
