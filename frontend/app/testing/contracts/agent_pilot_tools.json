@@ -258,6 +258,12 @@
       "changes": true,
       "gate": "market_manager"
     },
+    "change_my_characters": {
+      "admin": false,
+      "area": "ships",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "change_my_preferences": {
       "admin": false,
       "area": "tasks",
@@ -281,6 +287,12 @@
       "area": "industry",
       "changes": true,
       "gate": "order_manager"
+    },
+    "change_skillset": {
+      "admin": false,
+      "area": "ships",
+      "changes": true,
+      "gate": "skillset_manager"
     },
     "change_srp_amount": {
       "admin": false,
@@ -328,6 +340,12 @@
       "admin": false,
       "area": "srp",
       "changes": false,
+      "gate": "mcp_member"
+    },
+    "claim_srp": {
+      "admin": false,
+      "area": "srp",
+      "changes": true,
       "gate": "mcp_member"
     },
     "close_help_ticket": {
@@ -901,6 +919,12 @@
       "gate": "doctrine_proposer"
     },
     "propose_refit": {
+      "admin": false,
+      "area": "",
+      "changes": false,
+      "gate": "doctrine_proposer"
+    },
+    "propose_retirement": {
       "admin": false,
       "area": "",
       "changes": false,

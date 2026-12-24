@@ -63,7 +63,7 @@ SCREEN_AREAS = {
     "guides": AgentArea.LEARNING,
     "certificates": AgentArea.LEARNING,
     "onboarding": AgentArea.LEARNING,
-    "skillsets": AgentArea.LEARNING,
+    "skillsets": AgentArea.SHIPS,
     "help_tickets": AgentArea.CONTENT,
     "post_tags": AgentArea.CONTENT,
     "reddit": AgentArea.CONTENT,

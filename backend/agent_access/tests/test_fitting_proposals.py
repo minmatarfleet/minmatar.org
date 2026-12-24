@@ -625,6 +625,39 @@ class FittingProposalsTest(PilotTestCase):
             "pending", EveFittingChangeRequest.objects.get().status
         )
 
+    def test_retiring_waits_for_a_person_on_the_site(self):
+        for kind, row in (
+            ("doctrine", self.doctrine),
+            ("fitting", self.fitting),
+        ):
+            with self.subTest(kind=kind):
+                args = {"kind": kind, "id": row.pk, "note": "Nobody flies it"}
+                filed = self.filed("propose_retirement", args)
+                again = self.tool("propose_retirement", args)
+                self.assertTrue(again["isError"])
+                live = type(row).objects.filter(pk=row.pk)
+                self.assertTrue(live.exists())
+                approved = self.site(
+                    self.chief,
+                    "post",
+                    f"{kind}/{filed['change_request']['id']}/review",
+                    {"action": "approve"},
+                )
+                self.assertEqual(200, approved.status_code, approved.content)
+                self.assertFalse(live.exists())
+
+    def test_a_retirement_needs_a_live_thing_and_a_reason(self):
+        for args, because in (
+            ({"kind": "doctrine", "id": 9999, "note": "x"}, "not found"),
+            ({"kind": "fitting", "id": 9999, "note": "x"}, "not found"),
+            (
+                {"kind": "fitting", "id": self.fitting.pk, "note": " "},
+                "Say why",
+            ),
+        ):
+            with self.subTest(args=args):
+                self.refused("propose_retirement", args, because)
+
     def test_a_person_approves_it_on_the_site(self):
         request_id = self.propose_rename()
         detail = self.site(self.chief, "get", f"fitting/{request_id}")
