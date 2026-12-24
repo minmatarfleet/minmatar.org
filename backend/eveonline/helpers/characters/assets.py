@@ -3,6 +3,8 @@ from typing import Dict, List, Optional
 
 import pydantic
 
+from django.utils import timezone
+
 from eveonline.client import EsiClient
 from eveonline.helpers.db_sync import replace_with_bulk_create
 from eveonline.models import EveCharacter, EveCharacterAsset, EveLocation
@@ -128,6 +130,31 @@ def _item_location_names_by_id(location_ids: set[int]) -> Dict[int, str]:
     return names
 
 
+# An asset safety wrap, and the flag on it and on what is inside.
+ASSET_SAFETY_WRAP_TYPE_ID = 60
+ASSET_SAFETY_FLAG = "AssetSafety"
+
+
+def _lies_in(
+    asset: EveAssetResponse, by_id: Dict[int, EveAssetResponse]
+) -> tuple[int, bool]:
+    """The station or structure an asset lies in, through any containers, and
+    whether it is in asset safety."""
+    seen = set()
+    in_safety = False
+    place = asset
+    while True:
+        in_safety = in_safety or (
+            place.location_flag == ASSET_SAFETY_FLAG
+            or place.type_id == ASSET_SAFETY_WRAP_TYPE_ID
+        )
+        seen.add(place.item_id)
+        parent = by_id.get(place.location_id)
+        if parent is None or parent.item_id in seen:
+            return place.location_id, in_safety
+        place = parent
+
+
 def create_character_assets(character: EveCharacter, assets_data: List[dict]):
     """Create assets for a character from ESI assets data"""
     logger.debug("Creating assets for character %s", character.character_id)
@@ -144,6 +171,10 @@ def create_character_assets(character: EveCharacter, assets_data: List[dict]):
         and not asset.is_blueprint_copy
     ]
 
+    by_id = {asset.item_id: asset for asset in assets}
+    lies_in = {
+        asset.item_id: _lies_in(asset, by_id) for asset in candidate_assets
+    }
     type_ids = {asset.type_id for asset in candidate_assets}
     station_ids = {
         asset.location_id
@@ -160,6 +191,15 @@ def create_character_assets(character: EveCharacter, assets_data: List[dict]):
     station_names = _station_names_by_id(station_ids, esi)
     item_location_names = _item_location_names_by_id(item_location_ids)
 
+    # Item ids stay the same for as long as a ship isn't repackaged.
+    now = timezone.now()
+    known = {
+        item_id: (root_id, since)
+        for item_id, root_id, since in EveCharacterAsset.objects.filter(
+            character=character, item_id__isnull=False
+        ).values_list("item_id", "root_location_id", "here_since")
+    }
+
     instances = []
     for asset in candidate_assets:
         type_name = ship_names_by_type_id.get(asset.type_id)
@@ -171,6 +211,8 @@ def create_character_assets(character: EveCharacter, assets_data: List[dict]):
         else:
             location_name = item_location_names[asset.location_id]
 
+        root_id, in_safety = lies_in[asset.item_id]
+        known_root, since = known.get(asset.item_id, (None, None))
         instances.append(
             EveCharacterAsset(
                 type_id=asset.type_id,
@@ -179,6 +221,9 @@ def create_character_assets(character: EveCharacter, assets_data: List[dict]):
                 location_name=location_name,
                 character=character,
                 item_id=asset.item_id,
+                root_location_id=root_id,
+                in_asset_safety=in_safety,
+                here_since=since if since and known_root == root_id else now,
             )
         )
 

@@ -1,0 +1,63 @@
+---
+/** "Who sees my assets?": the link and its dialog. */
+interface Props {
+    is_private: boolean;
+}
+
+const { is_private } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import AssetsPrivacy from '@components/blocks/idle_assets/AssetsPrivacy.astro'
+
+const people = [
+    ['assets_page.who.you', 'assets_page.who.everything'],
+    ['assets_page.who.leaders', 'assets_page.who.leaders_see'],
+    ['assets_page.who.superusers', 'assets_page.who.everything'],
+    ['assets_page.who.haulers', 'assets_page.who.haulers_see'],
+] as const
+---
+
+<div class="[ assets-who ]">
+    <DialogButton styless max_width="28rem">
+        <span class="[ assets-more ]">{t('assets_page.who')}</span>
+        <div slot="dialog" class="[ assets-who__dialog ]">
+            <h2>{t('assets_page.who')}</h2>
+            <dl>
+                {people.map(([who, sees]) => <div><dt>{t(who)}</dt><dd>{t(sees)}</dd></div>)}
+            </dl>
+            <AssetsPrivacy is_private={is_private} />
+        </div>
+    </DialogButton>
+</div>
+
+<style lang="scss">
+    .assets-who__dialog {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        dl {
+            margin: 0;
+        }
+
+        dl > div {
+            padding-block: var(--space-2xs);
+
+            & + div {
+                border-block-start: 1px solid var(--border-color);
+            }
+        }
+
+        dt {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+</style>

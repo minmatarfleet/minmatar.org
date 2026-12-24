@@ -1,0 +1,37 @@
+---
+/** An Assets tab again, after it failed to load. GET ?tab=idle or everything; the API decides who may read it. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { AllAssets, IdleAssets } from '@dtypes/api.minmatar.org'
+import { get_all_assets, get_idle_assets } from '@helpers/api.minmatar.org/idle_assets'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const tab = params.get('tab') === 'everything' ? 'everything' : 'idle'
+let idle: IdleAssets | null = null
+let all: AllAssets | null = null
+let fetching_error: Error | null = null
+try {
+    if (tab === 'idle') idle = await get_idle_assets(auth_token)
+    else all = await get_all_assets(auth_token)
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AssetsEverything from '@components/blocks/idle_assets/AssetsEverything.astro'
+import AssetsIdle from '@components/blocks/idle_assets/AssetsIdle.astro'
+---
+
+{idle && <AssetsIdle assets={idle} />}
+{all && <AssetsEverything assets={all} />}
+{fetching_error &&
+    <div id="assets">
+        <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_component/')}?tab=${tab}`, error: fetching_error, delay: parseInt(params.get('delay') ?? '0') || 0, target: '#assets' }} />
+    </div>
+}

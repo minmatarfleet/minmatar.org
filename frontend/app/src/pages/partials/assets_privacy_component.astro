@@ -1,0 +1,28 @@
+---
+/** POST private=1, or nothing for off: keeps the pilot's assets to themselves, or not.
+ * no-error-refetch: the form comes back as it was, with the error under it. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { set_assets_private } from '@helpers/api.minmatar.org/idle_assets'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
+
+const wanted = (await Astro.request.formData()).get('private') === '1'
+let is_private = wanted
+let error: string | undefined
+try {
+    is_private = (await set_assets_private(auth_token, wanted)).private
+} catch (caught) {
+    is_private = !wanted
+    error = error_text(caught, t('manage.kit.confirm_failed'))
+}
+
+import AssetsPrivacy from '@components/blocks/idle_assets/AssetsPrivacy.astro'
+---
+
+<AssetsPrivacy is_private={is_private} error={error} />

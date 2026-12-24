@@ -93,6 +93,14 @@ export function freight_tabs(t: Translate, translatePath: TranslatePath, can_man
     ]
 }
 
+/** Assets nobody uses (docs/idle-assets.md). Hidden for now: no other page links here. */
+export function assets_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'idle', label: t('assets_page.tab.idle'), href: translatePath('/assets/') },
+        { id: 'everything', label: t('assets_page.tab.everything'), href: translatePath('/assets/everything/') },
+    ]
+}
+
 /** Buyback settings is the gear at the end, for whoever manages buyback (`buyback.manage`) only. */
 export function buyback_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
     return [

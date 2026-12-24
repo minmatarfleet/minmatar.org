@@ -243,6 +243,14 @@ class EveCharacterAsset(models.Model):
     updated = models.DateTimeField(null=True, auto_now=True)
     item_id = models.BigIntegerField(null=True, db_index=True)
     character = models.ForeignKey("EveCharacter", on_delete=models.CASCADE)
+    # The station or structure, also for what lies in a container or an asset
+    # safety wrap there. Null until the assets are read again.
+    root_location_id = models.BigIntegerField(null=True, blank=True)
+    # In an asset safety wrap, which its pilot has to free in game.
+    in_asset_safety = models.BooleanField(default=False, db_default=False)
+    # When the site first saw the ship at this place. ESI doesn't say how
+    # long it has been there.
+    here_since = models.DateTimeField(null=True, blank=True)
 
 
 class EveCharacterContract(EsiContractFields):

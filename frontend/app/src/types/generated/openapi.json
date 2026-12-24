@@ -1562,6 +1562,32 @@
         "title": "AggregateSchema",
         "type": "object"
       },
+      "AllAssetsResponse": {
+        "properties": {
+          "assets_seen": {
+            "title": "Assets Seen",
+            "type": "boolean"
+          },
+          "hangars": {
+            "items": {
+              "$ref": "#/components/schemas/AssetHangar"
+            },
+            "title": "Hangars",
+            "type": "array"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assets_seen",
+          "private",
+          "hangars"
+        ],
+        "title": "AllAssetsResponse",
+        "type": "object"
+      },
       "AllocationEntrySchema": {
         "properties": {
           "qty": {
@@ -2299,6 +2325,132 @@
         "title": "AskRefinerRequestSchema",
         "type": "object"
       },
+      "AssetCharacter": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "AssetCharacter",
+        "type": "object"
+      },
+      "AssetHangar": {
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/AssetCharacter"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "in_asset_safety": {
+            "title": "In Asset Safety",
+            "type": "boolean"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "place": {
+            "$ref": "#/components/schemas/AssetPlace"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          },
+          "to_free": {
+            "title": "To Free",
+            "type": "integer"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "kinds",
+          "ships",
+          "characters",
+          "worth",
+          "in_asset_safety",
+          "to_free"
+        ],
+        "title": "AssetHangar",
+        "type": "object"
+      },
+      "AssetKind": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "count"
+        ],
+        "title": "AssetKind",
+        "type": "object"
+      },
+      "AssetPlace": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          }
+        },
+        "required": [
+          "location_id",
+          "system_name",
+          "station"
+        ],
+        "title": "AssetPlace",
+        "type": "object"
+      },
       "AssetSummary": {
         "description": "Summary of assets",
         "properties": {
@@ -2326,6 +2478,112 @@
           "elapsed_time"
         ],
         "title": "AssetSummary",
+        "type": "object"
+      },
+      "AssetToBring": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_system": {
+            "title": "From System",
+            "type": "string"
+          },
+          "from_system_id": {
+            "title": "From System Id",
+            "type": "integer"
+          },
+          "is_capital": {
+            "title": "Is Capital",
+            "type": "boolean"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "to_location_id": {
+            "title": "To Location Id",
+            "type": "integer"
+          },
+          "to_system": {
+            "title": "To System",
+            "type": "string"
+          },
+          "to_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To System Id"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "count",
+          "character_id",
+          "character_name",
+          "from_system_id",
+          "from_system",
+          "to_location_id",
+          "to_system_id",
+          "to_system",
+          "is_capital",
+          "m3",
+          "worth"
+        ],
+        "title": "AssetToBring",
+        "type": "object"
+      },
+      "AssetsPrivacyRequest": {
+        "properties": {
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "private"
+        ],
+        "title": "AssetsPrivacyRequest",
+        "type": "object"
+      },
+      "AssetsPrivacyResponse": {
+        "properties": {
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "private"
+        ],
+        "title": "AssetsPrivacyResponse",
         "type": "object"
       },
       "AssignRoleVolunteerSystemRequest": {
@@ -39192,6 +39450,56 @@
         "title": "HullReadinessResponse",
         "type": "object"
       },
+      "IdleAssetsResponse": {
+        "properties": {
+          "assets_seen": {
+            "title": "Assets Seen",
+            "type": "boolean"
+          },
+          "bring": {
+            "items": {
+              "$ref": "#/components/schemas/AssetToBring"
+            },
+            "title": "Bring",
+            "type": "array"
+          },
+          "item_contracts": {
+            "items": {
+              "$ref": "#/components/schemas/NeededAssetsContract"
+            },
+            "title": "Item Contracts",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NeededAsset"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          },
+          "rest": {
+            "items": {
+              "$ref": "#/components/schemas/AssetHangar"
+            },
+            "title": "Rest",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assets_seen",
+          "private",
+          "bring",
+          "items",
+          "item_contracts",
+          "rest"
+        ],
+        "title": "IdleAssetsResponse",
+        "type": "object"
+      },
       "ImageOut": {
         "properties": {
           "alt_text": {
@@ -52730,6 +53038,86 @@
           "name"
         ],
         "title": "NamedDiscordId",
+        "type": "object"
+      },
+      "NeededAsset": {
+        "properties": {
+          "have": {
+            "title": "Have",
+            "type": "integer"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "need": {
+            "title": "Need",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "have",
+          "need",
+          "isk"
+        ],
+        "title": "NeededAsset",
+        "type": "object"
+      },
+      "NeededAssetsContract": {
+        "description": "An item exchange that sells items to whoever ordered them.",
+        "properties": {
+          "buyer_id": {
+            "title": "Buyer Id",
+            "type": "integer"
+          },
+          "buyer_name": {
+            "title": "Buyer Name",
+            "type": "string"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "buyer_id",
+          "buyer_name",
+          "station",
+          "items",
+          "isk"
+        ],
+        "title": "NeededAssetsContract",
         "type": "object"
       },
       "NestedBreakdownNode": {
@@ -111479,6 +111867,130 @@
         "summary": "Close Help Ticket",
         "tags": [
           "Help tickets"
+        ]
+      }
+    },
+    "/api/idle-assets/mine": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_mine_get_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdleAssetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The pilot's own ships and items that nobody uses",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/mine/everything": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_mine_everything_get_mine_everything",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllAssetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Every ship of the pilot's own, by place",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/privacy": {
+      "put": {
+        "operationId": "idle_assets_endpoints_put_privacy_put_privacy",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetsPrivacyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetsPrivacyResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Keep the pilot's own assets to themselves, or not",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
         ]
       }
     },

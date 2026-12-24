@@ -93,6 +93,7 @@ INSTALLED_APPS = [
     # Pilots leaving tracked corporations (#3198)
     "exits.apps.ExitsConfig",
     "achievements",
+    "idle_assets",
     # Live multi-system Faction Warfare campaigns
     "campaigns.apps.CampaignsConfig",
     # Battle reports at /brs (#3570)

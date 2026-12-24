@@ -1,0 +1,49 @@
+---
+/** What the pilot's own Assets tabs share: the space between sections, asking for the assets, and who sees them. */
+interface Props {
+    /** The site has read the pilot's assets. */
+    seen:       boolean;
+    is_private: boolean;
+}
+
+const { seen, is_private } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { sneak_picture } from '@helpers/sneak'
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import AssetsWhoSees from '@components/blocks/idle_assets/AssetsWhoSees.astro'
+---
+
+<div id="assets" class="[ assets ]">
+    {seen
+        ? <slot />
+        : <EmptyState title={t('assets_page.unseen')}>
+            <img slot="picture" {...sneak_picture('flag')} />
+            <Button slot="action" variant="primary" href={translatePath('/account/')}>{t('assets_page.share')}</Button>
+        </EmptyState>
+    }
+    <AssetsWhoSees is_private={is_private} />
+</div>
+
+<style lang="scss" is:global>
+    .assets {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+    }
+
+    .assets-more {
+        align-self: flex-start;
+        color: var(--fleet-yellow);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+</style>

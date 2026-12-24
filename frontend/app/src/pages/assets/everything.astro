@@ -1,0 +1,49 @@
+---
+/** Assets › Everything (docs/idle-assets.md). Hidden: only who `idle_assets.view` lets in, and nothing links here. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { AllAssets } from '@dtypes/api.minmatar.org'
+import { get_all_assets } from '@helpers/api.minmatar.org/idle_assets'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { ASSETS_COVER, ASSETS_PATH } from '@helpers/idle_assets'
+import { assets_tabs } from '@helpers/page_tabs'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return login_redirect(Astro)
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
+
+let assets: AllAssets | null = null
+let fetching_error: Error | null = null
+try {
+    assets = await get_all_assets(auth_token)
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import Viewport from '@layouts/Viewport.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AssetsEverything from '@components/blocks/idle_assets/AssetsEverything.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageWide from '@components/page/PageWide.astro'
+
+const title = t('assets_page.title')
+---
+
+<Viewport title={title} meta_description={t('assets_page.meta_description')}>
+    <PageWide
+        cover={{ image: ASSETS_COVER, image_990: ASSETS_COVER, overlay: true, scrollable: true }}
+        breadcrumbs={[{ page_title: title, accumulated_path: ASSETS_PATH }]}
+        breadcrumb_page_title={title}
+    >
+        <PageHeading slot="header" title={title} tabs={assets_tabs(t, translatePath)} tabs_label={t('assets_page.tabs_label')} active_tab="everything" />
+        {assets ?
+            <AssetsEverything assets={assets} /> :
+            <div id="assets">
+                <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_component/')}?tab=everything`, error: fetching_error as Error, delay: 0, target: '#assets' }} />
+            </div>
+        }
+    </PageWide>
+</Viewport>

@@ -308,6 +308,11 @@
             "legacy": { "perms": [], "superuser": true, "or_feature": true },
             "note": "Freight's Ships tab: the Ships Testers group while it is in testing. See docs/freight/ships.md."
         },
+        "idle_assets.view": {
+            "feature": "idle_assets.view",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "The Assets pages, hidden: superusers until a group is wired. See docs/idle-assets.md."
+        },
         "freight.contracts.view_all": {
             "feature": "freight.contracts.view_all",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },

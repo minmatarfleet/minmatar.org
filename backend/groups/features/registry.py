@@ -493,6 +493,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_auth_group_names=_aff("Ships Testers"),
     ),
+    "idle_assets.view": FeatureDefinition(
+        code="idle_assets.view",
+        label="Idle assets",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Open the Assets pages: idle ships, and items our fitting orders "
+            "need. Hidden for now, so only superusers; to try it out, wire "
+            "a group of pilots (docs/idle-assets.md)."
+        ),
+    ),
     "publishing.submit": FeatureDefinition(
         code="publishing.submit",
         label="Submit media for the alliance's socials",
