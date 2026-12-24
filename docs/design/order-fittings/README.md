@@ -1,6 +1,7 @@
 # Fittings tab on industry orders: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3891](https://github.com/minmatarfleet/minmatar.org/issues/3891)). The screens are the images in this folder. Every
+Status: approved and built ([#3891](https://github.com/minmatarfleet/minmatar.org/issues/3891)); how it works is in
+[orders.md](../../industry/orders.md#the-fittings-tab). The screens are the images in this folder. Every
 pilot, order and order price on them is made up.
 
 An industry order gets one new tab, **Fittings**. It opens the fitting orders tool from inside the order, with the ships already
@@ -46,7 +47,7 @@ three steps, unchanged.
 - The box above the tool has a `--fleet-yellow` border. It is the only outlined box on the page.
 - One red button on each screen. "Create freight contract" is grey.
 
-## What the site has to build on, and what it lacks
+## What the site had to build on, and what it lacked
 
 - **The tab:** `order_tabs()` in `frontend/app/src/helpers/page_tabs.ts` and `components/blocks/industry/OrderPage.astro`.
 - **The tool:** the partial `fitting_buy_order_component.astro`, which already loads on its own. Its Actions menu sits in the title of

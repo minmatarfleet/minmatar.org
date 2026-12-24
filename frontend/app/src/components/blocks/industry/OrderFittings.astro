@@ -1,0 +1,188 @@
+---
+/**
+ * The Fittings tab of an industry order (#3891): the ships the pilot has to fit, and
+ * the purchase lists they made. "Make purchase list" opens the fitting orders tool
+ * filled in; the pilot does everything after that. Styles: `_order-fittings.scss`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { OrderFittings, OrderFittingsLine } from '@dtypes/api.minmatar.org'
+import { get_type_icon } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+import { purchase_list_step } from '@helpers/order_fittings'
+import { fill } from '@helpers/text'
+
+interface Props {
+    order_id:   number;
+    fittings:   OrderFittings;
+    /** The partial that makes the list. */
+    url:        string;
+    /** Why the last try was refused, and what the pilot had filled in. */
+    error?:     string;
+    lines?:     OrderFittingsLine[];
+}
+
+const { order_id, fittings, url, error = '', lines = [] } = Astro.props
+const { ships, purchase_lists } = fittings
+
+const place = fittings.location_name || t('order_fittings.place')
+const steps = [
+    { name: t('order_fittings.buy'), what: t('order_fittings.buy_what') },
+    { name: t('order_fittings.move'), what: fill(t('order_fittings.move_what'), { place }) },
+    { name: t('order_fittings.fit'), what: t('order_fittings.fit_what') },
+    ...(ships.some((ship) => ship.fitting_included) ? [{ name: t('order_fittings.deliver'), what: t('order_fittings.deliver_what') }] : []),
+]
+
+const sent = new Map(lines.map((line) => [line.item_id, line]))
+const rows = ships.map((ship) => {
+    const line = sent.get(ship.item_id)
+    const fit = ship.fits.find((row) => row.fitting_id === (line?.fitting_id ?? null)) ?? ship.fits[0]
+    return { ship, fit, quantity: error ? (line?.quantity ?? 0) : ship.quantity }
+})
+const can_make = rows.some(({ fit }) => fit)
+// Prices follow the picked fit in the page, so changing one makes no request.
+const data = Object.fromEntries(rows.filter(({ fit }) => fit).map(({ ship, fit, quantity }) => [ship.item_id, {
+    fit: String(fit.fitting_id ?? ''),
+    quantity,
+    isk: Object.fromEntries(ship.fits.map((row) => [String(row.fitting_id ?? ''), row.isk])),
+}]))
+const show_form = purchase_lists.length === 0 || error !== ''
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+---
+
+<div id="order-fittings" class="[ order-fittings ]" x-data={`{ making: ${show_form} }`}>
+    {purchase_lists.length > 0 &&
+        <div class="[ order-fittings__lists ]" x-show="!making" style={show_form ? 'display: none' : undefined}>
+            <ul role="list">
+                {purchase_lists.map((list) => (
+                    <li>
+                        <a class="[ order-fittings__list ]" href={translatePath(`/industry/orders/${order_id}/fittings/${list.id}/`)}>
+                            <span class="[ order-fittings__list-ships ]">
+                                {list.ships.map((ship) => (
+                                    <span>
+                                        <img src={get_type_icon(ship.eve_type_id, 64)} alt="" width="32" height="32" loading="lazy" />
+                                        {number_thousand_separator(ship.quantity)} {ship.eve_type_name}
+                                    </span>
+                                ))}
+                            </span>
+                            <span class="[ order-fittings__list-step ]">{purchase_list_step(list, t)}</span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+            {ships.length > 0 &&
+                <Button type="button" size="sm" class="[ order-fittings__new ]" x-on:click="making = true">{t('order_fittings.make')}</Button>
+            }
+        </div>
+    }
+
+    {ships.length === 0 && purchase_lists.length === 0 && <EmptyState title={t('order_fittings.nothing')} />}
+
+    {ships.length > 0 &&
+        <form
+            class="[ order-fittings__form ]"
+            hx-post={url}
+            hx-target="#order-fittings"
+            hx-swap="outerHTML"
+            hx-disabled-elt="find button[type='submit']"
+            data-rows={JSON.stringify(data)}
+            x-show="making"
+            style={show_form ? undefined : 'display: none'}
+            x-data={`{
+                rows: JSON.parse($el.dataset.rows),
+                get picked() { return Object.values(this.rows).filter((row) => row.quantity > 0) },
+                get priced() { return this.picked.every((row) => row.isk[row.fit] !== null) },
+                get total() { return this.picked.reduce((sum, row) => sum + row.quantity * row.isk[row.fit], 0) },
+                short(value) {
+                    if (value >= 1e9) return (value / 1e9).toFixed(1) + 'B'
+                    return value >= 1e6 ? (value / 1e6).toFixed(1) + 'M' : Math.round(value).toLocaleString('en-US')
+                },
+            }`}
+        >
+            {error && <p class="[ order-fittings__error ]" role="alert">{error}</p>}
+
+            <section class="[ order-fittings__card ]" aria-labelledby="order-fittings-steps">
+                <h2 id="order-fittings-steps">{t('order_fittings.yourself')}</h2>
+                <ol class="[ order-fittings__steps ]" role="list">
+                    {steps.map((step, index) => (
+                        <li>
+                            <span class="[ order-fittings__number ]" aria-hidden="true">{index + 1}</span>
+                            <strong>{step.name}</strong>
+                            <span class="[ order-fittings__what ]">{step.what}</span>
+                        </li>
+                    ))}
+                </ol>
+            </section>
+
+            <ul class="[ order-fittings__card order-fittings__ships ]" role="list">
+                {rows.map(({ ship, fit, quantity }) => {
+                    const id = ship.item_id
+                    const count = number_thousand_separator(ship.quantity)
+                    return (
+                        <li class="[ order-fittings__ship ]">
+                            <img src={get_type_icon(ship.eve_type_id, 64)} alt="" width="48" height="48" loading="lazy" />
+                            <div class="[ order-fittings__name ]">
+                                <h3>{ship.eve_type_name}</h3>
+                                {fit &&
+                                    <p>
+                                        <span x-show={`rows[${id}].isk[rows[${id}].fit] !== null`}>
+                                            <strong x-text={`short(rows[${id}].isk[rows[${id}].fit])`}></strong> {t('order_fittings.isk_a_ship')}
+                                        </span>
+                                        <span x-show={`rows[${id}].isk[rows[${id}].fit] === null`} style="display: none">{t('order_fittings.no_price')}</span>
+                                    </p>
+                                }
+                            </div>
+                            {fit ?
+                                <>
+                                    <input type="hidden" name="item_id" value={id} />
+                                    <div class="[ order-fittings__fit ]">
+                                        <span aria-hidden="true">{t('order_fittings.fit_label')}</span>
+                                        {ship.fitting_included ?
+                                            <strong>{fit.name}</strong>
+                                            :
+                                            <Select size="sm" name={`fit_${id}`} aria-label={fill(t('order_fittings.fit_for'), { ship: ship.eve_type_name })} x-model={`rows[${id}].fit`}>
+                                                {ship.fits.map((row) => <option value={row.fitting_id} selected={row === fit}>{row.name}</option>)}
+                                            </Select>
+                                        }
+                                    </div>
+                                    <div class="[ order-fittings__quantity ]">
+                                        <span aria-hidden="true">{fill(t('order_fittings.ships_of'), { count })}</span>
+                                        <Input
+                                            type="number"
+                                            size="sm"
+                                            min="0"
+                                            max={ship.quantity}
+                                            name={`quantity_${id}`}
+                                            value={quantity}
+                                            aria-label={fill(t('order_fittings.ships_for'), { ship: ship.eve_type_name, count })}
+                                            x-model.number={`rows[${id}].quantity`}
+                                        />
+                                    </div>
+                                </>
+                                :
+                                <p class="[ order-fittings__no-fit ]">
+                                    {t('order_fittings.no_fit')} <a href={translatePath('/market/fitting_orders/new/')}>{t('order_fittings.paste_fit')}</a>
+                                </p>
+                            }
+                        </li>
+                    )
+                })}
+            </ul>
+
+            {can_make &&
+                <div class="[ order-fittings__total ]">
+                    <p>
+                        {t('order_fittings.you_pay')}
+                        <strong x-text={`priced ? short(total) + ' ISK' : ${JSON.stringify(t('order_fittings.no_price'))}`}></strong>
+                    </p>
+                    <Button variant="primary" size="sm" type="submit" off_disable={true} x-bind:disabled="picked.length === 0">{t('order_fittings.make')}</Button>
+                </div>
+            }
+        </form>
+    }
+</div>

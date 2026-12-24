@@ -1,0 +1,89 @@
+---
+/**
+ * The fitting orders tool: loads its partial and brings its styles. Used by the
+ * fitting order page and by the Fittings tab of an industry order (#3891).
+ * The page around it holds `#fitting-buy-order-actions`, for the Actions menu.
+ */
+interface Props {
+    /** The partial, with the fitting order's id. */
+    url: string;
+}
+
+const { url } = Astro.props
+
+import FittingBuyOrderAssets from '@components/blocks/FittingBuyOrderAssets.astro'
+import FittingBuyOrderSkeleton from '@components/blocks/FittingBuyOrderSkeleton.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+---
+
+<LazyPartial
+    id="fitting-buy-order-slot"
+    url={url}
+    indicator={false}
+>
+    <FittingBuyOrderSkeleton />
+</LazyPartial>
+<FittingBuyOrderAssets />
+
+<script>
+    function restoreFittingBuyAllocFocus() {
+        const focus = (window as any).__fitting_buy_alloc_focus as {
+            preferred_type_id?: number | string
+            name?: string
+            pos?: number | null
+        } | undefined
+        if (!focus?.name || focus.preferred_type_id == null)
+            return
+        const preferred = String(focus.preferred_type_id)
+        const preferred_input = document.querySelector(
+            `#fitting-buy-order form.fitting-buy-alloc-form input[name="preferred_type_id"][value="${preferred}"]`,
+        ) as HTMLInputElement | null
+        const form = preferred_input?.form
+        const input = form?.querySelector(
+            `input[name="${focus.name}"]`,
+        ) as HTMLInputElement | null
+        if (!input)
+            return
+        input.focus()
+        if (
+            typeof focus.pos === 'number'
+            && focus.pos >= 0
+            && typeof input.setSelectionRange === 'function'
+        ) {
+            try {
+                input.setSelectionRange(focus.pos, focus.pos)
+            } catch {
+                // number inputs may reject selection range in some browsers
+            }
+        }
+    }
+
+    function isFittingBuyOrderRequest(event: any): boolean {
+        const path = String(
+            event.detail?.pathInfo?.requestPath
+                || event.detail?.xhr?.responseURL
+                || event.detail?.elt?.getAttribute?.('hx-get')
+                || event.detail?.elt?.getAttribute?.('hx-post')
+                || '',
+        )
+        return path.includes('fitting_buy_order_component')
+    }
+
+    function bindFittingBuyOrderDeferred() {
+        const slot = document.getElementById('fitting-buy-order-slot')
+        if (!slot || slot.dataset.bound === '1')
+            return
+        slot.dataset.bound = '1'
+
+        // Swapped content is initialised globally (helpers/swap_init.ts); this
+        // only puts the cursor back in the allocation input after a save.
+        document.body.addEventListener('htmx:afterSwap', (event: any) => {
+            if (!isFittingBuyOrderRequest(event))
+                return
+            restoreFittingBuyAllocFocus()
+        })
+    }
+
+    bindFittingBuyOrderDeferred()
+    document.addEventListener('astro:page-load', bindFittingBuyOrderDeferred)
+</script>

@@ -28717,6 +28717,35 @@
         "title": "FittingBuyHullSourceChoiceSchema",
         "type": "object"
       },
+      "FittingBuyIndustryOrderSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "location_name": {
+            "default": "",
+            "title": "Location Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "FittingBuyIndustryOrderSchema",
+        "type": "object"
+      },
       "FittingBuyIndustrySourceSchema": {
         "properties": {
           "order_id": {
@@ -29128,6 +29157,16 @@
           "include_hull": {
             "title": "Include Hull",
             "type": "boolean"
+          },
+          "industry_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FittingBuyIndustryOrderSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "is_owner": {
             "title": "Is Owner",
@@ -54484,6 +54523,42 @@
         "title": "OrderDetailResponse",
         "type": "object"
       },
+      "OrderFittingChoice": {
+        "description": "A fit for a ship on the Fittings tab.",
+        "properties": {
+          "fitting_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Id"
+          },
+          "isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isk"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "OrderFittingChoice",
+        "type": "object"
+      },
       "OrderFittingResponse": {
         "description": "The fitting the builder delivers with each hull of a line.",
         "properties": {
@@ -54506,6 +54581,150 @@
           "volume_m3"
         ],
         "title": "OrderFittingResponse",
+        "type": "object"
+      },
+      "OrderFittingShip": {
+        "description": "A ship the viewer has to fit.",
+        "properties": {
+          "eve_type_id": {
+            "title": "Eve Type Id",
+            "type": "integer"
+          },
+          "eve_type_name": {
+            "title": "Eve Type Name",
+            "type": "string"
+          },
+          "fits": {
+            "items": {
+              "$ref": "#/components/schemas/OrderFittingChoice"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
+          "fitting_included": {
+            "title": "Fitting Included",
+            "type": "boolean"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "eve_type_id",
+          "eve_type_name",
+          "quantity",
+          "fitting_included",
+          "fits"
+        ],
+        "title": "OrderFittingShip",
+        "type": "object"
+      },
+      "OrderFittingsAccessResponse": {
+        "description": "Whether the viewer has anything on the order's Fittings tab.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "OrderFittingsAccessResponse",
+        "type": "object"
+      },
+      "OrderFittingsCreatedResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OrderFittingsCreatedResponse",
+        "type": "object"
+      },
+      "OrderFittingsLineRequest": {
+        "properties": {
+          "fitting_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Id"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "quantity"
+        ],
+        "title": "OrderFittingsLineRequest",
+        "type": "object"
+      },
+      "OrderFittingsRequest": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderFittingsLineRequest"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "title": "OrderFittingsRequest",
+        "type": "object"
+      },
+      "OrderFittingsResponse": {
+        "description": "The Fittings tab: ships still to fit, and purchase lists made.",
+        "properties": {
+          "location_name": {
+            "default": "",
+            "title": "Location Name",
+            "type": "string"
+          },
+          "purchase_lists": {
+            "items": {
+              "$ref": "#/components/schemas/OrderPurchaseList"
+            },
+            "title": "Purchase Lists",
+            "type": "array"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/OrderFittingShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ships",
+          "purchase_lists"
+        ],
+        "title": "OrderFittingsResponse",
         "type": "object"
       },
       "OrderItemAssignmentsBreakdownResponse": {
@@ -55224,6 +55443,61 @@
           "compressed"
         ],
         "title": "OrderProfitBreakdownResponse",
+        "type": "object"
+      },
+      "OrderPurchaseList": {
+        "description": "A fitting order the viewer made on this tab.",
+        "properties": {
+          "guide_step": {
+            "title": "Guide Step",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/OrderPurchaseListShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "guide_step",
+          "ships"
+        ],
+        "title": "OrderPurchaseList",
+        "type": "object"
+      },
+      "OrderPurchaseListShip": {
+        "properties": {
+          "eve_type_id": {
+            "title": "Eve Type Id",
+            "type": "integer"
+          },
+          "eve_type_name": {
+            "title": "Eve Type Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eve_type_id",
+          "eve_type_name",
+          "quantity"
+        ],
+        "title": "OrderPurchaseListShip",
         "type": "object"
       },
       "OrderSupplyResponse": {
@@ -116375,6 +116649,191 @@
           }
         ],
         "summary": "Your characters that can dock at the order's delivery location",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/fittings": {
+      "get": {
+        "description": "A builder gets the ships they claimed on lines with the fitting included; the order's owner gets the other ships. Needs market.fitting_buy_orders.create, like fitting orders.",
+        "operationId": "industry_endpoints_orders_get_order_fittings_get_order_fittings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFittingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ships the viewer has to fit on an order, and their lists",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      },
+      "post": {
+        "description": "The fitting order is a list the pilot buys from themselves: nothing is bought or moved for them.",
+        "operationId": "industry_endpoints_orders_post_order_fittings_post_order_fittings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderFittingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFittingsCreatedResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a fitting order for the viewer's ships on an order",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/fittings/access": {
+      "get": {
+        "description": "Every tab of the order asks, so nothing is priced here.",
+        "operationId": "industry_endpoints_orders_get_order_fittings_access_get_order_fittings_access",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFittingsAccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whether the viewer has anything on an order's Fittings tab",
         "tags": [
           "Industry",
           "Industry - Orders"

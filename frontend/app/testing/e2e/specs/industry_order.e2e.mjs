@@ -26,7 +26,8 @@ test('an order has three tabs, and its managers the settings gear', async ({ vis
         }
     }
     const { page } = await visit('admin', ITEMS, { expect_status: 200 })
-    assert.equal((await tab_labels(page)).length, 4)
+    // The admin is this order's contractor, so they also get Fittings (#3891).
+    assert.deepEqual((await tab_labels(page)).slice(0, 4), ['items', 'fittings', 'coordinators', 'loyalty points'])
 })
 
 test('Items: a menu per ship on desktop, and a tap opens the same actions on a phone', async ({ visit }) => {

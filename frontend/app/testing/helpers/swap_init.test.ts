@@ -206,10 +206,11 @@ describe("one swap re-initialiser", () => {
     expect(listeners).toEqual([
       // Ends its loading state and reads the loaded title; no re-init.
       "components/blocks/ContentViewer.astro",
+      // Puts the cursor back in the allocation input after a save; no re-init.
+      "components/blocks/FittingBuyOrderTool.astro",
       // Ends its loading state; no re-init.
       "components/blocks/FittingView.astro",
       "components/blocks/industry/guide-order-summary/OpenOrdersProfitSummary.astro",
-      "pages/market/fitting_orders/[order_id].astro",
     ]);
   });
 });

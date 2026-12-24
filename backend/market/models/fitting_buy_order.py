@@ -110,6 +110,15 @@ class FittingBuyOrder(models.Model):
             '{ "<ship_type_id>": <industry_order_id> } or 0 to use Jita.'
         ),
     )
+    # Set for a purchase list made on an industry order's Fittings tab.
+    industry_order = models.ForeignKey(
+        "industry.IndustryOrder",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="fitting_buy_orders",
+        help_text="The industry order whose Fittings tab made this one.",
+    )
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 

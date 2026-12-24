@@ -1879,6 +1879,11 @@ export type OrderDeliveryLocation = ApiResponse<'OrderLocationResponse'>
 export type OrderClaimCharacters = ApiResponse<'OrderClaimCharactersResponse'>
 export type OrderPatch = ApiRequest<'PatchOrderRequest'>
 
+export type OrderFittings = ApiResponse<'OrderFittingsResponse'>
+export type OrderFittingShip = ApiResponse<'OrderFittingShip'>
+export type OrderPurchaseList = ApiResponse<'OrderPurchaseList'>
+export type OrderFittingsLine = ApiRequest<'OrderFittingsLineRequest'>
+export type FittingBuyIndustryOrder = ApiResponse<'FittingBuyIndustryOrderSchema'>
 export type OrderSupply = ApiResponse<'OrderSupplyResponse'>
 export type OrderMaterialNeed = ApiResponse<'OrderMaterialNeedResponse'>
 export type OrderLpNeed = ApiResponse<'OrderLpNeedResponse'>

@@ -1,0 +1,29 @@
+---
+/** The box above the fitting orders tool in an order's Fittings tab (#3891): nobody does this for the pilot. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FittingBuyIndustryOrder } from '@dtypes/api.minmatar.org'
+import { query_string } from '@helpers/string'
+import { fill } from '@helpers/text'
+
+interface Props {
+    industry_order: FittingBuyIndustryOrder;
+    /** Everything is bought: what is left is moving and fitting. */
+    bought?:        boolean;
+}
+
+const { industry_order, bought = false } = Astro.props
+const place = industry_order.location_name || t('order_fittings.place')
+const query = industry_order.location_id ? `?${query_string({ to: industry_order.location_id })}` : ''
+
+import Button from '@components/blocks/Button.astro'
+---
+
+<div class="[ order-fittings__notice ]">
+    <p>
+        <strong>{t('order_fittings.nobody')}</strong>
+        {fill(t(bought ? 'order_fittings.nobody_fit' : 'order_fittings.nobody_buy'), { place })}
+    </p>
+    <Button size="sm" href={translatePath(`/market/freight/calculator/${query}`)}>{t('order_fittings.freight')}</Button>
+</div>
