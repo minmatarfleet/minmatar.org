@@ -77,19 +77,26 @@ def entity_for(
     return entity
 
 
+def is_waiting(entity: IntelEntity) -> bool:
+    """Is its kill history waiting to be read, or being read now?"""
+    return entity.status in (
+        IntelEntity.Status.QUEUED,
+        IntelEntity.Status.INVESTIGATING,
+    )
+
+
 def read_history(entity: IntelEntity, *, again: bool = False) -> bool:
     """Put the group first in the kill history queue.
 
     Without ``again`` only a group nobody has read yet is queued. True when
     it is waiting or being read now.
     """
-    waiting = (IntelEntity.Status.QUEUED, IntelEntity.Status.INVESTIGATING)
     if entity.status == IntelEntity.Status.INVESTIGATING:
         return True
     if (
         not again
         and entity.investigated_at is not None
-        and entity.status not in waiting
+        and not is_waiting(entity)
     ):
         return False
     if entity.status == IntelEntity.Status.QUEUED and (
