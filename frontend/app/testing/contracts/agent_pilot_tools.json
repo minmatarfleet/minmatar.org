@@ -36,11 +36,23 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "change_freight": {
+      "admin": false,
+      "area": "freight",
+      "changes": true,
+      "gate": "freight_manager"
+    },
     "change_my_preferences": {
       "admin": false,
       "area": "tasks",
       "changes": true,
       "gate": "mcp_member"
+    },
+    "change_srp_amount": {
+      "admin": false,
+      "area": "srp",
+      "changes": true,
+      "gate": "srp_amounts_manager"
     },
     "change_standing": {
       "admin": false,
@@ -414,6 +426,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "list_requests": {
+      "admin": false,
+      "area": "",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "list_roles": {
       "admin": true,
       "area": "",
@@ -582,6 +600,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "send_request": {
+      "admin": false,
+      "area": "",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "set_channel_permissions": {
       "admin": true,
       "area": "",
@@ -611,6 +635,12 @@
       "area": "",
       "changes": false,
       "gate": "doctrine_proposer"
+    },
+    "withdraw_request": {
+      "admin": false,
+      "area": "",
+      "changes": true,
+      "gate": "mcp_member"
     }
   }
 }
