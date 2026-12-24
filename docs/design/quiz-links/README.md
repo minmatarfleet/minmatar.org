@@ -32,3 +32,5 @@ one bold number. Zeros are grey.
 - The address is shown without `https://`, but copied with it, and the message to a pilot shows it whole: Discord only makes
   it a link that way.
 - "Other" has no name filled in: "Other, Dec 24" would say nothing later.
+- In the list, a pilot's link has "Copy message" too, so the bare address isn't sent without saying that we see it.
+- Renaming happens in the opened line, with Save and Cancel. The boards show only the link that starts it.

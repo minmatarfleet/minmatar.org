@@ -19,7 +19,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import { number_thousand_separator } from '@helpers/numbers'
-import { LINK_NAME_LENGTH, made_on, shown_url } from '@helpers/quiz_links'
+import { copied_text, copy_label, LINK_NAME_LENGTH, made_on, shown_url } from '@helpers/quiz_links'
 import { get_corporation_logo } from '@helpers/eve_image'
 import { fill } from '@helpers/text'
 
@@ -78,7 +78,7 @@ const count = (value: number) => number_thousand_separator(value)
                             <div role="cell" class="[ quiz-link__address ]">
                                 <div class="[ quiz-link__copy ]">
                                     <Input size="sm" value={shown_url(link.url)} readonly aria-label={t('quiz_links.link')} x-on:focus="$el.select()" />
-                                    <ClipboardButton id={`${id}-copy`} size="sm" aria-label={`${t('quiz_links.copy_link')}, ${link.name}`}>{link.url}</ClipboardButton>
+                                    <ClipboardButton id={`${id}-copy`} size="sm" text={link.place === 'pilot' ? t('quiz_links.copy_message') : undefined} aria-label={`${copy_label(link, t)}, ${link.name}`}>{copied_text(link, t)}</ClipboardButton>
                                 </div>
                                 <p class="[ quiz-link__made ]" x-show="!renaming" style={failed ? 'display: none' : undefined}>
                                     <span>
@@ -87,7 +87,7 @@ const count = (value: number) => number_thousand_separator(value)
                                             : <>{t('quiz_links.made')}{' '}{made_on(link.created_at, lang)}</>
                                         }
                                     </span>
-                                    <StylessButton type="button" class="[ quiz-link__rename ]" x-on:click="renaming = true; $nextTick(() => $refs.name.select())">{t('quiz_links.rename')}</StylessButton>
+                                    <StylessButton type="button" class="[ quiz-link__rename ]" x-ref="rename" x-on:click="renaming = true; $nextTick(() => $refs.name.select())">{t('quiz_links.rename')}</StylessButton>
                                 </p>
                                 <form
                                     x-show="renaming"
@@ -96,12 +96,14 @@ const count = (value: number) => number_thousand_separator(value)
                                     hx-target="#quiz-links"
                                     hx-swap="innerHTML"
                                     hx-disabled-elt="find button"
-                                    x-on:keydown.escape.stop="renaming = false"
+                                    x-on:keydown.escape.stop="$el.reset()"
+                                    x-on:reset="renaming = false; $nextTick(() => $refs.rename.focus())"
                                 >
                                     <input type="hidden" name="code" value={link.code} />
                                     <div class="[ quiz-link__copy ]">
                                         <Input size="sm" name="name" value={failed?.name ?? link.name} maxlength={LINK_NAME_LENGTH} required autocomplete="off" aria-label={t('quiz_links.name')} aria-describedby={failed ? `${id}-error` : undefined} x-ref="name" />
                                         <Button type="submit" size="sm">{t('save')}</Button>
+                                        <Button type="reset" size="sm" variant="tertiary">{t('cancel')}</Button>
                                     </div>
                                     {failed && <p id={`${id}-error`} class="[ quiz-link__error ]" role="alert">{failed.error}</p>}
                                 </form>
@@ -258,10 +260,11 @@ const count = (value: number) => number_thousand_separator(value)
 
     .quiz-link__copy {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--space-2xs);
 
         > .input-group {
-            flex: 1;
+            flex: 1 1 17rem;
             min-width: 0;
         }
 
@@ -318,6 +321,10 @@ const count = (value: number) => number_thousand_separator(value)
         .quiz-link__made,
         .quiz-link__address > form {
             order: 1;
+        }
+
+        .quiz-link__copy > .input-group {
+            flex-basis: 10rem;
         }
 
         .quiz-link__copy > .button svg {

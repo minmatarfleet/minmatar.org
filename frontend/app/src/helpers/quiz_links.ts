@@ -1,5 +1,6 @@
 import type { NamedLink } from '@dtypes/api.minmatar.org'
 import { eve_day_short } from '@helpers/date'
+import { fill } from '@helpers/text'
 
 export type LinkPlace = NamedLink['place']
 
@@ -19,6 +20,14 @@ export function suggested_name(place: LinkPlace, label: string, lang: string, to
 
 /** The address as people read it, without https://. What is copied keeps it, so Discord and Reddit make it a link. */
 export const shown_url = (url: string): string => url.replace(/^https?:\/\//, '')
+
+/** What Copy gives: the address, or for one pilot the message around it, which tells them that we see what they do with it. */
+export const copied_text = (link: Pick<NamedLink, 'place' | 'url'>, t: (key: string) => string): string =>
+    link.place === 'pilot' ? fill(t('quiz_links.message'), { url: link.url }) : link.url
+
+/** What the Copy button says about it. */
+export const copy_label = (link: Pick<NamedLink, 'place'>, t: (key: string) => string): string =>
+    t(link.place === 'pilot' ? 'quiz_links.copy_message' : 'quiz_links.copy_link')
 
 /** "Dec 23", with the year once it isn't this one. */
 export function made_on(iso: string, lang: string, today: Date = new Date()): string {

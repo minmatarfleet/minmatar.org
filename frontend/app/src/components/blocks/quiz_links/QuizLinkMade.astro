@@ -11,15 +11,14 @@ const { link } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import { shown_url } from '@helpers/quiz_links'
-import { fill } from '@helpers/text'
+import { copied_text, copy_label, shown_url } from '@helpers/quiz_links'
 
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 
 const for_pilot = link.place === 'pilot'
-const message = fill(t('quiz_links.message'), { url: link.url })
+const copied = copied_text(link, t)
 ---
 
 <div class="[ quiz-link-made ]" x-init="made = true; $nextTick(() => $el.querySelector('button')?.focus())">
@@ -27,10 +26,10 @@ const message = fill(t('quiz_links.message'), { url: link.url })
     {for_pilot ?
         <label for="quiz-link-message">
             <span>{t('quiz_links.message_label')}</span>
-            <Textarea id="quiz-link-message" rows="8" readonly set:text={message} />
+            <Textarea id="quiz-link-message" rows="8" readonly set:text={copied} />
         </label>
     :
         <Input value={shown_url(link.url)} readonly aria-label={t('quiz_links.link')} x-on:focus="$el.select()" />
     }
-    <ClipboardButton id="quiz-link-made-copy" size="lg" variant="primary" iconed={false} text={t(for_pilot ? 'quiz_links.copy_message' : 'quiz_links.copy_link')}>{for_pilot ? message : link.url}</ClipboardButton>
+    <ClipboardButton id="quiz-link-made-copy" size="lg" variant="primary" iconed={false} text={copy_label(link, t)}>{copied}</ClipboardButton>
 </div>

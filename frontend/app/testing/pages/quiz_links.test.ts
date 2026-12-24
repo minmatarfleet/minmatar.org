@@ -55,6 +55,8 @@ describe('the list of quiz links', () => {
         expect(html).toContain('value="my.minmatar.org/go/k7m2xq/quiz"')
         // Copied whole, so Discord and Reddit make it a link.
         expect(html).toContain('>https://my.minmatar.org/go/k7m2xq/quiz</textarea>')
+        // From the list too, a pilot is told that the link is tracked.
+        expect(html).toMatch(/r4hw9t\/quiz\s+The link shows us what you did with it\.<\/textarea>/)
         expect(html).toContain('Nobody has opened it yet.')
         expect(html).toContain('Nobody has finished the quiz yet.')
         expect(html).toContain('22 finished the quiz<')
