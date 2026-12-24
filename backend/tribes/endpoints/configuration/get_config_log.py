@@ -44,7 +44,8 @@ def get_config_log(
             {
                 "id": row.pk,
                 "created_at": row.created_at,
-                "user_name": row.user_name,
+                # Blank when the site did it, not a person.
+                "user_name": row.user_name or "Automatic",
                 "action": row.action,
                 "summary": row.summary,
                 "tribe_id": row.tribe_id,

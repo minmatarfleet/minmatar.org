@@ -75,8 +75,12 @@ When a pilot's affiliation changes, `offboard_from_tribes`
 longer join, and their tribe seat when none of the tribe's active groups is
 open to them (a tribe without active groups keeps its chief). The task
 `remove_tribe_members_without_permission` checks every chief again every two
-hours. Superusers keep their seats. Each emptied seat is in the tribe's
-configuration log as `chief_left`, with who held it; seating them again is by
+hours, so a seat also ends when the pilot becomes alumni, their account is
+deactivated, or the group's allowed affiliations change. A chief On Leave
+keeps their seats while their affiliation may join; superusers always do. A
+structure manager can seat someone who can't join, but that seat ends at the
+next check. Each emptied seat is in the tribe's configuration log as
+`chief_left`, by "Automatic", with who held it; seating them again is by
 hand.
 
 ## Volunteering
