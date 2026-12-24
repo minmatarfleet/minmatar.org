@@ -7504,6 +7504,34 @@
         "title": "CampaignAreaOut",
         "type": "object"
       },
+      "CampaignAwardStamp": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "deployment": {
+            "title": "Deployment",
+            "type": "string"
+          },
+          "deployment_name": {
+            "title": "Deployment Name",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "deployment",
+          "deployment_name"
+        ],
+        "title": "CampaignAwardStamp",
+        "type": "object"
+      },
       "CampaignBattleBrtoolsLinkOut": {
         "properties": {
           "solar_system_id": {
@@ -17467,6 +17495,24 @@
         "title": "CorporationRedditPostUpdate",
         "type": "object"
       },
+      "CorporationRef": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name"
+        ],
+        "title": "CorporationRef",
+        "type": "object"
+      },
       "CorporationRefreshResponse": {
         "description": "A refresh from ESI: whether one was queued (false while the last read\nis still inside the cooldown), and when the corporation was last read\nfrom ESI (null before the first read).",
         "properties": {
@@ -19980,6 +20026,85 @@
           "name"
         ],
         "title": "DeploymentCampaign",
+        "type": "object"
+      },
+      "DeploymentPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "rank",
+          "days"
+        ],
+        "title": "DeploymentPilot",
+        "type": "object"
+      },
+      "DeploymentRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "DeploymentRef",
+        "type": "object"
+      },
+      "DeploymentStamp": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "days",
+          "rank",
+          "pilots"
+        ],
+        "title": "DeploymentStamp",
         "type": "object"
       },
       "DesktopSettingsPatchSchema": {
@@ -34094,6 +34219,37 @@
         ],
         "title": "FleetRole",
         "type": "string"
+      },
+      "FleetRoleStamp": {
+        "properties": {
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "paper": {
+            "enum": [
+              "first",
+              "standard",
+              "bronze",
+              "silver",
+              "gold",
+              "platinum"
+            ],
+            "title": "Paper",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "fleets",
+          "paper"
+        ],
+        "title": "FleetRoleStamp",
+        "type": "object"
       },
       "FleetScoutedPilotsResponse": {
         "properties": {
@@ -55681,6 +55837,184 @@
         "title": "PickCount",
         "type": "object"
       },
+      "PilotAchievements": {
+        "properties": {
+          "awards": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignAwardStamp"
+            },
+            "title": "Awards",
+            "type": "array"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorporationRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_deployment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeploymentRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deployments": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentStamp"
+            },
+            "title": "Deployments",
+            "type": "array"
+          },
+          "is_fleet_commander": {
+            "title": "Is Fleet Commander",
+            "type": "boolean"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PilotPosition"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/FleetRoleStamp"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "weekly_tops": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyTopStamp"
+            },
+            "title": "Weekly Tops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "corporation",
+          "since",
+          "positions",
+          "is_fleet_commander",
+          "deployments",
+          "awards",
+          "roles",
+          "weekly_tops",
+          "current_deployment"
+        ],
+        "title": "PilotAchievements",
+        "type": "object"
+      },
+      "PilotDeploymentDetail": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentPilot"
+            },
+            "title": "Top",
+            "type": "array"
+          },
+          "total_days": {
+            "title": "Total Days",
+            "type": "integer"
+          },
+          "total_fleets": {
+            "title": "Total Fleets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "start",
+          "end",
+          "path",
+          "days",
+          "total_days",
+          "fleets",
+          "total_fleets",
+          "kills",
+          "rank",
+          "top"
+        ],
+        "title": "PilotDeploymentDetail",
+        "type": "object"
+      },
       "PilotFitCheckResponse": {
         "properties": {
           "can_use": {
@@ -55941,6 +56275,34 @@
           "moved_on"
         ],
         "title": "PilotListResponse",
+        "type": "object"
+      },
+      "PilotPosition": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "strategic_fc",
+              "tribe_chief",
+              "group_chief"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tribe": {
+            "title": "Tribe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "tribe"
+        ],
+        "title": "PilotPosition",
         "type": "object"
       },
       "PilotRef": {
@@ -81454,6 +81816,24 @@
         ],
         "title": "WeekdayCount",
         "type": "object"
+      },
+      "WeeklyTopStamp": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "wins"
+        ],
+        "title": "WeeklyTopStamp",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -81486,6 +81866,159 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/achievements/me": {
+      "get": {
+        "operationId": "achievements_endpoints_get_me_get_my_achievements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotAchievements"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your own stamps and positions",
+        "tags": [
+          "Achievements",
+          "Achievements"
+        ]
+      }
+    },
+    "/api/achievements/pilots/{character_id}": {
+      "get": {
+        "operationId": "achievements_endpoints_get_pilot_get_pilot_achievements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotAchievements"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A pilot's stamps and positions, by their main character",
+        "tags": [
+          "Achievements",
+          "Achievements"
+        ]
+      }
+    },
+    "/api/achievements/pilots/{character_id}/deployments/{code}": {
+      "get": {
+        "operationId": "achievements_endpoints_get_pilot_deployment_get_pilot_deployment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotDeploymentDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A pilot's part in one deployment, and who fought the most days",
+        "tags": [
+          "Achievements",
+          "Achievements"
+        ]
+      }
+    },
     "/api/alliance/landing/pulse": {
       "get": {
         "operationId": "alliance_endpoints_landing_get_landing_pulse_get_landing_pulse",

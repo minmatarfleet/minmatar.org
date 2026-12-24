@@ -58,6 +58,7 @@ from onboarding.router import router as onboarding_router
 from page_progress.router import router as page_progress_router
 from learning.router import router as learning_router
 from posts.router import router as posts_router
+from achievements.endpoints import router as achievements_router
 from referrals.router import router as referrals_router
 from reminders.router import router as reminders_router
 from srp.router import router as srp_router
@@ -110,6 +111,7 @@ api.add_router("moon_paste", moons_paste_router)
 api.add_router("market", market_router)
 api.add_router("industry", industry_router)
 api.add_router("referrals", referrals_router)
+api.add_router("achievements", achievements_router)
 api.add_router("reminders", reminders_router)
 api.add_router("srp", srp_router)
 api.add_router("onboarding", onboarding_router)

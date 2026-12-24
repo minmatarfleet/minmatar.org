@@ -66,7 +66,7 @@ const sections = (html: string) => [...html.matchAll(/data-section="([a-z]+)"/g)
 test('the settings tabs are one Settings tab, spelled out, at the end', async () => {
     const html = await page()
 
-    expect(tabs(html)).toEqual(['characters', 'training', 'referrals', 'settings'])
+    expect(tabs(html)).toEqual(['characters', 'achievements', 'training', 'referrals', 'settings'])
     expect(html).toMatch(/id="account-tab-settings"[^>]*>\s*Settings\s*</)
     expect(sections(html)).toEqual(['notifications', 'display', 'discord', 'access'])
 })

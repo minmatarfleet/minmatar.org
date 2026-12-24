@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/achievements/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your own stamps and positions */
+        get: operations["achievements_endpoints_get_me_get_my_achievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/pilots/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A pilot's stamps and positions, by their main character */
+        get: operations["achievements_endpoints_get_pilot_get_pilot_achievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/achievements/pilots/{character_id}/deployments/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A pilot's part in one deployment, and who fought the most days */
+        get: operations["achievements_endpoints_get_pilot_deployment_get_pilot_deployment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alliance/landing/pulse": {
         parameters: {
             query?: never;
@@ -19358,6 +19409,17 @@ export interface components {
             /** Scope */
             scope: string;
         };
+        /** CampaignAwardStamp */
+        CampaignAwardStamp: {
+            /** Code */
+            code: string;
+            /** Deployment */
+            deployment: string;
+            /** Deployment Name */
+            deployment_name: string;
+            /** Label */
+            label: string;
+        };
         /** CampaignBattleBrtoolsLinkOut */
         CampaignBattleBrtoolsLinkOut: {
             /** Solar System Id */
@@ -23908,6 +23970,13 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CorporationRef */
+        CorporationRef: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+        };
         /**
          * CorporationRefreshResponse
          * @description A refresh from ESI: whether one was queued (false while the last read
@@ -24903,6 +24972,37 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** DeploymentPilot */
+        DeploymentPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Days */
+            days: number;
+            /** Rank */
+            rank: number;
+        };
+        /** DeploymentRef */
+        DeploymentRef: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** DeploymentStamp */
+        DeploymentStamp: {
+            /** Code */
+            code: string;
+            /** Days */
+            days: number;
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Rank */
+            rank: number;
         };
         /** DesktopSettingsPatchSchema */
         DesktopSettingsPatchSchema: {
@@ -30424,6 +30524,18 @@ export interface components {
          * @enum {string}
          */
         FleetRole: "damage" | "remote-repair" | "fleet-support" | "capacitor-warfare" | "electronic-warfare" | "fleet-disruption";
+        /** FleetRoleStamp */
+        FleetRoleStamp: {
+            /** Fleets */
+            fleets: number;
+            /**
+             * Paper
+             * @enum {string}
+             */
+            paper: "first" | "standard" | "bronze" | "silver" | "gold" | "platinum";
+            /** Role */
+            role: string;
+        };
         /** FleetScoutedPilotsResponse */
         FleetScoutedPilotsResponse: {
             /**
@@ -38735,6 +38847,62 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PilotAchievements */
+        PilotAchievements: {
+            /** Awards */
+            awards: components["schemas"]["CampaignAwardStamp"][];
+            /** Character Id */
+            character_id: number | null;
+            /** Character Name */
+            character_name: string;
+            corporation: components["schemas"]["CorporationRef"] | null;
+            current_deployment: components["schemas"]["DeploymentRef"] | null;
+            /** Deployments */
+            deployments: components["schemas"]["DeploymentStamp"][];
+            /** Is Fleet Commander */
+            is_fleet_commander: boolean;
+            /** Positions */
+            positions: components["schemas"]["PilotPosition"][];
+            /** Roles */
+            roles: components["schemas"]["FleetRoleStamp"][];
+            /** Since */
+            since: string | null;
+            /** Weekly Tops */
+            weekly_tops: components["schemas"]["WeeklyTopStamp"][];
+        };
+        /** PilotDeploymentDetail */
+        PilotDeploymentDetail: {
+            /** Code */
+            code: string;
+            /** Days */
+            days: number;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Fleets */
+            fleets: number;
+            /** Kills */
+            kills: number;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Rank */
+            rank: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Top */
+            top: components["schemas"]["DeploymentPilot"][];
+            /** Total Days */
+            total_days: number;
+            /** Total Fleets */
+            total_fleets: number;
+        };
         /** PilotFitCheckResponse */
         PilotFitCheckResponse: {
             /**
@@ -38841,6 +39009,18 @@ export interface components {
             pilots: components["schemas"]["PilotSchema"][];
             /** Synced On */
             synced_on: string | null;
+        };
+        /** PilotPosition */
+        PilotPosition: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "strategic_fc" | "tribe_chief" | "group_chief";
+            /** Name */
+            name: string;
+            /** Tribe */
+            tribe: string;
         };
         /** PilotRef */
         PilotRef: {
@@ -49127,6 +49307,13 @@ export interface components {
              */
             members?: number;
         };
+        /** WeeklyTopStamp */
+        WeeklyTopStamp: {
+            /** Code */
+            code: string;
+            /** Wins */
+            wins: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -49136,6 +49323,107 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    achievements_endpoints_get_me_get_my_achievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotAchievements"];
+                };
+            };
+        };
+    };
+    achievements_endpoints_get_pilot_get_pilot_achievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotAchievements"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    achievements_endpoints_get_pilot_deployment_get_pilot_deployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotDeploymentDetail"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     alliance_endpoints_landing_get_landing_pulse_get_landing_pulse: {
         parameters: {
             query?: never;

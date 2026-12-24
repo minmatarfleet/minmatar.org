@@ -60,6 +60,7 @@
         { "path": "/account/tags/", "expect": { "anonymous": 200, "outsider": 200, "member": 200 } },
         { "path": "/alliance/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
         { "path": "/alliance/affiliation-types/", "expect": { "member": 403, "admin": 200 } },
+        { "path": "/alliance/pilots/123458/", "expect": { "outsider": 403, "member": 200, "admin": 200 }, "phone": "member" },
         { "path": "/alliance/corporations/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/alliance/corporations/quiz/", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },
         { "path": "/alliance/corporations/quiz/result/?activity=small_gangs&when=evenings&experience=new_to_pvp&size=small&offset=0", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },

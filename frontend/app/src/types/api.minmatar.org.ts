@@ -3136,3 +3136,8 @@ export type AssociateRequest = ApiResponse<'AssociateRequestResponse'>
 export type AssociateCorporation = ApiResponse<'AssociateCorporationResponse'>
 export type AssociateChecks = ApiResponse<'AssociateChecksResponse'>
 export type AssociateActionBody = ApiRequest<'AssociateActionRequest'>
+
+// Stamps and positions (/api/achievements)
+export type PilotAchievements = ApiResponse<'PilotAchievements'>
+export type PilotPosition = ApiResponse<'PilotPosition'>
+export type PilotDeploymentDetail = ApiResponse<'PilotDeploymentDetail'>
