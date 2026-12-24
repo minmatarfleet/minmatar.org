@@ -209,7 +209,7 @@ class HubEditorTestCase(TestCase):
 
     def test_tracked_fits_nobody_could_pick_now_are_still_listed(self):
         """Retired, or moved in or out of a doctrine since: they count, so
-        the page has to show them to untrack them."""
+        whoever reads the hub's stock has to get them to untrack them."""
         retired, moved = (
             EveFitting.objects.create(
                 name=name, ship_id=608, description="t", eft_format="[Atron]"
