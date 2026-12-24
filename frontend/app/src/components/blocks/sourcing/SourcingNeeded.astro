@@ -1,0 +1,54 @@
+---
+/** Items any signed-in pilot can claim. On a phone a row opens to its prices and the button. */
+import type { SourcingState } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    state:  SourcingState;
+    url:    string;
+}
+
+const { state, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { isk, whole } from '@helpers/sourcing'
+import { fill } from '@helpers/text'
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import SourcingClaimDialog from '@components/blocks/sourcing/SourcingClaimDialog.astro'
+import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
+---
+
+<section class="[ component sourcing__section ]" aria-labelledby="sourcing-needed">
+    <div class="[ sourcing__head ]"><h2 id="sourcing-needed">{t('sourcing.items_needed')}</h2></div>
+    <div class="[ sourcing__table ]" data-columns="needed">
+        <div class="[ sourcing__row sourcing__muted ]" aria-hidden="true">
+            <span /><span>{t('sourcing.item')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.needed')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.we_pay_each')}</span>
+            <span>{t('sourcing.make_up_to')}</span>
+            <span />
+        </div>
+        {state.needed.map((item) => (
+            <div class="[ sourcing__needed ]" role="group" aria-label={item.name} x-data="{ open: false }" x-bind:data-open="open">
+                <div class="[ sourcing__row ]">
+                    <SourcingItem type_id={item.type_id} name={item.name} note={fill(t('sourcing.count_at'), { count: item.quantity, isk: isk(item.pay) })} />
+                    <span class="[ sourcing__wide ]">{item.quantity}</span>
+                    <span class="[ sourcing__wide ]">{isk(item.pay)}</span>
+                    <strong>{isk(item.make * item.quantity)}</strong>
+                    <StylessButton type="button" class="[ sourcing__toggle ]" x-on:click="open = !open" x-bind:aria-expanded="open" aria-label={fill(t('sourcing.show'), { name: item.name })}>
+                        <span class="[ sourcing__caret ]" aria-hidden="true"><CaretIcon /></span>
+                    </StylessButton>
+                </div>
+                <dl class="[ sourcing__phone ]">
+                    <div><dt>{t('sourcing.we_pay_each')}</dt><dd>{whole(item.pay)}</dd></div>
+                    <div><dt>{t('sourcing.jita_buy')}</dt><dd>{whole(item.jita_buy)}</dd></div>
+                    <div><dt>{t('sourcing.claimed_so_far')}</dt><dd>{fill(t('sourcing.count_of'), { count: item.wanted - item.quantity, of: item.wanted })}</dd></div>
+                </dl>
+                <div class="[ sourcing__claim ]"><SourcingClaimDialog item={item} state={state} url={url} /></div>
+            </div>
+        ))}
+    </div>
+</section>

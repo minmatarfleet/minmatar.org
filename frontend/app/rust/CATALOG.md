@@ -984,6 +984,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Account/DeploymentWindow**: `frontend/app/rust/stories/features/account/DeploymentWindow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Outside The Top Ten, Someone Who Left
 - **Account/DiscordLoginNotice**: `frontend/app/rust/stories/features/account/DiscordLoginNotice.stories.ts`. Scenarios: Sign In, To Apply, Failed
 - **Account/PilotMasthead**: `frontend/app/rust/stories/features/account/PilotMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Another Pilot, On Trial
+- **Admin/AdminAsk**: `frontend/app/rust/stories/features/admin/AdminAsk.stories.ts`. Scenarios: Connected, Not Connected, Long Name
 - **Admin/AdminAssistantAction**: `frontend/app/rust/stories/features/admin/AdminAssistantAction.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Failed
 - **Admin/AdminAssistants**: `frontend/app/rust/stories/features/admin/AdminAssistants.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, One Area
 - **Admin/AdminChanges**: `frontend/app/rust/stories/features/admin/AdminChanges.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Phone, Empty
@@ -1207,6 +1208,10 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Market/ShipOrderList**: `frontend/app/rust/stories/features/market/ShipOrderList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Open, Titled
 - **Market/ShipOrderPicker**: `frontend/app/rust/stories/features/market/ShipOrderPicker.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Pick, Search, Refused, Full Order, Too Small To Ever Fill, No Contract Access
 - **Market/ShipOrderWork**: `frontend/app/rust/stories/features/market/ShipOrderWork.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Buy, Send In Two Contracts, Contract, Wrong Price, Waiting For The Buyer
+- **Market/SourcingMine**: `frontend/app/rust/stories/features/market/SourcingMine.stories.ts`, fixtures `frontend/app/rust/fixtures/features/sourcing`. Scenarios: Mixed, Just Claimed, Part Delivered, Wrong Price
+- **Market/SourcingNeeded**: `frontend/app/rust/stories/features/market/SourcingNeeded.stories.ts`, fixtures `frontend/app/rust/fixtures/features/sourcing`. Scenarios: Claim, Less Than Needed, At The Limit, No Access
+- **Market/SourcingPosted**: `frontend/app/rust/stories/features/market/SourcingPosted.stories.ts`, fixtures `frontend/app/rust/fixtures/features/sourcing`. Scenarios: Posted, Several Dates, Nobody Yet
+- **Market/SourcingRecommended**: `frontend/app/rust/stories/features/market/SourcingRecommended.stories.ts`, fixtures `frontend/app/rust/fixtures/features/sourcing`. Scenarios: Recommended, Post, Too Much To Promise, No Contract Access
 - **Settings/FeatureCharacters**: `frontend/app/rust/stories/features/settings/FeatureCharacters.stories.ts`, fixtures `frontend/app/rust/fixtures/features/feature-characters`. Scenarios: Added Characters, Nobody Added, Refused
 - **Ships/DamageBadge**: `frontend/app/rust/stories/features/ships/DamageBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Dealt And Taken, Only Dealt, Only Taken, No Damage, Capital Scale
 - **Ships/DoctrineBadge**: `frontend/app/rust/stories/features/ships/DoctrineBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Default, Long Name

@@ -3727,6 +3727,24 @@
         "title": "AssignmentResponse",
         "type": "object"
       },
+      "AssistantAskSchema": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "connected"
+        ],
+        "title": "AssistantAskSchema",
+        "type": "object"
+      },
       "AssistantsSchema": {
         "properties": {
           "apps": {
@@ -76785,6 +76803,11 @@
             "title": "Quantity",
             "type": "integer"
           },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -76804,6 +76827,7 @@
           "jita_buy",
           "isk_needed",
           "make",
+          "start_by",
           "due_at"
         ],
         "title": "SourcingNeed",
@@ -76961,16 +76985,11 @@
           "room_isk": {
             "title": "Room Isk",
             "type": "integer"
-          },
-          "start_days": {
-            "title": "Start Days",
-            "type": "integer"
           }
         },
         "required": [
           "has_access",
           "room_isk",
-          "start_days",
           "contract_from",
           "needed",
           "mine",
@@ -89768,6 +89787,43 @@
           }
         ],
         "summary": "Disconnect one of my AI apps",
+        "tags": [
+          "AI assistants"
+        ]
+      }
+    },
+    "/api/assistants/ask/{tool}": {
+      "get": {
+        "operationId": "agent_access_endpoints_get_assistant_ask_get_assistant_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "title": "Tool",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAskSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whether my assistant may use a tool, and Claude is connected",
         "tags": [
           "AI assistants"
         ]

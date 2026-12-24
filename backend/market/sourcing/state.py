@@ -29,6 +29,7 @@ class SourcingNeed(BaseModel):
     jita_buy: int
     isk_needed: int  # to buy one at Jita buy, with the broker's fee
     make: int  # at most, on one
+    start_by: datetime  # for a buy order, if the pilot claims now
     due_at: datetime
 
 
@@ -101,7 +102,6 @@ class SourcingManage(BaseModel):
 class SourcingState(BaseModel):
     has_access: bool  # the pilot gave market access, so they can claim
     room_isk: int  # what the pilot can still claim
-    start_days: int
     contract_from: str
     needed: list[SourcingNeed]
     mine: list[SourcingMine]
@@ -117,18 +117,27 @@ def _held(item_ids) -> dict[int, int]:
     return out
 
 
-def _needed(user, today) -> list[SourcingNeed]:
+def _needed(user, today, settings) -> list[SourcingNeed]:
     items = list(
         service.claimable_items()
         .exclude(posting__poster=user)
         .select_related("eve_type", "posting")
     )
     held = _held([item.pk for item in items])
+    now = timezone.now()
+    earlier = service.earlier_claims(user, items)
     out = []
     for item in items:
         price = today(item.eve_type_id)
         left = item.quantity - held[item.pk]
         if price is None or left <= 0:
+            continue
+        try:
+            start_by = service.start_by(
+                earlier[item.pk], now, settings.start_days
+            )
+        except service.SourcingError:
+            # Claimed already, or their claim ended: it's for others.
             continue
         pay = min(price.pay, item.max_price)
         out.append(
@@ -142,6 +151,7 @@ def _needed(user, today) -> list[SourcingNeed]:
                 jita_buy=price.buy,
                 isk_needed=pricing.needed_isk(price.buy, 1),
                 make=price.make(pay),
+                start_by=start_by,
                 due_at=item.posting.due_at,
             )
         )
@@ -271,9 +281,8 @@ def state(user) -> SourcingState:
     return SourcingState(
         has_access=service.has_market_access(user),
         room_isk=max(0, settings.pilot_limit - service.unpaid_isk(user)),
-        start_days=settings.start_days,
         contract_from=jita.location_name if jita else "",
-        needed=_needed(user, today),
+        needed=_needed(user, today, settings),
         mine=_mine(user, today),
         manage=_manage(user, settings) if service.can_post(user) else None,
     )

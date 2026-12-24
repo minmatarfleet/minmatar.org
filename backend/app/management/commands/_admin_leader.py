@@ -5,8 +5,19 @@ Carriers, with no other right, so Admin lists those two in place of the ten
 areas.
 """
 
-from django.contrib.auth.models import User
+from datetime import timedelta
 
+from django.contrib.auth.models import User
+from django.utils import timezone
+
+from agent_access.models import (
+    SCOPE_PILOT,
+    AgentArea,
+    AgentAreaSwitch,
+    AgentGrant,
+    AgentOAuthClient,
+    AgentPilotSettings,
+)
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EveCorporation
 from freight.models import EveFreightRoute
@@ -64,3 +75,25 @@ def seed_assistant_requests(asker: User) -> None:
                 )
             ],
         )
+
+
+def seed_ask_claude(connected: User) -> None:
+    """Assistants may change freight and corporation settings, and one pilot
+    has connected Claude. The other areas stay off, as on a new site."""
+    AgentPilotSettings.objects.update_or_create(
+        pk=1, defaults={"enabled": True}
+    )
+    for area in (AgentArea.FREIGHT, AgentArea.CORPORATIONS):
+        AgentAreaSwitch.objects.update_or_create(
+            area=area, defaults={"enabled": True, "changes": True}
+        )
+    AgentGrant.objects.create(
+        user=connected,
+        client=AgentOAuthClient.objects.create(
+            client_id="e2e-claude",
+            name="Claude",
+            redirect_uris=["https://claude.ai/api/mcp/auth_callback"],
+        ),
+        scope=SCOPE_PILOT,
+        expires_at=timezone.now() + timedelta(days=30),
+    )

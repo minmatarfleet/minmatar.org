@@ -501,6 +501,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistants/ask/{tool}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether my assistant may use a tool, and Claude is connected */
+        get: operations["agent_access_endpoints_get_assistant_ask_get_assistant_ask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistants/calls": {
         parameters: {
             query?: never;
@@ -18987,6 +19004,13 @@ export interface components {
             quantity: number;
             /** Target Unit Price */
             target_unit_price?: string | null;
+        };
+        /** AssistantAskSchema */
+        AssistantAskSchema: {
+            /** Available */
+            available: boolean;
+            /** Connected */
+            connected: boolean;
         };
         /** AssistantsSchema */
         AssistantsSchema: {
@@ -48170,6 +48194,11 @@ export interface components {
             pay: number;
             /** Quantity */
             quantity: number;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
             /** Type Id */
             type_id: number;
             /** Wanted */
@@ -48235,8 +48264,6 @@ export interface components {
             needed: components["schemas"]["SourcingNeed"][];
             /** Room Isk */
             room_isk: number;
-            /** Start Days */
-            start_days: number;
         };
         /** SplitSide */
         SplitSide: {
@@ -53875,6 +53902,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    agent_access_endpoints_get_assistant_ask_get_assistant_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tool: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAskSchema"];
                 };
             };
         };

@@ -1,0 +1,15 @@
+---
+/** The start of a row: the item's icon and name, and on a phone what the hidden columns say. */
+interface Props {
+    type_id:    number;
+    name:       string;
+    note?:      string;
+}
+
+const { type_id, name, note } = Astro.props
+
+import { get_item_icon } from '@helpers/eve_image'
+---
+
+<img class="[ sourcing__icon ]" src={get_item_icon(type_id, 64)} alt="" width="32" height="32" loading="lazy" />
+<span class="[ sourcing__name ]">{name}{note && <small>{note}</small>}</span>

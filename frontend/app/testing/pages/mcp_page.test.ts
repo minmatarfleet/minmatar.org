@@ -26,7 +26,7 @@ const PASSES: Record<McpPersona, string[]> = {
     recruiter: [...MEMBER, 'application_reviewer'],
     director: [...MEMBER, 'application_reviewer', 'trial_promoter', 'team_leader', 'corporation_leader'],
     executor: [...MEMBER, 'corporation_ceo', 'team_leader', 'alliance_executor'],
-    proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
+    proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer', 'skillset_manager'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
     recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper', 'timer_corrector'],
@@ -35,7 +35,7 @@ const PASSES: Record<McpPersona, string[]> = {
     supply: [...MEMBER, 'order_manager', 'order_placer', 'order_canceller'],
     market: [...MEMBER, 'market_manager', 'order_placer', 'order_canceller', 'settings_manager'],
     thinkspeak: [...MEMBER, 'learning_manager', 'tag_manager', 'creator_moderator', 'settings_manager'],
-    superuser: [...MEMBER, 'superuser', 'application_reviewer', 'trial_promoter', 'corporation_ceo', 'recruitment_scout', 'structure_manager', 'tribe_configurer', 'scouting_pilot', 'intel_record_keeper', 'timer_corrector', 'campaign_manager', 'place_manager', 'buyback_manager', 'lp_price_manager', 'order_manager', 'order_placer', 'order_canceller', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'feed_manager', 'team_leader', 'group_chief', 'survey_manager', 'survey_runner', 'settings_manager', 'learning_manager', 'tag_manager', 'creator_moderator', 'help_topic_manager', 'task_rule_manager', 'esi_health_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    superuser: [...MEMBER, 'superuser', 'application_reviewer', 'trial_promoter', 'corporation_ceo', 'recruitment_scout', 'structure_manager', 'tribe_configurer', 'scouting_pilot', 'intel_record_keeper', 'timer_corrector', 'campaign_manager', 'place_manager', 'buyback_manager', 'lp_price_manager', 'order_manager', 'order_placer', 'order_canceller', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'feed_manager', 'team_leader', 'group_chief', 'survey_manager', 'survey_runner', 'settings_manager', 'learning_manager', 'tag_manager', 'creator_moderator', 'help_topic_manager', 'task_rule_manager', 'esi_health_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'skillset_manager', 'admin_only'],
 }
 
 beforeEach(() => {

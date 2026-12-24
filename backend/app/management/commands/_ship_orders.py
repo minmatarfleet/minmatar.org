@@ -108,29 +108,33 @@ def _order(buyer: User, quantity: int) -> None:
     )
 
 
-def _let_contracts_be_read(user: User) -> None:
+def let_be_read(user: User, *sections: str) -> None:
+    """Give the main character a token with the scopes of these sections."""
     character = user_primary_character(user)
-    token = Token.objects.create(
+    token, _ = Token.objects.get_or_create(
         user=user,
         character_id=character.character_id,
-        character_name=character.character_name,
         character_owner_hash=f"e2e-{character.character_id}",
-        access_token="e2e",
-        refresh_token="e2e",
+        defaults={
+            "character_name": character.character_name,
+            "access_token": "e2e",
+            "refresh_token": "e2e",
+        },
     )
-    for scopes in SECTIONS_BY_NAME[CONTRACTS].scopes:
-        for name in scopes:
-            token.scopes.add(
-                Scope.objects.get_or_create(
-                    name=name, defaults={"help_text": name}
-                )[0]
-            )
+    for section in sections:
+        for scopes in SECTIONS_BY_NAME[section].scopes:
+            for name in scopes:
+                token.scopes.add(
+                    Scope.objects.get_or_create(
+                        name=name, defaults={"help_text": name}
+                    )[0]
+                )
 
 
 def seed_ship_orders(member: User, buyer: User) -> None:
     for user in (member, buyer):
         list_character("market.ship_orders", user_primary_character(user))
-    _let_contracts_be_read(member)
+    let_be_read(member, CONTRACTS)
     _fits(pricing.baseline_location())
     _order(member, 2)
     _order(buyer, 3)

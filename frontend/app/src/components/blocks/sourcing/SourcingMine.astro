@@ -1,0 +1,110 @@
+---
+/** The pilot's claims: an open one has the two steps with every value to copy, an ended one only says how. */
+import type { SourcingMine } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    claims:         SourcingMine[];
+    contract_from:  string;
+    url:            string;
+}
+
+const { claims, contract_from, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { claim_problem, claim_status, is_open_claim, isk, whole } from '@helpers/sourcing'
+import { fill } from '@helpers/text'
+
+const first_open = claims.findIndex((claim) => claim.stage === 'waiting' || claim.stage === 'buying')
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
+---
+
+<section class="[ component sourcing__section ]" aria-labelledby="sourcing-mine">
+    <div class="[ sourcing__head ]"><h2 id="sourcing-mine">{t('sourcing.your_items')}</h2></div>
+    <div class="[ sourcing__table ]" data-columns="mine">
+        <div class="[ sourcing__row sourcing__muted ]" aria-hidden="true">
+            <span /><span>{t('sourcing.item')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.amount')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.status')}</span>
+            <span>{t('sourcing.we_pay_you')}</span>
+            <span />
+        </div>
+        {claims.map((claim, index) => {
+            const status = claim_status(claim, t, lang)
+            const problem = claim_problem(claim, t)
+            const left = claim.quantity - claim.delivered
+            const id = `sourcing-claim-${claim.claim_id}`
+            const note = fill(t('sourcing.count_status'), { count: claim.quantity, status })
+            const paid = claim.stage === 'done' || is_open_claim(claim)
+            const cells = (
+                <>
+                    <SourcingItem type_id={claim.type_id} name={claim.name} note={note} />
+                    <span class="[ sourcing__wide ]">{claim.quantity}</span>
+                    <span class="[ sourcing__wide ]">{status}</span>
+                    <strong>{paid ? isk(claim.unit_price * claim.quantity) : ''}</strong>
+                </>
+            )
+            if (!is_open_claim(claim))
+                return <div class="[ sourcing__row ]">{cells}<span /></div>
+            return (
+                <details open={index === first_open || !!problem}>
+                    <summary class="[ sourcing__row ]">
+                        {cells}
+                        <span class="[ sourcing__caret ]" aria-hidden="true"><CaretIcon /></span>
+                    </summary>
+                    {problem && <p class="[ sourcing__error sourcing__problem ]">{problem}</p>}
+                    {left === 0
+                        ? <p class="[ sourcing__problem ]">{fill(t('sourcing.waiting_for'), { name: claim.contract_to })}</p>
+                        : <div class="[ sourcing__open ]">
+                            <div>
+                                <h3>{t('sourcing.step_buy')}</h3>
+                                <dl>
+                                    {claim.jita_buy !== null &&
+                                        <div><dt>{t('sourcing.jita_buy')}</dt><dd>{whole(claim.jita_buy)} <ClipboardButton id={`${id}-buy`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_jita_buy')}>{String(claim.jita_buy)}</ClipboardButton></dd></div>
+                                    }
+                                    <div><dt>{t('sourcing.stay_under')}</dt><dd>{whole(claim.stay_under)}</dd></div>
+                                    <div><dt>{t('sourcing.quantity')}</dt><dd>{left} <ClipboardButton id={`${id}-quantity`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_quantity')}>{String(left)}</ClipboardButton></dd></div>
+                                </dl>
+                            </div>
+                            <div>
+                                <h3>{t('sourcing.step_contract')}</h3>
+                                <dl>
+                                    <div><dt>{t('sourcing.contract_to')}</dt><dd>{claim.contract_to} <ClipboardButton id={`${id}-name`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_name')}>{claim.contract_to}</ClipboardButton></dd></div>
+                                    <div><dt>{t('sourcing.from')}</dt><dd>{contract_from}</dd></div>
+                                    <div><dt>{t('sourcing.i_will_receive')}</dt><dd>{whole(claim.unit_price * left)} <ClipboardButton id={`${id}-price`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_price')}>{String(claim.unit_price * left)}</ClipboardButton></dd></div>
+                                    {claim.delivered > 0 &&
+                                        <div><dt>{t('sourcing.received')}</dt><dd>{fill(t('sourcing.count_of'), { count: claim.delivered, of: claim.quantity })}</dd></div>
+                                    }
+                                </dl>
+                            </div>
+                            {claim.can_give_back &&
+                                <form
+                                    hx-post={url}
+                                    hx-target="#sourcing"
+                                    hx-swap="outerHTML"
+                                    hx-disabled-elt="find button[type='submit']"
+                                    {...destructive_confirm_attributes({
+                                        action_label: t('sourcing.give_back'),
+                                        target: `${left} × ${claim.name}`,
+                                        consequence: t('sourcing.give_back_consequence'),
+                                        cancel_label: t('ship_orders.keep'),
+                                    })}
+                                >
+                                    <input type="hidden" name="action" value="give_back" />
+                                    <input type="hidden" name="claim_id" value={claim.claim_id} />
+                                    <StylessButton type="submit" class="[ sourcing__link ]">{t('sourcing.give_back')}</StylessButton>
+                                </form>
+                            }
+                        </div>
+                    }
+                </details>
+            )
+        })}
+    </div>
+</section>

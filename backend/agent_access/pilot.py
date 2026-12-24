@@ -60,6 +60,7 @@ from . import (
     campaign_manager_tools,
     campaign_tools,
     change_tools,
+    character_tools,
     corporation_page_tools,
     corporation_people_tools,
     content_tools,
@@ -85,6 +86,8 @@ from . import (
     setting_tools,
     trade_setting_tools,
     settings_read,
+    skillset_tools,
+    srp_claim_tools,
     task_tools,
     structure_tools,
     tribe_group_tools,
@@ -294,6 +297,11 @@ def freight_manager(principal: Principal) -> bool:
 def srp_amounts_manager(principal: Principal) -> bool:
     """Changes SRP amounts on the site."""
     return can_use_feature(principal.user, "srp.programs.manage")
+
+
+def skillset_manager(principal: Principal) -> bool:
+    """Changes skillsets on the site: Readiness by default."""
+    return can_use_feature(principal.user, "skillsets.manage")
 
 
 def affiliations_viewer(principal: Principal) -> bool:
@@ -560,6 +568,9 @@ def _local_tool(
 
 CHANGE_TOOLS = (
     *change_tools.CHANGE_TOOLS,
+    *character_tools.CHARACTER_TOOLS,
+    *skillset_tools.SKILLSET_TOOLS,
+    *srp_claim_tools.SRP_CLAIM_TOOLS,
     *affiliation_tools.AFFILIATION_TOOLS,
     *setting_tools.SETTING_TOOLS,
     *market_tools.MARKET_TOOLS,
@@ -671,6 +682,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "save_group_record": affiliations_editor,
     "change_freight": freight_manager,
     "change_srp_amount": srp_amounts_manager,
+    "change_skillset": skillset_manager,
     "change_market_tracking": market_manager,
     "change_buyback": buyback_manager,
     "change_lp_price": lp_price_manager,

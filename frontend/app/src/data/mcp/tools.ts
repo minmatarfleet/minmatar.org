@@ -7,8 +7,8 @@
 export const GROUP_TOOLS = {
     account: ['whoami', 'get_rules'],
     fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet', 'analyze_combat_log', 'make_battle_report', 'schedule_fleet', 'set_fleet_ships', 'sort_fleet_fights', 'change_fleet_commanders', 'send_fleet_ping', 'cancel_fleet', 'write_fleet_report'],
-    ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting', 'plan_training'],
-    srp: ['check_srp', 'list_srp_requests'],
+    ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting', 'plan_training', 'change_my_characters'],
+    srp: ['check_srp', 'list_srp_requests', 'claim_srp'],
     tribes: ['get_tribe', 'apply_to_tribe', 'volunteer_as_chief', 'leave_or_remove_member'],
     corporations: ['get_corporation', 'apply_to_corporation'],
     freight: ['quote_freight', 'appraise_buyback', 'order_from_buyback'],
@@ -47,7 +47,8 @@ export const GROUP_TOOLS = {
     recruit_scout: ['track_scout_reply'],
     alliance: ['list_corporations'],
     doctrines: ['list_doctrines', 'get_doctrine', 'list_fittings', 'get_fitting', 'list_change_requests', 'set_fitting_tags'],
-    proposals: ['propose_fitting', 'propose_fitting_change', 'propose_refit', 'propose_module_substitution', 'propose_doctrine', 'propose_doctrine_change', 'withdraw_proposal'],
+    proposals: ['propose_fitting', 'propose_fitting_change', 'propose_refit', 'propose_module_substitution', 'propose_doctrine', 'propose_doctrine_change', 'propose_retirement', 'withdraw_proposal'],
+    skillsets: ['change_skillset'],
     readiness: ['review_change_request'],
     discord: ['read_messages', 'list_active_threads', 'send_message', 'create_thread', 'add_thread_members', 'close_help_ticket', 'find_corporation_ceo', 'get_channel_settings', 'create_channel', 'edit_channel', 'set_channel_permissions', 'create_role', 'edit_role'],
     esi: ['list_characters', 'esi_get', 'esi_post'],
@@ -71,7 +72,7 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     recruiter: ['account', 'corporations', 'corporation_applicants', ...MEMBER_GROUPS.filter((group) => group !== 'corporations')],
     director: ['account', 'team', 'corporation', 'corporation_page', 'corporation_applicants', 'trials', ...MEMBER_GROUPS],
     executor: ['account', 'team', 'alliance', 'departures', ...MEMBER_GROUPS],
-    proposer: ['account', 'team', 'doctrines', 'proposals', ...MEMBER_GROUPS],
+    proposer: ['account', 'team', 'doctrines', 'proposals', 'skillsets', ...MEMBER_GROUPS],
     readiness: ['account', 'team', 'readiness', 'applicants', 'group_page', 'doctrines', ...MEMBER_GROUPS],
     // The third group starts open.
     diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
@@ -81,5 +82,5 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     supply: ['account', 'industry', 'orders', 'supply', ...MEMBER_GROUPS.filter((group) => group !== 'industry')],
     market: ['account', 'market', 'stocking', 'orders', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
     thinkspeak: ['account', 'learning', 'lessons', 'curation', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'learning')],
-    superuser: ['account', 'team', 'applicants', 'group_page', 'tribe_chiefs', 'group_channels', 'corporation', 'corporation_page', 'corporation_applicants', 'trials', 'departures', 'recruit_scout', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'scouting', 'campaigning', 'prices', 'supply', 'orders', 'places', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', 'calendars', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    superuser: ['account', 'team', 'applicants', 'group_page', 'tribe_chiefs', 'group_channels', 'corporation', 'corporation_page', 'corporation_applicants', 'trials', 'departures', 'recruit_scout', 'alliance', 'doctrines', 'proposals', 'skillsets', 'readiness', 'surveys', 'affiliations', 'scouting', 'campaigning', 'prices', 'supply', 'orders', 'places', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', 'calendars', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }
