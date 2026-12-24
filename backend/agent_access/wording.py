@@ -17,17 +17,21 @@ def one_line(value: str) -> str:
     return " ".join(str(value).split())
 
 
+def marked(value: str) -> str:
+    """A long text by its size and a mark that changes with it."""
+    if not value:
+        return ""
+    mark = hashlib.sha256(value.encode()).hexdigest()[:8]
+    lines = len(value.splitlines())
+    return f"{len(value)} characters on {lines} lines, {mark}"
+
+
 def shown(value: str) -> str:
     line = one_line(value)
     if line == value and len(line) <= SHOWN_TEXT:
         return line
-    mark = hashlib.sha256(value.encode()).hexdigest()[:8]
     more = "…" if len(line) > SHOWN_TEXT else ""
-    lines = len(value.splitlines())
-    return (
-        f"{line[:SHOWN_TEXT]}{more} ({len(value)} characters on {lines} "
-        f"lines, {mark})"
-    )
+    return f"{line[:SHOWN_TEXT]}{more} ({marked(value)})"
 
 
 def said(parts: dict) -> str:

@@ -52,7 +52,7 @@ from .arguments import choice_of, misfit, need, text, whole_id
 from .models import AgentArea, AgentChange
 from .rules import RIGHT_AWAY, Action, ChangeTool, Plan
 from .site_calls import SiteRefused
-from .trial import adding
+from .trial import adding, tried
 from .wording import WRITTEN_NOTE, listed, one_line, said, shown
 
 # Who sees a suggested place. The site has a third choice, tribe groups.
@@ -282,6 +282,23 @@ def _decide(user, args: dict, verb: str, why: str) -> None:
         site_calls.call(user, post_decline_tax_request, request_id=number)
 
 
+def _try_approving(user, row) -> None:
+    """Refuse now what the site would refuse to approve."""
+
+    def save() -> None:
+        # Not the endpoint: its answer is the place's page, which would put
+        # a price from the trial in the planner's cache.
+        if isinstance(row, LocationSubmission):
+            places.approve_submission(row, user)
+        else:
+            tax_requests.approve(row.pk, user)
+
+    try:
+        tried(save, lambda: "")
+    except (places.ApprovalError, tax_requests.TaxRequestError) as e:
+        raise SiteRefused(str(e)) from e
+
+
 def _plan_decide(user, args: dict) -> Plan:
     _manager(user)
     verb = args["action"]
@@ -305,11 +322,6 @@ def _plan_decide(user, args: dict) -> Plan:
             "on the site: Structures, Manage."
         )
     if model is LocationSubmission:
-        if verb == "approve_structure" and not row.location_id:
-            raise SiteRefused(
-                "This structure has no ID yet. It can be approved once an "
-                "alliance pilot docks there or stores something in it."
-            )
         target, what = f"{row.name}, on the site's list", _suggested_words(row)
         effect = f"Once approved, {SEEN_BY.get(row.audience)} can see it."
     else:
@@ -317,6 +329,8 @@ def _plan_decide(user, args: dict) -> Plan:
         target = f"The fees of {fees['location_name']}"
         what = _fees_words(fees)
         effect = "Once approved, the industry planner uses them."
+    if after == "approved":
+        _try_approving(user, suggestion())
     return Plan(
         target=target,
         before=f"{WAITING}: {what}",
@@ -438,6 +452,8 @@ def _dock_words(entries: list[dict]) -> str:
 def _plan_docking(user, args: dict, verb: str) -> Plan:
     location = _listed_place(user, args)
     names = listed(need(args, "who_docks", verb))
+    if not names:
+        raise misfit("who_docks needs a name, or anyone.")
     if [name.lower() for name in names] == ["anyone"]:
         names = []
     entries, unknown = resolve_dock_names(names)

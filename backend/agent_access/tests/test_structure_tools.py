@@ -125,8 +125,16 @@ class TimerTest(StructureCase):
         self.assertEqual(EveStructureTimer.objects.count(), 1)
 
     def test_a_time_that_cant_be_read_is_refused(self):
+        for wrong in ("tomorrow", "9999-12-31 23:59"):
+            self.refused(
+                "a value that fits", "add_timer", **self.timer(time=wrong)
+            )
+
+    def test_a_fit_is_checked_as_text(self):
         self.refused(
-            "a value that fits", "add_timer", **self.timer(time="tomorrow")
+            "clean text",
+            "add_timer",
+            **self.timer(fitting="@everyone http://evil.example/x"),
         )
 
     def test_a_paste_and_typed_fields_are_not_mixed(self):
@@ -235,6 +243,17 @@ class ReportTest(StructureCase):
         kept = AgentChange.objects.get(status="saved").old
         self.assertEqual(kept["name"], "Amamake - Bad Fort")
 
+    def test_another_fit_of_the_same_length_is_a_change(self):
+        known = self.structure(fitting="[Fortizar, a]")
+        self.change(
+            "report_structure",
+            action="structure",
+            structure_id=known.pk,
+            fitting="[Fortizar, b]",
+        )
+        known.refresh_from_db()
+        self.assertEqual(known.fitting, "[Fortizar, b]")
+
     def test_what_eve_says_is_not_overwritten(self):
         known = self.structure(source=EveStructure.SOURCE_ESI)
         self.refused(
@@ -342,3 +361,31 @@ class ReportTest(StructureCase):
             action="moons",
             paste="Bitumens 0.5 45492",
         )
+
+    def test_moons_nobody_stored_is_a_refusal(self):
+        answer = MoonParsingResult(errors=["Moon ID 1: timed out"])
+        with mock.patch(
+            "universe.router.process_moon_paste", return_value=answer
+        ):
+            preview = self.preview(
+                "report_structure", action="moons", paste=MOONS
+            )
+            text = self.refused(
+                "the site said no",
+                "report_structure",
+                action="moons",
+                paste=MOONS,
+                **self.confirmed(preview),
+            )
+        self.assertIn("timed out", text)
+
+    def test_moons_need_the_moons_right(self):
+        with mock.patch(
+            "agent_access.structure_tools.can_use_feature", return_value=False
+        ):
+            self.refused(
+                "the site said no",
+                "report_structure",
+                action="moons",
+                paste=MOONS,
+            )

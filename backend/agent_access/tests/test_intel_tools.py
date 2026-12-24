@@ -5,6 +5,7 @@ from unittest import mock
 
 from django.contrib.auth.models import Permission
 
+from agent_access.models import AgentPilotCall
 from agent_access.tests.test_affiliation_tools import AffiliationCase
 from agent_access.tests.test_change_tools import ChangeCase
 from fleets.models import EveFleetScoutRequest
@@ -140,6 +141,44 @@ class ScoutingTest(ChangeCase):
         self.work(self.recon, "hand_back", request_id=asked.pk)
         self.work(self.command, "take_back", request_id=asked.pk)
         self.assertFalse(EveFleetScoutRequest.objects.exists())
+
+    def test_after_the_fleet_a_request_can_still_be_given_up(self):
+        asked = self.asked()
+        self.work(self.recon, "take", request_id=asked.pk)
+        self.op.status = "complete"
+        self.op.save()
+        self.key = self.command
+        text = self.refused(
+            "the site said no",
+            "work_intel_task",
+            fleet_id=self.op.pk,
+            action="ask",
+            scout="Amamake",
+        )
+        self.assertIn("This fleet is over", text)
+        self.work(self.recon, "hand_back", request_id=asked.pk)
+        self.work(self.command, "take_back", request_id=asked.pk)
+        self.assertFalse(EveFleetScoutRequest.objects.exists())
+
+    def test_a_report_says_only_what_is_saved(self):
+        asked = self.asked()
+        self.work(self.recon, "take", request_id=asked.pk)
+        for more in (
+            {"nobody": True, "system": "Jita"},
+            {"paste": SCAN},
+            {},
+        ):
+            with self.subTest(more=more):
+                self.refused(
+                    "a value that fits",
+                    "work_intel_task",
+                    fleet_id=self.op.pk,
+                    action="report",
+                    request_id=asked.pk,
+                    note=str(len(more)),
+                    **more,
+                )
+                AgentPilotCall.objects.all().delete()
 
     def test_each_side_does_its_own_part(self):
         asked = self.asked()

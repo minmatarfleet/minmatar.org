@@ -13,6 +13,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from campaigns.models import Campaign
+from groups.helpers.feature_access import can_use_feature
 from moons.parser import MAX_MOON_LINES
 from moons.parser import _parse_eve_moon_format as moon_rows
 from structures.models import EveStructureTimer
@@ -24,7 +25,11 @@ from structures.router import (
     EveStructureTimerRequest,
     create_structure_timer,
 )
-from universe.access import can_mark_targets, can_record_condition
+from universe.access import (
+    MOONS_FEATURE,
+    can_mark_targets,
+    can_record_condition,
+)
 from universe.endpoints.put_structure_condition import (
     StructureConditionRequest,
     put_structure_condition,
@@ -50,9 +55,10 @@ from .models import AgentArea
 from .rules import RIGHT_AWAY, Action, ChangeTool, Plan
 from .site_calls import SiteRefused
 from .trial import adding, tried
-from .wording import WRITTEN_NOTE, one_line, said
+from .wording import WRITTEN_NOTE, marked, one_line, said
 
 EVE_TIME = "%Y-%m-%d %H:%M"
+MAX_YEAR = 2100
 
 
 # Timers -------------------------------------------------------------------
@@ -89,7 +95,10 @@ def _campaign(slug: str) -> Campaign | None:
 
 def _timer_time(value: str) -> datetime:
     try:
-        return datetime.strptime(one_line(value), EVE_TIME)
+        when = datetime.strptime(one_line(value), EVE_TIME)
+        if when.year > MAX_YEAR:
+            raise ValueError("too far ahead")
+        return when
     except ValueError as e:
         raise misfit(
             f"time is “{value[:40]}”. It must look like 2027-01-31 18:05, in "
@@ -143,7 +152,7 @@ def _plan_timer(user, args: dict) -> Plan:
             "effect": "Everyone who sees structure timers sees it, on the "
             "site and on Discord.",
         },
-        text=after,
+        text=f"{after}\n{args.get('fitting', '')}",
     )
 
 
@@ -200,11 +209,7 @@ def _structure_words(structure: dict) -> str:
             "reinforced at": (
                 f"{hour:02d}:00 EVE time" if hour is not None else ""
             ),
-            "fit": (
-                f"{len(structure['fitting'])} characters"
-                if structure["fitting"]
-                else ""
-            ),
+            "fit": marked(structure["fitting"] or ""),
         }
     )
 
@@ -394,22 +399,22 @@ def _target_words(structure: dict) -> str:
 def _plan_target(user, args: dict, verb: str) -> Plan:
     if not can_mark_targets(user):
         raise SiteRefused("You cannot mark targets")
-    marked = verb == "target"
+    is_target = verb == "target"
     note = one_line(args.get("note", ""))
-    if note and not marked:
+    if note and not is_target:
         raise misfit("Only a target has a note.")
     structure = _seen(user, args, verb)
-    if marked and "note" not in args:
+    if is_target and "note" not in args:
         note = one_line(structure["target_note"])
     return Plan(
         target=_named(structure),
         before=_target_words(structure),
-        after=_target_words({"is_target": marked, "target_note": note}),
+        after=_target_words({"is_target": is_target, "target_note": note}),
         save=lambda: site_calls.call(
             user,
             put_structure_target,
             structure_id=args["structure_id"],
-            payload=StructureTargetRequest(is_target=marked, note=note),
+            payload=StructureTargetRequest(is_target=is_target, note=note),
         ),
         now=lambda: _target_words(_seen(user, args, verb)),
         about={
@@ -430,6 +435,8 @@ def _plan_target(user, args: dict, verb: str) -> Plan:
 
 
 def _plan_moons(user, args: dict, verb: str) -> Plan:
+    if not can_use_feature(user, MOONS_FEATURE):
+        raise SiteRefused("You cannot report moons")
     paste = need(args, "paste", verb)
     if len(paste.splitlines()) > MAX_MOON_LINES:
         raise misfit(f"The site reads {MAX_MOON_LINES} lines at once.")
@@ -445,6 +452,11 @@ def _plan_moons(user, args: dict, verb: str) -> Plan:
         answer = site_calls.call(
             user, report_moons, payload=MoonReportRequest(paste=paste)
         )
+        if not answer["ids_added"]:
+            raise SiteRefused(
+                "No moon was saved. "
+                + (answer["errors"] or ["EVE didn't answer."])[0]
+            )
         made[:] = [len(answer["ids_added"])]
 
     def words(count: int) -> str:

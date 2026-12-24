@@ -11,6 +11,7 @@ they aren't here: both delete the site's other guesses about the group.
 
 from __future__ import annotations
 
+from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from fleets.endpoints.fleet.delete_fleet_scouting import delete_fleet_scouting
 from fleets.endpoints.fleet.delete_fleet_scouting_claim import (
     delete_fleet_scouting_claim,
@@ -51,7 +52,13 @@ from intel.router import (
     create_report,
     preview_report,
 )
-from intel.services.paste import DSCAN, LOCAL
+from intel.services.paste import (
+    DSCAN,
+    LOCAL,
+    PasteError,
+    detect_kind,
+    parse_local,
+)
 from intel.services.systems import resolve_system
 
 from . import site_calls
@@ -188,8 +195,8 @@ def _picked(page: dict, wanted: str) -> tuple[str, str]:
 
 def _plan_ask(user, args: dict, verb: str) -> Plan:
     page = _scouting(user, args)
-    _for_fc(page)
     _running(page)
+    _for_fc(page)
     name, key = _picked(page, need(args, "scout", verb))
 
     def state(found: dict | None) -> str:
@@ -221,7 +228,10 @@ def _plan_ask(user, args: dict, verb: str) -> Plan:
 
 def _plan_take_back(user, args: dict, verb: str) -> Plan:
     page = _scouting(user, args)
-    _for_fc(page)
+    # The page says nobody can ask once the fleet is over; the FC still
+    # takes a request back.
+    if not page["over"]:
+        _for_fc(page)
     asked = _request(page, args, verb)
     if asked["report"]:
         raise SiteRefused("Recon already reported on this.")
@@ -265,14 +275,15 @@ CLAIMS = {
 
 def _plan_claim(user, args: dict, verb: str) -> Plan:
     page = _scouting(user, args)
-    _for_recon(page)
+    if verb == "take":
+        _running(page)
+        _for_recon(page)
     asked = _request(page, args, verb)
     after, endpoint = CLAIMS[verb]
     if verb == "take":
-        _running(page)
         if asked["taken"] and not asked["mine"]:
             raise SiteRefused("Someone already took this.")
-    elif asked["taken"] and not asked["mine"]:
+    elif not asked["mine"]:
         raise SiteRefused("You aren't scouting this any more.")
     return Plan(
         target=f"Scouting {asked['name']} for fleet {args['fleet_id']}",
@@ -302,8 +313,8 @@ def _report_words(asked: dict) -> str:
 
 def _plan_scout_report(user, args: dict, verb: str) -> Plan:
     page = _scouting(user, args)
-    _for_recon(page)
     _running(page)
+    _for_recon(page)
     asked = _request(page, args, verb)
     if not asked["mine"]:
         raise SiteRefused("Take this one first: you aren't scouting it.")
@@ -314,15 +325,30 @@ def _plan_scout_report(user, args: dict, verb: str) -> Plan:
             "report needs the Local list as paste, or nobody when there was "
             "nobody to see."
         )
-    lines = len([line for line in paste.splitlines() if line.strip()])
+    pilots = 0
+    if paste:
+        if detect_kind(paste) == DSCAN:
+            raise misfit("That is a D-scan. Paste the Local list.")
+        try:
+            pilots = len(parse_local(paste))
+        except PasteError as e:
+            raise misfit(str(e)) from e
     note = one_line(args.get("note", ""))
     system = one_line(args.get("system", ""))
-    if asked["alliance_id"] and not nobody and not system:
+    roams = asked["alliance_id"] and not nobody
+    if roams and not system:
         raise misfit(f"Where is {asked['name']}? Send system.")
+    if system and not roams:
+        raise misfit(
+            "Leave out system: it is only for where an alliance was seen."
+        )
+    where = resolve_system(system) if system else None
+    if system and where is None:
+        raise misfit(f"We don't know a system named “{system}”.")
     words = said(
         {
-            "reported": "nobody there" if nobody else f"{lines} pilots",
-            "system": system,
+            "reported": "nobody there" if nobody else f"{pilots} pilots",
+            "system": where[1] if where else "",
             "note": note,
         }
     )
@@ -591,6 +617,8 @@ def _alliance_name(wanted: str) -> str:
         option = find(wanted)
     except NoAnswer as e:
         raise SiteRefused("ESI isn't answering. Try again in a minute.") from e
+    if option is not None and option.alliance_id == MINMATAR_FLEET_ALLIANCE_ID:
+        raise SiteRefused("Our own alliance isn't tracked.")
     if option is None or option.alliance_id is None:
         raise misfit(f"There is no alliance named “{wanted}”.")
     return option.name

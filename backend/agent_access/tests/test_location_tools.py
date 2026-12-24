@@ -189,6 +189,34 @@ class DecideTest(PlaceCase):
             suggestion_id=sent.pk,
         )
 
+    def test_what_cant_be_approved_is_refused_in_the_preview(self):
+        self.location(NEW, "Amamake - New Home")
+        retired = self.location(777, "Amamake - Gone")
+        fees = LocationTaxRequest.objects.create(
+            location=retired, facility_tax=0.02, submitted_by=self.pilot
+        )
+        retired.delete()
+        for action, sent in (
+            ("approve_structure", self.submission()),
+            ("approve_structure", self.no_id()),
+            ("approve_fees", fees),
+        ):
+            with self.subTest(sent=sent):
+                self.refused(
+                    "the site said no",
+                    "decide_location",
+                    action=action,
+                    suggestion_id=sent.pk,
+                )
+                sent.refresh_from_db()
+                self.assertEqual(sent.status, "pending")
+
+    @staticmethod
+    def no_id():
+        return LocationSubmission.objects.create(
+            name="Amamake - No Id", solar_system_name="Amamake"
+        )
+
     def test_fees(self):
         for action, tax in (("decline_fees", None), ("approve_fees", 0.02)):
             sent = LocationTaxRequest.objects.create(
@@ -269,13 +297,14 @@ class ChangePlaceTest(PlaceCase):
         self.assertEqual(self.edit("docking", who_docks="good")["now"], "GOOD")
         self.edit("docking", who_docks="anyone")
         self.assertEqual(self.place.dock_access, [])
-        self.refused(
-            "a value that fits",
-            "change_location",
-            location_id=PLACE,
-            action="docking",
-            who_docks="Nobody Known",
-        )
+        for wrong in ("Nobody Known", " , "):
+            self.refused(
+                "a value that fits",
+                "change_location",
+                location_id=PLACE,
+                action="docking",
+                who_docks=wrong,
+            )
 
     def test_turning_freight_off_says_which_routes_close(self):
         self.place.freight_active = True
