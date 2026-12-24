@@ -14,10 +14,10 @@ interface Props {
 const { standings, url, error } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import { intel_entity_image } from '@helpers/intel_affiliations'
-import { STANDINGS, staging_line, standing_group_path, structures_line } from '@helpers/intel_standings'
+import { STANDINGS, agreements_line, staging_line, standing_group_path, structures_line } from '@helpers/intel_standings'
 import { sneak_picture } from '@helpers/sneak'
 
 const SHOWN = 6
@@ -28,7 +28,7 @@ const sections = STANDINGS
 const sides = (['friend', 'enemy'] as const)
     .map((standing) => ({ standing, groups: campaign?.groups.filter((group) => group.standing === standing) ?? [] }))
     .filter((side) => side.groups.length > 0)
-const lines = (group: IntelStandingGroup) => [staging_line(group, can_edit, t), structures_line(group.structures, t)].filter(Boolean)
+const lines = (group: IntelStandingGroup) => [agreements_line(group.agreements, t, lang) || staging_line(group, can_edit, t), structures_line(group.structures, t)].filter(Boolean)
 
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'

@@ -12,34 +12,40 @@ interface Props {
     url:        string;
     standing:   IntelStandingValue | null;
     record?:    IntelRecord;
+    /** The group whose page this is, for an agreement's other groups. */
+    group?:     { kind: string, id: number };
 }
 
-const { kind, url, standing, record } = Astro.props
+const { kind, url, standing, record, group } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
-import { PURPOSES, STRUCTURE_TYPES, default_audience, ships_text } from '@helpers/intel_standings'
+import { AGREEMENTS, PURPOSES, STRUCTURE_TYPES, default_audience, other_groups, ships_text } from '@helpers/intel_standings'
 
+// EVE's day, not the browser's: a last day of today must stay in the field.
+const eve_today = new Date().toISOString().slice(0, 10)
 const id = `record-${record?.id ?? 'new'}-${kind}`
 const placed = kind === 'structure' || kind === 'staging' || kind === 'ship_cache'
 const system = record?.system_id ? { system_id: record.system_id, system_name: record.system_name } : null
 
 import Button from '@components/blocks/Button.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
 import StandingAudience from '@components/blocks/affiliations/StandingAudience.astro'
 import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro'
+import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPicker.astro'
 ---
 
 <form
     class="[ standing-form ]"
     hx-post={url}
     hx-target="#standing-group"
-    hx-swap="outerHTML"
+    hx-swap="outerHTML settle:0ms"
     hx-disabled-elt="find button[type='submit']"
     {...{ 'x-on:htmx:after-request': "$event.detail.target?.id === 'standing-group' && $event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && close_dialog()" }}
 >
@@ -98,6 +104,38 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
         </label>
     }
 
+    {kind === 'agreement' &&
+        <Fragment>
+        <StandingChoice
+            name="agreement"
+            label={t('intel.standings.field.agreement')}
+            value={record?.agreement || null}
+            options={AGREEMENTS.map((agreement) => ({ value: agreement, label: t(t_key('intel.standings.agreement.', agreement)) }))}
+        />
+        <label>
+            <span>{t('intel.standings.field.agreed')}</span>
+            <Textarea name="text" rows="3" maxlength="4000" required>{record?.text ?? ''}</Textarea>
+        </label>
+        <StandingGroupPicker id={`${id}-groups`} groups={record && group ? other_groups(record, group) : []} />
+        <StandingChoice
+            name="blue"
+            label={t('intel.standings.field.blue')}
+            value={record ? (record.blue ? 'yes' : 'no') : null}
+            options={(['yes', 'no'] as const).map((value) => ({ value, label: t(t_key('intel.standings.blue.', value)) }))}
+        />
+        <div class="[ standing-form__pair ]">
+            <label>
+                <span>{t('intel.standings.field.until')}</span>
+                <FlatPicker name="until" autocomplete="off" value={record?.until ?? ''} placeholder={t('intel.standings.no_end')} options={{ minDate: eve_today, allowInvalidPreload: true, dateFormat: 'Y-m-d', allowInput: true } as any} />
+            </label>
+            <label>
+                <span>{t('intel.standings.field.agreed_with')}</span>
+                <Input size="sm" name="agreed_with" maxlength="100" autocomplete="off" value={record?.agreed_with ?? ''} />
+            </label>
+        </div>
+        </Fragment>
+    }
+
     {kind === 'contact' &&
         <div class="[ standing-form__pair ]">
             <label>
@@ -135,13 +173,32 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
         {kind === 'staging' && !record &&
             <Button type="submit" name="action" value="save_another">{t('intel.standings.save_another')}</Button>
         }
-        {record &&
+        {record && kind === 'agreement' &&
             <Button
                 type="button"
                 variant="tertiary"
                 hx-post={url}
                 hx-target="#standing-group"
-                hx-swap="outerHTML"
+                hx-swap="outerHTML settle:0ms"
+                hx-vals={JSON.stringify({ action: 'end' })}
+                hx-disabled-elt="this"
+                {...destructive_confirm_attributes({
+                    action_label: t('intel.standings.end'),
+                    target: t(t_key('intel.standings.agreement.', record.agreement)),
+                    consequence: t(t_key('intel.standings.end_consequence.', record.agreement)),
+                    cancel_label: t('intel.standings.keep'),
+                })}
+            >
+                {t('intel.standings.end')}
+            </Button>
+        }
+        {record && kind !== 'agreement' &&
+            <Button
+                type="button"
+                variant="tertiary"
+                hx-post={url}
+                hx-target="#standing-group"
+                hx-swap="outerHTML settle:0ms"
                 hx-vals={JSON.stringify({ action: 'delete' })}
                 hx-disabled-elt="this"
                 {...destructive_confirm_attributes({
@@ -176,6 +233,9 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
         gap: var(--space-s);
+
+        // The date field at the size of its neighbour.
+        :global(.input-group input) { padding: var(--space-2xs) var(--space-xs); }
     }
 
     .standing-form__error {

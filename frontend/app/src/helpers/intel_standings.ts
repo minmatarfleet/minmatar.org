@@ -20,8 +20,9 @@ type Translate = (key: TranslationKey) => string
 
 /** In the order the list shows them. */
 export const STANDINGS: IntelStandingValue[] = ['friend', 'frenemy', 'developing', 'enemy', 'neutral']
-export const RECORD_KINDS: IntelRecordKind[] = ['structure', 'staging', 'ship_cache', 'contact', 'note']
+export const RECORD_KINDS: IntelRecordKind[] = ['structure', 'staging', 'ship_cache', 'agreement', 'contact', 'note']
 export const AUDIENCES: IntelRecordAudience[] = ['alliance', 'fleet_commanders', 'diplomats']
+export const AGREEMENTS = ['non_aggression', 'non_interference', 'other'] as const
 export const PURPOSES = ['main', 'capitals', 'militia', 'other'] as const
 
 /** What can be added as a structure; the names are EVE's own. */
@@ -53,6 +54,34 @@ export const parse_standing = (value: string | null | undefined) => pick(STANDIN
 export const parse_record_kind = (value: string | null | undefined) => pick(RECORD_KINDS, value)
 
 export const standing_group_path = (kind: string, id: number) => `/intel/affiliations/${kind}/${id}/`
+
+type Group = Pick<IntelRecord['groups'][number], 'kind' | 'id'>
+
+/** A group as a form field: "alliance:99000001". */
+export const group_ref = (group: { kind: string, id: number }): string => `${group.kind}:${group.id}`
+
+export function parse_group_ref(value: string): Group | null {
+    const match = /^(alliance|corporation):(\d{1,12})$/.exec(value)
+    return match ? { kind: match[1] as Group['kind'], id: Number(match[2]) } : null
+}
+
+/** Everyone in an agreement but the group whose page it is on. */
+export const other_groups = (record: Pick<IntelRecord, 'groups'>, group: { kind: string, id: number }) =>
+    record.groups.filter((other) => group_ref(other) !== group_ref(group))
+
+/** "Dec 27", with the year when it isn't this one. */
+const last_day = (until: string, lang: string): string =>
+    eve_day_short(lang, until, { year: !until.startsWith(String(new Date().getUTCFullYear())) })
+
+export const until_line = (until: string | null, t: Translate, lang: string): string =>
+    until ? t('intel.standings.until').replace('~DAY', last_day(until, lang)) : t('intel.standings.no_end')
+
+/** "Non-aggression pact until Dec 27", one after the other. */
+export const agreements_line = (agreements: IntelStandingGroup['agreements'], t: Translate, lang: string): string =>
+    agreements.map(({ agreement, until }) => {
+        const name = t(t_key('intel.standings.agreement.', agreement === 'other' ? 'other_line' : agreement))
+        return until ? t('intel.standings.agreement_until').replace('~KIND', name).replace('~DAY', last_day(until, lang)) : name
+    }).join(', ')
 
 /** The one line under a group's name: where they stage. */
 export function staging_line(group: Pick<IntelStandingGroup, 'standing' | 'stagings'>, can_edit: boolean, t: Translate): string {
@@ -114,6 +143,10 @@ export function read_record_form(form: FormData): IntelRecordPatch {
         purpose: pick(PURPOSES, form_text(form, 'purpose')),
         ships: String(form.get('ships') ?? ''),
         text: form_text(form, 'text'),
+        agreement: pick(AGREEMENTS, form_text(form, 'agreement')),
+        blue: form.has('blue') ? form_text(form, 'blue') === 'yes' : null,
+        until: form_text(form, 'until') || null,
+        agreed_with: form_text(form, 'agreed_with'),
         pilot: form_text(form, 'pilot'),
         role: form_text(form, 'role'),
         discord_name: form_text(form, 'discord_name'),
@@ -124,7 +157,8 @@ export function read_record_form(form: FormData): IntelRecordPatch {
 /** Who sees a new record unless the pilot picks someone else. */
 export function default_audience(kind: IntelRecordKind, standing: IntelStandingValue | null): IntelRecordAudience {
     if (kind === 'contact') return 'diplomats'
-    if (kind === 'structure') return 'alliance'
+    // Pilots have to know who they can't shoot.
+    if (kind === 'structure' || kind === 'agreement') return 'alliance'
     if (kind === 'staging' && standing === 'friend') return 'alliance'
     return 'fleet_commanders'
 }

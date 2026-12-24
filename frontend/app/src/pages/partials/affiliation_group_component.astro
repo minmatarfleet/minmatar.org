@@ -4,7 +4,7 @@
  *
  * POST ?kind&eve_id  action=standing (standing, main_alliance), remove, read,
  *                    save or save_another (kind and its fields; record_id to
- *                    change one), delete (record_id), decide (affiliation_id,
+ *                    change one), delete or end (record_id), decide (affiliation_id,
  *                    status), recommend (key, verdict), undo (decision_id).
  *                    Answers with the whole page block, or with the
  *                    refusal in the form that sent it (error_id).
@@ -19,6 +19,7 @@ import { decide_affiliation } from '@helpers/api.minmatar.org/intel_affiliations
 import {
     change_record,
     decide_recommendation,
+    end_agreement,
     get_standing_group,
     read_kill_history,
     remove_record,
@@ -29,7 +30,7 @@ import {
 } from '@helpers/api.minmatar.org/intel_standings'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { parse_decision, parse_entity_kind, parse_id } from '@helpers/intel_affiliations'
-import { parse_record_kind, parse_standing, parse_verdict, read_record_form } from '@helpers/intel_standings'
+import { parse_group_ref, parse_record_kind, parse_standing, parse_verdict, read_record_form } from '@helpers/intel_standings'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
@@ -66,6 +67,8 @@ if (Astro.request.method === 'POST') {
             await read_kill_history(auth_token, kind, eve_id)
         } else if (action === 'delete' && record_id) {
             await remove_record(auth_token, record_id)
+        } else if (action === 'end' && record_id) {
+            await end_agreement(auth_token, record_id)
         } else if (action === 'decide' && affiliation_id && decision) {
             await decide_affiliation(auth_token, affiliation_id, { status: decision })
         } else if (action === 'recommend' && key && verdict) {
@@ -74,6 +77,10 @@ if (Astro.request.method === 'POST') {
             await undo_recommendation(auth_token, decision_id)
         } else if ((action === 'save' || action === 'save_another') && record_kind) {
             const fields = read_record_form(form)
+            if (record_kind === 'agreement') {
+                const others = form.getAll('groups').map((value) => parse_group_ref(String(value))).filter((other) => other !== null)
+                fields.groups = [{ kind, id: eve_id }, ...others]
+            }
             if (record_id) await change_record(auth_token, record_id, fields)
             else await save_record(auth_token, kind, eve_id, { kind: record_kind, ...fields })
             if (action === 'save_another') open_at = record_kind

@@ -49,7 +49,7 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 `/intel/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
 
 - **Standing** (`IntelStanding`): one per alliance or corporation: friend, frenemy, developing, enemy or neutral.
-- **Record** (`IntelRecord`): a structure, staging, ship cache, contact or note about a group. Every record says who can see it.
+- **Record** (`IntelRecord`): a structure, staging, ship cache, agreement, contact or note about a group. Every record says who can see it.
 - **Structures** on a group's page also include what pilots reported to the structure list (`EveStructure`), matched on the owner's name.
 - **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.
 - **The first day**, when no group has a standing, an editor can start from the sides of the running campaign.
@@ -68,6 +68,21 @@ Who sees and does what (`access.py`, features in the [feature catalog](../auth/f
 A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. The page says "Staging not known" only to pilots who would see a staging.
 
 The review queue, a group's evidence and the members check moved to `/intel/affiliations/review/`, still for `intel.affiliations` only.
+
+### Agreements, and blue in EVE
+
+An agreement is a record with one or more groups (`IntelRecord.entity` and `parties`), so it shows on the page of each: find records with
+`access.about(entity)`. Code: `backend/intel/standings/agreements.py`.
+
+- **Kinds:** non-aggression pact, non-interference and other. BearThatCares settled them on #3875's question.
+- It holds through its last day (`until`, EVE time) or until someone ends it. Ended ones are kept behind a link and can't be changed.
+- The active ones are the line under a group's name in the list.
+- `intel.tasks.read_alliance_contacts` stores our alliance's contacts (`IntelContactList`) every 15 minutes, but only while an
+  agreement says a group should be blue. It uses a pilot of ours who granted `esi-alliances.read_contacts.v1` (Executor), the executor
+  corporation's first.
+- Editors get a warning on a group's page: **Not blue in EVE** when an agreement they see says so and our contacts don't, **Still blue in
+  EVE** when that agreement ended. A corporation without a contact of its own is blue with its alliance, which the task asks EVE for. No warning for a friend who
+  stays blue, when an agreement the viewer can't see keeps them blue, or when the contacts are older than six hours.
 
 ### What they probably own, and where they fight
 

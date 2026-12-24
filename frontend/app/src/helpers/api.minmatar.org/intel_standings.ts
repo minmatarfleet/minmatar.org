@@ -40,6 +40,9 @@ export const read_kill_history = (token: string, kind: string, id: number) => ch
 export const save_record = (token: string, kind: string, id: number, body: IntelRecordBody) =>
     change(token, 'POST', `${group_url(kind, id)}/records`, body)
 
+/** An agreement no longer holds; it is kept. */
+export const end_agreement = (token: string, record_id: number) => change(token, 'POST', `${STANDINGS}/records/${record_id}/end`)
+
 export const change_record = (token: string, record_id: number, body: IntelRecordPatch) =>
     change(token, 'PATCH', `${STANDINGS}/records/${record_id}`, body)
 

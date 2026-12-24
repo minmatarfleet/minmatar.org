@@ -4242,6 +4242,36 @@
         "title": "BlockedStationType",
         "type": "object"
       },
+      "BlueWarning": {
+        "properties": {
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended On"
+          },
+          "state": {
+            "enum": [
+              "not_blue",
+              "still_blue"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "ended_on"
+        ],
+        "title": "BlueWarning",
+        "type": "object"
+      },
       "BlueprintCoordinatorEveTypeResponse": {
         "description": "One type a coordinator covers (ship, mineral, or PI).",
         "properties": {
@@ -38309,6 +38339,17 @@
       },
       "GroupPageResponse": {
         "properties": {
+          "blue_warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlueWarning"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Our contacts in EVE disagree with an agreement. None for pilots who can't change it."
+          },
           "can_edit": {
             "title": "Can Edit",
             "type": "boolean"
@@ -38407,6 +38448,7 @@
           "can_edit",
           "reading",
           "main_alliance",
+          "blue_warning",
           "records",
           "structures",
           "flies_with",
@@ -38414,6 +38456,28 @@
           "recommendations"
         ],
         "title": "GroupPageResponse",
+        "type": "object"
+      },
+      "GroupRef": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "GroupRef",
         "type": "object"
       },
       "GroupRulesPatch": {
@@ -43811,6 +43875,37 @@
           "token_invalid"
         ],
         "title": "LinkedRedditAccount",
+        "type": "object"
+      },
+      "ListedAgreement": {
+        "properties": {
+          "agreement": {
+            "enum": [
+              "non_aggression",
+              "non_interference",
+              "other"
+            ],
+            "title": "Agreement",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "agreement",
+          "until"
+        ],
+        "title": "ListedAgreement",
         "type": "object"
       },
       "LiveSellOrderSupplyResponse": {
@@ -65330,6 +65425,28 @@
       },
       "RecordFields": {
         "properties": {
+          "agreed_with": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Agreed With",
+            "type": "string"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "non_aggression",
+                  "non_interference",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement"
+          },
           "audience": {
             "enum": [
               "alliance",
@@ -65339,11 +65456,38 @@
             "title": "Audience",
             "type": "string"
           },
+          "blue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blue"
+          },
           "discord_name": {
             "default": "",
             "maxLength": 100,
             "title": "Discord Name",
             "type": "string"
+          },
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupRef"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every group in the agreement; left out to keep them.",
+            "title": "Groups"
           },
           "our_pilot": {
             "default": "",
@@ -65419,6 +65563,18 @@
               }
             ],
             "title": "Type Id"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
           }
         },
         "required": [
@@ -65429,6 +65585,14 @@
       },
       "RecordOut": {
         "properties": {
+          "agreed_with": {
+            "title": "Agreed With",
+            "type": "string"
+          },
+          "agreement": {
+            "title": "Agreement",
+            "type": "string"
+          },
           "audience": {
             "enum": [
               "alliance",
@@ -65437,6 +65601,11 @@
             ],
             "title": "Audience",
             "type": "string"
+          },
+          "blue": {
+            "description": "We agreed to be blue in EVE.",
+            "title": "Blue",
+            "type": "boolean"
           },
           "character_id": {
             "anyOf": [
@@ -65473,6 +65642,27 @@
             "title": "Discord Name",
             "type": "string"
           },
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None while it holds.",
+            "title": "Ended On"
+          },
+          "groups": {
+            "description": "Every group in the agreement.",
+            "items": {
+              "$ref": "#/components/schemas/StandingGroupRef"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -65482,6 +65672,7 @@
               "structure",
               "staging",
               "ship_cache",
+              "agreement",
               "contact",
               "note"
             ],
@@ -65552,6 +65743,19 @@
             ],
             "title": "Type Id"
           },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day it holds.",
+            "title": "Until"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -65584,6 +65788,12 @@
           "purpose",
           "ships",
           "text",
+          "agreement",
+          "blue",
+          "until",
+          "ended_on",
+          "agreed_with",
+          "groups",
           "character_id",
           "character_name",
           "role",
@@ -65601,6 +65811,28 @@
       },
       "RecordRequest": {
         "properties": {
+          "agreed_with": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Agreed With",
+            "type": "string"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "non_aggression",
+                  "non_interference",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement"
+          },
           "audience": {
             "enum": [
               "alliance",
@@ -65610,17 +65842,45 @@
             "title": "Audience",
             "type": "string"
           },
+          "blue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blue"
+          },
           "discord_name": {
             "default": "",
             "maxLength": 100,
             "title": "Discord Name",
             "type": "string"
           },
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupRef"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every group in the agreement; left out to keep them.",
+            "title": "Groups"
+          },
           "kind": {
             "enum": [
               "structure",
               "staging",
               "ship_cache",
+              "agreement",
               "contact",
               "note"
             ],
@@ -65701,6 +65961,18 @@
               }
             ],
             "title": "Type Id"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
           }
         },
         "required": [
@@ -75036,6 +75308,14 @@
       },
       "StandingGroup": {
         "properties": {
+          "agreements": {
+            "description": "Those that hold now.",
+            "items": {
+              "$ref": "#/components/schemas/ListedAgreement"
+            },
+            "title": "Agreements",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -75080,10 +75360,38 @@
           "id",
           "name",
           "standing",
+          "agreements",
           "stagings",
           "structures"
         ],
         "title": "StandingGroup",
+        "type": "object"
+      },
+      "StandingGroupRef": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ],
+        "title": "StandingGroupRef",
         "type": "object"
       },
       "StandingRequest": {
@@ -122222,6 +122530,65 @@
         ]
       }
     },
+    "/api/intel/standings/records/{record_id}/end": {
+      "post": {
+        "description": "It is kept, with the day it ended.",
+        "operationId": "intel_endpoints_standings_post_end_post_end",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "End an agreement",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
     "/api/intel/standings/search": {
       "get": {
         "description": "Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE.",
@@ -122715,7 +123082,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Save a structure, staging, ship cache, contact or note",
+        "summary": "Save a structure, staging, ship cache, agreement, contact or note",
         "tags": [
           "Intel",
           "Intel"

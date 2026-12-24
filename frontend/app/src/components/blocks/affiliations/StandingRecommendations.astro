@@ -32,7 +32,7 @@ const rows = items.map((row) => ({
 const undo = (decision_id: number) => ({
     'hx-post': url,
     'hx-target': '#standing-group',
-    'hx-swap': 'outerHTML',
+    'hx-swap': 'outerHTML settle:0ms',
     'hx-disabled-elt': 'this',
     'hx-vals': JSON.stringify({ action: 'undo', decision_id, error_id: ERROR_ID }),
 })

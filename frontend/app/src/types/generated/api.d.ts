@@ -9995,6 +9995,26 @@ export interface paths {
         patch: operations["intel_endpoints_standings_patch_record_patch_record"];
         trace?: never;
     };
+    "/api/intel/standings/records/{record_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End an agreement
+         * @description It is kept, with the day it ended.
+         */
+        post: operations["intel_endpoints_standings_post_end_post_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/standings/search": {
         parameters: {
             query?: never;
@@ -10083,7 +10103,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Save a structure, staging, ship cache, contact or note */
+        /** Save a structure, staging, ship cache, agreement, contact or note */
         post: operations["intel_endpoints_standings_post_record_post_record"];
         delete?: never;
         options?: never;
@@ -18662,6 +18682,16 @@ export interface components {
             station_count?: number;
             /** Type Id */
             type_id?: number | null;
+        };
+        /** BlueWarning */
+        BlueWarning: {
+            /** Ended On */
+            ended_on: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_blue" | "still_blue";
         };
         /**
          * BlueprintCoordinatorEveTypeResponse
@@ -32611,6 +32641,8 @@ export interface components {
         };
         /** GroupPageResponse */
         GroupPageResponse: {
+            /** @description Our contacts in EVE disagree with an agreement. None for pilots who can't change it. */
+            blue_warning: components["schemas"]["BlueWarning"] | null;
             /** Can Edit */
             can_edit: boolean;
             fights_in: components["schemas"]["FightsIn"] | null;
@@ -32640,6 +32672,16 @@ export interface components {
             standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
             /** Structures */
             structures: components["schemas"]["KnownStructure"][];
+        };
+        /** GroupRef */
+        GroupRef: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
         };
         /**
          * GroupRulesPatch
@@ -34756,6 +34798,16 @@ export interface components {
             token_invalid: boolean;
             /** Username */
             username: string;
+        };
+        /** ListedAgreement */
+        ListedAgreement: {
+            /**
+             * Agreement
+             * @enum {string}
+             */
+            agreement: "non_aggression" | "non_interference" | "other";
+            /** Until */
+            until: string | null;
         };
         /** LiveSellOrderSupplyResponse */
         LiveSellOrderSupplyResponse: {
@@ -43073,15 +43125,29 @@ export interface components {
         /** RecordFields */
         RecordFields: {
             /**
+             * Agreed With
+             * @default
+             */
+            agreed_with?: string;
+            /** Agreement */
+            agreement?: ("non_aggression" | "non_interference" | "other") | null;
+            /**
              * Audience
              * @enum {string}
              */
             audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Blue */
+            blue?: boolean | null;
             /**
              * Discord Name
              * @default
              */
             discord_name?: string;
+            /**
+             * Groups
+             * @description Every group in the agreement; left out to keep them.
+             */
+            groups?: components["schemas"]["GroupRef"][] | null;
             /**
              * Our Pilot
              * @default
@@ -43118,14 +43184,25 @@ export interface components {
             text?: string;
             /** Type Id */
             type_id?: number | null;
+            /** Until */
+            until?: string | null;
         };
         /** RecordOut */
         RecordOut: {
+            /** Agreed With */
+            agreed_with: string;
+            /** Agreement */
+            agreement: string;
             /**
              * Audience
              * @enum {string}
              */
             audience: "alliance" | "fleet_commanders" | "diplomats";
+            /**
+             * Blue
+             * @description We agreed to be blue in EVE.
+             */
+            blue: boolean;
             /** Character Id */
             character_id: number | null;
             /** Character Name */
@@ -43139,13 +43216,23 @@ export interface components {
             discord_id: string | null;
             /** Discord Name */
             discord_name: string;
+            /**
+             * Ended On
+             * @description None while it holds.
+             */
+            ended_on: string | null;
+            /**
+             * Groups
+             * @description Every group in the agreement.
+             */
+            groups: components["schemas"]["StandingGroupRef"][];
             /** Id */
             id: number;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "structure" | "staging" | "ship_cache" | "contact" | "note";
+            kind: "structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note";
             /** Our Character Id */
             our_character_id: number | null;
             /** Our Character Name */
@@ -43167,6 +43254,11 @@ export interface components {
             /** Type Id */
             type_id: number | null;
             /**
+             * Until
+             * @description The last day it holds.
+             */
+            until: string | null;
+            /**
              * Updated At
              * Format: date-time
              */
@@ -43179,20 +43271,34 @@ export interface components {
         /** RecordRequest */
         RecordRequest: {
             /**
+             * Agreed With
+             * @default
+             */
+            agreed_with?: string;
+            /** Agreement */
+            agreement?: ("non_aggression" | "non_interference" | "other") | null;
+            /**
              * Audience
              * @enum {string}
              */
             audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Blue */
+            blue?: boolean | null;
             /**
              * Discord Name
              * @default
              */
             discord_name?: string;
             /**
+             * Groups
+             * @description Every group in the agreement; left out to keep them.
+             */
+            groups?: components["schemas"]["GroupRef"][] | null;
+            /**
              * Kind
              * @enum {string}
              */
-            kind: "structure" | "staging" | "ship_cache" | "contact" | "note";
+            kind: "structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note";
             /**
              * Our Pilot
              * @default
@@ -43229,6 +43335,8 @@ export interface components {
             text?: string;
             /** Type Id */
             type_id?: number | null;
+            /** Until */
+            until?: string | null;
         };
         /** RedditActionResult */
         RedditActionResult: {
@@ -46933,6 +47041,11 @@ export interface components {
         };
         /** StandingGroup */
         StandingGroup: {
+            /**
+             * Agreements
+             * @description Those that hold now.
+             */
+            agreements: components["schemas"]["ListedAgreement"][];
             /** Id */
             id: number;
             /**
@@ -46951,6 +47064,18 @@ export interface components {
             standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
             /** Structures */
             structures: number;
+        };
+        /** StandingGroupRef */
+        StandingGroupRef: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
         };
         /** StandingRequest */
         StandingRequest: {
@@ -75624,6 +75749,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_end_post_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
                 };
             };
             /** @description Forbidden */

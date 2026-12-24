@@ -1,14 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n } from '@helpers/i18n'
 import {
+    AGREEMENTS,
     AUDIENCES,
+    agreements_line,
     PURPOSES,
     RECORD_KINDS,
     STANDINGS,
     RULES,
     decided_line,
     default_audience,
+    other_groups,
+    parse_group_ref,
     parse_record_kind,
     parse_standing,
     parse_verdict,
@@ -24,6 +28,7 @@ import {
     structure_place,
     structure_state,
     structures_line,
+    until_line,
     why_line,
 } from '@helpers/intel_standings'
 import { ui } from '@i18n/ui'
@@ -115,7 +120,7 @@ describe('structures', () => {
 describe('the record form', () => {
     it('refuses values no choice has', () => {
         expect([parse_standing('enemy'), parse_standing('ally'), parse_standing(null)]).toEqual(['enemy', null, null])
-        expect([parse_record_kind('note'), parse_record_kind('agreement')]).toEqual(['note', null])
+        expect([parse_record_kind('note'), parse_record_kind('treaty')]).toEqual(['note', null])
     })
 
     it('hides a record with an unknown audience rather than showing it to everyone', () => {
@@ -164,5 +169,44 @@ describe('recommendations', () => {
         expect(decided_line({ ...row, count: 1, verdict: 'rejected' }, t)).toBe('Not theirs: Customs Office in Huola')
         expect(parse_verdict('confirmed')).toBe('confirmed')
         expect(parse_verdict('maybe')).toBeFalsy()
+    })
+})
+
+describe('agreements', () => {
+    beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-24T02:00:00Z') }) })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('are the line on the card, with the last day of each', () => {
+        expect(agreements_line([], t, 'en')).toBe('')
+        expect(agreements_line([
+            { agreement: 'non_aggression', until: '2026-12-27' },
+            { agreement: 'non_interference', until: null },
+            { agreement: 'other', until: null },
+        ], t, 'en')).toBe('Non-aggression pact until Dec 27, Non-interference, Agreement')
+        expect(until_line(null, t, 'en')).toBe('No end date')
+        expect(until_line('2027-01-03', t, 'en')).toBe('Until Jan 3, 2027')
+    })
+
+    it('names and explains every kind', () => {
+        for (const kind of AGREEMENTS) {
+            expect(ui.en).toHaveProperty([`intel.standings.agreement.${kind}`])
+            expect(ui.en).toHaveProperty([`intel.standings.end_consequence.${kind}`])
+        }
+    })
+
+    it('reads groups from the form and leaves out the one whose page it is', () => {
+        expect(parse_group_ref('alliance:99000001')).toEqual({ kind: 'alliance', id: 99000001 })
+        expect([parse_group_ref('character:1'), parse_group_ref('alliance:x'), parse_group_ref('')]).toEqual([null, null, null])
+        const groups = [{ kind: 'alliance' as const, id: 1, name: 'A' }, { kind: 'corporation' as const, id: 1, name: 'B' }]
+        expect(other_groups({ groups }, { kind: 'alliance', id: 1 })).toEqual([groups[1]])
+    })
+
+    it('sends no answer about blue in EVE when none was given', () => {
+        const form = new FormData()
+        expect(read_record_form(form)).toMatchObject({ blue: null, until: null, agreement: null })
+        form.set('blue', 'no')
+        form.set('until', '2026-12-27')
+        form.set('agreement', 'other')
+        expect(read_record_form(form)).toMatchObject({ blue: false, until: '2026-12-27', agreement: 'other' })
     })
 })

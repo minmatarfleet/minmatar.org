@@ -17,7 +17,8 @@ from intel.models import (
     IntelStanding,
 )
 from intel.standings import flies_with as flying
-from intel.standings.access import Viewer, visible_records
+from intel.standings.access import Viewer, about, visible_records
+from intel.standings.agreements import blue_warning, ended_on, groups_in
 from intel.standings.campaign import starting_campaign
 from intel.standings.evidence import FIGHTS_DAYS
 from intel.standings.groups import read_history
@@ -45,6 +46,19 @@ def standings_list(user, viewer: Viewer) -> dict:
             # The main one is named first.
             main = record.purpose == IntelRecord.Purpose.MAIN
             names.insert(0 if main else len(names), record.system_name)
+    agreements: dict[int, list[dict]] = defaultdict(list)
+    for record in (
+        visible_records(viewer)
+        .filter(kind=Kind.AGREEMENT)
+        .select_related("entity")
+        .prefetch_related("parties")
+        .order_by("created_at")
+    ):
+        if ended_on(record) is None:
+            for party in groups_in(record):
+                agreements[party.pk].append(
+                    {"agreement": record.agreement, "until": record.until}
+                )
     counts = structure_counts(user, records, entities)
     groups = [
         {
@@ -52,6 +66,7 @@ def standings_list(user, viewer: Viewer) -> dict:
             "id": s.entity.eve_id,
             "name": s.entity.name,
             "standing": s.standing,
+            "agreements": agreements.get(s.entity_id, []),
             "stagings": stagings.get(s.entity_id, []),
             "structures": counts.get(s.entity_id, 0),
         }
@@ -78,7 +93,12 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
         if standing is None:
             want(entity)
     records = (
-        list(visible_records(viewer).filter(entity=entity))
+        list(
+            visible_records(viewer)
+            .filter(about(entity))
+            .select_related("entity")
+            .prefetch_related("parties")
+        )
         if entity.pk
         else []
     )
@@ -92,6 +112,13 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
         "can_edit": viewer.can_edit,
         "reading": reading,
         "main_alliance": main.bloc.anchor.name if main else "",
+        "blue_warning": (
+            blue_warning(
+                entity, [r for r in records if r.kind == Kind.AGREEMENT]
+            )
+            if viewer.can_edit
+            else None
+        ),
         "records": records_out(records),
         "structures": structures,
         "flies_with": flying.flies_with(entity, with_why=viewer.can_edit),

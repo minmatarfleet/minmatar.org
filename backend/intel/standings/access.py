@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from django.db.models import Q, QuerySet
 
 from groups.helpers.feature_access import can_use_feature
-from intel.models import IntelRecord
+from intel.models import IntelEntity, IntelRecord
 
 VIEW_FEATURE = "intel.standings"
 FC_FEATURE = "intel.standings.fleet_commanders"
@@ -63,3 +63,11 @@ def visible_records(viewer: Viewer) -> QuerySet:
     return IntelRecord.objects.filter(
         Q(audience__in=viewer.audiences) | Q(created_by_id=viewer.user_id)
     )
+
+
+def about(entity: IntelEntity) -> Q:
+    """Records about a group. An agreement is about every group in it."""
+    shared = IntelRecord.parties.through.objects.filter(
+        intelentity_id=entity.pk
+    )
+    return Q(entity=entity) | Q(pk__in=shared.values("intelrecord_id"))

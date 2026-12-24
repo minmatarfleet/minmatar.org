@@ -3,6 +3,8 @@
  * One group's page: who they are, where we stand, and what this pilot may
  * see of what we know. Every change posts to `url` and redraws the whole
  * block; the open tab is kept in the address.
+ * Those swaps settle at once: settling later, htmx puts back the tabs' first
+ * classes, and the open tab and the tabs that don't fit are lost.
  */
 import type { IntelRecordKind, IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
 
@@ -16,8 +18,9 @@ interface Props {
 const { group, url, open_at } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, lang } = i18n(Astro.url)
 
+import { eve_day_short } from '@helpers/date'
 import { intel_entity_image } from '@helpers/intel_affiliations'
 import { sneak_picture } from '@helpers/sneak'
 
@@ -27,11 +30,13 @@ const stagings = of_kind('staging').sort((a, b) => Number(b.purpose === 'main') 
 const caches = of_kind('ship_cache')
 const contacts = of_kind('contact')
 const notes = of_kind('note')
+const agreements = of_kind('agreement')
+const { blue_warning } = group
 const saved = standing !== null || group.records.length > 0 || group.structures.length > 0
 const { recommendations, fights_in } = group
 // Friends and frenemies have them in their tab only.
 const top = standing === 'friend' || standing === 'frenemy' ? [] : (recommendations?.items ?? [])
-const nothing = !fights_in && [stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
+const nothing = !fights_in && [agreements, stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
 const shared = { can_edit, standing, url }
 
 const tabs = [
@@ -49,6 +54,7 @@ import ExternalLink from '@components/blocks/ExternalLink.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import StandingAdd from '@components/blocks/affiliations/StandingAdd.astro'
+import StandingAgreements from '@components/blocks/affiliations/StandingAgreements.astro'
 import StandingContacts from '@components/blocks/affiliations/StandingContacts.astro'
 import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
 import StandingFliesWith from '@components/blocks/affiliations/StandingFliesWith.astro'
@@ -69,10 +75,16 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
                 <strong data-standing={standing}>{standing ? t(t_key('intel.standings.standing.', standing)) : t('intel.standings.no_standing')}</strong>
                 <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon size={16} /></ExternalLink>
             </p>
+            {blue_warning &&
+                <p class="[ standing-group__warning ]">
+                    <strong>{t(t_key('intel.standings.blue_warning.', blue_warning.state))}</strong>
+                    <span>{t(t_key('intel.standings.blue_warning_hint.', blue_warning.state)).replace('~DAY', blue_warning.ended_on ? eve_day_short(lang, blue_warning.ended_on) : '')}</span>
+                </p>
+            }
         </div>
         {can_edit &&
             <div class="[ standing-group__action ]">
-                {standing ? <StandingAdd name={group.name} url={url} standing={standing} open_at={open_at} /> : <StandingEdit group={group} url={url} />}
+                {standing ? <StandingAdd name={group.name} picture={intel_entity_image(group.kind, group.id, 128)} url={url} standing={standing} open_at={open_at} /> : <StandingEdit group={group} url={url} />}
             </div>
         }
     </header>
@@ -80,6 +92,7 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
     <SectionTabs tabs={tabs} aria_label={t('intel.standings.tabs').replace('~GROUP', group.name)} id_prefix="standing">
         <SectionTabPanel id="overview" id_prefix="standing" is_default={true}>
             <div class="[ standing-group__sections ]">
+                {agreements.length > 0 && <StandingAgreements records={agreements} group={group} {...shared} />}
                 {contacts.length > 0 && <StandingContacts records={contacts} {...shared} />}
                 {stagings.length + caches.length > 0 &&
                     <div class="[ standing-group__places ]">
@@ -160,6 +173,7 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
         strong { color: var(--highlight); }
         strong[data-standing="friend"] { color: var(--alliance-blue-300); }
         strong[data-standing="enemy"] { color: var(--fleet-red-300); }
+        .standing-group__warning strong { color: var(--fleet-red-300); }
     }
 
     :global(.standing-group__external) {

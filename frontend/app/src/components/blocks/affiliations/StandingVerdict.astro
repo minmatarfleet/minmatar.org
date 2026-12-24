@@ -20,7 +20,7 @@ const name = `${recommendation_title(row, t)}, ${row.system_name}`
 const decide = (verdict: 'confirmed' | 'rejected') => ({
     'hx-post': url,
     'hx-target': '#standing-group',
-    'hx-swap': 'outerHTML',
+    'hx-swap': 'outerHTML settle:0ms',
     'hx-disabled-elt': 'this',
     'hx-vals': JSON.stringify({ action: 'recommend', key: row.key, verdict, error_id }),
 })

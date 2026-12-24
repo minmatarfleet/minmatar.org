@@ -1,0 +1,114 @@
+---
+/** "Other groups in it": search any group in EVE and add it; each can be taken out again. */
+import type { IntelRecord } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    id:         string;
+    groups:     IntelRecord['groups'];
+}
+
+const { id, groups } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { group_ref } from '@helpers/intel_standings'
+
+const picked = groups.map((group) => ({ value: group_ref(group), label: group.name, icon: intel_entity_image(group.kind, group.id, 64) }))
+
+import Combobox from '@components/blocks/Combobox.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div
+    class="[ standing-groups ]"
+    x-data={`{
+        groups: ${JSON.stringify(picked)},
+        add({ value, label, data }) {
+            if (!this.groups.some((group) => group.value === value)) this.groups.push({ value, label, icon: data.icon })
+            const search = $root.querySelector('[role=combobox]')
+            search.value = ''
+            search.setCustomValidity('')
+            search.focus()
+        },
+        remove(value) {
+            this.groups = this.groups.filter((group) => group.value !== value)
+            $root.querySelector('[role=combobox]').focus()
+        },
+        // A name typed but not picked would be left out without a word.
+        typed(search) { search.setCustomValidity(search.value.trim() ? ${JSON.stringify(t('intel.standings.field.groups_pick'))} : '') },
+    }`}
+    x-on:combobox:select="add($event.detail)"
+    x-on:input="typed($event.target)"
+>
+    <Combobox
+        id={id}
+        name="group_search"
+        label={t('intel.standings.field.groups')}
+        placeholder={t('intel.standings.field.groups_placeholder')}
+        search_url={translatePath('/partials/affiliation_group_options_component/')}
+        min_chars={3}
+        size="sm"
+        pick_first
+    />
+    <ul role="list" x-show="groups.length > 0" x-cloak>
+        <template x-for="group in groups" x-bind:key="group.value">
+            <li>
+                <img x-bind:src="group.icon" alt="" width="24" height="24" />
+                <span x-text="group.label"></span>
+                <input type="hidden" name="groups" x-bind:value="group.value" />
+                <StylessButton
+                    type="button"
+                    x-on:click="remove(group.value)"
+                    x-bind:aria-label={`${JSON.stringify(t('intel.standings.remove_named'))}.replace('~NAME', () => group.label)`}
+                >
+                    <span aria-hidden="true">×</span>
+                </StylessButton>
+            </li>
+        </template>
+    </ul>
+</div>
+
+<style lang="scss">
+    .standing-groups {
+        ul {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2xs);
+            margin: var(--space-2xs) 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-left: var(--space-2xs);
+            background: var(--neutral-800);
+            color: var(--highlight);
+            font-size: var(--step--1);
+        }
+
+        li :global(button) {
+            display: grid;
+            place-items: center;
+            min-width: 2rem;
+            min-height: 2rem;
+        }
+
+        :global(.standing-groups__option) {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+        }
+    }
+
+    @media (pointer: coarse) {
+        .standing-groups li :global(button) {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+    }
+</style>
