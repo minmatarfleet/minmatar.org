@@ -41,8 +41,9 @@ from market.models.fitting_buy_order import (
 )
 from market.ship_orders.pricing import jita_prices
 
-# Nobody has this many on one order; older ones stay on Fitting orders.
-MAX_LISTS = 50
+# Working out a list's step takes about five queries once its stock is saved,
+# so this bounds the tab. Older lists stay on Fitting orders.
+MAX_LISTS = 20
 
 
 @dataclass
