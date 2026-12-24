@@ -1,8 +1,7 @@
-# Idle assets
+# Assets
 
-Ships and fitting items pilots own and nobody uses (issue #3880, [design](design/idle-assets/README.md)). Built so far: a pilot's own pages,
-`/assets/` (Idle) and `/assets/everything/`; `/assets/corporation/`, `/assets/alliance/` and `/assets/settings/` for leaders, organizers and superusers; and Freight's
-`/market/freight/exports/` for freighter pilots.
+Every ship our pilots own, whose it is, and why some of them are idle (issue #3880, [design](design/idle-assets/README.md)): `/assets/` (Mine),
+`/assets/corporation/`, `/assets/alliance/`, `/assets/settings/` for superusers, and Freight's `/market/freight/exports/` for freighter pilots.
 
 ## Hidden for now
 
@@ -11,22 +10,48 @@ Where our ships sit is the most sensitive thing on the site. The pages have no m
 ([feature catalog](auth/feature-catalog.md)), which has no groups: only superusers get in. To let people try it, add a group to the feature in the
 Django admin. Exports ask `idle_assets.export` as well, which nobody has either; no other Freight page shows its tab. The older `/account/` asset pages stay as they are.
 
-## What a pilot sees
+## The list
+
+The same on each tab: a tile for each reason a ship is idle, a search (pilot, ship or place), "Group by", and lines that open into the ships. The address keeps
+all of it, so a list can be sent to somebody who may see it. `helpers/overview.py` works it out: every ship in the viewer's scope, then the filter, then the groups.
+
+| Tab | Grouped by |
+| --- | --- |
+| Mine | Character, place or ship, over every character of the pilot, supercarriers and titans included. A character whose assets we can't read says so |
+| Corporation | Pilot, place or ship. A pilot's ships come under each of their characters |
+| Alliance | Corporation, pilot, place or ship. A corporation leads to its pilots |
+
+A ship has one reason, the first that fits:
+
+| Reason | When |
+| --- | --- |
+| Asset safety | It is in asset safety, whenever it was used |
+| Not idle | A character of the pilot used that hull in the last 90 days, or it is a corvette, shuttle, capsule, supercarrier or titan |
+| Can't fly it | No character has the skills to sit in it. Unknown while a character's skills haven't been read |
+| Wrong place | A capital or a doctrine hull, outside every staging and deployment the viewer knows |
+| Not used lately | Used before that |
+| Never used | No fleet or kill on record |
+
+**Used** is per hull, over all the pilot's characters: flown in one of our fleets, on a kill, or lost (`helpers/hull_use.py`). ESI doesn't say when a ship was last
+flown, or which of two Typhoons it was. A pilot's own page reads it live. The other tabs and Exports read `HullUse`, rebuilt every four hours at minute 50
+(`idle_assets.tasks.refresh_hull_uses_task`); a hull bought since has no reason until the next run.
+
+Worth is the hull alone, at the Jita guide price ([market-pricing.md](market-pricing.md)): assets don't say how a ship is fitted.
+
+The Alliance list reads all of its ships for each request, about 65,000 in 1.3 seconds; an open line reads only its own. It isn't cached, because a pilot who
+leaves or turns private has to be gone at once.
+
+## What waits for a pilot on Mine
 
 | | |
 | --- | --- |
-| Idle | A hull none of the pilot's characters flew in one of our fleets for 90 days. ESI doesn't say when a ship was last flown, or which of two Typhoons was, so this is per hull. A ship in a system we fly from isn't idle |
-| Bring them to the fight | Idle capitals and doctrine ships, to the deployment their doctrine is flown at, else to the home staging. Only deployments the viewer may know about (`stagings_for`). A capital opens the jump planner, the rest the freight calculator, filled in |
+| Wrong place | Where to bring each ship: the deployment its doctrine is flown at, else the home staging. Only deployments the viewer may know about (`stagings_for`). A capital opens the jump planner, the rest the freight calculator, filled in |
 | Our fitting orders need these | Items lying where we build that a draft fitting order still has to buy (`market/helpers/fitting_buy_needs.py`: swaps applied, nothing before the owner said what they have, once they copied the Multibuy, or when the order wasn't touched for 30 days), never the pilot's own order. The pilot contracts them to whoever made the order, oldest first, for 90% of the Jita price (`PAYS_PERCENT`). The site holds and moves nothing |
-| Turn the rest into ISK | What is left, by place. Asset safety is a place of its own, with the 15% it costs to free |
-| Everything | Every ship by place. Supercarriers and titans are only here, never on Idle |
-| Worth | The hull alone, at the Jita guide price ([market-pricing.md](market-pricing.md)): assets don't say how a ship is fitted |
-
-Corvettes, capsules and shuttles are left out of Idle.
+| Freighter pilots buy these | Places with an export offer or a sale to finish (below) |
 
 **Keep mine to myself** (`PrivateAssets`) is for the pilot's own choice of who may see where their ships are. It leaves them out of Corporation and Alliance, totals included, and of
 the list of pilots who own a ship a private fleet needs (`fleets/helpers/ship_targets.py`) and out of how many of the pilots an FC is about to invite own one.
-Superusers still see it, and the page says so. The older character assets view doesn't ask it yet: CEOs and directors with
+Nobody but the pilot sees it on these pages, superusers included. The older character assets view doesn't ask it yet: CEOs and directors with
 `characters.view_staff` still see every ship of their pilots there. **Settle that before `idle_assets.view` gets a group.** Checks a pilot asks for themselves, such as applying to a tribe, still read their ships.
 
 ## Who sees other pilots' assets
@@ -37,14 +62,13 @@ same 404 as for something that doesn't exist. Every list, total and ask is worke
 | | |
 | --- | --- |
 | Corporation | CEOs and directors, for the corporations they lead, while that character is still a member. Never the feature `characters.view_staff` |
-| Alliance | Organizers (`AssetOrganizer`) whose main is in the alliance, and superusers. Superusers edit the list at `/assets/settings/`. It is a list, not a Discord role's group, so nobody gets in by being given a role |
-| Left out, totals too | Private pilots, supercarriers and titans (superusers see both), pilots who left, ships in asset safety, and ships in the system of a deployment the viewer may not know about |
-| Capitals | By place, with how many haven't flown for 90 days |
-| Doctrine ships | Idle doctrine hulls away from every staging the viewer knows |
-| Items | What draft fitting orders still need and pilots have where we build, never for the pilot's own order |
+| Alliance | Executors: people on a list (`AssetOrganizer`) whose main is in the alliance. Superusers edit the list at `/assets/settings/`, and don't see the tab unless they are on it. It is a list, not a Discord role's group, so nobody gets in by being given a role |
+| Left out, totals too | Private pilots, supercarriers and titans, pilots who left, and ships in the system of a deployment the viewer may not know about |
+| Items our orders need | What draft fitting orders still need and pilots have where we build, never for the pilot's own order |
 
 ## Asking pilots
 
+**Ask about these ships** under an open line lists its idle ships that lie outside our stagings, 60 at a time, dearest first; never those in asset safety.
 `POST /api/idle-assets/{scope}/asks` looks every pilot, kind and place up in what the sender may see (`backend/idle_assets/helpers/asks.py`). A pilot is asked about the same pile once in 30
 days, three times a week at most by everyone together, and one person can ask 60 a day. While the pages are hidden, pilots who can't open them get no message.
 
@@ -75,15 +99,15 @@ may send one (`Audiences.export_buyers` in `backend/eveonline/character_sync.py`
 
 ## The record
 
-`AssetsRecord` keeps who opened the names behind a list, who asked how many pilots about what, and who added or removed an organizer, who made an export offer and who opened the names of its sellers. It never says which pilot
+`AssetsRecord` keeps who opened the names behind a list, who asked how many pilots about what, and who added or removed an executor, who made an export offer and who opened the names of its sellers. It never says which pilot
 has a ship where. Only superusers can read it, in the Django admin.
 
 ## How it works
 
 - Analytics (`frontend/app/public/js/analytics_redact.js`) records no clicks on these pages, and drops the pilot, ship and system from the jump
   planner's and freight calculator's addresses.
-- `backend/idle_assets/helpers/` has the ships with when they were last flown and the doctrine hulls (`ships.py`), the places, the items, and what a
-  pilot's pages show (`mine.py`) or other people see (`others.py`). There is one file per endpoint under `/api/idle-assets`. Answers are worked out per request from the signed-in user
+- `backend/idle_assets/helpers/` has when a hull was last flown and the doctrine hulls (`ships.py`), who used which hull and can fly it (`hull_use.py`), the places, the items, what a
+  pilot's own page adds (`mine.py`), the list on every tab (`overview.py`) and the items (`others.py`). There is one file per endpoint under `/api/idle-assets`. Answers are worked out per request from the signed-in user
   and never cached.
 - The asset sync (`eveonline/helpers/characters/assets.py`) keeps four more things per ship: `root_location_id`, the station or structure it lies in;
   `in_asset_safety`; `quantity`, because packaged ships stack; and `here_since`, when the site first saw it there. ESI has no such date, so it starts with the first

@@ -37,7 +37,7 @@ const idle = reasons.reduce((sum, { ships }) => sum + ships, 0)
                         <Tag class:list={['[ assets-reason ]', { 'is-picked': picked }]} {...link}>
                             <strong class="[ assets-reason__name ]">{t(`assets_page.reason.${reason}`)}</strong>
                             <span class="[ assets-reason__count ]">{number_thousand_separator(ships)}</span>
-                            <span class="[ assets-reason__worth ]">{ships > 0 && assets_isk(worth)}</span>
+                            <span class="[ assets-reason__worth ]">{ships > 0 ? assets_isk(worth) : '\u200b'}</span>
                             <small>{t(`assets_page.reason.${reason}_text`)}</small>
                         </Tag>
                     </li>

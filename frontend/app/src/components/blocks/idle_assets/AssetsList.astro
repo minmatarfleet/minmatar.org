@@ -21,6 +21,9 @@ import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import AssetsGroups from '@components/blocks/idle_assets/AssetsGroups.astro'
 import AssetsNoShips from '@components/blocks/idle_assets/AssetsNoShips.astro'
+// Imported for their styles, which the page needs before a line's ships and pilots arrive.
+import '@components/blocks/idle_assets/AssetsPilots.astro'
+import '@components/blocks/idle_assets/AssetsShips.astro'
 
 const { by, find } = query
 const found = overview.groups.length + overview.more
