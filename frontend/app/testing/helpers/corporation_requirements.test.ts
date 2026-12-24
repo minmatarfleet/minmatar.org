@@ -6,7 +6,6 @@ import {
     form_values,
     group_by_importance,
     over_asks,
-    parse_prime_time,
     requirement_from_form,
     rules_as_checks,
 } from '@helpers/corporations/requirements'
@@ -35,13 +34,6 @@ test('apply state', () => {
     expect(apply_state(false, true)).toBe('signed_out')
     expect(apply_state(true, true)).toBe('ready')
     expect(apply_state(true, false)).toBe('blocked')
-})
-
-test('prime time lines parse with or without a range', () => {
-    expect(parse_prime_time('EUTZ (16:00 - 20:00)')).toMatchObject({
-        label: 'EUTZ', eve_range: '16:00–20:00', start_minutes: 960, end_minutes: 1200,
-    })
-    expect(parse_prime_time('Weekends')).toMatchObject({ label: 'Weekends', eve_range: null })
 })
 
 test('form parsing per kind', () => {
@@ -85,13 +77,6 @@ test('over-asking required rules', () => {
     expect(over_asks({ importance: 'required', members_pass: 41 })).toBe(true)
     expect(over_asks({ importance: 'preferred', members_pass: 10 })).toBe(false)
     expect(over_asks({ importance: 'required', members_pass: null })).toBe(false)
-})
-
-test('prime time lines split on newlines', async () => {
-    const { prime_time_lines } = await import('@helpers/corporations/requirements')
-    expect(prime_time_lines(['AUTZ (10:00 - 13:00)\r\nEUTZ (16:00 - 20:00)', ' USTZ '])).toEqual([
-        'AUTZ (10:00 - 13:00)', 'EUTZ (16:00 - 20:00)', 'USTZ',
-    ])
 })
 
 test('training toward a nice-to-have reads neutral', async () => {

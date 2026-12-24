@@ -14,6 +14,7 @@ DIRECT_MESSAGE_KEY = "agent.direct_message"
 SIGN_IN_KEY = "agent.sign_in"
 RECRUITMENT_LEAD_KEY = "recruitment.lead"
 PERMISSION_REQUEST_KEY = "agent.permission_request"
+FEEDBACK_FORM_KEY = "agent.feedback_form"
 
 
 def render_agent_message(ctx: dict) -> dict:
@@ -74,6 +75,27 @@ PERMISSION_REQUEST = register(
         defaults={NotificationChannel.DISCORD: True},
         render=render_agent_message,
         ask_yes_no=True,
+    )
+)
+
+
+def render_feedback_form(ctx: dict) -> dict:
+    return {**render_agent_message(ctx), "form": ctx.get("form") or []}
+
+
+FEEDBACK_FORM = register(
+    NotificationType(
+        key=FEEDBACK_FORM_KEY,
+        feature="agent",
+        label="Feedback forms from the alliance assistant",
+        description=(
+            "A few questions an officer asks you through the alliance's AI "
+            "assistant, answered in a Discord form."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_feedback_form,
+        ask_form=True,
     )
 )
 

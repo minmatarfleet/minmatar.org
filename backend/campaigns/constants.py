@@ -319,21 +319,12 @@ ADVANTAGE_READING_STALE_MINUTES = 180
 ADVANTAGE_READING_HIDE_MINUTES = 720
 
 # --- Awards ----------------------------------------------------------------
-# (code, label, the CampaignParticipantDay column it is decided on)
-WEEKLY_AWARDS = [
-    ("top_gun", "Top Gun", "kills"),
-    ("plex_marathon", "Plex Marathon", "complexes"),
-    ("pathfinder", "Pathfinder", "advantage_generated"),
-    ("gang_of_the_week", "Gang of the Week", "gang_kills"),
-    ("iron_wall", "Iron Wall", "fleets_attended"),
-    ("saboteur", "Saboteur", "enemy_advantage_removed"),
-]
-
-# (code, label, the CampaignParticipantStat column it is decided on)
+# (code, label, what it is decided on: a CampaignParticipantStat column, or
+# days_fought, the count on the deployment stamps)
 CAMPAIGN_AWARDS = [
-    ("warlord", "Warlord", "points"),
-    ("closer", "Closer", "complexes"),
-    ("ever_present", "Ever Present", "active_days"),
+    ("top_scorer", "Top Scorer", "points"),
+    ("plexer", "Plexer", "complexes"),
+    ("ever_present", "Ever Present", "days_fought"),
 ]
 
 # Curated cover art (app.covers). Empty = kind fallback on the campaign card

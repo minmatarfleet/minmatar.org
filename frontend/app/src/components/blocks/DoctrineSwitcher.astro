@@ -1,0 +1,215 @@
+---
+/**
+ * The row at the bottom of a doctrine's page that moves between doctrines,
+ * grouped under a bracket for each place they are flown from. The open one is
+ * in color. Too wide for the screen, it slides, and stops with a doctrine cut
+ * off at the edge so it is clear there are more.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { DoctrinePlace } from '@helpers/doctrine_board'
+import { doctrine_fittings } from '@helpers/doctrine_gap'
+import { get_type_render } from '@helpers/eve_image'
+import { doctrine_path } from '@helpers/ship_paths'
+
+interface Props {
+    places:         DoctrinePlace[];
+    /** The open doctrine. */
+    current_id:     number;
+}
+
+const { places, current_id } = Astro.props
+
+// The open doctrine in the middle, or the closest to it that leaves one half off the edge.
+const row_state = `{
+    settle(row) {
+        const max = row.scrollWidth - row.clientWidth
+        if (max <= 0) return
+        const start = row.getBoundingClientRect().left - row.scrollLeft
+        const middle = (link) => link.getBoundingClientRect().left - start + link.offsetWidth / 2
+        const open = row.querySelector('[aria-current]')
+        const wanted = open ? middle(open) - row.clientWidth / 2 : 0
+        const cuts = [...row.querySelectorAll('a')].map((link) => middle(link) - row.clientWidth).filter((left) => left >= 0 && left <= max)
+        row.scrollLeft = cuts.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0] ?? wanted
+    },
+}`
+
+import Wrapper from '@components/compositions/Wrapper.astro'
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+---
+
+<nav class="[ doctrine-switcher ]" aria-label={t('doctrines.switcher')} x-data={row_state}>
+    <Wrapper max_width="var(--max-content-width)" padding_block="0" neocom={true} centered={true}>
+        <Wrapper max_width="var(--max-col-width)" padding_inline="0" padding_block="0" class="[ w-full ]">
+            <XFadeScroll class="[ doctrine-switcher__row ]" x-init="$nextTick(() => settle($el))">
+                {places.map(({ kind, name, items }) => {
+                    const label = name ?? t(t_key('doctrines.place.', kind))
+                    const is_current = items.some(({ doctrine }) => doctrine.id === current_id)
+                    return (
+                        <div class:list={['[ doctrine-switcher__place ]', { 'is-current': is_current }]} role="group" aria-label={label}>
+                            <p aria-hidden="true"><span>{label}</span></p>
+                            <ul role="list">
+                                {items.map(({ doctrine }) =>
+                                    <li>
+                                        <a
+                                            href={translatePath(doctrine_path(doctrine.id, doctrine.name))}
+                                            aria-current={doctrine.id === current_id ? 'page' : undefined}
+                                        >
+                                            <img src={get_type_render(doctrine_fittings(doctrine)[0]?.ship_id ?? 0, 64)} alt="" width="24" height="24" />
+                                            {doctrine.name}
+                                        </a>
+                                    </li>
+                                )}
+                            </ul>
+                        </div>
+                    )
+                })}
+            </XFadeScroll>
+        </Wrapper>
+    </Wrapper>
+</nav>
+
+<style lang="scss">
+    .doctrine-switcher {
+        // The room PageBody leaves under a page is where it rests at the end of one.
+        position: fixed;
+        inset: auto 0 0;
+        z-index: var(--sticky-z-index);
+        background: var(--background);
+    }
+
+    .doctrine-switcher :global(.doctrine-switcher__row) {
+        display: flex;
+        gap: var(--space-m);
+        width: 100%;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        // Centred when it fits, without cutting its start off when it doesn't.
+        > :first-child {
+            margin-inline-start: auto;
+        }
+
+        > :last-child {
+            margin-inline-end: auto;
+        }
+    }
+
+    .doctrine-switcher__place {
+        flex: none;
+        color: var(--neutral-400);
+
+        // The bracket: from the first picture to the last name, turned down at both ends.
+        p {
+            display: flex;
+            align-items: center;
+            height: 1rem;
+            font-family: var(--heading-font);
+            font-size: var(--step--2);
+            letter-spacing: 0.08em;
+            line-height: 1;
+            text-transform: uppercase;
+
+            &::before,
+            &::after {
+                content: '';
+                align-self: flex-end;
+                height: 0.5rem;
+                border-top: 1px solid color-mix(in srgb, currentColor var(--tint-bold), transparent);
+            }
+
+            &::before {
+                width: 0.5rem;
+                border-inline-start: 1px solid color-mix(in srgb, currentColor var(--tint-bold), transparent);
+            }
+
+            &::after {
+                flex: 1;
+                border-inline-end: 1px solid color-mix(in srgb, currentColor var(--tint-bold), transparent);
+            }
+
+            // Stays in sight while its doctrines slide under it.
+            span {
+                position: sticky;
+                left: var(--space-2xs);
+                padding-inline: var(--space-3xs);
+                background: var(--background);
+            }
+        }
+
+        &.is-current p {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    ul {
+        display: flex;
+        gap: var(--space-s);
+        padding: 0;
+        list-style: none;
+    }
+
+    // Over the site's own link color (a[href]).
+    .doctrine-switcher__place a {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        height: 2.125rem;
+        color: inherit;
+        border-bottom: 2px solid transparent;
+        font-family: var(--heading-font);
+        font-size: var(--step--1);
+        text-transform: uppercase;
+        white-space: nowrap;
+
+        img {
+            display: block;
+            object-fit: cover;
+            filter: grayscale(1);
+            opacity: 0.6;
+        }
+
+        &[aria-current] {
+            border-bottom-color: var(--fleet-red);
+            color: var(--highlight);
+        }
+
+        &[aria-current] img {
+            filter: none;
+            opacity: 1;
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+
+            &:hover img {
+                filter: none;
+                opacity: 1;
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        // To the edges of the screen, where it is cut off.
+        .doctrine-switcher :global(.doctrine-switcher__row) {
+            gap: var(--space-s);
+            width: auto;
+            margin-inline: calc(-1 * var(--space-2xs));
+            padding-inline: var(--space-2xs);
+        }
+
+        ul {
+            gap: var(--space-m);
+        }
+
+        .doctrine-switcher__place a {
+            height: 2.75rem;
+        }
+    }
+</style>

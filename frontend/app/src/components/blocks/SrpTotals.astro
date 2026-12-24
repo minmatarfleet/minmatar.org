@@ -1,0 +1,161 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { SrpMyTotals } from '@dtypes/api.minmatar.org'
+import { SRP_PERIODS, srp_isk } from '@helpers/srp_roles'
+
+/** What SRP has paid the pilot, their decided claims, and how that compares with the average pilot who uses SRP. */
+interface Props {
+    totals:             SrpMyTotals;
+    [propName: string]: any;
+}
+
+const { totals, ...attributes } = Astro.props
+
+delete attributes.class
+
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Markdown from '@components/blocks/Markdown.astro'
+import SrpPeriodSwitch from '@components/blocks/SrpPeriodSwitch.astro'
+---
+
+<ComponentBlock padding_block="var(--space-s)" padding_inline="var(--space-s)" class:list={['[ srp-totals ]', Astro.props.class]} role="group" aria-label={t('srp.totals.label')} x-data="{ period: 'recent' }" {...attributes}>
+    {SRP_PERIODS.map((period) => {
+        const { paid, approved, rejected, average_paid, more_than_percent } = totals[period]
+        const most = Math.max(paid, average_paid ?? 0, 1)
+        const bars = [
+            { label: t('srp.totals.you'), value: paid, mine: true },
+            { label: t('srp.totals.average'), value: average_paid ?? 0, mine: false },
+        ]
+        return (
+            <div class="[ srp-totals__period ]" x-show={`period === '${period}'`} style={period === 'recent' ? undefined : 'display: none'}>
+                <p class="[ srp-totals__figure ]">
+                    <b>{srp_isk(paid)}</b>
+                    <span>{t('srp.totals.paid')}</span>
+                </p>
+                <p class="[ srp-totals__figure ]">
+                    <b>{approved}</b>
+                    <span>
+                        {t(approved === 1 ? 'srp.totals.claim_approved' : 'srp.totals.claims_approved')}{rejected > 0 && `, ${t('srp.totals.claims_rejected').replace('{count}', String(rejected))}`}
+                    </span>
+                </p>
+                {average_paid !== null &&
+                    <div class="[ srp-totals__compare ]">
+                        {more_than_percent !== null ?
+                            <Markdown markdown={t('srp.totals.more_than').replace('{percent}', String(more_than_percent))} inline={true} /> :
+                            <p>{t('srp.totals.pilots_get')}</p>
+                        }
+                        <dl>
+                            {bars.map(({ label, value, mine }) =>
+                                <div>
+                                    <dt>{label}</dt>
+                                    <dd class:list={['[ srp-totals__bar ]', { 'is-mine': mine }]} aria-hidden="true"><i style={`width: ${Math.round(value / most * 100)}%`} /></dd>
+                                    <dd>{srp_isk(value)}</dd>
+                                </div>
+                            )}
+                        </dl>
+                    </div>
+                }
+            </div>
+        )
+    })}
+    <SrpPeriodSwitch />
+</ComponentBlock>
+
+<style lang="scss">
+    :global(html .srp-totals) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-m);
+    }
+
+    .srp-totals__period {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--space-m);
+    }
+
+    .srp-totals__figure {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            font-weight: 400;
+            line-height: 1;
+        }
+
+        span {
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+    }
+
+    .srp-totals__compare {
+        flex: 1;
+        max-width: 28rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+
+        :global(p) {
+            margin: 0;
+        }
+
+        :global(strong) {
+            color: var(--highlight);
+        }
+
+        dl {
+            margin: 0;
+        }
+
+        dl > div {
+            display: grid;
+            grid-template-columns: 4.5rem minmax(0, 1fr) 4rem;
+            align-items: center;
+            gap: var(--space-2xs);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            text-align: end;
+        }
+    }
+
+    .srp-totals__bar i {
+        display: block;
+        height: var(--space-3xs);
+        background-color: color-mix(in srgb, var(--fleet-yellow) 45%, var(--background));
+    }
+
+    .srp-totals__bar.is-mine i {
+        background-color: var(--fleet-yellow);
+    }
+
+    @media (max-width: 64rem) {
+        :global(html .srp-totals) {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .srp-totals__period {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            gap: var(--space-s);
+        }
+
+        .srp-totals__compare {
+            grid-column: 1 / -1;
+        }
+    }
+</style>

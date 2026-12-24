@@ -1,0 +1,53 @@
+---
+/** Campaigns in Admin: start one, or open one's settings on its own page. */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates, can } from '@helpers/gates'
+import { get_campaigns } from '@helpers/api.minmatar.org/campaigns'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'campaigns.manage')) return HTTP_404_Not_Found()
+
+let campaigns: Awaited<ReturnType<typeof get_campaigns>> | null = null
+let error: Error | null = null
+try {
+    campaigns = await get_campaigns(auth_token)
+} catch (failure) {
+    error = failure as Error
+}
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import AdminList from '@components/blocks/admin/AdminList.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+---
+
+<AdminPage screen="campaigns" page_title={t('manage.screen_campaigns')} components={{ alert_dialog: true, confirm_dialog: true }}>
+    {can(gates, 'campaigns.create') &&
+        <DialogButton slot="actions" color="fleet-red" size="sm" max_width="40rem">
+            {t('campaigns.manage.new')}
+            <LazyPartial slot="dialog" url={translatePath('/partials/campaign_new_component?dialog=1')} trigger="reveal" swap="outerHTML">
+                <p>{t('campaigns.manage.loading_form')}</p>
+            </LazyPartial>
+        </DialogButton>
+    }
+
+    {!campaigns
+        ? <ErrorRefetch args={{ partial: translatePath('/admin/campaigns/'), error: error ?? new Error('Error fetching campaigns'), delay: 0 }} />
+        : campaigns.length === 0
+            ? <EmptyState title={t('admin.no_campaigns')} />
+            : <AdminList rows={campaigns.map((campaign) => ({
+                href: `${translatePath(`/campaigns/${campaign.slug}/`)}#settings`,
+                label: campaign.name,
+                detail: t(t_key('admin.campaign_', campaign.status)),
+            }))} />
+    }
+</AdminPage>

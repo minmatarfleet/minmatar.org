@@ -1,0 +1,18 @@
+---
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+// Search over every guide (GET ?q=). Keeps the search in the address, so Back from a guide returns to it.
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { search_text } from '@helpers/guides/search'
+import { query_string } from '@helpers/string'
+
+const query = search_text(Astro.url.searchParams.get('q'))
+const front = translatePath(LEARNING_HUB_PATH)
+
+Astro.response.headers.set('HX-Replace-Url', query ? `${front}?${query_string({ q: query })}` : front)
+
+import GuideSearchResults from '@components/blocks/guides/GuideSearchResults.astro'
+---
+
+<GuideSearchResults query={query} />

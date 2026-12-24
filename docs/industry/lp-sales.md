@@ -8,9 +8,11 @@ Code: `backend/industry/helpers/lp_purchases.py` (prices, steps), `backend/indus
 
 | Part | What it is |
 | --- | --- |
-| LP | `quantity` x the currency's standard price (`default_isk_per_lp`) |
+| LP | `quantity` x our selling price (`sell_isk_per_lp`), or the volume discount the order reaches |
 | LP store | Blueprints only: the ISK the LP store asks for them |
-| Conversion fee | Blueprints only: `conversion_fee_percent` (10 to start) of the LP part, never of the LP store's ISK |
+| Blueprint fee | Blueprints only: `conversion_fee_percent` (10 to start) of the LP part, never of the LP store's ISK |
+
+The selling price is separate from what we pay pilots (`default_isk_per_lp`, see [lp-buyback.md](lp-buyback.md)). A volume discount (`IndustryLoyaltyPointVolumeDiscount`) starts at an amount of LP and sets the price of the **whole order**, not only of the LP above it (`selling_rate`). It started at 750 ISK/LP, 740 from 5,000,000 LP and 725 from 10,000,000 LP. Supply isn't limited: we don't keep or show an amount for sale.
 
 `quote()` works it out, and `BuyForm.astro` does the same sums while the buyer picks. The order carries the total the buyer saw; if the price or fee changed in between, the server refuses it instead of charging another amount. An order keeps the price and fee it was placed at.
 
@@ -18,18 +20,18 @@ The ships are the LP store offers for one blueprint that ask only for LP and ISK
 
 ## Settings
 
-In LP desk settings (`/industry/loyalty/settings/`), per currency:
+The gear on the LP pages (`industry.loyalty.settings`) opens **Minmatar LP prices** over the page (`?prices=1`, `LoyaltyPrices.astro`):
 
-| Setting | Field | When empty |
+| Setting | Field | Notes |
 | --- | --- | --- |
-| Standard price, conversion fee | `default_isk_per_lp`, `conversion_fee_percent` | Always set; every change is recorded in `IndustryLoyaltyPointPriceHistory` |
-| LP for sale | `lp_for_sale` | Buyers see no amount |
-| ISK contracts to | `purchase_contract_to` | Every order opens a ticket first, and the LP team says there who to send the contract to |
-| Buy | `allow_buy` | Off: Buy LP says we aren't selling |
+| We buy at | `default_isk_per_lp` | What Sell LP offers |
+| We sell at | `sell_isk_per_lp` | Never below what we buy at. Empty (Django admin only): Buy LP says we aren't selling |
+| Volume discounts | `volume_discounts` | Each must be cheaper than the one before, and not below what we buy at |
+| Blueprint fee | `conversion_fee_percent` | |
+| Buyers send ISK to | `purchase_contract_to` | Empty: every order opens a ticket first, and the LP team says there who to send the contract to |
+| We buy LP, We sell LP | `allow_sell`, `allow_buy` | Named from the pilot's side in the code. Off: that page says it is paused |
 
-"LP for sale" less what open orders need is what a buyer sees as "today" (`lp_available`). Sending LP lowers it. When an order needs more, the page adds the day the rest should be in, from the LP pilots sold us per day lately (`lp_per_day`), after what open orders are still short of (`lp_owed`). Saving the settings only changes "LP for sale" when the number in the field was edited, so an order sent meanwhile still counts.
-
-A standard price of 0 sells and buys nothing.
+Every save writes an audit entry, and price and fee changes also go to `IndustryLoyaltyPointPriceHistory`. Other currencies, the LP accounts and their contacts are edited in Django admin.
 
 ## Order states
 

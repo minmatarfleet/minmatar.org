@@ -1,6 +1,6 @@
 /**
- * Helpers for the market settings screens: LP desk settings, freight routes
- * and buyback settings (pages/partials/{loyalty,freight_routes,buyback}_settings_component).
+ * Helpers for the market settings screens: freight routes
+ * and buyback settings (pages/partials/{freight_routes,buyback}_settings_component).
  */
 import type { i18n } from '@helpers/i18n'
 import { normalise_isk_text } from '@helpers/isk_shorthand'
@@ -10,28 +10,7 @@ import type {
     FreightManageRoute,
     FreightRouteLocation,
     FreightRouteQuote,
-    LoyaltySettingsCurrency,
 } from '@dtypes/api.minmatar.org'
-
-// Fields the backend added for these screens. They are in the generated schema;
-// the intersections keep them optional so an older backend still renders.
-export type LoyaltyPriceChange = {
-    tier: string
-    account_name: string | null
-    old_isk_per_lp: number | null
-    new_isk_per_lp: number | null
-    changed_at: string
-    changed_by: string | null
-}
-
-export type LoyaltyDeskCorp = LoyaltySettingsCurrency & {
-    active_account_count?: number
-    last_change?: LoyaltyPriceChange | null
-}
-
-/** What a recorded change was to, when it wasn't to one account's offer. */
-export const loyalty_change_tier = (tier: string): 'standard' | 'express' | 'conversion_fee' =>
-    tier === 'express' || tier === 'conversion_fee' ? tier : 'standard'
 
 export type { FreightRouteQuote }
 
@@ -88,35 +67,6 @@ export function isk_input_text(value: number | null | undefined): string {
             return `${Number(units.toFixed(2))}${suffix}`
     }
     return Math.round(value).toLocaleString('en-US')
-}
-
-/** LP desk table: corporation, standard, express, accounts, desk open, chevron. */
-export const LP_DESK_COLSPAN = 6
-
-/** LP desk views: all, express on, and the "no accounts" attention chip. */
-export type LoyaltyDeskView = 'all' | 'express' | 'no_accounts'
-
-export function loyalty_active_accounts(corp: LoyaltyDeskCorp): number {
-    return corp.active_account_count ?? corp.accounts.filter((account) => account.is_active).length
-}
-
-export function loyalty_in_view(view: string, corp: LoyaltyDeskCorp): boolean {
-    if (view === 'express')
-        return corp.express_isk_per_lp !== null
-    if (view === 'no_accounts')
-        return loyalty_active_accounts(corp) === 0
-    return true
-}
-
-/** Which orders a desk takes: both, one side, or none. */
-export function loyalty_orders_key(corp: { allow_buy: boolean, allow_sell: boolean }): 'both' | 'buy' | 'sell' | 'none' {
-    if (corp.allow_buy && corp.allow_sell)
-        return 'both'
-    if (corp.allow_buy)
-        return 'buy'
-    if (corp.allow_sell)
-        return 'sell'
-    return 'none'
 }
 
 /** Above this volume a fixed route also charges its XL fee (backend STANDARD_MAX_M3). */

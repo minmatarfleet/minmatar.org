@@ -32,7 +32,9 @@ from eveonline.models import (
 from eveuniverse.models import (
     EveIndustryActivityProduct,
     EveSolarSystem,
+    EveType,
 )
+from industry.helpers.build_planner import CAPITAL_SHIP_GROUPS
 from industry.models import IndustryOrderItem, IndustryProduct
 from market.helpers.pricing import get_history_averages_by_type_id
 from market.models import (
@@ -45,8 +47,8 @@ logger = logging.getLogger(__name__)
 
 INSIGHTS_TTL_SECONDS = 6 * 60 * 60
 REFRESH_LOCK_SECONDS = 10 * 60
-# v3: unit_price is the Jita guide price, not the CCP average.
-_INSIGHTS_KEY = "industry_product_insights:v3:{product_id}"
+# v4: no hangar locations for capital hulls.
+_INSIGHTS_KEY = "industry_product_insights:v4:{product_id}"
 _LOCK_KEY = "industry_product_insights:refreshing"
 
 WINDOW_DAYS = 90
@@ -431,9 +433,17 @@ def _fill_hangars(insights, ship_type_ids):
         insights[tid]["hangars"]["units"] += 1
         locations[tid][location or "Unknown"] += 1
         pilots[tid].add(("u", user_id) if user_id else ("c", character_pk))
+    capitals = set(
+        EveType.objects.filter(
+            id__in=ship_type_ids, eve_group_id__in=CAPITAL_SHIP_GROUPS
+        ).values_list("id", flat=True)
+    )
     for tid, counts in locations.items():
         hangars = insights[tid]["hangars"]
         hangars["pilots"] = len(pilots[tid])
+        # Capital hulls show a count only.
+        if tid in capitals:
+            continue
         hangars["locations"] = [
             {"location_name": name, "units": units}
             for name, units in counts.most_common(TOP_LOCATIONS)

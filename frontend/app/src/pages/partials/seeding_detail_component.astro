@@ -1,0 +1,42 @@
+---
+/** What a row on Market seeding opens to. Query: line ("i519" or "f12"), market, view. */
+import type { SeedingFitDetail as Fit, SeedingItemDetail as Item } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_seeding_fit, get_seeding_item } from '@helpers/api.minmatar.org/seeding'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { SEEDING_DETAIL_PARTIAL, line_key, parse_line, read_seeding_params, seeding_url } from '@helpers/seeding'
+
+const { market, view } = read_seeding_params(Astro.url.searchParams)
+const line = parse_line(Astro.url.searchParams.get('line') ?? '')
+if (!line) return HTTP_404_Not_Found()
+
+let item: Item | null = null
+let fit: Fit | null = null
+let fetching_error: Error | false = false
+try {
+    if (line.fitting_id)
+        fit = await get_seeding_fit(market, line.fitting_id)
+    else
+        item = await get_seeding_item(market, line.type_id!)
+} catch (error) {
+    fetching_error = error as Error
+}
+const market_name = market === 'staging' ? t('seeding.staging') : t('seeding.home')
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SeedingFitDetail from '@components/blocks/market_seeding/SeedingFitDetail.astro'
+import SeedingItemDetail from '@components/blocks/market_seeding/SeedingItemDetail.astro'
+---
+
+{fetching_error &&
+    <ErrorRefetch args={{
+        partial: translatePath(seeding_url(SEEDING_DETAIL_PARTIAL, { market, view }, { line: line_key(line) })),
+        error: fetching_error,
+        delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0,
+        target: `#seeding-row-${line_key(line)}`,
+    }} />
+}
+{item && <SeedingItemDetail item={item} view={view} market={market_name} />}
+{fit && <SeedingFitDetail fit={fit} view={view} market={market_name} />}

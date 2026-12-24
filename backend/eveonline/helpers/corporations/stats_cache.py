@@ -14,6 +14,7 @@ import logging
 from app.cache import CachedRollup
 from buyback.helpers.member_activity import buyback_facts
 from eveonline.helpers.corporations.about import (
+    activity_pilots,
     corporation_about,
     member_facts,
 )
@@ -22,6 +23,7 @@ from eveonline.helpers.corporations.applications import application_process
 from eveonline.helpers.corporations.kills import RecentKills
 from eveonline.helpers.corporations.mining_activity import mining_facts
 from eveonline.helpers.corporations.summary import corporation_public_summary
+from eveonline.helpers.corporations.typical_month import FULL_MONTHS
 from eveonline.helpers.corporations.weekdays import weekday_distribution
 from eveonline.models import EveCharacter, EveCorporation
 from timezones.services import brackets_for
@@ -30,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 STATS_TTL_SECONDS = 6 * 60 * 60
 REFRESH_LOCK_SECONDS = 10 * 60
-_STATS_KEY = "corporation_profile_stats:v4:{corporation_id}"
+_STATS_KEY = "corporation_profile_stats:v6:{corporation_id}"
 _LOCK_KEY = "corporation_profile_stats:refreshing:{corporation_id}"
 
 
@@ -65,18 +67,22 @@ def compute_corporation_stats(
         ).only("character_id", "user_id")
     )
     if kills is None:
-        kills = RecentKills([c.character_id for c in characters])
+        kills = RecentKills(
+            [c.character_id for c in characters], months=FULL_MONTHS
+        )
     user_ids = list({c.user_id for c in characters if c.user_id})
 
     return {
         "about": corporation_about(
-            corporation, characters, brackets_for(user_ids)
+            corporation, characters, brackets_for(user_ids), kills=kills
         ),
         "member_facts": member_facts(characters, corporation),
         # Mining and buyback per person for the Members tab (#3266).
         "mining_facts": mining_facts(characters),
         "buyback_facts": buyback_facts(characters),
         "human_count": len(user_ids),
+        # Who mines, flies capitals or black ops: the corporation quiz.
+        "activity_pilots": activity_pilots(characters, kills),
         # Per character fleets / kills / voice for the Members endpoints.
         "member_activity": activity_for_characters(characters, kills),
         "weekday_distribution": weekday_distribution(

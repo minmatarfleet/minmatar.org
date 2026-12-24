@@ -1,0 +1,85 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { SrpRole } from '@dtypes/api.minmatar.org'
+
+/** What SRP is, and a card for each fleet role it pays for. */
+interface Props {
+    roles:              SrpRole[];
+    [propName: string]: any;
+}
+
+const { roles, ...attributes } = Astro.props
+
+delete attributes.class
+
+import ButtonSRPLearnMore from '@components/blocks/ButtonSRPLearnMore.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import SrpPeriodSwitch from '@components/blocks/SrpPeriodSwitch.astro'
+import SrpRoleCard from '@components/blocks/SrpRoleCard.astro'
+---
+
+<div class:list={['[ srp-overview ]', Astro.props.class]} x-data="{ period: 'recent' }" {...attributes}>
+    <div class="[ srp-overview__top ]">
+        <div class="[ srp-overview__lead ]">
+            <p>{t('srp.overview.lead')}</p>
+            <ButtonSRPLearnMore link={true} />
+        </div>
+        {roles.length > 0 && <SrpPeriodSwitch />}
+    </div>
+
+    {roles.length === 0 ?
+        <EmptyState title={t('srp_programs.empty')} /> :
+        <div class="[ srp-overview__roles ]">
+            {roles.map((role, index) => <SrpRoleCard role={role} open={index === 0} />)}
+        </div>
+    }
+</div>
+
+<style lang="scss">
+    .srp-overview {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .srp-overview__top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-s) var(--space-l);
+    }
+
+    .srp-overview__lead {
+        max-width: 40rem;
+
+        p {
+            margin: 0;
+            color: var(--highlight);
+        }
+    }
+
+    .srp-overview__roles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+    }
+
+    @media (max-width: 64rem) {
+        .srp-overview__roles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .srp-overview__top {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .srp-overview__roles {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

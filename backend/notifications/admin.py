@@ -1,8 +1,10 @@
 from django.contrib import admin
 
+from notifications.forms import form_answers
 from notifications.models import (
     NotificationDelivery,
     NotificationFeedback,
+    NotificationFormResponse,
     NotificationPreference,
     NotificationTopicSubscription,
 )
@@ -82,6 +84,37 @@ class NotificationFeedbackAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(NotificationFormResponse)
+class NotificationFormResponseAdmin(admin.ModelAdmin):
+    """Answers to forms sent by DM. One row per delivery."""
+
+    list_display = ("updated_at", "user", "form_title")
+    search_fields = ("user__username",)
+    date_hierarchy = "updated_at"
+    list_select_related = ("user", "delivery")
+    fields = readonly_fields = (
+        "delivery",
+        "user",
+        "questions_and_answers",
+        "created_at",
+        "updated_at",
+    )
+
+    @admin.display(description="Form")
+    def form_title(self, response):
+        return response.delivery.payload.get("title") or "-"
+
+    @admin.display(description="Answers")
+    def questions_and_answers(self, response):
+        return "\n\n".join(
+            f"{row['label']}\n{row['answer'] or '(skipped)'}"
+            for row in form_answers(response.delivery)
+        )
 
     def has_add_permission(self, request):
         return False

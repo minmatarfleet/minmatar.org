@@ -5,6 +5,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import Client, TestCase
 from django.utils import timezone
 
@@ -17,6 +18,7 @@ from buyback.helpers.hangar import quantities_from_assets
 from buyback.helpers.metrics import assign_demand_statuses
 from buyback.helpers.sell_orders import sync_sold_order_ledger_entries
 from buyback.helpers.unknown import emit_unknown_from_snapshots
+from buyback.helpers.valuation import batch_estimate_guide_isk
 from buyback.models import (
     BUYBACK_CONTRACT_TYPE,
     BUYBACK_CORPORATION_ID,
@@ -336,6 +338,8 @@ class StockAndLedgerEndpointTestCase(TestCase):
             source_id="c:1",
         )
         self.client = Client()
+        cache.clear()
+        self.addCleanup(cache.clear)
 
     def test_stock_endpoint(self):
         response = self.client.get(f"{BASE_URL}/stock")
@@ -416,6 +420,59 @@ class StockAndLedgerEndpointTestCase(TestCase):
         self.assertEqual(data["remaining_isk"], 2_500_000_000)
         self.assertEqual(data["turnover_value"], 5_000_000)
         self.assertEqual(data["window_days"], 30)
+
+    @patch("buyback.helpers.stock_stats.fetch_corporation_wallet_balance")
+    @patch("buyback.helpers.stock_stats.batch_estimate_guide_isk")
+    def test_stock_stats_keeps_wallet_and_turnover_but_not_stock(
+        self, mock_estimate, mock_wallet
+    ):
+        """The slow figures are kept; the stock's value follows the stock."""
+        mock_estimate.side_effect = lambda rows: [
+            float(qty * 1000) for _, _, qty in rows
+        ]
+        mock_wallet.return_value = 2_500_000_000
+        self.client.get(f"{BASE_URL}/stock/stats")
+
+        BuybackHangarSnapshot.objects.create(
+            taken_at=timezone.now(), quantities={str(self.eve_type.id): 10}
+        )
+        data = self.client.get(f"{BASE_URL}/stock/stats").json()
+
+        mock_wallet.assert_called_once()
+        self.assertEqual(data["remaining_isk"], 2_500_000_000)
+        self.assertEqual(data["stockpile_value"], 10_000)
+
+    @patch("buyback.helpers.stock_stats.fetch_corporation_wallet_balance")
+    @patch(
+        "buyback.helpers.stock_stats.batch_estimate_guide_isk",
+        return_value=[],
+    )
+    def test_a_failed_wallet_read_is_not_kept(
+        self, mock_estimate, mock_wallet
+    ):
+        del mock_estimate
+        mock_wallet.side_effect = [None, 7]
+        first = self.client.get(f"{BASE_URL}/stock/stats").json()
+        second = self.client.get(f"{BASE_URL}/stock/stats").json()
+        self.assertIsNone(first["remaining_isk"])
+        self.assertEqual(second["remaining_isk"], 7)
+
+    @patch(
+        "industry.helpers.compressed_ore._read_ore_portion",
+        return_value={"Tritanium": 400.0},
+    )
+    @patch(
+        "industry.helpers.compressed_ore.EveType.objects.get_or_create_esi",
+        create=True,
+    )
+    def test_guide_value_reads_each_ore_once_from_our_tables(
+        self, mock_esi, mock_read
+    ):
+        batch_estimate_guide_isk(
+            [(self.eve_type.id, self.eve_type.name, qty) for qty in (1, 2, 3)]
+        )
+        self.assertEqual(mock_read.call_count, 1)
+        mock_esi.assert_not_called()
 
     @patch("buyback.helpers.stock_stats.fetch_corporation_wallet_balance")
     @patch("buyback.endpoints.get_stock.batch_estimate_guide_isk")

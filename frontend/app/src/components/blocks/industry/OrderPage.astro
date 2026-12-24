@@ -1,0 +1,64 @@
+---
+/** The shell of an order's tabs (#3817): cover, title and tabs. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { can, get_gates } from '@helpers/gates'
+import { order_tabs } from '@helpers/page_tabs'
+import { has_order_fittings } from '@helpers/order_page'
+import { get_site_origin } from '@helpers/seo'
+
+interface Props {
+    order_id:   number;
+    active_tab: 'items' | 'fittings' | 'coordinators' | 'loyalty_points' | 'settings';
+}
+
+const { order_id, active_tab } = Astro.props
+
+let can_manage = false
+try {
+    can_manage = can(await get_gates(Astro), 'industry.order.manage')
+} catch (error) {
+    console.log(error)
+}
+
+// The tab's own pages have checked already.
+const has_fittings = active_tab === 'fittings' || await has_order_fittings(Astro, order_id)
+
+import Viewport from '@layouts/Viewport.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageWide from '@components/page/PageWide.astro'
+
+const title = t('industry.orders.detail.page_title').replace('{code}', String(order_id))
+const cover = '/images/industry-cover.jpg'
+const origin = get_site_origin(Astro.url.origin)
+---
+
+<Viewport
+    title={t('industry.orders.detail.meta_title').replace('{code}', String(order_id)).replace('{site}', t('index.page_title'))}
+    meta_description={t('industry.orders.detail.meta_description').replace('{code}', String(order_id))}
+    meta_image={new URL(cover, origin).href}
+    canonical_url={new URL(Astro.url.pathname, origin).href}
+    og_type="article"
+    components={{ alert_dialog: true, modal: true }}
+>
+    <PageWide
+        cover={{ image: cover, image_990: cover, animated: false, scrollable: true, overlay: true }}
+        data-spacing="compact"
+        breadcrumbs={[
+            { page_title: t('industry.page_title'), accumulated_path: translatePath('/industry/') },
+            { page_title: t('industry.orders.page_title'), accumulated_path: translatePath('/industry/orders/') },
+            { page_title: title, accumulated_path: Astro.url.pathname },
+        ]}
+        breadcrumb_page_title={title}
+    >
+        <PageHeading
+            slot="header"
+            title={title}
+            tabs={order_tabs(t, translatePath, order_id, can_manage, has_fittings)}
+            tabs_label={t('page_tabs.order_label')}
+            active_tab={active_tab}
+        />
+        <slot />
+    </PageWide>
+</Viewport>

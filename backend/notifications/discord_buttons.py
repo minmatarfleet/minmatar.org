@@ -6,6 +6,8 @@ NOTIF_HELPFUL_CUSTOM_ID_PREFIX = "notif_helpful:"
 # Yes and No on types with ask_yes_no; the bot saves the answer.
 NOTIF_YES_CUSTOM_ID_PREFIX = "notif_yes:"
 NOTIF_NO_CUSTOM_ID_PREFIX = "notif_no:"
+# Answer on types with ask_form; the bot opens the form.
+NOTIF_FORM_CUSTOM_ID_PREFIX = "notif_form:"
 BUTTON = 2
 ACTION_ROW = 1
 MAX_ROWS = 5
@@ -110,7 +112,9 @@ def no_custom_id(delivery_id: int) -> str:
     return f"{NOTIF_NO_CUSTOM_ID_PREFIX}{int(delivery_id)}"
 
 
-def yes_no_components(delivery_id: int) -> list[dict]:
+def yes_no_components(
+    delivery_id: int, yes: str = "Yes", no: str = "No"
+) -> list[dict]:
     """A Yes (green) and a No (red) button, for a DM that asks a question."""
     return [
         {
@@ -119,15 +123,36 @@ def yes_no_components(delivery_id: int) -> list[dict]:
                 {
                     "type": BUTTON,
                     "style": 3,  # Success
-                    "label": "Yes",
+                    "label": yes,
                     "custom_id": yes_custom_id(delivery_id),
                 },
                 {
                     "type": BUTTON,
                     "style": 4,  # Danger
-                    "label": "No",
+                    "label": no,
                     "custom_id": no_custom_id(delivery_id),
                 },
+            ],
+        }
+    ]
+
+
+def form_custom_id(delivery_id: int) -> str:
+    return f"{NOTIF_FORM_CUSTOM_ID_PREFIX}{int(delivery_id)}"
+
+
+def form_components(delivery_id: int) -> list[dict]:
+    """An Answer button, for a DM that carries a form."""
+    return [
+        {
+            "type": ACTION_ROW,
+            "components": [
+                {
+                    "type": BUTTON,
+                    "style": 1,  # Primary
+                    "label": "Answer",
+                    "custom_id": form_custom_id(delivery_id),
+                }
             ],
         }
     ]

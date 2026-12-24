@@ -45,6 +45,11 @@ def is_safe_link(url: str, site_paths: bool = True) -> bool:
     return parts.scheme in ("http", "https") and bool(parts.netloc)
 
 
+def jump_planner_url(query: str = "") -> str:
+    """The jump planner, with a move filled in."""
+    return site_url("/universe/jump-planner/") + (f"?{query}" if query else "")
+
+
 def upcoming_fleets_url() -> str:
     return site_url("/fleets/upcoming/")
 
@@ -53,6 +58,17 @@ def fleet_url(fleet_id: int, ended: bool = False) -> str:
     """A fleet's page: upcoming while it can still be joined, else history."""
     section = "history" if ended else "upcoming"
     return site_url(f"/fleets/{section}/{int(fleet_id)}")
+
+
+def fleet_share_url(fleet_id: int, form: str) -> str:
+    """A finished fleet's page with one of its share forms open: "video",
+    "log" or "screenshots"."""
+    return f"{fleet_url(fleet_id, ended=True)}/?share={form}"
+
+
+def fleet_scouting_url(fleet_id: int) -> str:
+    """A fleet's page with its Scouting tab open."""
+    return f"{fleet_url(fleet_id)}/#scouting"
 
 
 def account_url() -> str:

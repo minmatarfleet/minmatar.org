@@ -17,7 +17,7 @@ from intel.endpoints.affiliations import (
 )
 
 
-def _router(*modules) -> Router:
+def build_router(*modules) -> Router:
     router = Router(tags=["Intel"])
     for module in modules:
         for handler in vars(module).values():
@@ -28,11 +28,11 @@ def _router(*modules) -> Router:
     return router
 
 
-affiliations_router = _router(
+affiliations_router = build_router(
     get_review, get_members, post_affiliation, post_decision
 )
-blocs_router = _router(get_blocs, get_bloc, patch_bloc, post_bloc_merge)
+blocs_router = build_router(get_blocs, get_bloc, patch_bloc, post_bloc_merge)
 # /search before /{kind}/{eve_id} so "search" isn't read as a kind.
-entities_router = _router(get_search, get_entity, post_investigate)
+entities_router = build_router(get_search, get_entity, post_investigate)
 
 __all__ = ["affiliations_router", "blocs_router", "entities_router"]

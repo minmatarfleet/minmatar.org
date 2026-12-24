@@ -6,6 +6,7 @@ import type {
     CorporationApplicationListItem,
     CorporationRequirements,
     ManagedCorporationRequirements,
+    MyCorporationApplication,
     MyCorporationRequirements,
     OpenCorporationApplication,
     RequirementCreateRequest,
@@ -29,6 +30,8 @@ export async function create_corporation_application(
     corporation_id: number,
     description: string,
     override_requirements = false,
+    /** The code of the recruitment link they came through. */
+    via = '',
 ) {
     try {
         return await api_request<CorporationApplication>(`${API_ENDPOINT}/${corporation_id}/applications`, {
@@ -38,6 +41,7 @@ export async function create_corporation_application(
                 'description': description,
                 // Apply although a required rule isn't met; the recruiter is warned.
                 ...(override_requirements ? { override_requirements: true } : {}),
+                ...(via ? { via } : {}),
             },
         })
     } catch (error) {
@@ -52,6 +56,24 @@ export async function get_my_open_application(access_token: string) {
     return await api_request<OpenCorporationApplication>(`${import.meta.env.API_URL}/api/applications/me/open`, {
         token: access_token,
         error: 'Error fetching open corporation application',
+    })
+}
+
+/** The caller's own application, as this corporation's page shows it. */
+export async function get_my_corporation_application(access_token: string, corporation_id: number) {
+    return await api_request<MyCorporationApplication>(`${API_ENDPOINT}/${corporation_id}/mine`, {
+        token: access_token,
+        error: 'Error fetching your corporation application',
+    })
+}
+
+/** Moves the caller's own open application to another corporation, with the same answers. */
+export async function move_my_application(access_token: string, corporation_id: number) {
+    return await api_request<{ application_id: number, corporation_id: number }>(`${import.meta.env.API_URL}/api/applications/me/move`, {
+        method: 'POST',
+        token: access_token,
+        body: { corporation_id },
+        error: 'Error moving your corporation application',
     })
 }
 

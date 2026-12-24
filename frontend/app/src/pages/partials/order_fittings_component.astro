@@ -1,0 +1,57 @@
+---
+/**
+ * The Fittings tab of an industry order (#3891).
+ *
+ * GET   ?order_id= the industry order
+ * POST  item_id (repeated), quantity_<id> and fit_<id>. Opens the new purchase list,
+ *       or shows the form again saying why not.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { OrderFittings, OrderFittingsLine } from '@dtypes/api.minmatar.org'
+import { get_order_fittings, make_order_purchase_list } from '@helpers/api.minmatar.org/industry'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
+import { error_text } from '@helpers/manage_forms'
+import { read_order_fittings } from '@helpers/order_fittings'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || !can(await get_gates(Astro), 'market.fitting_buy_orders.create')) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const order_id = Number(params.get('order_id')) || 0
+if (order_id <= 0) return HTTP_400_Bad_Request()
+
+const url = translatePath(`/partials/order_fittings_component?order_id=${order_id}`)
+let lines: OrderFittingsLine[] = []
+let error = ''
+
+if (Astro.request.method === 'POST') {
+    lines = read_order_fittings(await Astro.request.formData())
+    try {
+        if (lines.length === 0) throw new Error(t('order_fittings.pick_one'))
+        const made = await make_order_purchase_list(auth_token, order_id, lines)
+        return partial_redirect(Astro.request, translatePath(`/industry/orders/${order_id}/fittings/${made.id}/`))
+    } catch (caught) {
+        error = error_text(caught, t('manage.kit.confirm_failed'))
+    }
+}
+
+let fittings: OrderFittings | null = null
+let fetch_error: Error | null = null
+try {
+    fittings = await get_order_fittings(auth_token, order_id)
+} catch (caught) {
+    fetch_error = caught as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import OrderFittingsForm from '@components/blocks/industry/OrderFittings.astro'
+---
+
+{fittings
+    ? <OrderFittingsForm order_id={order_id} fittings={fittings} url={url} error={error} lines={lines} />
+    : <ErrorRefetch args={{ partial: url, error: fetch_error ?? new Error(t('invalid_order_id')), delay: parseInt(params.get('delay') ?? '0') || 0 }} />
+}

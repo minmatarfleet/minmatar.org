@@ -720,7 +720,7 @@ class TasksApiTestCase(TestCase):
         staff = make_pilot("Staffer", 9201)
         member = make_pilot("Alliance Pilot", 9202, corporation_id=98726134)
         stranger = make_pilot("Neutral Pilot", 9203, corporation_id=98000001)
-        screens = [SimpleNamespace(key="payout_codes")]
+        screens = [SimpleNamespace(key="payout_codes", team=True)]
         with patch("taskboard.teams.reachable_screens", return_value=screens):
             membership = Membership(staff)
             self.assertTrue(membership.can_assign_to(member))

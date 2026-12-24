@@ -167,6 +167,35 @@ describe("bind_swap_init", () => {
   });
 });
 
+describe("scripts in swapped-in content", () => {
+  test("are left to htmx, also nested ones; the page's own scripts are not", () => {
+    bind_swap_init(fake_window());
+    document.body.innerHTML = '<script id="page"></script><script id="top"></script><div><script id="nested"></script></div>';
+    const by_id = (id: string) => document.getElementById(id)!;
+
+    for (const swapped of [by_id("top"), document.querySelector("div")!])
+      swapped.dispatchEvent(new CustomEvent("htmx:afterSwap", { bubbles: true, detail: { target: document.body } }));
+
+    expect(by_id("top").dataset.astroExec).toBe("");
+    expect(by_id("nested").dataset.astroExec).toBe("");
+    expect(by_id("page").dataset.astroExec).toBeUndefined();
+  });
+
+  test("are not run once htmx takes them out; other elements stay as they are", () => {
+    bind_swap_init(fake_window());
+    document.body.innerHTML = '<a type="a"></a><script type="module"></script><script type="module"></script>';
+    const link = document.querySelector("a")!;
+    const [removed, kept] = document.querySelectorAll("script");
+
+    for (const element of [link, removed])
+      element.dispatchEvent(new CustomEvent("htmx:beforeCleanupElement", { bubbles: true }));
+
+    expect(removed.type).toBe("text/removed");
+    expect(kept.type).toBe("module");
+    expect(link.getAttribute("type")).toBe("a");
+  });
+});
+
 // The per-page re-init scripts and the init_tooltips prop this replaced must
 // not creep back in.
 describe("one swap re-initialiser", () => {
@@ -206,10 +235,11 @@ describe("one swap re-initialiser", () => {
     expect(listeners).toEqual([
       // Ends its loading state and reads the loaded title; no re-init.
       "components/blocks/ContentViewer.astro",
+      // Puts the cursor back in the allocation input after a save; no re-init.
+      "components/blocks/FittingBuyOrderTool.astro",
       // Ends its loading state; no re-init.
       "components/blocks/FittingView.astro",
       "components/blocks/industry/guide-order-summary/OpenOrdersProfitSummary.astro",
-      "pages/market/fitting_orders/[order_id].astro",
     ]);
   });
 });

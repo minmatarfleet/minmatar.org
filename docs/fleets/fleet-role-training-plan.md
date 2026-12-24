@@ -20,8 +20,8 @@ Only Damage and Remote Repair are tied to doctrines: their ship cards show the d
 reader's readiness. The other guides are about specialty ships, so each card says what the ship is for
 (`ship_jobs` in the guide data) instead.
 
-The landing page is the Learning Center's first tab, **Fleet roles** (`/learning/`), which shows the six roles as
-image tiles (`RoleTile.astro`). Each guide's breadcrumb leads back to it. The old pyramid page at
+The landing page is the Learning Center's **Fleet roles** tab (`/learning/fleet-roles/`), which shows the six roles as
+image tiles (`GuideTile.astro`). Each guide's breadcrumb leads back to it. The old pyramid page at
 `/learning/guides/fleet-roles/` was removed and redirects there.
 
 ## The guide template
@@ -78,8 +78,8 @@ drill, so drill completions are stored like any other learning. There are no fle
 `FLEET_ROLES_LISTED` (in `src/data/fleet-roles/index.ts`) is true: the Training tab links each role to its guide. The
 guides are indexed, but `hiddenFromIndex` keeps them out of the Guides catalog, since the Fleet roles tab links them.
 
-The Learning Center's certificates are hidden, not removed: `SHOW_CERTIFICATES` in `LearningCenterHub.astro` brings
-them back.
+The Learning Center doesn't list certificates (#3804). Their pages (`/learning/certificates/<slug>/`), their editor and
+the data are still there; `CertificateCard.astro` is in git history if a list comes back.
 
 ## Decisions
 

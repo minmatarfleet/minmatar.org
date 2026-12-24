@@ -51,12 +51,10 @@ file disagree, fix one of them in the same change.
 | `allow_open_fleets` | bool | `False` | publishers may open fleets to the alliance |
 | `freight_contract_alerts` | bool | `False` | freight group only: post each new courier contract |
 | `freight_daily_summary` | bool | `False` | freight group only: post the daily contract board |
-| `intel_task_alerts` | bool | `False` | intel group only: post intel tasks |
 
-The intel switch is in the same Discord section, shown and accepted only for
-the intel group (`intel.scouts`, `intel.constants.INTEL_SCOUTS_CODE`); the
-publishing API returns `intel_task_alerts_available` for it. The Intel tribe
-and its Scouts group are seeded by migration `tribes.0061_intel_tribe`;
+Recon (`intel.scouts`, `intel.constants.INTEL_SCOUTS_CODE`) has no switch:
+what FCs ask it to scout goes to its channel ([scouting](../fleets/scouting.md)).
+Migration `tribes.0061_intel_tribe` seeds the Intel tribe and its Scouts group;
 `tribes.0063_support_tribe` folds the group into the Support tribe as Recon.
 
 The two freight switches are in the Discord section of the Settings tab,
@@ -75,7 +73,10 @@ which ping the group's Discord role:
   Only a Fleet Commander's URGENT contract is Urgent. A contract is Express
   when its reward reaches the Express quote, with or without the EXPRESS
   tag (`docs/freight/pricing.md`). Urgent and Express contracts ping the
-  role, once. `freight.FreightContractAnnouncement`
+  role, once. A contract on an alliance-only (shadow) route isn't posted,
+  because the channel may be read from outside the alliance; an Urgent or
+  Express one still pings, in a post that names no route, pilot or amount
+  and links to the freight board. `freight.FreightContractAnnouncement`
   records each one so it is posted once; a post that fails is retried at the
   next sync.
 - **Daily contract summary**: `freight.tasks.post_daily_freight_summary`

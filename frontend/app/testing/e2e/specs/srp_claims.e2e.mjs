@@ -87,17 +87,6 @@ test('SRP: every loss on the fleet says what became of it', async ({ visit }) =>
     await shot(phone, 'answers-phone')
 }, SDE)
 
-test('SRP: the SRP page lists your losses, the rules and what each ship pays', async ({ visit }) => {
-    for (const width of ['desktop', 'phone']) {
-        const { page: srp } = await visit('member', '/ships/srp/', { width })
-        await srp.locator('#srp-losses').getByText('Damnation').waitFor()
-        await srp.getByText('Submit within 7 days').waitFor()
-        await srp.getByText('Tempest Fleet Issue').first().waitFor()
-        await assert_no_sideways_scroll(srp)
-        await shot(srp, `srp-${width}`)
-    }
-})
-
 test('SRP: the team reads a claim, approves one and rejects one with a reason', async ({ visit }) => {
     const { page } = await visit('admin', `${ONE_LOSS}#srp`, { width: 'desktop' })
     const claims = page.locator('#fleet-srp-review')

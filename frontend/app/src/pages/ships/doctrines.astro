@@ -2,202 +2,78 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { DoctrineType, DoctrineLocationUI } from '@dtypes/layout_components'
-import { fetch_doctrines } from '@helpers/fetching/doctrines'
-import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
-import type { Location } from '@dtypes/api.minmatar.org'
-
-let doctrines:DoctrineType[] = []
-let fetch_doctrines_error: Error | false = false
-let all_locations:Location[] = []
-let location_doctrine_counts_map: Map<number, number> = new Map()
-let all_locations_ui: DoctrineLocationUI[] = []
-
-const AMAMAKE_LOCATION_ID = 1022167642188
-const active_location_id = parseInt(Astro.url.searchParams.get('location_id') ?? String(AMAMAKE_LOCATION_ID))
-
-// With a deployment the page is split into Home and Deployed tabs. Without
-// one `doctrine_tab_list` is empty and the page is the single list it was.
+import type { DoctrinePlace } from '@helpers/doctrine_board'
+import { get_location_cover, get_location_cover_990, get_location_video_cover, get_location_video_cover_thumb } from '@helpers/covers'
+import { fetch_doctrine_list } from '@helpers/fetching/doctrine_pages'
+import { AMAMAKE_LOCATION_ID } from '@helpers/market_ops_redirect'
 import { get_request_user } from '@helpers/request_user'
-import { get_stagings } from '@helpers/api.minmatar.org/stagings'
-import { fetch_doctrine_options } from '@helpers/fetching/doctrines'
-import { doctrine_tabs, doctrines_at, tab_for_location } from '@helpers/doctrine_tabs'
 
 const { auth_token } = get_request_user(Astro)
-const stagings = await get_stagings(auth_token)
-const doctrine_tab_list = doctrine_tabs(stagings)
-const has_tabs = doctrine_tab_list.length > 0
 
-let doctrine_tab_counts: Record<string, number> = {}
-if (has_tabs) {
-    try {
-        const options = await fetch_doctrine_options()
-        doctrine_tab_counts = Object.fromEntries(
-            doctrine_tab_list.map((tab) => [tab.id, doctrines_at(options, tab.location_ids).length])
-        )
-    } catch (error) {
-        console.error('Error counting doctrines per tab:', error)
-    }
-}
-
-const section_tabs = doctrine_tab_list.map((tab) => ({
-    id: tab.id,
-    label: t(`doctrines.tab.${tab.id}`),
-    meta: [tab.names.join(', '), doctrine_tab_counts[tab.id]].filter((part) => part !== undefined).join(' · '),
-}))
-
-const default_tab = has_tabs ? tab_for_location(doctrine_tab_list, active_location_id) : 'home'
-const tab_partial_url = (tab_id: string) => translatePath(`/partials/doctrines_component?tab=${tab_id}`)
+let places:DoctrinePlace[] = []
+let fetch_doctrines_error:Error | false = false
 
 try {
-    // The tab panels load their own doctrines.
-    doctrines = has_tabs ? [] : await fetch_doctrines(auth_token)
-
-    // Collect all unique location_ids from all doctrines and count doctrines per location
-    doctrines.forEach(doctrine => {
-        if (doctrine.location_ids && doctrine.location_ids.length > 0) {
-            doctrine.location_ids.forEach(location_id => {
-                location_doctrine_counts_map.set(location_id, (location_doctrine_counts_map.get(location_id) || 0) + 1)
-            })
-        }
-    })
-
-    const all_location_ids = Array.from(location_doctrine_counts_map.keys())
-
-    // Fetch all locations that have doctrines
-    if (all_location_ids.length > 0) {
-        try {
-            const fetched_locations = await get_locations_by_ids(all_location_ids, auth_token)
-            // Only include locations that have doctrines, have a valid short_name, and sort by name
-            all_locations = fetched_locations
-                .filter(loc => 
-                    location_doctrine_counts_map.has(loc.location_id) && 
-                    loc.short_name && 
-                    loc.short_name.trim() !== ''
-                )
-                .sort((a, b) => a.location_name.localeCompare(b.location_name))
-        } catch (error) {
-            console.error('Error fetching locations:', error)
-        }
-    }
-
-    all_locations_ui = all_locations.map(locaction => {
-        const location_doctrines = doctrines.filter(doctrine => 
-            doctrine.location_ids && doctrine.location_ids.includes(locaction.location_id)
-        )
-
-        return {
-            id: locaction.location_id,
-            name: locaction.short_name,
-            doctrine_count: location_doctrine_counts_map.get(locaction.location_id) || 0,
-            doctrines: location_doctrines
-        } as DoctrineLocationUI
-    })
-
+    places = await fetch_doctrine_list(auth_token)
 } catch (error) {
     fetch_doctrines_error = error
 }
 
-const active_doctrine_location_ui = all_locations_ui.find(location => location.id === active_location_id)
-
-const non_active_doctrine_location_ui = all_locations_ui.filter(location => location.id !== active_location_id)
-
-const DOCTRINES_PARTIAL_URL = translatePath(`/partials/doctrines_component${active_location_id > 0 ? `?location_id=${active_location_id}` : ''}`)
-
-import {
-    get_location_video_cover,
-    get_location_video_cover_thumb,
-    get_location_cover,
-    get_location_cover_990,
-} from '@helpers/covers'
-
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
+import PageDefault from '@components/page/PageDefault.astro';
 import PageTitle from '@components/page/PageTitle.astro';
 
-import TextBox from '@components/layout/TextBox.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
-
+import DoctrineSearch from '@components/blocks/DoctrineSearch.astro';
 import DoctrinesList from '@components/blocks/DoctrinesList.astro';
-import Markdown from '@components/blocks/Markdown.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import SectionTabs from '@components/blocks/SectionTabs.astro';
-import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
-import LazyPartial from '@components/blocks/LazyPartial.astro';
 
 const page_title = t('doctrines.page_title');
-const leading_text = t('doctrines.alliance.page_leading_text')
 ---
 
 <Viewport
     title={page_title}
     meta_description={t('doctrines.alliance.meta_description')}
 >
-    <PageWide
+    <PageDefault
         cover={{
-            video: get_location_video_cover(active_location_id) ?? undefined,
-			video_thumb: get_location_video_cover_thumb(active_location_id) ?? undefined,
-            image: get_location_cover(active_location_id) ?? '/images/doctrines-cover.jpg',
-            image_990: get_location_cover_990(active_location_id) ?? '/images/doctrines-cover.jpg',
+            video: get_location_video_cover(AMAMAKE_LOCATION_ID) ?? undefined,
+            video_thumb: get_location_video_cover_thumb(AMAMAKE_LOCATION_ID) ?? undefined,
+            image: get_location_cover(AMAMAKE_LOCATION_ID) ?? '/images/doctrines-cover.jpg',
+            image_990: get_location_cover_990(AMAMAKE_LOCATION_ID) ?? '/images/doctrines-cover.jpg',
             animated: false,
             scrollable: true,
             overlay: true,
-            align: get_location_video_cover(active_location_id) ? 'right' : 'left',
+            align: 'right',
         }}
-        x-data={`{
-            show_all: $persist(false),
-        }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                </Flexblock>
-            </FlexInline>
-        </FlexInline>
+        <div slot="header" class="[ doctrines-header ]">
+            <PageTitle>{page_title}</PageTitle>
+            {!fetch_doctrines_error && <DoctrineSearch />}
+        </div>
 
-        <Flexblock gap='var(--space-xl)'>
-            <TextBox>
-                <Markdown class="[ excerpt ]" markdown={leading_text} />
-            </TextBox>
-
-            {has_tabs ?
-                <SectionTabs
-                    aria_label={t('doctrines.tabs_label')}
-                    id_prefix="doctrines"
-                    tabs={section_tabs}
-                    default_tab={default_tab}
-                >
-                    {doctrine_tab_list.map((tab) =>
-                        <SectionTabPanel id={tab.id} id_prefix="doctrines" is_default={tab.id === default_tab}>
-                            <LazyPartial
-                                url={tab_partial_url(tab.id)}
-                                trigger={tab.id === default_tab ? 'load' : 'reveal'}
-                            />
-                        </SectionTabPanel>
-                    )}
-                </SectionTabs>
-                :
-                fetch_doctrines_error ?
-                <ErrorRefetch
-                    args={{
-                        partial: DOCTRINES_PARTIAL_URL,
-                        error: fetch_doctrines_error,
-                        delay: 0,
-                    }}
-                />
-                :
-                active_doctrine_location_ui !== undefined &&
-                    <DoctrinesList
-                        active_doctrine_location_ui={active_doctrine_location_ui}
-                        non_active_doctrine_location_ui={non_active_doctrine_location_ui}
-                    />
-            }
-        </Flexblock>
-    </PageWide>
+        {fetch_doctrines_error ?
+            <ErrorRefetch
+                args={{
+                    partial: translatePath('/partials/doctrines_component'),
+                    error: fetch_doctrines_error,
+                    delay: 0,
+                }}
+            />
+            :
+            <DoctrinesList places={places} />
+        }
+    </PageDefault>
 </Viewport>
+
+<style lang="scss">
+    .doctrines-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        width: 100%;
+        max-width: var(--max-col-width);
+    }
+</style>

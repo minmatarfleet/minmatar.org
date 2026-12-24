@@ -49,8 +49,6 @@ export function discord_settings_patch(form: FormValues): TribeGroupPublishingPa
         patch.freight_contract_alerts = form.get('freight_contract_alerts') === 'on'
         patch.freight_daily_summary = form.get('freight_daily_summary') === 'on'
     }
-    if (form.get('intel_posts') === 'on')
-        patch.intel_task_alerts = form.get('intel_task_alerts') === 'on'
     // The daily roundup (docs/tribes/group-fleet-roundup.md): only when the
     // form has its fields, so a form without them changes nothing.
     if (form.get('roundup_hour') !== null) {
@@ -105,6 +103,34 @@ export function publishers_of(settings: TribeGroupPublishing, kind: PublishingKi
 
 /** A Settings tab section: the partial's sections plus the fleet pings follows. */
 export type TribeGroupSettingsNavId = TribeGroupSettingsSection | 'fleet_pings'
+
+/** The section names in the list, by i18n key. */
+export const TRIBE_GROUP_SECTION_LABELS = {
+    about: 'tribes.settings.nav.about',
+    chiefs: 'tribes.settings.nav.chiefs',
+    requirements: 'tribes.settings.nav.requirements',
+    ranks: 'tribes.settings.nav.ranks',
+    discord: 'tribes.settings.nav.discord_channel',
+    external_guild: 'tribes.settings.nav.external_guild',
+    fleet_pings: 'tribes.settings.nav.fleet_pings',
+    membership: 'tribes.settings.nav.membership',
+    publishing: 'tribes.settings.nav.publishing',
+    rules: 'tribes.settings.nav.rules',
+    grants: 'tribes.settings.nav.grants',
+    locks: 'tribes.settings.nav.locks',
+    log: 'tribes.settings.nav.log',
+} as const satisfies Record<TribeGroupSettingsNavId, string>
+
+/** The partial a section loads from, before the language is added. */
+export function tribe_group_section_partial(section: TribeGroupSettingsNavId, group: { tribe_id: number, id: number, name: string }): string {
+    if (section === 'fleet_pings')
+        return `/partials/tribe_group_corporation_follows_component/?${new URLSearchParams({
+            tribe_id: String(group.tribe_id),
+            group_id: String(group.id),
+            group_name: group.name,
+        })}`
+    return `/partials/tribe_group_settings_component/?section=${section}&tribe_id=${group.tribe_id}&group_id=${group.id}`
+}
 
 export interface TribeGroupSettingsAccess {
     /** Leads the group (the API's can_manage). */

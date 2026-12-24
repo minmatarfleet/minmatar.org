@@ -1,0 +1,51 @@
+---
+/** The prices dialog (OpenPrices.astro): GET fills it, POST saves and goes back to the page under it. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_all_corporations } from '@helpers/api.minmatar.org/corporations'
+import { get_loyalty_settings, patch_loyalty_currency } from '@helpers/api.minmatar.org/loyalty_settings'
+import { get_gates, can } from '@helpers/gates'
+import { HTTP_403_Forbidden, HTTP_404_Not_Found, partial_redirect } from '@helpers/http_responses'
+import { tlf_currency } from '@helpers/loyalty_order_stats'
+import { page_under_prices, parse_prices, PRICES_PARTIAL, type LoyaltyPrices } from '@helpers/loyalty_prices'
+import { error_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || !can(await get_gates(Astro), 'industry.loyalty.settings')) return HTTP_403_Forbidden()
+
+const url = translatePath(PRICES_PARTIAL)
+let prices: LoyaltyPrices | null = null
+let corporations: string[] = []
+let error = ''
+let fetch_error: Error | null = null
+try {
+    const currency = tlf_currency((await get_loyalty_settings(auth_token)) ?? [])
+    if (!currency) return HTTP_404_Not_Found()
+    prices = currency
+    if (Astro.request.method === 'POST') {
+        prices = parse_prices(await Astro.request.formData())
+        try {
+            await patch_loyalty_currency(auth_token, currency.id, prices)
+            return partial_redirect(Astro.request, page_under_prices(Astro.request.headers.get('HX-Current-URL'), translatePath('/industry/loyalty/')))
+        } catch (e) {
+            error = error_text(e, t('manage.kit.confirm_failed'))
+        }
+    }
+    corporations = await get_all_corporations('alliance')
+        .then((rows) => rows.map((row) => row.corporation_name).sort((a, b) => a.localeCompare(b)))
+        // The current one is still there to keep.
+        .catch(() => [])
+} catch (e) {
+    fetch_error = e as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LoyaltyPricesForm from '@components/blocks/loyalty/LoyaltyPrices.astro'
+---
+
+{prices ?
+    <LoyaltyPricesForm prices={prices} corporations={corporations} url={url} error={error} /> :
+    <ErrorRefetch args={{ partial: url, error: fetch_error!, delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0 }} />
+}

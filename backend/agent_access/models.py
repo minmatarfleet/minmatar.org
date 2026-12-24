@@ -527,6 +527,10 @@ class AgentPilotSettings(models.Model):
             "Refused tool calls within 10 minutes that revoke the grant."
         ),
     )
+    changes_per_day = models.PositiveIntegerField(
+        default=50,
+        help_text="Changes a pilot's assistants may make right away in 24 hours.",
+    )
     allowed_redirect_uris = models.TextField(
         default=DEFAULT_REDIRECT_URIS,
         blank=True,
@@ -578,6 +582,66 @@ class AgentPilotSettings(models.Model):
                 problems.append(f"{uri[:80]}: {problem}")
         if problems:
             raise ValidationError({"allowed_redirect_uris": problems})
+
+
+class AgentArea(models.TextChoices):
+    """An area of the site whose pilot tools have their own switch."""
+
+    FLEETS = "fleets", "Fleets"
+    SHIPS = "ships", "Ships, doctrines and skills"
+    SRP = "srp", "SRP"
+    TRIBES = "tribes", "Tribes"
+    CORPORATIONS = "corporations", "Corporations"
+    FREIGHT = "freight", "Freight and buyback"
+    INDUSTRY = "industry", "Industry"
+    MARKET = "market", "Market and LP"
+    STRUCTURES = "structures", "Structures and intel"
+    CAMPAIGNS = "campaigns", "Campaigns"
+    LEARNING = "learning", "Learning"
+    TASKS = "tasks", "Tasks, help and your settings"
+    CONTENT = "content", "Content and site settings"
+
+
+class AgentAreaSwitch(models.Model):
+    """Whether assistants get one area's tools (#3850). An area without a
+    row is off."""
+
+    area = models.CharField(
+        max_length=32, choices=AgentArea.choices, unique=True
+    )
+    enabled = models.BooleanField(
+        default=False,
+        help_text="Off: no pilot is offered this area's tools.",
+    )
+    changes = models.BooleanField(
+        default=False,
+        help_text=(
+            "Off: assistants only read this area. On, with the area on: "
+            "they also get its tools that change something."
+        ),
+    )
+
+    class Meta:
+        verbose_name = "Agent area switch"
+        verbose_name_plural = "Agent area switches"
+        ordering = ["area"]
+
+    def __str__(self):
+        return f"{self.get_area_display()}: {'on' if self.enabled else 'off'}"
+
+    @classmethod
+    def switched_on(cls) -> frozenset[str]:
+        return frozenset(
+            cls.objects.filter(enabled=True).values_list("area", flat=True)
+        )
+
+    @classmethod
+    def changes_on(cls) -> frozenset[str]:
+        return frozenset(
+            cls.objects.filter(enabled=True, changes=True).values_list(
+                "area", flat=True
+            )
+        )
 
 
 def redirect_uri_problem(uri: str) -> str:
@@ -739,3 +803,51 @@ class AgentPilotCall(models.Model):
 
     def __str__(self):
         return f"{self.tool} by {self.user_id} at {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class AgentChange(models.Model):
+    """One change an assistant previewed, and what became of it (#3850).
+
+    The preview writes the old and new value, so both are kept whatever the
+    save does. Previews that were never used go in the daily clean-up."""
+
+    class Status(models.TextChoices):
+        PREVIEW = "preview", "Previewed"
+        SAVING = "saving", "Saving"
+        SAVED = "saved", "Saved"
+        REFUSED = "refused", "Refused by the site"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="agent_changes"
+    )
+    grant = models.ForeignKey(
+        AgentGrant, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    area = models.CharField(max_length=32, choices=AgentArea.choices)
+    tool = models.CharField(max_length=64)
+    action = models.CharField(max_length=64)
+    target = models.CharField(max_length=200)
+    arguments = models.JSONField(default=dict)
+    before = models.TextField()
+    after = models.TextField()
+    # What Undo needs beyond the text of `before`.
+    old = models.JSONField(default=dict, blank=True)
+    reason = models.CharField(max_length=500, blank=True, default="")
+    answers = models.JSONField(default=list)
+    code_hash = models.CharField(max_length=64, unique=True)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PREVIEW
+    )
+    error = models.CharField(max_length=300, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    saved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Agent change"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "saved_at"])]
+
+    def __str__(self):
+        return f"{self.tool} {self.action}: {self.target} ({self.status})"

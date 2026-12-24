@@ -1,0 +1,79 @@
+---
+/**
+ * Rows that open something: the corporations, tribe groups or campaigns a
+ * person can manage. The name on the left, a short fact on the right.
+ */
+export interface AdminListRow {
+    href:       string;
+    label:      string;
+    detail?:    string;
+    image?:     string;
+}
+
+interface Props {
+    rows: AdminListRow[];
+    [propName: string]: any;
+}
+
+const { rows, ...attributes } = Astro.props
+
+delete attributes.class
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<ul role="list" class:list={['[ admin-list ]', Astro.props.class]} {...attributes}>
+    {rows.map((row) =>
+        <li>
+            <a class="[ admin-list__row ]" href={row.href}>
+                {row.image && <img src={row.image} width="32" height="32" alt="" loading="lazy" />}
+                <span class="[ admin-list__label ]">{row.label}</span>
+                {row.detail && <span class="[ admin-list__detail ]">{row.detail}</span>}
+                <CaretIcon class="[ admin-list__caret ]" aria-hidden="true" />
+            </a>
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .admin-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .admin-list__row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: 3rem;
+        border-block-end: 1px solid var(--border-color);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: none;
+
+        &:hover {
+            background-color: var(--border-color);
+        }
+
+        @media screen and (max-width: 890px) {
+            min-height: 3.25rem;
+        }
+    }
+
+    .admin-list__label {
+        flex-grow: 1;
+        min-width: 0;
+        font-weight: 600;
+    }
+
+    .admin-list__detail {
+        color: var(--fleet-yellow);
+    }
+
+    .admin-list__row :global(.admin-list__caret) {
+        flex-shrink: 0;
+        width: 0.75rem;
+        rotate: -90deg;
+    }
+</style>

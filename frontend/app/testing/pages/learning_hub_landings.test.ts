@@ -1,19 +1,14 @@
 // @vitest-environment node
 /**
- * /learning/ (in the navbar) is the Learning hub (#3416). The two SEO landings
- * start their trail at it and link to it. /learning-center/ shows the same hub
- * UI, so its canonical URL is /learning/; /guides/ is its own landing for
- * "guides" queries and keeps its own canonical URL.
+ * /learning/ (in the navbar) is the Learning Center. /learning-center/ was the
+ * same page and redirects there; /guides/ is its own landing for "guides"
+ * queries, keeps its own canonical URL, and starts its trail at /learning/.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { expect, test, vi } from 'vitest'
 
 vi.mock('@helpers/request_user', () => ({
     get_request_user: () => ({ auth_token: '', user: null }),
-}))
-vi.mock('@helpers/api.minmatar.org/learning', async (original) => ({
-    ...(await original<typeof import('@helpers/api.minmatar.org/learning')>()),
-    get_learning_certificates: vi.fn(async () => []),
 }))
 
 import LearningCenter from '../../src/pages/learning-center/index.astro'
@@ -32,15 +27,11 @@ const crumb_hrefs = (html: string) => {
     return [...nav.matchAll(/href="([^"]+)"/g)].map((match) => match[1])
 }
 
-test('the Learning Center landing points its canonical URL at /learning/', async () => {
-    const html = await render(LearningCenter, '/learning-center/')
-    expect(canonical(html)).toMatch(/\/learning\/$/)
-})
-
-test('the Learning Center landing starts its trail at /learning/ and links to it', async () => {
-    const html = await render(LearningCenter, '/learning-center/')
-    expect(crumb_hrefs(html)[0]).toBe('/learning/')
-    expect(html).toMatch(OPEN_LEARNING)
+test('/learning-center/ moved to /learning/ for good', async () => {
+    const container = await AstroContainer.create()
+    const response = await container.renderToResponse(LearningCenter, { request: new Request('http://localhost:4321/learning-center/') })
+    expect(response.status).toBe(301)
+    expect(response.headers.get('location')).toBe('/learning/')
 })
 
 test('the guides landing keeps its own canonical URL', async () => {

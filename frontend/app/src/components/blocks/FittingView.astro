@@ -3,8 +3,8 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 /**
- * Shows a fitting, or its skill plan, without leaving the page: the slots
- * with "Copy fit", and the Minimum / Optimal skill plans with "Copy to EVE".
+ * Shows a fitting without leaving the page: its modules and skill plan, and
+ * beside them whether it fits you, where to buy it and who flies it.
  * Put one on a page and open it with a FittingViewLink (a Fleet Roles ship
  * card's "View fitting" and "View skill plan"): a plain click opens the
  * dialog and htmx loads `/partials/fitting_view_component` into it; a
@@ -13,6 +13,11 @@ const { t } = i18n(Astro.url)
  * Built like the ContentViewer: a native <dialog> (top layer, focus trap,
  * Escape) that fills the screen on phones; opening adds a #fitting history
  * entry, so Back closes it without leaving the page; closing empties the body.
+ *
+ * The header starts with the link's title; the partial fills the picture, the
+ * line under the title and Copy and Share out of band (`#fitting-view-media`,
+ * `#fitting-view-lead`, `#fitting-view-actions`). On a phone the header is a
+ * way back and Share, and the partial repeats the title over a large picture.
  */
 interface Props {
     [propName: string]: any;
@@ -37,12 +42,11 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         loading: false,
         title: '',
         subtitle: '',
-        href: '',
         open(detail) {
             if (!this.dialog?.isConnected) return
             this.title = detail.title ?? ''
             this.subtitle = detail.subtitle ?? ''
-            this.href = detail.href ?? ''
+            this.empty_header()
             this.loading = true
             if (this.is_open) return
             if (this.dialog.showModal) this.dialog.showModal(); else this.dialog.setAttribute('open', '')
@@ -68,7 +72,11 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             try { if (this.dialog.open) this.dialog.close() } catch {}
             this.dialog.removeAttribute('open')
             this.$refs.body.innerHTML = ''
+            this.empty_header()
             document.documentElement.classList.remove('fitting-view-locked')
+        },
+        empty_header() {
+            this.dialog.querySelectorAll('[data-fitting-view-part]').forEach((part) => part.replaceChildren())
         },
         init() {
             this.dialog = this.$el
@@ -94,11 +102,16 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     <a href={HASH} x-ref="hash_link" hidden tabindex="-1" aria-hidden="true"></a>
     <div class="[ fitting-view__panel ]">
         <header class="[ fitting-view__header ]">
+            <StylessButton type="button" class="[ fitting-view__back ]" x-on:click="close()">
+                <span aria-hidden="true"></span>{t('fitting_view.back')}
+            </StylessButton>
+            <div id="fitting-view-media" class="[ fitting-view__media ]" data-fitting-view-part></div>
             <div class="[ fitting-view__heading ]">
                 <h2 id="fitting-view-title" x-text="title"></h2>
                 <p x-show="subtitle" x-text="subtitle"></p>
+                <p id="fitting-view-lead" x-show="!subtitle" data-fitting-view-part></p>
             </div>
-            <a class="[ fitting-view__open ]" x-bind:href="href" x-show="href">{t('fitting_view.open_page')}</a>
+            <div id="fitting-view-actions" class="[ fitting-view__actions ]" data-fitting-view-part></div>
             <StylessButton type="button" class="[ fitting-view__close ]" x-on:click="close()" aria-label={t('fitting_view.close')}>
                 <TrashIcon />
             </StylessButton>
@@ -128,7 +141,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     .fitting-view {
         // The site's reset zeroes margins; a modal dialog centres on auto ones.
         margin: auto;
-        width: min(56rem, calc(100vw - var(--space-xl) * 2));
+        width: min(66.25rem, calc(100vw - var(--space-xl) * 2));
         max-width: none;
         max-height: calc(100dvh - var(--space-xl) * 2);
         padding: 0;
@@ -179,15 +192,47 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         p {
             margin: 0;
             font-size: var(--step--1);
-            color: var(--faded);
+            color: var(--fleet-yellow);
         }
     }
 
-    .fitting-view__open {
+    .fitting-view__media {
         flex: none;
-        font-size: var(--step--1);
-        white-space: nowrap;
-        color: var(--fleet-yellow);
+
+        &:empty {
+            display: none;
+        }
+
+        img {
+            display: block;
+            inline-size: 6rem;
+            block-size: 4rem;
+            object-fit: cover;
+        }
+    }
+
+    .fitting-view__actions {
+        flex: none;
+        display: flex;
+        gap: var(--space-2xs);
+    }
+
+    .fitting-view__back {
+        display: none;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: 2.75rem;
+        color: var(--highlight);
+        font-weight: 600;
+
+        span {
+            inline-size: 0.5em;
+            block-size: 0.5em;
+            margin-inline-start: 0.2em;
+            border: solid var(--fleet-yellow);
+            border-width: 0 0 2px 2px;
+            transform: rotate(45deg);
+        }
     }
 
     .fitting-view__close {
@@ -225,7 +270,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     }
 
     // Phones: the whole screen, like an app sheet.
-    @media (max-width: 48rem) {
+    @media (max-width: 60rem) {
         .fitting-view {
             width: 100vw;
             height: 100dvh;
@@ -246,7 +291,27 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         }
 
         .fitting-view__header {
-            padding: var(--space-xs) var(--space-s);
+            justify-content: space-between;
+            padding: var(--space-3xs) var(--space-s);
+        }
+
+        .fitting-view__back {
+            display: flex;
+        }
+
+        // The partial shows both, larger, over the tabs. The title still names the dialog.
+        .fitting-view__heading {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        .fitting-view__media,
+        .fitting-view__close,
+        .fitting-view__actions .fitting-copy {
+            display: none;
         }
     }
 

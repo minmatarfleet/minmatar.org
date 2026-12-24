@@ -21,10 +21,10 @@ vi.mock('@helpers/api.minmatar.org/corporations', async (original) => ({
 
 import AuthInitPage from '@/pages/redirects/auth_init.astro'
 import LoginPage from '@/pages/auth/login.astro'
-import CorporationApplyStatus from '@components/blocks/CorporationApplyStatus.astro'
+import CorporationStatus from '@components/blocks/CorporationStatus.astro'
 import { applying_to_corporation, corporation_apply_path } from '@helpers/corporations/detail'
 
-const APPLY = '/alliance/corporations/rattini-tribe/#apply'
+const APPLY = '/alliance/corporations/rattini-tribe/apply/'
 const AUTO_CONTINUE = 'window.location.replace(AUTH_URL)'
 const STATE = 'abcdefghijklmnopqrstuvwxyz012345'
 const jwt = () => {
@@ -59,19 +59,21 @@ beforeEach(() => {
 })
 
 describe('the apply return path', () => {
-    test('is the Apply tab of the corporation page, and reads back as that corporation', () => {
+    test('is the corporation\'s apply page, and reads back as that corporation', () => {
         expect(corporation_apply_path(98, 'Rattini Tribe')).toBe(APPLY)
         expect(applying_to_corporation(APPLY)).toBe('rattini-tribe')
+        expect(applying_to_corporation(`${APPLY}#about-you`)).toBe('rattini-tribe')
+        // The Apply tab from before it had a page.
         expect(applying_to_corporation('/alliance/corporations/98/?ref=1#apply')).toBe('98')
     })
 
-    test.each([null, '', '/alliance/corporations/rattini-tribe/', '/alliance/corporations/#apply', '/fleets/#apply'])(
+    test.each([null, '', '/alliance/corporations/rattini-tribe/', '/alliance/corporations/#apply', '/alliance/corporations/apply/', '/fleets/#apply'])(
         '%s is not an application', (path) => expect(applying_to_corporation(path)).toBeNull(),
     )
 
     test('is where the corporation\'s Apply button returns after sign-in', async () => {
         const container = await AstroContainer.create()
-        const html = await container.renderToString(CorporationApplyStatus, {
+        const html = await container.renderToString(CorporationStatus, {
             props: { corporation: { corporation_id: 98, corporation_name: 'Rattini Tribe', status: 'unauth', active: true } },
         })
         expect(html).toContain(`redirect_url=${encodeURIComponent(APPLY)}`)

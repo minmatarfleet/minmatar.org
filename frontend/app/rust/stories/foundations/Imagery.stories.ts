@@ -51,6 +51,7 @@ export const Corporations = { name: 'Corporation art', args: { collection: 'corp
 export const UiIcons = { name: 'EVE UI icons', args: { collection: 'ui-icons' }, play: shows('ui-icons') }
 export const Guides = { name: 'Guides', args: { collection: 'guides' }, play: shows('guides') }
 export const RoleIcons = { name: 'Character roles', args: { collection: 'role-icons' }, play: shows('role-icons') }
+export const AchievementStamps = { name: 'Achievement stamps', args: { collection: 'achievements' }, play: shows('achievements') }
 export const StructureGuide = { name: 'Structure dialog clips', args: { collection: 'structure-guide' }, play: shows('structure-guide') }
 export const Newsletter = { name: 'Newsletter', args: { collection: 'newsletter' }, play: shows('newsletter') }
 export const Campaigns = { name: 'Campaigns', args: { collection: 'campaigns' }, play: shows('campaigns') }

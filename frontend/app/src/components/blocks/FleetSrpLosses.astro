@@ -57,7 +57,7 @@ import SrpLosses from '@components/blocks/SrpLosses.astro'
                         class="[ fleet-losses__submit ]"
                         {...opens_modal(claim_url(translatePath, { fleet_id, ...(!several && { killmail_id: first.killmail_id }) }))}
                     >{t('srp.loss.submit')}</Button> :
-                    <Button href={translatePath('/ships/srp/')} size="sm">{t('srp.loss.see_all')}</Button>
+                    <Button href={translatePath('/ships/srp/losses/')} size="sm">{t('srp.loss.see_all')}</Button>
                 }
             </div>
         </> :

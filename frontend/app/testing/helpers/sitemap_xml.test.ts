@@ -50,7 +50,7 @@ describe('sitemap_xml', () => {
         expect(paths).toContain('/learning/')
         expect(paths).toContain('/legal/privacy/')
         expect(paths).toContain('/legal/terms/')
-        // /learning-center/ points its canonical URL at /learning/ (#3416).
+        // /learning-center/ redirects to /learning/ (#3804).
         expect(paths).not.toContain('/learning-center/')
         expect(paths).toContain('/learning/guides/faction-warfare-basics/')
         expect(paths).toContain('/learning/guides/faction-warfare-advantage/')
@@ -84,8 +84,11 @@ describe('sitemap_xml', () => {
         expect(paths).not.toContain('/newsletter/')
         expect(paths).toContain('/newsletter/yc128-10/')
 
-        // Behind login: anonymous crawlers get the noindex sign-in page.
+        // The old buyback addresses redirect to its tabs.
         expect(paths).not.toContain('/market/buyback/orders/')
+        expect(paths).not.toContain('/market/buyback/contracts/')
+        expect(paths).toContain('/market/buyback/buy/')
+        expect(paths).toContain('/market/buyback/history/')
     })
 
     it('keeps pages flagged sitemap: false out', () => {

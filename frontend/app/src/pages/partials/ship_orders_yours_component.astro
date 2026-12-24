@@ -1,0 +1,70 @@
+---
+/**
+ * Ship orders › Your orders (pages/market/ship-orders/yours.astro).
+ *
+ * POST  action=cancel or open (in EVE), with order_id. Answers with the whole tab.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { MyShipOrders } from '@dtypes/api.minmatar.org'
+import { cancel_ship_order, get_my_ship_orders, open_ship_order_in_eve } from '@helpers/api.minmatar.org/ship_orders'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { sneak_picture } from '@helpers/sneak'
+import { eve_today } from '@helpers/tasks'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || !can(await get_gates(Astro), 'market.ship_orders')) return HTTP_403_Forbidden()
+
+const url = translatePath('/partials/ship_orders_yours_component/')
+let state: MyShipOrders | null = null
+let fetching_error: Error | false = false
+let error = ''
+let told: { order_id: number, text: string } | null = null
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const order_id = form_int(form, 'order_id') ?? 0
+    const opening = form_text(form, 'action') === 'open'
+    try {
+        if (opening) {
+            await open_ship_order_in_eve(auth_token, order_id)
+            told = { order_id, text: t('ship_orders.opened') }
+        } else if (form_text(form, 'action') === 'cancel') {
+            state = await cancel_ship_order(auth_token, order_id)
+        }
+    } catch (caught) {
+        const text = error_text(caught, t('manage.kit.confirm_failed'))
+        if (opening) told = { order_id, text }
+        else error = text
+    }
+}
+
+try {
+    state ??= await get_my_ship_orders(auth_token)
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ShipOrderCard from '@components/blocks/ship_orders/ShipOrderCard.astro'
+---
+
+{fetching_error || !state
+    ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0 }} />
+    : <div id="ship-orders" class="[ ship-orders ]">
+        {error && <p class="[ ship-orders__error ]" role="alert">{error}</p>}
+        {state.orders.map((order) => <ShipOrderCard order={order} url={url} today={eve_today()} told={told?.order_id === order.id ? told.text : ''} />)}
+        {state.orders.length === 0 &&
+            <EmptyState prominent title={t('ship_orders.none')} hint={t('ship_orders.none_hint')}>
+                <img slot="picture" {...sneak_picture('basket')} />
+                <Button slot="action" color="fleet-red" href={translatePath('/market/ship-orders/')}>{t('ship_orders.order_ships')}</Button>
+            </EmptyState>
+        }
+    </div>
+}

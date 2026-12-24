@@ -47,7 +47,11 @@ class Membership:
     @cached_property
     def staff_screens(self) -> set[str]:
 
-        return {screen.key for screen in reachable_screens(self.user)}
+        return {
+            screen.key
+            for screen in reachable_screens(self.user)
+            if screen.team
+        }
 
     @cached_property
     def led_corporation_ids(self) -> set[int]:

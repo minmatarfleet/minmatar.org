@@ -1,0 +1,19 @@
+---
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { open_order_page } from '@helpers/order_page'
+
+const { order_id, response } = await open_order_page(Astro)
+if (response) return response
+
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import OrderCardsSkeleton from '@components/blocks/industry/OrderCardsSkeleton.astro'
+import OrderPage from '@components/blocks/industry/OrderPage.astro'
+---
+
+<OrderPage order_id={order_id} active_tab="loyalty_points">
+    <LazyPartial url={translatePath(`/partials/order_loyalty_points_component?order_id=${order_id}`)}>
+        <OrderCardsSkeleton cards={2} />
+    </LazyPartial>
+</OrderPage>

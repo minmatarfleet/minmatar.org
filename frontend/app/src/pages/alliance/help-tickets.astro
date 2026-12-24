@@ -35,9 +35,7 @@ const panel_summary = settings?.panel.channel_name
     : settings?.panel.channel_id && settings.panel.channel_id !== '0' ? t('admin_content.help.channel_unknown') : t('admin_content.help.no_channel')
 const free_groups = settings?.tribe_groups.filter(group => !group.taken) ?? []
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -47,78 +45,70 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import Select from '@components/blocks/Select.astro'
 import SettingsSection from '@components/blocks/manage/SettingsSection.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('page_finder.help_tickets.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} />
-            <ManageHero title={page_title} role={t('admin_content.help.role')} fact={t('admin_content.help.fact')}>
-                {settings &&
-                    <Fragment slot="actions">
-                        <DialogButton color="fleet-red" size="lg" max_width="32rem">
-                            {t('admin_content.help.add')}
-                            <form
-                                slot="dialog"
-                                class="[ manage-form ]"
-                                hx-post={PARTIAL_URL}
-                                hx-target="#help-options-body"
-                                hx-select="#help-options-body"
-                                hx-swap="outerHTML"
-                                x-data="{ submitting: false }"
-                                {...{
-                                    'x-on:htmx:before-request': 'submitting = true; $refs.error.textContent = ""',
-                                    'x-on:htmx:after-request': `submitting = false; if ($event.detail.successful) { $el.reset(); close_dialog() } else $refs.error.textContent = $event.detail.xhr.responseText.replace(/<[^>]*>/g, '').trim() || ${JSON.stringify(t('manage.kit.confirm_failed'))}`,
-                                }}
-                            >
-                                <input type="hidden" name="action" value="create" />
-                                <h3>{t('admin_content.help.add')}</h3>
-                                <ManageField label={t('help_settings.field.title')} for="help-option-new-title">
-                                    <Input id="help-option-new-title" type="text" name="title" required maxlength="100" autocomplete="off" />
-                                </ManageField>
-                                <ManageField label={t('help_settings.field.owner')} for="help-option-new-owner" hint={t('admin_content.help.owner_hint')}>
-                                    <Select id="help-option-new-owner" name="tribe_group_id">
-                                        <option value="">{t('admin_content.help.nobody')}</option>
-                                        {free_groups.map(group =>
-                                            <option value={String(group.id)}>{group.tribe_name} · {group.name}</option>
-                                        )}
-                                    </Select>
-                                </ManageField>
-                                <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
-                                <FlexInline justification="flex-end">
-                                    <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-                                    <Button type="submit" size="sm" x-bind:disabled="submitting">{t('admin_content.help.add')}</Button>
-                                </FlexInline>
-                            </form>
-                        </DialogButton>
-                    </Fragment>
-                }
-            </ManageHero>
-        </Flexblock>
+<AdminPage
+    screen="help_tickets"
+    page_title={page_title}
+    meta_description={t('page_finder.help_tickets.description')}
+>
+    <Fragment slot="actions">
+        <DialogButton color="fleet-red" size="sm" max_width="32rem">
+            {t('admin_content.help.add')}
+            <form
+                slot="dialog"
+                class="[ manage-form ]"
+                hx-post={PARTIAL_URL}
+                hx-target="#help-options-body"
+                hx-select="#help-options-body"
+                hx-swap="outerHTML"
+                x-data="{ submitting: false }"
+                {...{
+                    'x-on:htmx:before-request': 'submitting = true; $refs.error.textContent = ""',
+                    'x-on:htmx:after-request': `submitting = false; if ($event.detail.successful) { $el.reset(); close_dialog() } else $refs.error.textContent = $event.detail.xhr.responseText.replace(/<[^>]*>/g, '').trim() || ${JSON.stringify(t('manage.kit.confirm_failed'))}`,
+                }}
+            >
+                <input type="hidden" name="action" value="create" />
+                <h3>{t('admin_content.help.add')}</h3>
+                <ManageField label={t('help_settings.field.title')} for="help-option-new-title">
+                    <Input id="help-option-new-title" type="text" name="title" required maxlength="100" autocomplete="off" />
+                </ManageField>
+                <ManageField label={t('help_settings.field.owner')} for="help-option-new-owner" hint={t('admin_content.help.owner_hint')}>
+                    <Select id="help-option-new-owner" name="tribe_group_id">
+                        <option value="">{t('admin_content.help.nobody')}</option>
+                        {free_groups.map(group =>
+                            <option value={String(group.id)}>{group.tribe_name} · {group.name}</option>
+                        )}
+                    </Select>
+                </ManageField>
+                <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
+                <FlexInline justification="flex-end">
+                    <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+                    <Button type="submit" size="sm" x-bind:disabled="submitting">{t('admin_content.help.add')}</Button>
+                </FlexInline>
+            </form>
+        </DialogButton>
+    </Fragment>
 
-        {settings ?
-            <Flexblock gap="var(--space-s)">
-                <SettingsSection
-                    id="help-panel"
-                    title={t('help_settings.panel')}
-                    summary={panel_summary}
-                    url={translatePath('/partials/help_tickets_settings_component/?part=panel')}
-                />
-                <SettingsSection
-                    id="help-options"
-                    title={t('admin_content.help.options')}
-                    summary={options_summary}
-                    url={translatePath('/partials/help_tickets_settings_component/?part=options')}
-                    expanded={true}
-                />
-            </Flexblock>
-            :
-            <ErrorRefetch args={{ partial: `${PARTIAL_URL}?part=options`, error: data_fetching_error || new Error(), delay: 0 }} />
-        }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    {settings ?
+        <Flexblock gap="var(--space-s)">
+            <SettingsSection
+                id="help-panel"
+                title={t('help_settings.panel')}
+                summary={panel_summary}
+                url={translatePath('/partials/help_tickets_settings_component/?part=panel')}
+            />
+            <SettingsSection
+                id="help-options"
+                title={t('admin_content.help.options')}
+                summary={options_summary}
+                url={translatePath('/partials/help_tickets_settings_component/?part=options')}
+                expanded={true}
+            />
+        </Flexblock>
+        :
+        <ErrorRefetch args={{ partial: `${PARTIAL_URL}?part=options`, error: data_fetching_error || new Error(), delay: 0 }} />
+    }
+</AdminPage>

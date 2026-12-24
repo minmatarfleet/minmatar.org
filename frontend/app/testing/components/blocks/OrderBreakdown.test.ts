@@ -69,11 +69,14 @@ const render_breakdown = async (props: Record<string, unknown>) => {
   });
 };
 
+// The desktop menu and the phone's opened row each draw the same actions.
+const PLACES = 2;
+
 test("item actions are an ActionMenu: claim and blueprints as hosts, planner link", async () => {
   const result = await render_breakdown({ order_breakdown: [item()] });
 
   expect(result).toContain("action-menu__list");
-  expect(result.match(/\[ action-menu-item-host \]/g)).toHaveLength(2);
+  expect(result.match(/\[ action-menu-item-host \]/g)).toHaveLength(2 * PLACES);
   // An unclaimed item's Claim keeps the green of the old claim button.
   expect(result).toContain("action-menu-item-host--success");
   expect(result).toContain("/industry/orders/planner?order_id=46&amp;item_id=141");
@@ -97,7 +100,7 @@ test("a delivered claim reverts through a two-step confirm item", async () => {
   const result = await render_breakdown({ order_breakdown: [delivered] });
 
   const armed = result.match(/<button[^>]*is-confirm[^>]*>/g) ?? [];
-  expect(armed).toHaveLength(1);
+  expect(armed).toHaveLength(PLACES);
   expect(armed[0]).toContain("hx-patch=");
   expect(armed[0]).toContain("delivery=false");
   expect(result).not.toMatch(/<button[^>]*x-show="!confirming"[^>]*hx-patch/);
@@ -111,7 +114,7 @@ test("a blocked claim is a disabled item with the reason as its tooltip", async 
 
   expect(result).toContain('data-tippy-content="Add your blueprints first"');
   expect(result).toMatch(/<button(?=[^>]*action-menu-item--success)[^>]*disabled/);
-  expect(result.match(/\[ action-menu-item-host \]/g)).toHaveLength(1);
+  expect(result.match(/\[ action-menu-item-host \]/g)).toHaveLength(PLACES);
 });
 
 const EFT = "[Rifter, Rifter - Fleet Tackle]\nWarp Disruptor II\n";
@@ -132,8 +135,8 @@ test("a line with Fitting included keeps the hull and says so", async () => {
   const result = await render_breakdown({ order_breakdown: [fitted_item()] });
 
   expect(result).toContain("Rifter");
-  // Once in the fitting panel and once in the claim dialog: not again on the item.
-  expect(result.match(/Fitting included/g)).toHaveLength(2);
+  // Once in the fitting panel and once in each claim dialog: not again on the item.
+  expect(result.match(/Fitting included/g)).toHaveLength(1 + PLACES);
 });
 
 test("the fitting shows its m3 for the line's ships and the EFT to copy", async () => {

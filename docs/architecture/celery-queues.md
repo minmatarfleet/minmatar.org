@@ -43,7 +43,7 @@ The default queue is reserved for work where a delay is a visible failure. A tas
 - **It finishes in seconds:** one Discord or notification call, a small DB write. No ESI sync, no loops over characters or corporations.
 - **It never fans out:** it doesn't queue more tasks.
 
-Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, intel task posts (sent again within the same run if a task changed meanwhile), order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
+Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
 
 ### Adding a feature queue
 
@@ -64,7 +64,7 @@ Every task's base class is `AppTask` (`backend/app/task_base.py`), set as the Ce
 ### What every task gets
 
 - **One queued copy per call.** `delay`/`apply_async` drops a copy when the same task with the same arguments is already waiting (the returned result's state is `REJECTED`). `f(1)` and `f(item_id=1)` count as the same call. The lock is released when a worker starts the copy, so the next call can queue while it runs. It lasts the message's `expires`, or the queue's `dedupe_ttl_seconds` plus any countdown.
-- **One run per message.** Redis hands a message out again when a worker held it past the visibility timeout (an hour), which happens to countdowns and rate-limited tasks. The second delivery is skipped.
+- **One run per message.** Redis hands a message out again when a worker held it past the visibility timeout (an hour), which happens to countdowns and rate-limited tasks. The second delivery is skipped. A worker that is killed holding messages strands them for that hour too, so workers get 3 minutes to stop (`stop_grace_period` in `docker-compose-prod.yml`): one that exits by itself hands them back at once.
 - **An `enqueued_at` header**, which queue health uses to measure waits.
 - **A `celery.queue` tag** on the run's Sentry scope.
 
@@ -116,6 +116,7 @@ Tuned for the free plan. Set these on the host to change them without a code cha
 | `SENTRY_TICK_TRACES_SAMPLE_RATE` | `0.02` | Beat entries every minute or faster |
 | `SENTRY_PROFILES_SAMPLE_RATE` | `0.1` | Share of traced transactions that are profiled |
 | `SENTRY_LOGS_LEVEL` | `WARNING` | Lowest log level sent to Sentry Logs |
+| `SENTRY_MAX_VALUE_LENGTH` | `4096` | Longest string kept in an event. With no limit (sentry-sdk 2.x), most Celery error events were refused as too large (HTTP 413, `send_error` in dropped events, Dec 2026) |
 
 A task queued from a sampled request or task is traced too, so a trace follows the work across queues.
 

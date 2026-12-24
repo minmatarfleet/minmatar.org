@@ -1,7 +1,6 @@
 import type { GuideMeta } from '@/data/guides/types'
 import {
     GUIDES_INDEX_PATH,
-    LEARNING_CENTER_PATH,
     LEARNING_HUB_PATH,
     guidePath,
 } from '@/data/guides/urls'
@@ -142,22 +141,6 @@ export function getLearningHubSeo(options: {
         titleKey: 'learning.seo.index.meta_title',
         descriptionKey: 'learning.seo.index.meta_description',
         keywordsKey: 'learning.seo.index.keywords',
-    })
-}
-
-export function getLearningCenterSeo(options: {
-    siteName: string
-    siteOrigin: string
-    translatePath: (path: string) => string
-    t: Translate
-    coverImage: string
-}): LandingSeo {
-    return landingSeoFromKeys({
-        ...options,
-        path: LEARNING_CENTER_PATH,
-        titleKey: 'learning_center.seo.index.meta_title',
-        descriptionKey: 'learning_center.seo.index.meta_description',
-        keywordsKey: 'learning_center.seo.index.keywords',
     })
 }
 

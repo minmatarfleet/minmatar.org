@@ -8,11 +8,14 @@ interface Props {
     size?:          ButtonSizes;
     /** Render as the ? beside a page title (PageHeading's `help` slot). */
     help?:          boolean;
+    /** Render as an underlined link in text. */
+    link?:          boolean;
 }
 
 const {
     size = 'sm',
     help = false,
+    link = false,
 } = Astro.props
 
 import * as srp_overview_md from '@markdown/srp-overview.md';
@@ -27,7 +30,7 @@ import DialogButton from "@components/blocks/DialogButton.astro";
 import PageHelp from '@components/page/PageHelp.astro';
 
 const Trigger = help ? PageHelp : DialogButton
-const trigger_props = help ? {} : { variant: 'secondary', narrow: false, size, max_width: '800px', non_centered: false, transparent: true }
+const trigger_props = help ? {} : link ? { styless: true, class: 'srp-learn-more', max_width: '800px', non_centered: false, transparent: true } : { variant: 'secondary', narrow: false, size, max_width: '800px', non_centered: false, transparent: true }
 import Button from '@components/blocks/Button.astro';
 import Markdown from '@components/blocks/Markdown.astro'
 ---
@@ -67,5 +70,13 @@ import Markdown from '@components/blocks/Markdown.astro'
 <style lang="scss">
     h3 {
         font-size: var(--step-1);
+    }
+
+    :global(.srp-learn-more) {
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
 </style>

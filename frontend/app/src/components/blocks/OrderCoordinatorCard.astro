@@ -1,0 +1,97 @@
+---
+/** One role on an order: what is needed, who helps, and a button to join them. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { OrderBlueprintCoordinator, OrderBlueprintCoordinatorEveType } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    role:           'blueprints' | 'minerals' | 'pi';
+    title:          string;
+    description:    string;
+    /** The red button, naming the action ("Offer minerals"). */
+    offer:          string;
+    /** What to tick in its dialog. */
+    pick:           string;
+    options:        OrderBlueprintCoordinatorEveType[];
+    coordinators:   OrderBlueprintCoordinator[];
+    /** The pilot's main; 0 when they can't volunteer. */
+    character_id:   number;
+    partial:        string;
+    /** A line per coordinator, for the roles whose rows don't name them. */
+    show_people?:   boolean;
+}
+
+const { role, title, description, offer, pick, options, coordinators, character_id, partial, show_people = false } = Astro.props
+
+const mine = character_id > 0 ? coordinators.find((coordinator) => coordinator.character_id === character_id) : undefined
+const label = mine ? t('industry.orders.coordinators.change') : offer
+const url = `${partial}&role=${role}`
+const form_id = `order-coordinator-${role}`
+const swap = { 'hx-target': '#order-coordinators', 'hx-swap': 'outerHTML', 'hx-indicator': '.loader' }
+
+import Button from '@components/blocks/Button.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import CoordinatorVolunteerChecks from '@components/blocks/CoordinatorVolunteerChecks.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+<section class="[ order-card ]" aria-labelledby={`${form_id}-title`}>
+    <header>
+        <h2 class="[ order-card__title ]" id={`${form_id}-title`}>{title}</h2>
+        <p class="[ order-card__description ]">{description}</p>
+    </header>
+
+    <slot />
+
+    <footer class="[ order-card__foot ]">
+        {show_people && coordinators.length > 0 &&
+            <ul class="[ order-card__rows ]">
+                {coordinators.map((coordinator) =>
+                    <li class="[ order-card__row ]">
+                        <CharacterPicture character_id={coordinator.character_id} character_name={coordinator.character_name} size={32} icon_quality={32} />
+                        <span class="[ order-card__name ]" data-tippy-content={coordinator.eve_types.map((type) => type.eve_type_name).join(', ')}>
+                            {coordinator.character_name}
+                        </span>
+                        <small>{t('industry.orders.coordinators.coordinator')}</small>
+                    </li>
+                )}
+            </ul>
+        }
+        <div class="[ order-card__actions ]">
+            <slot name="actions" />
+            {character_id > 0 && options.length > 0 &&
+                <DialogButton size="sm" color="fleet-red" max_width="520px" disable_when_open={true}>
+                    {label}
+                    <Flexblock slot="header" gap="var(--space-3xs)">
+                        <h3>{offer}</h3>
+                        <small>{pick}</small>
+                    </Flexblock>
+                    <form slot="dialog" id={form_id} hx-post={url} {...swap} x-on:submit="close_dialog(false)">
+                        <CoordinatorVolunteerChecks
+                            types={options}
+                            selected_ids={(mine?.eve_types ?? []).map((type) => type.eve_type_id)}
+                            character_id={character_id}
+                        />
+                    </form>
+                    <FlexInline slot="footer" justification="space-between" gap="var(--space-xs)" class="[ w-full ]">
+                        <Button variant="primary" type="submit" form={form_id} size="sm">{t('save')}</Button>
+                        {mine &&
+                            <Button
+                                type="button"
+                                size="sm"
+                                hx-delete={`${url}&coordinator_id=${mine.id}`}
+                                {...swap}
+                                x-on:click="close_dialog(false)"
+                            >
+                                {t('industry.orders.coordinators.stop')}
+                            </Button>
+                        }
+                    </FlexInline>
+                </DialogButton>
+            }
+        </div>
+    </footer>
+</section>

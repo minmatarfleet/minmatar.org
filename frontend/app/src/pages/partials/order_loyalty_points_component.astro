@@ -1,0 +1,79 @@
+---
+/** The Loyalty Points tab of an order. POST offers LP, DELETE takes the offer back. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import {
+    delete_order_lp_offer,
+    get_order_by_id,
+    get_order_lp_needs,
+    post_order_lp_offer,
+} from '@helpers/api.minmatar.org/industry'
+import { HTTP_400_Bad_Request } from '@helpers/http_responses'
+import { get_order_volunteer } from '@helpers/order_page'
+import { get_request_user } from '@helpers/request_user'
+import type { Alert } from '@dtypes/layout_components'
+
+const { auth_token } = get_request_user(Astro)
+const params = Astro.url.searchParams
+const order_id = Number(params.get('order_id')) || 0
+if (order_id <= 0) return HTTP_400_Bad_Request()
+
+const { method } = Astro.request
+let alert: Alert | null = null
+
+if (method === 'POST' || method === 'DELETE') {
+    try {
+        if (!auth_token) throw new Error(t('industry.orders.lp.login'))
+        if (method === 'DELETE') {
+            await delete_order_lp_offer(auth_token, order_id, Number(params.get('offer_id')) || 0)
+        } else {
+            const data = await Astro.request.formData()
+            await post_order_lp_offer(auth_token, order_id, {
+                character_id: Number(data.get('character_id')) || 0,
+                corporation_id: Number(data.get('corporation_id')) || 0,
+                quantity: Number(data.get('quantity')) || 0,
+            })
+        }
+    } catch (error) {
+        alert = { title: t('industry.loyalty.page_title'), content: (error as Error).message }
+    }
+}
+
+const load = async () => {
+    const [order, needs, volunteer] = await Promise.all([
+        get_order_by_id(auth_token, order_id),
+        get_order_lp_needs(order_id),
+        get_order_volunteer(auth_token),
+    ])
+    return { order, needs, volunteer }
+}
+
+let data: Awaited<ReturnType<typeof load>> | null = null
+let fetch_error: Error | null = null
+try {
+    data = await load()
+} catch (error) {
+    fetch_error = error as Error
+}
+
+const partial = translatePath(`/partials/order_loyalty_points_component?order_id=${order_id}`)
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import OrderLoyaltyPoints from '@components/blocks/OrderLoyaltyPoints.astro'
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+---
+
+{data ?
+    <OrderLoyaltyPoints
+        needs={data.needs}
+        contractor={data.order.character_name}
+        fulfilled={data.order.fulfilled_at !== null}
+        character_id={data.volunteer.character_id}
+        reason={data.volunteer.reason}
+        partial={partial}
+    />
+    :
+    <ErrorRefetch args={{ partial, error: fetch_error ?? new Error(t('invalid_order_id')), delay: 0 }} />
+}
+{alert && <ShowAlert alert={alert} />}

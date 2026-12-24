@@ -16,7 +16,10 @@ from fittings.endpoints.eve_fittings import (
     post_fitting_substitution_proposal,
     get_fitting_history,
     post_fitting_history_restore,
+    get_fitting_check,
+    get_fitting_pilots,
     get_fitting_skill_plan,
+    get_fitting_supply,
     post_fitting_change_request,
 )
 
@@ -43,6 +46,24 @@ _ROUTES = (
         get_fitting_skill_plan.PATH,
         get_fitting_skill_plan.ROUTE_SPEC,
         get_fitting_skill_plan.get_fitting_skill_plan,
+    ),
+    (
+        get_fitting_check.METHOD,
+        get_fitting_check.PATH,
+        get_fitting_check.ROUTE_SPEC,
+        get_fitting_check.get_fitting_check,
+    ),
+    (
+        get_fitting_supply.METHOD,
+        get_fitting_supply.PATH,
+        get_fitting_supply.ROUTE_SPEC,
+        get_fitting_supply.get_fitting_supply,
+    ),
+    (
+        get_fitting_pilots.METHOD,
+        get_fitting_pilots.PATH,
+        get_fitting_pilots.ROUTE_SPEC,
+        get_fitting_pilots.get_fitting_pilots,
     ),
     (
         post_fitting_change_request.METHOD,

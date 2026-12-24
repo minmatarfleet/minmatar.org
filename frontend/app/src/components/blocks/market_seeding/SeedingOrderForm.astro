@@ -1,0 +1,249 @@
+---
+/**
+ * "Your seeding order", in the site's modal: how many of each, how it gets
+ * there, and what it makes. Changing an amount asks for new numbers
+ * (`?action=quote`); the button saves (`?action=save`).
+ */
+import type { SeedingHaul, SeedingMarketKey, SeedingQuote } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_item_icon } from '@helpers/eve_image'
+import { SEEDING_ORDER_PARTIAL, line_key, seeding_isk, seeding_url } from '@helpers/seeding'
+import { fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import SeedingChance from '@components/blocks/market_seeding/SeedingChance.astro'
+import SeedingTotals from '@components/blocks/market_seeding/SeedingTotals.astro'
+
+interface Props {
+    quote:      SeedingQuote
+    haul:       SeedingHaul
+    market:     SeedingMarketKey
+    /** The pilot has an order already: this changes it. */
+    editing:    boolean
+    error?:     string
+}
+
+const { quote, haul, market, editing, error } = Astro.props
+
+const url = (action: string) => translatePath(seeding_url(SEEDING_ORDER_PARTIAL, { market }, { action }))
+const chosen = quote.freight == null ? 'self' : haul
+const requote = {
+    'hx-post': url('quote'),
+    'hx-target': '#seeding-order',
+    'hx-swap': 'outerHTML',
+    'hx-include': 'closest form',
+    'hx-sync': 'closest form:replace',
+}
+const isk = (value: number | null | undefined) => value == null ? t('seeding.not_known') : seeding_isk(value)
+const columns = [
+    { label: t('seeding.detail.chance'), tip: t('seeding.tip.chance'), wide: true },
+    { label: t('seeding.order.bring'), tip: t('seeding.tip.bring') },
+    { label: t('seeding.order.sell_at'), tip: t('seeding.tip.sell_at'), wide: true },
+    { label: t('seeding.order.you_make'), tip: t('seeding.tip.line_makes') },
+]
+---
+
+<form
+    id="seeding-order"
+    class="[ seeding-order ]"
+    x-data={`{ haul: '${chosen}' }`}
+    hx-post={url('save')}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-sync="this:replace"
+    hx-indicator=".loader"
+>
+    <h2>{t('seeding.order.title')}</h2>
+    {editing && <input type="hidden" name="editing" value="1" />}
+
+    {quote.lines.length === 0 ?
+        <EmptyState title={t('seeding.order.empty')} /> :
+        <Fragment>
+            <ul role="list" aria-label={t('seeding.order.title')} class="[ seeding-order__table ]">
+                <li class="[ seeding-order__row seeding-order__head ]">
+                    <span>{t('seeding.items.col')}</span>
+                    {columns.map(({ label, tip, wide }) => (
+                        <span class:list={{ 'seeding-order__wide': wide }}><span data-tippy-content={tip}>{label}</span></span>
+                    ))}
+                    <span><span class="[ visually-hidden ]">{t('seeding.order.remove_col')}</span></span>
+                </li>
+                {quote.lines.map((line) => {
+                    const key = line_key(line)
+                    const name = `quantity_${key}`
+                    return (
+                        <li class="[ seeding-order__row ]">
+                            <div class="[ seeding-order__item ]">
+                                <img src={get_item_icon(line.icon_type_id, 64)} width="64" height="64" alt="" />
+                                <div>
+                                    <label for={name}>{line.name}</label>
+                                    <small class="[ seeding-order__phone ]"><SeedingChance chance={line.chance} /></small>
+                                </div>
+                            </div>
+                            <span class="[ seeding-order__wide ]"><SeedingChance chance={line.chance} /></span>
+                            <span>
+                                <Input
+                                    id={name}
+                                    name={name}
+                                    type="text"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    size="sm"
+                                    width="100%"
+                                    value={line.quantity}
+                                    hx-trigger="change"
+                                    {...requote}
+                                />
+                            </span>
+                            <span class="[ seeding-order__wide ]">{isk(line.sell_at)}</span>
+                            <span>{isk(line.makes)}</span>
+                            <span>
+                                <StylessButton
+                                    type="button"
+                                    class="[ seeding-order__remove ]"
+                                    aria-label={fill(t('seeding.order.remove'), { name: line.name })}
+                                    hx-vals={JSON.stringify({ remove: key })}
+                                    x-on:click={`$dispatch('seeding-unpick', '${key}')`}
+                                    {...requote}
+                                >×</StylessButton>
+                            </span>
+                        </li>
+                    )
+                })}
+            </ul>
+
+            <SeedingTotals quote={quote} haul={chosen}>
+                {error && <p role="alert" class="[ seeding-order__error ]">{error}</p>}
+                <Button type="submit" variant="primary" size="sm">{t(editing ? 'seeding.order.save' : 'seeding.order.create')}</Button>
+            </SeedingTotals>
+        </Fragment>
+    }
+</form>
+
+<style lang="scss" is:global>
+    .seeding-order {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-2);
+        }
+    }
+
+    .seeding-order__table {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .seeding-order__row {
+        display: grid;
+        // Name, chance, bring, sell at, you make, remove.
+        grid-template-columns: minmax(0, 1fr) 7.5rem 5rem 4.5rem 5rem var(--space-m);
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block: var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+        font-size: var(--step--1);
+        font-variant-numeric: tabular-nums;
+        color: var(--highlight);
+
+        > :nth-child(n + 3) {
+            text-align: end;
+        }
+
+        input {
+            text-align: end;
+        }
+    }
+
+    .seeding-order__head {
+        white-space: nowrap;
+        color: var(--faded);
+    }
+
+    .seeding-order__item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        font-weight: 600;
+
+        img {
+            flex: none;
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+
+        small {
+            font-weight: 400;
+            color: var(--faded);
+        }
+    }
+
+    .seeding-order__phone {
+        display: none;
+    }
+
+    .seeding-order__remove {
+        min-width: var(--space-m);
+        min-height: var(--space-m);
+        color: var(--faded);
+
+        &:hover {
+            color: var(--highlight);
+        }
+    }
+
+    .seeding-order .seeding-order__error {
+        color: var(--fleet-red);
+    }
+
+    @media (max-width: 48rem) {
+        .seeding-order {
+            padding: var(--space-s);
+        }
+
+        .seeding-order__row {
+            grid-template-columns: minmax(0, 1fr) 3.5rem 4.25rem var(--space-s);
+
+            > * {
+                text-align: end;
+            }
+
+            > :first-child {
+                text-align: start;
+            }
+        }
+
+        .seeding-order .seeding-order__item img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+
+        .seeding-order .seeding-order__row input[data-size] {
+            min-width: 0;
+            padding-inline: var(--space-3xs);
+            text-align: center;
+        }
+
+        // Not as wide as an empty text field asks for.
+        .seeding-order .seeding-order__row .input-group {
+            min-width: 0;
+        }
+
+        .seeding-order__wide {
+            display: none;
+        }
+
+        .seeding-order__phone {
+            display: block;
+        }
+    }
+</style>

@@ -17,6 +17,14 @@
  *   target, which a detached node can't bubble to the document, so the guard
  *   listens on the target itself.
  *
+ * - Scripts: htmx runs the scripts of a swap when it settles, 20ms later, and
+ *   logs `null.insertBefore` for one that is gone by then. The slots that stay
+ *   between pages (the portrait's warning count) lost theirs when a pilot
+ *   clicked a link just as they came in. The ClientRouter puts a copy in place
+ *   of every script it hasn't run, so swapped-in ones carry its "already run"
+ *   mark; and a next swap takes the last one's out, so those get a type htmx
+ *   doesn't run.
+ *
  * Deliberately no `htmx.process`: htmx processes what it swaps in, and
  * re-processing a `hx-trigger="load"` element whose attributes changed fires
  * its request a second time.
@@ -73,6 +81,25 @@ export function init_swapped_alpine(win: SwapInitWindow, target: unknown) {
     return true
 }
 
+/** Leave the scripts in swapped-in content to htmx: the ClientRouter skips scripts with this mark. */
+export function claim_swapped_scripts(swapped: unknown) {
+    const element = swapped as HTMLElement | null | undefined
+    if (!element?.querySelectorAll)
+        return
+
+    const scripts = [...element.querySelectorAll('script')]
+    if (element.tagName === 'SCRIPT')
+        scripts.push(element as HTMLScriptElement)
+    scripts.forEach((script) => { script.dataset.astroExec = '' })
+}
+
+/** Keep htmx from running a script it is taking out of the page. */
+export function retire_removed_script(removed: unknown) {
+    const element = removed as HTMLScriptElement | null | undefined
+    if (element?.tagName === 'SCRIPT')
+        element.type = 'text/removed'
+}
+
 const detached_guarded = new WeakSet<EventTarget>()
 
 /** Cancel a swap into `target` if it has left the document by then. */
@@ -126,7 +153,14 @@ export function bind_swap_init(win: SwapInitWindow) {
     })
 
     doc.addEventListener('htmx:afterSwap', (event: Event) => {
+        // htmx fires this on each element it swapped in; detail.target is what they were swapped into.
+        claim_swapped_scripts(event.target)
         init_swapped_alpine(win, (event as CustomEvent).detail?.target)
+    })
+
+    // htmx fires this on every element it removes, just before it does.
+    doc.addEventListener('htmx:beforeCleanupElement', (event: Event) => {
+        retire_removed_script(event.target)
     })
 
     // tippy is a deferred CDN script; it has run by DOMContentLoaded.

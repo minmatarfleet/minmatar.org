@@ -97,6 +97,16 @@ class TribeGroup(models.Model):
         ),
     )
 
+    chief_target = models.PositiveSmallIntegerField(
+        default=2,
+        db_default=2,
+        validators=[MaxValueValidator(20)],
+        help_text=(
+            "How many chiefs the group wants. While it has fewer, members "
+            "see open seats and Looking for chiefs. It can have more."
+        ),
+    )
+
     post_policy = models.CharField(
         max_length=16, choices=POLICY_CHOICES, default=POLICY_CHIEFS
     )
@@ -168,13 +178,6 @@ class TribeGroup(models.Model):
             "Post a daily list of outstanding and in-progress courier "
             "contracts to the group's Discord channel."
         ),
-    )
-    # Intel task posts. Only the intel group (INTEL_SCOUTS_CODE) can turn
-    # them on.
-    intel_task_alerts = models.BooleanField(
-        default=False,
-        db_default=False,
-        help_text="Post intel tasks to the group's Discord channel.",
     )
     roundup_enabled = models.BooleanField(
         default=False,

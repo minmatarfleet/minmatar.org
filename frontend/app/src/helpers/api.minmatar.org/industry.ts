@@ -9,6 +9,10 @@ import type {
     OrdersProfitSummary,
     OrderBlueprintCoordinator,
     OrderBlueprintCoordinatorEveType,
+    OrderLpNeed,
+    OrderFittings,
+    OrderFittingsLine,
+    OrderSupply,
     RootSingleItem,
     BuildPack,
     IndustryOrderCharacterStatistics,
@@ -428,6 +432,64 @@ export async function delete_order_pi_coordinator(
     const ENDPOINT = `${API_ENDPOINT}/orders/${order_id}/pi-coordinators/${coordinator_id}`
 
     await api_response(ENDPOINT, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** Minerals and PI the order's ships need, and what buyback has of each. */
+export async function get_order_supply(order_id: number) {
+    return await api_request<OrderSupply>(`${API_ENDPOINT}/orders/${order_id}/supply`, {
+        error: 'Error fetching order materials',
+    })
+}
+
+/** Whether the pilot has the order's Fittings tab (#3891). */
+export async function get_order_fittings_access(access_token: string, order_id: number) {
+    return await api_request<{ available: boolean }>(`${API_ENDPOINT}/orders/${order_id}/fittings/access`, {
+        token: access_token,
+        error: 'Error fetching order fittings',
+    })
+}
+
+/** The pilot's ships to fit on the order, and the purchase lists they made. */
+export async function get_order_fittings(access_token: string, order_id: number) {
+    return await api_request<OrderFittings>(`${API_ENDPOINT}/orders/${order_id}/fittings`, {
+        token: access_token,
+        error: 'Error fetching order fittings',
+    })
+}
+
+/** Makes a fitting order the pilot buys from themselves. */
+export async function make_order_purchase_list(access_token: string, order_id: number, lines: OrderFittingsLine[]) {
+    return await api_request<{ id: number }>(`${API_ENDPOINT}/orders/${order_id}/fittings`, {
+        method: 'POST',
+        token: access_token,
+        body: { lines },
+    })
+}
+
+/** The LP its navy blueprints cost, by currency, and who offered how much. */
+export async function get_order_lp_needs(order_id: number) {
+    return await api_request<OrderLpNeed[]>(`${API_ENDPOINT}/orders/${order_id}/lp-needs`, {
+        error: 'Error fetching order loyalty points',
+    })
+}
+
+export async function post_order_lp_offer(
+    access_token: string,
+    order_id: number,
+    body: { character_id: number, corporation_id: number, quantity: number },
+): Promise<void> {
+    await api_response(`${API_ENDPOINT}/orders/${order_id}/lp-offers`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function delete_order_lp_offer(access_token: string, order_id: number, offer_id: number): Promise<void> {
+    await api_response(`${API_ENDPOINT}/orders/${order_id}/lp-offers/${offer_id}`, {
         method: 'DELETE',
         token: access_token,
     })

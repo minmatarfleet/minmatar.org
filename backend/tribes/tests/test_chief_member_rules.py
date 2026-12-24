@@ -77,23 +77,31 @@ class ChiefMemberRulesTestCase(TestCase):
             f"{BASE_URL}/{group.tribe_id}/groups/{group.pk}", **kwargs
         ).json()
 
-    def _volunteer(self, user, region="EU"):
+    def _volunteer(self, user):
         return self.client.post(
             f"{BASE_URL}/{self.capitals.pk}/chief-volunteers",
-            data={"tribe_group_id": self.dreads.pk, "region": region},
+            data={"tribe_group_id": self.dreads.pk},
             content_type="application/json",
             **_auth(user),
         )
 
-    def _seat(self, by, who, region="EU", group=None):
+    def _seat(self, by, who, group=None, replaces=None):
         group = group or self.dreads
         return self.client.put(
             f"{BASE_URL}/{group.tribe_id}/groups/{group.pk}/chief",
             data=json.dumps(
-                {"user_id": who.pk if who else None, "region": region}
+                {
+                    "user_id": who.pk if who else None,
+                    "replaces_user_id": replaces.pk if replaces else None,
+                }
             ),
             content_type="application/json",
             **_auth(by),
+        )
+
+    def _target(self, target):
+        TribeGroup.objects.filter(pk=self.dreads.pk).update(
+            chief_target=target
         )
 
     # Who may volunteer
@@ -158,12 +166,11 @@ class ChiefMemberRulesTestCase(TestCase):
     # The tribe chief seats a member directly
 
     def test_tribe_chief_seats_a_new_member(self):
-        self._volunteer(self.veteran, region="EU")
+        self._volunteer(self.veteran)
         body = self._group(self.casper)
         self.assertTrue(body["can_seat_chief"])
         self.assertEqual(
-            {seat["region"]: seat["offer_count"] for seat in body["chiefs"]},
-            {"US": 0, "EU": 1},
+            [seat["offer_count"] for seat in body["chiefs"]], [1, 0]
         )
         self.assertEqual(
             [
@@ -173,11 +180,12 @@ class ChiefMemberRulesTestCase(TestCase):
             [0, 0],
         )
 
-        response = self._seat(self.casper, self.newcomer, region="EU")
+        self._target(1)
+        response = self._seat(self.casper, self.newcomer)
         self.assertEqual(response.status_code, 200, response.content)
         seat = TribeGroupChief.objects.get(tribe_group=self.dreads)
-        self.assertEqual((seat.region, seat.user), ("EU", self.newcomer))
-        # The seat's waiting offer is closed.
+        self.assertEqual(seat.user, self.newcomer)
+        # The last open seat is filled: the waiting offer is closed.
         self.assertEqual(
             TribeChiefVolunteer.objects.get().status,
             TribeChiefVolunteer.STATUS_CLOSED,
@@ -282,23 +290,28 @@ class ChiefMemberRulesTestCase(TestCase):
     def test_closed_by_appointment_is_not_a_withdrawal(self):
         self._volunteer(self.veteran)
         offer = TribeChiefVolunteer.objects.get()
-        self._seat(self.casper, self.newcomer, region="EU")
+        self._target(1)
+        self._seat(self.casper, self.newcomer)
         offer.refresh_from_db()
         self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_CLOSED)
-        self.assertIn("has a chief now", answered_dm(offer)["title"])
+        self.assertIn(
+            "isn't looking for a chief now", answered_dm(offer)["title"]
+        )
 
     def test_seating_over_your_own_offer_is_not_a_withdrawal(self):
         _veteran(self.casper, self.dreads)
-        self._volunteer(self.casper, region="EU")
+        self._volunteer(self.casper)
         offer = TribeChiefVolunteer.objects.get()
-        response = self._seat(self.casper, self.casper, region="EU")
+        response = self._seat(self.casper, self.casper)
         self.assertEqual(response.status_code, 200, response.content)
         offer.refresh_from_db()
         self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_CLOSED)
-        self.assertIn("has a chief now", answered_dm(offer)["title"])
+        self.assertIn(
+            "isn't looking for a chief now", answered_dm(offer)["title"]
+        )
 
     def test_tribe_chief_empties_a_group_seat(self):
-        self._seat(self.casper, self.newcomer, region="EU")
-        response = self._seat(self.casper, None, region="EU")
+        self._seat(self.casper, self.newcomer)
+        response = self._seat(self.casper, None, replaces=self.newcomer)
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(TribeGroupChief.objects.exists())

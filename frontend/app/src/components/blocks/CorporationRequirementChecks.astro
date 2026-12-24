@@ -1,16 +1,16 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t } = i18n(Astro.url)
 
 import type { RequirementCheck } from '@dtypes/api.minmatar.org'
 import { check_status, check_tone, group_by_importance } from '@helpers/corporations/requirements'
-import { get_item_icon } from '@helpers/eve_image'
+import { get_type_render } from '@helpers/eve_image'
 
 // Required / Nice to have groups of checked requirements. The applicant sees
-// ship icons and a training link; recruiters see the same rows without them.
+// a picture of the ship; recruiters see the same rows without it.
 interface Props {
     checks: RequirementCheck[];
-    /** applicant: ship icons + training link; recruiter: pass or fail only. */
+    /** applicant: ship pictures; recruiter: pass or fail only. */
     mode?: 'applicant' | 'recruiter';
     [propName: string]: any;
 }
@@ -29,14 +29,22 @@ const sections = [
     { key: 'preferred', label: t('corporations.requirements.group_preferred'), rows: groups.preferred },
 ].filter((section) => section.rows.length > 0)
 
-const TRAINING_URL = translatePath('/account/#training')
-
 function detail(check: RequirementCheck) {
     const status = check_status(check)
     if (check.detail) return check.detail
-    if (status === 'met') return t('corporations.requirements.status_ready')
-    if (status === 'unmet') return t('corporations.requirements.status_not_yet')
+    // The applicant's tick says it; recruiters get the word too.
+    if (status === 'met') return mode === 'recruiter' ? t('corporations.requirements.status_ready') : ''
+    if (status === 'unmet') return mode === 'recruiter' || check.importance === 'required' ? t('corporations.requirements.status_not_yet') : ''
     return mode === 'recruiter' ? t('corporations.requirements.status_unknown') : ''
+}
+
+// Pictures speak for the row, so the state is also written for screen readers.
+function spoken(status: string) {
+    switch (status) {
+        case 'met': return t('corporations.requirements.status_ready')
+        case 'unknown': return ''
+        default: return t('corporations.requirements.status_not_yet')
+    }
 }
 ---
 
@@ -47,42 +55,20 @@ function detail(check: RequirementCheck) {
             <ul class="[ requirement-checks__list ]" role="list">
                 {section.rows.map((check) => {
                     const status = check_tone(check)
-                    const show_ships = mode === 'applicant' && check.ship_type_ids.length > 0
-                    const show_plan = mode === 'applicant' && status === 'training'
+                    const ship = mode === 'applicant' ? check.ship_type_ids[0] : undefined
+                    const text = detail(check)
                     return (
-                        <li class="[ requirement-check ]" data-status={status}>
-                            <span class="[ requirement-check__icon ]" aria-hidden="true">
-                                {status === 'met' &&
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
-                                }
-                                {status === 'training' &&
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v5l3 2" /></svg>
-                                }
-                                {(status === 'unmet' || status === 'unknown') &&
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="3 3" /></svg>
-                                }
-                            </span>
+                        <li class="[ requirement-check ]" data-status={status} data-importance={section.key}>
+                            <svg class="[ requirement-check__icon ]" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10.5" />
+                                {status === 'met' && <path d="M7.5 12.5l3 3 6-6.5" />}
+                            </svg>
                             <span class="[ requirement-check__text ]">{check.text}</span>
-                            <span class="[ requirement-check__evidence ]">
-                                {show_ships &&
-                                    <span class="[ requirement-check__ships ]">
-                                        {check.ship_type_ids.map((type_id) => (
-                                            <img
-                                                src={get_item_icon(type_id, 32)}
-                                                alt=""
-                                                width="28"
-                                                height="28"
-                                                loading="lazy"
-                                                class:list={[{ 'is-dim': status !== 'met' }]}
-                                            />
-                                        ))}
-                                    </span>
-                                }
-                                <span class="[ requirement-check__detail ]">{detail(check)}</span>
-                                {show_plan &&
-                                    <a href={TRAINING_URL} class="[ requirement-check__plan ]">{t('corporations.requirements.training_plan')}</a>
-                                }
-                            </span>
+                            {!text && <span class="[ visually-hidden ]">{spoken(status)}</span>}
+                            {text && <span class="[ requirement-check__detail ]">{text}</span>}
+                            {ship !== undefined &&
+                                <img class="[ requirement-check__ship ]" src={get_type_render(ship, 64)} alt="" width="40" height="40" loading="lazy" />
+                            }
                         </li>
                     )
                 })}
@@ -95,19 +81,15 @@ function detail(check: RequirementCheck) {
     .requirement-checks {
         display: flex;
         flex-direction: column;
-        gap: var(--space-m);
+        gap: var(--space-l);
     }
 
     .requirement-checks__label {
         margin: 0;
-        padding-bottom: var(--space-3xs);
-        font-family: var(--default-font);
-        font-size: var(--step--2);
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--faded);
-        border-bottom: solid 1px var(--border-color);
+        padding-bottom: var(--space-2xs);
+        font-size: var(--step-0);
+        color: var(--fleet-yellow);
+        border-bottom: solid 1px var(--border-color-hover);
     }
 
     .requirement-checks__list {
@@ -117,72 +99,84 @@ function detail(check: RequirementCheck) {
     }
 
     .requirement-check {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
         align-items: center;
-        gap: var(--space-2xs) var(--space-s);
+        column-gap: var(--space-xs);
         min-height: var(--space-xl);
         padding-block: var(--space-3xs);
-        border-bottom: solid 1px var(--border-color);
+        border-bottom: solid 1px var(--border-color-hover);
     }
 
+    // A tick in yellow once met, a ring while a required one is still to go,
+    // and a dashed ring for what we can't check or don't need.
     .requirement-check__icon {
-        flex: none;
-        display: inline-flex;
         width: var(--space-m);
         height: var(--space-m);
-        color: var(--faded);
+        stroke: var(--faded);
 
-        svg {
-            width: 100%;
-            height: 100%;
+        circle {
+            stroke-dasharray: 3.3 3.3;
         }
     }
 
-    .requirement-check[data-status='met'] .requirement-check__icon,
-    .requirement-check[data-status='met'] .requirement-check__detail {
-        color: var(--green);
+    [data-status='met'] .requirement-check__icon {
+        stroke: var(--background);
+
+        circle {
+            fill: var(--fleet-yellow);
+            stroke: var(--fleet-yellow);
+            stroke-dasharray: none;
+        }
     }
 
-    .requirement-check[data-status='training'] .requirement-check__icon,
-    .requirement-check[data-status='training'] .requirement-check__detail {
-        color: var(--fleet-yellow);
+    [data-importance='required'][data-status='training'] .requirement-check__icon,
+    [data-importance='required'][data-status='unmet'] .requirement-check__icon {
+        stroke: var(--fleet-yellow);
+
+        circle {
+            stroke-dasharray: none;
+        }
     }
 
     .requirement-check__text {
-        flex: 1 1 16rem;
-        min-width: 0;
         color: var(--highlight);
-    }
-
-    .requirement-check__evidence {
-        flex: 0 1 auto;
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2xs);
-    }
-
-    .requirement-check__ships {
-        display: inline-flex;
-        gap: var(--space-3xs);
-
-        img {
-            display: block;
-        }
-
-        .is-dim {
-            opacity: 0.35;
-        }
     }
 
     .requirement-check__detail {
         font-size: var(--step--1);
         font-weight: 600;
-        color: var(--faded);
+        color: var(--fleet-yellow);
     }
 
-    .requirement-check__plan {
-        font-size: var(--step--1);
+    .requirement-check__ship {
+        grid-column: 4;
+        display: block;
+        width: var(--space-l);
+        height: var(--space-l);
+    }
+
+    // The detail goes under the text, beside the picture.
+    @media (max-width: 48rem) {
+        .requirement-check {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+        }
+
+        .requirement-check__icon,
+        .requirement-check__ship {
+            grid-row: 1 / span 2;
+        }
+
+        .requirement-check:not(:has(.requirement-check__detail)) .requirement-check__text {
+            grid-row: 1 / span 2;
+        }
+
+        .requirement-check__detail {
+            grid-column: 2;
+        }
+
+        .requirement-check__ship {
+            grid-column: 3;
+        }
     }
 </style>

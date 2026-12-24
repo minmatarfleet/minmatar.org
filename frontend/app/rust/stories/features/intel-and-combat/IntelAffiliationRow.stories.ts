@@ -32,7 +32,7 @@ type Ctx = { canvasElement: HTMLElement }
 export const SuggestedInferred = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: 'Snuffed Out' })).toHaveAttribute('href', '/intel/affiliations/alliance/99010079/')
+        await expect(canvas.getByRole('link', { name: 'Snuffed Out' })).toHaveAttribute('href', '/intel/affiliations/review/alliance/99010079/')
         await expect(canvas.getByText('Goonswarm Federation')).toBeVisible()
         await expect(canvas.getByText('Pet', { selector: '.intel-affiliation__relation' })).toBeVisible()
         await expect(canvas.getByText('82% confidence')).toBeVisible()
@@ -92,7 +92,7 @@ export const PilotAssociateLikelyBloc = {
     args: { affiliation: affiliation_pilot_associate },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: 'Dead Drop Scout' })).toHaveAttribute('href', '/intel/affiliations/character/2119873420/')
+        await expect(canvas.getByRole('link', { name: 'Dead Drop Scout' })).toHaveAttribute('href', '/intel/affiliations/review/character/2119873420/')
         await expect(canvas.getByText(/On 57 kills with Snuffed Out across 5 months/)).toBeVisible()
         await expect(canvas.getByText('flies from an NPC corporation', { exact: false })).toBeVisible()
         await expect(canvasElement.querySelector('.intel-bloc-tag--likely')).not.toBeNull()

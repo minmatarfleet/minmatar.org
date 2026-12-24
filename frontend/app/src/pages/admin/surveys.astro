@@ -1,0 +1,25 @@
+---
+/** Surveys in Admin: create, open and close them, and read the results. Pilots fill theirs in at /surveys/. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates, can } from '@helpers/gates'
+import { load_surveys_page } from '@helpers/fetching/surveys_page'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'surveys.manage')) return HTTP_404_Not_Found()
+
+const data = await load_surveys_page(Astro.request, auth_token, true)
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import SurveyCampaigns from '@components/blocks/SurveyCampaigns.astro'
+---
+
+<AdminPage screen="surveys" page_title={t('manage.screen_surveys')} components={{ alert_dialog: true }}>
+    <SurveyCampaigns data={data} can_manage={true} can_view_results={can(gates, 'surveys.results.view')} />
+</AdminPage>

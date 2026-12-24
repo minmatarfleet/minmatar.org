@@ -14,6 +14,7 @@ const {
 
 import { corporation_logo_items, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
 import type { CorporationLogoItem } from '@helpers/corporations/showcase'
+import { QUIZ_PATH } from '@helpers/corporations/quiz'
 import { get_alliance_logo } from '@helpers/eve_image'
 
 const slides = showcase_corporations(corporations)
@@ -54,35 +55,8 @@ import Wrapper from '@components/compositions/Wrapper.astro';
 import Button from '@components/blocks/Button.astro';
 import Carousel from '@components/blocks/Carousel.astro';
 import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro';
-import CorporationSilhouetteSlide from '@components/blocks/CorporationSilhouetteSlide.astro';
-import RattiniSlide from '@components/blocks/RattiniSlide.astro';
-import L34RnSlide from '@components/blocks/L34rnSlide.astro';
-import SoltechArmadaSlide from '@components/blocks/SoltechArmadaSlide.astro';
-import StraylightSystemsSlide from '@components/blocks/StraylightSystemsSlide.astro';
-import TheDarkTribeSlide from '@components/blocks/TheDarkTribeSlide.astro';
-import TheMinistryOfUngentlemanlyWarfareincSlide from '@components/blocks/TheMinistryOfUngentlemanlyWarfareincSlide.astro';
-import BansheeSquadronSlide from '@components/blocks/BansheeSquadronSlide.astro';
-import SolarisExpeditionaryCorps from '@components/blocks/SolarisExpeditionaryCorps.astro';
-import MinmatarExtractionCompany from '@components/blocks/MinmatarExtractionCompany.astro';
-import EveryLittleHelpSlide from '@components/blocks/EveryLittleHelpSlide.astro';
-import WizardsAndWarlocksSlide from '@components/blocks/WizardsAndWarlocksSlide.astro';
+import CorporationShowcaseSlide from '@components/blocks/CorporationShowcaseSlide.astro';
 import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
-
-// A corporation with its own art has its own slide; the rest get silhouettes.
-const SLIDES = {
-    'Rattini Tribe': RattiniSlide,
-    'Minmatar Fleet Academy': L34RnSlide,
-    'Soltech Armada': SoltechArmadaSlide,
-    'Straylight Systems': StraylightSystemsSlide,
-    'The Dark Tribe': TheDarkTribeSlide,
-    'The Ministry Of Ungentlemanly Warfare inc.': TheMinistryOfUngentlemanlyWarfareincSlide,
-    'Every Little Helps.': EveryLittleHelpSlide,
-    'Banshee Squadron': BansheeSquadronSlide,
-    'Solaris Expeditionary Corps': SolarisExpeditionaryCorps,
-    'Wizards And Warlocks': WizardsAndWarlocksSlide,
-    'Minmatar Extraction Company': MinmatarExtractionCompany,
-}
-const slide_for = (name: string) => SLIDES[name as keyof typeof SLIDES] ?? CorporationSilhouetteSlide
 ---
 
 {slides.length > 0 ?
@@ -102,18 +76,11 @@ const slide_for = (name: string) => SLIDES[name as keyof typeof SLIDES] ?? Corpo
                 navigation={false}
                 control_id='corporations'
             >
-                {slides.map((corporation, index) => {
-                    const Slide = slide_for(corporation.corporation_name)
-                    const mirrored = index % 2 === 1
-                    return (
-                        <div class="swiper-slide" data-hash={items[index].hash}>
-                            {Slide === CorporationSilhouetteSlide
-                                ? <CorporationSilhouetteSlide corporation={corporation} mirror_slide={mirrored} />
-                                : <Slide corporation={corporation} picture_placement={mirrored ? 'right' : 'left'} />
-                            }
-                        </div>
-                    )
-                })}
+                {slides.map((corporation, index) => (
+                    <div class="swiper-slide" data-hash={items[index].hash}>
+                        <CorporationShowcaseSlide corporation={corporation} mirrored={index % 2 === 1} />
+                    </div>
+                ))}
                 <div class="swiper-slide" data-hash={associates.hash}>
                     <AssociatesSlide id="associates-alliance" mirror_slide={slides.length % 2 === 1} />
                 </div>
@@ -123,6 +90,7 @@ const slide_for = (name: string) => SLIDES[name as keyof typeof SLIDES] ?? Corpo
         <div class="[ dock ]">
             <CorporationLogoRow items={items} controls={true} />
             <div class="[ dock-link ]">
+                <Button narrow href={translatePath(QUIZ_PATH)}>{t('corporations.quiz.take')}</Button>
                 <Button variant="primary" href={items[0].href} x-bind:href="links[active]">
                     <span x-text="labels[active]">{link_labels[0]}</span>
                 </Button>
@@ -201,6 +169,8 @@ const slide_for = (name: string) => SLIDES[name as keyof typeof SLIDES] ?? Corpo
 
         .dock-link {
             display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-2xs);
             padding-inline: var(--space-2xs);
         }
     }

@@ -1,0 +1,17 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { BUYBACK_HISTORY_MIN_WIDTH, BUYBACK_HISTORY_TEMPLATE, buyback_history_columns } from '@helpers/buyback_history_columns'
+
+import DataGridSkeleton from '@components/blocks/DataGridSkeleton.astro'
+---
+
+<DataGridSkeleton
+    variant="ledger"
+    stack={true}
+    media={[2]}
+    min_width={BUYBACK_HISTORY_MIN_WIDTH}
+    template={BUYBACK_HISTORY_TEMPLATE}
+    columns={buyback_history_columns(t)}
+/>

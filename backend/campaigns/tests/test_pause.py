@@ -15,7 +15,7 @@ from campaigns.models import (
     CampaignSystemSnapshot,
     CampaignWeekTarget,
 )
-from campaigns.services import awards, plan
+from campaigns.services import plan
 from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import (
     auth_headers,
@@ -81,11 +81,10 @@ class PausedCampaignTestCase(TestCase):
         self.assertEqual(attribute_feed_killmail(mail), 1)
         self.assertTrue(CampaignKillmail.objects.filter(killmail_id=11))
 
-    def test_no_targets_orders_or_week_awards(self):
+    def test_no_targets_or_orders(self):
         self.assertEqual(plan.propose_week(self.campaign), 0)
         self.assertFalse(CampaignWeekTarget.objects.exists())
         self.assertEqual(plan.generate_orders(self.campaign), 0)
-        self.assertEqual(awards.close_week(self.campaign), 0)
 
 
 class PausedOverlayTestCase(TestCase):

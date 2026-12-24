@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-/** The three rules of SRP. In a dialog they stack; on the SRP page they sit side by side. */
+/** The three rules of SRP. `srp-rules--stacked` puts them one under the other, for a dialog. */
 interface Props {
     [propName: string]: any;
 }

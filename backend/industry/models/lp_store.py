@@ -23,6 +23,14 @@ class IndustryLoyaltyPoint(models.Model):
             "allow. Also used when planning navy BPC costs."
         ),
     )
+    sell_isk_per_lp = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "ISK/LP buyers pay us, before volume discounts. Leave empty to "
+            "not sell this LP."
+        ),
+    )
     express_isk_per_lp = models.PositiveIntegerField(
         null=True,
         blank=True,
@@ -39,14 +47,6 @@ class IndustryLoyaltyPoint(models.Model):
         help_text=(
             "Percent of the LP's price added when we turn the LP into "
             "blueprints for a buyer. Applies to new orders."
-        ),
-    )
-    lp_for_sale = models.PositiveBigIntegerField(
-        null=True,
-        blank=True,
-        help_text=(
-            "LP we can send buyers now. Goes down as orders are filled. "
-            "Leave empty to not say how much we have."
         ),
     )
     purchase_contract_to = models.CharField(
@@ -87,6 +87,7 @@ class IndustryLoyaltyPoint(models.Model):
     _PRICE_TIERS = (
         ("default_isk_per_lp", "standard"),
         ("express_isk_per_lp", "express"),
+        ("sell_isk_per_lp", "selling"),
         ("conversion_fee_percent", "conversion_fee"),
     )
 
@@ -121,6 +122,30 @@ class IndustryLoyaltyPoint(models.Model):
                 new_isk_per_lp=new,
                 changed_by=self.history_changed_by,
             )
+
+
+class IndustryLoyaltyPointVolumeDiscount(models.Model):
+    """A lower selling price for a whole order of at least ``from_lp``."""
+
+    loyalty_point = models.ForeignKey(
+        IndustryLoyaltyPoint,
+        on_delete=models.CASCADE,
+        related_name="volume_discounts",
+    )
+    from_lp = models.PositiveBigIntegerField()
+    isk_per_lp = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["from_lp"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["loyalty_point", "from_lp"],
+                name="lp_volume_discount_once",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.isk_per_lp} ISK/LP from {self.from_lp:,} LP"
 
 
 class IndustryLoyaltyPointAccount(models.Model):
@@ -250,8 +275,8 @@ class IndustryLoyaltyPointPriceHistory(models.Model):
         max_length=16,
         default="standard",
         help_text=(
-            "What changed: standard, express, or conversion_fee (a percent, "
-            "not ISK/LP)."
+            "What changed: standard, express, selling (what buyers pay us), "
+            "or conversion_fee (a percent, not ISK/LP)."
         ),
     )
     old_isk_per_lp = models.PositiveIntegerField(null=True, blank=True)

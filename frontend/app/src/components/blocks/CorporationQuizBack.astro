@@ -1,0 +1,46 @@
+---
+/** The quiz's way back: a link to the page before it, or a button to the question before. */
+interface Props {
+    href?: string;
+    [propName: string]: any;
+}
+
+const { href, ...attributes } = Astro.props
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<StylessButton class="[ corporation-quiz-back ]" href={href} type={href ? undefined : 'button'} {...attributes}>
+    <CaretIcon aria-hidden="true" />
+    <slot />
+</StylessButton>
+
+<style lang="scss" is:global>
+    .corporation-quiz-back {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block: var(--space-2xs);
+        font-size: var(--step--1);
+        font-weight: 500;
+        color: var(--foreground);
+        text-decoration: none;
+        cursor: pointer;
+
+        svg {
+            transform: rotate(90deg);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+</style>

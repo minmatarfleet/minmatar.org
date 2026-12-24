@@ -1,0 +1,53 @@
+---
+/**
+ * One corporation's settings in Admin: the sections of its page's Settings
+ * tab (helpers/corporations/settings_nav.ts). A CEO with nothing else to
+ * manage has the sections in the list on the left; others get them as tabs.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates } from '@helpers/gates'
+import { admin_corporation_path, has_own_nav } from '@helpers/admin'
+import { corporation_returned_section, corporation_settings_groups } from '@helpers/corporations/settings_nav'
+import { get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
+import type { CorporationInfo } from '@dtypes/api.minmatar.org'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+
+const corporation_id = parseInt(Astro.params.corporation_id ?? '')
+if (Number.isNaN(corporation_id)) return HTTP_404_Not_Found()
+const [access, corporation] = await Promise.all([
+    get_corporation_member_access(auth_token, corporation_id).catch(() => null),
+    get_corporation_info(corporation_id, auth_token).catch(() => null) as Promise<CorporationInfo | null>,
+])
+if (!corporation || !access?.can_edit_settings) return HTTP_404_Not_Found()
+
+const sections = corporation_settings_groups(t, translatePath, {
+    corporation,
+    params: Astro.url.searchParams,
+    href: (section) => translatePath(admin_corporation_path(corporation_id, section)),
+}).flatMap((group) => group.items)
+const requested = corporation_returned_section(Astro.url.searchParams) ?? Astro.url.searchParams.get('section')
+const section = sections.find((item) => item.id === requested) ?? sections[0]
+const own_nav = has_own_nav(await get_gates(Astro))
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+---
+
+<AdminPage
+    current={{ corporation_id, section: section.id }}
+    page_title={corporation.corporation_name}
+    heading={own_nav ? false : corporation.corporation_name}
+    components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
+    tabs={own_nav ? undefined : sections.map(({ id, label, href }) => ({ id, label, href }))}
+    active_tab={section.id}
+>
+    <LazyPartial url={section.url ?? ''}>
+        <p class="[ manage-muted ]">{t('loading')}</p>
+    </LazyPartial>
+</AdminPage>

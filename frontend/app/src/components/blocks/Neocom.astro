@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { GateContext } from '@helpers/gates'
+import { can_open_admin, on_admin_page } from '@helpers/admin'
 import { get_neocom_sections } from '@helpers/neocom'
 
 interface Props {
@@ -16,8 +17,9 @@ const {
 } = Astro.props
 
 // Every signed-in pilot has Tasks; its count (what needs them) loads lazily.
-// The manage screens moved to the Tasks Settings tab.
+// The gear opens Admin, for people who manage something.
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import CogIcon from '@components/icons/buttons/CogIcon.astro'
 import ManageEvEIcon from '@components/icons/ManageEvEIcon.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
@@ -37,6 +39,7 @@ const time =  `${hour < 10 ? '0' : ''}${hour}:${minute < 10 ? '0' : ''}${minute}
 
 const page = Astro.url.pathname
 const sections = get_neocom_sections(gates, page, translatePath)
+const on_admin = on_admin_page(page, translatePath)
 ---
 
 {/* The desktop sidebar. Below 890px PhoneMenu takes over and only the page loader shows from here. */}
@@ -87,7 +90,7 @@ const sections = get_neocom_sections(gates, page, translatePath)
                     </NeocomButton>
                     {authenticated &&
                         <NeocomButton
-                            active={page.startsWith(translatePath('/tasks')) || page.startsWith(translatePath('/manage'))}
+                            active={page.startsWith(translatePath('/tasks')) && !on_admin}
                             title='neocom.tasks'
                             description='tasks.neocom_description'
                             href={translatePath('/tasks/')}
@@ -101,6 +104,16 @@ const sections = get_neocom_sections(gates, page, translatePath)
                                 swap="outerHTML"
                                 indicator={false}
                             />
+                        </NeocomButton>
+                    }
+                    {can_open_admin(gates) &&
+                        <NeocomButton
+                            active={on_admin}
+                            title='admin.page_title'
+                            description='admin.description'
+                            href={translatePath('/admin/')}
+                        >
+                            <span class="[ neocom-gear ]"><CogIcon /></span>
                         </NeocomButton>
                     }
                 </Flexblock>
@@ -124,6 +137,11 @@ const sections = get_neocom_sections(gates, page, translatePath)
 </header>
 
 <style lang="scss">
+    .neocom-gear {
+        display: flex;
+        color: var(--highlight);
+    }
+
     .neocom {
         position: fixed;
         z-index: var(--neocom-z-index);

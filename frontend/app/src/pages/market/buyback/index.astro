@@ -5,6 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { get_buyback_settings } from '@helpers/api.minmatar.org/buybacks'
 import { get_gates, can } from '@helpers/gates'
+import { buyback_tabs } from '@helpers/page_tabs'
 import type { BuybackSettings } from '@dtypes/api.minmatar.org'
 
 let settings: BuybackSettings | null = null
@@ -36,13 +37,11 @@ if (Astro.cookies.has('buyback_contract_error')) {
 
 import Viewport from '@layouts/Viewport.astro';
 import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import BuybackInfo from '@components/blocks/BuybackInfo.astro';
@@ -53,7 +52,6 @@ import Markdown from '@components/blocks/Markdown.astro'
 import Steps from '@components/blocks/Steps.astro'
 
 const page_title = t('buyback.page_title');
-const leading_text = settings?.leading_text?.trim() || ''
 ---
 
 <Viewport
@@ -71,42 +69,33 @@ const leading_text = settings?.leading_text?.trim() || ''
             scrollable: true,
             overlay: true
         }}
+        data-spacing="compact"
         x-data={`{
+            steps: false,
             init() {
                 ${alert ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
             }
         }`}
     >
-        <Flexblock slot="header" class="[ w-full ]">
-            <FlexInline justification='space-between' class="[ w-full ]">
-                <FlexInline>
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                </FlexInline>
-                <PageActions>
-                    <Button href={translatePath('/market/buyback/stocks/')}>
-                        {t('view_buyback_stocks')}
-                    </Button>
-                    <Button href={translatePath('/market/buyback/contracts/')}>
-                        {t('view_buyback_contracts')}
-                    </Button>
-                    {can_manage_buyback &&
-                        <Button href={translatePath('/market/buyback/settings/')} outline={true}>
-                            {t('buyback.settings.link')}
-                        </Button>
-                    }
-                </PageActions>
-            </FlexInline>
-        </Flexblock>
+        <PageHeading
+            slot="header"
+            title={page_title}
+            tabs={buyback_tabs(t, translatePath, can_manage_buyback)}
+            tabs_label={t('page_tabs.buyback_label')}
+            active_tab="sell"
+        />
 
-        <Flexblock gap='var(--space-xl)'>
+        <Flexblock gap="var(--space-m)">
             {settings?.active &&
                 <TextBox>
-                    <Markdown markdown={t('buyback.faq.1_text')} />
+                    <div class="[ buyback-sell__intro ]"><Markdown markdown={t('buyback.faq.1_text')} /></div>
+                    <p class="[ buyback-sell__intro--phone ]">{t('buyback.intro_short')}</p>
                 </TextBox>
 
                 <Grid
+                    id="buyback-steps"
+                    class="[ buyback-sell__steps ]"
+                    x-bind:class="{ 'is-open': steps }"
                     row_gap='var(--space-xs)'
                     column_gap='0'
                     min_item_width='12rem'
@@ -162,6 +151,16 @@ const leading_text = settings?.leading_text?.trim() || ''
                             <Button variant="primary" x-bind:disabled="submitted" type="submit">{t('buyback.form.submit')}</Button>
                         </Flexblock>
                     </form>
+                    <Button
+                        class="[ buyback-sell__how ]"
+                        variant="tertiary"
+                        type="button"
+                        aria-controls="buyback-steps"
+                        x-bind:aria-expanded="steps.toString()"
+                        x-on:click="steps = !steps"
+                    >
+                        {t('buyback.how_it_works')}
+                    </Button>
                 </Flexblock>
             }
 
@@ -171,8 +170,6 @@ const leading_text = settings?.leading_text?.trim() || ''
                 </ComponentBlock>
                 :
                 <>
-                    <hr class="[ border-bottom ]" />
-
                     {settings && !settings.active &&
                         <ComponentBlock>
                             <p>{t('buyback.inactive')}</p>
@@ -203,5 +200,28 @@ const leading_text = settings?.leading_text?.trim() || ''
         max-height: 90px;
         min-height: 90px;
         transition: var(--normal-transition);
+    }
+
+    .buyback-sell__intro--phone {
+        display: none;
+    }
+
+    :global(html .buyback-sell__how) {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .buyback-sell__intro {
+            display: none;
+        }
+
+        .buyback-sell__intro--phone,
+        :global(html .buyback-sell__how) {
+            display: block;
+        }
+
+        :global(html .buyback-sell__steps:not(.is-open)) {
+            display: none;
+        }
     }
 </style>

@@ -1,0 +1,46 @@
+---
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return HTTP_403_Forbidden()
+
+import type { PilotDeploymentDetail } from '@dtypes/api.minmatar.org'
+import { get_pilot_deployment } from '@helpers/api.minmatar.org/achievements'
+
+const character_id = Number(Astro.url.searchParams.get('character_id'))
+const code = Astro.url.searchParams.get('deployment') ?? ''
+if (!Number.isInteger(character_id) || character_id <= 0 || !code) return HTTP_404_Not_Found()
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let deployment: PilotDeploymentDetail | null = null
+let fetch_error: Error | false = false
+try {
+    deployment = await get_pilot_deployment(auth_token, character_id, code)
+} catch (error) {
+    if (error.cause === 403) return HTTP_403_Forbidden()
+    if (error.cause === 404) return HTTP_404_Not_Found()
+    fetch_error = error
+}
+
+import { query_string } from '@helpers/string'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import DeploymentWindow from '@components/blocks/achievements/DeploymentWindow.astro'
+---
+
+{deployment
+    ? <DeploymentWindow deployment={deployment} character_id={character_id} />
+    : <div class="[ p-(--space-m) ]">
+        <ErrorRefetch
+            args={{
+                partial: `${translatePath('/partials/pilot_deployment_component/')}?${query_string({ character_id, deployment: code })}`,
+                error: fetch_error as Error,
+                delay: delay,
+            }}
+        />
+    </div>
+}

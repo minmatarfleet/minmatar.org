@@ -1,9 +1,8 @@
-"""A tribe group's timezone chief seats (US, EU).
+"""A tribe group's chiefs: any number, each with their own timezones.
 
-Every seated chief leads the group: they manage it, use tribe-chief
-features (freight.manage, #3113), and get the group's pings. Pilots
-volunteer for one seat; the executor appoints into that seat; superusers
-fill or empty any seat.
+Every chief leads the group: they manage it, use tribe-chief features
+(freight.manage, #3113), and get the group's pings. The group's target is how
+many it wants: while it has fewer, seats show as open and take volunteers.
 """
 
 import importlib
@@ -11,8 +10,10 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
+from django.db import connection
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.testing import make_token
@@ -28,12 +29,12 @@ from groups.management.commands.sync_pilot_features import (
 from groups.models import PilotFeature
 from timezones.models import PilotTimezone
 from tribes.helpers import user_can_manage_group
-from tribes.helpers.chief_regions import home_region, pick_region
 from tribes.helpers.chiefs import (
     ChiefResolver,
     ChiefVolunteerError,
     appoint,
     set_chief,
+    set_chief_target,
     volunteer,
 )
 from tribes.models import (
@@ -76,7 +77,7 @@ def _veteran(user, *groups, days=40):
         )
 
 
-def _pilot(username, character_id, home=None):
+def _pilot(username, character_id, home=None, brackets=None):
     user = User.objects.create_user(username=username)
     # Volunteering takes the same right as applying (tribes.apply).
     user.user_permissions.add(
@@ -95,24 +96,11 @@ def _pilot(username, character_id, home=None):
         PilotTimezone.objects.create(
             user=user,
             home=home,
+            brackets=brackets or [f"{home}TZ"],
             assessed_at=timezone.now(),
             changed_at=timezone.now(),
         )
     return user
-
-
-class ChiefRegionTests(TestCase):
-    def test_home_region_reads_home_then_brackets(self):
-        self.assertEqual(home_region("EU", ["USTZ"]), "EU")
-        self.assertEqual(home_region(None, ["AUTZ+", "EUTZ"]), "EU")
-        self.assertIsNone(home_region("AU", ["AUTZ"]))
-        self.assertIsNone(home_region("", []))
-
-    def test_pick_region_prefers_free_own_seat(self):
-        self.assertEqual(pick_region("EU", set()), "EU")
-        self.assertEqual(pick_region("EU", {"EU"}), "US")
-        self.assertEqual(pick_region(None, {"US"}), "EU")
-        self.assertIsNone(pick_region("AU", {"US", "EU"}))
 
 
 @override_settings(ALLIANCE_EXECUTOR_CHARACTER_ID=EXECUTOR_CHARACTER_ID)
@@ -141,10 +129,10 @@ class ChiefSeatTests(TestCase):
             tribe=self.tribe, name="Freighters", code="supply.seats"
         )
         TribeGroupChief.objects.create(
-            tribe_group=self.group, region="US", user=self.us_chief
+            tribe_group=self.group, user=self.us_chief
         )
         TribeGroupChief.objects.create(
-            tribe_group=self.group, region="EU", user=self.eu_chief
+            tribe_group=self.group, user=self.eu_chief
         )
         for pilot in (
             self.us_chief,
@@ -154,12 +142,16 @@ class ChiefSeatTests(TestCase):
         ):
             _veteran(pilot, self.group)
 
-    def _regions(self):
-        return dict(
+    def _chiefs(self):
+        return list(
             TribeGroupChief.objects.filter(tribe_group=self.group).values_list(
-                "region", "user_id"
+                "user_id", flat=True
             )
         )
+
+    def _target(self, target):
+        self.group.chief_target = target
+        self.group.save()
 
     def test_every_seated_chief_manages_the_group(self):
         self.assertTrue(user_can_manage_group(self.us_chief, self.group))
@@ -212,108 +204,113 @@ class ChiefSeatTests(TestCase):
         notified = {call.args[0] for call in notify.call_args_list}
         self.assertEqual(notified, {self.us_chief, self.eu_chief})
 
-    def test_volunteer_takes_their_own_open_seat(self):
-        TribeGroupChief.objects.filter(region="EU").delete()
-        offer = volunteer(self.eu_pilot, self.tribe, self.group)
-        self.assertEqual(offer.region, "EU")
-
-    def test_volunteer_falls_back_to_a_free_seat(self):
-        TribeGroupChief.objects.filter(region="US").delete()
-        offer = volunteer(self.eu_pilot, self.tribe, self.group)
-        self.assertEqual(offer.region, "US")
-
-    def test_an_au_pilot_volunteers_for_a_free_seat(self):
-        TribeGroupChief.objects.filter(region="EU").delete()
+    def test_volunteer_when_the_group_wants_more_chiefs(self):
+        self._target(3)
         offer = volunteer(self.au_pilot, self.tribe, self.group)
-        self.assertEqual(offer.region, "EU")
+        self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_PENDING)
 
-    def test_there_is_no_au_seat_to_volunteer_for(self):
-        TribeGroupChief.objects.filter(region="EU").delete()
-        with self.assertRaises(ChiefVolunteerError):
-            volunteer(self.au_pilot, self.tribe, self.group, region="AU")
-
-    def test_volunteer_cannot_pick_a_filled_seat(self):
-        with self.assertRaises(ChiefVolunteerError):
-            volunteer(self.au_pilot, self.tribe, self.group, region="EU")
-
-    def test_a_chief_cannot_volunteer_for_another_seat(self):
-        TribeGroupChief.objects.filter(region="EU").delete()
-        with self.assertRaises(ChiefVolunteerError):
-            volunteer(self.us_chief, self.tribe, self.group, region="EU")
-
-    def test_full_group_takes_no_volunteers(self):
+    def test_a_group_at_its_target_takes_no_volunteers(self):
         with self.assertRaises(ChiefVolunteerError):
             volunteer(self.au_pilot, self.tribe, self.group)
 
-    def test_appoint_fills_the_offers_seat_and_keeps_the_others(self):
-        TribeGroupChief.objects.filter(tribe_group=self.group).delete()
-        us_offer = volunteer(self.au_pilot, self.tribe, self.group)
-        eu_offer = volunteer(self.eu_pilot, self.tribe, self.group)
-        self.assertEqual((us_offer.region, eu_offer.region), ("US", "EU"))
-
-        appoint(us_offer, self.executor)
-
-        self.assertEqual(self._regions(), {"US": self.au_pilot.pk})
-        eu_offer.refresh_from_db()
-        self.assertEqual(eu_offer.status, TribeChiefVolunteer.STATUS_PENDING)
-        self.assertTrue(
-            self.group.memberships.filter(
-                user=self.au_pilot, status="active"
-            ).exists()
-        )
-
-    def test_appoint_places_an_offer_without_a_seat_in_a_free_one(self):
-        TribeGroupChief.objects.filter(region="EU").delete()
-        offer = TribeChiefVolunteer.objects.create(
-            tribe=self.tribe, tribe_group=self.group, user=self.au_pilot
-        )
-        appoint(offer, self.executor)
-        self.assertEqual(self._regions()["EU"], self.au_pilot.pk)
-
-    def test_appoint_refuses_an_offer_without_a_seat_when_both_are_full(self):
-        offer = TribeChiefVolunteer.objects.create(
-            tribe=self.tribe, tribe_group=self.group, user=self.au_pilot
-        )
+    def test_a_chief_cannot_volunteer_again(self):
+        self._target(3)
         with self.assertRaises(ChiefVolunteerError):
-            appoint(offer, self.executor)
+            volunteer(self.us_chief, self.tribe, self.group)
 
-    def test_a_leftover_au_chief_does_not_manage_the_group(self):
-        TribeGroupChief.objects.create(
-            tribe_group=self.group, region="AU", user=self.au_pilot
+    def test_appoint_keeps_other_offers_until_the_target_is_met(self):
+        self._target(4)
+        self.member.user_permissions.set(self.au_pilot.user_permissions.all())
+        _veteran(self.member, self.group)
+        offers = [
+            volunteer(pilot, self.tribe, self.group)
+            for pilot in (self.au_pilot, self.eu_pilot, self.member)
+        ]
+
+        appoint(offers[0], self.executor)
+        offers[1].refresh_from_db()
+        self.assertEqual(offers[1].status, TribeChiefVolunteer.STATUS_PENDING)
+
+        appoint(offers[1], self.executor)
+        offers[2].refresh_from_db()
+        self.assertEqual(offers[2].status, TribeChiefVolunteer.STATUS_CLOSED)
+        self.assertEqual(
+            self._chiefs(),
+            [
+                self.us_chief.pk,
+                self.eu_chief.pk,
+                self.au_pilot.pk,
+                self.eu_pilot.pk,
+            ],
         )
-        self.assertFalse(user_can_manage_group(self.au_pilot, self.group))
 
-    def test_superuser_fills_a_seat_by_region(self):
+    def test_two_chiefs_can_share_a_timezone(self):
+        set_chief(self.superuser, self.tribe, self.group, self.eu_pilot)
+        self.assertEqual(
+            self._chiefs(),
+            [self.us_chief.pk, self.eu_chief.pk, self.eu_pilot.pk],
+        )
+        self.assertTrue(user_can_manage_group(self.eu_pilot, self.group))
+
+    def test_adding_a_chief_twice_changes_nothing(self):
+        set_chief(self.superuser, self.tribe, self.group, self.eu_chief)
+        self.assertEqual(len(self._chiefs()), 2)
+
+    def test_swap_replaces_only_the_named_chief(self):
         set_chief(
-            self.superuser, self.tribe, self.group, self.au_pilot, region="EU"
+            self.superuser,
+            self.tribe,
+            self.group,
+            self.au_pilot,
+            replaces=self.us_chief,
         )
-        self.assertEqual(self._regions()["EU"], self.au_pilot.pk)
+        self.assertEqual(self._chiefs(), [self.eu_chief.pk, self.au_pilot.pk])
 
-    def test_superuser_cannot_fill_an_au_seat(self):
+    def test_swap_for_another_chief_is_refused(self):
         with self.assertRaises(ChiefVolunteerError):
             set_chief(
                 self.superuser,
                 self.tribe,
                 self.group,
-                self.au_pilot,
-                region="AU",
+                self.eu_chief,
+                replaces=self.us_chief,
             )
-        self.assertNotIn(self.au_pilot.pk, self._regions().values())
+        self.assertEqual(len(self._chiefs()), 2)
 
-    def test_superuser_moves_a_chief_to_another_seat(self):
-        TribeGroupChief.objects.filter(region="US").delete()
-        set_chief(
-            self.superuser, self.tribe, self.group, self.eu_chief, region="US"
-        )
-        self.assertEqual(self._regions(), {"US": self.eu_chief.pk})
-
-    def test_superuser_empties_one_seat(self):
-        set_chief(self.superuser, self.tribe, self.group, None, region="US")
-        self.assertEqual(self._regions(), {"EU": self.eu_chief.pk})
-
-    def test_emptying_a_group_seat_needs_a_region(self):
+    def test_removing_names_the_chief(self):
         with self.assertRaises(ChiefVolunteerError):
             set_chief(self.superuser, self.tribe, self.group, None)
+        with self.assertRaises(ChiefVolunteerError):
+            set_chief(
+                self.superuser,
+                self.tribe,
+                self.group,
+                None,
+                replaces=self.member,
+            )
+        set_chief(
+            self.superuser,
+            self.tribe,
+            self.group,
+            None,
+            replaces=self.us_chief,
+        )
+        self.assertEqual(self._chiefs(), [self.eu_chief.pk])
+
+    def test_lowering_the_target_closes_offers_and_keeps_chiefs(self):
+        self._target(3)
+        offer = volunteer(self.au_pilot, self.tribe, self.group)
+        set_chief_target(self.superuser, self.group, 1)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_CLOSED)
+        self.assertEqual(len(self._chiefs()), 2)
+
+    def test_target_change_that_leaves_a_seat_open_keeps_offers(self):
+        self._target(5)
+        offer = volunteer(self.au_pilot, self.tribe, self.group)
+        set_chief_target(self.superuser, self.group, 3)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_PENDING)
 
 
 @override_settings(ALLIANCE_EXECUTOR_CHARACTER_ID=EXECUTOR_CHARACTER_ID)
@@ -330,52 +327,137 @@ class ChiefSeatApiTests(TestCase):
             tribe=self.tribe, name="Dreads", code="capitals.seat-dreads"
         )
         TribeGroupChief.objects.create(
-            tribe_group=self.group, region="US", user=self.us_chief
+            tribe_group=self.group, user=self.us_chief
         )
         TribeGroupChief.objects.create(
-            tribe_group=self.group, region="EU", user=self.eu_chief
+            tribe_group=self.group, user=self.eu_chief
         )
 
-    def test_group_lists_the_us_and_eu_seats(self):
+    def _get(self, user=None):
+        headers = (
+            {"HTTP_AUTHORIZATION": f"Bearer {make_token(user)}"}
+            if user
+            else {}
+        )
         response = self.client.get(
-            f"/api/tribes/{self.tribe.pk}/groups/{self.group.pk}"
+            f"/api/tribes/{self.tribe.pk}/groups/{self.group.pk}", **headers
         )
         self.assertEqual(response.status_code, 200)
-        body = response.json()
-        self.assertEqual(body["chief"]["character_id"], 94001)
-        self.assertFalse(body["chief_is_interim"])
-        seats = {seat["region"]: seat for seat in body["chiefs"]}
-        self.assertEqual(list(seats), ["US", "EU"])
-        self.assertEqual(seats["EU"]["chief"]["character_id"], 94002)
-        self.assertEqual(seats["EU"]["label"], "EUTZ")
-        self.assertFalse(seats["EU"]["is_open"])
+        return response.json()
 
-    def test_a_leftover_au_seat_is_left_out(self):
-        # Old code can write one between the migration and the rollout.
+    def _put(self, path, user, **data):
+        return self.client.put(
+            f"/api/tribes/{self.tribe.pk}/groups/{self.group.pk}/{path}",
+            data=data,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(user)}",
+        )
+
+    def test_each_chief_shows_their_own_timezones(self):
         TribeGroupChief.objects.create(
             tribe_group=self.group,
-            region="AU",
-            user=_pilot("aussie", 94004),
+            user=_pilot(
+                "aussie", 94005, home="AU", brackets=["EUTZ", "AUTZ", "AUTZ+"]
+            ),
         )
-        response = self.client.get(
-            f"/api/tribes/{self.tribe.pk}/groups/{self.group.pk}"
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, user=_pilot("unknown", 94006)
         )
-        self.assertEqual(response.status_code, 200)
-        regions = [seat["region"] for seat in response.json()["chiefs"]]
-        self.assertEqual(regions, ["US", "EU"])
+        body = self._get()
+        self.assertEqual(body["chief"]["character_id"], 94001)
+        self.assertFalse(body["chief_is_interim"])
+        self.assertEqual(
+            [
+                (
+                    seat["chief"]["character_id"],
+                    seat["label"],
+                    seat["timezones"],
+                )
+                for seat in body["chiefs"]
+            ],
+            [
+                (94001, "USTZ", ["USTZ"]),
+                (94002, "EUTZ", ["EUTZ"]),
+                (94005, "AUTZ", ["AUTZ", "EUTZ"]),
+                (94006, "", []),
+            ],
+        )
 
-    def test_superuser_sets_a_seat_over_the_api(self):
+    def test_the_target_sets_how_many_seats_are_open(self):
+        for target, open_seats in ((0, 0), (1, 0), (2, 0), (5, 3)):
+            with self.subTest(target=target):
+                response = self._put(
+                    "chief-target", self.superuser, chief_target=target
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                body = self._get()
+                self.assertEqual(body["chief_target"], target)
+                self.assertEqual(
+                    [seat["is_open"] for seat in body["chiefs"]],
+                    [False, False] + [True] * open_seats,
+                )
+
+    def test_who_sets_the_target(self):
+        tribe_chief = _pilot("casper", 94007)
+        self.tribe.chief = tribe_chief
+        self.tribe.save()
+        for user, status in ((self.us_chief, 403), (tribe_chief, 200)):
+            with self.subTest(user=user.username):
+                response = self._put("chief-target", user, chief_target=4)
+                self.assertEqual(response.status_code, status)
+        for bad in (-1, 21):
+            with self.subTest(target=bad):
+                response = self._put(
+                    "chief-target", tribe_chief, chief_target=bad
+                )
+                self.assertEqual(response.status_code, 400)
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.chief_target, 4)
+
+    def test_a_hidden_roster_hides_chiefs_names_and_timezones(self):
+        self.group.roster_hidden = True
+        self.group.save()
+        for seat in self._get()["chiefs"]:
+            self.assertIsNone(seat["chief"])
+            self.assertIsNone(seat["user_id"])
+            self.assertEqual((seat["label"], seat["timezones"]), ("", []))
+
+    def test_superuser_adds_swaps_and_removes_over_the_api(self):
         pilot = _pilot("berlin", 94003)
-        response = self.client.put(
-            f"/api/tribes/{self.tribe.pk}/groups/{self.group.pk}/chief",
-            data={"user_id": pilot.pk, "region": "EU"},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {make_token(self.superuser)}",
+        response = self._put("chief", self.superuser, user_id=pilot.pk)
+        self.assertEqual(response.status_code, 200, response.content)
+        other = _pilot("second", 94004)
+        response = self._put(
+            "chief",
+            self.superuser,
+            user_id=other.pk,
+            replaces_user_id=pilot.pk,
         )
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["region"], "EU")
-        self.assertTrue(
-            TribeGroupChief.objects.filter(
-                tribe_group=self.group, region="EU", user=pilot
-            ).exists()
+        response = self._put(
+            "chief", self.superuser, replaces_user_id=self.us_chief.pk
         )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            list(
+                TribeGroupChief.objects.filter(
+                    tribe_group=self.group
+                ).values_list("user_id", flat=True)
+            ),
+            [self.eu_chief.pk, other.pk],
+        )
+
+    def test_list_queries_do_not_grow_with_chiefs(self):
+        url = f"/api/tribes/{self.tribe.pk}/groups"
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(url)
+        for i in range(3):
+            TribeGroupChief.objects.create(
+                tribe_group=self.group,
+                user=_pilot(f"extra{i}", 95000 + i, home="EU"),
+            )
+        with CaptureQueriesContext(connection) as many:
+            body = self.client.get(url).json()
+        self.assertEqual(len(body[0]["chiefs"]), 5)
+        self.assertEqual(len(few), len(many))

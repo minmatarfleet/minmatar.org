@@ -493,6 +493,28 @@ class FreightSettings(models.Model):
         default="",
         help_text="Shown under the quote calculator.",
     )
+    # The Ships tab (docs/freight/ships.md). db_default so the previous
+    # release's inserts work during the deploy.
+    ships_hauler_limit = models.BigIntegerField(
+        default=2_000_000_000,
+        db_default=2_000_000_000,
+        help_text="ISK of ships a new hauler can carry at once.",
+    )
+    ships_program_limit = models.BigIntegerField(
+        default=10_000_000_000,
+        db_default=10_000_000_000,
+        help_text="ISK of ships on the way at once, all haulers together.",
+    )
+    ships_fee_per_m3 = models.PositiveIntegerField(
+        default=50,
+        db_default=50,
+        help_text="ISK a pilot pays per m³ of assembled ship.",
+    )
+    ships_deliver_days = models.PositiveSmallIntegerField(
+        default=3,
+        db_default=3,
+        help_text="Days after leaving that the ships are due.",
+    )
     updated_by = models.ForeignKey(
         "auth.User",
         null=True,
@@ -752,3 +774,228 @@ class FreightDiscountQuote(models.Model):
 
     def __str__(self):
         return f"{self.code_id} quoted at {self.reward}"
+
+
+class ShipHauler(models.Model):
+    """A pilot who offered to carry other pilots' ships in a capital.
+
+    A freight manager checks the first offer; from then on the hauler offers
+    runs without asking. ``max_value`` is their own limit; empty means the
+    limit new haulers get (``FreightSettings.ships_hauler_limit``).
+    """
+
+    class Status(models.TextChoices):
+        CHECKING = "checking", "Waiting for a check"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+        REMOVED = "removed", "Removed"
+
+    user = models.OneToOneField(
+        "auth.User", on_delete=models.CASCADE, related_name="ship_hauler"
+    )
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.CHECKING
+    )
+    max_value = models.BigIntegerField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Ship hauler {self.user_id} ({self.status})"
+
+
+class ShipRun(models.Model):
+    """One trip of a capital that takes other pilots' ships along.
+
+    Pilots only ever see the day it leaves. The hauler never types a time or
+    a route, so there is none to leak. A hauler has one live run at a time;
+    ``freight.ships`` keeps that under its lock (MySQL has no conditional
+    constraint).
+    """
+
+    class Status(models.TextChoices):
+        CHECKING = "checking", "Waiting for a freight manager"
+        OPEN = "open", "Taking bookings"
+        CLOSED = "closed", "Bookings stopped"
+        ARRIVED = "arrived", "Arrived"
+        DONE = "done", "Done"
+        CANCELLED = "cancelled", "Cancelled"
+
+    LOADING = (Status.OPEN, Status.CLOSED)
+    LIVE = (Status.CHECKING, Status.OPEN, Status.CLOSED, Status.ARRIVED)
+
+    hauler = models.ForeignKey(
+        ShipHauler, on_delete=models.CASCADE, related_name="runs"
+    )
+    character = models.ForeignKey(
+        "eveonline.EveCharacter",
+        on_delete=models.CASCADE,
+        related_name="ship_runs",
+    )
+    ship_type_id = models.IntegerField()
+    ship_name = models.CharField(max_length=255)
+    bay_m3 = models.BigIntegerField()
+    origin = models.ForeignKey(
+        "eveonline.EveLocation", on_delete=models.PROTECT, related_name="+"
+    )
+    destination = models.ForeignKey(
+        "eveonline.EveLocation", on_delete=models.PROTECT, related_name="+"
+    )
+    leaves_on = models.DateField()
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.CHECKING
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    arrived_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["status", "leaves_on"])]
+
+    def __str__(self):
+        return f"Ship run {self.pk} by {self.character_id} ({self.status})"
+
+
+class ShipBooking(models.Model):
+    """One character's ships on a run: one contract out, one back.
+
+    It counts against the hauler's and the program's limits from the moment
+    it is booked until it is delivered or cancelled.
+    """
+
+    class Status(models.TextChoices):
+        BOOKED = "booked", "Contract to send"
+        SENT = "sent", "Contract sent"
+        ON_BOARD = "on_board", "On board"
+        RETURNED = "returned", "Contract to accept"
+        DELIVERED = "delivered", "Delivered"
+        CANCELLED = "cancelled", "Cancelled"
+
+    # Holding room, in the order it happens.
+    HOLDING = (
+        Status.BOOKED,
+        Status.SENT,
+        Status.ON_BOARD,
+        Status.RETURNED,
+    )
+    WITH_HAULER = (Status.ON_BOARD, Status.RETURNED)
+
+    class Problem(models.TextChoices):
+        """Why the hauler shouldn't accept the contract."""
+
+        NONE = "", "None"
+        SHIPS = "ships", "Holds other ships than booked"
+        PRICE = "price", "Asks for ISK"
+        CARGO = "cargo", "Holds cargo that isn't allowed"
+        VALUE = "value", "Puts the hauler over the limit"
+        WANTS = "wants", "Asks for items"
+        PLACE = "place", "Is somewhere else"
+
+    run = models.ForeignKey(
+        ShipRun, on_delete=models.CASCADE, related_name="bookings"
+    )
+    pilot = models.ForeignKey(
+        "auth.User", on_delete=models.CASCADE, related_name="ship_bookings"
+    )
+    character = models.ForeignKey(
+        "eveonline.EveCharacter",
+        on_delete=models.CASCADE,
+        related_name="ship_bookings",
+    )
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.BOOKED
+    )
+    # What the pilot pays on delivery, fixed when they book.
+    fee = models.BigIntegerField()
+    value = models.BigIntegerField()
+    m3 = models.BigIntegerField()
+    # What the contract holds, once read: cargo can be worth more than the
+    # ships did when booked, and the larger of the two counts.
+    contents_value = models.BigIntegerField(null=True, blank=True)
+    # EveCharacterContract ids. No foreign keys: mirrors are pruned.
+    contract_id = models.BigIntegerField(null=True, blank=True)
+    return_contract_id = models.BigIntegerField(null=True, blank=True)
+    problem = models.CharField(
+        max_length=16, choices=Problem.choices, blank=True, default=""
+    )
+    # The ships the wrong contract holds, or the cargo, in words.
+    problem_detail = models.CharField(max_length=255, blank=True, default="")
+    # The contract was read and holds what was booked.
+    contract_checked = models.BooleanField(default=False)
+    ticket = models.ForeignKey(
+        "help_tickets.HelpTicket",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    ticket_message_id = models.BigIntegerField(null=True, blank=True)
+    help_asked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status"]),
+            models.Index(fields=["pilot", "status"]),
+        ]
+
+    def __str__(self):
+        return f"Ship booking {self.pk} ({self.status})"
+
+    @property
+    def held_value(self) -> int:
+        """What it counts for against the limits."""
+        return max(self.value, self.contents_value or 0)
+
+
+class ShipBookingItem(models.Model):
+    """One ship of a booking, as it was when booked."""
+
+    booking = models.ForeignKey(
+        ShipBooking, on_delete=models.CASCADE, related_name="items"
+    )
+    item_id = models.BigIntegerField(db_index=True)
+    type_id = models.IntegerField()
+    name = models.CharField(max_length=255)
+    value = models.BigIntegerField()
+    m3 = models.BigIntegerField()
+    fee = models.BigIntegerField()
+
+    def __str__(self):
+        return str(self.name)
+
+
+class ShipHaulWait(models.Model):
+    """A pilot who asked to be told when ships can move: a hauler on a
+    route, or room under the program limit (no route)."""
+
+    user = models.ForeignKey(
+        "auth.User", on_delete=models.CASCADE, related_name="ship_haul_waits"
+    )
+    origin = models.ForeignKey(
+        "eveonline.EveLocation",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    destination = models.ForeignKey(
+        "eveonline.EveLocation",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user_id} waits for a hauler"

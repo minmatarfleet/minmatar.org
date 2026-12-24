@@ -9,6 +9,7 @@
  * dialog the summary's "Get contract instructions" opens.
  */
 import type { FreightQuote } from '@dtypes/api.minmatar.org'
+import type { ContractField } from '@dtypes/layout_components'
 
 interface Props {
     quote:  FreightQuote;
@@ -22,19 +23,12 @@ const { t } = i18n(Astro.url)
 import { number_thousand_separator } from '@helpers/numbers'
 
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import ContractFields from '@components/blocks/freight/ContractFields.astro'
 
 const days = (count: number) => t(count === 1 ? 'freight.calculator.day' : 'freight.calculator.days').replace('~COUNT', String(count))
 const AVAILABILITY_CORPORATION = 'Minmatar Fleet Logistics'
 
-interface Row {
-    key:    string;
-    label:  string;
-    value:  string;
-    /** What Copy puts on the clipboard; none for a field you pick, not type. */
-    copy?:  string;
-}
-
-const rows: Row[] = [
+const rows: ContractField[] = [
     { key: 'type', label: t('freight.quote.instructions_type'), value: t('courier') },
     { key: 'availability', label: t('freight.quote.instructions_availability'), value: `${t('private')} · ${AVAILABILITY_CORPORATION}`, copy: AVAILABILITY_CORPORATION },
     ...(quote.corporation
@@ -60,19 +54,7 @@ const code = quote.discount && !quote.discount.error ? quote.discount.code : nul
 ---
 
 <div class="[ freight-instructions ]">
-    <ol class="[ freight-instructions__rows ]">
-        {rows.map((row, index) =>
-            <li class="[ freight-instructions__row ]">
-                <span class="[ freight-instructions__number ]" aria-hidden="true">{index + 1}</span>
-                <span class="[ freight-instructions__label ]">{row.label}</span>
-                <span class="[ freight-instructions__value ]">{row.value}</span>
-                {row.copy !== undefined
-                    ? <ClipboardButton id={`freight-instruction-${row.key}`} size="sm" color="transparent" iconed={false} aria-label={t('freight.quote.instructions_copy_field').replace('~FIELD', row.label)}>{row.copy}</ClipboardButton>
-                    : <span />
-                }
-            </li>
-        )}
-    </ol>
+    <ContractFields fields={rows} id_prefix="freight-instruction" />
     {note && <p class="[ freight-instructions__note ]">{note}</p>}
     {code && <p class="[ freight-instructions__note ]">{t('freight.quote.instructions_discount_note').replace('~CODE', code)}</p>}
     <ClipboardButton id="freight-instructions-all" size="lg" color="fleet-red" text={t('freight.quote.instructions_copy_all')} class="[ freight-instructions__all ]">{all_text}</ClipboardButton>
@@ -85,62 +67,9 @@ const code = quote.discount && !quote.discount.error ? quote.discount.code : nul
         gap: var(--space-s);
     }
 
-    .freight-instructions__rows {
-        display: flex;
-        flex-direction: column;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .freight-instructions__row {
-        display: grid;
-        grid-template-columns: var(--space-m) minmax(0, 9rem) minmax(0, 1fr) auto;
-        align-items: center;
-        gap: var(--space-xs);
-        padding-block: var(--space-2xs);
-        border-block-end: 1px solid var(--border-color-hover);
-    }
-
-    .freight-instructions__number {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--space-m);
-        height: var(--space-m);
-        border: 1px solid var(--fleet-yellow);
-        border-radius: 50%;
-        color: var(--fleet-yellow);
-        font-size: var(--step--2);
-    }
-
-    .freight-instructions__label {
-        color: var(--faded);
-    }
-
-    .freight-instructions__value {
-        color: var(--highlight);
-        overflow-wrap: anywhere;
-    }
-
     .freight-instructions__note {
         margin: 0;
         color: var(--faded);
         font-size: var(--step--1);
-    }
-
-    @media (max-width: 48rem) {
-        .freight-instructions__row {
-            grid-template-columns: var(--space-m) minmax(0, 1fr) auto;
-        }
-
-        .freight-instructions__value {
-            grid-column: 2;
-        }
-
-        .freight-instructions__row > :last-child {
-            grid-column: 3;
-            grid-row: 1 / span 2;
-        }
     }
 </style>

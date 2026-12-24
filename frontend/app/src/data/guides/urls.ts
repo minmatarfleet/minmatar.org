@@ -15,11 +15,14 @@ export const GUIDE_SLUG_BY_WIKI_PATH: Record<string, string> = {
     'capitals': 'capital-ship-basics',
 }
 
-/** Main in-app hub (navbar, Neocom, certificates + catalog). The canonical Learning page. */
+/** The Learning Center's front page and Guides tab: search, the most read guides and the categories. */
 export const LEARNING_HUB_PATH = '/learning/'
 
-/** Landing for "Learning Center" links (same hub UI); its canonical URL is LEARNING_HUB_PATH. */
-export const LEARNING_CENTER_PATH = '/learning-center/'
+/** The Learning Center's Fleet roles tab. */
+export const FLEET_ROLES_PATH = '/learning/fleet-roles/'
+
+/** Every guide as one list; `?category=` opens it on one category. */
+export const GUIDES_LIST_PATH = '/learning/guides/'
 
 /** SEO landing for "guides" queries (catalog only, self-canonical); its trail starts at LEARNING_HUB_PATH. */
 export const GUIDES_INDEX_PATH = '/guides/'
@@ -30,6 +33,15 @@ export function guidePath(slug: string): string {
 
 export function guideUrl(slug: string): string {
     return `https://my.minmatar.org/learning/guides/${slug}/`
+}
+
+/** A category in an address: "Faction Warfare Ships" is `faction-warfare-ships`. */
+export function category_slug(category: string): string {
+    return category.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+}
+
+export function guide_category_path(category: string): string {
+    return `${GUIDES_LIST_PATH}?category=${category_slug(category)}`
 }
 
 export function certificatePath(slug: string): string {

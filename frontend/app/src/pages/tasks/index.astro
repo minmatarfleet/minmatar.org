@@ -6,7 +6,6 @@ import type { MyTasks, TaskAssignees } from '@dtypes/api.minmatar.org'
 import { login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
-import { can_manage_hub } from '@helpers/manage'
 import { get_my_tasks, get_task_assignees } from '@helpers/api.minmatar.org/tasks'
 import { accept_url } from '@helpers/associates'
 import { get_player_icon } from '@helpers/eve_image'
@@ -36,7 +35,6 @@ if (board?.can_assign) {
 
 const character_id = board?.me?.character_id ?? null
 
-const show_settings = can_manage_hub(gates) || can(gates, 'tasks.manage')
 const needs_you = board?.needs_you ?? 0
 
 const tabs = [
@@ -137,14 +135,6 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
                             </LazyPartial>
                         </Flexblock>
                     </section>
-                    {show_settings &&
-                        <LazyPartial url={translatePath('/partials/manage_hub_component/?waiting=0')} trigger="reveal" swap="outerHTML">
-                            <FlexInline class="[ items-center ]" gap="var(--space-3xs)">
-                                <RifterIcon class="small" />
-                                <p class="[ loading ]">{t('loading')}</p>
-                            </FlexInline>
-                        </LazyPartial>
-                    }
                 </Flexblock>
             </SectionTabPanel>
         </SectionTabs>

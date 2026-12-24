@@ -12,7 +12,7 @@ for (const width of ['desktop', 'phone']) {
         const nav = page.getByRole('navigation', { name: 'Group settings' })
         await nav.waitFor()
         const text = await nav.innerText()
-        for (const label of ['Profile', 'About page', 'Chiefs', 'Requirements', 'Ranks', 'Discord', 'Second server', 'Members', 'Superuser', 'Join rules', 'Change log'])
+        for (const label of ['Profile', 'About page', 'Chiefs', 'Requirements', 'Ranks', 'Discord', 'Second server', 'Members', 'Superuser', 'Rules and switches', 'Change log'])
             assert.match(text, new RegExp(label, 'i'), `the list has ${label}`)
         assert.ok(text.toLowerCase().lastIndexOf('superuser') > text.toLowerCase().lastIndexOf('publishing'), 'Superuser comes last')
         // The first section loads when it comes into view (below the list on a phone).
@@ -27,11 +27,33 @@ for (const width of ['desktop', 'phone']) {
 test('picking a section loads it in place and puts it in the address bar', async ({ visit }) => {
     const { page } = await visit('admin', `${GROUP}#chiefs`, { expect_status: 200 })
     const nav = page.getByRole('navigation', { name: 'Group settings' })
-    await nav.getByRole('link', { name: 'Join rules' }).click()
+    await nav.getByRole('link', { name: 'Rules and switches' }).click()
     await page.locator('#tribe-group-rules').waitFor()
     assert.match(page.url(), /section=rules/)
-    assert.equal(await nav.getByRole('link', { name: 'Join rules' }).getAttribute('aria-current'), 'page')
+    assert.equal(await nav.getByRole('link', { name: 'Rules and switches' }).getAttribute('aria-current'), 'page')
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`a superuser hides a group's members with the Hide members switch @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', `${GROUP}?section=rules#chiefs`, { width, expect_status: 200 })
+        // The section loads when it comes into view (below the list on a phone).
+        await page.locator('#tribe-group-settings-content').scrollIntoViewIfNeeded()
+        const form = page.locator('#tribe-group-rules')
+        const set_hidden = async (hidden) => {
+            const toggle = form.getByRole('checkbox', { name: 'Hide members' })
+            await toggle.waitFor()
+            assert.equal(await toggle.isChecked(), !hidden)
+            await toggle.setChecked(hidden, { force: true })
+            await form.getByRole('button', { name: 'Save' }).first().click()
+            await form.getByText('Saved.').waitFor()
+            assert.equal(await form.getByRole('checkbox', { name: 'Hide members' }).isChecked(), hidden)
+        }
+        await set_hidden(true)
+        await page.screenshot({ path: `${process.env.E2E_SHOTS ?? '/tmp'}/tribe-hide-members-${width}.png`, fullPage: true })
+        // Put it back: other specs read this group's roster.
+        await set_hidden(false)
+    })
+}
 
 test('?section= opens that section, with a save bar instead of a Save button', async ({ visit }) => {
     const { page } = await visit('admin', `${GROUP}?section=about#chiefs`, { expect_status: 200 })
@@ -57,14 +79,30 @@ test('the Chiefs section refuses a member who leads nothing', async ({ visit }) 
     assert.equal(response.status(), 403)
 })
 
-test('the Chiefs section is read only: a save is refused', async ({ visit }) => {
+test('the Chiefs section refuses a target that is not a number', async ({ visit }) => {
     const { page } = await visit('admin', GROUP, { expect_status: 200 })
     const response = await page.request.post(CHIEFS_PARTIAL, {
         headers: { 'HX-Request': 'true', Origin: new URL(page.url()).origin },
-        form: { region: 'eu' },
+        form: { chief_target: 'lots' },
     })
     assert.equal(response.status(), 400)
     const shown = await page.request.get(CHIEFS_PARTIAL, { headers: { 'HX-Request': 'true' } })
     assert.equal(shown.status(), 200)
     assert.match(await shown.text(), /tribe-chief-settings-title/)
+})
+
+test('saving how many chiefs a group wants opens that many seats', async ({ visit }) => {
+    const { page } = await visit('admin', GROUP, { expect_status: 200 })
+    const headers = { 'HX-Request': 'true', Origin: new URL(page.url()).origin }
+    const before = await (await page.request.get(CHIEFS_PARTIAL, { headers })).text()
+    const target = before.match(/<input[^>]*name="chief_target"[^>]*>/)?.[0].match(/value="(\d+)"/)?.[1]
+    assert.ok(target, 'the target field shows the saved number')
+    const open_seats = (html) => (html.match(/Open seat/g) ?? []).length
+    const saved = await page.request.post(CHIEFS_PARTIAL, { headers, form: { chief_target: String(Number(target) + 2) } })
+    assert.equal(saved.status(), 200)
+    const after = await saved.text()
+    assert.match(after, new RegExp(`value="${Number(target) + 2}"`))
+    assert.equal(open_seats(after), open_seats(before) + 2)
+    // Leave the group as the other specs expect it.
+    await page.request.post(CHIEFS_PARTIAL, { headers, form: { chief_target: target } })
 })

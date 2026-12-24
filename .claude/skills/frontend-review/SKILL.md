@@ -92,6 +92,9 @@ npm run test -- --run     # vitest: conventions ratchet, generated API types, Ru
 npm run check             # astro check ratchet (testing/conventions/type_check_baseline.json)
 ```
 
+In a cloud thread, run only the test files your change touches here: `scripts/open_pull_request.py` runs both commands,
+and the affected stories in Chromium, before it opens the pull request.
+
 If the backend schema changed, `npm run gen:api` must leave no diff. If Rust components or stories changed, also
 run `RUST_STORY_FILTER=<folder> npx vitest run testing/rust` for the folders touched.
 

@@ -6,6 +6,14 @@ voice services have their own Sentry setup (`backend/app/monitoring.py`, [celery
 Sentry is on only in production builds with a real `SENTRY_DSN` (not empty, not `DUMMY`). The DSN is baked in at
 build time as `import.meta.env.PUBLIC_SENTRY_DSN` (`astro.config.mjs`).
 
+## Replays wait for analytics consent
+
+Error reports go out for every visitor. Session replays don't: `Replay` is left out of `Sentry.init` and added
+with `client.addIntegration` only once `window.minmatar_consent` (`public/js/analytics_consent.js`) says analytics
+may run. Visitors whose browser time zone is in Europe answer the "Count your visit?" bar first
+(`AnalyticsConsentBar.astro`), and anyone can turn analytics off with the switch in section 8 of the privacy page,
+which stops a running replay. Google Analytics and PostHog wait on the same helper (`partials/Analytics.astro`).
+
 ## The tunnel: `/api/relay`
 
 Ad blockers block requests to `*.sentry.io`, and before #3399 they ate about a third of browser error reports
@@ -36,6 +44,7 @@ Only noise that isn't ours is dropped (`src/helpers/sentry_client.ts`):
 | --- | --- | --- |
 | Error thrown from a browser extension script (`chrome-extension://`, `moz-extension://`, `safari(-web)-extension://`, `webkit-masked-url://`) | `beforeSend`, top stack frame | Not our code. An error whose top frame is ours is kept, even if an extension called it. |
 | Crawler, link previewer or headless browser user agent (`bot`, `crawler`, `spider`, `HeadlessChrome`, `Lighthouse`, ...) | `beforeSend` | Runs our scripts in environments no pilot uses. |
+| A headless browser's own script in the stack (`<obscura:bootstrap>`) | `beforeSend`, any stack frame | The same, for one whose user agent looks like an ordinary browser. |
 | View transition skipped or aborted (`Skipped ViewTransition due to document being hidden`, `Transition was aborted ...`) | `ignoreErrors` | The browser rejects the ClientRouter's animation when the tab is hidden or a second navigation starts; the navigation still happens. |
 | `Script error.`, the ResizeObserver loop warning, `Cannot redefine property: googletag` | SDK default (`InboundFilters`) | Cross-origin script errors carry no message or stack; the other two are browser and ad-script noise. |
 | A repeat of the event just sent | SDK default (`Dedupe`) | The same error firing in a loop is one report. |

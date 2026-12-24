@@ -3,6 +3,7 @@
  * what the editor holds, what it sends, and how the words render.
  */
 import type { FleetAar, FleetAarRequest, FleetFightRound, FleetFights, FleetKills } from '@helpers/api.minmatar.org/fleets'
+import { upload_method } from '@helpers/image_upload'
 import { query_string } from '@helpers/string'
 
 export const PARTIAL = '/partials/fleet_aar_component/'
@@ -14,9 +15,6 @@ export const BATTLE_REPORT_ID = 'fleet-aar-battle-report'
 export const battle_report_url = (translatePath: (path: string) => string, fleet_id: number, editor = false) =>
     `${translatePath(BATTLE_REPORT_PARTIAL)}?${query_string({ fleet_id, ...(editor && { editor: 1 }) })}`
 
-/** Screenshots are scaled to fit this, then sent as JPEGs under the API's 5 MB. */
-const IMAGE_MAX_SIDE = 2560
-const IMAGE_MAX_BYTES = 5 * 1024 * 1024
 export const IMAGES_MAX = 10
 /** The API's caps on a report's moments and on each list of learnings. */
 const MOMENTS_MAX = 60
@@ -289,30 +287,6 @@ export function editor_scope(report: FleetAar, urls: EditorUrls, words: EditorWo
                 }
             }
         },
-        async upload(file) {
-            const failed = () => new Error(this.words.image_failed)
-            const bitmap = await createImageBitmap(file).catch(() => { throw new Error(this.words.image_type) })
-            const scale = Math.min(1, ${IMAGE_MAX_SIDE} / Math.max(bitmap.width, bitmap.height))
-            const canvas = document.createElement('canvas')
-            canvas.width = Math.round(bitmap.width * scale)
-            canvas.height = Math.round(bitmap.height * scale)
-            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-            let jpeg = null
-            for (const quality of [0.88, 0.75, 0.6]) {
-                jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
-                if (jpeg && jpeg.size <= ${IMAGE_MAX_BYTES}) break
-            }
-            if (!jpeg) throw failed()
-            const answer = await fetch(${JSON.stringify(urls.image)}, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ size: jpeg.size }),
-            }).catch(() => { throw failed() })
-            const link = await answer.json().catch(() => ({}))
-            if (!answer.ok) throw new Error(link.detail || this.words.image_failed)
-            const sent = await fetch(link.url, { method: 'PUT', headers: { 'Content-Type': link.content_type }, body: jpeg }).catch(() => { throw failed() })
-            if (!sent.ok) throw failed()
-            return { id: link.id, url: URL.createObjectURL(jpeg) }
-        },
+        ${upload_method(urls.image)}
     }`
 }

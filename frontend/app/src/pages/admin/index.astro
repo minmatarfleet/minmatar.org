@@ -1,0 +1,26 @@
+---
+/**
+ * Admin: every setting this person manages (#3844). A phone shows the list;
+ * a wider screen has room for what waits on them beside it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates } from '@helpers/gates'
+import { can_open_admin } from '@helpers/admin'
+
+const { user } = get_request_user(Astro)
+if (!user) return login_redirect(Astro)
+if (!can_open_admin(await get_gates(Astro))) return HTTP_404_Not_Found()
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+---
+
+<AdminPage page_title={t('admin.page_title')} heading={t('manage.waiting')}>
+    <LazyPartial url={translatePath('/partials/manage_hub_component/')} trigger="reveal" swap="outerHTML">
+        <p class="[ manage-muted ]">{t('loading')}</p>
+    </LazyPartial>
+</AdminPage>

@@ -11,6 +11,7 @@ from groups.helpers.feature_access import (
     can_use_feature,
     clear_feature_cache,
     require_feature,
+    users_with_affiliation,
 )
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
@@ -53,6 +54,39 @@ class FeatureAccessTestCase(TestCase):
             group=group,
             priority=10,
             default=False,
+        )
+
+    def test_users_with_affiliation_agrees_with_can_use_feature(self):
+        alliance = self._alliance_affiliation()
+        member, on_leave, stranger, boss, closed = (
+            User.objects.create_user(username=name)
+            for name in ("member", "leave", "stranger", "boss", "closed")
+        )
+        for user in (member, on_leave, closed):
+            UserAffiliation.objects.create(user=user, affiliation=alliance)
+        UserCommunityStatus.objects.create(
+            user=on_leave, status=UserCommunityStatus.STATUS_ON_LEAVE
+        )
+        User.objects.filter(pk=boss.pk).update(is_superuser=True)
+        User.objects.filter(pk=closed.pk).update(is_active=False)
+        SyncCommand().handle()
+        clear_feature_cache()
+        users = [member, on_leave, stranger, boss, closed]
+        found = users_with_affiliation(
+            "structures.view", [user.pk for user in users]
+        )
+        self.assertEqual(
+            found,
+            {
+                user.pk
+                for user in User.objects.filter(is_active=True)
+                if can_use_feature(user, "structures.view")
+            },
+        )
+        self.assertIn(member.pk, found)
+        self.assertNotIn(stranger.pk, found)
+        self.assertEqual(
+            users_with_affiliation("jumps.ask_cynos", [member.pk]), set()
         )
 
     def test_legacy_permission_grants_access(self):

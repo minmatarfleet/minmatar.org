@@ -14,6 +14,9 @@ import type {
     SRPPatchResult,
     SRPList,
     SrpClaimableLoss,
+    SrpFleetRole,
+    SrpMyTotals,
+    SrpRole,
 } from '@dtypes/api.minmatar.org'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/srp`
@@ -65,8 +68,14 @@ export async function create_fleet_srp(access_token:string, srp_request:SRPReque
     })
 }
 
+/** Why the pilot's decision mail won't arrive, or null when it was sent, is queued to go out later, or isn't needed. */
+export function decision_mail_error(result:SRPPatchResult | null | undefined): string | null {
+    const status = result?.evemail_status
+    return status && !['Success', 'Queued', 'N/A'].includes(status) ? status : null
+}
+
 /**
- * Saves the decision; `evemail_status` says whether the pilot's EVE mail went out ("Success", "N/A" or the error).
+ * Saves the decision; `evemail_status` says whether the pilot's EVE mail went out (`decision_mail_error`).
  * A rejection needs `reason` (the API answers 400 without one); it goes in the pilot's mail.
  */
 export async function update_fleet_srp(access_token:string, status:SRPStatus, reimbursement_id:number, reason?:string) {
@@ -158,12 +167,36 @@ export async function keep_srp_filed_amounts(access_token:string, ship_type_id:n
     })
 }
 
+/** Put a hull on another fleet role's card. */
+export async function set_srp_program_role(access_token:string, program_id:number, fleet_role:SrpFleetRole) {
+    return await api_request<{ program_id:number, fleet_role:SrpFleetRole }>(`${API_ENDPOINT}/programs/${program_id}`, {
+        method: 'PATCH',
+        token: access_token,
+        body: { fleet_role },
+        error: 'Error saving the fleet role',
+    })
+}
+
+export async function get_srp_roles(access_token:string) {
+    return await api_request<SrpRole[]>(`${API_ENDPOINT}/stats/roles`, {
+        token: access_token,
+        error: 'Error reading what SRP pays',
+    })
+}
+
+export async function get_my_srp_totals(access_token:string) {
+    return await api_request<SrpMyTotals>(`${API_ENDPOINT}/stats/mine`, {
+        token: access_token,
+        error: 'Error reading what SRP paid you',
+    })
+}
+
 /** Add a hull to SRP with its first amount. */
-export async function add_srp_program(access_token:string, eve_type_id:number, srp_value:number) {
+export async function add_srp_program(access_token:string, eve_type_id:number, srp_value:number, fleet_role?:SrpFleetRole) {
     return await api_request<SRPProgramAmount>(`${API_ENDPOINT}/programs`, {
         method: 'POST',
         token: access_token,
-        body: { eve_type_id, srp_value },
+        body: { eve_type_id, srp_value, fleet_role },
         error: 'Error adding the hull',
     })
 }

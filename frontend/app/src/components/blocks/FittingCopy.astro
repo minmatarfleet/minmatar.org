@@ -1,0 +1,54 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * Copy for an opened fit. Red is the button that works: Copy when the fit
+ * fits, "Copy with swaps" when it only fits with those. `bar` is the phone
+ * viewer's bottom bar and shows both; `header` shows Copy, because the swaps
+ * have their own button beside them. Picking another character sends both
+ * again out of band (`oob`).
+ */
+import type { FittingCheck } from '@dtypes/api.minmatar.org'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+
+interface Props {
+    eft:        string;
+    check:      FittingCheck | null;
+    place:      'header' | 'bar';
+    oob?:       boolean;
+}
+
+const { eft, check, place, oob = false } = Astro.props
+
+const works = !check?.checked || check.fits
+const with_swaps = place === 'bar' ? check?.eft_with_swaps : null
+---
+
+<div id={`fitting-copy-${place}`} class={`[ fitting-copy fitting-copy--${place} ]`} hx-swap-oob={oob ? 'true' : undefined}>
+    {with_swaps &&
+        <ClipboardButton id="fitting-swaps-eft-bar" text={t('fitting_view.copy_swaps')} source="fitting-view-swaps" variant="primary">{with_swaps}</ClipboardButton>
+    }
+    <ClipboardButton id={`fitting-eft-${place}`} text={t('fitting_view.copy')} source="fitting-view" variant={works ? 'primary' : 'secondary'} iconed={!with_swaps}>{eft}</ClipboardButton>
+</div>
+
+<style lang="scss" is:global>
+    .fitting-copy {
+        display: flex;
+        gap: var(--space-2xs);
+    }
+
+    .fitting-copy > .hidden {
+        display: none;
+    }
+
+    .fitting-copy--bar > :is(button, a) {
+        flex: 1 1 0;
+        min-height: 3rem;
+        justify-content: center;
+
+        &:nth-last-of-type(n + 2) {
+            flex-grow: 2;
+        }
+    }
+</style>

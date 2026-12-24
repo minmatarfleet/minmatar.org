@@ -1,0 +1,196 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetScouting } from '@helpers/api.minmatar.org/fleets'
+import { SCOUTING_ID, scouting_action, scouting_refresh, scouting_rows } from '@helpers/fleet_scouting'
+
+/**
+ * The Scouting tab (docs/fleets/scouting.md): what the scout is working on,
+ * what Recon found, and what still waits for a scout. The FC also asks here.
+ * Every action swaps the whole tab.
+ */
+interface Props {
+    scouting:           FleetScouting;
+    /** Why the last button did nothing, e.g. someone else took it. */
+    refusal?:           string;
+}
+
+const { scouting, refusal = '' } = Astro.props
+const { fleet_id, can_ask, can_scout, requests } = scouting
+
+const { forms, cards, waiting } = scouting_rows(requests, can_scout)
+const without = waiting.filter((request) => !request.taken).length
+const title = without === 0 ? t('fleets.scouting.all_taken') : t('fleets.scouting.without').replace('{count}', String(without))
+const silence = !can_ask || !scouting.silence ? '' :
+    scouting.silence === 'hidden' ? t('fleets.scouting.silent.hidden') : t('fleets.scouting.silent.no_channel')
+// Past this, locations lose their picture and rows pair up.
+const MANY = 6
+const many = waiting.length > MANY
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FleetScoutAsk from '@components/blocks/FleetScoutAsk.astro'
+import FleetScoutCard from '@components/blocks/FleetScoutCard.astro'
+import FleetScoutName from '@components/blocks/FleetScoutName.astro'
+import FleetScoutPilot from '@components/blocks/FleetScoutPilot.astro'
+import FleetScoutReport from '@components/blocks/FleetScoutReport.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<section
+    id={SCOUTING_ID}
+    class="[ scouting ]"
+    aria-label={t('fleets.tabs.scouting')}
+    {...(scouting.over ? {} : scouting_refresh(translatePath, fleet_id))}
+    x-data={`{ asking: ${can_ask && requests.length === 0} }`}
+>
+    {refusal && <p class="[ scouting__note ]" role="alert">{refusal}</p>}
+    {silence && <p class="[ scouting__note ]">{silence}</p>}
+
+    {forms.map((request) =>
+        <FleetScoutReport fleet_id={fleet_id} request={request} />
+    )}
+
+    {cards.map((request) =>
+        <FleetScoutCard fleet_id={fleet_id} request={request} can_scout={can_scout} />
+    )}
+
+    {waiting.length > 0 &&
+        <div class="[ scouting__panel ]">
+            {can_ask && <h2>{title}</h2>}
+            <ul class:list={['[ scouting__rows ]', { 'scouting__rows--many': many }]} role="list">
+                {waiting.map((request) =>
+                    <li>
+                        <FleetScoutName watched={request} plain={many && !request.alliance_id} />
+                        {request.scout && <FleetScoutPilot pilot={request.scout} />}
+                        {can_scout && !request.taken &&
+                            <Button
+                                type="button"
+                                size="sm"
+                                aria-label={t('fleets.scouting.take_name').replace('{name}', request.name)}
+                                hx-disabled-elt="this"
+                                {...scouting_action(translatePath, fleet_id, 'take', request.id)}
+                            >{t('fleets.scouting.take')}</Button>
+                        }
+                        {can_ask &&
+                            <StylessButton
+                                type="button"
+                                class="[ scouting__cross ]"
+                                aria-label={t('fleets.scouting.take_back').replace('{name}', request.name)}
+                                title={t('fleets.scouting.take_back').replace('{name}', request.name)}
+                                hx-disabled-elt="this"
+                                {...scouting_action(translatePath, fleet_id, 'take_back', request.id)}
+                            ><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" /></svg></StylessButton>
+                        }
+                    </li>
+                )}
+            </ul>
+        </div>
+    }
+
+    {requests.length === 0 && !can_ask &&
+        <EmptyState title={t('fleets.scouting.empty')} />
+    }
+
+    {can_ask &&
+        <>
+            {requests.length > 0 &&
+                <div x-show="!asking">
+                    <Button type="button" size="sm" x-on:click="asking = true">{t('fleets.scouting.more')}</Button>
+                </div>
+            }
+            <div x-show="asking" x-cloak={requests.length > 0 ? true : undefined}>
+                <FleetScoutAsk scouting={scouting} />
+            </div>
+        </>
+    }
+</section>
+
+<style lang="scss">
+    .scouting {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        max-width: var(--max-col-width);
+    }
+
+    .scouting__note {
+        margin: 0;
+        color: var(--highlight);
+    }
+
+    .scouting__panel {
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        h2 {
+            padding: var(--space-s) var(--space-s) var(--space-2xs);
+            font-size: var(--step-0);
+        }
+    }
+
+    .scouting__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            min-width: 0;
+            padding: var(--space-2xs) var(--space-s);
+            border-top: 1px solid var(--border-color);
+
+            > :global(:first-child) {
+                flex: 1 1 0;
+            }
+
+            &:first-child {
+                border-top: 0;
+            }
+        }
+    }
+
+    h2 + .scouting__rows li:first-child {
+        border-top: 1px solid var(--border-color);
+    }
+
+    .scouting :global(.scouting__cross) {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--faded);
+
+        &:hover {
+            color: var(--highlight);
+        }
+
+        :global(svg) {
+            width: 0.75rem;
+            height: 0.75rem;
+        }
+    }
+
+    @media (min-width: 48.01rem) {
+        .scouting__rows--many {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+
+            li {
+                min-height: 2.75rem;
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .scouting :global(.scouting__cross) {
+            width: 2.75rem;
+            height: 2.75rem;
+            margin-inline-end: calc(-1 * var(--space-s));
+        }
+    }
+</style>

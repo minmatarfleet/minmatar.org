@@ -1,108 +1,85 @@
 ---
-/**
- * Unified coordinators modal: Blueprints / Minerals / PI tabs.
- */
+/** Who can help with an order: blueprints, minerals and PI, one card each (#3817). */
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
-import type {
-    OrderBlueprintCoordinator,
-    OrderBlueprintCoordinatorEveType,
-    RootSingleItem,
-} from '@dtypes/api.minmatar.org'
+import type { get_order_material_options } from '@helpers/api.minmatar.org/industry'
+import type { get_order_volunteer } from '@helpers/order_page'
+import type { IndustrySingleOrder, OrderMaterialNeed, OrderSupply } from '@dtypes/api.minmatar.org'
 
 interface Props {
-    order_id: number
-    items: RootSingleItem[]
-    blueprint_coordinators: OrderBlueprintCoordinator[]
-    mineral_coordinators: OrderBlueprintCoordinator[]
-    pi_coordinators: OrderBlueprintCoordinator[]
-    mineral_options: OrderBlueprintCoordinatorEveType[]
-    pi_options: OrderBlueprintCoordinatorEveType[]
-    primary_character_id: number
-    claim_disabled_reason: string | null
-    /** Initial tab when opening from a deep link. */
-    initial_tab?: 'blueprints' | 'minerals' | 'pi'
+    order:      IndustrySingleOrder;
+    supply:     OrderSupply;
+    options:    Awaited<ReturnType<typeof get_order_material_options>>;
+    volunteer:  Awaited<ReturnType<typeof get_order_volunteer>>;
+    /** The partial that saves an offer and renders this again. */
+    partial:    string;
 }
 
-const {
-    order_id,
-    items,
-    blueprint_coordinators,
-    mineral_coordinators,
-    pi_coordinators,
-    mineral_options,
-    pi_options,
-    primary_character_id,
-    claim_disabled_reason,
-    initial_tab = 'blueprints',
-} = Astro.props
+const { order, supply, options, volunteer, partial } = Astro.props
 
-import OrderBlueprintCoordinators from '@components/blocks/OrderBlueprintCoordinators.astro'
-import OrderSupplyCoordinators from '@components/blocks/OrderSupplyCoordinators.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
-import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+// Only what the order needs, unless its ships couldn't be worked out.
+const needed = <T extends { eve_type_id: number }>(all: T[], needs: OrderMaterialNeed[]) => {
+    const ids = new Set(needs.map((need) => need.eve_type_id))
+    const some = all.filter((option) => ids.has(option.eve_type_id))
+    return some.length > 0 ? some : all
+}
+const missing = supply.missing?.length
+    ? t('industry.orders.coordinators.missing').replace('{ships}', () => supply.missing!.join(', '))
+    : null
 
-const tabs = [
-    {
-        id: 'blueprints',
-        label: t('industry.orders.coordinators.tab_blueprints'),
-    },
-    {
-        id: 'minerals',
-        label: t('industry.orders.coordinators.tab_minerals'),
-    },
-    {
-        id: 'pi',
-        label: t('industry.orders.coordinators.tab_pi'),
-    },
-] as const
+import Button from '@components/blocks/Button.astro'
+import OrderCoordinatorCard from '@components/blocks/OrderCoordinatorCard.astro'
+import OrderMaterialNeeds from '@components/blocks/OrderMaterialNeeds.astro'
+import OrderShipBlueprints from '@components/blocks/OrderShipBlueprints.astro'
 ---
 
-<div class="[ order-coordinators ]">
-    <SectionTabs
-        sync_hash={false}
-        variant="compact"
-        aria_label={t('industry.orders.coordinators.title')}
-        id_prefix="order-coordinators"
-        default_tab={initial_tab}
-        tabs={tabs.map(({ id, label }) => ({ id, label }))}
-    >
-        <SectionTabPanel id="blueprints" id_prefix="order-coordinators" is_default={initial_tab === 'blueprints'}>
-            <OrderBlueprintCoordinators
-                order_id={order_id}
-                items={items}
-                coordinators={blueprint_coordinators}
-                primary_character_id={primary_character_id}
-                claim_disabled_reason={claim_disabled_reason}
-                show_heading={false}
-                include_close={false}
-                show_find_blueprints={false}
-            />
-        </SectionTabPanel>
-        <SectionTabPanel id="minerals" id_prefix="order-coordinators" is_default={initial_tab === 'minerals'}>
-            <OrderSupplyCoordinators
-                order_id={order_id}
-                role="mineral"
-                options={mineral_options}
-                coordinators={mineral_coordinators}
-                primary_character_id={primary_character_id}
-                claim_disabled_reason={claim_disabled_reason}
-                show_heading={false}
-                include_close={false}
-            />
-        </SectionTabPanel>
-        <SectionTabPanel id="pi" id_prefix="order-coordinators" is_default={initial_tab === 'pi'}>
-            <OrderSupplyCoordinators
-                order_id={order_id}
-                role="pi"
-                options={pi_options}
-                coordinators={pi_coordinators}
-                primary_character_id={primary_character_id}
-                claim_disabled_reason={claim_disabled_reason}
-                show_heading={false}
-                include_close={false}
-            />
-        </SectionTabPanel>
-    </SectionTabs>
+<div id="order-coordinators">
+    {volunteer.reason && <p class="[ order-cards__note ]">{t(volunteer.reason)}</p>}
+    <div class="[ order-cards ]">
+        <OrderCoordinatorCard
+            role="blueprints"
+            title={t('industry.orders.coordinators.blueprints')}
+            description={t('industry.orders.coordinators.blueprints_description')}
+            offer={t('industry.orders.coordinators.volunteer')}
+            pick={t('industry.orders.coordinators.pick_ships')}
+            options={order.items}
+            coordinators={order.blueprint_coordinators ?? []}
+            character_id={volunteer.character_id}
+            partial={partial}
+        >
+            <OrderShipBlueprints ships={order.items} coordinators={order.blueprint_coordinators ?? []} />
+            <Button slot="actions" size="sm" href={translatePath('/industry/blueprints/')}>{t('find_blueprints')}</Button>
+        </OrderCoordinatorCard>
+
+        <OrderCoordinatorCard
+            role="minerals"
+            title={t('industry.orders.coordinators.minerals')}
+            description={t('industry.orders.coordinators.materials_description')}
+            offer={t('industry.orders.coordinators.offer_minerals')}
+            pick={t('industry.orders.coordinators.pick_materials')}
+            options={needed(options.mineral_options, supply.minerals)}
+            coordinators={order.mineral_coordinators ?? []}
+            character_id={volunteer.character_id}
+            partial={partial}
+            show_people={true}
+        >
+            <OrderMaterialNeeds needs={supply.minerals} empty={t('industry.orders.coordinators.no_minerals')} missing={missing} />
+        </OrderCoordinatorCard>
+
+        <OrderCoordinatorCard
+            role="pi"
+            title={t('industry.orders.coordinators.pi')}
+            description={t('industry.orders.coordinators.materials_description')}
+            offer={t('industry.orders.coordinators.offer_pi')}
+            pick={t('industry.orders.coordinators.pick_materials')}
+            options={needed(options.pi_options, supply.pi)}
+            coordinators={order.pi_coordinators ?? []}
+            character_id={volunteer.character_id}
+            partial={partial}
+            show_people={true}
+        >
+            <OrderMaterialNeeds needs={supply.pi} empty={t('industry.orders.coordinators.no_pi')} missing={missing} />
+        </OrderCoordinatorCard>
+    </div>
 </div>

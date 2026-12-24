@@ -10,11 +10,9 @@ import { get_all_corporations, get_corporation_info, get_corporation_by_id } fro
 import {
     get_corporation_applications,
     get_corporation_applications_by_id,
-    get_my_corporation_requirements,
     get_my_open_application,
 } from '@helpers/api.minmatar.org/applications'
 import { corporations_with_open_application } from '@helpers/corporations/open_application'
-import { blocking_checks } from '@helpers/corporations/requirements'
 
 export const MINMATAR_EXTRACTION_COMPANY_ID = 98838663
 
@@ -125,39 +123,12 @@ export async function get_corporations_list(corporation_type:CorporationType) {
     return corporations
 }
 
-export async function get_corporation_list_by_id_auth(access_token:string, corporation_id:number, user_id: number) {
-    let api_corporation:Corporation
-
-    // The applications and the open application only need the id, so they
-    // start with the corporation call. Each keeps its own failure handling.
-    const applications = get_corporation_applications(access_token, corporation_id)
-    const open_application = get_my_open_application(access_token)
-    // Whether the viewer fails a required rule: the apply dialog then offers
-    // Apply anyway. A failed lookup leaves the dialog as it was.
-    const requirements = get_my_corporation_requirements(access_token, corporation_id).catch(() => null)
-    applications.catch(() => null)
-    open_application.catch(() => null)
-
-    api_corporation = await get_corporation_by_id(access_token, corporation_id)
-
-    const corporation = await add_status_to_corporation(access_token, api_corporation, user_id, applications)
-    const [annotated] = await annotate_open_application(access_token, [corporation], open_application)
-    const mine = await requirements
-    return mine
-        ? {
-            ...annotated,
-            requirements_blocked: !mine.can_apply,
-            requirements_unmet: blocking_checks(mine.checks).map((check) => check.text),
-        }
-        : annotated
-}
-
 async function annotate_open_application<T extends {
     corporation_id: number
     open_application_corporation_name?: string
-}>(access_token: string, corporations: T[], open_application_promise?: ReturnType<typeof get_my_open_application>) {
+}>(access_token: string, corporations: T[]) {
     try {
-        const open_application = await (open_application_promise ?? get_my_open_application(access_token))
+        const open_application = await get_my_open_application(access_token)
         return corporations_with_open_application(corporations, open_application)
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
@@ -170,7 +141,6 @@ const add_status_to_corporation = async (
     access_token:string,
     api_corporation:Corporation,
     user_id:number,
-    applications_promise?:Promise<CorporationApplication[]>,
 ) => {
     let corporation_applications:CorporationApplication[]
     
@@ -195,7 +165,7 @@ const add_status_to_corporation = async (
     }
 
     try {
-        corporation_applications = await (applications_promise ?? get_corporation_applications(access_token, api_corporation.corporation_id))
+        corporation_applications = await get_corporation_applications(access_token, api_corporation.corporation_id)
     } catch (error) {
         corporation.status = 'error'
         return corporation

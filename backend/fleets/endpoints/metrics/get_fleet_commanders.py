@@ -12,7 +12,8 @@ from eveonline.helpers.characters.identity import (
 )
 from eveonline.models import EveCorporation
 from timezones.services import timezone_tags_for
-from tribes.models import TribeGroupMembership
+from tribes.helpers import user_can_view_group_roster
+from tribes.models import TribeGroup, TribeGroupMembership
 
 from fleets.endpoints.helpers import community_view_denied
 from fleets.endpoints.schemas import EveFleetCommander
@@ -34,9 +35,22 @@ def get_fleet_commanders(request):
     if denied:
         return denied
 
+    group = (
+        TribeGroup.objects.filter(code=FLEET_COMMANDERS_GROUP_CODE)
+        .select_related("tribe")
+        .first()
+    )
+    if group is None:
+        return []
+    # Hide members (roster_hidden) covers this list too, not only the roster.
+    if group.roster_hidden and not user_can_view_group_roster(
+        request.user, group
+    ):
+        return 403, ErrorResponse(detail="Tribe group members only.")
+
     memberships = list(
         TribeGroupMembership.objects.filter(
-            tribe_group__code=FLEET_COMMANDERS_GROUP_CODE,
+            tribe_group=group,
             status=TribeGroupMembership.STATUS_ACTIVE,
         ).select_related("rank")
     )

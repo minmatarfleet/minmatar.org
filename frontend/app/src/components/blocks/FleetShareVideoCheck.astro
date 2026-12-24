@@ -1,0 +1,84 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetVideoCheck } from '@helpers/api.minmatar.org/fleets'
+
+/** What we found at a pasted YouTube link: the video, or why it can't be shared. */
+interface Props {
+    video?:             FleetVideoCheck | null;
+    /** `private` when YouTube won't show it; any other text is shown as it is. */
+    refusal?:           string;
+}
+
+const { video, refusal } = Astro.props
+
+import FleetPlayMark from '@components/blocks/FleetPlayMark.astro'
+---
+
+{refusal ?
+    <div class="[ share-check share-check--refused ]" role="alert" data-private={refusal === 'private' ? '' : undefined}>
+        <span aria-hidden="true">!</span>
+        {refusal === 'private' ?
+            <p><b>{t('fleets.media.video_form.private')}</b> <small>{t('fleets.media.video_form.private_fix')}</small></p> :
+            <p><b>{refusal}</b></p>
+        }
+    </div> :
+video &&
+    <div class="[ share-check ]">
+        <span class="[ share-check__picture ]">
+            <img src={`https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`} alt="" width="480" height="270" />
+            <FleetPlayMark />
+        </span>
+        {video.title && <b>{video.title}</b>}
+    </div>
+}
+
+<style lang="scss">
+    .share-check {
+        border: 1px solid var(--border-color);
+
+        > b {
+            display: block;
+            padding: var(--space-xs) var(--space-s);
+        }
+
+        b {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+    }
+
+    .share-check__picture {
+        position: relative;
+        display: block;
+
+        img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 7;
+            object-fit: cover;
+        }
+    }
+
+    .share-check--refused {
+        display: flex;
+        gap: var(--space-s);
+        border: 0;
+
+        > span {
+            color: var(--highlight);
+            font-weight: 700;
+        }
+
+        p {
+            margin: 0;
+        }
+
+        b,
+        small {
+            display: block;
+        }
+    }
+</style>

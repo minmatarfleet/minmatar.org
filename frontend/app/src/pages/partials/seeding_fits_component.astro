@@ -1,0 +1,59 @@
+---
+/**
+ * Market seeding, Contracts tab (pages/market/ops/contracts.astro). Query: market,
+ * view. POST with `action` (listed, cancelled
+ * or haul) changes the pilot's own `order`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_seeding_fits } from '@helpers/api.minmatar.org/seeding'
+import { eve_clock } from '@helpers/date'
+import { fetch_seeding_orders, run_order_action } from '@helpers/fetching/seeding'
+import { get_request_user } from '@helpers/request_user'
+import { SEEDING_PARTIALS, SEEDING_SLOT, fit_row, read_seeding_params, seeding_url } from '@helpers/seeding'
+import { fill } from '@helpers/text'
+
+const { auth_token } = get_request_user(Astro)
+const params = read_seeding_params(Astro.url.searchParams)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+const { error, response } = await run_order_action(auth_token, Astro.request)
+if (response) return response
+
+let loaded: Awaited<ReturnType<typeof load>> | null = null
+let fetching_error: Error | false = false
+const load = () => Promise.all([
+    get_seeding_fits(params.market),
+    fetch_seeding_orders(auth_token, params.market),
+])
+try {
+    loaded = await load()
+} catch (error) {
+    fetching_error = error as Error
+}
+
+const [data, orders] = loaded ?? []
+const fits = (data?.fits ?? []).filter((fit) => params.view === 'advanced' || fit.missing)
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SeedingTab from '@components/blocks/market_seeding/SeedingTab.astro'
+---
+
+{fetching_error || !data ?
+    <ErrorRefetch args={{
+        partial: translatePath(seeding_url(SEEDING_PARTIALS.fits, params)),
+        error: fetching_error || new Error(''),
+        delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0,
+        target: `#${SEEDING_SLOT}`,
+    }} /> :
+    <SeedingTab
+        kind="fits"
+        rows={fits.map(fit_row)}
+        orders={orders ?? null}
+        params={params}
+        market_name={params.market === 'staging' ? t('seeding.staging_inline') : data.location_name}
+        note={data.synced_at ? fill(t('seeding.fits.checked'), { time: eve_clock(data.synced_at) }) : undefined}
+        error={error}
+    />
+}

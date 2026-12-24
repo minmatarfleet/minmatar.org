@@ -24,13 +24,6 @@ export const a_rat: CorporationObject = {
     status: 'available',
 }
 
-/** a_rat for a pilot who fails two required recruitment checks. */
-export const a_rat_blocked: CorporationObject = {
-    ...a_rat,
-    requirements_blocked: true,
-    requirements_unmet: ['Fly our Cruisers doctrine', 'A character with 20M+ skill points'],
-}
-
 const other_corps: CorporationObject[] = [
     { corporation_id: 98685730, corporation_name: 'Minmatar Fleet Academy', alliance_id: EVE.alliance_id, alliance_name: EVE.alliance_name, active: true, trial: true, corporation_type: 'alliance', status: 'available' },
     { corporation_id: 98644291, corporation_name: 'Tribal Liberation Force', alliance_id: EVE.alliance_id, alliance_name: EVE.alliance_name, active: true, trial: false, corporation_type: 'alliance', status: 'pending' },
@@ -661,7 +654,7 @@ export const tribe_group_roster: TribeGroupRosterEntry[] = [
     roster_row(33, 'New Pilot', null),
 ]
 
-// A Dreads group with a USTZ chief and the EUTZ seat open, as a
+// A Dreads group with one chief that wants two, as a
 // member of 30 days or more sees it (TribeGroupChiefSeats).
 export const tribe_group_chief_seats: TribeGroup = {
     id: 7,
@@ -674,9 +667,10 @@ export const tribe_group_chief_seats: TribeGroup = {
     discord_channel_id: null,
     chief: { character_id: EVE.character_id, character_name: EVE.character_name },
     chiefs: [
-        { region: 'US', label: 'USTZ', chief: { character_id: EVE.character_id, character_name: EVE.character_name }, is_open: false, has_volunteered: false, offer_count: 0 },
-        { region: 'EU', label: 'EUTZ', chief: null, is_open: true, has_volunteered: false, offer_count: 0 },
+        { label: 'USTZ', timezones: ['USTZ', 'EUTZ'], user_id: 41, chief: { character_id: EVE.character_id, character_name: EVE.character_name }, is_open: false, has_volunteered: false, offer_count: 0 },
+        { label: '', timezones: [], user_id: null, chief: null, is_open: true, has_volunteered: false, offer_count: 0 },
     ],
+    chief_target: 2,
     acting_chief: { character_id: EVE.character_id, character_name: EVE.character_name },
     chief_is_interim: false,
     can_appoint_chief: false,

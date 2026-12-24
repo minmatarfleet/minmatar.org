@@ -1,5 +1,6 @@
 """The words on the corporation page that the CEO and directors edit:
-tagline, headline, About us, Notable participation and How we fly."""
+tagline, line for new pilots, headline, About us, Notable participation and How we fly.
+"""
 
 from __future__ import annotations
 
@@ -11,16 +12,20 @@ from eveonline.models import EveCorporation
 
 FIELDS = (
     "tagline",
+    "new_pilots_line",
     "introduction",
     "biography",
     "highlights",
     "activity_summary",
 )
-ONE_LINE_FIELDS = ("tagline", "introduction")
+ONE_LINE_FIELDS = ("tagline", "new_pilots_line", "introduction")
 
 # The tagline is a few words and the headline one or two sentences; the rest
 # are Markdown sections.
 TAGLINE_MAX = EveCorporation._meta.get_field("tagline").max_length
+NEW_PILOTS_LINE_MAX = EveCorporation._meta.get_field(
+    "new_pilots_line"
+).max_length
 INTRODUCTION_MAX = 500
 TEXT_MAX = 10000
 
@@ -51,6 +56,7 @@ def page_text(corporation: EveCorporation) -> dict:
         "corporation_id": corporation.corporation_id,
         **{field: getattr(corporation, field) or "" for field in FIELDS},
         "tagline_max": TAGLINE_MAX,
+        "new_pilots_line_max": NEW_PILOTS_LINE_MAX,
         "introduction_max": INTRODUCTION_MAX,
         "text_max": TEXT_MAX,
     }
@@ -59,6 +65,7 @@ def page_text(corporation: EveCorporation) -> dict:
 def _limit(field: str) -> int:
     return {
         "tagline": TAGLINE_MAX,
+        "new_pilots_line": NEW_PILOTS_LINE_MAX,
         "introduction": INTRODUCTION_MAX,
     }.get(field, TEXT_MAX)
 

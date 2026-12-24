@@ -1,0 +1,50 @@
+---
+/** Materials an order needs, each with a bar of what buyback has. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { format_compact, number_thousand_separator, SHORT_AMOUNT } from '@helpers/numbers'
+import type { OrderMaterialNeed } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    needs:      OrderMaterialNeed[];
+    /** When the order needs none. */
+    empty:      string;
+    /** Which ships are left out of the numbers. */
+    missing?:   string | null;
+}
+
+const { needs, empty, missing = null } = Astro.props
+// More than the order needs is still "all of it".
+const rows = needs.map((need) => ({ ...need, have: Math.min(need.in_buyback, need.needed) }))
+const exact = (need: OrderMaterialNeed) => t('industry.orders.coordinators.exact')
+    .replace('{have}', number_thousand_separator(need.in_buyback))
+    .replace('{needed}', number_thousand_separator(need.needed))
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import OrderBar from '@components/blocks/OrderBar.astro'
+---
+
+{rows.length > 0 ?
+    <ul class="[ order-card__rows ]">
+        {rows.map((need) =>
+            <li class="[ order-card__row ]">
+                <ItemPicture item_id={need.eve_type_id} item_name={need.eve_type_name} size={32} icon_quality={32} />
+                <div class="[ order-card__need ]" data-tippy-content={exact(need)}>
+                    <span class="[ order-card__name ]">{need.eve_type_name}</span>
+                    <span>
+                        <Fragment set:html={
+                            t('industry.orders.amount_of')
+                                .replace('{have}', `<b class="text-highlight">${format_compact(need.have, SHORT_AMOUNT)}</b>`)
+                                .replace('{needed}', format_compact(need.needed, SHORT_AMOUNT))
+                        } />
+                    </span>
+                    <OrderBar label={need.eve_type_name} value={need.have} max={need.needed} />
+                </div>
+            </li>
+        )}
+    </ul>
+: !missing &&
+    <p class="[ order-card__note ]">{empty}</p>
+}
+{missing && <p class="[ order-card__note ]">{missing}</p>}

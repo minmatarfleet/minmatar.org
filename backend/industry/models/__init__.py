@@ -21,6 +21,7 @@ from industry.models.lp_store import (
     IndustryLoyaltyPointMarketOrder,
     IndustryLoyaltyPointMarketOrderClaim,
     IndustryLoyaltyPointPriceHistory,
+    IndustryLoyaltyPointVolumeDiscount,
     IndustryLpStoreOffer,
     IndustryLpStoreOfferEconomics,
     IndustryLpStoreOfferRequiredItem,
@@ -32,6 +33,7 @@ from industry.models.order import (
     IndustryOrderItem,
     IndustryOrderItemAssignment,
     IndustryOrderMineralCoordinator,
+    IndustryOrderLpOffer,
     IndustryOrderPiCoordinator,
 )
 from industry.models.product import (
@@ -55,6 +57,7 @@ __all__ = [
     "IndustryLoyaltyPointPriceHistory",
     "IndustryLoyaltyPointPurchase",
     "IndustryLoyaltyPointPurchaseItem",
+    "IndustryLoyaltyPointVolumeDiscount",
     "IndustryLpStoreOffer",
     "IndustryLpStoreOfferEconomics",
     "IndustryLpStoreOfferRequiredItem",
@@ -63,6 +66,7 @@ __all__ = [
     "IndustryOrderItem",
     "IndustryOrderItemAssignment",
     "IndustryOrderMineralCoordinator",
+    "IndustryOrderLpOffer",
     "IndustryOrderPiCoordinator",
     "IndustryProduct",
     "IndustryReactionSnapshot",

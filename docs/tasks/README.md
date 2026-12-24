@@ -18,6 +18,7 @@ The design aims to be useful without being overbearing. The rules below come fro
 | `tribe_invitation` | the pilot | needs you |
 | `accept_associate` | the people the BUILD help category names | needs you: one per corporation waiting to join Associates; its Accept opens a dialog on `/tasks/` ([Associates](../applications/associates.md)) |
 | `set_timezone` | the pilot | suggestion (stops asking after 30 days) |
+| `restock_ships` | the pilot | suggestion (stops asking after 30 days): one per deployment where a doctrine ship of theirs has an empty slot or is running low on supplies ([Restocking deployed ships](../fittings.md#restocking-deployed-ships)) |
 | `review_join_requests` | the group's chiefs | needs you, up for grabs |
 | `external_guild_cleanup` | the group's chiefs | needs you, up for grabs: one per pilot the bot can't kick from the group's own Discord server; closes once they're removed |
 | `review_applications` | the corporation's CEO and recruiters | needs you, up for grabs |
@@ -44,12 +45,12 @@ A project has a lead, stages, tasks, and weekly updates (on track / at risk / of
 
 ## Settings
 
-The Tasks Settings tab is the old Manage hub (`/manage/` redirects there), plus the **Automatic tasks** and **Weekly DM** screens behind the `tasks.manage` gate:
+The Tasks Settings tab holds a pilot's own task messages. The settings screens for managers are in Admin (`/admin/`, see [frontend-design.md](../frontend-design.md#admin)), with **Automatic tasks** and **Weekly DM** under Site, behind the `tasks.manage` gate:
 
 - **Automatic tasks** (`/tasks/settings/rules/`): turn a rule on or off and set its timers. Turning a rule off cancels its open tasks.
 - **Weekly DM** (`/tasks/settings/weekly/`): the day and hour the weekly list goes out.
 
-The **Tribes** screen (`/tasks/settings/tribes/`, People group, `tribes.structure.manage`) creates a tribe and lists the archived ones, each linking to its page to restore it.
+The **Tribes** screen (`/tasks/settings/tribes/`, Admin › Tribes, `tribes.structure.manage`) creates a tribe and lists the archived ones, each linking to its page to restore it.
 
 ## Discord messages
 

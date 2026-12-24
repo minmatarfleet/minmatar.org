@@ -1,0 +1,106 @@
+---
+/** A pilot with a role in the corporation: portrait, name and when they fly. The CEO gets the large one. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CorporationLeadershipMember } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { timezone_regions } from '@helpers/timezones'
+
+interface Props {
+    person: CorporationLeadershipMember
+    /** Shown above the name of a large portrait. */
+    role?: string
+}
+
+const { person, role } = Astro.props
+const size = role ? 256 : 128
+const zones = timezone_regions(person.timezone).map((region) => `${region}TZ`).sort()
+---
+
+<div class:list={['[ person ]', { 'is-large': role }]}>
+    <img src={get_player_icon(person.character_id, size)} alt="" width={size} height={size} loading="lazy" />
+    <div class="[ text ]">
+        {role && <h3>{role}</h3>}
+        <span class="[ name ]">{person.character_name}</span>
+        {(zones.length > 0 || person.on_leave) &&
+            <span class="[ zones ]">
+                {person.on_leave
+                    ? <span class="[ zone ]">{t('timezones.on_leave')}</span>
+                    : zones.map((zone) => <span class="[ zone ]">{zone}</span>)
+                }
+            </span>
+        }
+    </div>
+</div>
+
+<style lang="scss">
+    .person {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-width: 0;
+
+        img {
+            flex: none;
+            width: calc(var(--space-xl) + var(--space-3xs));
+            height: auto;
+            aspect-ratio: 1;
+        }
+    }
+
+    .text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+    }
+
+    h3 {
+        margin: 0;
+        font-size: var(--step-0);
+        color: var(--fleet-yellow);
+    }
+
+    .name {
+        font-weight: 500;
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .zones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs);
+    }
+
+    .zone {
+        padding: 0 var(--space-3xs);
+        border: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+        font-size: var(--step--2);
+        font-weight: 600;
+        line-height: 1.6;
+        color: var(--fleet-yellow);
+    }
+
+    .is-large {
+        img {
+            width: calc(var(--space-2xl) + var(--space-s));
+        }
+
+        .name {
+            font-size: var(--step-0);
+        }
+    }
+
+    @media (min-width: 48.01rem) {
+        .is-large {
+            flex-direction: column;
+            align-items: flex-start;
+
+            img {
+                width: min(13.75rem, 100%);
+            }
+        }
+    }
+</style>

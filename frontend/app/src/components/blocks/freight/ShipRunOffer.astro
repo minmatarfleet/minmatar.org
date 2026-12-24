@@ -1,0 +1,164 @@
+---
+/**
+ * "Offer to haul": a link that opens a dialog with the pilot's capitals, the
+ * route and the day. Only the day: a time or a route is never asked for.
+ */
+import type { ShipOfferOptions } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    options:    ShipOfferOptions;
+    url:        string;
+    /** The EVE day, 2026-12-23. */
+    today:      string;
+    /** Open the dialog at once (the Discord buttons link here with ?offer=1). */
+    open?:      boolean;
+}
+
+const { options, url, today, open = false } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import { get_type_render } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+import { haul_day, offer_days, short_isk } from '@helpers/ship_hauls'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import Select from '@components/blocks/Select.astro'
+
+const ready = options.capitals.find((capital) => !capital.needs_access)
+const key = (capital: ShipOfferOptions['capitals'][number]) => `${capital.character_id}:${capital.type_id}`
+const several_pilots = new Set(options.capitals.map((capital) => capital.character_id)).size > 1
+---
+
+<DialogButton styless max_width="34rem" class="[ ship-hauls__link ]" x-init={open ? 'open_dialog()' : undefined}>
+    {t('ships_tab.offer')}
+    <form
+        slot="dialog"
+        class="[ ship-offer ]"
+        hx-post={url}
+        hx-target="#ship-hauls"
+        hx-swap="outerHTML"
+        hx-disabled-elt="find button[type='submit']"
+        {...{ 'x-on:htmx:after-request': '$event.detail.successful && close_dialog()' }}
+    >
+        <input type="hidden" name="action" value="offer" />
+        <h2>{t('ships_tab.offer')}</h2>
+        <div class="[ ship-offer__capitals ]" role="radiogroup" aria-label={t('ships_tab.offer_capital')}>
+            {options.capitals.map((capital) => (
+                <div class="[ ship-offer__capital ]">
+                    <OptionCard
+                        name="capital"
+                        value={key(capital)}
+                        checked={capital === ready}
+                        input_attributes={{ required: true, disabled: capital.needs_access }}
+                    >
+                        <span class="[ ship-offer__card ]">
+                            <img src={get_type_render(capital.type_id, 256)} alt="" width="256" height="144" loading="lazy" />
+                            <span class="[ ship-offer__name ]">
+                                <strong>{capital.name}</strong>
+                                {several_pilots && <small>{capital.character_name}</small>}
+                                <small>{number_thousand_separator(capital.bay_m3)} m³</small>
+                            </span>
+                        </span>
+                    </OptionCard>
+                    {capital.needs_access && <a href={translatePath('/account/')} class="[ ship-hauls__link ]">{t('ships_tab.offer_access')}</a>}
+                </div>
+            ))}
+        </div>
+        <div class="[ ship-offer__fields ]">
+            <label>
+                <span>{t('ships_tab.route')}</span>
+                <Select size="sm" name="route" required>
+                    {options.routes.map((route) => (
+                        <option value={`${route.origin.location_id}:${route.destination.location_id}`}>
+                            {t('ships_tab.route_value').replace('~FROM', route.origin.name).replace('~TO', route.destination.name)}
+                        </option>
+                    ))}
+                </Select>
+            </label>
+            <label>
+                <span>{t('ships_tab.offer_leaves')}</span>
+                <Select size="sm" name="leaves_on" required>
+                    {offer_days(today).map((day) => <option value={day}>{haul_day(day, lang)}</option>)}
+                </Select>
+            </label>
+        </div>
+        <p class="[ ship-offer__limit ]">
+            <span>{t('ships_tab.offer_limit')}</span>
+            <strong>{t('ships_tab.offer_limit_value').replace('~LIMIT', short_isk(options.limit))}</strong>
+        </p>
+        {options.needs_check && <p>{t('ships_tab.offer_check')}</p>}
+        <Button type="submit" size="lg" color="fleet-red" disabled={!ready}>{t('ships_tab.offer')}</Button>
+    </form>
+</DialogButton>
+
+<style lang="scss">
+    .ship-offer {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .ship-offer__capitals,
+    .ship-offer__fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-2xs);
+    }
+
+    .ship-offer__capital {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+
+        :global(.option-card__body) {
+            padding: 0;
+            border-width: 1px;
+        }
+
+        :global(input:disabled + .option-card__body) {
+            opacity: 0.5;
+        }
+    }
+
+    .ship-offer__card {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+
+        img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+    }
+
+    .ship-offer__name {
+        display: flex;
+        flex-direction: column;
+        padding: var(--space-2xs) var(--space-xs);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .ship-offer__fields label {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+    }
+
+    .ship-offer__limit {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        padding-block-start: var(--space-xs);
+        border-block-start: 1px solid var(--border-color);
+    }
+</style>

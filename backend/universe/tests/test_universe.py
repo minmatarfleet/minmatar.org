@@ -378,9 +378,7 @@ class StructureApiTests(UniverseFixture):
                 "fitting": "Standup Market Hub I",
             },
         )
-        self.assertEqual(
-            response.json(), {"status": "recorded", "task_linked": None}
-        )
+        self.assertEqual(response.json(), {"status": "recorded"})
         private.refresh_from_db()
         self.assertEqual(private.fitting, "Standup Market Hub I")
         self.assertEqual(private.visibility, "private")

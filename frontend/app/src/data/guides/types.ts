@@ -7,6 +7,8 @@ export type Author = {
 export type GuideMeta = {
     slug: string
     title: string
+    /** The name on tiles and search results, where the full title is too long. */
+    short_title?: string
     excerpt: string
     category: string
     /** Optional index subsection within a category. */

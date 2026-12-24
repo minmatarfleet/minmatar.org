@@ -1,0 +1,145 @@
+---
+/** One of the pilot's orders: its steps from the start, then the contract to accept. */
+import type { MyShipOrder } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    order:  MyShipOrder;
+    url:    string;
+    /** The EVE day, for "Today". */
+    today:  string;
+    /** What opening the contract in EVE came to. */
+    told?:  string;
+}
+
+const { order, url, today, told = '' } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { get_player_icon, get_type_render } from '@helpers/eve_image'
+import { short_isk } from '@helpers/ship_hauls'
+import { moment_day, order_steps, order_title, ships_text } from '@helpers/ship_orders'
+import { fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ShipHaulSteps from '@components/blocks/freight/ShipHaulSteps.astro'
+
+const id = `ship-order-${order.id}`
+const ready = order.status === 'ready'
+const swap = { 'hx-post': url, 'hx-target': '#ship-orders', 'hx-swap': 'outerHTML', 'hx-disabled-elt': "find button[type='submit']" }
+---
+
+<section class="[ component ship-orders__card ]" aria-labelledby={id}>
+    <div class="[ order-card__head ]">
+        <div class="[ order-card__ships ]">
+            {order.ships.slice(0, 4).map((ship) => <img class="[ ship-orders__ship ]" src={get_type_render(ship.ship_id, 128)} alt="" width="48" height="48" loading="lazy" />)}
+        </div>
+        <div class="[ order-card__title ]">
+            <h2 id={id}>{order_title(order, t)}</h2>
+            <p>{ships_text(order.ships)}</p>
+        </div>
+        <strong class="[ order-card__price ]">{short_isk(order.price)} ISK</strong>
+    </div>
+
+    {ready
+        ? <form class="[ order-card__contract ]" {...swap}>
+            <input type="hidden" name="action" value="open" />
+            <input type="hidden" name="order_id" value={order.id} />
+            {order.supplier &&
+                <p class="[ order-card__supplier ]">
+                    <img src={get_player_icon(order.supplier.character_id, 64)} alt="" width="32" height="32" />
+                    {fill(t('ship_orders.contract_from'), { name: order.supplier.character_name })}
+                </p>
+            }
+            {order.accept_by && <p class="[ order-card__by ]">{fill(t('ship_orders.accept_by'), { day: moment_day(order.accept_by, lang) })}</p>}
+            <Button type="submit" size="sm" color="fleet-red">{t('ship_orders.open_in_eve')}</Button>
+        </form>
+        : <ShipHaulSteps steps={order_steps(order, t, lang, today)} label={t('ship_orders.steps')} />
+    }
+    {order.missing && <p class="[ order-card__missing ]">{fill(t('ship_orders.missing'), { what: order.missing })}</p>}
+    {told && <p role="status">{told}</p>}
+
+    {order.can_cancel &&
+        <form
+            {...swap}
+            {...destructive_confirm_attributes({
+                action_label: t('ship_orders.cancel'),
+                target: order_title(order, t),
+                consequence: t(order.status === 'open' ? 'ship_orders.cancel_consequence' : 'ship_orders.cancel_late_consequence'),
+                cancel_label: t('ship_orders.keep'),
+            })}
+        >
+            <input type="hidden" name="action" value="cancel" />
+            <input type="hidden" name="order_id" value={order.id} />
+            <StylessButton type="submit" class="[ ship-hauls__link ]">{t('ship_orders.cancel')}</StylessButton>
+        </form>
+    }
+</section>
+
+<style lang="scss">
+    .order-card__head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .order-card__ships {
+        display: flex;
+        gap: var(--space-3xs);
+    }
+
+    .order-card__title {
+        h2 {
+            margin: 0;
+            font-size: var(--step-1);
+        }
+
+        p {
+            font-size: var(--step--1);
+        }
+    }
+
+    .order-card__price,
+    .order-card__by {
+        color: var(--highlight);
+    }
+
+    .order-card__contract {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s);
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    .order-card__supplier {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .order-card__missing {
+        color: var(--fleet-yellow);
+    }
+
+    @media (max-width: 48rem) {
+        .order-card__head {
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: start;
+        }
+
+        .order-card__ships {
+            grid-column: 1 / -1;
+        }
+
+        .order-card__contract {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+</style>

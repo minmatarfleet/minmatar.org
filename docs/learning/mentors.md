@@ -2,7 +2,7 @@
 
 One-to-one classes on Discord. A pilot picks a mentor who plays when they do, asks for a class, and the mentor books a time. Both get a Discord DM with the time and the other's Discord name, and they talk in direct messages. Leadership sees how it went; the other person never does.
 
-The Learning Center is split into tabs, each its own URL: Certificates (`/learning/`), Mentors (`/learning/mentors/`), Guides (`/learning/guides/`) and Skill plans (`/learning/skillplans/`).
+The Learning Center is split into tabs, each its own URL: Guides (`/learning/`), Fleet roles (`/learning/fleet-roles/`), Mentors (`/learning/mentors/`) and Skill plans (`/learning/skillplans/`).
 
 ## Who sees what
 

@@ -12,6 +12,25 @@ test('the tribes catalog has no structure controls', async ({ visit }) => {
 })
 
 for (const width of ['desktop', 'phone']) {
+    test(`the tribes catalog header is compact, with admin behind a cog @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/alliance/tribes/', { width, expect_status: 200 })
+        const main = page.locator('main')
+        const cog = main.getByRole('link', { name: 'Manage tribes' })
+        assert.equal((await cog.textContent()).trim(), '', 'Manage tribes is still written out')
+
+        const title = await main.getByRole('heading', { level: 1 }).boundingBox()
+        const cog_box = await cog.boundingBox()
+        const cog_middle = cog_box.y + cog_box.height / 2
+        assert.ok(cog_middle > title.y && cog_middle < title.y + title.height, 'the cog is not beside the title')
+
+        const filters = await main.getByRole('button', { name: /^All/ }).first().boundingBox()
+        const gap = filters.y - (title.y + title.height)
+        assert.ok(gap < 160, `${gap}px between the title and the filters`)
+
+        await cog.click()
+        await page.waitForURL(/\/alliance\/tribes\/admin\//)
+    })
+
     test(`a structure manager creates tribes from Tasks settings @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', '/tasks/settings/tribes/', { width, expect_status: 200 })
         const main = page.locator('main')
@@ -19,6 +38,11 @@ for (const width of ['desktop', 'phone']) {
         await page.getByRole('dialog').getByRole('button', { name: 'Create' }).waitFor()
     })
 }
+
+test('a pilot who cannot configure tribes sees no cog', async ({ visit }) => {
+    const { page } = await visit('member', '/alliance/tribes/', { expect_status: 200 })
+    assert.equal(await page.locator('main').getByRole('link', { name: 'Manage tribes' }).count(), 0)
+})
 
 test('a pilot without the gate is refused the Tribes settings page', async ({ visit }) => {
     await visit('member', '/tasks/settings/tribes/', { expect_status: 403 })

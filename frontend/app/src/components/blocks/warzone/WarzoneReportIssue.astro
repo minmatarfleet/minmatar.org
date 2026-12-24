@@ -21,7 +21,7 @@ import { getPublishedGuides } from '@/data/guides'
 import { get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { GUIDES_LIST_PATH } from '@/data/guides/urls'
 import { number_thousand_separator } from '@helpers/numbers'
 import DataTable from '@components/blocks/DataTable.astro'
 
@@ -966,7 +966,7 @@ const featured_guides = issue.get_involved.featured_guides
             ))}
         </Grid>
         <FlexInline>
-            <Button href={translatePath(LEARNING_HUB_PATH)} size="sm" color="transparent" class="[ wz-ghost ]">
+            <Button href={translatePath(GUIDES_LIST_PATH)} size="sm" color="transparent" class="[ wz-ghost ]">
                 Browse all guides
             </Button>
         </FlexInline>

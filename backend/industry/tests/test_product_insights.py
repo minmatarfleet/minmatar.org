@@ -379,6 +379,50 @@ class ProductInsightsTestCase(AppTestCase):
         self.assertEqual(losses["small_fight_units"], 2)
         self.assertEqual(losses["small_fight_systems"], 2)
 
+    def test_capital_hulls_have_no_hangar_locations(self):
+        dreadnoughts = EveGroup.objects.create(
+            id=485,
+            name="Dreadnought",
+            published=True,
+            eve_category_id=6,
+        )
+        capital = EveType.objects.create(
+            id=990005,
+            name="Test Dread",
+            published=True,
+            eve_group=dreadnoughts,
+        )
+        capital_product = IndustryProduct.objects.create(
+            eve_type=capital, strategy="imported"
+        )
+        for type_id in (capital.id, SHIP_TYPE_ID):
+            EveCharacterAsset.objects.create(
+                type_id=type_id,
+                type_name="Test",
+                location_id=6001,
+                location_name="Amamake Freeport",
+                character=self.main,
+            )
+
+        insights = compute_product_insights(self.now)
+
+        self.assertEqual(
+            insights[capital_product.pk]["hangars"],
+            {"units": 1, "pilots": 1, "locations": []},
+        )
+        self.assertEqual(
+            insights[self.product.pk]["hangars"]["locations"],
+            [{"location_name": "Amamake Freeport", "units": 1}],
+        )
+
+    def test_insights_cached_before_the_change_are_not_served(self):
+        cache.set(
+            f"industry_product_insights:v3:{self.product.pk}",
+            {"hangars": {"locations": [{"location_name": "Old"}]}},
+        )
+        with patch("industry.tasks.refresh_product_insights_task.delay"):
+            self.assertIsNone(product_insights(self.product.pk))
+
     def test_non_ships_have_no_hangar_or_loss_tracking(self):
         data = compute_product_insights(self.now)[self.component_product.pk]
         self.assertFalse(data["is_ship"])

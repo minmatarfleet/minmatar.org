@@ -29,7 +29,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     hx-swap="outerHTML"
     {...attributes}
 >
-    <h2 id="srp-losses-title">{t('srp.loss.title')}</h2>
+    <h2 id="srp-losses-title" class="[ visually-hidden ]">{t('srp.loss.title')}</h2>
     {losses.length > 0 ? <SrpLosses losses={losses} /> : <EmptyState title={t('srp.loss.none')} />}
     <StylessButton type="button" {...opens_modal(claim_url(translatePath, { view: 'link' }))}>{t('srp.claim.use_link')}</StylessButton>
 </section>
@@ -40,10 +40,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         flex-direction: column;
         align-items: stretch;
         gap: var(--space-xs);
-
-        h2 {
-            font-size: var(--step-2);
-        }
 
         > :global(.styless-button) {
             align-self: flex-start;

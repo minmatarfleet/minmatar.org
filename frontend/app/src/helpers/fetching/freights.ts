@@ -64,6 +64,20 @@ export interface FreightCalculatorEnd {
     destinations:   FreightDestinations | null;
 }
 
+/** What a link fills in: `?m3=1200&collateral=280000000`. */
+export interface FreightCargo {
+    m3?:            number;
+    collateral?:    number;
+}
+
+export function read_freight_cargo(params: URLSearchParams): FreightCargo {
+    const amount = (name: string) => {
+        const value = Math.ceil(Number(params.get(name)))
+        return Number.isSafeInteger(value) && value > 0 ? value : undefined
+    }
+    return { m3: amount('m3'), collateral: amount('collateral') }
+}
+
 export interface FreightCalculatorData {
     systems:    FreightSystem[];
     from:       FreightCalculatorEnd;
@@ -174,6 +188,23 @@ export function freight_volume_locked(quote: FreightQuote | null, routes: Freigh
     return !freight_lane_has_standard_route(routes, quote.origin.location_id, quote.destination.location_id)
 }
 
+export interface FreightMinimum {
+    /** The volume the minimum fee pays for: every load under it costs the same. */
+    minimum_m3: number;
+    /** How much more fits for the same fee, up to one full load. */
+    add_m3:     number;
+}
+
+/** A standard route's minimum fee, when the haul is under it; null when it isn't. */
+export function freight_minimum(quote: FreightQuote): FreightMinimum | null {
+    const { min_fee } = quote.breakdown
+    if (quote.kind !== 'core' || min_fee <= 0 || quote.isk_per_m3 <= 0 || quote.m3 * quote.isk_per_m3 >= min_fee)
+        return null
+    const minimum_m3 = Math.ceil(min_fee / quote.isk_per_m3)
+    const room = Math.min(minimum_m3, quote.max_m3 ?? minimum_m3)
+    return { minimum_m3, add_m3: Math.max(0, Math.ceil(room - quote.m3)) }
+}
+
 /** The checkout field a quote error is shown at. */
 export type FreightErrorField = 'route' | 'to' | 'm3' | 'collateral' | 'addons'
 
@@ -207,7 +238,7 @@ export interface FreightSaving {
 }
 
 /**
- * "Saved vs PushX" and "Saved vs Black Frog": only when the settings show
+ * "Cheaper than PushX" and "Cheaper than Black Frog": only when the settings show
  * savings, the estimate exists and it is dearer than our reward.
  */
 export function freight_savings(quote: FreightQuote): FreightSaving[] {

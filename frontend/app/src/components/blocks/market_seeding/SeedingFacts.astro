@@ -1,0 +1,93 @@
+---
+/** A titled column of names and numbers in an opened row. A fact with no value reads "Not known". */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { SeedingChance as Chance } from '@dtypes/api.minmatar.org'
+import SeedingChance from '@components/blocks/market_seeding/SeedingChance.astro'
+
+export interface SeedingFact {
+    label:      string
+    value?:     string | null
+    chance?:    Chance
+    tip?:       string
+    /** Left out on a phone. */
+    minor?:     boolean
+}
+
+interface Props {
+    title:  string
+    facts:  SeedingFact[]
+}
+
+const { title, facts } = Astro.props
+---
+
+<section class="[ seeding-facts ]">
+    <h3>{title}</h3>
+    <dl>
+        {facts.map(({ label, value, chance, tip, minor }) => (
+            <div class:list={{ 'seeding-facts__minor': minor }}>
+                <dt>{tip ? <span data-tippy-content={tip}>{label}</span> : label}</dt>
+                <dd class:list={{ 'seeding-facts__unknown': !chance && value == null }}>
+                    {chance ? <SeedingChance chance={chance} /> : value ?? t('seeding.not_known')}
+                </dd>
+            </div>
+        ))}
+    </dl>
+    <slot />
+</section>
+
+<style lang="scss">
+    .seeding-facts {
+        min-width: 0;
+
+        :global(h3) {
+            margin: 0 0 var(--space-3xs);
+            font-family: inherit;
+            font-size: inherit;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: normal;
+            color: var(--highlight);
+        }
+    }
+
+    dl {
+        margin: 0;
+
+        > div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+            padding-block: var(--space-3xs);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        > div:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    dt {
+        color: var(--faded);
+        overflow-wrap: anywhere;
+    }
+
+    dd {
+        margin: 0;
+        flex: none;
+        font-variant-numeric: tabular-nums;
+        color: var(--highlight);
+    }
+
+    .seeding-facts__unknown {
+        color: var(--faded);
+    }
+
+    @media (max-width: 48rem) {
+        .seeding-facts__minor {
+            display: none !important;
+        }
+    }
+</style>

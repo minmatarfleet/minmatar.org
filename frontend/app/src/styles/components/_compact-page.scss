@@ -1,0 +1,22 @@
+/**
+ * Smaller gaps for a tabbed page (#3817): `data-spacing="compact"` on PageWide.
+ * On a phone the page edge is as wide as a card's padding, and about 24px
+ * separate the tabs from the content; on a desktop about 32px do. The rest of
+ * the site keeps the layout's own gaps.
+ */
+main[data-spacing='compact'] {
+    .post-content > .wrapper {
+        padding-block-start: 0;
+    }
+
+    @media (max-width: 890px) {
+        .post-content > .wrapper {
+            padding-block-start: var(--space-2xs);
+        }
+
+        .wrapper.compensate-neocom {
+            /* Wrapper sets its phone edge with !important. */
+            padding-inline: var(--space-s) !important;
+        }
+    }
+}

@@ -82,6 +82,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "onboarding-home-base",
         title: "Home Base: Three Discords and Amamake",
+        short_title: "Home Base",
         excerpt: "Day one: which Discord is which, how roles work, and why Amamake is home.",
         category: "Onboarding",
         section: "Day One",
@@ -271,6 +272,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "faction-warfare-cruiser-guide",
         title: "Faction Warfare Cruiser Guide",
+        short_title: "Cruiser Guide",
         excerpt: "Fittings, roles, and 1v1 matchups for cruisers in faction warfare.",
         category: "Faction Warfare Ships",
         author: "Dato Koppla",
@@ -283,6 +285,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "navy-destroyer-metagame",
         title: "Faction Warfare Destroyer Guide",
+        short_title: "Destroyer Guide",
         excerpt: "Fittings, roles, and 1v1 matchups for destroyers in faction warfare.",
         category: "Faction Warfare Ships",
         author: "Furl0w",
@@ -295,6 +298,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "navy-frigate-guide",
         title: "Faction Warfare Frigate Guide",
+        short_title: "Frigate Guide",
         excerpt: "Fittings, roles, and 1v1 matchups for frigates in faction warfare.",
         category: "Faction Warfare Ships",
         author: "BearThatCares",
@@ -606,6 +610,18 @@ export const guides: GuideMeta[] = [
         slug: "bookmarks",
         title: "Bookmarks",
         excerpt: "Bookmark types, creation techniques, and sharing for safespots, gate pings, grid pings, and more.",
+        category: "Utility",
+        author: "Minmatar Fleet",
+        authors: [{
+            name: "Minmatar Fleet",
+            id: 99011978,
+            entity: 'alliance',
+        }],
+    },
+    {
+        slug: "record-a-fight",
+        title: "Record a Fight",
+        excerpt: "Set OBS up once with four steps, then record every fleet with voice and share it from the fleet page.",
         category: "Utility",
         author: "Minmatar Fleet",
         authors: [{

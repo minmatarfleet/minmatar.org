@@ -1,0 +1,25 @@
+/* Shared by the Ships tab and its settings (blocks/freight/Ship*.astro). */
+
+.ship-hauls__link {
+    width: fit-content;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--foreground);
+    font-size: var(--step--1);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--highlight);
+    }
+}
+
+/* How much of a limit is used: --share is a percentage. */
+.ship-hauls__bar {
+    display: block;
+    height: 4px;
+    background: linear-gradient(var(--fleet-yellow) 0 0) no-repeat 0 / var(--share, 0%) 100% var(--border-color-hover);
+}

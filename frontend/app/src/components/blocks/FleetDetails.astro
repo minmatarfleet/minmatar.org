@@ -2,13 +2,14 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { FleetUI, FleetCompositionUI, FleetRadarUI } from '@dtypes/layout_components'
+import type { FleetUI, FleetCombatLog, FleetCompositionUI, FleetRadarUI } from '@dtypes/layout_components'
 
 import type { FleetMetrics } from '@dtypes/api.minmatar.org'
-import type { FleetAar, FleetKills as FleetKillsData, FleetFights as FleetFightsData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
+import type { FleetAar, FleetKills as FleetKillsData, FleetFights as FleetFightsData, FleetMedia as FleetMediaData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
 import type { FleetSrpLoss, SRP } from '@dtypes/api.minmatar.org'
 
 import { RESULT_ID, type FleetShipsView } from '@helpers/fleet_coming'
+import { capture_tiles, has_media, share_tiles } from '@helpers/fleet_media'
 import { filter_systems_by_name } from '@helpers/sde/map'
 
 interface Props {
@@ -37,6 +38,10 @@ interface Props {
     fights?:                    FleetFightsData | null;
     /** A finished fleet's Participants tab; null hides it. */
     participants?:              FleetParticipants | null;
+    /** What a finished fleet's pilots shared; null when it failed to load. */
+    media?:                     FleetMediaData | null;
+    /** Its combat logs the viewer may read. */
+    saved_logs?:                FleetCombatLog[];
 }
 
 const {
@@ -56,6 +61,8 @@ const {
     srp_review = null,
     fights = null,
     participants = null,
+    media = null,
+    saved_logs = [],
 } = Astro.props
 
 const composition = ships?.composition ?? []
@@ -75,7 +82,9 @@ import SectionTabs from '@components/blocks/SectionTabs.astro';
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
 import FleetMissingSignups from '@components/blocks/FleetMissingSignups.astro';
 import FleetRoles from '@components/blocks/FleetRoles.astro';
+import FleetFightCard from '@components/blocks/FleetFightCard.astro';
 import FleetFights from '@components/blocks/FleetFights.astro';
+import FleetMedia from '@components/blocks/FleetMedia.astro';
 import FleetOverview from '@components/blocks/FleetOverview.astro';
 import FleetMasthead from '@components/blocks/FleetMasthead.astro';
 import FleetBriefing from '@components/blocks/FleetBriefing.astro';
@@ -96,18 +105,15 @@ import FleetSrpReview from '@components/blocks/FleetSrpReview.astro';
 
 // No Fights tab before the first kill or loss; a finished fleet has its fights on Overview.
 const show_fights = Boolean(fights && (fights.status === 'building' || fights.live || fights.rounds.length > 0))
-const fighting_round = fights?.live ? [...(fights.rounds ?? [])].reverse().find(round => round.fighting && round.number) : undefined
-const fights_meta = fighting_round ?
-    { meta: t('fleets.fights.badge_live').replace('{number}', String(fighting_round.number)), flag: 'live' as const } :
-    fights && fights.round_count > 0 ?
-        { meta: fights.round_count === 1 ? t('fleets.fights.badge_round') : t('fleets.fights.badge_rounds').replace('{count}', fights.round_count.toString()) } :
-        {}
 
 const cancelled = fleet.status === 'cancelled'
+const share = history && media ? share_tiles(t, translatePath, media) : []
 const has_ships = composition.length > 0
 const live = Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
 
 import { get_gates, can } from '@helpers/gates'
+const gates = await get_gates(Astro)
+import { scouting_url } from '@helpers/fleet_scouting'
 import { command_steps, next_command_step } from '@helpers/fleet_command'
 const steps = command_steps({
     start_time: fleet.start_time,
@@ -131,10 +137,13 @@ const show_invite_banner = Boolean(!fleet.invite_only && fleet.my_invite_answer 
 const invites_tab = show_invites ? [{ id: 'invites', label: t('fleets.tabs.invites') }] : []
 // The FC mails their pilots from their own character (docs/fleets/fc-mail.md).
 // The API still checks it is this fleet's FC; others see a short note.
-const show_mail = Boolean(fleet.can_manage && !cancelled && can(await get_gates(Astro), 'fleets.mail'))
+const show_mail = Boolean(fleet.can_manage && !cancelled && can(gates, 'fleets.mail'))
 const MAIL_URL = `${translatePath('/partials/fleet_mail_component')}?${new URLSearchParams({ fleet_id: String(fleet.id), back: Astro.url.pathname })}`
 const INVITES_URL = `${translatePath('/partials/fleet_invites_component')}?fleet_id=${fleet.id}`
 const VOICE_SETTINGS_URL = translatePath(`/partials/voice_fleet_settings_component/?fleet_id=${fleet.id}`)
+// What Recon watches for this fleet, for its FC, Strategic FCs and Recon
+// (docs/fleets/scouting.md).
+const show_scouting = !cancelled && (is_fleet_commander || can(gates, 'fleets.manage_any') || can(gates, 'intel.tasks'))
 // Mining results (docs/fleets/mining-tracking.md): once the fleet is running.
 const show_mining = Boolean(fleet.track_mining)
 const mining_tab = show_mining ? [{ id: 'mining', label: t('fleets.tabs.mining') }] : []
@@ -146,12 +155,9 @@ const fleet_tabs = [
     { id: 'overview', label: t('fleets.tabs.overview') },
     { id: 'participants', label: t('fleets.tabs.participants') },
     ...(live ? mining_tab : []),
-    ...(show_fights ? [{ id: 'fights', label: t('fleets.tabs.fights'), ...fights_meta }] : []),
-    ...(show_command ? [{
-        id: 'command',
-        label: t('fleets.tabs.command'),
-        ...(!cancelled && next_step ? { meta: next_step.short_label, flag: 'attention' as const } : {}),
-    }] : []),
+    ...(show_fights ? [{ id: 'fights', label: t('fleets.tabs.fights') }] : []),
+    ...(show_scouting ? [{ id: 'scouting', label: t('fleets.tabs.scouting') }] : []),
+    ...(show_command ? [{ id: 'command', label: t('fleets.tabs.command') }] : []),
     ...invites_tab,
     // Edit, who sees names, MOTD, cancel, voice and mail: a gear at the end of the row.
     ...(show_command ? [{ id: 'settings', label: t('fleets.tabs.settings'), icon: 'cog' as const }] : []),
@@ -174,6 +180,7 @@ const show_history_settings = Boolean(fleet.can_copy) || show_history_privacy ||
 const history_tabs = [
     { id: 'overview', label: t('fleets.tabs.overview') },
     ...(participants ? [{ id: 'participants', label: t('fleets.tabs.participants') }] : []),
+    ...(has_media(media) ? [{ id: 'media', label: t('fleets.tabs.media') }] : []),
     ...(srp_review && srp_review.length > 0 ? [{
         id: 'srp',
         label: t('srp.fleet_review.tab'),
@@ -188,7 +195,7 @@ const history_tabs = [
 const tab_aliases = {
     'participants-': 'participants',
     // Overview says what to bring, and what a finished fleet did.
-    ...(history ? { 'ships': 'participants', 'fights': 'overview', 'kills': 'overview', 'aar': 'overview' } : { 'ships': 'overview', 'fleet-ship-targets': 'invites' }),
+    ...(history ? { 'ships': 'participants', 'fights': 'overview', 'scouting': 'overview', 'kills': 'overview', 'aar': 'overview' } : { 'ships': 'overview', 'fleet-ship-targets': 'invites' }),
     'your-pilots': 'overview',
     // Mail moved under the gear (Settings, ?section=mail).
     'mail': 'settings',
@@ -246,12 +253,14 @@ const staging_id = !history && system_name ?
             <>
                 <FleetMasthead fleet={fleet} history={true} characters_count={participants?.characters} />
                 {srp_losses && <FleetSrpLosses losses={srp_losses} fleet_id={fleet.id} />}
+                {share.length > 0 && <FleetFightCard title={t('fleets.media.share')} tiles={share} short={true} />}
             </> :
             <>
                 <FleetMasthead fleet={fleet} staging_id={staging_id} />
                 {ships && <FleetComing view={ships} />}
                 {/* A failed change to the ships leaves its alert here; the pieces it changes swap out of band. */}
                 <div id={RESULT_ID} hidden></div>
+                {!cancelled && <FleetFightCard title={t('fleets.media.capture')} tiles={capture_tiles(t, translatePath)} notice={t('fleets.media.notice')} />}
             </>
         }
     </div>
@@ -279,6 +288,12 @@ const staging_id = !history && system_name ?
             {participants &&
                 <SectionTabPanel id="participants" id_prefix="fleet">
                     <FleetParticipantsDone participants={participants} />
+                </SectionTabPanel>
+            }
+
+            {has_media(media) &&
+                <SectionTabPanel id="media" id_prefix="fleet">
+                    <FleetMedia media={media} logs={saved_logs} />
                 </SectionTabPanel>
             }
 
@@ -433,6 +448,14 @@ const staging_id = !history && system_name ?
                     >
                         <FleetFights fights={fights} fleet_id={fleet.id} />
                     </Wrapper>
+                </SectionTabPanel>
+            }
+
+            {show_scouting &&
+                <SectionTabPanel id="scouting" id_prefix="fleet">
+                    <LazyPartial url={scouting_url(translatePath, fleet.id)} trigger="reveal">
+                        <p class="[ loading ]">{t('fleets.tabs.scouting')}</p>
+                    </LazyPartial>
                 </SectionTabPanel>
             }
 

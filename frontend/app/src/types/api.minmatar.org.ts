@@ -51,6 +51,18 @@ export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type AccountDeletionSummary = ApiResponse<'AccountDeletionSummarySchema'>
 export type Assistants = ApiResponse<'AssistantsSchema'>
 export type AssistantCall = ApiResponse<'RecentCallSchema'>
+export type ShipOrderCatalog = ApiResponse<'ShipOrderCatalog'>
+export type MyShipOrders = ApiResponse<'MyShipOrders'>
+export type MyShipOrder = ApiResponse<'MyShipOrder'>
+export type ShipOrderSupply = ApiResponse<'ShipOrderSupply'>
+export type SupplyOrder = ApiResponse<'SupplyOrder'>
+export type ShipsState = ApiResponse<'ShipsState'>
+export type ShipHaulerRun = ApiResponse<'HaulerRun'>
+export type ShipBooking = ApiResponse<'ShipBookingOut'>
+export type MyShipBooking = ApiResponse<'MyBooking'>
+export type ShipRun = ApiResponse<'RunOut'>
+export type ShipOfferOptions = ApiResponse<'OfferOptions'>
+export type ShipHaulingOverview = ApiResponse<'ShipHaulingOverview'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
@@ -162,6 +174,7 @@ export type Tribe = ApiResponse<'TribeSchema'>
 export type TribeChiefVolunteer = ApiResponse<'ChiefVolunteerSchema'>
 export type TribeChiefCandidate = ApiResponse<'ChiefCandidateSchema'>
 export type TribeChiefSeat = ApiResponse<'ChiefSeatSchema'>
+export type TribeChiefTarget = ApiResponse<'ChiefTargetSchema'>
 // Superuser configuration and chief tools (docs/tribes/group-settings.md)
 export type TribeGroupConfig = ApiResponse<'GroupConfigSchema'>
 export type TribeGroupRules = ApiResponse<'GroupRulesSchema'>
@@ -647,6 +660,10 @@ export type DiscordMemberAccessUpdate = ApiRequest<'DiscordMemberAccessUpdate'>
 export type TribeDiscordSettings = ApiResponse<'TribeDiscordSettings'>
 export type TribeDiscordMappingUpdate = ApiRequest<'TribeDiscordMappingUpdate'>
 export type CorporationDiscordInvitePreview = ApiResponse<'CorporationDiscordInvitePreview'>
+export type QuizMatch = ApiResponse<'QuizMatch'>
+export type QuizOther = ApiResponse<'QuizOther'>
+export type QuizNeed = ApiResponse<'QuizNeed'>
+export type QuizResultRequest = ApiRequest<'QuizResultRequest'>
 export type CorporationPageText = ApiResponse<'CorporationPageText'>
 export type CorporationPageTextUpdate = ApiRequest<'CorporationPageTextUpdate'>
 export type AcademyGraduationPipeline = ApiResponse<'AcademyGraduationPipeline'>
@@ -692,10 +709,13 @@ export interface CorporationLeaderRow {
     value:          number;
 }
 
+/** What a typical pilot does in a month: the average over the last three full months. */
+export type CorporationTypicalMonth = ApiResponse<'CorporationTypicalMonth'>
+
 export interface CorporationAbout {
     founded?:       string | null;
     home_system?:   { name: string; share: number } | null;
-    /** 7 rows (Monday first) x 24 EVE-time hours of people on fleets. */
+    /** 7 rows (Monday first) x 24 EVE-time hours of kills. */
     heatmap?:       number[][];
     prime_windows?: CorporationPrimeWindow[];
     tenure?: {
@@ -709,7 +729,7 @@ export interface CorporationAbout {
         kills:      CorporationLeaderRow[];
         fleets_led: CorporationLeaderRow[];
     } | null;
-    tribe_groups?:  { name: string; members: number }[];
+    typical_month?: CorporationTypicalMonth | null;
 }
 
 export type Corporation = ApiResponse<'CorporationResponse'>
@@ -736,6 +756,9 @@ export interface OpenCorporationApplication {
     corporation_name:   string;
     status:             string;
 }
+
+/** The viewer's own application, as a corporation's page shows it. */
+export type MyCorporationApplication = ApiResponse<'MyCorporationApplicationResponse'>
 
 export interface CorporationApplicationDetails {
     status:         string;
@@ -770,6 +793,7 @@ export type GateSource = 'legacy' | 'shadow' | 'features'
 
 export type UserGates = ApiResponse<'UserGatesSchema'>
 export type LedCorporation = ApiResponse<'LedCorporationSchema'>
+export type LedTribeGroup = ApiResponse<'LedTribeGroupSchema'>
 
 export interface DiscordUserProfile {
     id:          number;
@@ -799,17 +823,7 @@ export interface CharacterAsset {
     location_name:  string;
 }
 
-export type FittingTagSlug =
-    | 'highsec'
-    | 'industry'
-    | 'nullsec'
-    | 'faction_warfare'
-    | 'nanogang'
-    | 'fleet_composition'
-    | 'new_player_friendly'
-    | 'capitals'
-    | 'command_bursts'
-    | 'escape_frigate'
+export type FittingTagSlug = Schemas['FittingTag']
 
 export type KnownFittingKey =
     | 'guide.navy-destroyer.cat-blaster'
@@ -1010,8 +1024,6 @@ export interface FleetUsers {
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
 // A new timer or a delivered structure also says whether its intel task took it.
-export type CreatedStructureTimer = ApiResponse<'CreatedTimerResponse'>
-export type DeliveredStructure = ApiResponse<'DeliveredStructure'>
 export type UniverseStructureReported = ApiResponse<'StructureReportResponse'>
 export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
@@ -1245,7 +1257,7 @@ export type SRPStatus = typeof srp_status[number]
 
 export type SRP = ApiResponse<'SrpRequestResponse'>
 export type SRPList = ApiResponse<'SrpRequestListSchema'>
-/** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
+/** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "Queued" (EVE's spam limit blocked it, sent later), "N/A" or why the pilot's mail failed. */
 export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
 /** One of the pilot's ships lost in a fleet, and where its SRP claim stands. */
@@ -1653,33 +1665,9 @@ export interface BuybackOnHand {
 
 export type BuybackStockStats = ApiResponse<'BuybackStockStatsResponse'>
 
-export type BuybackLedgerReason =
-    | 'in_contract'
-    | 'sold_order'
-    | 'sold_contract'
-    | 'unknown'
-
-export interface BuybackLedgerEntry {
-    id: number;
-    reason: BuybackLedgerReason | string;
-    type_id: number;
-    name: string;
-    quantity: number;
-    occurred_at: string;
-    unit_price: number | null;
-    isk_total: number | null;
-    isk_value?: number | null;
-    source_id: string;
-    location_id: number | null;
-    counterparty_id?: number | null;
-    counterparty_name?: string | null;
-    counterparty_kind?: string | null;
-}
-
-export interface BuybackLedger {
-    entries: BuybackLedgerEntry[];
-    count: number;
-}
+/** One row of buyback History: a sale to buyback or a purchase from it. */
+export type BuybackHistoryRow = ApiResponse<'BuybackHistoryRowResponse'>
+export type BuybackHistory = ApiResponse<'BuybackHistoryResponse'>
 
 export interface BuybackAppraisalLine {
     type_id:            number | null;
@@ -1701,33 +1689,6 @@ export interface BuybackAppraisal {
     accepted_count:     number;
     rejected_count:     number;
     rate_rules:         BuybackRateRules;
-}
-
-export type BuybackContractStatus = FreightContractStatus
-
-export interface BuybackContract {
-    contract_id:                    number;
-    status:                         BuybackContractStatus;
-    location_name:                  string;
-    volume:                         number;
-    price:                          number;
-    title:                          string;
-    date_issued:                    Date;
-    date_completed:                 Date | null;
-    issuer_id:                      number | null;
-    issuer_character_name:          string | null;
-    acceptor_id:                    number | null;
-    acceptor_character_name:        string | null;
-    updated_at:                     Date | null;
-}
-
-export interface BuybackContractsStats {
-    outstanding_count:              number;
-    outstanding_isk:                number;
-    finished_count:                 number;
-    finished_isk:                   number;
-    average_processing_seconds:     number | null;
-    window_days:                    number;
 }
 
 export interface BuybackPurchasePick {
@@ -1792,15 +1753,6 @@ export interface BuybackPurchaseOrder {
     discord_thread_id: number | null;
     discord_thread_url: string | null;
     lines: BuybackPurchaseOrderLine[];
-}
-
-export interface BuybackPurchaseOrderList {
-    orders: BuybackPurchaseOrder[];
-    count: number;
-}
-
-export interface BuybackPurchaseCapabilities {
-    can_manage: boolean;
 }
 
 export const blueprint_owner_entity = [ 'character', 'corporation'  ] as const
@@ -1931,29 +1883,25 @@ export type OrderDeliveryLocation = ApiResponse<'OrderLocationResponse'>
 export type OrderClaimCharacters = ApiResponse<'OrderClaimCharactersResponse'>
 export type OrderPatch = ApiRequest<'PatchOrderRequest'>
 
-export interface OrderLpStockpileContact {
-    character_name:     string;
-    discord_user_id:    number | null;
-    discord_username:   string;
-}
-
-export interface OrderLpStockpile {
-    account_id:             number;
-    account_name:           string;
-    loyalty_point_id:       number;
-    loyalty_point_name:     string;
-    corporation_id:         number;
-    balance:                number;
-    contacts:               OrderLpStockpileContact[];
-    character_id?:          number | null;
-    account_corporation_id?: number | null;
-}
+export type OrderFittings = ApiResponse<'OrderFittingsResponse'>
+export type OrderFittingShip = ApiResponse<'OrderFittingShip'>
+export type OrderPurchaseList = ApiResponse<'OrderPurchaseList'>
+export type OrderFittingsLine = ApiRequest<'OrderFittingsLineRequest'>
+export type FittingBuyIndustryOrder = ApiResponse<'FittingBuyIndustryOrderSchema'>
+export type OrderSupply = ApiResponse<'OrderSupplyResponse'>
+export type OrderMaterialNeed = ApiResponse<'OrderMaterialNeedResponse'>
+export type OrderLpNeed = ApiResponse<'OrderLpNeedResponse'>
 
 export interface LoyaltyCurrency {
     id:                 number;
     name:               string;
     corporation_id:     number;
+    /** What we pay for LP. */
     default_isk_per_lp: number;
+    /** What we sell it at; null when we have no price. */
+    sell_isk_per_lp:    number | null;
+    /** Cheaper for the whole order from `from_lp` on. */
+    volume_discounts:   { from_lp: number, isk_per_lp: number }[];
     /** Express (<24h) rate; null when express is switched off. */
     express_isk_per_lp: number | null;
     is_active:          boolean;
@@ -2144,6 +2092,9 @@ export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
 export type KillmailResolve = ApiResponse<'ResolveKillmailResponse'>
 
 export type SRPStatsOverview = ApiResponse<'SrpStatsOverviewResponse'>
+export type SrpRole = ApiResponse<'SrpRoleResponse'>
+export type SrpFleetRole = SrpRole['role']
+export type SrpMyTotals = ApiResponse<'SrpStatsMineResponse'>
 
 export interface OnboardingStatusResponse {
     program_type:           string;
@@ -2238,17 +2189,6 @@ export interface LearningCertificateAward {
     slug:                   string;
     title:                  string;
     awarded_at:             string;
-}
-
-export interface LearningPersonaRecommendation {
-    persona:                LearningPersona;
-    reason_key:             string;
-    corp_type:              string | null;
-}
-
-export interface LearningPersonaResponse {
-    persona:                LearningPersona;
-    confirmed:              boolean;
 }
 
 export interface LearningMeResponse {
@@ -2813,7 +2753,6 @@ export type IntelReport = Omit<ApiResponse<'ReportResponse'>, 'kind' | 'summary'
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
 }
-export type IntelSharedReport = IntelReport & Pick<ApiResponse<'SharedReportResponse'>, 'task_linked'>
 export type IntelPreview = Omit<ApiResponse<'PreviewResponse'>, 'kind' | 'summary'> & {
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
@@ -2873,6 +2812,11 @@ export type SkillPlanProgress = ApiResponse<'PlanProgress'>
 export type SkillPlanFlyCharacter = ApiResponse<'FlyCharacter'>
 export type SkillPlanFittingStatus = ApiResponse<'FittingFlyStatus'>
 export type DoctrineSkillPlans = ApiResponse<'DoctrineSkillPlans'>
+export type DoctrineBoard = ApiResponse<'DoctrineBoardResponse'>
+export type FittingCheck = ApiResponse<'PilotFitCheckResponse'>
+export type FittingSupplyPlace = ApiResponse<'FittingSupplyPlace'>
+export type HullPilot = ApiResponse<'HullPilot'>
+export type DoctrineReadiness = ApiResponse<'DoctrineReadinessResponse'>
 export type CreatorModerationAccount = ApiResponse<'ModerationAccountSchema'>
 export type CreatorModerationItem = ApiResponse<'ModerationItemSchema'>
 // Corporation recruitment requirements (applications app)
@@ -2915,14 +2859,7 @@ export type MarketHubPatch = ApiRequest<'HubPatchRequest'>
 export type MarketHubExpectations = ApiResponse<'HubExpectationsResponse'>
 
 export type LoyaltySettingsCurrency = ApiResponse<'SettingsCurrency'>
-export type LoyaltySettingsAccount = ApiResponse<'SettingsAccount'>
-export type LoyaltySettingsContact = ApiResponse<'SettingsContact'>
-export type LoyaltyCurrencyCreate = ApiRequest<'CurrencyCreateRequest'>
 export type LoyaltyCurrencyPatch = ApiRequest<'CurrencyPatchRequest'>
-export type LoyaltyAccountCreate = ApiRequest<'AccountCreateRequest'>
-export type LoyaltyAccountPatch = ApiRequest<'AccountPatchRequest'>
-export type LoyaltyContactCreate = ApiRequest<'ContactCreateRequest'>
-export type LoyaltyContactPatch = ApiRequest<'ContactPatchRequest'>
 
 export type BuybackManageSettings = ApiResponse<'ManageSettings'>
 export type BuybackManageItem = ApiResponse<'ManageItem'>
@@ -3056,6 +2993,7 @@ export type TaskItem = ApiResponse<'TaskResponse'>
 export type TaskPerson = ApiResponse<'PersonResponse'>
 export type TaskDetail = ApiResponse<'TaskDetailResponse'>
 export type TaskComment = ApiResponse<'TaskCommentResponse'>
+export type TaskRestock = ApiResponse<'RestockResponse'>
 export type MyTasks = ApiResponse<'MyTasksResponse'>
 export type TaskCount = ApiResponse<'TaskCountResponse'>
 export type TaskCreate = ApiRequest<'TaskCreateRequest'>
@@ -3101,15 +3039,6 @@ export type StructureLocationUsers = ApiResponse<'LocationUsers'>
 export type UniverseStructure = ApiResponse<'UniverseStructure'>
 export type UniverseStructureTarget = ApiRequest<'StructureTargetRequest'>
 export type UniverseStructureCondition = ApiRequest<'StructureConditionRequest'>
-/** The intel tasks board (/intel/tasks/). */
-export type IntelTask = ApiResponse<'TaskSchema'>
-export type IntelTaskList = ApiResponse<'TaskListResponse'>
-export type IntelTaskDelivery = ApiResponse<'TaskDeliverySchema'>
-export type IntelTaskAction = ApiRequest<'TaskAction'>
-export type IntelTaskCreate = ApiRequest<'CreateTasksRequest'>
-export type IntelTaskCreated = ApiResponse<'CreateTasksResponse'>
-export type IntelTaskActivity = ApiResponse<'TaskActivityResponse'>
-
 export type UniverseStructureList = ApiResponse<'UniverseStructureList'>
 export type UniverseStructureMatch = ApiResponse<'StructureMatchResponse'>
 export type UniverseStructureReport = ApiRequest<'StructureReportRequest'>
@@ -3121,6 +3050,15 @@ export type UniverseMoonChoiceList = ApiResponse<'MoonChoiceList'>
 export type MoonProfit = ApiResponse<'MoonProfit'>
 export type MoonMetenoxKill = ApiResponse<'MoonMetenoxKill'>
 export type UniverseMoonList = ApiResponse<'UniverseMoonList'>
+export type JumpShips = ApiResponse<'JumpShipsResponse'>
+export type JumpOwnedShip = ApiResponse<'JumpOwnedShip'>
+export type JumpRoute = ApiResponse<'JumpRouteResponse'>
+export type JumpPlan = ApiResponse<'JumpPlan'>
+export type JumpStop = ApiResponse<'JumpStop'>
+export type JumpOtherSystem = ApiResponse<'JumpOtherSystem'>
+export type JumpKiller = ApiResponse<'JumpKiller'>
+export type JumpCynoPilot = ApiResponse<'JumpCynoPilot'>
+export type JumpAskRequest = ApiRequest<'CynoAskRequest'>
 export type UniverseMoonReport = ApiResponse<'MoonParsingResult'>
 
 // Fleet voice (Mumble): /voice and the fleet Settings voice section
@@ -3188,13 +3126,50 @@ export type DoctrineProposalBody = ApiRequest<'DoctrineProposalBody'>
 export type RefitProposalBody = ApiRequest<'RefitProposalBody'>
 export type SubstitutionProposalBody = ApiRequest<'SubstitutionProposalBody'>
 export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>
-export type RestockItems = ApiResponse<'RestockItemsResponse'>
-export type RestockItem = RestockItems['items'][number]
-export type RestockContracts = ApiResponse<'RestockContractsResponse'>
 export type RestockCount = ApiResponse<'RestockCountResponse'>
+
+// Market seeding (/api/market/seeding)
+export type SeedingMarket = ApiResponse<'SeedingMarket'>
+export type SeedingItems = ApiResponse<'SeedingItemsResponse'>
+export type SeedingItem = SeedingItems['items'][number]
+export type SeedingItemDetail = ApiResponse<'SeedingItemDetail'>
+export type SeedingFits = ApiResponse<'SeedingFitsResponse'>
+export type SeedingFit = SeedingFits['fits'][number]
+export type SeedingFitDetail = ApiResponse<'SeedingFitDetail'>
+export type SeedingReport = ApiResponse<'SeedingReportResponse'>
+export type SeedingOrder = ApiResponse<'SeedingOrder'>
+export type SeedingQuote = ApiResponse<'SeedingQuoteResponse'>
+export type SeedingQuoteBody = ApiRequest<'SeedingQuoteRequest'>
+export type SeedingOrderBody = ApiRequest<'SaveSeedingOrderRequest'>
+export type SeedingOrderSaved = ApiResponse<'SaveSeedingOrderResponse'>
+export type SeedingOrderPatch = ApiRequest<'PatchSeedingOrderRequest'>
+export type SeedingChance = SeedingQuote['lines'][number]['chance']
+export type SeedingHaul = SeedingOrderBody['haul']
+export type SeedingMarketKey = SeedingMarket['key']
 
 // Bringing a corporation into Associates (/api/applications/associates)
 export type AssociateRequest = ApiResponse<'AssociateRequestResponse'>
 export type AssociateCorporation = ApiResponse<'AssociateCorporationResponse'>
 export type AssociateChecks = ApiResponse<'AssociateChecksResponse'>
 export type AssociateActionBody = ApiRequest<'AssociateActionRequest'>
+
+// Affiliations: where we stand with other groups (/api/intel/standings)
+export type IntelStandings = ApiResponse<'StandingsResponse'>
+export type IntelStandingGroup = IntelStandings['groups'][number]
+export type IntelStartingCampaign = NonNullable<IntelStandings['campaign']>
+export type IntelStandingValue = IntelStandingGroup['standing']
+export type IntelStandingResult = ApiResponse<'StandingSearchResult'>
+export type IntelStandingGroupPage = ApiResponse<'GroupPageResponse'>
+export type IntelStandingBody = ApiRequest<'StandingRequest'>
+export type IntelRecord = ApiResponse<'RecordOut'>
+export type IntelRecordKind = IntelRecord['kind']
+export type IntelRecordAudience = IntelRecord['audience']
+export type IntelRecordBody = ApiRequest<'RecordRequest'>
+export type IntelRecordPatch = ApiRequest<'RecordFields'>
+export type IntelKnownStructure = ApiResponse<'KnownStructure'>
+export type IntelFliesWith = ApiResponse<'FliesWith'>
+
+// Stamps and positions (/api/achievements)
+export type PilotAchievements = ApiResponse<'PilotAchievements'>
+export type PilotPosition = ApiResponse<'PilotPosition'>
+export type PilotDeploymentDetail = ApiResponse<'PilotDeploymentDetail'>

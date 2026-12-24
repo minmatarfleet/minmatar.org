@@ -27,6 +27,9 @@ vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/ships')>()),
     get_fittings: vi.fn(async () => FITS),
     get_fitting_by_id: vi.fn(async (id: number) => FITS.find(item => item.id === id)),
+    get_fitting_check: vi.fn(async () => ({ checked: false, characters: [], swaps: [], missing_skills: [] })),
+    get_fitting_supply: vi.fn(async () => [{ location_id: 1, name: 'Amamake', kind: 'home', for_sale: 0, lowest_price: null }]),
+    get_fitting_pilots: vi.fn(async () => []),
     get_fitting_skill_plan: vi.fn(async () => { throw new Error('No skill plan', { cause: 404 }) }),
 }))
 
@@ -150,14 +153,13 @@ describe('the fitting page of a structure', () => {
             request: new Request(`http://localhost${path}`),
         })
 
-        expect(html).toContain(`types/${FORTIZAR}/render?size=128`)
-        expect(html).toMatch(/page-heading__count[^>]*>\s*(<span[^>]*>\s*)?Fortizar ·/)
+        expect(html).toContain(`types/${FORTIZAR}/render?size=512`)
         expect(html).toContain('alt="Fortizar"')
         expect(html).toContain('Standup Market Hub I')
         expect(html).not.toContain('<model-viewer')
     })
 
-    it('asks for no skill readiness, signed in or not', async () => {
+    it('has no check of skills, signed in or not', async () => {
         const Page = (await import('../../src/pages/ships/fittings/normal/[fitting_id].astro')).default
         const container = await AstroContainer.create()
         Object.assign(request_user, { auth_token: 'token', user: { user_id: 1 } })
@@ -167,7 +169,7 @@ describe('the fitting page of a structure', () => {
                 request: new Request('http://localhost/ships/fittings/normal/1-home-staging/'),
             })
 
-            expect(html).not.toContain('skill_readiness_component')
+            for (const part of ['fitting-check', 'Buy it', 'Who flies it']) expect(html).not.toContain(part)
         } finally {
             Object.assign(request_user, { auth_token: null, user: null })
         }

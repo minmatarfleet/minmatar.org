@@ -1,0 +1,33 @@
+---
+// Moves the pilot's open application to this corporation, then shows its page again.
+// no-error-refetch: a repeat would ping recruiters twice; the pilot presses it again.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect, partial_redirect } from '@helpers/http_responses'
+import { get_corporation_info } from '@helpers/api.minmatar.org/corporations'
+import { move_my_application } from '@helpers/api.minmatar.org/applications'
+import { corporation_path } from '@helpers/corporations/detail'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return login_redirect(Astro)
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+if (!corporation_id || Astro.request.method !== 'POST') return HTTP_404_Not_Found()
+
+let error = ''
+let moved_to: string | null = null
+try {
+    const corporation = await get_corporation_info(corporation_id, auth_token)
+    if (!corporation) return HTTP_404_Not_Found()
+    await move_my_application(auth_token, corporation_id)
+    moved_to = translatePath(corporation_path(corporation_id, corporation.corporation_name))
+} catch (reason) {
+    error = reason instanceof Error ? reason.message : t('corporations.application.move_failed')
+}
+
+if (moved_to) return partial_redirect(Astro.request, moved_to)
+---
+
+{error}

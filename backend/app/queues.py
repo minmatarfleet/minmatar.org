@@ -131,9 +131,6 @@ FAST_TASKS = frozenset(
         # Discord outbox and notification delivery
         "discord.outbox.post_discord_message_task",
         "discord.outbox.send_discord_dm_task",
-        # A new or taken intel task: one Discord call, scouts and the asker
-        # are waiting, and the intel queue runs minutes of zKill work.
-        "intel.tasks.sync_intel_task_post",
         # A saved after action report: a few Discord calls for one thread,
         # and its FC is waiting for the link.
         "fleets.tasks.sync_fleet_aar_post",
@@ -196,8 +193,11 @@ ROUTES: dict[str, str] = {
     # backfill.
     "battlereports.": "intel",
     "campaigns.": "campaigns",
+    "achievements.": "campaigns",
     "eveonline.": "eveonline",
     "structures.": "eveonline",
+    # One message for each capital that can undock again.
+    "universe.": "community",
     "eveonline.tasks.notifications.": "notifications_esi",
     "structures.tasks.process_structure_notifications": "notifications_esi",
     "esi.": "eveonline",
@@ -222,6 +222,7 @@ ROUTES: dict[str, str] = {
     "exits.": "community",
     "alliance.": "community",
     "fittings.": "community",
+    "srp.": "community",
     "capabilities.": "community",
     "timezones.": "community",
     "taskboard.": "community",
