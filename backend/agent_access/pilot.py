@@ -54,7 +54,9 @@ from . import (
     buy_order_tools,
     change_tools,
     corp_tools,
+    fight_tools,
     fitting_tools,
+    fleet_tools,
     industry_tools,
     industry_work_tools,
     intel_tools,
@@ -293,6 +295,16 @@ def order_canceller(principal: Principal) -> bool:
     )
 
 
+def fleet_scheduler(principal: Principal) -> bool:
+    """Schedules fleets on the site, for the alliance or a tribe group."""
+    return fleet_tools.schedules_fleets(principal.user)
+
+
+def fleet_commander(principal: Principal) -> bool:
+    """Runs fleets on the site: schedules them, or is the FC of one."""
+    return fleet_tools.commands_fleets(principal.user)
+
+
 def timer_adder(principal: Principal) -> bool:
     """Adds structure timers on the site (`structures.timers.manage`)."""
     return can_use_feature(principal.user, "structures.timers.manage")
@@ -420,6 +432,8 @@ CHANGE_TOOLS = (
     *trade_setting_tools.TRADE_SETTING_TOOLS,
     *order_tools.ORDER_TOOLS,
     *tribe_tools.TRIBE_TOOLS,
+    *fleet_tools.FLEET_TOOLS,
+    *fight_tools.FIGHT_TOOLS,
     *structure_tools.STRUCTURE_TOOLS,
     *location_tools.LOCATION_TOOLS,
     *intel_tools.INTEL_TOOLS,
@@ -514,6 +528,10 @@ CHANGE_GATES: dict[str, Gate] = {
     "place_industry_order": order_placer,
     "cancel_industry_order": order_canceller,
     "set_group_channel": superuser,
+    "schedule_fleet": fleet_scheduler,
+    "set_fleet_ships": fleet_commander,
+    "sort_fleet_fights": fleet_commander,
+    "change_fleet_commanders": fleet_commander,
     "add_timer": timer_adder,
     "report_structure": structure_viewer,
     "suggest_location": structure_viewer,
@@ -645,6 +663,15 @@ PILOT_TOOLS = [
         for name, description, properties, required, handler in specs
     ),
     *(_read_tool(tool) for tool in read_tools.READ_TOOLS),
+    _local_tool(
+        "analyze_combat_log",
+        fight_tools.LOG_DESCRIPTION,
+        fight_tools.LOG_PROPERTIES,
+        ["log"],
+        mcp_member,
+        lambda principal, args, meta: fight_tools.analyze_combat_log(args),
+        area=str(AgentArea.FLEETS),
+    ),
     _local_tool(
         "get_rules",
         "The rules for changing something: how to save, the limits, and "
