@@ -47,6 +47,21 @@ Discord fails, nothing is saved and the API answers 502. If the database
 commit itself fails after Discord succeeded, the role is left created or
 renamed on Discord; fix it in the admin.
 
+## Every tribe and group has a role
+
+`tribes.tasks.ensure_tribe_discord_roles` runs hourly
+(`tribes/helpers/ensure_roles.py`). It makes the auth group and Discord role
+of any active tribe or group without one, such as a group a migration or the
+Django admin created, with the same name checks as above; a taken name is
+logged as an error and left for a person. It then gives each active member
+the group's and the tribe's role if they lack it.
+
+A group with its own external Discord (Fishermen) gets no role on the alliance
+Discord: its members hold one on that server instead.
+
+Channels aren't made automatically: make one on Discord and pick it in the
+group's settings.
+
 ## On the site
 
 The `tribes.structure.manage` gate (`frontend/app/src/json/feature_gates.json`)
