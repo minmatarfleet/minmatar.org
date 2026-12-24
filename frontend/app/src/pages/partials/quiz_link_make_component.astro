@@ -21,7 +21,7 @@ if (!can(await get_gates(Astro), 'applications.manage')) return HTTP_403_Forbidd
 const form = await Astro.request.formData()
 const place = form_text(form, 'place') as LinkPlace
 let link: NamedLink | null = null
-let error = t('quiz_links.make_failed')
+let error: string = t('quiz_links.make_failed')
 if (LINK_PLACES.includes(place)) {
     try {
         link = await make_named_link(auth_token, { place, name: form_text(form, 'name') })
