@@ -114,7 +114,7 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
 for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
 change them on the site (`affiliations_editor`), and what market hubs keep in stock for the Market group (`market_manager`, the
-`market.manage` feature), and a tribe group's Discord channel for its chiefs are **right away**. Freight prices and SRP amounts start as **needs approval**:
+`market.manage` feature), where industry orders deliver for whoever runs them, and a tribe group's Discord channel for its chiefs are **right away**. Prices (freight, SRP, buyback and LP), what buyback takes and how a product is sourced start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -126,10 +126,21 @@ change them on the site (`affiliations_editor`), and what market hubs keep in st
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
 | `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
+| `freight` | `change_buyback` | needs approval: one buyback rate, or whether buyback takes an item. For the Mining group (`buyback.manage`); its chiefs approve |
 | `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
+| `market` | `change_lp_price` | needs approval: what we pay or ask for one LP, and whether we buy or sell it. For the Loyalty Points group (`industry.loyalty.settings`); its chiefs approve |
+| `market` | `change_market_order` | the pilot's own fitting buy orders: fits, swaps, splits, pasted stock and prices |
+| `industry` | `take_industry_work` | a job on an order, or an offer of materials, blueprints or LP, for one of the pilot's characters |
+| `industry` | `save_build_plan` | the pilot's build plans and their steps, the stock they pasted, and whether a character refines for others |
+| `industry` | `change_product_strategy` | needs approval: how a product is sourced. For order managers (`industry.order.manage`); a Production chief approves |
+| `industry` | `change_delivery_location` | adds, renames or switches a place where orders deliver. For order managers |
 | `tribes` | `set_group_channel` | the Discord channel a tribe group's pings, posts and events go to |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 | any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
+
+Some things in industry and trade stay on the site: marking a job delivered, settling or paying anything, finishing or deleting a build
+plan, deleting a fitting buy order, volume discounts on LP, and adding an item to buyback. The site has no way to hand a job back, so
+`take_industry_work` says so before it takes one.
 
 **An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
 it and no more. Both must be on for its tools here.
@@ -148,7 +159,7 @@ it and no more. Both must be on for its tools here.
 | Answer the checklist | One answer for each question |
 | One clear target | A name matches one character, ship or setting. Otherwise the matches come back and nothing changes |
 | Clean text | No profanity, pings, or links (with or without `https://`) to sites that aren't in `rules.LINK_SITES` |
-| Bring evidence | A price cites a freight contract between the same two places, a killmail of that ship or a market price, and it exists |
+| Bring evidence | A price cites a freight contract between the same two places, a killmail of that ship, a buyback contract, an LP order for that LP or a market price, and it exists |
 | Compare the effect | The preview has what five common hauls cost, or what a loss pays, before and after |
 | Price step | Above 20% needs two pieces of evidence, not market prices alone, and warns the approver. Above 50% is refused, as is a price from or to nothing |
 | Price drift | 50% in 7 days, every step by anyone added up |

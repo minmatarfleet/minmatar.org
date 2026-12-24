@@ -2,10 +2,10 @@
 
 **Status:** decided on Dec 23, 2026. The rule check and the pilot's own actions, all right away, are built
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)). So are the approval and its screens
-([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)), and the first tools that use it: freight prices and SRP amounts ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)).
+([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)), and the tools that use it: freight, buyback and LP prices, SRP amounts, what buyback takes and how a product is sourced ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)).
 Today the writes an assistant has as a pilot are those actions, Affiliations for whoever may change them on the site (**right away**: #3850
 lists them so, the old value is kept, and what can't be put back has no action), a tribe group's Discord channel for its chiefs (`set_group_channel`, **right away**), the fits a market hub tracks for the Market group (`change_market_tracking`, **right away** in
-#3850 too, and Admin, Changes can undo each), doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
+#3850 too, and Admin, Changes can undo each), the pilot's own industry work, build plans and fitting buy orders (**right away**), where industry orders deliver for order managers (`change_delivery_location`, **right away**), doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
 away**: the old tags are kept, and @bearthatcares decided "updating categories shouldn't require a approval flow") and the Readiness chief's review
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
 this page. The screens are in [design/admin](../design/admin/README.md).
@@ -47,8 +47,8 @@ Judge the change itself, not the message that tells the one pilot it is about: a
   the CEO and directors act as the chiefs.
 - **With no chief in any seat, it goes to superusers.** The site's stand-in rule, where the executor acts for a missing chief
   ([interim-chiefs.md](../tribes/interim-chiefs.md)), doesn't apply to approvals.
-- The two tools that ask today are only for pilots who may change the setting on the site: `freight.manage` and
-  `srp.programs.manage`. The price rules say how far a price may move, which would tell anyone else what it is now.
+- The tools that ask are only for pilots who may change the setting on the site: `freight.manage`, `srp.programs.manage`,
+  `buyback.manage`, `industry.loyalty.settings` and `industry.order.manage`. The price rules say how far a price may move, which would tell anyone else what it is now.
 - A request can come from a pilot who can't open its screen, such as one who lost the right since. Asking doesn't open a
   screen: they see only what they asked for on their request, not the values now (`sees_values`), and a tool doesn't repeat those
   to them either.

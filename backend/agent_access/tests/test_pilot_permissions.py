@@ -109,6 +109,9 @@ AREA_TOOLS = frozenset(
         "find_a_mentor",
         "get_my_tasks",
         "search_site",
+        "take_industry_work",
+        "save_build_plan",
+        "change_market_order",
     }
 )
 GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants", "set_group_channel"})
@@ -121,6 +124,16 @@ FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
 SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
 # The Market group (test_market_tools).
 MARKET_TOOLS = frozenset({"change_market_tracking"})
+# The Mining group, the Loyalty Points group and Supply's industry chiefs
+# (test_trade_setting_tools).
+TRADE_TOOLS = frozenset(
+    {
+        "change_buyback",
+        "change_lp_price",
+        "change_product_strategy",
+        "change_delivery_location",
+    }
+)
 
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
@@ -148,7 +161,8 @@ AREA_PERMISSIONS = {
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
-    | MARKET_TOOLS,
+    | MARKET_TOOLS
+    | TRADE_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
@@ -156,7 +170,8 @@ AREA_PERMISSIONS = {
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
-    | MARKET_TOOLS,
+    | MARKET_TOOLS
+    | TRADE_TOOLS,
 }
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the

@@ -36,11 +36,35 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "change_buyback": {
+      "admin": false,
+      "area": "freight",
+      "changes": true,
+      "gate": "buyback_manager"
+    },
+    "change_delivery_location": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_manager"
+    },
     "change_freight": {
       "admin": false,
       "area": "freight",
       "changes": true,
       "gate": "freight_manager"
+    },
+    "change_lp_price": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "lp_price_manager"
+    },
+    "change_market_order": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "mcp_member"
     },
     "change_market_tracking": {
       "admin": false,
@@ -53,6 +77,12 @@
       "area": "tasks",
       "changes": true,
       "gate": "mcp_member"
+    },
+    "change_product_strategy": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_manager"
     },
     "change_srp_amount": {
       "admin": false,
@@ -570,6 +600,12 @@
       "changes": false,
       "gate": "readiness_chief"
     },
+    "save_build_plan": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "save_group_record": {
       "admin": false,
       "area": "structures",
@@ -635,6 +671,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "take_industry_work": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "mcp_member"
     },
     "whoami": {
       "admin": false,

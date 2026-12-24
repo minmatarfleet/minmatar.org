@@ -35,16 +35,20 @@ from django.utils import timezone
 from eveonline.models import EveCharacter
 
 from groups.helpers.feature_access import can_use_feature, feature_batch
+from industry.endpoints.loyalty.settings_common import can_edit_settings
+from industry.helpers.order_manage import is_order_manager
 from intel.standings.access import viewer_for
 from surveys.helpers.permissions import can_view_results
 from taskboard.teams import Membership
 
 from . import (
     affiliation_tools,
+    buy_order_tools,
     change_tools,
     corp_tools,
     fitting_tools,
     industry_tools,
+    industry_work_tools,
     market_tools,
     mcp,
     media_tools,
@@ -53,6 +57,7 @@ from . import (
     request_tools,
     rules,
     setting_tools,
+    trade_setting_tools,
     tribe_tools,
 )
 from .arguments import text, whole_id
@@ -239,6 +244,21 @@ def market_manager(principal: Principal) -> bool:
     return can_use_feature(principal.user, "market.manage")
 
 
+def buyback_manager(principal: Principal) -> bool:
+    """Changes the buyback on the site: the Mining group by default."""
+    return can_use_feature(principal.user, "buyback.manage")
+
+
+def lp_price_manager(principal: Principal) -> bool:
+    """Changes LP prices on the site."""
+    return can_edit_settings(principal.user)
+
+
+def order_manager(principal: Principal) -> bool:
+    """Runs industry orders on the site: Supply chiefs by default."""
+    return is_order_manager(principal.user)
+
+
 def survey_manager(principal: Principal) -> bool:
     """Reads survey results on the site."""
     return can_view_results(principal.user)
@@ -325,6 +345,9 @@ CHANGE_TOOLS = (
     *affiliation_tools.AFFILIATION_TOOLS,
     *setting_tools.SETTING_TOOLS,
     *market_tools.MARKET_TOOLS,
+    *buy_order_tools.BUY_ORDER_TOOLS,
+    *industry_work_tools.WORK_TOOLS,
+    *trade_setting_tools.TRADE_SETTING_TOOLS,
     *tribe_tools.TRIBE_TOOLS,
 )
 
@@ -410,6 +433,10 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_freight": freight_manager,
     "change_srp_amount": srp_amounts_manager,
     "change_market_tracking": market_manager,
+    "change_buyback": buyback_manager,
+    "change_lp_price": lp_price_manager,
+    "change_product_strategy": order_manager,
+    "change_delivery_location": order_manager,
     "set_group_channel": group_chief,
 }
 # Doctrine tools any pilot gets once the ships area is on.

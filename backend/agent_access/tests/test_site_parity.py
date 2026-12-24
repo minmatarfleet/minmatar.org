@@ -13,13 +13,16 @@ from django.contrib.auth.models import Group
 from django.utils import timezone
 
 from agent_access import (
+    buy_order_tools,
     change_tools,
     fitting_tools,
     industry_tools,
+    industry_work_tools,
     market_tools,
     read_tools,
     rules,
     site_calls,
+    trade_setting_tools,
 )
 from agent_access.models import (
     AgentAreaSwitch,
@@ -61,10 +64,13 @@ class EndpointRightsTest(ReadCase):
             for section in tool.sections.values()
         }
         for module in (
+            buy_order_tools,
             change_tools,
             fitting_tools,
             industry_tools,
+            industry_work_tools,
             market_tools,
+            trade_setting_tools,
         ):
             found |= {
                 value
