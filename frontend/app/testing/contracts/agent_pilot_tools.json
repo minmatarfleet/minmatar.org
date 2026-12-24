@@ -42,6 +42,12 @@
       "changes": true,
       "gate": "freight_manager"
     },
+    "change_market_tracking": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "market_manager"
+    },
     "change_my_preferences": {
       "admin": false,
       "area": "tasks",

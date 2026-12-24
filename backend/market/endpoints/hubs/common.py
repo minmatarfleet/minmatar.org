@@ -51,7 +51,9 @@ def set_fitting_tracked(
     if not allowed(request):
         return forbidden()
     location = EveLocation.objects.filter(location_id=location_id).first()
-    fitting = EveFitting.objects.filter(pk=fitting_id).first()
+    # A retired fit can still be tracked from before: let a person stop it.
+    fits = EveFitting.objects if tracked else EveFitting.all_objects
+    fitting = fits.filter(pk=fitting_id).first()
     if location is None or fitting is None:
         return 404, ErrorResponse.new("Hub or fitting not found")
     summary = (

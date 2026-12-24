@@ -63,7 +63,7 @@ no tools to anyone, superusers included. An app that still calls one gets "Unkno
 | `corporations` | `get_corporation` | every pilot |
 | `freight` | `quote_freight`, `appraise_buyback` | every pilot |
 | `industry` | `list_industry_orders`, `get_industry_order`, `get_product` | every pilot |
-| `market` | `get_market`, `get_lp` | every pilot |
+| `market` | `get_market`, `get_lp` | every pilot; `get_market`'s sections `hubs`, `tracked` and `not_tracked` answer only `market.manage`, as on the site |
 | `structures` | `list_structures`, `list_timers`; `get_intel`; `get_affiliations` | every pilot; `intel.view`; whoever sees Affiliations on the site (`affiliations_viewer`) |
 | `campaigns` | `get_campaign` | every pilot |
 | `learning` | `get_learning`, `find_a_mentor` | every pilot |
@@ -112,8 +112,9 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 ### Tools that change something
 
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
-for the area's chief, and no tool approves what an assistant filed. The pilot's own actions and Affiliations, for whoever may
-change them on the site (`affiliations_editor`), are **right away**. Freight prices and SRP amounts start as **needs approval**:
+for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
+change them on the site (`affiliations_editor`), and what market hubs keep in stock for the Market group (`market_manager`, the
+`market.manage` feature) are **right away**. Freight prices and SRP amounts start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -125,6 +126,7 @@ change them on the site (`affiliations_editor`), are **right away**. Freight pri
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
 | `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
+| `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 | any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
 
@@ -181,6 +183,12 @@ the site: removing a group or a record, undoing a decision, starting from a camp
 pilots than now, since a leak can't be taken back. Setting a main alliance and confirming a likely link delete the site's other guesses
 about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
+
+**Market tracking** (`market_tools.py`). One call starts and stops tracking up to 50 fits at one hub, in one list (`contracts` or
+`market`), and counts as one change. The preview names what it adds, removes and leaves alone, and points out a fit the hub's
+settings page doesn't offer (`check_first`). It is saved through the site's own endpoint once for each fit, in one transaction, so all
+are saved or none, and each has its line and its Undo under Admin, Changes. Items kept in stock, a whole doctrine at once, and adding or
+removing a hub stay on the site.
 
 To add one: a `ChangeTool` in `change_tools.py` (or a file of its own area, listed in `pilot.CHANGE_TOOLS`) with an `Action` (mode and questions) for each action, and a plan function that
 returns the value before, the value after and the call that saves it.

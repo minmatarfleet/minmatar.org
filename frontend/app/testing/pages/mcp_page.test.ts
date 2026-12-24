@@ -26,7 +26,8 @@ const PASSES: Record<McpPersona, string[]> = {
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
     pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager'],
-    superuser: [...MEMBER, 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    market: [...MEMBER, 'market_manager'],
+    superuser: [...MEMBER, 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {

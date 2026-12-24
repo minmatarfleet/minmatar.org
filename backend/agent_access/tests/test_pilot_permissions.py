@@ -119,6 +119,8 @@ AFFILIATION_TOOLS = frozenset({"change_standing", "save_group_record"})
 # Freighters chiefs, and staff who set SRP amounts.
 FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
 SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
+# The Market group (test_market_tools).
+MARKET_TOOLS = frozenset({"change_market_tracking"})
 
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
@@ -145,14 +147,16 @@ AREA_PERMISSIONS = {
     | SURVEY_TOOLS
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
-    | SRP_AMOUNT_TOOLS,
+    | SRP_AMOUNT_TOOLS
+    | MARKET_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
     | SURVEY_TOOLS
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
-    | SRP_AMOUNT_TOOLS,
+    | SRP_AMOUNT_TOOLS
+    | MARKET_TOOLS,
 }
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
