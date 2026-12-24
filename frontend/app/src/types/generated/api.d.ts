@@ -11106,6 +11106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/manage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings by name on the screens this user can open */
+        get: operations["manage_hub_router_get_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/manage/summary": {
         parameters: {
             query?: never;
@@ -46001,6 +46018,19 @@ export interface components {
             /** Srp Value */
             srp_value: number;
         };
+        /** SettingFoundResponse */
+        SettingFoundResponse: {
+            /** Label */
+            label: string;
+            /** Screen */
+            screen: string;
+            /** Section */
+            section: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value?: unknown;
+        };
         /** SettingsCurrency */
         SettingsCurrency: {
             /** Allow Buy */
@@ -79141,6 +79171,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_get_settings: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingFoundResponse"][];
                 };
             };
         };

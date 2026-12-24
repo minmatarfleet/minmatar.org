@@ -11,6 +11,7 @@ from eveonline.models import EvePlayer
 from audit.models import AuditEntry
 from manage_hub import changes
 from manage_hub import search as entity_search
+from manage_hub.find import find_settings
 from manage_hub.screens import can_reach_any
 from manage_hub.summary import manage_summary
 
@@ -48,6 +49,16 @@ class ManageEntityMatchResponse(Schema):
     name: str
     detail: str = ""
     icon_url: Optional[str] = None
+
+
+class SettingFoundResponse(Schema):
+    screen: str
+    # The screen's ?section=, where it has sections.
+    section: str
+    label: str
+    value: Any = None
+    # "ISK per m³", "%"; blank when the value says it all.
+    unit: str
 
 
 class ChangeValueResponse(Schema):
@@ -113,6 +124,19 @@ def _change_responses(entries, user) -> list[ChangeResponse]:
             )
         )
     return rows
+
+
+@router.get(
+    "/settings",
+    response={200: list[SettingFoundResponse]},
+    auth=AuthBearer(),
+    summary="Settings by name on the screens this user can open",
+)
+def get_settings(request, q: str):
+    return [
+        SettingFoundResponse(**vars(row))
+        for row in find_settings(request.user, q[:80])
+    ]
 
 
 @router.get(

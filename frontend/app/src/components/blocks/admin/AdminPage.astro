@@ -50,10 +50,13 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import { get_gates } from '@helpers/gates'
-import { admin_nav } from '@helpers/admin'
+import { admin_nav, has_own_nav } from '@helpers/admin'
 
 const current: AdminCurrent = { ...open_subject, screen }
-const areas = admin_nav(await get_gates(Astro), t, translatePath, current)
+const gates = await get_gates(Astro)
+const areas = admin_nav(gates, t, translatePath, current)
+/** One corporation or tribe group has too few screens to need a search. */
+const has_search = !has_own_nav(gates)
 const area = areas.find((item) => item.active)
 const entry = area?.entries.find((item) => item.active)
 const heading = requested_heading ?? (entry?.label ?? area?.label ?? page_title)
@@ -77,13 +80,14 @@ import PageLanding from '@components/page/PageLanding.astro'
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
+import AdminFind from '@components/blocks/admin/AdminFind.astro'
 import AdminNav from '@components/blocks/admin/AdminNav.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
 ---
 
 <Viewport title={page_title} meta_description={meta_description ?? t('admin.description')} components={components} robots="noindex">
 <PageLanding wide={true} lang={lang}>
-    <div class:list={['[ admin ]', { 'is-index': is_index }]}>
+    <div class:list={['[ admin ]', { 'is-index': is_index }]} x-data="{ finding: '', answered: false, get searching() { return this.finding.trim().length > 1 } }" x-effect="if (!searching) answered = false" x-bind:class="searching && answered && 'is-finding'">
         <div class="[ admin__crumbs ]">
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
         </div>
@@ -95,10 +99,12 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         }
         <header class="[ admin__head ]">
             <h1 class="[ admin__title ]">{t('admin.page_title')}</h1>
-            <slot name="search" />
+            {has_search && <AdminFind />}
         </header>
 
         <AdminNav class="[ admin__nav ]" areas={areas} />
+
+        {has_search && <div id="admin-found" class="[ admin__found ]" aria-live="polite" x-on:htmx:after-swap="answered = searching"></div>}
 
         <div class="[ admin__screen ]">
             {(heading || Astro.slots.has('actions')) &&
@@ -156,6 +162,28 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         min-width: 0;
     }
 
+    .admin__found {
+        display: none;
+        min-width: 0;
+        transition: var(--fast-transition);
+
+        /* The last answer, while the next one is on its way. */
+        &:global(.htmx-request) {
+            opacity: 0.55;
+        }
+    }
+
+    /* What a search found takes the screen's place, from its first answer until the field is empty. */
+    .admin.is-finding {
+        .admin__found {
+            display: block;
+        }
+
+        .admin__screen {
+            display: none;
+        }
+    }
+
     .admin__screen-head {
         display: flex;
         flex-wrap: wrap;
@@ -201,6 +229,10 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             > :global(.admin__nav) {
                 display: none;
             }
+        }
+
+        .admin.is-finding > :global(.admin__nav) {
+            display: none;
         }
 
         .admin.is-index .admin__screen {

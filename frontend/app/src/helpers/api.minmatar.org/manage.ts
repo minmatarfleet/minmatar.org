@@ -1,4 +1,4 @@
-import type { ManageChange, ManageChanges, ManageEntityMatch, ManageSummary } from '@dtypes/api.minmatar.org'
+import type { ManageChange, ManageChanges, ManageEntityMatch, ManageSettingFound, ManageSummary } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/manage`
@@ -52,4 +52,12 @@ export async function undo_manage_change(access_token:string, change_id:number) 
         method: 'POST',
         token: access_token,
     })
+}
+
+/** Settings by name, with their value now, on the screens the user can open. */
+export async function find_manage_settings(access_token:string, query:string) {
+    return await api_request<ManageSettingFound[]>(`${API_ENDPOINT}/settings?${new URLSearchParams({ q: query })}`, {
+        token: access_token,
+        error: 'Error searching the settings',
+    }) ?? []
 }

@@ -272,6 +272,8 @@ Admin in the phone menu. A screen keeps its own address and gate; it renders in
   same sections.
 - **Changes** (`/admin/changes/`) lists every save on these screens with its old and new value, and Undo. The save has to
   record it: [settings-changes.md](architecture/settings-changes.md).
+- **Find a setting** searches the settings by name and shows their value now, only on screens the person can open. A new
+  setting is found once it has a line in `backend/manage_hub/find.py`; the screens are found by their name.
 - No intro, role badge or "back" button: the list says where you are. The main action goes in the `actions` slot.
 
 ### Pages the ContentViewer can show
