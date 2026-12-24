@@ -4,6 +4,7 @@ no way to delete or to hand out a moderator's rights."""
 from unittest import mock
 
 from django.contrib.auth.models import Group
+from django.core.cache import cache
 from django.test import override_settings
 
 from agent_access import discord_api, mcp, pilot, server_tools
@@ -16,6 +17,7 @@ from agent_access.models import (
 from agent_access.tests.pilot_helpers import PilotTestCase
 from agent_access.tests.test_mcp import GUILD, OTHER_GUILD, USER
 from discord.models import DiscordRole
+from tribes.helpers.discord_channels import CACHE_KEY
 
 STAFF = "200000000000000011"
 CHAT = "200000000000000012"
@@ -239,6 +241,12 @@ class ChannelTest(ServerCase):
         self.assertEqual(self.sent()["type"], 15)
         self.assertEqual(done["created"]["topic"], "Next week")
         self.assertIn(NEW, done["url"])
+
+    def test_a_new_channel_is_in_the_sites_channel_list_at_once(self):
+        cache.set(CACHE_KEY, [], 60)
+        self.addCleanup(cache.delete, CACHE_KEY)
+        self.done("create_channel", name="plans", kind="text")
+        self.assertIsNone(cache.get(CACHE_KEY))
 
     def test_a_private_channel_is_hidden_from_the_start(self):
         self.done("create_channel", name="plans", kind="text", private=True)
