@@ -20,7 +20,7 @@ export const Default = {
         const line = canvas.getByRole('button', { name: 'r/evejobs, Dec 23' })
         await userEvent.click(line)
         await waitFor(() => expect(line).toHaveAttribute('aria-expanded', 'true'))
-        await expect(canvas.getByRole('heading', { name: '45 finished the quiz and matched with' })).toBeVisible()
+        await expect(await canvas.findByRole('heading', { name: '45 finished the quiz and matched with' })).toBeVisible()
         await expect(canvas.getByText('Soltech Armada')).toBeVisible()
         await expect(canvas.getByDisplayValue('my.minmatar.org/go/k7m2xq/quiz')).toBeVisible()
     },
