@@ -92,6 +92,7 @@ The `scope` on a feature selects the evaluation strategy (`backend/groups/featur
 | `tribe_membership` | User has an active `TribeGroupMembership` in a wired tribe group | (available for wiring) |
 | `resource_match` | User's auth groups overlap the resource's audience groups (e.g. `fleet.audience.groups`; an allied FC's fleet uses its campaign's `ally_fleet_audience`, see `docs/campaigns/ally-fleets.md`), or affiliation matches | `fleets.view`, `srp.submit` |
 | `auth_group` | User is in one of the wired `auth.Group` rows | `tech.ops` (Technology Team) |
+| `characters` | User owns a character added to the feature, or has a wired affiliation | `freight.ships`, `market.ship_orders` |
 | `staff` | User holds `staff_permission` (or the legacy permission) | `srp.process`, `applications.manage`, `moons.manage` |
 
 Context kwargs (`fleet=`, `tribe_group=`, `tribe=`) are consumed by the relevant scope:
@@ -139,6 +140,19 @@ Each feature carries `deny_community_statuses` (default: `["on_leave", "alumni"]
 **Trial to active** is someone else's call. The corp's CEO, directors and the People team promote trial members from the corp Members tab, but nobody except a superuser promotes their own account, whichever of its characters holds the role (`groups.helpers.is_self_promotion`). The endpoints refuse with 403 and the Members tab hides the button on the viewer's own row.
 
 Tasks, task reminders, ESI-health messages and surveys treat alumni like On Leave (`UserCommunityStatus.AWAY_STATUSES`).
+
+### Added characters
+
+A feature in testing takes the `characters` scope: its managers add characters by name, the way campaign coordinators are added
+(`campaigns.services.coordinators.lookup`, the site's characters first, then ESI's exact name). One added character lets its owner in
+on all of them. `managed_by` in the registry names the feature whose holders change the list; without it only superusers do.
+
+- The list is `FeatureCharacter`, read and changed at `/api/features/{code}/characters`. Every change is in the audit log.
+- On the site it is the `FeatureCharacters` block: load `/partials/feature_characters_component/?code=` on the feature's own page, and
+  add the feature's name to that partial. A change shows at once, or within a minute on the site's other processes.
+- Managers don't see the feature by managing it: they add themselves.
+- To open the feature, wire an affiliation to it in the Django admin. The list stays and stops mattering.
+- `pilots_given_feature(code)` returns the same pilots, for messages about the feature.
 
 ## Identity inputs
 

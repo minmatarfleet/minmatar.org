@@ -7,7 +7,7 @@ Testers.
 
 from datetime import timedelta
 
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import User
 from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
@@ -27,6 +27,7 @@ from eveonline.models import (
 from fittings.models import EveDoctrineFitting
 from freight.models import ShipHauler, ShipRun
 from freight.ships import rules
+from groups.helpers.feature_characters import list_character
 
 LOW_SEC = 0.3
 DEPLOYMENT_ID = 1035000000012
@@ -52,9 +53,8 @@ def _low_sec(system_id: int, name: str) -> None:
 
 
 def seed_ship_hauling(member: User, hauler: User) -> None:
-    # sync_pilot_features wires the group to freight.ships afterwards.
-    testers, _ = Group.objects.get_or_create(name="Ships Testers")
-    testers.user_set.add(member, hauler)
+    for user in (member, hauler):
+        list_character("freight.ships", user_primary_character(user))
 
     staging = EveLocation.objects.get(staging_active=True)
     _low_sec(staging.solar_system_id, staging.solar_system_name)

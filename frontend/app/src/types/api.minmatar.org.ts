@@ -63,6 +63,7 @@ export type MyShipBooking = ApiResponse<'MyBooking'>
 export type ShipRun = ApiResponse<'RunOut'>
 export type ShipOfferOptions = ApiResponse<'OfferOptions'>
 export type ShipHaulingOverview = ApiResponse<'ShipHaulingOverview'>
+export type FeatureCharacter = ApiResponse<'FeatureCharacterResponse'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>

@@ -7,13 +7,14 @@ Orders Testers.
 
 from decimal import Decimal
 
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import User
 from esi.models import Scope, Token
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.character_sync import CONTRACTS, SECTIONS_BY_NAME
 from eveonline.helpers.characters import user_primary_character
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
+from groups.helpers.feature_characters import list_character
 from market.models import (
     EveMarketItemLocationPrice,
     ShipOrder,
@@ -127,9 +128,8 @@ def _let_contracts_be_read(user: User) -> None:
 
 
 def seed_ship_orders(member: User, buyer: User) -> None:
-    # sync_pilot_features wires the group to market.ship_orders afterwards.
-    testers, _ = Group.objects.get_or_create(name="Ship Orders Testers")
-    testers.user_set.add(member, buyer)
+    for user in (member, buyer):
+        list_character("market.ship_orders", user_primary_character(user))
     _let_contracts_be_read(member)
     _fits(pricing.baseline_location())
     _order(member, 2)

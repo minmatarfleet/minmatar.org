@@ -1,0 +1,78 @@
+---
+/**
+ * "Who can see {feature}" (FeatureCharacters block), for its managers.
+ *
+ * GET  ?code=          the list
+ * POST action=add (character_name) or action=remove (character_id): saves at
+ *      once and answers with the list
+ *
+ * The API decides who manages a feature.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FeatureCharacter } from '@dtypes/api.minmatar.org'
+import { add_feature_character, get_feature_characters, remove_feature_character } from '@helpers/api.minmatar.org/feature_characters'
+import { clear_gates_cache } from '@helpers/gates'
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { query_string } from '@helpers/string'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const FEATURES: Record<string, { name: string, hint?: string }> = {
+    'freight.ships': { name: t('page_tabs.ships') },
+    'market.ship_orders': { name: t('ship_orders.title'), hint: t('feature_characters.ship_orders_hint') },
+}
+const code = Astro.url.searchParams.get('code') ?? ''
+if (!Object.hasOwn(FEATURES, code)) return HTTP_404_Not_Found()
+const feature = FEATURES[code]
+const url = translatePath(`/partials/feature_characters_component/?${query_string({ code })}`)
+
+let characters: FeatureCharacter[] | null = null
+let error: string | undefined
+let fetching_error: Error | false = false
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const action = form_text(form, 'action')
+    const character_name = form_text(form, 'character_name')
+    const character_id = form_int(form, 'character_id')
+    try {
+        if (action === 'add' && character_name)
+            characters = await add_feature_character(auth_token, code, character_name)
+        else if (action === 'remove' && character_id)
+            characters = await remove_feature_character(auth_token, code, character_id)
+        // Pilots' cached gates still hold the old answer.
+        clear_gates_cache()
+    } catch (caught) {
+        error = error_text(caught, t('manage.kit.confirm_failed'))
+    }
+}
+
+if (characters === null) {
+    try {
+        characters = await get_feature_characters(auth_token, code)
+    } catch (caught) {
+        fetching_error = caught as Error
+    }
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FeatureCharacters from '@components/blocks/FeatureCharacters.astro'
+---
+
+{fetching_error !== false || characters === null
+    ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0 }} />
+    : <FeatureCharacters
+        code={code}
+        characters={characters}
+        feature_name={feature.name}
+        url={url}
+        search_url={translatePath('/partials/campaign_character_search_component')}
+        hint={feature.hint}
+        error={error}
+    />
+}

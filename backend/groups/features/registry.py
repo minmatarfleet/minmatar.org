@@ -17,6 +17,9 @@ class FeatureDefinition:
     default_tribe_group_codes: tuple[str, ...] = field(default_factory=tuple)
     default_auth_group_names: tuple[str, ...] = field(default_factory=tuple)
     deny_community_statuses: tuple[str, ...] = ("on_leave", "alumni")
+    # CHARACTERS scope: holders of this feature add and remove characters.
+    # Empty: superusers only.
+    managed_by: str = ""
 
 
 def _aff(*names: str) -> tuple[str, ...]:
@@ -497,13 +500,14 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
     "freight.ships": FeatureDefinition(
         code="freight.ships",
         label="Ships",
-        scope=FeatureScope.AUTH_GROUP,
+        scope=FeatureScope.CHARACTERS,
         description=(
             "See Freight's Ships tab: moving fitted ships by capital. In "
-            "testing, so only the Ships Testers group; to open it, give it "
-            "the affiliation scope and Alliance (docs/freight/ships.md)."
+            "testing, so only pilots whose character is added on Freight "
+            "settings; wire Alliance to open it to everyone "
+            "(docs/freight/ships.md)."
         ),
-        default_auth_group_names=_aff("Ships Testers"),
+        managed_by="freight.manage",
     ),
     "idle_assets.view": FeatureDefinition(
         code="idle_assets.view",
@@ -518,14 +522,13 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
     "market.ship_orders": FeatureDefinition(
         code="market.ship_orders",
         label="Ship orders",
-        scope=FeatureScope.AUTH_GROUP,
+        scope=FeatureScope.CHARACTERS,
         description=(
             "Order fitted ships to a place, and supply such orders. In "
-            "testing, so only the Ship Orders Testers group; to open it, "
-            "give it the affiliation scope and Alliance "
+            "testing, so only pilots whose character a superuser adds on "
+            "the Ship orders page; wire Alliance to open it to everyone "
             "(docs/ship-orders.md)."
         ),
-        default_auth_group_names=_aff("Ship Orders Testers"),
     ),
     "publishing.submit": FeatureDefinition(
         code="publishing.submit",
