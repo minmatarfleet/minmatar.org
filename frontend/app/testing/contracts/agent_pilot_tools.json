@@ -42,6 +42,12 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "change_standing": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "affiliations_editor"
+    },
     "check_readiness": {
       "admin": false,
       "area": "ships",
@@ -119,6 +125,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "get_affiliations": {
+      "admin": false,
+      "area": "structures",
+      "changes": false,
+      "gate": "affiliations_viewer"
     },
     "get_attachment": {
       "admin": true,
@@ -503,6 +515,12 @@
       "area": "",
       "changes": false,
       "gate": "readiness_chief"
+    },
+    "save_group_record": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "affiliations_editor"
     },
     "search": {
       "admin": true,

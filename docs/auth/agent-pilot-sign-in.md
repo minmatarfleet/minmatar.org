@@ -50,7 +50,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 
 ### Reading tools, one area at a time
 
-`read_tools.py` holds 27 tools that read (#3850, step 1), at least one for each area of the site. Each has an area with a switch
+`read_tools.py` holds 28 tools that read (#3850, step 1), at least one for each area of the site. Each has an area with a switch
 (`AgentAreaSwitch`, in Django admin under "Agent area switches"), and **every area starts switched off**. A switched-off area offers
 no tools to anyone, superusers included. An app that still calls one gets "Unknown tool", which doesn't count toward revoking.
 
@@ -64,7 +64,7 @@ no tools to anyone, superusers included. An app that still calls one gets "Unkno
 | `freight` | `quote_freight`, `appraise_buyback` | every pilot |
 | `industry` | `list_industry_orders`, `get_industry_order`, `get_product` | every pilot |
 | `market` | `get_market`, `get_lp` | every pilot |
-| `structures` | `list_structures`, `list_timers`; `get_intel` | every pilot; `intel.view` |
+| `structures` | `list_structures`, `list_timers`; `get_intel`; `get_affiliations` | every pilot; `intel.view`; whoever sees Affiliations on the site (`affiliations_viewer`) |
 | `campaigns` | `get_campaign` | every pilot |
 | `learning` | `get_learning`, `find_a_mentor` | every pilot |
 | `tasks` | `get_my_tasks`, `search_site`; `list_team_tasks` | every pilot; whoever gives tasks on the site (`team_leader`) |
@@ -77,7 +77,8 @@ answer and the refusal are the site's, and a new section needs no new rule. The 
   id or slug answers as if it didn't exist. A thing linked to an undisclosed campaign stays without the link, and the campaign's name is
   taken out of sentences. A total next to a row that was taken out is blanked, and a count that includes private fleets is left out
   (`Section.without`): check a new section's numbers for one.
-- **Text a person wrote is marked**, as `{"written_by_a_person": "..."}`. The fields are `WRITTEN_FIELDS`: a test fails for a field that
+- **Text a person wrote is marked**, as `{"written_by_a_person": "..."}`. The fields are `WRITTEN_FIELDS`, plus a
+  section's own `written`: a test fails for a field that
   looks like free text and isn't there.
 - **A long answer is cut** to about 60,000 characters, and says what was left out. `contains` and `skip` read the rest.
 
@@ -111,7 +112,8 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 ### Tools that change something
 
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
-for the area's chief, and no tool approves what an assistant filed. Step 2 of #3850 has the pilot's own actions, all **right away**:
+for the area's chief, and no tool approves what an assistant filed. Those that exist are the pilot's own actions, and
+Affiliations for whoever may change them on the site (`affiliations_editor`). All are **right away**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -119,6 +121,8 @@ for the area's chief, and no tool approves what an assistant filed. Step 2 of #3
 | `ships` | `plan_training` | one character's queue of ships to train for |
 | `tasks` | `act_on_task` | done, later, not now, bring back, take, hand back, comment |
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
+| `structures` | `change_standing` | where we stand with a group, its main alliance, likely links and recommendations |
+| `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 
 **An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
@@ -149,7 +153,13 @@ An assistant never switches the message about a new sign-in (`agent.sign_in`): t
 What Undo needs and the text doesn't say, such as a task's old detail, goes in `Plan.old`: it is kept and never shown to the
 assistant. A fit an FC typed in is named by its hull, because its name is someone's own words.
 
-To add one: a `ChangeTool` in `change_tools.py` with an `Action` (mode and questions) for each action, and a plan function that
+**Affiliations** (`affiliation_tools.py`; what it is: [affiliations](../intel/affiliations.md#standings-and-what-we-know)). A record the
+pilot can't see answers like one that isn't there, in previews too: read what is saved through `visible_records`. Left to a person on
+the site: removing a group or a record, undoing a decision, starting from a campaign's sides, and showing a saved record to more
+pilots than now, since a leak can't be taken back. For an assistant, opening a group saves nothing and doesn't queue its kill history
+(`request.from_assistant`).
+
+To add one: a `ChangeTool` in `change_tools.py` (or a file of its own area, listed in `pilot.CHANGE_TOOLS`) with an `Action` (mode and questions) for each action, and a plan function that
 returns the value before, the value after and the call that saves it.
 
 ### Tool schemas work in every app
