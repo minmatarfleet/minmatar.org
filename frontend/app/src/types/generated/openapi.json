@@ -19495,6 +19495,120 @@
         "title": "CustomFitCheckResponse",
         "type": "object"
       },
+      "CynoAskRequest": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "fatigue": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fatigue"
+          },
+          "from_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From System Id"
+          },
+          "leaving": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaving"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "query": {
+            "default": "",
+            "maxLength": 500,
+            "pattern": "^[\\w=&%,:.+-]*$",
+            "title": "Query",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "stops": {
+            "default": "",
+            "title": "Stops",
+            "type": "string"
+          },
+          "system_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 31,
+            "minItems": 1,
+            "title": "System Ids",
+            "type": "array"
+          },
+          "to_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To System Id"
+          }
+        },
+        "required": [
+          "ship_type_id",
+          "system_ids"
+        ],
+        "title": "CynoAskRequest",
+        "type": "object"
+      },
+      "CynoPilotRequest": {
+        "properties": {
+          "can_be_asked": {
+            "title": "Can Be Asked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_be_asked"
+        ],
+        "title": "CynoPilotRequest",
+        "type": "object"
+      },
       "DamageAnalysis": {
         "description": "Analysis of damage to/from something",
         "properties": {
@@ -19744,6 +19858,11 @@
           "helpful": {
             "title": "Helpful",
             "type": "boolean"
+          },
+          "reply": {
+            "default": "",
+            "title": "Reply",
+            "type": "string"
           }
         },
         "required": [
@@ -40925,6 +41044,131 @@
         "title": "JobClassBonusSchema",
         "type": "object"
       },
+      "JumpAsk": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "query"
+        ],
+        "title": "JumpAsk",
+        "type": "object"
+      },
+      "JumpAsked": {
+        "description": "What came of asking for a cyno at a stop.",
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "default": "",
+            "title": "Character Name",
+            "type": "string"
+          },
+          "unanswered": {
+            "title": "Unanswered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asked",
+          "unanswered"
+        ],
+        "title": "JumpAsked",
+        "type": "object"
+      },
+      "JumpAskedStop": {
+        "properties": {
+          "asked": {
+            "$ref": "#/components/schemas/JumpAsked"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_name",
+          "at",
+          "asked"
+        ],
+        "title": "JumpAskedStop",
+        "type": "object"
+      },
+      "JumpCynoPilot": {
+        "properties": {
+          "can_be_asked": {
+            "title": "Can Be Asked",
+            "type": "boolean"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/JumpCynoShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "can_be_asked",
+          "ships"
+        ],
+        "title": "JumpCynoPilot",
+        "type": "object"
+      },
+      "JumpCynoShip": {
+        "properties": {
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ship_name",
+          "system_name"
+        ],
+        "title": "JumpCynoShip",
+        "type": "object"
+      },
       "JumpFatigue": {
         "properties": {
           "minutes": {
@@ -41024,6 +41268,33 @@
         "title": "JumpMapSystem",
         "type": "object"
       },
+      "JumpOpenAsk": {
+        "description": "An ask that isn't for the route on the page, with what came of it.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/JumpAskedStop"
+            },
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "query",
+          "stops"
+        ],
+        "title": "JumpOpenAsk",
+        "type": "object"
+      },
       "JumpOtherSystem": {
         "properties": {
           "capitals_lost": {
@@ -41034,6 +41305,11 @@
             "default": false,
             "title": "Closed",
             "type": "boolean"
+          },
+          "cyno_pilots": {
+            "default": 0,
+            "title": "Cyno Pilots",
+            "type": "integer"
           },
           "dock": {
             "enum": [
@@ -41339,8 +41615,23 @@
       },
       "JumpRouteResponse": {
         "properties": {
+          "ask": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JumpAsk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "assumed_skills": {
             "title": "Assumed Skills",
+            "type": "boolean"
+          },
+          "can_ask": {
+            "default": false,
+            "title": "Can Ask",
             "type": "boolean"
           },
           "destination": {
@@ -41388,6 +41679,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/JumpPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "other_ask": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JumpOpenAsk"
               },
               {
                 "type": "null"
@@ -41448,6 +41749,11 @@
             "default": 0,
             "title": "Total Ly",
             "type": "number"
+          },
+          "watching_undock": {
+            "default": false,
+            "title": "Watching Undock",
+            "type": "boolean"
           }
         },
         "required": [
@@ -41532,6 +41838,16 @@
       },
       "JumpStop": {
         "properties": {
+          "asked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JumpAsked"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "capitals_lost": {
             "title": "Capitals Lost",
             "type": "integer"
@@ -41540,6 +41856,11 @@
             "default": false,
             "title": "Closed",
             "type": "boolean"
+          },
+          "cyno_pilots": {
+            "default": 0,
+            "title": "Cyno Pilots",
+            "type": "integer"
           },
           "cyno_ships_lost": {
             "items": {
@@ -78953,6 +79274,29 @@
           "rejected"
         ],
         "title": "TypeStat",
+        "type": "object"
+      },
+      "UndockWatchRequest": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ship_type_id",
+          "character_id",
+          "system_id"
+        ],
+        "title": "UndockWatchRequest",
         "type": "object"
       },
       "UniverseEntityMatch": {
@@ -143017,6 +143361,238 @@
         ]
       }
     },
+    "/api/universe/jump-planner/asks": {
+      "post": {
+        "operationId": "universe_endpoints_jump_planner_post_cyno_ask_post_cyno_ask",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CynoAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JumpAsk"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ask for the cynos of a planned jump",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/jump-planner/asks/{ask_id}": {
+      "delete": {
+        "operationId": "universe_endpoints_jump_planner_delete_cyno_ask_delete_cyno_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ask_id",
+            "required": true,
+            "schema": {
+              "title": "Ask Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take back an ask for cynos",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/jump-planner/cyno-pilots": {
+      "get": {
+        "operationId": "universe_endpoints_jump_planner_get_cyno_pilots_get_cyno_pilots",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JumpCynoPilot"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your pilots who can light a cyno, and who may be asked",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/jump-planner/cyno-pilots/{character_id}": {
+      "put": {
+        "operationId": "universe_endpoints_jump_planner_put_cyno_pilot_put_cyno_pilot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CynoPilotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Let one of your pilots be asked for cynos, or stop it",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
     "/api/universe/jump-planner/route": {
       "get": {
         "operationId": "universe_endpoints_jump_planner_get_jump_route_get_jump_route",
@@ -143233,6 +143809,67 @@
           }
         ],
         "summary": "Your capitals, and the ones to try on",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/jump-planner/undock-watches": {
+      "post": {
+        "operationId": "universe_endpoints_jump_planner_post_undock_watch_post_undock_watch",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndockWatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Tell me when this capital can undock",
         "tags": [
           "Universe",
           "Universe"

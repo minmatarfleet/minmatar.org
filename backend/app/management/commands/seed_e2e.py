@@ -337,7 +337,7 @@ class Command(BaseCommand):
             [admin, member, outsider, coordinator, fc],
         )
 
-        seed_jump_planner(member)
+        seed_jump_planner(member, cyno_pilots=[fc, admin])
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()

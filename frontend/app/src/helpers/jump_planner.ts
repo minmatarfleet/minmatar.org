@@ -1,5 +1,5 @@
 import type { JumpKiller, JumpOtherSystem, JumpPlan, JumpRoute, JumpShips, JumpStop } from '@dtypes/api.minmatar.org'
-import { get_jump_route, get_jump_ships } from '@helpers/api.minmatar.org/universe'
+import { ask_for_cynos, get_jump_route, get_jump_ships, take_back_cynos, watch_undock } from '@helpers/api.minmatar.org/universe'
 import { query_string } from '@helpers/string'
 
 export const JUMP_PLANNER_PATH = '/universe/jump-planner/'
@@ -120,6 +120,20 @@ export function dock_label(dock: DockStatus, dock_name: string, rests: boolean, 
     return t('jump_planner.dock.log_off')
 }
 
+export type CynoState = { pilot: { id: number, name: string } } | { text: string, faded: boolean }
+
+/** Who lights at a stop, or how far asking got, or how many could. */
+export function cyno_state({ asked, cyno_pilots }: Pick<JumpStop, 'asked' | 'cyno_pilots'>, t: Translate): CynoState {
+    if (asked?.character_id) return { pilot: { id: asked.character_id, name: asked.character_name } }
+    if (asked && asked.unanswered === 0) return { text: t('jump_planner.cyno.all_no'), faded: true }
+    if (asked) return { text: t('jump_planner.cyno.asked').replace('~COUNT', String(asked.asked)), faded: true }
+    return { text: String(cyno_pilots), faded: cyno_pilots === 0 }
+}
+
+/** `4 pilots`. */
+export const count_of = (count: number, key: 'pilots' | 'can_light' | 'short', t: Translate): string =>
+    t(`jump_planner.cyno.${key}${count === 1 ? '_one' : ''}`).replace('~COUNT', String(count))
+
 /** `3 capitals, 1 force recon`. */
 export function killer_label(killer: JumpKiller, t: Translate): string {
     const parts: [number, string][] = [
@@ -227,6 +241,37 @@ export interface JumpPage {
     ships:  JumpShips;
     /** Null while the pilot still picks a ship. */
     route:  JumpRoute | null;
+    /** Why the last button did nothing. */
+    failed?: string;
+}
+
+/** A choice as the backend's fields, without what it works out itself. */
+const route_fields = (choice: JumpChoice) => ({
+    ship_type_id: choice.ship,
+    ...(choice.pilot && { character_id: choice.pilot }),
+    ...(choice.from && { from_system_id: choice.from }),
+    ...(choice.to && { to_system_id: choice.to }),
+    ...(choice.at && { leaving: choice.at }),
+    ...(choice.fatigue !== null && { fatigue: choice.fatigue }),
+    ...(choice.stops.length && { stops: choice.stops.join(',') }),
+    ...(choice.plan && { plan: choice.plan }),
+})
+
+/** What the page's buttons do. Throws the API's error, which says why not. */
+export async function run_jump_action(auth_token: string, params: URLSearchParams, form: FormData): Promise<void> {
+    const choice = parse_jump_choice(params)
+    const action = form.get('action')
+    if (action === 'ask')
+        await ask_for_cynos(auth_token, {
+            ...route_fields(choice),
+            system_ids: form.getAll('systems').map(value => number_of(String(value))).filter(Boolean),
+            // The answers link to the route, with no stop open.
+            query: jump_query({ ...choice, open: -1 }),
+        })
+    if (action === 'take_back')
+        await take_back_cynos(auth_token, number_of(String(form.get('ask_id'))))
+    if (action === 'watch')
+        await watch_undock(auth_token, { ship_type_id: choice.ship, character_id: choice.pilot, system_id: choice.from })
 }
 
 export async function load_jump_page(auth_token: string, params: URLSearchParams): Promise<JumpPage> {
@@ -242,15 +287,7 @@ export async function load_jump_page(auth_token: string, params: URLSearchParams
     if (!ships.owned.some(ship => ship.character_id === choice.pilot)) choice.pilot = 0
     if (!choice.ship) return { choice, ships, route: null }
 
-    const query: Record<string, string> = { ship_type_id: String(choice.ship) }
-    if (choice.pilot) query.character_id = String(choice.pilot)
-    if (choice.from) query.from_system_id = String(choice.from)
-    if (choice.to) query.to_system_id = String(choice.to)
-    if (choice.at) query.leaving = choice.at
-    if (choice.fatigue !== null) query.fatigue = String(choice.fatigue)
-    if (choice.stops.length) query.stops = choice.stops.join(',')
-    if (choice.plan) query.plan = choice.plan
-    const route = await get_jump_route(auth_token, query_string(query))
+    const route = await get_jump_route(auth_token, query_string(route_fields(choice)))
     // Stops picked for another ship or destination were picked again.
     if (choice.stops.join() !== route.stops.slice(0, -1).map(stop => stop.system_id).join()) choice.stops = []
     if (choice.open >= route.stops.length) choice.open = -1

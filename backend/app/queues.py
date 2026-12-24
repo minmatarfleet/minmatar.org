@@ -192,6 +192,8 @@ ROUTES: dict[str, str] = {
     "achievements.": "campaigns",
     "eveonline.": "eveonline",
     "structures.": "eveonline",
+    # One message for each capital that can undock again.
+    "universe.": "community",
     "eveonline.tasks.notifications.": "notifications_esi",
     "structures.tasks.process_structure_notifications": "notifications_esi",
     "esi.": "eveonline",

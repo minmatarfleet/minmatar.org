@@ -1,0 +1,186 @@
+---
+/**
+ * Asking for the cynos of the route: the button with its dialog, or taking
+ * the ask back. At the bottom of the screen on a phone.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { JumpRoute } from '@dtypes/api.minmatar.org'
+import { JUMP_PLANNER_ID, chosen_plan, count_of, eve_clock, jump_query, type JumpChoice } from '@helpers/jump_planner'
+
+interface Props {
+    route:  JumpRoute;
+    choice: JumpChoice;
+}
+
+const { route, choice } = Astro.props
+const plan = chosen_plan(route)
+// The time as shown: without it, a minute later would be another route.
+const action = {
+    'hx-post':         `${translatePath('/partials/jump_planner_component/')}?${jump_query({ ...choice, at: eve_clock(route.leaving) })}`,
+    'hx-target':       `#${JUMP_PLANNER_ID}`,
+    'hx-swap':         'outerHTML',
+    'hx-disabled-elt': 'find button',
+}
+const other = route.other_ask
+const open_ask = route.ask ?? other
+const can_ask = route.can_ask && !route.ask && route.stops.length > 0
+const anyone = route.stops.some(stop => stop.cyno_pilots > 0)
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import JumpCyno from '@components/blocks/jump_planner/JumpCyno.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{other &&
+    <div class="[ jump-ask__other ]">
+        <p>{t('jump_planner.ask.other')}</p>
+        <ul>
+            {other.stops.map((stop) =>
+                <li>
+                    <span>{stop.system_name}</span>
+                    <span>{eve_clock(stop.at)}</span>
+                    <JumpCyno stop={{ asked: stop.asked, cyno_pilots: 0 }} />
+                </li>
+            )}
+        </ul>
+    </div>
+}
+{open_ask &&
+    <form class:list={[{ '[ jump-ask ]': route.ask }]} {...action}>
+        <input type="hidden" name="action" value="take_back" />
+        <input type="hidden" name="ask_id" value={open_ask.id} />
+        <StylessButton type="submit" class="[ jump-ask__take-back ]">{t('jump_planner.ask.take_back')}</StylessButton>
+    </form>
+}
+{can_ask && (!anyone ?
+    <p class="[ jump-ask__nobody ]">{t('jump_planner.ask.nobody')}</p>
+    :
+    <div class="[ jump-ask ]">
+        <DialogButton color="fleet-red" size="sm" max_width="32rem" non_centered={false}>
+            {t('jump_planner.ask.title')}
+            <form slot="dialog" class="[ jump-ask__dialog ]" x-data={`{ picked: ${route.stops.filter(stop => stop.cyno_pilots > 0).length} }`} x-on:change="picked = $el.querySelectorAll(':checked').length" x-on:htmx:before-on-load="close_dialog()" {...action}>
+                <h2>{t('jump_planner.ask.title')}</h2>
+                <input type="hidden" name="action" value="ask" />
+                <ul>
+                    {route.stops.map((stop, index) =>
+                        <li>
+                            {stop.cyno_pilots > 0 ?
+                                <RadioCheckInput type="checkbox" name="systems" value={stop.system_id} checked={true}>
+                                    <b>{stop.system_name}</b>
+                                </RadioCheckInput>
+                                :
+                                <span>{stop.system_name}</span>
+                            }
+                            <span>{plan && eve_clock(plan.timings[index].arrive)}</span>
+                            <span>{count_of(stop.cyno_pilots, 'pilots', t)}</span>
+                        </li>
+                    )}
+                </ul>
+                <p>{t('jump_planner.ask.hint')}</p>
+                {other && <p>{t('jump_planner.ask.replaces')}</p>}
+                <Button type="submit" color="fleet-red" size="sm" x-bind:disabled="picked === 0">{t('jump_planner.ask.send')}</Button>
+            </form>
+        </DialogButton>
+    </div>
+)}
+
+<style lang="scss">
+    .jump-ask {
+        display: flex;
+        justify-content: center;
+        margin-top: var(--space-2xs);
+
+        > :global(*),
+        :global(button) {
+            width: 100%;
+        }
+    }
+
+    :global(.jump-ask__take-back) {
+        padding: var(--space-2xs) 0;
+        text-decoration: underline;
+        font-size: var(--step--1);
+    }
+
+    .jump-ask :global(.jump-ask__take-back) {
+        width: auto;
+    }
+
+    .jump-ask__nobody,
+    .jump-ask__other {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .jump-ask__other {
+        p,
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 4em minmax(0, 1fr);
+            gap: var(--space-xs);
+            padding-block: var(--space-3xs);
+        }
+    }
+
+    .jump-ask__dialog {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 4em 6em;
+            align-items: center;
+            gap: var(--space-xs);
+            padding-block: var(--space-2xs);
+            border-top: 1px solid var(--border-color);
+
+            > :last-child {
+                text-align: end;
+            }
+        }
+
+        li:first-child {
+            border-top: 0;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    @media (max-width: 62rem) {
+        .jump-ask {
+            position: fixed;
+            z-index: 2;
+            inset-inline: 0;
+            bottom: 0;
+            margin: 0;
+            padding: var(--space-xs) var(--space-s);
+            background: var(--background);
+            border-top: 1px solid var(--border-color);
+        }
+    }
+</style>

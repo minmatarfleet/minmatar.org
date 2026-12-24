@@ -73,6 +73,7 @@ export const CantUndock = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: "You can't undock it in Oskeld" })).toBeVisible()
         await expect(canvas.queryByLabelText('Fatigue now')).toBeNull()
+        await expect(canvas.getByRole('button', { name: 'Tell me when it can undock' })).toBeVisible()
     },
 }
 
@@ -80,6 +81,75 @@ export const NoKeepstar = {
     args: { page: fixtures.no_keepstar },
     play: async ({ canvasElement }: Play) => {
         await expect(within(canvasElement).getByText(/Keepstar/)).toBeVisible()
+    },
+}
+
+export const AskForCynos = {
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('button', { name: 'Ask for cynos' }))
+        const dialog = within(document.body)
+        await waitFor(() => expect(dialog.getByRole('button', { name: 'Send' })).toBeVisible())
+        await expect(dialog.getAllByRole('checkbox', { checked: true })).toHaveLength(3)
+        await expect(dialog.getByText('12 pilots')).toBeVisible()
+        for (const system of dialog.getAllByRole('checkbox')) await userEvent.click(system)
+        await waitFor(() => expect(dialog.getByRole('button', { name: 'Send' })).toBeDisabled())
+    },
+}
+
+export const Asked = {
+    args: { page: fixtures.asked_for },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'Take back the ask' })).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Ask for cynos' })).toBeNull()
+        const stops = within(canvas.getByRole('region', { name: 'Stops' }))
+        await expect(stops.getAllByText('Mara Kesh').length).toBeGreaterThan(0)
+        await expect(stops.getAllByText('Asked 2').length).toBeGreaterThan(0)
+        await expect(stops.getAllByText('All said no').length).toBeGreaterThan(0)
+    },
+}
+
+export const AskedForAnotherRoute = {
+    args: { page: fixtures.other_ask },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Haldis')).toBeVisible()
+        await expect(canvas.getByText('Mara Kesh')).toBeVisible()
+        await expect(canvas.getByRole('button', { name: 'Take back the ask' })).toBeVisible()
+        await expect(canvas.getByRole('button', { name: 'Ask for cynos' })).toBeVisible()
+    },
+}
+
+export const NobodyToAsk = {
+    args: { page: fixtures.nobody_to_ask },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Nobody to ask for a cyno on this route.')).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Ask for cynos' })).toBeNull()
+    },
+}
+
+export const CantAsk = {
+    args: { page: fixtures.cannot_ask },
+    play: async ({ canvasElement }: Play) => {
+        await expect(within(canvasElement).queryByRole('button', { name: 'Ask for cynos' })).toBeNull()
+    },
+}
+
+export const AskFailed = {
+    args: { page: fixtures.ask_failed },
+    play: async ({ canvasElement }: Play) => {
+        await expect(within(canvasElement).getByRole('alert')).toHaveTextContent('That time has passed')
+    },
+}
+
+export const WaitingToUndock = {
+    args: { page: fixtures.watching },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText("You'll get a Discord message when it can undock.")).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Tell me when it can undock' })).toBeNull()
     },
 }
 
