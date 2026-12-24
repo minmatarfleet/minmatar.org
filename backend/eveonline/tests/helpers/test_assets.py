@@ -214,7 +214,6 @@ class CreateCharacterAssetsTestCase(TestCase):
         self.assertEqual("Naglfar", assets[0].type_name)
         self.assertEqual("Naglfar", assets[1].type_name)
 
-
     def _sync(self, character, assets):
         with patch(
             "eveonline.helpers.characters.assets.EsiClient"
@@ -273,7 +272,10 @@ class CreateCharacterAssetsTestCase(TestCase):
                 7: (1030000000001, False),
             },
             {
-                item_id: (rows[item_id].root_location_id, rows[item_id].in_asset_safety)
+                item_id: (
+                    rows[item_id].root_location_id,
+                    rows[item_id].in_asset_safety,
+                )
                 for item_id in (1, 3, 6, 7)
             },
         )

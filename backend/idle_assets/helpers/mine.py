@@ -70,9 +70,7 @@ def hangars(ships: list[Ship]) -> list[Hangar]:
         Hangar(rows[0].place, in_safety, tuple(rows))
         for (in_safety, _), rows in by_place.items()
     ]
-    out.sort(
-        key=lambda hangar: (-hangar.worth, hangar.place.full_name or "")
-    )
+    out.sort(key=lambda hangar: (-hangar.worth, hangar.place.full_name or ""))
     return out
 
 
@@ -105,7 +103,9 @@ def idle_ships(user) -> tuple[list[ToBring], list[Hangar]]:
         else:
             rest.append(ship)
     cards = [
-        ToBring(rows[0], len(rows), destination(rows[0].type_id, hulls, stagings))
+        ToBring(
+            rows[0], len(rows), destination(rows[0].type_id, hulls, stagings)
+        )
         for rows in bring.values()
     ]
     cards.sort(key=lambda card: -card.ship.worth * card.count)

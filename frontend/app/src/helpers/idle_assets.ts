@@ -43,6 +43,8 @@ export interface HangarRow extends AssetHangar {
     name:       string;
     /** Under the name: asset safety, or the station where the name alone could be two rows. */
     detail:     string;
+    /** Another row has the same name, so a phone shows the station too. */
+    twice:      boolean;
     /** What the search looks in. */
     search:     string;
 }
@@ -57,6 +59,7 @@ export function hangar_rows(hangars: AssetHangar[], t: Translate, stations: bool
         return {
             ...hangar,
             name,
+            twice,
             detail: hangar.in_asset_safety ? t('assets_page.in_safety') : station,
             search: [name, hangar.place.station ?? '', ...hangar.kinds.map((kind) => kind.type_name)].join(' ').toLowerCase(),
         }

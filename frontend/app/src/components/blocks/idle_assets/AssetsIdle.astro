@@ -31,9 +31,17 @@ const nothing = assets.bring.length + assets.items.length + assets.rest.length =
     {assets.bring.length > 0 && <AssetsToBring ships={assets.bring} />}
     {assets.items.length > 0 && <AssetsNeeded items={assets.items} contracts={assets.item_contracts} />}
     {assets.rest.length > 0 &&
-        <section>
+        <section class="[ assets-rest ]">
             <h2>{t('assets_page.rest')}</h2>
             <AssetsHangars hangars={assets.rest} label={t('assets_page.rest')} />
         </section>
     }
 </AssetsPage>
+
+<style lang="scss">
+    .assets-rest {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+</style>

@@ -125,9 +125,7 @@ def last_flown(
     for rows in (
         members.values_list("character_id", "ship_type_id").annotate(
             at=Max(
-                Greatest(
-                    "join_time", Coalesce("last_seen_at", "join_time")
-                )
+                Greatest("join_time", Coalesce("last_seen_at", "join_time"))
             )
         ),
         changes.values_list("member__character_id", "ship_type_id").annotate(
@@ -175,9 +173,14 @@ def doctrine_hulls() -> DoctrineHulls:
         ).values_list("doctrine_id", "fitting__ship_id")
     )
     locations: dict[int, set[int]] = defaultdict(set)
-    for doctrine_id, location_id in EveDoctrine.locations.through.objects.filter(
+    for (
+        doctrine_id,
+        location_id,
+    ) in EveDoctrine.locations.through.objects.filter(
         evedoctrine_id__in={doctrine_id for doctrine_id, _ in rows}
-    ).values_list("evedoctrine_id", "evelocation_id"):
+    ).values_list(
+        "evedoctrine_id", "evelocation_id"
+    ):
         locations[doctrine_id].add(location_id)
     at: dict[int, set[int]] = defaultdict(set)
     for doctrine_id, type_id in rows:

@@ -102,7 +102,10 @@ def needed_items(user) -> tuple[list[NeededItem], list[ItemContract]]:
         for type_id, price in get_prices_by_type_id(sorted(type_ids)).items()
     }
     found = places({row[1] for row in stock})
-    left = {type_id: [list(row) for row in rows] for type_id, rows in buyers.items()}
+    left = {
+        type_id: [list(row) for row in rows]
+        for type_id, rows in buyers.items()
+    }
     have: dict[int, int] = defaultdict(int)
     sold: dict[int, int] = defaultdict(int)
     contracts: dict[tuple, dict[int, int]] = defaultdict(
@@ -151,7 +154,9 @@ def needed_items(user) -> tuple[list[NeededItem], list[ItemContract]]:
                     key=lambda line: line[1],
                 )
             ),
-            isk=sum(units * prices[type_id] for type_id, units in lines.items()),
+            isk=sum(
+                units * prices[type_id] for type_id, units in lines.items()
+            ),
         )
         for (
             character_id,

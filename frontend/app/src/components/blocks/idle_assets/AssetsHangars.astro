@@ -77,7 +77,7 @@ const searches = JSON.stringify(rows.map((row) => row.search))
                                 ? <StylessButton type="button" aria-controls={id} x-bind:aria-expanded={`(open === ${index}).toString()`} x-on:click.stop={toggle}>{row.name}</StylessButton>
                                 : <strong>{row.name}</strong>
                             }
-                            {row.detail && <small class:list={{ 'assets-hangars__wide': opens && !row.in_asset_safety }}>{row.detail}</small>}
+                            {row.detail && <small class:list={{ 'assets-hangars__wide': opens && !row.twice && !row.in_asset_safety }}>{row.detail}</small>}
                         </div>
                         <div role="cell" class="[ assets-hangar__ships ]">
                             {row.kinds.slice(0, PICTURES).map((kind) => <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt="" title={kind.type_name} loading="lazy" />)}

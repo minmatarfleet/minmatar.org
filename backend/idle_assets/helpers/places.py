@@ -38,6 +38,14 @@ def places(location_ids: Iterable[int]) -> dict[int, Place]:
     """Every one of these locations, in four queries at most."""
     ids = {int(location_id) for location_id in location_ids}
     named: dict[int, tuple[int, str]] = {}
+    ours = list(
+        EveLocation.objects.filter(location_id__in=ids).values_list(
+            "location_id",
+            "solar_system_id",
+            "location_name",
+            "solar_system_name",
+        )
+    )
     for rows in (
         EveStructure.objects.filter(id__in=ids).values_list(
             "id", "system_id", "name"
@@ -45,15 +53,13 @@ def places(location_ids: Iterable[int]) -> dict[int, Place]:
         EveStation.objects.filter(id__in=ids).values_list(
             "id", "eve_solar_system_id", "name"
         ),
-        EveLocation.objects.filter(location_id__in=ids).values_list(
-            "location_id", "solar_system_id", "location_name"
-        ),
+        (row[:3] for row in ours),
     ):
         named.update(
             (location_id, (system_id, name))
             for location_id, system_id, name in rows
         )
-    systems = dict(
+    systems = {row[1]: row[3] for row in ours} | dict(
         EveSolarSystem.objects.filter(
             id__in={system_id for system_id, _ in named.values()}
         ).values_list("id", "name")

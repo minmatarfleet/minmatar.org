@@ -17,6 +17,7 @@ signs in as:
   other applicants, members and a former member are in _membership_review.py.
 - joiner: a pilot with a main and no corporation of ours, who can apply to
   one (_corporation_applying.py).
+- hoarder: a superuser with ships and items nobody uses (_idle_assets.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -87,6 +88,7 @@ from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
 from ._buyback import seed_buyback
 from ._corporation_applying import seed_corporation_applying
+from ._idle_assets import seed_idle_assets
 from ._industry_order import seed_order_with_navy_ship
 from ._lp_purchases import seed_lp_purchases
 from ._jump_planner import seed_jump_planner
@@ -338,6 +340,7 @@ class Command(BaseCommand):
         )
 
         seed_jump_planner(member)
+        hoarder = seed_idle_assets(fc)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -355,6 +358,7 @@ class Command(BaseCommand):
                 ("joiner", joiner),
                 ("fitter", fitter),
                 ("scout", scout),
+                ("hoarder", hoarder),
             )
         }
 

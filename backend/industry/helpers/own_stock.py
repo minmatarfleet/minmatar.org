@@ -114,7 +114,8 @@ def _fitting_order_types(type_ids: Iterable[int]) -> set[int]:
 
 def store_character_stock(character: EveCharacter, assets: List[dict]) -> int:
     """Keeps the materials and fitting order items among a character's ESI
-    assets that lie where we build. Writes only when something changed. Returns the number of rows."""
+    assets that lie where we build. Writes only when something changed. Returns the number of rows.
+    """
     loose = _loose_items(assets, _system_by_location())
     types = {type_id for _, type_id in loose}
     wanted = _materials(types) | _fitting_order_types(types)
