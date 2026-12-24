@@ -15,7 +15,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from app.celery import app
-from campaigns.helpers import campaign_day, campaign_week_start
+from campaigns.helpers import campaign_day
 from campaigns.models import (
     COUNTING_STATUSES,
     BattleReportStatus,
@@ -420,13 +420,11 @@ def mirror_campaign_feed_events() -> dict:
 
 @app.task()
 def close_campaign_week() -> dict:
-    """Thursday: freeze last week and hand out its six awards."""
-    awarded = 0
+    """Thursday: freeze last week."""
+    written = 0
     for campaign in Campaign.objects.filter(status=CampaignStatus.ACTIVE):
-        last_week = campaign_week_start() - timedelta(days=7)
-        stats.materialise_recent(campaign, days=9)
-        awarded += awards.close_week(campaign, last_week)
-    return {"awarded": awarded}
+        written += stats.materialise_recent(campaign, days=9)
+    return {"written": written}
 
 
 @app.task()
@@ -498,13 +496,10 @@ def run_campaign_lifecycle() -> dict:
         status__in=[CampaignStatus.ACTIVE, CampaignStatus.PAUSED],
         end_at__lte=now,
     ):
-        was_paused = campaign.is_paused
         campaign.status = CampaignStatus.COMPLETED
         campaign.paused_at = None
         campaign.save(update_fields=["status", "paused_at"])
         stats.rebuild_stats(campaign)
-        if not was_paused:  # a paused week hands out no awards
-            awards.close_week(campaign)
         awards.close_campaign(campaign)
         CampaignEvent.objects.get_or_create(
             campaign=campaign,

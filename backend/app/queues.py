@@ -189,6 +189,7 @@ ROUTES: dict[str, str] = {
     # backfill.
     "battlereports.": "intel",
     "campaigns.": "campaigns",
+    "achievements.": "campaigns",
     "eveonline.": "eveonline",
     "structures.": "eveonline",
     "eveonline.tasks.notifications.": "notifications_esi",

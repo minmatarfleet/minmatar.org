@@ -58,7 +58,8 @@ class PublicCampaignPilotNameTests(TestCase):
                 kills=kills,
                 complexes=kills,
             )
-        awards.close_week(self.campaign, week_start)
+        stats.rebuild_stats(self.campaign)
+        awards.close_campaign(self.campaign)
 
         payout = EveCharacterFwLpPayout.objects.create(
             character=self.character,
@@ -115,16 +116,12 @@ class PublicCampaignPilotNameTests(TestCase):
             [("Main Pilot", 5.0), ("", 3.0)],
         )
 
-    def test_award_rows_and_titles_name_the_main(self):
+    def test_award_rows_name_the_main(self):
         rows = self._get("/awards").json()
         self.assertTrue(rows)
         self.assertEqual(
             {row["character_name"] for row in rows}, {"Main Pilot"}
         )
-        titles = CampaignEvent.objects.filter(
-            campaign=self.campaign, kind=CampaignEvent.Kind.AWARD
-        ).values_list("title", flat=True)
-        self.assertIn("Top Gun: Main Pilot", titles)
 
     def test_an_award_for_a_pilot_without_a_main_has_no_name(self):
         award = CampaignAward.objects.filter(campaign=self.campaign).first()

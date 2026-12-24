@@ -1,0 +1,48 @@
+---
+/** A stamp on a sheet, with what it was earned for underneath. */
+interface Props {
+    caption:    string;
+    /** A second, smaller line. Left out on a phone when the stamp says it. */
+    note?:      string;
+    note_phone?: boolean;
+}
+
+const { caption, note, note_phone = false } = Astro.props
+---
+
+<li class="[ stamp-sheet-item ]">
+    <slot />
+    <strong>{caption}</strong>
+    {note && <small class:list={{ 'is-desktop-only': !note_phone }}>{note}</small>}
+</li>
+
+<style lang="scss">
+    .stamp-sheet-item {
+        min-inline-size: 0;
+        text-align: center;
+
+        strong {
+            display: block;
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-weight: normal;
+            text-transform: uppercase;
+        }
+
+        small {
+            display: block;
+            color: inherit;
+        }
+    }
+
+    @media (width < 48rem) {
+        .stamp-sheet-item strong {
+            font-size: var(--step--1);
+            white-space: nowrap;
+        }
+
+        .stamp-sheet-item .is-desktop-only {
+            display: none;
+        }
+    }
+</style>

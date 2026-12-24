@@ -59,6 +59,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/celery-queues.md](architecture/celery-queues.md) | current | Celery queues and workers, task standards (dedupe, routing, fast lane), Sentry queue monitoring |
 | [architecture/cached-aggregates.md](architecture/cached-aggregates.md) | current | Heavy aggregates: computed by Celery, read from the cache (`CachedRollup`), Redis-tolerant |
 | [mumble-architecture.md](mumble-architecture.md) | current | Fleet voice on Mumble: access rules, leases, sign-in, the voice service and its Redis contract |
+| [achievements.md](achievements.md) | current | Pilots' stamps: deployments, fleet roles, weekly tops, positions; what counts, adding a deployment's stamp, who sees a pilot's page |
 | [campaigns/ally-fleets.md](campaigns/ally-fleets.md) | current | Allied FCs scheduling fleets for a campaign: who may, pings, live audience, auto-cancel, SRP |
 | [campaigns/timeline.md](campaigns/timeline.md) | current | The Overview's timeline of phases and the first-visit notice, set in Settings › Basics |
 | [campaigns/timer-api.md](campaigns/timer-api.md) | current | Tokens that let an ally or third party send timers to a campaign: minting, revoking, the endpoint, rate limit |
