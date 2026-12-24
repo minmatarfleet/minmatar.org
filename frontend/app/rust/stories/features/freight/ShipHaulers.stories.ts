@@ -27,8 +27,8 @@ export const Haulers = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('2 days late')).toBeVisible()
         await userEvent.click(canvas.getByText('Maeve Kestrel'))
-        await expect(canvas.getAllByRole('textbox', { name: 'Can carry up to' })[0]).toHaveValue('4B')
-        await expect(canvas.getAllByRole('button', { name: 'Remove hauler' })[0]).toBeVisible()
+        await waitFor(() => expect(canvas.getAllByRole('textbox', { name: 'Can carry up to' })[0]).toHaveValue('4B'))
+        await waitFor(() => expect(canvas.getAllByRole('button', { name: 'Remove hauler' })[0]).toBeVisible())
     },
 }
 
@@ -37,8 +37,8 @@ export const CheckAnOffer = {
         await userEvent.click(within(canvasElement).getByRole('button', { name: 'Check Halla Brekk' }))
         const dialog = within(await within(document.body).findByRole('dialog'))
         await waitFor(() => expect(dialog.getByText('Nidhoggur, Naglfar')).toBeVisible())
-        await expect(dialog.getByRole('button', { name: 'Approve' })).toBeVisible()
-        await expect(dialog.getByRole('button', { name: 'Decline' })).toBeVisible()
+        await waitFor(() => expect(dialog.getByRole('button', { name: 'Approve' })).toBeVisible())
+        await waitFor(() => expect(dialog.getByRole('button', { name: 'Decline' })).toBeVisible())
     },
 }
 
@@ -47,7 +47,7 @@ export const RemovedWithShipsOnBoard = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await userEvent.click(canvas.getByText('Torvald Enn'))
-        await expect(canvas.getByRole('button', { name: 'End Bryn Solvei’s haul' })).toBeVisible()
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'End Bryn Solvei’s haul' })).toBeVisible())
         await expect(canvas.queryByRole('button', { name: 'Remove hauler' })).toBeNull()
     },
 }
