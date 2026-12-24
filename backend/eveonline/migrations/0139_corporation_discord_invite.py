@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("eveonline", "0137_evecorporation_tagline"),
+        ("eveonline", "0138_new_pilots_line"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
