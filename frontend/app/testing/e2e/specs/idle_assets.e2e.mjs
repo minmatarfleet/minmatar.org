@@ -146,7 +146,8 @@ for (const width of ['desktop', 'phone']) {
         await line(page, /^Stasher Pilot/).waitFor()
         await page.getByRole('link', { name: 'Items our orders need' }).click()
         await page.getByRole('button', { name: 'Heavy Energy Neutralizer II' }).click()
-        await page.getByRole('button', { name: 'Ask 2 pilots for 40' }).waitFor()
+        // How many depends on whether "Keep mine to myself" ran first; this test runs without it too.
+        await page.getByRole('button', { name: /^Ask \d+ pilots for \d+$/ }).waitFor()
         await shot(page, `${width}-items`)
         await fits(page)
     })
