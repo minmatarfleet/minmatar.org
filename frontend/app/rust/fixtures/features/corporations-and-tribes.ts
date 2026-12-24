@@ -7,8 +7,9 @@ import type {
     CorporationObject,
     TribeEventRowUI,
     TribeGroupRefUI,
+    DiscordChannelUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup, TribeGroupPublishing } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -701,3 +702,35 @@ export const tribe_group_chief_seats: TribeGroup = {
     effective_discord_channel_id: null,
     discord_role_name: null,
 }
+
+/** A group's publishing settings as its chief gets them: the channel is a superuser's to choose. */
+export const tribe_group_publishing: TribeGroupPublishing = {
+    group_id: 7,
+    post_policy: 'chiefs',
+    fleet_policy: 'chiefs',
+    event_policy: 'chiefs',
+    post_publishers: [],
+    fleet_publishers: [],
+    event_publishers: [],
+    allow_alliance_posts: false,
+    allow_open_fleets: false,
+    fleets_enabled: true,
+    events_enabled: true,
+    track_mining_by_default: false,
+    freight_notifications_available: false,
+    freight_contract_alerts: false,
+    freight_daily_summary: false,
+    roundup_enabled: true,
+    roundup_hour: 20,
+    discord_channel_id: '1172908092573360149',
+    can_link_channel: false,
+    effective_discord_channel_id: '1172908092573360149',
+    effective_discord_channel_name: 'dreads',
+    discord_role_name: 'Tribe Group - Dreads',
+    welcome_note: '',
+}
+
+export const tribe_group_discord_channels: DiscordChannelUI[] = [
+    { id: '1172908092573360150', name: 'capitals', type: 'text' },
+    { id: '1172908092573360149', name: 'dreads', type: 'text' },
+]

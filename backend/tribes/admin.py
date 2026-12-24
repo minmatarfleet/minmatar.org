@@ -3,6 +3,7 @@ from django.urls import path, reverse
 
 from tribes.admin_group_views import tribe_group_hub_view, tribes_view
 from tribes.helpers.admin_permissions import tribes_index_link_perms
+from tribes.helpers.config import can_link_channel
 from tribes.models import (
     Tribe,
     TribeExternalGuild,
@@ -21,7 +22,17 @@ from tribes.models import (
 )
 
 
-class TribeGroupInline(admin.TabularInline):
+class ChannelForSuperusers:
+    """Only superusers choose a Discord channel, here as on the site."""
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = tuple(super().get_readonly_fields(request, obj))
+        if can_link_channel(request.user):
+            return fields
+        return (*fields, "discord_channel_id")
+
+
+class TribeGroupInline(ChannelForSuperusers, admin.TabularInline):
     model = TribeGroup
     extra = 0
     fields = (
@@ -49,7 +60,7 @@ class TribeExternalGuildInline(admin.StackedInline):
 
 
 @admin.register(Tribe)
-class TribeAdmin(admin.ModelAdmin):
+class TribeAdmin(ChannelForSuperusers, admin.ModelAdmin):
     list_display = ("name", "slug", "chief", "is_active", "created_at")
     list_filter = ("is_active",)
     search_fields = ("name", "slug")
@@ -158,7 +169,7 @@ class TribeGroupChiefInline(admin.TabularInline):
 
 
 @admin.register(TribeGroup)
-class TribeGroupAdmin(admin.ModelAdmin):
+class TribeGroupAdmin(ChannelForSuperusers, admin.ModelAdmin):
     list_display = (
         "name",
         "code",

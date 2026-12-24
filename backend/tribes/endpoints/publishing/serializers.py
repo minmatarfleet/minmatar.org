@@ -8,6 +8,7 @@ from tribes.endpoints.publishing.schemas import (
     PublisherSchema,
     TribeGroupPublishingSchema,
 )
+from tribes.helpers.config import can_link_channel
 from tribes.helpers.discord_channels import channel_name
 from tribes.helpers.publishing import group_role_name
 from tribes.models import TribeGroup
@@ -34,7 +35,9 @@ def _snowflake(value: int | None) -> str | None:
     return str(value) if value else None
 
 
-def serialize_publishing(group: TribeGroup) -> TribeGroupPublishingSchema:
+def serialize_publishing(
+    group: TribeGroup, user
+) -> TribeGroupPublishingSchema:
     effective_id = group.effective_discord_channel_id
     return TribeGroupPublishingSchema(
         group_id=group.pk,
@@ -55,6 +58,7 @@ def serialize_publishing(group: TribeGroup) -> TribeGroupPublishingSchema:
         roundup_enabled=group.roundup_enabled,
         roundup_hour=group.roundup_hour,
         discord_channel_id=_snowflake(group.discord_channel_id),
+        can_link_channel=can_link_channel(user),
         effective_discord_channel_id=_snowflake(effective_id),
         effective_discord_channel_name=channel_name(effective_id),
         discord_role_name=group_role_name(group),
