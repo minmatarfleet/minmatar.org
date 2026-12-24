@@ -1249,12 +1249,14 @@
         "description": "page_finder.intel.affiliations.description",
         "keywords": [
             "intel",
-            "blocs",
-            "pets",
-            "alts"
+            "standings",
+            "diplomacy",
+            "friends",
+            "enemies",
+            "blocs"
         ],
         "permissions": {
-            "gate": "intel.affiliations"
+            "gate": "intel.standings"
         }
     },
     {

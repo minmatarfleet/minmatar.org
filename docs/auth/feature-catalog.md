@@ -106,6 +106,9 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
+| `intel.standings` | `affiliation` | | Alliance: [affiliations](../intel/affiliations.md) |
+| `intel.standings.fleet_commanders` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): set standings, add and confirm; see what is saved for Fleet Commanders |
+| `intel.standings.diplomats` | `tribe_membership` | | Diplomacy (`support.diplomacy`): the same, and see what is saved for Diplomats |
 | `intel.tasks` | `tribe_membership` | | Recon (`intel.scouts`): scout for fleets ([scouting](../fleets/scouting.md)), record a structure's condition |
 | `intel.tasks.manage` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): mark hitlist targets; `fleets.manage_any` holders (Strategic FCs) may too |
 | `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`), Recon (`intel.scouts`) |

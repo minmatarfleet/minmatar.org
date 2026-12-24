@@ -1,0 +1,43 @@
+---
+/**
+ * POST campaign_id: start the Affiliations list from a campaign's sides.
+ *
+ * no-error-refetch: answers one button press; the refusal is shown beside it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { IntelStandings } from '@dtypes/api.minmatar.org'
+import { get_standings, start_from_campaign } from '@helpers/api.minmatar.org/intel_standings'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_int } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const url = translatePath('/partials/affiliation_list_component/')
+let error: string | undefined
+let standings: IntelStandings | null = null
+
+if (Astro.request.method === 'POST') {
+    try {
+        await start_from_campaign(auth_token, form_int(await Astro.request.formData(), 'campaign_id') ?? 0)
+    } catch (caught) {
+        error = error_text(caught, t('intel.standings.failed'))
+    }
+}
+
+try {
+    standings = await get_standings(auth_token)
+} catch (caught) {
+    if ((caught as Error).cause === 403) return HTTP_403_Forbidden()
+}
+
+import StandingList from '@components/blocks/affiliations/StandingList.astro'
+---
+
+{standings
+    ? <StandingList standings={standings} url={url} error={error} />
+    : <p id="standing-list" role="alert">{t('intel.standings.failed')}</p>
+}

@@ -153,6 +153,11 @@
             "legacy": { "perms": ["intel.change_intelaffiliation"], "superuser": true },
             "note": "Intel affiliation database: review, blocs, members, profiles."
         },
+        "intel.standings": {
+            "feature": "intel.standings",
+            "legacy": { "superuser": true, "or_feature": true },
+            "note": "Affiliations: where we stand with other groups. What each pilot sees there is decided by the API."
+        },
         "intel.view": {
             "feature": "intel.view",
             "legacy": { "perms": ["intel.view_intelreport"], "superuser": true },
