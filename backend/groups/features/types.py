@@ -10,4 +10,5 @@ class FeatureScope(models.TextChoices):
     TRIBE_CHIEF = "tribe_chief", "Tribe chief"
     RESOURCE_MATCH = "resource_match", "Resource match"
     AUTH_GROUP = "auth_group", "Auth group"
+    CHARACTERS = "characters", "Added characters"
     STAFF = "staff", "Staff"

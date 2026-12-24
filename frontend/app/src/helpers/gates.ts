@@ -111,7 +111,7 @@ function gates_ttl_ms(): number {
     return gates_cache_ttl_ms
 }
 
-/** Tests: empty the cache. */
+/** Empty this server's cache: after a change to who can see a feature, and in tests. */
 export function clear_gates_cache() {
     gates_cache.clear()
 }
