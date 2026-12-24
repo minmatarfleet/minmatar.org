@@ -60,7 +60,7 @@ export const Items = {
 
 /** Capitals already at the only staging: nothing to ask. */
 export const AtStaging = {
-    args: { id: stagings[0].location_id, stagings: [stagings[0]] },
+    args: { id: stagings[0].location_id, stagings: [stagings[0]], pilots: capital_pilots.map((pilot) => ({ ...pilot, system_name: stagings[0].name })) },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.queryByRole('checkbox')).toBeNull()

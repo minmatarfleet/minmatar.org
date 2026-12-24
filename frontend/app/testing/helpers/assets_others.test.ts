@@ -108,8 +108,12 @@ test('answers and last flights in words', () => {
 })
 
 test('a ship isn’t asked to where it already is', () => {
-    expect(ask_stagings(stagings, stagings[0].location_id)).toEqual([stagings[1]])
-    expect(ask_stagings(stagings)).toHaveLength(2)
+    // Another station in the staging's system is there too.
+    const there = { ...capital_pilots[0], system_name: stagings[0].name }
+    const away = { ...capital_pilots[1], system_name: 'Hek' }
+    expect(ask_stagings(stagings, [there])).toEqual([stagings[1]])
+    expect(ask_stagings(stagings, [there, away])).toHaveLength(2)
+    expect(ticked_pilots([there, away], undefined, stagings[0].name)).toEqual([pile_key(away)])
 })
 
 test('what a pilot is asked', () => {

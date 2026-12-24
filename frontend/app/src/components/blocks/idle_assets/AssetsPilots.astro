@@ -41,9 +41,9 @@ const capitals = view === 'capitals'
 const items = view === 'items'
 const placed = capitals && !id
 const key = `${view}-${id ?? 'all'}`
-const to = items ? [] : ask_stagings(stagings, capitals ? id : undefined)
+const to = items ? [] : ask_stagings(stagings, pilots)
 const can_ask = (items || to.length > 0) && pilots.some(({ answer }) => answer === null)
-const ticked = can_ask ? ticked_pilots(pilots, need) : []
+const ticked = can_ask ? ticked_pilots(pilots, need, to[0]?.name) : []
 const shown = placed ? 8 : PILOTS_SHOWN + 1
 const more = pilots.length - shown
 const place = capitals && id ? pilots[0]?.system_name ?? t('assets_page.unknown_place') : ''

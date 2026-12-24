@@ -175,12 +175,14 @@ export function read_pile_key(value: string): { user_id: number; type_id: number
 }
 
 /** The first few pilots, until one has been asked: from then on, whoever sends picks. Items stop at what our orders need. */
-export function ticked_pilots(pilots: AssetPilot[], need?: number): string[] {
+export function ticked_pilots(pilots: AssetPilot[], need?: number, to?: string): string[] {
     if (pilots.some(({ answer }) => answer !== null)) return []
     let left = need ?? Infinity
     const ticked: string[] = []
     for (const pilot of pilots.slice(0, PILOTS_SHOWN)) {
         if (left <= 0) break
+        // Already there.
+        if (to && pilot.system_name === to) continue
         left -= pilot.count
         ticked.push(pile_key(pilot))
     }
@@ -196,9 +198,9 @@ export function answer_text({ answer, count }: AssetPilot, t: Translate): string
 export const flown_text = ({ last_flown }: AssetPilot, t: Translate, lang: string): string =>
     last_flown ? fill(t('assets_page.flown'), { date: eve_day_short(lang, last_flown) }) : t('assets_page.never_flown')
 
-/** Where a ship can go: not where it already is. */
-export const ask_stagings = (stagings: AssetStaging[], from?: number): AssetStaging[] =>
-    stagings.filter(({ location_id }) => location_id !== from)
+/** Where these ships can go: not the system they all are in already, whichever station it is. */
+export const ask_stagings = (stagings: AssetStaging[], pilots: AssetPilot[]): AssetStaging[] =>
+    stagings.filter(({ name }) => pilots.some(({ system_name }) => system_name !== name))
 
 /** What a pilot is asked, and the answers they have. */
 export function ask_words(ask: AssetAsk, t: Translate) {

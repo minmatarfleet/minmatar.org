@@ -25,6 +25,7 @@ from idle_assets.tests.base import (
     DRAKE,
     HEK_STATION,
     KEEPSTAR,
+    LANCER,
     LASER,
     MILLION,
     OGRE,
@@ -67,7 +68,9 @@ class OthersBase(IdleAssetsBase):
             self.own(user, TYPHOON, HEK_STATION, count=2)
             self.own(user, AEON, HEK_STATION)
             self.stock(user, LASER, 40)
-        order = FittingBuyOrder.objects.create(owner=self.halla)
+        order = FittingBuyOrder.objects.create(
+            owner=self.halla, stock_paste=""
+        )
         FittingBuyOrderItem.objects.create(
             order=order, eve_type_id=LASER, needed_qty=600, buy_qty=600
         )
@@ -327,6 +330,38 @@ class ListTests(OthersBase):
         }
         flown = (timezone.now() - timedelta(days=170)).date().isoformat()
         self.assertEqual({"Jorn Vask": flown, "Sten Orlo": None}, rows)
+
+    def test_a_lancer_is_a_dreadnought_among_the_capitals(self):
+        self.own(self.pilot, LANCER, DAL_STATION)
+        places = self.read("/alliance/capitals", self.organizer())["places"]
+        self.assertEqual(
+            {HEK_STATION: (3, 3), DAL_STATION: (1, 1)},
+            {
+                row["place"]["location_id"]: (
+                    row["dreadnoughts"],
+                    row["total"],
+                )
+                for row in places
+            },
+        )
+
+    def test_an_order_for_a_hull_shows_nobodys(self):
+        organizer = self.organizer()
+        for hull in (AEON, TYPHOON):
+            FittingBuyOrderItem.objects.create(
+                order=FittingBuyOrder.objects.get(),
+                eve_type_id=hull,
+                needed_qty=1,
+                buy_qty=1,
+            )
+            self.stock(self.pilot, hull, 1)
+            with self.subTest(hull):
+                items = self.read("/alliance/items", organizer)["items"]
+                self.assertEqual([LASER], [row["type_id"] for row in items])
+                self.assertEqual(
+                    404,
+                    self.status(f"/alliance/items/{hull}/pilots", organizer),
+                )
 
     def test_a_place_where_everybody_flies_is_left_out(self):
         organizer = self.organizer()
@@ -625,6 +660,20 @@ class OrganizersTests(OthersBase):
         self.assertEqual(
             ["Removed Mira Tash", "Added Mira Tash"],
             [row.what for row in AssetsRecord.objects.all()],
+        )
+
+    def test_removed_in_the_admin_is_recorded_too(self):
+        organizer = self.organizer()
+        page = admin.site._registry[  # pylint: disable=protected-access
+            AssetOrganizer
+        ]
+        request = RequestFactory().post("/")
+        request.user = self.root
+        page.delete_model(request, AssetOrganizer.objects.get())
+        self.assertFalse(AssetOrganizer.objects.exists())
+        row = AssetsRecord.objects.get()
+        self.assertEqual(
+            (self.root, f"Removed {organizer.username}"), (row.by, row.what)
         )
 
     def test_nobody_else_can(self):

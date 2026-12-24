@@ -9,6 +9,7 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
 
+Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 

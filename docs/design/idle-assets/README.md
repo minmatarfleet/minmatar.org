@@ -1,7 +1,7 @@
 # Idle assets: what it is, who sees what, and how it is built up
 
-Status: approved design ([#3880](https://github.com/minmatarfleet/minmatar.org/issues/3880)). Idle and Everything are built, hidden
-([idle-assets.md](../../idle-assets.md)); the other pages aren't yet. The screens are the images in this folder. Every pilot, portrait,
+Status: approved design ([#3880](https://github.com/minmatarfleet/minmatar.org/issues/3880)). Everything but Freight Exports is built, hidden
+([idle-assets.md](../../idle-assets.md)). The screens are the images in this folder. Every pilot, portrait,
 place that holds ships, count, price and offer in them is made up: none of it is our real fleet. Sizes are in pixels: use the nearest token,
 not the number.
 

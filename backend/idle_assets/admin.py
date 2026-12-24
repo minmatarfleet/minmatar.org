@@ -1,5 +1,7 @@
 from django.contrib import admin
+from django.db import transaction
 
+from idle_assets.helpers.scopes import record
 from idle_assets.models import (
     AssetAsk,
     AssetOrganizer,
@@ -42,6 +44,21 @@ class AssetOrganizerAdmin(SuperuserReadsAdmin):
 
     list_display = ("user", "added_by", "added_at")
     list_select_related = ("user", "added_by")
+
+    def delete_model(self, request, obj):
+        self.delete_queryset(request, AssetOrganizer.objects.filter(pk=obj.pk))
+
+    def delete_queryset(self, request, queryset):
+        """Deleted here instead: still in the record."""
+        names = list(queryset.values_list("user__username", flat=True))
+        with transaction.atomic():
+            queryset.delete()
+            for name in names:
+                record(
+                    request.user,
+                    AssetsRecord.Action.ORGANIZERS,
+                    f"Removed {name}",
+                )
 
 
 @admin.register(AssetAsk)

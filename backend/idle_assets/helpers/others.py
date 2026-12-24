@@ -35,6 +35,7 @@ from market.helpers.pricing import get_prices_by_type_id
 
 # An answer, or none, is out of date after this, and we may ask again.
 ASK_LASTS = timedelta(days=30)
+SHIP_CATEGORY_ID = 6
 
 
 @dataclass(frozen=True)
@@ -325,6 +326,13 @@ def needed_from_pilots(
         own[order.owner_id].update(order.units)
     if type_id is not None:
         need = Counter({type_id: need[type_id]} if need[type_id] else {})
+    # An order can want the hull too. Whose hulls lie where is for the other
+    # lists, which know which ones to leave out.
+    hulls = EveType.objects.filter(
+        id__in=list(need), eve_group__eve_category_id=SHIP_CATEGORY_ID
+    ).values_list("id", flat=True)
+    for hull in hulls:
+        del need[hull]
     piles = _piles(
         CharacterStock.objects.filter(type_id__in=list(need)),
         "location_id",

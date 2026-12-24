@@ -9,6 +9,7 @@ import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
+Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return login_redirect(Astro)
 if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()

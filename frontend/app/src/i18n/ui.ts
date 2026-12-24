@@ -12275,7 +12275,7 @@ export const ui = {
         'assets_page.send': 'Send on Discord',
         'assets_page.sent': '{count} pilots asked.',
         'assets_page.sent_one': '1 pilot asked.',
-        'assets_page.skipped': '{count} not asked: asked lately, or can’t open this page yet.',
+        'assets_page.skipped': '{count} not asked: already there, asked lately, or can’t open this page yet.',
         'assets_page.answer.asked': 'Asked',
         'assets_page.answer.moving': 'Moving it',
         'assets_page.answer.moving_many': 'Moving them',
