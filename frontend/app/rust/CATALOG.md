@@ -993,7 +993,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Admin/AdminRequest**: `frontend/app/rust/stories/features/admin/AdminRequest.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Asker, Approved, Refused
 - **Admin/AdminRequests**: `frontend/app/rust/stories/features/admin/AdminRequests.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Empty
 - **Assets/AssetsAsk**: `frontend/app/rust/stories/features/assets/AssetsAsk.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Items, Hidden Staging
-- **Assets/AssetsOffer**: `frontend/app/rust/stories/features/assets/AssetsOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Contract It, Ready, No Offer
+- **Assets/AssetsOffer**: `frontend/app/rust/stories/features/assets/AssetsOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Contract It, Ready
 - **Assets/AssetsPilots**: `frontend/app/rust/stories/features/assets/AssetsPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Answers, Items, At Staging
 - **Assets/AssetsSettings**: `frontend/app/rust/stories/features/assets/AssetsSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Nobody, Not Found
 - **Assets/AssetsShips**: `frontend/app/rust/stories/features/assets/AssetsShips.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Who Has One, Place

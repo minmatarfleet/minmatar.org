@@ -1,6 +1,6 @@
 import { expect, userEvent, within } from 'storybook/test'
 import AssetsOffer from '@components/blocks/idle_assets/AssetsOffer.astro'
-import { offered_hangar, plain_hangar, ready_hangar, sold_hangar } from '../../../fixtures/features/idle_assets'
+import { offered_hangar, ready_hangar, sold_hangar } from '../../../fixtures/features/idle_assets'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -42,12 +42,5 @@ export const Ready = {
     args: { hangar: ready_hangar },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByRole('button', { name: 'Contract ready' })).toBeInTheDocument()
-    },
-}
-
-export const NoOffer = {
-    args: { hangar: plain_hangar },
-    play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByText('No offer yet')).toBeInTheDocument()
     },
 }

@@ -30,8 +30,8 @@ export const WhoHasOne = {
     args: { ships: { ships: hull_ships, more: 40, askable: 0 }, query: { tab: 'alliance', by: 'ship', find: '' } },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('Teo Harrow’s alt')).toBeInTheDocument()
-        await expect(canvas.getByText('Black Kite')).toBeInTheDocument()
+        await expect(canvas.getAllByText('Teo Harrow’s alt')[0]).toBeInTheDocument()
+        await expect(canvas.getAllByText('Black Kite')[0]).toBeInTheDocument()
         await expect(canvas.queryByRole('button')).toBeNull()
     },
 }

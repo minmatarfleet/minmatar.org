@@ -145,7 +145,6 @@ export const hek_sale: AssetSaleContract = {
     ships: [{ ...DRAKE, count: 1 }, { ...STABBER, count: 4 }],
     ready: false,
 }
-export const plain_hangar = hangar({ place: DAL })
 export const offered_hangar = hangar({ offer: hek_offer })
 export const sold_hangar = hangar({ sale: [hek_sale] })
 export const ready_hangar = hangar({ sale: [{ ...hek_sale, ready: true }] })
