@@ -161,7 +161,7 @@ describe('empty state edges', () => {
             [OrdersHistoryPage, '/industry/orders/history/', 'item_name_filter', 'No orders match'],
             [FittingOrdersPage, '/market/fitting_orders/', 'item_name_filter', 'No orders match'],
             [QueuePage, '/ships/srp/queue/', 'name_filter', 'No killmails match'],
-            [FittingsPage, '/ships/fittings/', 'fitting_name_filter', 'No fits match'],
+            [FittingsPage, '/ships/fittings/', 'query', 'No fits match'],
         ] as const
         for (const [component, path, variable, start] of searches)
             expect(no_match_title(await render(component, path), variable, `  ${TYPED}  `), path).toBe(`${start} “${TYPED}”.`)

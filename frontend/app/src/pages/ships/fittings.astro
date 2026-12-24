@@ -4,13 +4,11 @@ import { i18n } from '@helpers/i18n'
 import { fitting_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { FittingItem, ShipTypeFittingGroups } from '@dtypes/layout_components'
+import type { FittingItem } from '@dtypes/layout_components'
+import { unique_values } from '@helpers/array'
+import { FITTING_AREA_COOKIE, browse_fits, browse_start } from '@helpers/fitting_browse'
 import { fetch_fittings } from '@helpers/fetching/ships'
-import { fitting_tag_label } from '@helpers/fitting_tags'
-import { SHIP_TYPES_SORTED } from '@helpers/eve'
-import { get_ship_type_icon } from '@helpers/eve'
 import { get_ships_meta } from '@helpers/sde/ships'
-import { group_by, unique_values } from '@helpers/array'
 import {
     buildFittingsListJsonLd,
     buildFittingsListMetaDescription,
@@ -19,124 +17,31 @@ import {
 import { get_site_origin } from '@helpers/seo'
 
 let fittings:FittingItem[] = []
-let get_fittings_error:string | false = false
+let get_fittings_error = false
 
 try {
     fittings = await fetch_fittings()
-    const ship_ids = fittings.map(fitting => fitting.ship_id)
-    const unique_ships_ids = unique_values(ship_ids)
-    const ships_meta = await get_ships_meta(unique_ships_ids)
-    const ships_meta_map: Record<number, string> = {}
-    ships_meta.forEach((meta) => {
-        ships_meta_map[meta.ship_id] = meta.meta
-    })
-    
-    fittings = fittings.map(fitting => {
-        fitting.ship_meta = ships_meta_map[fitting.ship_id] ?? 'Tech I'
-        return fitting
-    })
+    const metas = new Map((await get_ships_meta(unique_values(fittings.map(({ ship_id }) => ship_id)))).map(({ ship_id, meta }) => [ship_id, meta]))
+    fittings = fittings.map((fitting) => ({ ...fitting, ship_meta: metas.get(fitting.ship_id) ?? 'Tech I' }))
 } catch (error) {
-    get_fittings_error = error.message
+    console.log(`Fittings unavailable: ${error.message}`)
+    get_fittings_error = true
 }
 
-fittings.forEach((fitting) => {
-    if (fitting.ship_type === 'Unknown')
-        console.log(fitting)
-})
-
-const tag_slugs_seen = new Set<string>()
-fittings.forEach((fitting) => {
-    (fitting.tags ?? []).forEach((tag) => tag_slugs_seen.add(tag))
-})
-const tag_options = [...tag_slugs_seen]
-    .map((value) => ({
-        value,
-        label: fitting_tag_label(value, t),
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label))
-
-const search_tag = Astro.url.searchParams.get('tag')
-const initial_tag_filter =
-    search_tag && tag_options.some((o) => o.value === search_tag) ? search_tag : '-1'
-
-const initial_name_filter = Astro.url.searchParams.get('q') ?? ''
-
-let fitting_ship_types = unique_values(fittings.map((fitting) => fitting.ship_type))
-// Ships by class, then structures by type.
-const structure_types = new Set(fittings.filter((fitting) => fitting.is_structure).map((fitting) => fitting.ship_type))
-const has_structures = structure_types.size > 0
-fitting_ship_types = fitting_ship_types.sort((a, b) =>
-    Number(structure_types.has(a)) - Number(structure_types.has(b)) || SHIP_TYPES_SORTED.indexOf(a) - SHIP_TYPES_SORTED.indexOf(b)
-)
-
-const search_ship_type = Astro.url.searchParams.get('ship_type')
-const initial_ship_type_filter =
-    search_ship_type && (fitting_ship_types.includes(search_ship_type) || (search_ship_type === 'structures' && has_structures))
-        ? search_ship_type
-        : '-1'
-
-let fittings_grouped_by_ship_type:FittingItem[][] = []
-fitting_ship_types.forEach((fitting_ship_type) => {
-    fittings_grouped_by_ship_type.push(
-        fittings.filter((fitting) => fitting.ship_type === fitting_ship_type).sort((a, b) => a.ship_name.localeCompare(b.ship_name))
-    )
-})
-
-const fitting_groups = fittings_grouped_by_ship_type.map(fittings_group => {
-    let _array = Object.values(fittings_group)
-    const fittings_by_ship = group_by(_array, 'ship_name') as Record<string, FittingItem[]>
-
-    return {
-        ship_type: fittings_group[0].ship_type,
-        is_structure: structure_types.has(fittings_group[0].ship_type),
-        ship_groups: Object.entries(fittings_by_ship).map(([ship_name, ship_fittings]) => ({
-            ship_name: ship_name,
-            ship_id: ship_fittings[0].ship_id,
-            ship_meta: ship_fittings[0].ship_meta,
-            count: ship_fittings.length,
-            ship_type: ship_fittings[0].ship_type,
-            // Per-ship tag union for client-side filter; each fit keeps its own tags in `fittings`.
-            tags: unique_values(ship_fittings.flatMap(fitting => fitting.tags ?? [])),
-            fittings: ship_fittings.sort((a, b) => a.fitting_name.localeCompare(b.fitting_name)),
-        })),
-    } as ShipTypeFittingGroups
-})
-
-const count_hulls = (groups: ShipTypeFittingGroups[]) => groups.flatMap(fitting_group => fitting_group.ship_groups).length
-const ships_count = count_hulls(fitting_groups)
-const structures_count = count_hulls(fitting_groups.filter(group => group.is_structure))
-// "Showing 4 ships, 1 structure": a structure isn't a ship.
-const counted = (count: number, one: string, many: string) => `${count} ${(count === 1 ? one : many).toLowerCase()}`
-const words = [t('ship'), `${t('ship')}s`, t('structure'), t('structures')]
-const count_label = [
-    (ships_count > structures_count || structures_count === 0) && counted(ships_count - structures_count, words[0], words[1]),
-    structures_count > 0 && counted(structures_count, words[2], words[3]),
-].filter(Boolean).join(', ')
+const fits = browse_fits(fittings, t)
+const { area, query } = browse_start(Astro.url.searchParams, Astro.cookies.get(FITTING_AREA_COOKIE)?.value, t)
+if (area && Astro.url.searchParams.has('area'))
+    Astro.cookies.set(FITTING_AREA_COOKIE, area, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageHeading from '@components/page/PageHeading.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-import BlockList from '@components/compositions/BlockList.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
-import Grid from '@components/compositions/Grid.astro';
-
-import Input from '@components/blocks/Input.astro';
-import Select from '@components/blocks/Select.astro';
-import Button from '@components/blocks/Button.astro';
+import PageDefault from '@components/page/PageDefault.astro';
+import PageTitle from '@components/page/PageTitle.astro';
 
 import EmptyState from '@components/blocks/EmptyState.astro';
-import { sneak_picture } from '@helpers/sneak';
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
-import IconList from '@components/icons/buttons/IconList.astro';
-import ListIcon from '@components/icons/buttons/ListIcon.astro';
-import FittingsDialog from '@components/blocks/FittingsDialog.astro'
-import FittingsCollapsible from '@components/blocks/FittingsCollapsible.astro'
-
-const card_size_query = Astro.url.searchParams.get('card_size') ?? 'lg'
-const card_size = card_size_query === 'lg' || card_size_query === 'sm' ? card_size_query : 'lg'
+import FittingBrowser from '@components/blocks/FittingBrowser.astro';
+import FittingSearch from '@components/blocks/FittingSearch.astro';
+import FittingView from '@components/blocks/FittingView.astro';
 
 const page_title = t('fitting.list.page_title');
 const site_name = t('index.page_title')
@@ -175,7 +80,7 @@ const structured_data = buildFittingsListJsonLd(
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageWide
+    <PageDefault
         cover={{
             image: "/images/fits-cover.jpg",
             image_990: "/images/fits-cover.jpg",
@@ -184,244 +89,36 @@ const structured_data = buildFittingsListJsonLd(
             scrollable: true,
             overlay: true
         }}
-        sticky={true}
         breadcrumb_page_title={page_title}
-        x-data={`{
-            fitting_name_filter: ${JSON.stringify(initial_name_filter)},
-            fitting_tag_filter: ${JSON.stringify(initial_tag_filter)},
-            ship_type_filter: ${JSON.stringify(initial_ship_type_filter)},
-            ships_count: ${ships_count},
-            structures_count: ${structures_count},
-            count_label() {
-                const [ship, ships, structure, structures] = ${JSON.stringify(words.map(word => word.toLowerCase()))}
-                const counted = (count, one, many) => count + ' ' + (count === 1 ? one : many)
-                const flown = this.ships_count - this.structures_count
-                return [
-                    (flown > 0 || this.structures_count === 0) && counted(flown, ship, ships),
-                    this.structures_count > 0 && counted(this.structures_count, structure, structures),
-                ].filter(Boolean).join(', ')
-            },
-            countVisibleElements(selector, parent = document) {
-                const elements = parent.querySelectorAll(selector)
-                let visible_count = 0
-
-                elements.forEach(element => {
-                    const is_visible = element.offsetParent !== null
-                    if (is_visible)
-                        visible_count++
-                })
-
-                return visible_count
-            },
-            refresh_ships_count() {
-                this.ships_count = this.countVisibleElements('.fitting-card')
-                this.structures_count = this.countVisibleElements('[data-structure="true"] .fitting-card')
-            },
-            sync_filters_to_url() {
-                const url = new URL(window.location.href)
-                const q = this.fitting_name_filter.trim()
-                if (q) url.searchParams.set('q', q)
-                else url.searchParams.delete('q')
-
-                if (this.fitting_tag_filter !== '-1')
-                    url.searchParams.set('tag', this.fitting_tag_filter)
-                else url.searchParams.delete('tag')
-
-                if (this.ship_type_filter !== '-1')
-                    url.searchParams.set('ship_type', this.ship_type_filter)
-                else url.searchParams.delete('ship_type')
-
-                const next = url.pathname + url.search + url.hash
-                if (next !== window.location.pathname + window.location.search + window.location.hash)
-                    history.replaceState(null, '', next)
-            },
-            on_filters_changed() {
-                this.sync_filters_to_url()
-                // Wait for x-show to update the DOM before counting.
-                setTimeout(() => this.refresh_ships_count())
-            },
-            // Read filters in the expression (not only inside a method) so Alpine tracks them.
-            show_item(el) {
-                const name_filter = this.fitting_name_filter
-                const tag_filter = this.fitting_tag_filter
-                const type_filter = this.ship_type_filter
-                const ps = el.querySelectorAll('.fitting-card-filters p')
-                const name_el = ps[0]
-                const ship_el = ps[1]
-                const tag_attr = el.getAttribute('data-fitting-tags') || ''
-                const tag_list = tag_attr.split(/\\s+/).filter(Boolean)
-                return (
-                    (name_filter === '' || (name_el && name_el.textContent.toLowerCase().includes(name_filter.toLowerCase()))) &&
-                    (tag_filter === '-1' || tag_list.includes(tag_filter)) &&
-                    (type_filter === '-1' || (type_filter === 'structures' ? el.dataset.structure === 'true' : ship_el && ship_el.textContent === type_filter))
-                )
-            },
-        }`}
-        x-init={`
-            $nextTick(() => refresh_ships_count());
-            $watch('fitting_name_filter', () => on_filters_changed());
-            $watch('fitting_tag_filter', () => on_filters_changed());
-            $watch('ship_type_filter', () => on_filters_changed());
-        `}
     >
-        <PageHeading slot="header" title={page_title}>
-            <span slot="count" x-show="ships_count > 0" x-text={`${JSON.stringify(t('showing'))} + ' ' + count_label()`}>
-                {t('showing')} {count_label}
-            </span>
+        <div slot="header" class="[ fittings-header ]">
+            <PageTitle>{page_title}</PageTitle>
+            {!get_fittings_error && <FittingSearch query={query} />}
+        </div>
 
-            <Input
-                slot="toolbar"
-                type="text"
-                placeholder={t('search')}
-                x-model="fitting_name_filter"
-                x-init="$el.focus()"
-                size="sm"
-                width='250px'
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
-
-            <Select
-                slot="toolbar"
-                size="sm"
-                aria-label={t('all_fitting_types')}
-                x-model="fitting_tag_filter"
-            >
-                <option value="-1" selected={initial_tag_filter === '-1'}>{t('all_fitting_types')}</option>
-                {tag_options.map(({ value, label }) =>
-                    <option value={value} selected={initial_tag_filter === value}>{label}</option>
-                )}
-            </Select>
-
-            <Select
-                slot="toolbar"
-                size="sm"
-                aria-label={t('all_ship_type')}
-                x-model="ship_type_filter"
-            >
-                <option value="-1" selected={initial_ship_type_filter === '-1'}>{t('all_ship_type')}</option>
-                {fitting_ship_types.map((option) =>
-                    <option value={option} selected={initial_ship_type_filter === option}>{option}</option>
-                )}
-                {has_structures &&
-                    <option value="structures" selected={initial_ship_type_filter === 'structures'}>{t('all_structures')}</option>
-                }
-            </Select>
-
-            <FlexInline slot="toolbar" gap="var(--space-3xs)" class="[ fittings-view ]" role="group" aria-label={t('page_tabs.view_mode')}>
-                <Button
-                    href={translatePath('/ships/fittings/')}
-                    size='sm'
-                    narrow={true}
-                    aria-label={t('card_style')}
-                    data-tippy-content={t('card_style')}
-                    aria-current={card_size === 'lg' ? 'true' : undefined}
-                >
-                    <IconList />
-                </Button>
-                <Button
-                    href={translatePath('/ships/fittings?card_size=sm')}
-                    size='sm'
-                    narrow={true}
-                    aria-label={t('compact_mode')}
-                    data-tippy-content={t('compact_mode')}
-                    aria-current={card_size === 'sm' ? 'true' : undefined}
-                >
-                    <ListIcon />
-                </Button>
-            </FlexInline>
-        </PageHeading>
-
-        <BlockList gap='var(--space-2xl)'>
-            {fitting_groups.map((ship_type_group) =>
-                <Flexblock
-                    class="[ fitting-groups ]"
-                    gap='var(--space-m)'
-                >
-                    <FlexInline gap='var(--space-2xs)'>
-                        {get_ship_type_icon(ship_type_group.ship_type) !== null &&
-                            <img
-                                class="[ mt-[2px] ]"
-                                src={`/images/icons/ships/${get_ship_type_icon(ship_type_group.ship_type)}`}
-                                height="32"
-                                width="32"
-                                alt={`${ship_type_group.ship_type} icon`}
-                            />
-                        }
-                        <h2>{ship_type_group.ship_type}</h2>
-                    </FlexInline>
-                    <BlockList gap='var(--space-m)'>
-                        <Grid
-                            role="list"
-                            class="[ w-full grid-fill ]"
-                            min_item_width={card_size === 'lg' ? '240px' : '500px'}
-                            row_gap='var(--space-3xs)'
-                            column_gap='var(--space-3xs)'
-                        >
-                            {ship_type_group.ship_groups.map((ship_group) =>
-                                <div
-                                    class="[ fitting-card-container ][ flex ]"
-                                    data-fitting-tags={(ship_group.tags ?? []).join(' ')}
-                                    data-structure={ship_type_group.is_structure ? 'true' : undefined}
-                                    x-show="show_item($el)"
-                                >
-                                    {card_size === 'lg' ?
-                                            <FittingsDialog ship_group={ship_group} />
-                                        :
-                                            <FittingsCollapsible ship_group={ship_group} />
-                                    }
-                                </div>
-                        )}
-                    </Grid>
-                    </BlockList>
-                </Flexblock>
-            )}
-        </BlockList>
         {get_fittings_error ?
-            <EmptyState title={t('error_fetching_fittings')} />
-            :
-            <div x-show="ships_count === 0" style={ships_count === 0 ? undefined : 'display: none'}>
-                <EmptyState hint={t('no_results')}>
-                    <img slot="picture" {...sneak_picture('capacitor')} />
-                    <span x-text={`fitting_name_filter.trim() ? ${JSON.stringify(t('fittings.no_match'))}.replace('{query}', () => fitting_name_filter.trim()) : ${JSON.stringify(t('fittings.no_match_filters'))}`} />
-                    <Button slot="action" type="button" size="sm" x-on:click="fitting_name_filter = ''; fitting_tag_filter = '-1'; ship_type_filter = '-1'">
-                        {t('empty.clear_search')}
-                    </Button>
-                </EmptyState>
-            </div>
+            <EmptyState title={t('error_fetching_fittings')} /> :
+            <FittingBrowser fits={fits} area={area} query={query} />
         }
-    </PageWide>
+    </PageDefault>
+    <FittingView />
 </Viewport>
 
 <style lang="scss">
-    /* The current view: a lit edge, like a selected tab. */
-    .fittings-view :global(a.button[href][aria-current="true"]) {
-        border-color: var(--highlight);
+    .fittings-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        width: 100%;
+        max-width: 70.25rem;
     }
 
-    .fitting-groups:not(:has(.fitting-card-container:not([style="display: none;"]))) {
-        border: 0;
-        clip: rect(0 0 0 0);
-        height: auto;
-        margin: 0;
-        overflow: hidden;
-        padding: 0;
-        position: absolute;
-        width: 1px;
-        white-space: nowrap;
-        left: 0;
-        top: 0;
-    }
-
-    // Phones: let the compact card row (FittingsDialog trigger) span the column.
     @media (max-width: 48rem) {
-        .fitting-card-container > :global(div) {
-            flex: 1 1 auto;
-            min-inline-size: 0;
-        }
-
-        .fitting-card-container > :global(div > button) {
-            inline-size: 100%;
+        // The open search takes the title's place.
+        .fittings-header:has(:global(.fitting-search.is-open)) > :global(:first-child) {
+            display: none;
         }
     }
 </style>

@@ -20,6 +20,8 @@ function fitting(partial: Pick<Fitting, 'id' | 'name' | 'ship_id'> & Partial<Fit
         fleet_role: null,
         refits: [],
         tags: ['faction_warfare'],
+        areas: ['faction_warfare'],
+        style: null,
         ...partial,
     }
 }
