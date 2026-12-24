@@ -34,17 +34,15 @@ class Viewer:
     user_id: int
     can_view: bool
     can_edit: bool
+    can_review: bool
     audiences: tuple[str, ...]
 
 
 def viewer_for(user) -> Viewer:
     diplomat = can_use_feature(user, DIPLOMAT_FEATURE)
     # The intel team already reviews who flies for whom; they work here too.
-    editor = (
-        diplomat
-        or can_use_feature(user, FC_FEATURE)
-        or can_use_feature(user, REVIEW_FEATURE)
-    )
+    reviewer = can_use_feature(user, REVIEW_FEATURE)
+    editor = diplomat or reviewer or can_use_feature(user, FC_FEATURE)
     audiences = [Audience.ALLIANCE.value]
     if editor:
         audiences.append(Audience.FLEET_COMMANDERS.value)
@@ -54,6 +52,7 @@ def viewer_for(user) -> Viewer:
         user_id=user.id,
         can_view=editor or can_use_feature(user, VIEW_FEATURE),
         can_edit=editor,
+        can_review=reviewer,
         audiences=tuple(audiences),
     )
 

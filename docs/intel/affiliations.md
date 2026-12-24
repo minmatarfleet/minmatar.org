@@ -54,6 +54,7 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 - **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.
 - **The first day**, when no group has a standing, an editor can start from the sides of the running campaign.
 - An editor who opens a group that was never investigated queues it. Ordinary pilots create nothing by looking.
+- A **main alliance** can't fly under another one, and a group others are confirmed under can't get one: every reader takes blocs as one level.
 - Removing a group from the list deletes its standing and keeps its records. Removed records are soft-deleted.
 
 Who sees and does what (`access.py`, features in the [feature catalog](../auth/feature-catalog.md)):
@@ -89,7 +90,9 @@ Readers:
 
 The database is intel: it shows what we know about other groups. Access is split like this:
 - Bloc names appear in the tools only for pilots who can see intel (`intel.view`).
-- The evidence, the review queue and the members check need `intel.affiliations`.
+- Anyone in the alliance sees which groups fly together on a group's page, also likely ones, without the evidence.
+- The evidence behind a group's links also shows to Fleet Commanders and Diplomats, who confirm or reject them there. They can't decide about pilots, or correct a relation or a bloc.
+- The review queue, pilots' evidence and the members check need `intel.affiliations`.
 - The members check produces leads, not proof: a merc contract or a third party on the same brawl looks the same.
 
 ## Operations

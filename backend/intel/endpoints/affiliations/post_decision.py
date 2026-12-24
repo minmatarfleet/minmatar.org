@@ -17,7 +17,7 @@ from intel.endpoints.affiliations.schemas import (
     AffiliationSchema,
     DecisionRequest,
 )
-from intel.models import IntelAffiliation, IntelBloc
+from intel.models import IntelAffiliation, IntelBloc, IntelEntity
 from intel.standings.access import viewer_for
 
 
@@ -40,10 +40,17 @@ from intel.standings.access import viewer_for
 def post_affiliation_decision(
     request, affiliation_id: int, payload: DecisionRequest
 ):
-    # Fleet Commanders and Diplomats decide on a group's page.
-    if not viewer_for(request.user).can_edit:
+    viewer = viewer_for(request.user)
+    if not viewer.can_edit:
         return 403, ErrorResponse(detail=FORBIDDEN)
-    row = affiliations_query().filter(pk=affiliation_id).first()
+    rows = affiliations_query()
+    if not viewer.can_review:
+        # Fleet Commanders and Diplomats decide on a group's page: yes or
+        # no, on groups. Pilots and corrections are the intel team's.
+        if payload.bloc_id or payload.relation:
+            return 403, ErrorResponse(detail=FORBIDDEN)
+        rows = rows.exclude(entity__kind=IntelEntity.Kind.CHARACTER)
+    row = rows.filter(pk=affiliation_id).first()
     if row is None:
         return 404, ErrorResponse(detail="No such affiliation.")
     if payload.bloc_id and payload.bloc_id != row.bloc_id:

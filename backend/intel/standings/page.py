@@ -7,6 +7,7 @@ from collections import defaultdict
 from django.utils import timezone
 
 from intel.affiliations import resolve
+from intel.affiliations.merge import merge_blocs
 from intel.models import (
     IntelAffiliation,
     IntelBloc,
@@ -86,14 +87,39 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
         "main_alliance": main.bloc.anchor.name if main else "",
         "records": records_out(records),
         "structures": structures_of(user, viewer, entity),
-        "flies_with": flying.flies_with(entity),
+        "flies_with": flying.flies_with(entity, with_why=viewer.can_edit),
     }
+
+
+def main_alliance_problem(entity: IntelEntity, main: IntelEntity) -> str:
+    """Why the group can't be put under ``main``; empty when it can.
+
+    A bloc has one level: every reader takes a group that others fly under
+    as a main of its own, so a chain would split the blocs it links.
+    """
+    if main.pk == entity.pk:
+        return "A group can't be its own main alliance."
+    above = flying.confirmed_main(main)
+    if above:
+        return (
+            f"{main.name} flies under {above.bloc.anchor.name}. "
+            "Set that as the main alliance."
+        )
+    below = IntelAffiliation.objects.filter(
+        bloc__anchor=entity, status=Status.CONFIRMED, ended=False
+    )
+    if below.exists():
+        return f"Others fly under {entity.name}. Take them off first."
+    return ""
 
 
 def set_main_alliance(
     entity: IntelEntity, main: IntelEntity | None, user
 ) -> None:
-    """Put the group under ``main``, or under nobody."""
+    """Put the group under ``main``, or under nobody.
+
+    Check ``main_alliance_problem`` first.
+    """
     current = flying.confirmed_main(entity)
     decided = {"decided_by": user, "decided_at": timezone.now()}
     if current and main and current.bloc.anchor_id == main.pk:
@@ -107,6 +133,9 @@ def set_main_alliance(
         bloc, _ = IntelBloc.objects.get_or_create(
             anchor=main, defaults={"name": main.name, "manual": True}
         )
+        # Its own bloc had guesses at most: they move along with it.
+        for own in IntelBloc.objects.filter(anchor=entity):
+            merge_blocs(own, bloc, user)
         row, created = IntelAffiliation.objects.get_or_create(
             entity=entity,
             bloc=bloc,

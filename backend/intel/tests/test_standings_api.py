@@ -12,12 +12,14 @@ from django.utils import timezone
 from app.testing import auth_headers, make_community_member
 from campaigns.models import Campaign, CampaignParty
 from discord.models import DiscordUser
-from eveonline.models import EveCharacter
+from eveonline.client import EsiResponse
+from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
 from intel.affiliations import resolve
+from intel.affiliations.names import group_name
 from intel.models import (
     IntelAffiliation,
     IntelBloc,
@@ -79,7 +81,7 @@ class StandingsTestCase(TestCase):
             patcher = patch(target, NoEsi)
             patcher.start()
             self.addCleanup(patcher.stop)
-        patcher = patch.object(groups, "names_for", side_effect=self.names)
+        patcher = patch.object(groups, "group_name", side_effect=self.name)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.foe = IntelEntity.objects.create(
@@ -87,8 +89,8 @@ class StandingsTestCase(TestCase):
         )
 
     @staticmethod
-    def names(ids):
-        return {i: f"Group {i}" for i in ids if i < 99900000}
+    def name(kind, eve_id):
+        return f"Group {eve_id}" if eve_id < 99900000 else ""
 
     @staticmethod
     def member(username, group_code=None):
@@ -320,6 +322,11 @@ class StandingTests(StandingsTestCase):
         (shown,) = self.page(self.fc)["flies_with"]
         self.assertTrue(shown["likely"])
         self.assertEqual(shown["share"], 0.58)
+        # Other pilots see who, not the evidence.
+        (shown,) = self.page(self.pilot)["flies_with"]
+        self.assertTrue(shown["likely"])
+        for field in ("share", "since", "affiliation_id"):
+            self.assertIsNone(shown[field], field)
         path = f"/api/intel/affiliations/{row.id}/decision"
 
         def decide(user, status):
@@ -336,8 +343,106 @@ class StandingTests(StandingsTestCase):
         self.assertEqual(decide(self.fc, "rejected"), 200)
         self.assertEqual(self.page(self.fc)["flies_with"], [])
 
+    def set_main(self, eve_id, name, user=None):
+        return self.call(
+            "put",
+            f"/alliance/{eve_id}",
+            user or self.fc,
+            {"standing": "enemy", "main_alliance": name},
+        )
+
+    def group(self, eve_id, name, kind="alliance"):
+        return IntelEntity.objects.create(kind=kind, eve_id=eve_id, name=name)
+
+    def test_a_main_that_flies_under_another_is_refused(self):
+        self.group(PET, "Little Foes")
+        self.group(PET + 1, "Tiny Foes")
+        self.assertEqual(self.set_main(PET, "Foes").status_code, 200)
+        response = self.set_main(PET + 1, "Little Foes")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("flies under Foes", response.json()["detail"])
+        # The main keeps its home, and can't go under one of its own.
+        bloc = resolve.bloc_for_group("alliance", PET)
+        self.assertEqual(bloc["name"], "Foes")
+        self.group(PET + 2, "Big Foes")
+        response = self.set_main(FOE, "Big Foes")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("fly under Foes", response.json()["detail"])
+
+    def test_a_group_with_only_guesses_under_it_brings_them_along(self):
+        little = self.group(PET, "Little Foes")
+        tiny = self.group(PET + 1, "Tiny Foes")
+        own = IntelBloc.objects.create(name="Little Foes", anchor=little)
+        IntelAffiliation.objects.create(entity=tiny, bloc=own, relation="pet")
+        self.assertEqual(self.set_main(PET, "Foes").status_code, 200)
+        page = self.page(self.fc, PET)
+        self.assertEqual(page["main_alliance"], "Foes")
+        self.assertEqual(
+            [r["name"] for r in page["flies_with"]], ["Foes", "Tiny Foes"]
+        )
+
+    def test_the_standing_changes_while_the_main_is_a_corporation(self):
+        pet = self.group(PET, "Little Foes")
+        corp = self.group(98000099, "Foe Holding", "corporation")
+        bloc = IntelBloc.objects.create(name="Foe Holding", anchor=corp)
+        IntelAffiliation.objects.create(
+            entity=pet, bloc=bloc, relation="pet", status="confirmed"
+        )
+        self.assertEqual(self.set_main(PET, "Foe Holding").status_code, 200)
+        self.assertEqual(
+            self.page(self.fc, PET)["main_alliance"], "Foe Holding"
+        )
+
+    def test_fleet_commanders_leave_pilots_and_corrections_alone(self):
+        bloc = IntelBloc.objects.create(name="Foes", anchor=self.foe)
+        rows = [
+            IntelAffiliation.objects.create(
+                entity=entity, bloc=bloc, relation="pet"
+            )
+            for entity in (
+                self.group(PET, "Little Foes"),
+                self.group(5, "Some Pilot", "character"),
+            )
+        ]
+        for row, body, status in (
+            (rows[0], {"status": "confirmed", "relation": "ally"}, 403),
+            (rows[1], {"status": "confirmed"}, 404),
+        ):
+            response = self.client.post(
+                f"/api/intel/affiliations/{row.id}/decision",
+                data=body,
+                content_type="application/json",
+                **auth_headers(self.fc),
+            )
+            self.assertEqual(response.status_code, status)
+            row.refresh_from_db()
+            self.assertEqual(row.status, "suggested")
+
 
 class OpeningTests(StandingsTestCase):
+    def test_a_group_only_an_editor_looked_at_is_not_suggested(self):
+        IntelEntity.objects.create(
+            kind="alliance", eve_id=PET, name="Quiet Choir"
+        )
+
+        def found(user):
+            response = self.client.get(
+                f"{BASE}/search?q=choir", **auth_headers(user)
+            )
+            return [r["name"] for r in response.json()["results"]]
+
+        self.assertEqual(found(self.pilot), [])
+        self.assertEqual(found(self.fc), ["Quiet Choir"])
+
+    def test_the_id_of_something_else_is_no_group(self):
+        rows = [{"id": 98000099, "category": "corporation", "name": "Acme"}]
+        with patch(
+            "intel.affiliations.names.EsiClient.resolve_universe_names",
+            return_value=EsiResponse(200, data=rows),
+        ):
+            self.assertEqual(group_name("corporation", 98000099), "Acme")
+            self.assertEqual(group_name("alliance", 98000099), "")
+
     def test_search_finds_saved_seen_and_any_group_in_eve(self):
         IntelStanding.objects.create(entity=self.foe, standing="enemy")
         IntelEntity.objects.create(kind="character", eve_id=5, name="Foes Alt")
@@ -597,6 +702,27 @@ class KnownStructureTests(StandingsTestCase):
         self.assertEqual(fortizar["state"], "armor")
         self.assertIsNotNone(fortizar["timer"])
         self.assertEqual(self.listed(self.pilot)["groups"][0]["structures"], 2)
+
+    def test_a_corporation_we_track_has_its_reported_structures(self):
+        tracked = EveCorporation.objects.create(
+            corporation_id=98000099, name="Foe Holding"
+        )
+        self.report(-1, owner_alliance_name="", corporation=tracked)
+        self.report(-2, owner_alliance_name="")
+        # Nobody's structures aren't a nameless group's.
+        for eve_id, name in ((98000099, "Foe Holding"), (98000098, "")):
+            entity = IntelEntity.objects.create(
+                kind="corporation", eve_id=eve_id, name=name
+            )
+            IntelStanding.objects.create(entity=entity, standing="enemy")
+        counts = {
+            g["id"]: g["structures"] for g in self.listed(self.pilot)["groups"]
+        }
+        self.assertEqual(counts, {98000099: 1, 98000098: 0})
+        response = self.client.get(
+            f"{BASE}/corporation/98000099", **auth_headers(self.pilot)
+        )
+        self.assertEqual(len(response.json()["structures"]), 1)
 
     def test_a_structure_not_shared_with_the_alliance_stays_hidden(self):
         self.report(-1, owner_alliance_name="Foes")

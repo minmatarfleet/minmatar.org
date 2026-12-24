@@ -86,7 +86,9 @@ def structures_of(user, viewer: Viewer, entity: IntelEntity) -> list[dict]:
     owner = (
         Q(owner_alliance_name__iexact=entity.name)
         if entity.kind == IntelEntity.Kind.ALLIANCE
+        # One we track is linked, and its typed name left out.
         else Q(owner_corporation_name__iexact=entity.name)
+        | Q(corporation__corporation_id=entity.eve_id)
     )
     reported = list(_reported(user).filter(owner)) if entity.name else []
     timers = _timers(user, reported)
@@ -140,18 +142,35 @@ def structure_counts(
 ) -> dict[int, int]:
     """entity pk -> how many structures the viewer would find on its page."""
     by_owner: dict[tuple[str, str], list[EveStructure]] = defaultdict(list)
-    for s in _reported(user).only(
-        "type_id",
-        "system_id",
-        "owner_alliance_name",
-        "owner_corporation_name",
+    tracked: dict[int, list[EveStructure]] = defaultdict(list)
+    for s in (
+        _reported(user)
+        .select_related("corporation")
+        .only(
+            "type_id",
+            "system_id",
+            "owner_alliance_name",
+            "owner_corporation_name",
+            "corporation__corporation_id",
+        )
     ):
         by_owner[("alliance", _name(s.owner_alliance_name))].append(s)
-        by_owner[("corporation", _name(s.owner_corporation_name))].append(s)
+        if s.corporation:
+            tracked[s.corporation.corporation_id].append(s)
+        else:
+            by_owner[("corporation", _name(s.owner_corporation_name))].append(
+                s
+            )
     counts: Counter = Counter()
     owned = {}
     for entity in entities:
-        owned[entity.pk] = by_owner.get((entity.kind, _name(entity.name)), [])
+        name = _name(entity.name)
+        # A list of its own: by_owner is shared between entities.
+        owned[entity.pk] = (
+            list(by_owner.get((entity.kind, name), [])) if name else []
+        )
+        if entity.kind == IntelEntity.Kind.CORPORATION:
+            owned[entity.pk] += tracked.get(entity.eve_id, [])
         counts[entity.pk] = len(owned[entity.pk])
     for record in records:
         if record.kind != IntelRecord.Kind.STRUCTURE:

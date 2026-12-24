@@ -9,22 +9,32 @@ MAIN = "main"
 Status = IntelAffiliation.Status
 
 
-def _row(entity: IntelEntity, relation: str, why: IntelAffiliation | None):
+def _row(
+    entity: IntelEntity,
+    relation: str,
+    why: IntelAffiliation | None,
+    with_why: bool,
+):
+    likely = bool(why and why.status == Status.SUGGESTED)
+    if not with_why:
+        why = None
     evidence = (why.evidence or {}) if why else {}
     return {
         "kind": entity.kind,
         "id": entity.eve_id,
         "name": entity.name or f"{entity.get_kind_display()} {entity.eve_id}",
         "relation": relation,
-        "likely": bool(why and why.status == Status.SUGGESTED),
+        "likely": likely,
         "affiliation_id": why.id if why else None,
         "share": evidence.get("share"),
         "since": why.first_month if why else None,
     }
 
 
-def flies_with(entity: IntelEntity) -> list[dict]:
+def flies_with(entity: IntelEntity, *, with_why: bool) -> list[dict]:
     """The main alliance first, then the surest others.
+
+    ``with_why`` adds the evidence, which is for those who decide on it.
 
     ``affiliation_id`` is the row a decision is made on: for the main it is
     this group's own affiliation, and a group that is itself flying under a
@@ -57,11 +67,11 @@ def flies_with(entity: IntelEntity) -> list[dict]:
     is_main = bloc.anchor_id == entity.pk
     found = []
     if bloc.anchor and not is_main:
-        found.append(_row(bloc.anchor, MAIN, own))
+        found.append(_row(bloc.anchor, MAIN, own, with_why))
     for row in rows:
         if row.entity_id in (entity.pk, bloc.anchor_id):
             continue
-        out = _row(row.entity, row.relation, row)
+        out = _row(row.entity, row.relation, row, with_why)
         if not is_main:
             out["affiliation_id"] = None
         found.append(out)

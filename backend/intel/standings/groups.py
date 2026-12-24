@@ -7,7 +7,7 @@ from django.utils import timezone
 from eveonline.client import EsiClient
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from intel.affiliations.constants import MANUAL_PRIORITY
-from intel.affiliations.names import names_for
+from intel.affiliations.names import group_name
 from intel.models import IntelEntity
 
 GROUP_KINDS = (
@@ -62,7 +62,7 @@ def entity_for(
     entity = IntelEntity.objects.filter(kind=kind, eve_id=eve_id).first()
     if entity is not None and entity.name:
         return entity
-    name = names_for([eve_id]).get(eve_id)
+    name = group_name(kind, eve_id)
     if not name:
         return entity
     if entity is None:

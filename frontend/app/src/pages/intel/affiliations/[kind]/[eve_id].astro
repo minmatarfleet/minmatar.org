@@ -19,7 +19,8 @@ const eve_id = parse_id(Astro.params.eve_id)
 if (!kind || !eve_id) return HTTP_404_Not_Found()
 // Old links to a pilot's evidence.
 if (kind === 'character') return Astro.redirect(translatePath(intel_entity_path(kind, eve_id)))
-if (!can(gates, 'intel.standings')) return HTTP_403_Forbidden()
+// The intel team also works here, from any corporation.
+if (!can(gates, 'intel.standings') && !can(gates, 'intel.affiliations')) return HTTP_403_Forbidden()
 
 let group: IntelStandingGroupPage | null = null
 let error_message = ''

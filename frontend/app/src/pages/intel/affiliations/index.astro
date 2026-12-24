@@ -12,7 +12,8 @@ const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return login_redirect(Astro)
 
 const gates = await get_gates(Astro)
-if (!can(gates, 'intel.standings')) return HTTP_403_Forbidden()
+// The intel team also works here, from any corporation.
+if (!can(gates, 'intel.standings') && !can(gates, 'intel.affiliations')) return HTTP_403_Forbidden()
 
 let standings: IntelStandings | null = null
 let error_message = ''
