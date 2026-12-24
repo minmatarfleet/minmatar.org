@@ -72,6 +72,9 @@ REVIEWER_TOOLS = DOCTRINE_READ_TOOLS | {
 AREA_TOOLS = frozenset(
     {
         "get_rules",
+        "list_requests",
+        "send_request",
+        "withdraw_request",
         "answer_fleet",
         "plan_training",
         "act_on_task",
@@ -113,6 +116,9 @@ TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
 SURVEY_TOOLS = frozenset({"get_survey_results"})
 # Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).
 AFFILIATION_TOOLS = frozenset({"change_standing", "save_group_record"})
+# Freighters chiefs, and staff who set SRP amounts.
+FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
+SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
 # The Market group (test_market_tools).
 MARKET_TOOLS = frozenset({"change_market_tracking"})
 
@@ -128,17 +134,28 @@ AREA_PERMISSIONS = {
     "readiness_chief": AREA_TOOLS | TEAM_LEADER_TOOLS | GROUP_CHIEF_TOOLS,
     # Has the Doctrines manage screen.
     "readiness_member": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "freighters_chief": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | GROUP_CHIEF_TOOLS
+    | FREIGHT_CHIEF_TOOLS,
+    # Can't change a freight price on the site either.
+    "freighters_member": AREA_TOOLS,
+    "srp_manager": AREA_TOOLS | TEAM_LEADER_TOOLS | SRP_AMOUNT_TOOLS,
     "superuser": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
     | SURVEY_TOOLS
     | AFFILIATION_TOOLS
+    | FREIGHT_CHIEF_TOOLS
+    | SRP_AMOUNT_TOOLS
     | MARKET_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
     | SURVEY_TOOLS
     | AFFILIATION_TOOLS
+    | FREIGHT_CHIEF_TOOLS
+    | SRP_AMOUNT_TOOLS
     | MARKET_TOOLS,
 }
 
@@ -154,6 +171,9 @@ PERMISSIONS = {
     "executor": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
     "readiness_chief": MEMBER_TOOLS | REVIEWER_TOOLS,
     "readiness_member": MEMBER_TOOLS | PROPOSER_TOOLS,
+    "freighters_chief": MEMBER_TOOLS,
+    "freighters_member": MEMBER_TOOLS,
+    "srp_manager": MEMBER_TOOLS,
     "superuser": MEMBER_TOOLS
     | CORP_LEADER_TOOLS
     | EXECUTOR_TOOLS
@@ -185,6 +205,10 @@ class PermissionMatrixTest(PilotTestCase):
         readiness_chief = self.member("readiness_chief")
         readiness_member = self.member("readiness_member")
         self.readiness_tribe(chief=readiness_chief, members=[readiness_member])
+        freighters_chief = self.member("freighters_chief")
+        freighters_member = self.member("freighters_member")
+        self.freighters(chief=freighters_chief, members=[freighters_member])
+        srp_manager = self.srp_manager()
         return {
             "member": (self.member(), "pilot"),
             "recruiter": (recruiter, "pilot"),
@@ -195,6 +219,9 @@ class PermissionMatrixTest(PilotTestCase):
             "executor": (executor, "pilot"),
             "readiness_chief": (readiness_chief, "pilot"),
             "readiness_member": (readiness_member, "pilot"),
+            "freighters_chief": (freighters_chief, "pilot"),
+            "freighters_member": (freighters_member, "pilot"),
+            "srp_manager": (srp_manager, "pilot"),
             "superuser": (self.superuser(), "pilot"),
             "superuser_admin": (self.superuser("admin2"), "pilot admin"),
         }

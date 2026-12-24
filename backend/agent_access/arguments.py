@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .rules import FITTING_VALUE, RuleRefused
+from .refusals import FITTING_VALUE, RuleRefused
 
 
 def text(description: str, longest: int = 200) -> dict:

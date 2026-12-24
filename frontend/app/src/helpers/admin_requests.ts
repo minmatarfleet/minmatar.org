@@ -1,4 +1,4 @@
-import type { ManageAssistantAction, ManageRequestChange, ManageRequestRow } from '@dtypes/api.minmatar.org'
+import type { ManageAssistantAction, ManageRequest, ManageRequestChange, ManageRequestRow } from '@dtypes/api.minmatar.org'
 import { value_text } from '@helpers/admin_changes'
 import { t_key, type i18n } from '@helpers/i18n'
 import { MANAGE_GROUPS, type ManageGroupKey } from '@helpers/manage'
@@ -36,6 +36,12 @@ export function request_by(request: Pick<ManageRequestRow, 'asked_by' | 'assista
         .replace('{name}', request.asked_by.name)
         .replace('{assistant}', request.assistant)
         .replace('{time}', time)
+}
+
+/** The reason every change of a request has, or '' when they differ. */
+export function shared_reason(request: Pick<ManageRequest, 'changes'>): string {
+    const reasons = new Set(request.changes.map((change) => change.why?.reason ?? ''))
+    return reasons.size === 1 ? [...reasons][0] : ''
 }
 
 /** One change's values as a person reads them. `was` only when the value moved since it was asked for. */

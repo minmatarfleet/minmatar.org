@@ -29179,6 +29179,16 @@ export interface components {
          * @enum {string}
          */
         EventWhereKind: "voice" | "place";
+        /** EvidenceResponse */
+        EvidenceResponse: {
+            /** Text */
+            text: string;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+        };
         /**
          * ExitSurveyFormResponse
          * @description The no-login exit or alliance move survey behind a mailed link (#3198).
@@ -44691,6 +44701,7 @@ export interface components {
             title: string;
             /** Unit */
             unit: string;
+            why?: components["schemas"]["RequestWhyResponse"] | null;
         };
         /** RequestPersonResponse */
         RequestPersonResponse: {
@@ -44752,6 +44763,37 @@ export interface components {
             screen: string;
             /** Title */
             title: string;
+        };
+        /**
+         * RequestWhyResponse
+         * @description What the assistant gave for a change. Its words, not proof.
+         */
+        RequestWhyResponse: {
+            /**
+             * Answers
+             * @default []
+             */
+            answers?: string[];
+            /**
+             * Effect
+             * @default []
+             */
+            effect?: string[];
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence?: components["schemas"]["EvidenceResponse"][];
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /**
+             * Warning
+             * @default
+             */
+            warning?: string;
         };
         /** RequestsBreakdown */
         RequestsBreakdown: {

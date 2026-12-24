@@ -55,6 +55,8 @@ class Ask:
     action: str
     target_id: int
     values: dict[str, Any]
+    # What speaks for it, shown to the people who decide.
+    why: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -175,6 +177,7 @@ def change_settings(user, assistant: str, asks: list[Ask]) -> Asked:
                     field=name,
                     old=now[name],
                     new=value,
+                    why=ask.why,
                 )
                 for name, value in values.items()
             ]
@@ -200,6 +203,22 @@ def change_settings(user, assistant: str, asks: list[Ask]) -> Asked:
 
 class _TriedOut(Exception):
     """Takes the trial save back."""
+
+
+def would_save(user, ask: Ask) -> None:
+    """Refuse what the site wouldn't take, before a pilot is asked to agree
+    to it. Saves nothing."""
+    action = action_of(ask.action)
+    values = as_saved(action, ask.values)
+    if needs_approval(action.key):
+        _would_save(action, ask.target_id, values)
+        return
+    try:
+        with transaction.atomic():
+            _save_checked(user, action, ask.target_id, values)
+            raise _TriedOut
+    except _TriedOut:
+        return
 
 
 def _would_save(action: Action, target_id: int, values) -> None:

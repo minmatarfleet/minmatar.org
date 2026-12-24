@@ -2,7 +2,7 @@
 
 **Status:** decided on Dec 23, 2026. The rule check and the pilot's own actions, all right away, are built
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)). So are the approval and its screens
-([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)); no pilot tool sends anything for approval yet ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)).
+([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)), and the first tools that use it: freight prices and SRP amounts ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)).
 Today the writes an assistant has as a pilot are those actions, Affiliations for whoever may change them on the site (**right away**: #3850
 lists them so, the old value is kept, and what can't be put back has no action), the fits a market hub tracks for the Market group (`change_market_tracking`, **right away** in
 #3850 too, and Admin, Changes can undo each), doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
@@ -47,8 +47,11 @@ Judge the change itself, not the message that tells the one pilot it is about: a
   the CEO and directors act as the chiefs.
 - **With no chief in any seat, it goes to superusers.** The site's stand-in rule, where the executor acts for a missing chief
   ([interim-chiefs.md](../tribes/interim-chiefs.md)), doesn't apply to approvals.
-- Anyone may ask. Asking doesn't open a screen: a pilot who can't open it sees only what they asked for on their request, not
-  the values now (`sees_values`), and a tool doesn't repeat those to them either.
+- The two tools that ask today are only for pilots who may change the setting on the site: `freight.manage` and
+  `srp.programs.manage`. The price rules say how far a price may move, which would tell anyone else what it is now.
+- A request can come from a pilot who can't open its screen, such as one who lost the right since. Asking doesn't open a
+  screen: they see only what they asked for on their request, not the values now (`sees_values`), and a tool doesn't repeat those
+  to them either.
 - A chief approves their own request, on the same page as any other.
 - **The approver isn't everyone who holds the area's feature.** Several, such as `buyback.manage` and `market.manage`, belong to every
   member of the group ([feature-catalog.md](../auth/feature-catalog.md)). Look up the chiefs; don't reuse the feature check.
@@ -61,7 +64,7 @@ ISK or message people are locked on Needs approval ([#3850](https://github.com/m
 One ask makes one request for each area, with all its changes in it. Seven freight rates are one request. Freight rates and a buyback
 share are two, because different chiefs decide.
 
-1. The assistant collects the changes and reads them back. Nothing is sent until the pilot agrees.
+1. The assistant collects the changes on a draft and reads them back. Nothing is sent until the pilot agrees (`send_request`).
 2. Each approver gets one Discord message through `notify_user`, and the request waits under To approve.
 3. The page lists every change, from and to, with who asked. The approver can leave some out.
 4. The ticked changes are saved together, or none are. The pilot is told what was approved and what was left out.
@@ -122,7 +125,7 @@ list is in [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850).
 
 The rules and their limits are in [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850), and the limits there are proposed starting points. Two things are settled by how the server works:
 
-- They are checked in our code (`agent_access/rules.py`), on every call, never by asking a model.
+- They are checked in our code (`agent_access/rules.py`, `price_rules.py` and `drafts.py`), on every call, never by asking a model.
 - A refusal names the rule and how to fix the call, so the pilot's own assistant does the work of correcting it. It is a tool error. It
   doesn't count toward ending the sign-in, which only calls to tools the pilot may not use do.
 
@@ -135,4 +138,6 @@ The rules and their limits are in [#3850](https://github.com/minmatarfleet/minma
 4. Give the tool its gate, and add it to the permission matrix (`backend/agent_access/tests/test_pilot_permissions.py`).
 5. Test the refused pilot, the action in each mode, no chief in any seat, a chief who has stepped down, a value that moved, and two
    approvals at once.
-6. Build it as a `ChangeTool`, so `rules.py` checks it, and update the public `/mcp/` page.
+6. A price goes through `price_rules.py`: list the field in `PRICES`, and give the plan its past changes, its effect and what counts
+   as evidence (`setting_tools.py`).
+7. Build it as a `ChangeTool`, so `rules.py` checks it, and update the public `/mcp/` page.

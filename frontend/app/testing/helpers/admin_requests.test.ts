@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { ago, assistant_areas, request_by, request_path, request_title, request_values, ticked_changes } from '@helpers/admin_requests'
-import { admin_assistant_actions, admin_request, admin_requests } from '../../rust/fixtures/features/admin'
+import { ago, assistant_areas, request_by, request_path, request_title, request_values, shared_reason, ticked_changes } from '@helpers/admin_requests'
+import { admin_assistant_actions, admin_request, admin_request_explained, admin_requests } from '../../rust/fixtures/features/admin'
 import { i18n } from '@helpers/i18n'
 
 const { t } = i18n(new URL('https://my.minmatar.org/admin/approve/'))
 
 describe('admin requests', () => {
+    it('says a reason once only when every change has it', () => {
+        const { changes } = admin_request_explained
+        const other = { ...changes[0], why: { ...changes[0].why!, reason: 'Something else' } }
+
+        expect(shared_reason(admin_request_explained)).toMatch(/^Fuel went up/)
+        expect(shared_reason({ changes: [other, changes[1]] })).toBe('')
+        expect(shared_reason({ changes: [admin_request.changes[0], changes[1]] })).toBe('')
+        expect(shared_reason(admin_request)).toBe('')
+    })
+
     it('names a request by its area and how many changes it has', () => {
         expect(admin_requests.map((request) => request_title(request, t))).toEqual([
             'Freight, 3 changes', 'SRP amounts, Guardian', 'Doctrines and fittings, 2 changes',

@@ -55,6 +55,25 @@ class RequestRowResponse(Schema):
     asked_by: Optional[RequestPersonResponse] = None
 
 
+class EvidenceResponse(Schema):
+    text: str
+    url: str = ""
+
+
+class RequestWhyResponse(Schema):
+    """What the assistant gave for a change. Its words, not proof."""
+
+    reason: str = ""
+    # Each of the checklist's questions with the assistant's answer.
+    answers: list[str] = []
+    # Looked up by the server.
+    evidence: list[EvidenceResponse] = []
+    # What common hauls or losses cost or pay, before and after.
+    effect: list[str] = []
+    # Such as a price step bigger than usual.
+    warning: str = ""
+
+
 class RequestChangeResponse(Schema):
     id: int
     title: str
@@ -69,6 +88,8 @@ class RequestChangeResponse(Schema):
     exists: bool
     # "asked", "saved" or "left_out".
     outcome: str
+    # Nothing for a pilot who can't open its screen.
+    why: Optional[RequestWhyResponse] = None
 
 
 class RequestResponse(RequestRowResponse):
@@ -168,6 +189,11 @@ def _detail(user, request) -> RequestResponse:
                 ),
                 exists=not waiting or change.pk in now,
                 outcome=change.outcome,
+                why=(
+                    RequestWhyResponse(**change.why)
+                    if shown and change.why
+                    else None
+                ),
             )
             for change in request.changes.all()
         ],

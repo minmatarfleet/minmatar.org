@@ -76,7 +76,7 @@ export const admin_requests: ManageRequestRow[] = [
 ]
 
 const route = (id: number, title: string, now: number, asked_from = now) =>
-    ({ id, title, now, asked_from, new: asked_from + 50, unit: 'ISK per m³', exists: true, hidden: false, outcome: 'asked' })
+    ({ id, title, now, asked_from, new: asked_from + 50, unit: 'ISK per m³', exists: true, hidden: false, outcome: 'asked', why: null })
 
 /** Three freight rates, one of which moved after the pilot asked. */
 export const admin_request: ManageRequest = {
@@ -94,6 +94,21 @@ export const admin_request: ManageRequest = {
     can_answer: true,
     can_withdraw: false,
     changes: [route(11, 'Jita → Rens', 300), route(12, 'Jita → Hek', 310, 300), route(13, 'Jita → Dodixie', 200)],
+}
+
+/** What the assistant gave for a price: the second is a bigger step than usual. */
+const why = (step = '') => ({
+    reason: 'Fuel went up 12% in two weeks, and haulers skip these contracts.',
+    warning: step,
+    effect: ['105,000 m³ with 1B collateral: 31.5M ISK → 36.8M ISK', '350,000 m³ with 1B collateral: 105.0M ISK → 122.5M ISK'],
+    evidence: [{ text: 'Contract 221870431, Jita → Rens: 98,400 m³ for 29,520,000 ISK, finished', url: '' }, { text: 'Oxygen Isotopes at Jita: 912 ISK', url: '' }],
+    answers: ['Does the return route change too? No, it runs empty and stays at 200.'],
+})
+
+/** The same request with the assistant's reason and evidence. */
+export const admin_request_explained: ManageRequest = {
+    ...admin_request,
+    changes: admin_request.changes.map((change, index) => ({ ...change, why: why(index === 1 ? 'A step of 25%, more than the usual 20%' : '') })),
 }
 
 export const admin_assistant_actions: ManageAssistantAction[] = [
