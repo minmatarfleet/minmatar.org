@@ -199,7 +199,7 @@ def _split(user, fleet, rounds, args: dict):
     )
 
 
-def _undo(user, fleet, _rounds_now, args: dict):
+def _undo(user, fleet, _, args: dict):
     edits = _edits(fleet)
     edit = next((e for e in edits if e.pk == args.get("edit_id")), None)
     if edit is None:
@@ -212,7 +212,7 @@ def _undo(user, fleet, _rounds_now, args: dict):
     )
 
 
-def _reset(user, fleet, _rounds_now, _args):
+def _reset(user, fleet, *_):
     return [], lambda: site_calls.call(
         user, reset_fleet_fights, fleet_id=fleet.pk
     )

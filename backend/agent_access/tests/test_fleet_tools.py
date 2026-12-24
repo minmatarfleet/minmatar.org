@@ -12,7 +12,7 @@ from agent_access.models import AgentChange
 from agent_access.tests.test_change_tools import ChangeCase
 from campaigns.models import CampaignStatus
 from eveonline.models import EveCharacter, EveLocation
-from fittings.models import EveDoctrine, EveFitting
+from fittings.models import EveDoctrine, EveFitting, EveFittingRefit
 from fleets.models import (
     EveFleet,
     EveFleetAudience,
@@ -226,6 +226,32 @@ class CreateTest(FleetCase):
         self.assertFalse(fleet.open_to_alliance)
         self.assertFalse(fleet.on_schedule)
 
+    def test_a_group_fleet_opens_to_the_alliance_and_closes_again(self):
+        host = self.group(
+            fleet_policy=TribeGroup.POLICY_MEMBERS, allow_open_fleets=True
+        )
+        self.join(host, self.pilot)
+        args = self.args(host_group="Pulse / Readiness")
+        del args["audience"]
+        _, result = self.result(SCHEDULE, **args, on_schedule="on")
+        self.assertIn("open_to_alliance", result["content"][0]["text"])
+        data = self.change(
+            SCHEDULE, **args, open_to_alliance="on", on_schedule="on"
+        )
+        fleet = EveFleet.objects.get(pk=data["fleet_id"])
+        self.assertTrue(fleet.open_to_alliance and fleet.on_schedule)
+
+        self.change(
+            SCHEDULE, action="edit", fleet_id=fleet.pk, open_to_alliance="off"
+        )
+        fleet.refresh_from_db()
+        self.assertFalse(fleet.open_to_alliance or fleet.on_schedule)
+        self.ping.assert_not_called()
+
+    def test_an_alliance_fleet_has_no_group_switches(self):
+        _, result = self.result(SCHEDULE, **self.args(open_to_alliance="on"))
+        self.assertIn("tribe group", result["content"][0]["text"])
+
     def test_a_group_the_pilot_cant_schedule_for_isnt_offered(self):
         self.group(fleet_policy=TribeGroup.POLICY_CHIEFS)
         args = self.args(host_group="Pulse / Readiness")
@@ -269,6 +295,15 @@ class CopyTest(FleetCase):
             SCHEDULE, **self.args(fleet, objective="Other")
         )
         self.assertIn("then edit the copy", result["content"][0]["text"])
+
+    def test_a_pilot_who_may_not_schedule_copies_nothing(self):
+        host = self.group(fleet_policy=TribeGroup.POLICY_MEMBERS)
+        self.join(host, self.pilot)
+        fleet = self.fleet(self.pilot)
+        self.pilot.user_permissions.clear()
+        clear_feature_cache()
+        self.refused("the site said no", SCHEDULE, **self.args(fleet))
+        self.assertEqual(EveFleet.objects.count(), 1)
 
     def test_a_private_fleet_isnt_there_to_copy(self):
         fleet = self.fleet(self.pilot, invite_only=True)
@@ -455,6 +490,35 @@ class ShipsTest(FleetCase):
         self.assertEqual(refit.name, "Travel")
         self.change(SHIPS, **self.ships("remove_refit", refit=str(refit.pk)))
         self.assertFalse(EveFleetFittingRefit.objects.exists())
+
+    def test_a_catalog_refit_and_one_by_swaps(self):
+        mock_esi_fittings(self)
+        grant_fittings_scope(self.pilot, 9100, "Fit Saver")
+        EveFittingRefit.objects.create(
+            base_fitting=self.fit_,
+            name="Armor",
+            eft_format="[Rifter, Armor]\nSmall Armor Repairer II\n",
+        )
+        self.change(
+            SHIPS, **self.ships("add_ship", ship="Fast Rifter", role="primary")
+        )
+        data = self.change(
+            SHIPS, **self.ships("add_refit", ship="Fast Rifter", refit="Armor")
+        )
+        self.assertEqual(data["now"], "refits: Fast Rifter: Armor")
+
+        swap = self.ships("add_refit", ship="Fast Rifter", name="Tank")
+        _, result = self.result(SHIPS, **swap, swaps="Damage Control II")
+        self.assertIn("swaps takes", result["content"][0]["text"])
+        with mock.patch(
+            "agent_access.fleet_tools.refit_eft_from_swaps",
+            return_value=(None, "Not in that slot"),
+        ):
+            _, result = self.result(SHIPS, **swap, swaps="A > B")
+        self.assertIn("Not in that slot", result["content"][0]["text"])
+        _, result = self.result(SHIPS, **swap)
+        self.assertIn("one of refit, swaps", result["content"][0]["text"])
+        self.assertEqual(EveFleetFittingRefit.objects.count(), 1)
 
     def test_another_fcs_fleet_and_a_past_one_are_refused(self):
         args = {"ship": "Fast Rifter", "role": "primary"}
