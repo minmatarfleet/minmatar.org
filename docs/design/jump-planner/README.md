@@ -1,6 +1,6 @@
 # Jump planner: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3877](https://github.com/minmatarfleet/minmatar.org/issues/3877)). The screens are the
+Status: approved design; the routes are built ([jump-planner.md](../../universe/jump-planner.md)), asking for cynos is not yet ([#3877](https://github.com/minmatarfleet/minmatar.org/issues/3877)). The screens are the
 images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 The system names, route, distances, pilots, losses and cyno counts are made up. The two alliances are real, and their numbers are not.

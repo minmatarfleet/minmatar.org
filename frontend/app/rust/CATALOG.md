@@ -979,8 +979,11 @@ A full-width vertical stack with a tight `--space-3xs` gap, used to group a head
 
 Not reusable components: the site's feature blocks rendered from typed fixtures, one story per scenario. Reuse the fixtures for realistic data.
 
+- **Account/AchievementSheets**: `frontend/app/rust/stories/features/account/AchievementSheets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Few Stamps, New Pilot, Another Pilot With None, Not In Our Corporations
 - **Account/CharacterRolesGrid**: `frontend/app/rust/stories/features/account/CharacterRolesGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/account`. Scenarios: Default, Filled In From Skills, Role Added In The Admin, No Characters
+- **Account/DeploymentWindow**: `frontend/app/rust/stories/features/account/DeploymentWindow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Outside The Top Ten, Someone Who Left
 - **Account/DiscordLoginNotice**: `frontend/app/rust/stories/features/account/DiscordLoginNotice.stories.ts`. Scenarios: Sign In, To Apply, Failed
+- **Account/PilotMasthead**: `frontend/app/rust/stories/features/account/PilotMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Another Pilot, On Trial
 - **Admin/AdminList**: `frontend/app/rust/stories/features/admin/AdminList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Campaigns, With Logos
 - **Admin/AdminNav**: `frontend/app/rust/stories/features/admin/AdminNav.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Areas, Own Corporation
 - **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link
@@ -1202,5 +1205,6 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/TrainingCharacterRow**: `frontend/app/rust/stories/features/ships/TrainingCharacterRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: In Training, Many Ready Ships, New Character, Not For Fleets, Long Names
 - **Ships/TrainingOverview**: `frontend/app/rust/stories/features/ships/TrainingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Accounts And Unplaced, Unplaced Group Toggles, Single Seat No Accounts, No Characters
 - **Tasks/TaskRestockList**: `frontend/app/rust/stories/features/tasks/TaskRestockList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/tasks`. Scenarios: Running Low, Empty Slot
+- **Universe/JumpPlanner**: `frontend/app/rust/stories/features/universe/JumpPlanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/jump_planner`. Scenarios: Route, Stop Opened, Already Open, Fatigue Unseen, Too Far, Cant Undock, No Keepstar, No Capital
 - **Voice/VoiceBackdrop**: `frontend/app/rust/stories/features/voice/VoiceBackdrop.stories.ts`. Scenarios: Default, Sparse
 - **Voice/VoiceProgress**: `frontend/app/rust/stories/features/voice/VoiceProgress.stories.ts`, fixtures `frontend/app/rust/fixtures/features/voice`. Scenarios: Sign In Next, Installing, Ready To Connect

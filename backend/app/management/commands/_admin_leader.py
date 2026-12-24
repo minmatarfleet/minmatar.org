@@ -7,6 +7,7 @@ areas.
 
 from django.contrib.auth.models import User
 
+from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EveCorporation
 from tech import testdata
 from tribes.models import Tribe, TribeGroup, TribeGroupChief
@@ -18,6 +19,11 @@ CARRIERS_GROUP_ID = 3844
 
 def seed_admin_leader(corp: EveCorporation, tribe_id: int) -> User:
     user = User.objects.create(id=LEADER_ID, username="LenaCorvus")
+    DiscordUser.objects.create(
+        id=900000000000000000 + user.id,
+        user=user,
+        discord_tag=f"{user.username}#0",
+    )
     character = EveCharacter.objects.create(
         character_id=LEADER_CHARACTER_ID, character_name="Lena Corvus"
     )

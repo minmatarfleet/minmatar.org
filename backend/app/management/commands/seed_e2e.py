@@ -83,6 +83,7 @@ from groups.management.commands.sync_pilot_features import (
 )
 from tech import testdata
 
+from ._achievements import seed_achievements
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
@@ -91,6 +92,7 @@ from ._admin_leader import seed_admin_leader
 from ._corporation_applying import seed_corporation_applying
 from ._industry_order import seed_order_with_navy_ship
 from ._lp_purchases import seed_lp_purchases
+from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
@@ -333,10 +335,13 @@ class Command(BaseCommand):
         )
         leader = seed_admin_leader(corp, TRIBE_ID)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
+        seed_achievements(admin, member)
         seed_order_with_navy_ship(
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],
         )
+
+        seed_jump_planner(member)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
