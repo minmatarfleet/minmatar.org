@@ -2,9 +2,8 @@
 
 The bot starts one forum thread per report ("YYYY-MM-DD Title") and edits
 its own messages when the report is saved again. A report longer than one
-Discord message continues in the thread. The stored-message pattern of
-``intel.tasks.sync_intel_task_post``: one sender at a time, claimed under
-the row lock, Discord called outside it.
+Discord message continues in the thread. One sender at a time, claimed under
+the row lock, with Discord called outside it.
 """
 
 from __future__ import annotations
