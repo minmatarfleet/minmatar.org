@@ -53,6 +53,7 @@ from . import (
     request_tools,
     rules,
     setting_tools,
+    tribe_tools,
 )
 from .arguments import text, whole_id
 from .esi_tools import ESI
@@ -324,6 +325,7 @@ CHANGE_TOOLS = (
     *affiliation_tools.AFFILIATION_TOOLS,
     *setting_tools.SETTING_TOOLS,
     *market_tools.MARKET_TOOLS,
+    *tribe_tools.TRIBE_TOOLS,
 )
 
 
@@ -408,6 +410,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_freight": freight_manager,
     "change_srp_amount": srp_amounts_manager,
     "change_market_tracking": market_manager,
+    "set_group_channel": group_chief,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(

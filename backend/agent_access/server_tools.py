@@ -17,6 +17,7 @@ from django.conf import settings
 
 from discord.guild_roles import EVERY_MEMBER_PERMISSIONS
 from discord.models import DiscordRole
+from tribes.helpers.discord_channels import forget_channels
 
 from . import discord_api
 from .discord_api import AgentDiscordError, snowflake
@@ -271,6 +272,7 @@ def create_channel(ctx: Context, args: dict) -> dict:
         "list_channels",
     )
     ctx.channel_id = made["id"]
+    forget_channels()
     return {
         "created": _shown(made),
         "url": f"https://discord.com/channels/{guild_id}/{made['id']}",
@@ -316,6 +318,7 @@ def edit_channel(ctx: Context, args: dict) -> dict:
         ),
         "get_channel_settings",
     )
+    forget_channels()
     return {"before": before, "after": _shown(after)}
 
 

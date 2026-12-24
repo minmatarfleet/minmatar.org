@@ -111,7 +111,7 @@ AREA_TOOLS = frozenset(
         "search_site",
     }
 )
-GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants"})
+GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants", "set_group_channel"})
 TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
 SURVEY_TOOLS = frozenset({"get_survey_results"})
 # Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).

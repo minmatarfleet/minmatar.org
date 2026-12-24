@@ -114,7 +114,7 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
 for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
 change them on the site (`affiliations_editor`), and what market hubs keep in stock for the Market group (`market_manager`, the
-`market.manage` feature) are **right away**. Freight prices and SRP amounts start as **needs approval**:
+`market.manage` feature), and a tribe group's Discord channel for its chiefs are **right away**. Freight prices and SRP amounts start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -127,6 +127,7 @@ change them on the site (`affiliations_editor`), and what market hubs keep in st
 | `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
 | `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
+| `tribes` | `set_group_channel` | the Discord channel a tribe group's pings, posts and events go to |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 | any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
 
@@ -183,6 +184,11 @@ the site: removing a group or a record, undoing a decision, starting from a camp
 pilots than now, since a leak can't be taken back. Setting a main alliance and confirming a likely link delete the site's other guesses
 about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
+
+**A group's Discord channel** (`tribe_tools.py`). For the group's chiefs, its tribe's chief and superusers, right away. The channel is
+picked by name or id from the main server's text channels, the list its Discord settings page shows. It changes no rights on Discord:
+`create_channel` and `set_channel_permissions` do that, for a superuser's admin sign-in. A channel those tools make is in the list at
+once; one made on Discord can take 10 minutes.
 
 **Market tracking** (`market_tools.py`). One call starts and stops tracking up to 50 fits at one hub, in one list (`contracts` or
 `market`), and counts as one change. The preview names what it adds, removes and leaves alone, and points out a fit the hub's
