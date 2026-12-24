@@ -47,6 +47,7 @@ class ListedAgreement(Schema):
 
 class StandingGroup(StandingGroupRef):
     standing: Standing
+    talking_about: str = Field(description="Only while developing.")
     agreements: list[ListedAgreement] = Field(
         description="Those that hold now."
     )
@@ -206,6 +207,7 @@ class BlueWarning(Schema):
 
 class GroupPageResponse(StandingGroupRef):
     standing: Standing | None
+    talking_about: str = Field(description="Only while developing.")
     can_edit: bool
     reading: bool = Field(description="Its kills are being read for now.")
     main_alliance: str
@@ -228,6 +230,13 @@ class StandingRequest(Schema):
         default=None,
         max_length=128,
         description="Exact name; empty for none, left out to keep it.",
+    )
+    talking_about: str | None = Field(
+        default=None,
+        max_length=80,
+        description="What we talk about with a developing group. Everyone "
+        "in the alliance reads it. Left out to keep it; any other standing "
+        "clears it.",
     )
 
 

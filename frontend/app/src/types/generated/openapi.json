@@ -38438,6 +38438,11 @@
             },
             "title": "Structures",
             "type": "array"
+          },
+          "talking_about": {
+            "description": "Only while developing.",
+            "title": "Talking About",
+            "type": "string"
           }
         },
         "required": [
@@ -38445,6 +38450,7 @@
           "id",
           "name",
           "standing",
+          "talking_about",
           "can_edit",
           "reading",
           "main_alliance",
@@ -75384,6 +75390,11 @@
           "structures": {
             "title": "Structures",
             "type": "integer"
+          },
+          "talking_about": {
+            "description": "Only while developing.",
+            "title": "Talking About",
+            "type": "string"
           }
         },
         "required": [
@@ -75391,6 +75402,7 @@
           "id",
           "name",
           "standing",
+          "talking_about",
           "agreements",
           "stagings",
           "structures"
@@ -75450,6 +75462,19 @@
             ],
             "title": "Standing",
             "type": "string"
+          },
+          "talking_about": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What we talk about with a developing group. Everyone in the alliance reads it. Left out to keep it; any other standing clears it.",
+            "title": "Talking About"
           }
         },
         "required": [
