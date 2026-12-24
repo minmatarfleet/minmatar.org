@@ -59,6 +59,10 @@ the group's and the tribe's role if they lack it.
 A group with its own external Discord (Fishermen) gets no role on the alliance
 Discord: its members hold one on that server instead.
 
+Channels aren't made automatically: make one on Discord and pick it in the
+group's settings. Recon's private #recon is the exception, made by migration
+`0069` (`tribes/helpers/recon_channel.py`).
+
 ## On the site
 
 The `tribes.structure.manage` gate (`frontend/app/src/json/feature_gates.json`)
