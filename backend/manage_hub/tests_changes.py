@@ -1,5 +1,6 @@
 """Admin › Changes: every settings save is listed, and can be put back."""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.apps import apps
@@ -8,9 +9,12 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from app.testing import auth_headers
+from applications.models import CorporationRequirement
+from applications.requirements.rules import MAX_RULES_PER_CORPORATION
 from audit.helpers import record_change
 from audit.models import AuditEntry
 from buyback.models import BuybackAcceptedItem, EveBuybackSettings
+from campaigns.tests.helpers import make_campaign
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.models import (
     EveAlliance,
@@ -23,7 +27,8 @@ from eveonline.models import (
 from eveuniverse.models import EveCategory, EveGroup, EveType
 from freight.models import FreightChangeLog, FreightSettings
 from groups.helpers.feature_access import FEATURE_DEFINITIONS
-from industry.models import IndustryLoyaltyPoint
+from help_tickets.models import HelpRequestCategory
+from industry.models import IndustryLoyaltyPoint, IndustryManageAudit
 from manage_hub.changes import (
     MOVED,
     NOT_YOURS,
@@ -511,6 +516,107 @@ class ChangesTestCase(ManageApiTestCase):
         self.assertEqual(404, self.undo(hidden.pk, manager).status_code)
         self.assertEqual(200, self.undo(row["id"], manager).status_code)
         self.assertEqual(3, len(self.changes()))
+
+    def test_undo_never_brings_back_a_name_that_is_taken(self):
+        tag = EveTag.objects.create(tag="Recon")
+        category = HelpRequestCategory.objects.create(
+            code="skills", title="Skills"
+        )
+        with saving(self.root, tag):
+            tag.tag = "Scouting"
+            tag.save()
+        with saving(self.root, category):
+            category.title = "Training"
+            category.save()
+        EveTag.objects.create(tag="recon")
+        HelpRequestCategory.objects.create(code="skills2", title="skills")
+        rows = self.changes()
+        self.assertEqual(2, len(rows))
+        for row in rows:
+            response = self.undo(row["id"])
+            self.assertEqual(409, response.status_code)
+            self.assertIn("already", response.json()["detail"])
+        tag.refresh_from_db()
+        category.refresh_from_db()
+        self.assertEqual("Scouting", tag.tag)
+        self.assertEqual("Training", category.title)
+
+    def test_undo_never_ends_a_campaign_before_it_starts(self):
+        campaign = make_campaign()
+        start, end = campaign.start_at, campaign.end_at
+        with saving(self.root, campaign):
+            campaign.end_at = end + timedelta(days=20)
+            campaign.save()
+        with saving(self.root, campaign):
+            campaign.start_at = end + timedelta(days=5)
+            campaign.save()
+        later_start, longer = self.changes()
+        self.assertEqual(409, self.undo(longer["id"]).status_code)
+        self.assertEqual(200, self.undo(later_start["id"]).status_code)
+        self.assertEqual(200, self.undo(longer["id"]).status_code)
+        campaign.refresh_from_db()
+        self.assertEqual((start, end), (campaign.start_at, campaign.end_at))
+
+    def test_an_undisclosed_campaign_stays_out_for_who_cannot_see_it(self):
+        manager = self.grant(self.user, "campaigns.change_campaign")
+        campaign = make_campaign(undisclosed=True)
+        with saving(self.root, campaign):
+            campaign.tagline = "Secret plans"
+            campaign.save()
+        with patch(
+            "groups.helpers.feature_access.can_use_feature", return_value=False
+        ):
+            self.assertEqual([], self.changes(manager))
+        self.assertEqual(1, len(self.changes()))
+
+    def test_undo_never_goes_over_the_number_of_requirements(self):
+        corporation = EveCorporation.objects.create(
+            corporation_id=98000011, name="Full", ticker="FULL"
+        )
+
+        def rule(position):
+            return CorporationRequirement.objects.create(
+                corporation=corporation,
+                kind=CorporationRequirement.KIND_CHARACTER_AGE,
+                params={"months": 3},
+                position=position,
+            )
+
+        first, *_ = [rule(n) for n in range(MAX_RULES_PER_CORPORATION)]
+        removed(self.root, first)
+        first.delete()
+        extra = rule(99)
+        [row] = self.changes()
+        self.assertEqual(409, self.undo(row["id"]).status_code)
+        self.assertEqual(
+            MAX_RULES_PER_CORPORATION,
+            corporation.recruitment_requirements.count(),
+        )
+        extra.delete()
+        self.assertEqual(200, self.undo(row["id"]).status_code)
+
+    def test_a_delivery_location_added_is_listed_and_keeps_its_own_log(self):
+        place = self.place(60000009, audience=EveLocation.AUDIENCE_PUBLIC)
+        response = self.client.post(
+            "/api/industry/manage/delivery-locations",
+            {"location_id": place.pk, "short_name": "Home"},
+            content_type="application/json",
+            **auth_headers(self.root),
+        )
+        self.assertEqual(200, response.status_code, response.content)
+        [row] = self.changes()
+        self.assertEqual("industry_settings", row["screen"])
+        self.assertEqual(200, self.undo(row["id"]).status_code)
+        place.refresh_from_db()
+        self.assertFalse(place.industry_delivery)
+        self.assertEqual(
+            ["location_deactivated", "location_added"],
+            list(
+                IndustryManageAudit.objects.order_by("-id").values_list(
+                    "action", flat=True
+                )
+            ),
+        )
 
     def test_only_superusers_undo_what_only_they_may_change(self):
         settings = FreightSettings.load()

@@ -360,6 +360,7 @@ def _put_back(user, entry: AuditEntry) -> None:
         obj.full_clean()
         obj.save(force_insert=True)
         _assign_extras(obj, setting, entry.changes)
+        _refuse_problem(obj, setting, {row["field"] for row in entry.changes})
         added(user, obj, **log)
         return
     if obj is None:
@@ -389,9 +390,14 @@ def _put_back(user, entry: AuditEntry) -> None:
         if columns:
             obj.save(update_fields=columns)
         _assign_extras(obj, setting, entry.changes)
-        problem = setting.problem and setting.problem(obj, set(fields))
-        if problem:
-            raise UndoRefused(problem)
+        _refuse_problem(obj, setting, set(fields))
+
+
+def _refuse_problem(obj, setting: Setting, fields: set[str]) -> None:
+    """The save endpoint's own checks. The transaction takes the write back."""
+    problem = setting.problem and setting.problem(obj, fields)
+    if problem:
+        raise UndoRefused(problem)
 
 
 def _assign(obj, setting: Setting, rows) -> None:

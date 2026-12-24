@@ -7,6 +7,8 @@ left out isn't logged, so a new setting on a screen needs its field here.
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from django.db.models import Q
+
 # Settings that belong to one corporation or tribe group, not to a screen of
 # manage_hub.screens. The people who run it see them.
 CORPORATION = "corporation_settings"
@@ -157,6 +159,93 @@ def _delivery_locations(user):
     return locations_visible_to(user)
 
 
+def _delivery_problem(location, fields) -> Optional[str]:
+    if location.staging_active and not location.industry_delivery:
+        return "The staging can't be turned off here."
+    return None
+
+
+def _industry_log(user, obj, rows) -> None:
+    """The order managers' own audit rows get the undo too."""
+    # pylint: disable=import-outside-toplevel
+    from industry.helpers.order_manage import record
+    from industry.models import IndustryManageAudit, IndustryProduct
+
+    changes = {row["field"]: [row["old"], row["new"]] for row in rows}
+    actions = IndustryManageAudit.Action
+    if isinstance(obj, IndustryProduct):
+        record(user, actions.PRODUCT_STRATEGY, obj.eve_type_id, changes)
+        return
+    action = actions.LOCATION_EDITED
+    if "industry_delivery" in changes:
+        action = (
+            actions.LOCATION_ADDED
+            if obj.industry_delivery
+            else actions.LOCATION_DEACTIVATED
+        )
+    record(user, action, obj.location_id, changes)
+
+
+# --- Help tickets and post tags ---------------------------------------------
+
+
+def _help_title_problem(category, fields) -> Optional[str]:
+    # pylint: disable=import-outside-toplevel
+    from help_tickets.settings_router import TITLE_TAKEN, title_taken
+
+    if "title" in fields and title_taken(category.title, category.pk):
+        return TITLE_TAKEN
+    return None
+
+
+def _tag_problem(tag, fields) -> Optional[str]:
+    # pylint: disable=import-outside-toplevel
+    from posts.router import tag_name_error
+
+    return tag_name_error(tag.tag, tag.pk)
+
+
+# --- Campaigns --------------------------------------------------------------
+
+
+def _campaign_problem(campaign, fields) -> Optional[str]:
+    if not {"start_at", "end_at"} & fields:
+        return None
+    if campaign.end_at <= campaign.start_at:
+        return "The end must be after the start."
+    return None
+
+
+def _known_campaigns(user):
+    """An undisclosed campaign's name stays with the people who may see it."""
+    # pylint: disable=import-outside-toplevel
+    from campaigns.models import Campaign
+    from campaigns.services.disclosure import coordinated_ids
+    from groups.helpers.feature_access import can_use_feature
+
+    if can_use_feature(user, "campaigns.manage"):
+        return Campaign.objects.all()
+    return Campaign.objects.filter(
+        Q(undisclosed=False) | Q(pk__in=coordinated_ids(user))
+    )
+
+
+# --- Recruitment requirements -----------------------------------------------
+
+
+def _requirement_problem(rule, fields) -> Optional[str]:
+    # pylint: disable=import-outside-toplevel
+    from applications.requirements.rules import MAX_RULES_PER_CORPORATION
+
+    count = rule.corporation.recruitment_requirements.count()
+    if count > MAX_RULES_PER_CORPORATION:
+        return (
+            f"A corporation can have up to {MAX_RULES_PER_CORPORATION} "
+            "requirements."
+        )
+    return None
+
+
 # --- Payout codes -----------------------------------------------------------
 
 
@@ -298,6 +387,8 @@ SETTINGS: dict[str, Setting] = {
         _under("Delivery locations", "location_name"),
         ("short_name", "industry_delivery"),
         visible_rows=_delivery_locations,
+        problem=_delivery_problem,
+        after_undo=_industry_log,
     ),
     "market.EveMarketContractExpectation": Setting(
         "market_hubs",
@@ -349,6 +440,7 @@ SETTINGS: dict[str, Setting] = {
         "industry_settings",
         _under("Product strategy", "eve_type.name"),
         ("strategy",),
+        after_undo=_industry_log,
     ),
     "srp.ShipReimbursementProgram": Setting(
         "srp_amounts",
@@ -383,6 +475,7 @@ SETTINGS: dict[str, Setting] = {
             "is_active",
         ),
         labels={"tribe_group": "goes to"},
+        problem=_help_title_problem,
     ),
     # The panel is a posted message: moving it back posts it again.
     "help_tickets.HelpTicketPanel": Setting(
@@ -395,6 +488,7 @@ SETTINGS: dict[str, Setting] = {
         "post_tags",
         _under("Post tags", "tag"),
         ("tag",),
+        problem=_tag_problem,
     ),
     "fleets.NpsiEventSource": Setting(
         "npsi_feeds",
@@ -464,6 +558,8 @@ SETTINGS: dict[str, Setting] = {
                 "coordinator_scopes",
             }
         ),
+        visible_rows=_known_campaigns,
+        problem=_campaign_problem,
     ),
     "eveonline.FwPayoutEventCode": Setting(
         "payout_codes",
@@ -493,6 +589,7 @@ SETTINGS: dict[str, Setting] = {
         f"{rule.get_kind_display().lower()}",
         ("corporation", "kind", "params", "who", "importance", "position"),
         labels={"params": "requirement"},
+        problem=_requirement_problem,
         undo_added=True,
         undo_removed=True,
         corporation_id=lambda rule: rule.corporation.corporation_id,

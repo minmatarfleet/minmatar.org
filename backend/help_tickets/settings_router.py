@@ -190,7 +190,7 @@ def get_settings(request):
 TITLE_TAKEN = "Another category already has that title."
 
 
-def _title_taken(title: str, exclude_pk: int | None = None) -> bool:
+def title_taken(title: str, exclude_pk: int | None = None) -> bool:
     """Two #help buttons with one title would route to different places
     (#3458). Turned-off categories count: turning one back on would
     repeat the title."""
@@ -204,7 +204,7 @@ def _title_taken(title: str, exclude_pk: int | None = None) -> bool:
 def _rename_error(title: str, category_pk: int) -> str | None:
     if not title or len(title) > 100:
         return "Give it a short title."
-    if _title_taken(title, category_pk):
+    if title_taken(title, category_pk):
         return TITLE_TAKEN
     return None
 
@@ -225,7 +225,7 @@ def create_category(request, payload: HelpCategoryCreate):
     title = payload.title.strip()
     if not title or len(title) > 100:
         return 400, ErrorResponse(detail="Give the category a short title.")
-    if _title_taken(title):
+    if title_taken(title):
         return 400, ErrorResponse(detail=TITLE_TAKEN)
     if error := _group_error(payload.tribe_group_id):
         return 400, ErrorResponse(detail=error)

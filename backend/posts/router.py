@@ -663,7 +663,7 @@ def _clean_tag(name: str) -> str:
     return " ".join((name or "").split())
 
 
-def _tag_name_error(name: str, exclude_id: int | None = None):
+def tag_name_error(name: str, exclude_id: int | None = None):
     if not name:
         return "Enter a tag name."
     if len(name) > 100:
@@ -743,7 +743,7 @@ def create_tag(request, payload: EveTagRequest):
     if not can_use_feature(request.user, TAGS_FEATURE):
         return 403, {"detail": TAGS_FORBIDDEN}
     name = _clean_tag(payload.tag)
-    error = _tag_name_error(name)
+    error = tag_name_error(name)
     if error:
         return 400, {"detail": error}
     with transaction.atomic():
@@ -770,7 +770,7 @@ def rename_tag(request, tag_id: int, payload: EveTagRequest):
     if tag is None:
         return 404, {"detail": "Tag not found."}
     name = _clean_tag(payload.tag)
-    error = _tag_name_error(name, exclude_id=tag.id)
+    error = tag_name_error(name, exclude_id=tag.id)
     if error:
         return 400, {"detail": error}
     tag.tag = name
