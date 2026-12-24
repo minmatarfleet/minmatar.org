@@ -13,8 +13,11 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Callable
 
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from pydantic import ValidationError
 
 from alliance.endpoints.trial.get_my_trial import get_my_trial
@@ -117,6 +120,7 @@ from industry.endpoints.products.get_product_insights import (
     get_product_insights,
 )
 from industry.endpoints.products.get_products import get_products
+from industry.models import IndustryLoyaltyPoint
 from intel import router as intel
 from intel.endpoints.affiliations.get_bloc import get_bloc
 from intel.endpoints.affiliations.get_blocs import get_blocs
@@ -214,6 +218,38 @@ def simple_settings(data: dict) -> dict:
     }
 
 
+# A fleet that is late to start still counts as upcoming, as on the site's
+# board of active fleets.
+LATE_FLEET = timedelta(hours=1)
+
+
+def still_upcoming(rows: list) -> list:
+    """Planned fleets, without the old ones that nobody ever started."""
+    since = timezone.now() - LATE_FLEET
+    return [row for row in rows if parse_datetime(row["start_time"]) >= since]
+
+
+def one_market(rows: list) -> dict:
+    """The hub asked for, so that `contains` and `skip` reach its items."""
+    if not rows:
+        raise SiteRefused("No market there, or not one you may see.")
+    return rows[0]
+
+
+def lp_store(loyalty_point_id: int) -> int:
+    """The LP store of a currency: the store's offers go by corporation."""
+    corporation_id = (
+        IndustryLoyaltyPoint.objects.filter(
+            pk=loyalty_point_id, is_active=True
+        )
+        .values_list("corporation_id", flat=True)
+        .first()
+    )
+    if corporation_id is None:
+        raise SiteRefused("No such LP currency. Take the id from prices.")
+    return corporation_id
+
+
 def _stock(data: dict, tracked: bool) -> dict:
     """A hub's fits by list, under the names change_market_tracking takes."""
     return {
@@ -246,6 +282,8 @@ class Section:
     fixed: dict = field(default_factory=dict)
     # The endpoint's name for one of the tool's arguments.
     names: dict = field(default_factory=dict)
+    # Turns one of the tool's arguments into what the endpoint takes.
+    convert: dict = field(default_factory=dict)
     # The request body, for a check the site sends with POST.
     body: Callable | None = None
     # Arguments this section can't do without, beyond the endpoint's own.
@@ -258,7 +296,8 @@ class Section:
     written: tuple = ()
     # What the rows are, when their field names don't say ("fleets").
     rows: str = ""
-    # Trims the answer first, for data the site keeps without a schema.
+    # Trims the answer first: data the site keeps without a schema, or rows
+    # that would mislead or hide the ones asked for.
     trim: Callable | None = None
 
 
@@ -328,8 +367,17 @@ READ_TOOLS = (
         "Fleets the pilot may see: upcoming (default), active, or the last "
         "30 days. Private fleets are never listed.",
         {
-            when: Section(get_v3_fleets, {"fleet_filter": when}, rows="fleets")
-            for when in ("upcoming", "active", "recent")
+            when: Section(
+                get_v3_fleets,
+                {"fleet_filter": when},
+                rows="fleets",
+                trim=trim,
+            )
+            for when, trim in (
+                ("upcoming", still_upcoming),
+                ("active", None),
+                ("recent", None),
+            )
         },
     ),
     ReadTool(
@@ -691,7 +739,9 @@ READ_TOOLS = (
             "not_tracked": Section(
                 get_hub_expectations, trim=stock_not_tracked
             ),
-            "for_sale": Section(get_sell_orders, needs=("location_id",)),
+            "for_sale": Section(
+                get_sell_orders, needs=("location_id",), trim=one_market
+            ),
             "health": Section(get_market_health_endpoint),
             "to_bring": Section(get_seeding_items),
             "fits_to_bring": Section(get_seeding_fits),
@@ -724,6 +774,7 @@ READ_TOOLS = (
             "offers": Section(
                 get_offers,
                 names={"loyalty_point_id": "currency"},
+                convert={"loyalty_point_id": lp_store},
                 needs=("loyalty_point_id",),
             ),
             "ships": Section(get_buy_options),
@@ -1020,8 +1071,11 @@ def _values(name: str, section: Section, args: dict) -> dict:
             continue
         arg = by_endpoint_name.get(parameter.name)
         if arg is not None:
+            value = args[arg]
+            if arg in section.convert:
+                value = section.convert[arg](value)
             accepted[parameter.name] = (
-                str(args[arg]) if arg in section.text else args[arg]
+                str(value) if arg in section.text else value
             )
         elif parameter.default is inspect.Parameter.empty:
             missing.append(parameter.name)

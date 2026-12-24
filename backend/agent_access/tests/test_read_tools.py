@@ -21,8 +21,16 @@ from agent_access.models import (
 from agent_access.tests.pilot_helpers import PilotTestCase
 from battlereports.models import BattleReport
 from campaigns.models import Campaign, CampaignBattle, CampaignStatus
+from eveonline.models import EveLocation
+from eveuniverse.models import EveCategory, EveGroup, EveType
 from fleets.models import EveFleet, EveFleetAudience
 from groups.helpers.feature_access import clear_feature_cache
+from industry.models import (
+    IndustryLoyaltyPoint,
+    IndustryLpStoreOffer,
+    IndustryLpStoreOfferEconomics,
+)
+from market.models import EveMarketItemOrder
 from tribes.models import Tribe, TribeGroup
 from users.jwt_auth import encode_jwt
 
@@ -463,4 +471,122 @@ class SectionsTest(SimpleTestCase):
                     posts.add((tool.name, name))
         self.assertEqual(
             posts, {("check_srp", "check"), ("appraise_buyback", "appraise")}
+        )
+
+
+class FirstRowsTest(ReadCase):
+    """The rows a pilot asks for aren't hidden behind others."""
+
+    def test_upcoming_fleets_leave_out_those_never_started(self):
+        admin = self.superuser()
+        now = timezone.now()
+        old = self.fleet(admin, start_time=now - timedelta(days=200))
+        self.fleet(admin, start_time=now - timedelta(hours=2))
+        late = self.fleet(admin, start_time=now - timedelta(minutes=30))
+        planned = self.fleet(admin, start_time=now + timedelta(days=2))
+        listed = self.data(self.token(admin), "list_fleets")
+        self.assertEqual([row["id"] for row in listed], [late.id, planned.id])
+        # The record itself is untouched.
+        old.refresh_from_db()
+        self.assertEqual(old.status, "pending")
+
+    def test_no_fleet_ahead_is_an_empty_list(self):
+        admin = self.superuser()
+        self.fleet(admin, start_time=timezone.now() - timedelta(days=200))
+        self.assertEqual(self.data(self.token(admin), "list_fleets"), [])
+
+    def lp_offer(self, corporation_id, name):
+        offer = IndustryLpStoreOffer.objects.create(
+            offer_id=corporation_id,
+            corporation_id=corporation_id,
+            type_id=1,
+            lp_cost=10,
+            isk_cost=10,
+        )
+        IndustryLpStoreOfferEconomics.objects.create(
+            offer=offer,
+            esi_offer_id=offer.offer_id,
+            corporation_id=corporation_id,
+            type_id=1,
+            type_name=name,
+            lp_cost=10,
+            isk_cost=10,
+            offer_updated_at=timezone.now(),
+        )
+
+    def test_lp_offers_are_those_of_the_currency_asked_for(self):
+        ours, _ = IndustryLoyaltyPoint.objects.update_or_create(
+            corporation_id=1000182, defaults={"name": "Tribal"}
+        )
+        IndustryLoyaltyPoint.objects.update_or_create(
+            corporation_id=1000179, defaults={"name": "Imperial"}
+        )
+        self.lp_offer(1000182, "Republic Fleet EMP S")
+        self.lp_offer(1000179, "Imperial Navy Radio S")
+        token = self.token(self.superuser())
+        data = self.data(
+            token, "get_lp", section="offers", loyalty_point_id=ours.id
+        )
+        self.assertEqual(
+            [row["type_name"] for row in data["items"]],
+            ["Republic Fleet EMP S"],
+        )
+
+    def test_an_unknown_lp_currency_is_said_to_be_unknown(self):
+        self.assertIn(
+            "No such LP currency",
+            self.error(
+                self.token(self.superuser()),
+                "get_lp",
+                section="offers",
+                loyalty_point_id=999_999,
+            ),
+        )
+
+    def test_one_item_can_be_found_among_a_hubs_stock(self):
+        hub = EveLocation.objects.create(
+            location_id=1022167642188,
+            location_name="Amamake Hub",
+            short_name="AMA",
+            solar_system_id=1,
+            solar_system_name="Amamake",
+            market_active=True,
+        )
+        category = EveCategory.objects.create(
+            id=9301, name="Charge", published=True
+        )
+        group = EveGroup.objects.create(
+            id=9301, name="Ammo", published=True, eve_category=category
+        )
+        for number, name in enumerate(("Antimatter S", "Barrage S", "Hail S")):
+            EveMarketItemOrder.objects.create(
+                item=EveType.objects.create(
+                    id=9301 + number,
+                    name=name,
+                    published=True,
+                    eve_group=group,
+                ),
+                location=hub,
+                price="10.00",
+                quantity=25,
+            )
+        token = self.token(self.superuser())
+        args = {"section": "for_sale", "location_id": hub.location_id}
+
+        found = self.data(token, "get_market", contains="barrage", **args)
+        self.assertEqual(found["location_id"], hub.location_id)
+        self.assertEqual(
+            [
+                (row["item_name"], row["current_quantity"])
+                for row in found["items"]
+            ],
+            [("Barrage S", 25)],
+        )
+        rest = self.data(token, "get_market", skip=2, **args)
+        self.assertEqual(
+            [row["item_name"] for row in rest["items"]], ["Hail S"]
+        )
+        self.assertIn(
+            "No market there",
+            self.error(token, "get_market", section="for_sale", location_id=5),
         )

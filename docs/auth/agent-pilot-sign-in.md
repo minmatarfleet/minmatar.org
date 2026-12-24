@@ -371,7 +371,8 @@ Deny by default, in one place (`pilot.py`):
   or being deactivated ends every sign-in at the next call.
 - Five refused calls (`refusals_to_revoke`) within 10 minutes revoke the sign-in: a client that tries what it
   wasn't offered isn't kept.
-- Per-pilot limits: `calls_per_minute` and `calls_per_day` on **Agent pilot sign-in settings**.
+- Per-pilot limits: `calls_per_minute` and `calls_per_day` on **Agent pilot sign-in settings**. A call the limit turns
+  away is kept on record but doesn't count toward it.
 - Admin tools run under an `AgentKey` made for that sign-in (`AgentKey.grant`), so the Discord, ESI and Reddit
   rules, limits and audit tables apply unchanged, counted per sign-in. That key's secret is thrown away, and
   `keys.authenticate` refuses a sign-in's key on the service endpoints anyway.
