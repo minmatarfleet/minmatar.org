@@ -84,6 +84,7 @@ from tech import testdata
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
+from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
 from ._corporation_applying import seed_corporation_applying
 from ._industry_order import seed_order_with_navy_ship
@@ -333,6 +334,7 @@ class Command(BaseCommand):
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],
         )
+        seed_ship_orders(member, fc)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()

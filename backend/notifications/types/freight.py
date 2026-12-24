@@ -6,21 +6,9 @@ and passed as ``title``, ``body``, ``url`` and ``button``.
 
 from __future__ import annotations
 
-from notifications.discord_buttons import link_button_components
 from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
-
-
-def render_ship_haul(ctx: dict) -> dict:
-    return {
-        "title": ctx["title"],
-        "body": ctx["body"].replace("**", ""),
-        "url": ctx["url"],
-        "discord_message": ctx["body"],
-        "discord_components": link_button_components(
-            ctx["button"], ctx["url"]
-        ),
-    }
+from notifications.types.written import render_written
 
 
 def _type(key: str, label: str, description: str) -> NotificationType:
@@ -38,7 +26,7 @@ def _type(key: str, label: str, description: str) -> NotificationType:
                 NotificationChannel.WEB: True,
                 NotificationChannel.DISCORD: True,
             },
-            render=render_ship_haul,
+            render=render_written,
         )
     )
 

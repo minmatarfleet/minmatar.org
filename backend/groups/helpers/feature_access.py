@@ -8,7 +8,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from django.db.models import Exists, OuterRef, Q
 
-from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.models import AnonymousUser, User
 
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.features.types import FeatureScope
@@ -769,3 +769,21 @@ def user_has_legacy_perm(user, perm: str) -> bool:
     if user.is_superuser:
         return True
     return user.has_perm(perm)
+
+
+def pilots_given_feature(code: str, among=None) -> set[int]:
+    """User ids whose auth group or affiliation is wired to the feature, in
+    one query, for telling them about it.
+
+    ``can_use_feature`` decides for one pilot; superusers pass it too. Tribe
+    scopes aren't read here.
+    """
+    denied = FEATURE_DEFINITIONS[code].deny_community_statuses
+    users = User.objects.filter(
+        Q(groups__pilotfeature__code=code)
+        | Q(useraffiliation__affiliation__pilotfeature__code=code),
+        is_active=True,
+    ).exclude(community_status__status__in=denied)
+    if among is not None:
+        users = users.filter(pk__in=among)
+    return set(users.values_list("pk", flat=True))

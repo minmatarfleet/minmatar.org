@@ -493,6 +493,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_auth_group_names=_aff("Ships Testers"),
     ),
+    "market.ship_orders": FeatureDefinition(
+        code="market.ship_orders",
+        label="Ship orders",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Order fitted ships to a place, and supply such orders. In "
+            "testing, so only the Ship Orders Testers group; to open it, "
+            "give it the affiliation scope and Alliance "
+            "(docs/ship-orders.md)."
+        ),
+        default_auth_group_names=_aff("Ship Orders Testers"),
+    ),
     "publishing.submit": FeatureDefinition(
         code="publishing.submit",
         label="Submit media for the alliance's socials",

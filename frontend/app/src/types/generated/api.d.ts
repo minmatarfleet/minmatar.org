@@ -11550,6 +11550,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market/ship-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doctrine fits that can be ordered to a place, with prices */
+        get: operations["market_endpoints_ship_orders_get_ship_orders_get_ship_orders"];
+        put?: never;
+        /**
+         * Order ships
+         * @description ``price`` is the total the pilot saw. If the order costs more by now it is refused with the new price.
+         */
+        post: operations["market_endpoints_ship_orders_post_ship_orders_post_ship_orders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/ship-orders/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pilot's live ship orders */
+        get: operations["market_endpoints_ship_orders_get_ship_orders_mine_get_ship_orders_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/ship-orders/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders the pilot supplies, and open ones */
+        get: operations["market_endpoints_ship_orders_get_ship_orders_supply_get_ship_orders_supply"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/ship-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a ship order */
+        delete: operations["market_endpoints_ship_orders_delete_ship_order_delete_ship_order"];
+        options?: never;
+        head?: never;
+        /** Take a ship order, mark a step, or give it back */
+        patch: operations["market_endpoints_ship_orders_patch_ship_order_patch_ship_order"];
+        trace?: never;
+    };
+    "/api/market/ship-orders/{order_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open an order's contract in the EVE client
+         * @description Sent only on the buyer's own click. 409 means the character's token lacks esi-ui.open_window.v1.
+         */
+        post: operations["market_endpoints_ship_orders_post_ship_order_open_post_ship_order_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moon_paste": {
         parameters: {
             query?: never;
@@ -37156,6 +37249,57 @@ export interface components {
             /** Submitted At */
             submitted_at?: string | null;
         };
+        /** MyShipOrder */
+        MyShipOrder: {
+            /** Accept By */
+            accept_by: string | null;
+            buyer: components["schemas"]["ShipOrderPerson"];
+            /**
+             * Buying On
+             * Format: date
+             */
+            buying_on: string;
+            /** Can Cancel */
+            can_cancel: boolean;
+            destination: components["schemas"]["ShipOrderPlace"];
+            /** Id */
+            id: number;
+            /** Late */
+            late: boolean;
+            /** Location Name */
+            location_name: string;
+            /** Missing */
+            missing: string;
+            /**
+             * Ordered On
+             * Format: date
+             */
+            ordered_on: string;
+            /** Price */
+            price: number;
+            /**
+             * Ready On
+             * Format: date
+             */
+            ready_on: string;
+            /**
+             * Sent On
+             * Format: date
+             */
+            sent_on: string;
+            /** Ship Count */
+            ship_count: number;
+            /** Ships */
+            ships: components["schemas"]["ShipOrderLineOut"][];
+            /** Status */
+            status: string;
+            supplier: components["schemas"]["ShipOrderPerson"] | null;
+        };
+        /** MyShipOrders */
+        MyShipOrders: {
+            /** Orders */
+            orders: components["schemas"]["MyShipOrder"][];
+        };
         /** MyTargetHangarResponse */
         MyTargetHangarResponse: {
             /** Hangars */
@@ -37947,6 +38091,13 @@ export interface components {
             /** Pi */
             pi: components["schemas"]["OrderMaterialNeedResponse"][];
         };
+        /** OrderedShip */
+        OrderedShip: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Quantity */
+            quantity: number;
+        };
         /**
          * OrdersProfitSummaryResponse
          * @description Canvas-style profit rollup for filtered industry orders.
@@ -38533,6 +38684,15 @@ export interface components {
             status: string;
             /** Time Zone */
             time_zone: string | null;
+        };
+        /** PlaceShipOrder */
+        PlaceShipOrder: {
+            /** Destination Id */
+            destination_id: number;
+            /** Price */
+            price: number;
+            /** Ships */
+            ships: components["schemas"]["OrderedShip"][];
         };
         /**
          * PlacedFittingResponse
@@ -44270,6 +44430,91 @@ export interface components {
             /** Unlocked */
             unlocked: boolean;
         };
+        /**
+         * ShipOrderCatalog
+         * @description The Order tab: what can be ordered to one place.
+         */
+        ShipOrderCatalog: {
+            /** Can Order */
+            can_order: boolean;
+            destination: components["schemas"]["ShipOrderPlace"] | null;
+            /** Destinations */
+            destinations: components["schemas"]["ShipOrderPlace"][];
+            /** Doctrines */
+            doctrines: components["schemas"]["ShipOrderDoctrine"][];
+            /** Fits */
+            fits: components["schemas"]["ShipOrderFit"][];
+            /** Max Ships */
+            max_ships: number;
+            /** Minimum Fee */
+            minimum_fee: number;
+            /** Minimum M3 */
+            minimum_m3: number;
+            /** Ready On */
+            ready_on: string | null;
+        };
+        /** ShipOrderDoctrine */
+        ShipOrderDoctrine: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** ShipOrderFit */
+        ShipOrderFit: {
+            /** Doctrine Ids */
+            doctrine_ids: number[];
+            /** Fitting Id */
+            fitting_id: number;
+            /** M3 */
+            m3: number;
+            /** Name */
+            name: string;
+            /** On Contract */
+            on_contract: number;
+            /** Price */
+            price: number | null;
+            /** Ship Id */
+            ship_id: number;
+            /** Ship Name */
+            ship_name: string;
+        };
+        /** ShipOrderLineOut */
+        ShipOrderLineOut: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Name */
+            name: string;
+            /** Parts Isk */
+            parts_isk: number;
+            /** Price */
+            price: number;
+            /** Quantity */
+            quantity: number;
+            /** Ship Id */
+            ship_id: number;
+        };
+        /** ShipOrderPerson */
+        ShipOrderPerson: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** ShipOrderPlace */
+        ShipOrderPlace: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+        };
+        /** ShipOrderSupply */
+        ShipOrderSupply: {
+            /** Open */
+            open: components["schemas"]["SupplyOrder"][];
+            /** Supplying */
+            supplying: components["schemas"]["SupplyOrder"][];
+        };
         /** ShipPlace */
         ShipPlace: {
             /** Location Id */
@@ -45766,6 +46011,87 @@ export interface components {
             name: string;
             /** Ship Type Ids */
             ship_type_ids: number[];
+        };
+        /** SupplierAction */
+        SupplierAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "take" | "bought" | "sent" | "give_back";
+        };
+        /**
+         * SupplyOrder
+         * @description What a supplier sees, before and after taking it.
+         */
+        SupplyOrder: {
+            /** Accept By */
+            accept_by: string | null;
+            /** Accept Days */
+            accept_days: number;
+            buyer: components["schemas"]["ShipOrderPerson"];
+            /**
+             * Buying On
+             * Format: date
+             */
+            buying_on: string;
+            /** Contract Collateral */
+            contract_collateral: number;
+            /** Contract M3 */
+            contract_m3: number;
+            /** Contract Reward */
+            contract_reward: number;
+            destination: components["schemas"]["ShipOrderPlace"];
+            /** Fitting Order Id */
+            fitting_order_id: number | null;
+            /** Freight Contracts */
+            freight_contracts: number;
+            /** Freight Isk */
+            freight_isk: number;
+            /** Id */
+            id: number;
+            /** Late */
+            late: boolean;
+            /** Location Name */
+            location_name: string;
+            /** Missing */
+            missing: string;
+            /**
+             * Ordered On
+             * Format: date
+             */
+            ordered_on: string;
+            /** Parts Isk */
+            parts_isk: number;
+            /** Price */
+            price: number;
+            /** Problem */
+            problem: string;
+            /** Problem Detail */
+            problem_detail: string;
+            /**
+             * Ready On
+             * Format: date
+             */
+            ready_on: string;
+            /** Required Isk */
+            required_isk: number;
+            /**
+             * Sent On
+             * Format: date
+             */
+            sent_on: string;
+            /** Ship Count */
+            ship_count: number;
+            /** Ships */
+            ships: components["schemas"]["ShipOrderLineOut"][];
+            /** Status */
+            status: string;
+            supplier: components["schemas"]["ShipOrderPerson"] | null;
+            /** Volume M3 */
+            volume_m3: number;
+            /** You Make */
+            you_make: number;
         };
         /** SurveyQuestionsSchema */
         SurveyQuestionsSchema: {
@@ -77622,6 +77948,376 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SellOrderLocationResponse"][];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_get_ship_orders_get_ship_orders: {
+        parameters: {
+            query?: {
+                destination_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipOrderCatalog"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_post_ship_orders_post_ship_orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceShipOrder"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShipOrders"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_get_ship_orders_mine_get_ship_orders_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShipOrders"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_get_ship_orders_supply_get_ship_orders_supply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipOrderSupply"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_delete_ship_order_delete_ship_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShipOrders"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_patch_ship_order_patch_ship_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipOrderSupply"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_ship_orders_post_ship_order_open_post_ship_order_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

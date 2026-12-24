@@ -303,6 +303,11 @@
             "feature": "freight.manage",
             "legacy": { "perms": ["freight.change_evefreightroute"], "superuser": true }
         },
+        "market.ship_orders": {
+            "feature": "market.ship_orders",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Market's Ship orders: the Ship Orders Testers group while it is in testing. See docs/ship-orders.md."
+        },
         "freight.ships": {
             "feature": "freight.ships",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },

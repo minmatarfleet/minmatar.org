@@ -38,7 +38,7 @@ FITS = CachedRollup(
 )
 
 
-def _on_contract(location: EveLocation):
+def on_contract(location: EveLocation):
     """Contracts up now. ESI still says "outstanding" for a while after one
     runs out."""
     return EveMarketContract.objects.filter(
@@ -145,7 +145,7 @@ def build_seeding_fits(location: EveLocation) -> dict:
         ).values_list("fitting_id", flat=True)
     )
     prices_up = defaultdict(list)
-    for fitting_id, price in _on_contract(location).values_list(
+    for fitting_id, price in on_contract(location).values_list(
         "fitting_id", "price"
     ):
         prices_up[fitting_id].append(float(price))
@@ -211,7 +211,7 @@ def _sellers(location: EveLocation, fitting_id: int) -> list[dict]:
     contract counts as the corporation's."""
     counts = Counter(
         corporation_id or character_id
-        for character_id, corporation_id in _on_contract(location)
+        for character_id, corporation_id in on_contract(location)
         .filter(fitting_id=fitting_id)
         .values_list("issuer_external_id", "issuer_corporation_id")
     )

@@ -1,0 +1,60 @@
+---
+/**
+ * Ship orders › Order (pages/market/ship-orders/index.astro).
+ *
+ * GET   ?destination_id= the place; ship=<fitting_id>:<count> (repeated) what is picked
+ * POST  the same fields and price, the total shown. Goes to Your orders when it is
+ *       placed; otherwise the picker again, saying why not.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ShipOrderCatalog } from '@dtypes/api.minmatar.org'
+import { get_ship_catalog, order_ships } from '@helpers/api.minmatar.org/ship_orders'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
+import { error_text, form_int } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { read_ship_picks } from '@helpers/ship_orders'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || !can(await get_gates(Astro), 'market.ship_orders')) return HTTP_403_Forbidden()
+
+const url = translatePath('/partials/ship_orders_order_component/')
+const params = Astro.url.searchParams
+let destination_id = parseInt(params.get('destination_id') ?? '') || null
+let picks = read_ship_picks(params.getAll('ship'))
+let error = ''
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    destination_id = form_int(form, 'destination_id')
+    picks = read_ship_picks(form.getAll('ship'))
+    const ships = Object.entries(picks).map(([fitting_id, quantity]) => ({ fitting_id: Number(fitting_id), quantity }))
+    try {
+        await order_ships(auth_token, destination_id ?? 0, ships, form_int(form, 'price') ?? 0)
+        return partial_redirect(Astro.request, translatePath('/market/ship-orders/yours/'))
+    } catch (caught) {
+        error = error_text(caught, t('manage.kit.confirm_failed'))
+    }
+}
+
+let catalog: ShipOrderCatalog | null = null
+let fetching_error: Error | false = false
+try {
+    catalog = await get_ship_catalog(auth_token, destination_id)
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ShipOrderPicker from '@components/blocks/ship_orders/ShipOrderPicker.astro'
+---
+
+{fetching_error || !catalog
+    ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(params.get('delay') ?? '0') || 0 }} />
+    : catalog.destination && catalog.fits.length > 0
+    ? <ShipOrderPicker catalog={catalog} picks={picks} error={error} url={url} />
+    : <EmptyState prominent title={t('ship_orders.nowhere')} />
+}

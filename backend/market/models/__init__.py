@@ -26,6 +26,11 @@ from market.models.seeding_order import (
     SeedingHaul,
     SeedingOrderStatus,
 )
+from market.models.ship_order import (
+    ShipOrder,
+    ShipOrderLine,
+    ShipOrderSettings,
+)
 from market.models.item import (
     EveMarketBuyOrderExpectation,
     EveMarketFittingExpectation,
@@ -56,6 +61,9 @@ __all__ = [
     "EveTypeWithSellOrders",
     "FittingBuyJitaCheck",
     "FittingBuyJitaCheckStatus",
+    "ShipOrder",
+    "ShipOrderLine",
+    "ShipOrderSettings",
     "FittingBuyOrder",
     "FittingBuyOrderItem",
     "FittingBuyOrderLine",

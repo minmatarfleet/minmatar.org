@@ -45,6 +45,7 @@ from market.models import (
     EveMarketContractError,
     EveMarketItemOrder,
 )
+from market.ship_orders.follow import follow_orders
 
 logger = logging.getLogger(__name__)
 
@@ -625,3 +626,10 @@ def fetch_market_item_history():
         "fetch_market_item_history scheduled %s type_id task(s)",
         len(type_ids),
     )
+
+
+@app.task(expires=10 * 60, exclusive=10 * 60)
+def follow_ship_orders() -> int:
+    """Match suppliers' contracts to ship orders, and end those nobody took
+    or accepted. Reads stored contracts: no ESI."""
+    return follow_orders()
