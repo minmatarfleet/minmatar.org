@@ -35,6 +35,7 @@ from learning.manage_schemas import (
     ManageSkillsetRequest,
     ManageSkillsetSchema,
 )
+from learning.guide_lists import guide_slugs, set_guides
 from learning.models import (
     Certificate,
     CertificateLearning,
@@ -44,6 +45,7 @@ from learning.models import (
     SkillPlanLink,
     UserCertificateAward,
 )
+from manage_hub.changes import saving
 from onboarding.models import (
     OnboardingProgram,
     OnboardingProgramType,
@@ -199,10 +201,8 @@ def update_guide(request, slug: str, payload: ManageLearningRequest):
         and Learning.objects.filter(slug=payload.slug).exists()
     ):
         return _error("That slug is taken.")
-    _apply_guide(item, payload)
-    record_audit(
-        request.user, f"Edited learning guide {item.slug}", screen="guides"
-    )
+    with saving(request.user, item):
+        _apply_guide(item, payload)
     return _guide_schema(item)
 
 
@@ -218,10 +218,7 @@ def _certificate_schema(cert: Certificate) -> ManageCertificateSchema:
         published=cert.published,
         sort_order=cert.sort_order,
         personas=list(cert.personas or []),
-        learning_slugs=[
-            link.learning.slug
-            for link in cert.certificate_learnings.select_related("learning")
-        ],
+        learning_slugs=guide_slugs(cert),
         award_count=cert.awards.count(),
     )
 
@@ -259,17 +256,7 @@ def _apply_certificate(
     cert.sort_order = payload.sort_order
     cert.personas = list(payload.personas)
     cert.save()
-    cert.certificate_learnings.all().delete()
-    by_slug = {
-        i.slug: i
-        for i in Learning.objects.filter(slug__in=payload.learning_slugs)
-    }
-    CertificateLearning.objects.bulk_create(
-        CertificateLearning(
-            certificate=cert, learning=by_slug[slug], order=index
-        )
-        for index, slug in enumerate(payload.learning_slugs)
-    )
+    set_guides(cert, payload.learning_slugs)
 
 
 @router.get(
@@ -363,10 +350,8 @@ def update_certificate(request, slug: str, payload: ManageCertificateRequest):
         and Certificate.objects.filter(slug=payload.slug).exists()
     ):
         return _error("That slug is taken.")
-    _apply_certificate(cert, payload)
-    record_audit(
-        request.user, f"Edited certificate {cert.slug}", screen="certificates"
-    )
+    with saving(request.user, cert):
+        _apply_certificate(cert, payload)
     return _certificate_schema(cert)
 
 

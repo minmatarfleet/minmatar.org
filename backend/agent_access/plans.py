@@ -1,0 +1,112 @@
+"""What change tools share: a value as one line of text, and a plan that
+edits some fields of one thing on the site."""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import date, datetime, timezone
+from typing import Any, Callable
+
+from pydantic import ValidationError
+
+from .arguments import misfit
+from .rules import Plan
+
+LONGEST_SHOWN = 200
+
+
+def shown(value) -> str:
+    """A value on one line. Long text goes by its start, its length and a
+    fingerprint, so a change anywhere in it still shows."""
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(item) for item in value) or "none"
+    text = " ".join(str("" if value is None else value).split())
+    if len(text) <= LONGEST_SHOWN:
+        return text or "none"
+    mark = hashlib.sha256(str(value).encode()).hexdigest()[:8]
+    return f"{text[:80]}… ({len(str(value))} characters, {mark})"
+
+
+def fields_text(values: dict[str, Any]) -> str:
+    return "; ".join(f"{name}: {shown(v)}" for name, v in values.items())
+
+
+def edit(
+    target: str,
+    read: Callable[[], dict],
+    changes: dict[str, Any],
+    save: Callable[[], object],
+    **more,
+) -> Plan:
+    """Change these fields. `read` answers every field as it is saved."""
+    if not changes:
+        raise misfit("It says nothing to change.")
+    before = read()
+
+    def text(values: dict) -> str:
+        return fields_text({name: values[name] for name in changes})
+
+    return Plan(
+        target=target,
+        before=text(before),
+        after=text(changes),
+        save=save,
+        now=lambda: text(read()),
+        old={name: before[name] for name in changes},
+        **more,
+    )
+
+
+def given(args: dict, *names: str) -> dict[str, str]:
+    """The text arguments that were sent, without spaces around them."""
+    return {name: args[name].strip() for name in names if name in args}
+
+
+def listed(text: str) -> list[str]:
+    """Comma-separated text as a list."""
+    return [part.strip() for part in text.split(",") if part.strip()]
+
+
+def body_of(schema, **values):
+    """The website's own form, filled in. What doesn't fit it is refused as
+    a wrong argument, not as our error."""
+    try:
+        return schema(**values)
+    except ValidationError as e:
+        first = e.errors()[0]
+        where = " ".join(str(part) for part in first["loc"])
+        raise misfit(f"{where}: {first['msg']}") from e
+
+
+def a_date(args: dict, name: str) -> date | None:
+    value = args.get(name, "").strip()
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise misfit(f"{name} is a date, such as 2027-01-05.") from None
+
+
+def eve_moment(args: dict, name: str) -> datetime:
+    """A time argument. Without an offset it is EVE time (UTC)."""
+    try:
+        moment = datetime.fromisoformat(
+            args[name].strip().replace("Z", "+00:00")
+        )
+    except ValueError:
+        raise misfit(
+            f"{name} is a date and time in EVE time, such as "
+            "2027-01-05 20:00."
+        ) from None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment
+
+
+def eve_time(moment: datetime | None) -> str:
+    if moment is None:
+        return "none"
+    return f"{moment.astimezone(timezone.utc):%Y-%m-%d %H:%M} EVE time"

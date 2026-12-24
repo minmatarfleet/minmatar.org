@@ -16,15 +16,20 @@ export const GROUP_TOOLS = {
     market: ['get_market', 'get_lp'],
     structures: ['list_structures', 'list_timers', 'get_intel', 'get_affiliations'],
     campaigns: ['get_campaign'],
-    learning: ['get_learning', 'find_a_mentor'],
-    tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'search_site'],
-    team: ['list_team_tasks'],
+    learning: ['get_learning', 'find_a_mentor', 'book_a_class', 'teach_a_class'],
+    tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'open_help_ticket', 'search_site'],
+    posts: ['write_site_post'],
+    team: ['list_team_tasks', 'give_task', 'run_project'],
     applicants: ['list_group_applicants', 'set_group_channel'],
-    surveys: ['get_survey_results'],
+    surveys: ['get_survey_results', 'change_survey'],
     affiliations: ['change_standing', 'save_group_record'],
     prices: ['change_freight', 'change_srp_amount'],
     requests: ['list_requests', 'send_request', 'withdraw_request'],
     stocking: ['change_market_tracking'],
+    settings: ['find_settings', 'get_settings'],
+    lessons: ['change_class', 'decide_mentor', 'change_guide', 'change_certificate', 'change_certificate_award'],
+    curation: ['change_post_tag', 'change_creator_item'],
+    upkeep: ['change_help_category', 'change_task_rule', 'message_pilots_to_reconnect'],
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
     alliance: ['list_corporations'],
     doctrines: ['list_doctrines', 'get_doctrine', 'list_fittings', 'get_fitting', 'list_change_requests', 'set_fitting_tags'],
@@ -41,9 +46,9 @@ export type McpGroup = keyof typeof GROUP_TOOLS
 export const ADMIN_GROUPS: readonly McpGroup[] = ['discord', 'esi', 'reddit', 'media']
 
 // What every member gets, after 'account'.
-const MEMBER_GROUPS: readonly McpGroup[] = ['fleets', 'ships', 'srp', 'tribes', 'corporations', 'freight', 'industry', 'market', 'structures', 'campaigns', 'learning', 'tasks']
+const MEMBER_GROUPS: readonly McpGroup[] = ['fleets', 'ships', 'srp', 'tribes', 'corporations', 'freight', 'industry', 'market', 'structures', 'campaigns', 'learning', 'tasks', 'posts']
 
-export type McpPersona = 'member' | 'director' | 'executor' | 'proposer' | 'readiness' | 'diplomat' | 'pricing' | 'market' | 'superuser'
+export type McpPersona = 'member' | 'director' | 'executor' | 'proposer' | 'readiness' | 'diplomat' | 'pricing' | 'market' | 'thinkspeak' | 'superuser'
 
 export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     member: ['account', ...MEMBER_GROUPS],
@@ -53,7 +58,8 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     readiness: ['account', 'team', 'readiness', 'applicants', 'doctrines', ...MEMBER_GROUPS],
     // The third group starts open.
     diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
-    pricing: ['account', 'prices', 'requests', ...MEMBER_GROUPS],
-    market: ['account', 'market', 'stocking', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
-    superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'requests', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    pricing: ['account', 'prices', 'requests', 'settings', ...MEMBER_GROUPS],
+    market: ['account', 'market', 'stocking', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
+    thinkspeak: ['account', 'learning', 'lessons', 'curation', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'learning')],
+    superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'requests', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

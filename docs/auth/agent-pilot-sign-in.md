@@ -128,6 +128,17 @@ change them on the site (`affiliations_editor`), and what market hubs keep in st
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
 | `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
 | `tribes` | `set_group_channel` | the Discord channel a tribe group's pings, posts and events go to |
+| `learning` | `book_a_class` | the pilot's own class with a mentor: ask, cancel, say how it went. For the alliance (`learning.mentors`) |
+| `learning` | `teach_a_class` | a mentor's requests and classes: accept, move, pass on, cancel, how it went, start or stop teaching; `apply` asks to mentor |
+| `learning` | `change_guide`, `change_certificate` | a guide's title, summary and length, never its link; a certificate's title, summary and guides (`learning.manage`) |
+| `learning` | `change_class`, `decide_mentor`, `change_certificate_award` | needs approval by Thinkspeak's chiefs: a class, who mentors, one pilot's certificate (`learning.manage`) |
+| `tasks` | `run_project` | a leader's own project: start, update, finish |
+| `tasks` | `give_task` | needs approval by the pilot: a task for someone they lead, or one reminder |
+| `tasks` | `open_help_ticket` | a ticket in #help: opens one, or closes the pilot's own |
+| `content` | `write_site_post` | the pilot's own post: a new draft, or an edit. Never publishes |
+| `content` | `change_post_tag`, `change_creator_item`, `change_help_category` | a tag's name; an item featured or hidden; a help topic's name, description and switch. Each for whoever may on the site |
+| `content` | `change_task_rule` | needs approval: one automatic task's switch or days (`tasks.manage`) |
+| `content` | `change_survey`, `message_pilots_to_reconnect` | needs approval by superusers: a survey; the message to add a character again |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 | any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
 
@@ -195,6 +206,19 @@ once; one made on Discord can take 10 minutes.
 settings page doesn't offer (`check_first`). It is saved through the site's own endpoint once for each fit, in one transaction, so all
 are saved or none, and each has its line and its Undo under Admin, Changes. Items kept in stock, a whole doctrine at once, and adding or
 removing a hub stay on the site.
+
+**Settings, read** (`settings_read.py`). `find_settings` and `get_settings` are for whoever can open a settings screen on the site.
+Each section calls that screen's own endpoint, so it answers only what the site would. A screen counts under its own area
+(`SCREEN_AREAS`): while Freight is switched off, its settings aren't shown either. Payout codes, and what pilots and mentors wrote about
+each other, stay on the site. A new settings screen needs its line in `SCREEN_AREAS`, or a test fails.
+
+**Help tickets** (`help_ticket_tools.py`). The bot opens tickets from the panel in #help. This opens the same one: a private thread
+with the pilot, a mention of the topic's team, and the bot's own Close buttons, whose ids `discord/test_bot_custom_ids.py` checks. The
+details say the pilot's assistant wrote them. If Discord refuses a step, no ticket is kept. One a minute for each pilot, as in the bot.
+
+**Classes, posts, tags and tasks** (`learning_tools.py`, `content_tools.py`, `task_tools.py`) share `plans.py`: `edit()` changes only the
+fields that were named and sends the site's form with the rest as saved. A long text is shown by its start, its length and a
+fingerprint, so a change anywhere in it still counts as one. A pilot edits only posts they wrote, also as a superuser.
 
 To add one: a `ChangeTool` in `change_tools.py` (or a file of its own area, listed in `pilot.CHANGE_TOOLS`) with an `Action` (mode and questions) for each action, and a plan function that
 returns the value before, the value after and the call that saves it.

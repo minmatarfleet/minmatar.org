@@ -36,11 +36,53 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "book_a_class": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "class_pilot"
+    },
+    "change_certificate": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
+    "change_certificate_award": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
+    "change_class": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
+    "change_creator_item": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "creator_moderator"
+    },
     "change_freight": {
       "admin": false,
       "area": "freight",
       "changes": true,
       "gate": "freight_manager"
+    },
+    "change_guide": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
+    "change_help_category": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "help_topic_manager"
     },
     "change_market_tracking": {
       "admin": false,
@@ -54,6 +96,12 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "change_post_tag": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "tag_manager"
+    },
     "change_srp_amount": {
       "admin": false,
       "area": "srp",
@@ -65,6 +113,18 @@
       "area": "structures",
       "changes": true,
       "gate": "affiliations_editor"
+    },
+    "change_survey": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "survey_runner"
+    },
+    "change_task_rule": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "task_rule_manager"
     },
     "check_readiness": {
       "admin": false,
@@ -120,6 +180,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "decide_mentor": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
     "draft_post": {
       "admin": true,
       "area": "",
@@ -167,6 +233,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "find_settings": {
+      "admin": false,
+      "area": "content",
+      "changes": false,
+      "gate": "settings_manager"
     },
     "get_affiliations": {
       "admin": false,
@@ -312,6 +384,12 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "get_settings": {
+      "admin": false,
+      "area": "content",
+      "changes": false,
+      "gate": "settings_manager"
+    },
     "get_submission": {
       "admin": true,
       "area": "",
@@ -335,6 +413,12 @@
       "area": "tribes",
       "changes": false,
       "gate": "mcp_member"
+    },
+    "give_task": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "team_leader"
     },
     "list_active_threads": {
       "admin": true,
@@ -492,6 +576,18 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "message_pilots_to_reconnect": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "esi_health_manager"
+    },
+    "open_help_ticket": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "plan_industry_job": {
       "admin": false,
       "area": "",
@@ -570,6 +666,12 @@
       "changes": false,
       "gate": "readiness_chief"
     },
+    "run_project": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "team_leader"
+    },
     "save_group_record": {
       "admin": false,
       "area": "structures",
@@ -636,6 +738,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "teach_a_class": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "class_pilot"
+    },
     "whoami": {
       "admin": false,
       "area": "",
@@ -653,6 +761,12 @@
       "area": "",
       "changes": true,
       "gate": "mcp_member"
+    },
+    "write_site_post": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "post_writer"
     }
   }
 }

@@ -135,6 +135,20 @@ def _set_volume_discounts(currency, rows) -> None:
         )
 
 
+def _guide_slugs(certificate) -> list[str]:
+    # pylint: disable=import-outside-toplevel
+    from learning.guide_lists import guide_slugs
+
+    return guide_slugs(certificate)
+
+
+def _set_guides(certificate, slugs) -> None:
+    # pylint: disable=import-outside-toplevel
+    from learning.guide_lists import set_guides
+
+    set_guides(certificate, slugs or [])
+
+
 def _price_history_actor(user, currency) -> None:
     currency.history_changed_by = user
 
@@ -478,6 +492,40 @@ SETTINGS: dict[str, Setting] = {
         "weekly_dm",
         _named("Weekly DM"),
         ("enabled", "weekday", "hour"),
+    ),
+    "learning.Learning": Setting(
+        "guides",
+        _under("Guides", "title"),
+        (
+            "slug",
+            "title",
+            "summary",
+            "url",
+            "content_kind",
+            "thumbnail_url",
+            "estimated_minutes",
+            "published",
+        ),
+    ),
+    "learning.Certificate": Setting(
+        "certificates",
+        _under("Certificates", "title"),
+        (
+            "slug",
+            "title",
+            "summary",
+            "published",
+            "sort_order",
+            "personas",
+            "guides",
+        ),
+        extras={"guides": Extra(_guide_slugs, _set_guides)},
+        labels={"guides": "guides"},
+    ),
+    "creators.CreatorItem": Setting(
+        "creators",
+        _under("Creators", "title"),
+        ("hidden", "featured"),
     ),
     "help_tickets.HelpRequestCategory": Setting(
         "help_tickets",

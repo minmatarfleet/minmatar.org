@@ -185,6 +185,8 @@ def update_campaign(request, campaign_id: int, payload: UpdateCampaignRequest):
     )
     with saving(request.user, campaign):
         campaign.save()
+    # The dates came in as text: the answer needs them as they were saved.
+    campaign.refresh_from_db()
 
     if campaign.status == STATUS_CLOSED:
         try:

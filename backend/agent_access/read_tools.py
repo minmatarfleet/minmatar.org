@@ -117,6 +117,11 @@ from learning.endpoints.get_me import get_me as learning_progress
 from learning.endpoints.mentors.get_class import get_class
 from learning.endpoints.mentors.get_home import get_home
 from learning.endpoints.mentors.get_me import get_me as my_mentoring
+from learning.endpoints.mentors.get_mentoring import get_mentoring
+from learning.endpoints.mentors.get_request_slots import get_request_slots
+from learning.endpoints.mentors.get_settings import (
+    get_settings as get_mentor_settings,
+)
 from manage_hub.router import get_search
 from manage_hub.search import PUBLIC_KINDS
 from market.endpoints.fitting_buy_orders.get_orders import (
@@ -818,14 +823,22 @@ READ_TOOLS = (
         "find_a_mentor",
         AgentArea.LEARNING,
         "Classes and mentors. Sections: classes (default), class (one, with "
-        "its mentors and open times), mine (the pilot's requests and "
-        "bookings).",
+        "its mentors and open times), mine (whether the pilot is a mentor). "
+        "For mentors: requests (who asks, and booked classes), times (one "
+        "request: when both pilots play), teaching (their times and "
+        "classes).",
         {
             "classes": Section(get_home),
             "class": Section(get_class),
             "mine": Section(my_mentoring),
+            "requests": Section(get_mentoring),
+            "times": Section(get_request_slots),
+            "teaching": Section(get_mentor_settings),
         },
-        {"slug": _text("The class, from the classes section.")},
+        {
+            "slug": _text("The class, from the classes section."),
+            "request_id": _id("The request, from the requests section."),
+        },
     ),
     # Tasks, help and your settings --------------------------------------
     ReadTool(

@@ -36,15 +36,20 @@ from eveonline.models import EveCharacter
 
 from groups.helpers.feature_access import can_use_feature, feature_batch
 from intel.standings.access import viewer_for
-from surveys.helpers.permissions import can_view_results
+from surveys.helpers.permissions import can_manage_surveys, can_view_results
+from taskboard.access import can_manage_settings
 from taskboard.teams import Membership
+from tribes.helpers.publishing import KIND_POST, publishable_groups
 
 from . import (
     affiliation_tools,
     change_tools,
+    content_tools,
     corp_tools,
     fitting_tools,
+    help_ticket_tools,
     industry_tools,
+    learning_tools,
     market_tools,
     mcp,
     media_tools,
@@ -53,6 +58,8 @@ from . import (
     request_tools,
     rules,
     setting_tools,
+    settings_read,
+    task_tools,
     tribe_tools,
 )
 from .arguments import text, whole_id
@@ -239,6 +246,61 @@ def market_manager(principal: Principal) -> bool:
     return can_use_feature(principal.user, "market.manage")
 
 
+def class_pilot(principal: Principal) -> bool:
+    """Asks for and teaches classes on the site: the alliance."""
+    return can_use_feature(principal.user, "learning.mentors")
+
+
+def learning_manager(principal: Principal) -> bool:
+    """Changes guides, certificates and classes: the Thinkspeak group."""
+    return can_use_feature(principal.user, "learning.manage")
+
+
+def tag_manager(principal: Principal) -> bool:
+    """Changes post tags on the site: Thinkspeak by default."""
+    return can_use_feature(principal.user, "posts.tags.manage")
+
+
+def creator_moderator(principal: Principal) -> bool:
+    """Features and hides creators' items: Thinkspeak by default."""
+    return can_use_feature(principal.user, "creators.moderate")
+
+
+def help_topic_manager(principal: Principal) -> bool:
+    """Changes help topics on the site: Technology by default."""
+    return can_use_feature(principal.user, "help_tickets.manage")
+
+
+def task_rule_manager(principal: Principal) -> bool:
+    """Changes automatic tasks on the site."""
+    return can_manage_settings(principal.user)
+
+
+def esi_health_manager(principal: Principal) -> bool:
+    """Messages pilots about broken EVE sign-ins: superusers."""
+    return can_use_feature(principal.user, "esi_health.manage")
+
+
+def settings_manager(principal: Principal) -> bool:
+    """Opens a settings screen on the site that an assistant may read."""
+    return bool(
+        settings_read.screens_shown(principal.user, principal.areas_on)
+    )
+
+
+def post_writer(principal: Principal) -> bool:
+    """Writes posts on the site: the alliance, or a tribe group's
+    publishers."""
+    return can_use_feature(principal.user, "posts.create") or bool(
+        publishable_groups(principal.user, KIND_POST)
+    )
+
+
+def survey_runner(principal: Principal) -> bool:
+    """Runs surveys on the site."""
+    return can_manage_surveys(principal.user)
+
+
 def survey_manager(principal: Principal) -> bool:
     """Reads survey results on the site."""
     return can_view_results(principal.user)
@@ -326,6 +388,10 @@ CHANGE_TOOLS = (
     *setting_tools.SETTING_TOOLS,
     *market_tools.MARKET_TOOLS,
     *tribe_tools.TRIBE_TOOLS,
+    *learning_tools.LEARNING_TOOLS,
+    *task_tools.TASK_TOOLS,
+    *help_ticket_tools.HELP_TICKET_TOOLS,
+    *content_tools.CONTENT_TOOLS,
 )
 
 
@@ -341,6 +407,10 @@ def _read_tool(tool: read_tools.ReadTool) -> PilotTool:
         ),
         area=str(tool.area),
     )
+
+
+def _settings_handler(handler):
+    return lambda principal, args, meta: handler(principal, args)
 
 
 def _change_tool(tool: rules.ChangeTool) -> PilotTool:
@@ -411,6 +481,22 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_srp_amount": srp_amounts_manager,
     "change_market_tracking": market_manager,
     "set_group_channel": group_chief,
+    "book_a_class": class_pilot,
+    "teach_a_class": class_pilot,
+    "change_class": learning_manager,
+    "decide_mentor": learning_manager,
+    "change_guide": learning_manager,
+    "change_certificate": learning_manager,
+    "change_certificate_award": learning_manager,
+    "give_task": team_leader,
+    "run_project": team_leader,
+    "write_site_post": post_writer,
+    "change_post_tag": tag_manager,
+    "change_creator_item": creator_moderator,
+    "change_help_category": help_topic_manager,
+    "change_task_rule": task_rule_manager,
+    "change_survey": survey_runner,
+    "message_pilots_to_reconnect": esi_health_manager,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
@@ -534,6 +620,21 @@ PILOT_TOOLS = [
         for name, description, properties, required, handler in specs
     ),
     *(_read_tool(tool) for tool in read_tools.READ_TOOLS),
+    *(
+        _local_tool(
+            tool.name,
+            tool.description,
+            read_tools.properties(tool),
+            list(tool.required),
+            settings_manager,
+            _settings_handler(handler),
+            area=str(tool.area),
+        )
+        for tool, handler in (
+            (settings_read.FIND_SETTINGS, settings_read.find_settings),
+            (settings_read.GET_SETTINGS, settings_read.get_settings),
+        )
+    ),
     _local_tool(
         "get_rules",
         "The rules for changing something: how to save, the limits, and "

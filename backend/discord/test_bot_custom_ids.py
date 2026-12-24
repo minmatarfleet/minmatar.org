@@ -14,6 +14,18 @@ from unittest import skipUnless
 
 from django.test import SimpleTestCase
 
+from agent_access.help_ticket_tools import (
+    CLOSE_CUSTOM_ID_PREFIX as HELP_TICKET_CLOSE_PREFIX,
+)
+from agent_access.help_ticket_tools import (
+    CLOSE_REASON_CUSTOM_ID_PREFIX as HELP_TICKET_CLOSE_REASON_PREFIX,
+)
+from agent_access.help_ticket_tools import (
+    close_custom_id as help_ticket_close_custom_id,
+)
+from agent_access.help_ticket_tools import (
+    close_reason_custom_id as help_ticket_close_reason_custom_id,
+)
 from applications.associate_tickets import (
     accept_custom_id as associate_accept_custom_id,
 )
@@ -182,6 +194,11 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (FLEET_COMING_CUSTOM_ID_PREFIX, self.bot.FLEET_COMING_PREFIX),
             (FEEDBACK_ANSWER_PREFIX, self.bot.INVITE_FEEDBACK_ANSWER_PREFIX),
             (MENTOR_PASS_PREFIX, self.bot.MENTOR_PASS_PREFIX),
+            (HELP_TICKET_CLOSE_PREFIX, self.bot.HELP_TICKET_CLOSE_PREFIX),
+            (
+                HELP_TICKET_CLOSE_REASON_PREFIX,
+                self.bot.HELP_TICKET_CLOSE_REASON_PREFIX,
+            ),
             (MENTOR_CANCEL_PREFIX, self.bot.MENTOR_CANCEL_PREFIX),
             (MENTOR_CONFIRM_PREFIX, self.bot.MENTOR_CONFIRM_PREFIX),
         ]
@@ -211,6 +228,11 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (preping_custom_id, self.bot.NPSI_PREPING_TEMPLATE),
             (track_custom_id, self.bot.NPSI_TRACK_TEMPLATE),
             (decline_custom_id, self.bot.TRIBE_INVITE_DECLINE_TEMPLATE),
+            (help_ticket_close_custom_id, self.bot.HELP_TICKET_CLOSE_TEMPLATE),
+            (
+                help_ticket_close_reason_custom_id,
+                self.bot.HELP_TICKET_CLOSE_REASON_TEMPLATE,
+            ),
             (associate_accept_custom_id, self.bot.ASSOCIATE_ACCEPT_TEMPLATE),
             (associate_missing_custom_id, self.bot.ASSOCIATE_MISSING_TEMPLATE),
             (
