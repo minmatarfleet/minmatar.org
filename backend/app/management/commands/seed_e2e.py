@@ -338,7 +338,6 @@ class Command(BaseCommand):
             [admin, member, outsider, coordinator, fc],
         )
 
-        seed_jump_planner(member)
         seed_standings(admin, fc)
         seed_jump_planner(member, cyno_pilots=[fc, admin])
 
