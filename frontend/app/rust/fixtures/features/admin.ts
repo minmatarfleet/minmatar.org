@@ -76,7 +76,7 @@ export const admin_requests: ManageRequestRow[] = [
 ]
 
 const route = (id: number, title: string, now: number, asked_from = now) =>
-    ({ id, title, now, asked_from, new: asked_from + 50, unit: 'ISK per m³', exists: true, hidden: false, outcome: 'asked' })
+    ({ id, title, now, asked_from, new: asked_from + 50, unit: 'ISK per m³', exists: true, hidden: false, outcome: 'asked', why: null })
 
 /** Three freight rates, one of which moved after the pilot asked. */
 export const admin_request: ManageRequest = {
