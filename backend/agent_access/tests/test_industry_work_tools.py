@@ -6,6 +6,7 @@ import uuid
 from django.contrib.auth.models import User
 
 from agent_access.tests.test_change_tools import ChangeCase
+from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EveCharacterSkill
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
@@ -249,6 +250,7 @@ class BuildPlanTest(ChangeCase, BatchFixtures):
         self.refused("the site said no", PLAN, **args)
         plan.refresh_from_db()
         self.assertIsNone(plan.refiner)
+        DiscordUser.objects.create(id=77, discord_tag="Busy", user=other.user)
         RefiningHelper.objects.create(character=other, user=other.user)
         for skill_id in (3385, 3389):
             EveCharacterSkill.objects.create(
