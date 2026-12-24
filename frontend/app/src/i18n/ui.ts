@@ -12145,7 +12145,7 @@ export const ui = {
         'assets_page.find': 'Find a ship or a place',
         'assets_page.no_match': 'No ship or place matches',
         'assets_page.nothing_idle': 'Nothing sitting idle',
-        'assets_page.nothing_idle_hint': 'Everything you own is where we fly.',
+        'assets_page.nothing_idle_hint': 'You fly your ships, or keep them where we fly.',
         'assets_page.no_ships': 'No ships',
         'assets_page.no_ships_hint': 'None of your characters has a ship in a hangar.',
         'assets_page.unseen': 'We can’t see your assets',

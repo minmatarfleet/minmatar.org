@@ -48,6 +48,8 @@ AMAMAKE, HEK, DAL = 30002537, 30002053, 30002526
 KEEPSTAR = 1_022_167_642_188
 HEK_STATION, DAL_STATION = 60_005_686, 60_004_588
 TYPHOON, DRAKE, REVELATION, AEON, IBIS = 644, 24698, 19720, 23919, 601
+# A made-up id: a lancer dreadnought, which is a group of its own.
+LANCER = 77000
 LASER, OGRE = 3057, 2446
 FLEET_ALLIANCE = sorted(FL33T_MEMBER_ALLIANCE_IDS)[0]
 OUTSIDE_ALLIANCE = 1
@@ -118,6 +120,7 @@ class IdleAssetsBase(TestCase):
             (TYPHOON, "Typhoon", 27, category),
             (DRAKE, "Drake", 419, category),
             (REVELATION, "Revelation", 485, category),
+            (LANCER, "Valravn", 4594, category),
             (AEON, "Aeon", 659, category),
             (IBIS, "Ibis", 237, category),
             (LASER, "Mega Pulse Laser II", 53, modules),

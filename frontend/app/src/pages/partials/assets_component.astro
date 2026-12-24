@@ -8,6 +8,7 @@ import { get_all_assets, get_idle_assets } from '@helpers/api.minmatar.org/idle_
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
+Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 

@@ -11,6 +11,7 @@ from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.models import EveCharacter, EveCharacterAsset, EveLocation
 from fittings.models import EveFitting
 from fleets.helpers.private_fleet_discord import summary_payload
+from fleets.helpers.private_fleets import target_owner_counts
 from fleets.models import EveFleetFitting, EveFleetInvite, EveFleetShipTarget
 from fleets.test_private_fleets import (  # noqa: F401 pylint: disable=unused-import
     PrivateFleetTestBase,
@@ -201,6 +202,9 @@ class LineOwnerTests(ShipTargetTestBase):
             "get", f"/{fleet.id}/targets/{logi.id}/owners", self.strat
         )
         self.assertEqual([], response.json())
+        self.assertEqual(
+            0, target_owner_counts(fleet, {self.pilot.id})[0]["own"]
+        )
 
     def test_hidden_from_pilots_and_public_fleets(self):
         fleet = self.private_fleet()

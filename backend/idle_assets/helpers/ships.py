@@ -25,13 +25,16 @@ from fleets.models import (
     EveFleetInstanceMemberShipSnapshot,
 )
 from idle_assets.helpers.places import Place, Stagings, places
+from intel.capitals.constants import (
+    CAPITAL_GROUP_IDS as ALL_CAPITAL_GROUP_IDS,
+)
 from market.helpers.pricing import get_prices_by_type_id
 
 IDLE_AFTER = timedelta(days=90)
-# Dreadnoughts, carriers and force auxiliaries.
-CAPITAL_GROUP_IDS = frozenset({485, 547, 1538})
 # Supercarriers and titans: only their pilot and superusers see where one is.
 SUPER_GROUP_IDS = frozenset({659, 30})
+# Dreadnoughts, lancers too, carriers and force auxiliaries.
+CAPITAL_GROUP_IDS = frozenset(ALL_CAPITAL_GROUP_IDS) - SUPER_GROUP_IDS
 # Corvettes, capsules and shuttles: nothing to move or to sell.
 WORTHLESS_GROUP_IDS = frozenset({237, 29, 31})
 

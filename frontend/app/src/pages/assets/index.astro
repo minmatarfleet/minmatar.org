@@ -11,6 +11,7 @@ import { ASSETS_COVER, ASSETS_PATH } from '@helpers/idle_assets'
 import { assets_tabs } from '@helpers/page_tabs'
 import { get_request_user } from '@helpers/request_user'
 
+Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return login_redirect(Astro)
 if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()

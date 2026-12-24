@@ -149,7 +149,7 @@ def seed_idle_assets(buyer: User) -> User:
                 here_since=timezone.now(),
             )
 
-    order = FittingBuyOrder.objects.create(owner=buyer)
+    order = FittingBuyOrder.objects.create(owner=buyer, stock_paste="")
     for module, have, need in (("neut", 18, 60), ("drones", 40, 25)):
         type_id = MODULES[module][0]
         FittingBuyOrderItem.objects.create(

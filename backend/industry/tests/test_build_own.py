@@ -608,7 +608,9 @@ class StoreStockTestCase(OwnFixtures):
 
     def test_what_an_open_fitting_order_needs_is_kept_too(self):
         # Nothing is built from the hull, but someone is buying it.
-        order = FittingBuyOrder.objects.create(owner=self.builder.user)
+        order = FittingBuyOrder.objects.create(
+            owner=self.builder.user, stock_paste=""
+        )
         item = FittingBuyOrderItem.objects.create(
             order=order, eve_type=self.hull, needed_qty=5, buy_qty=5
         )

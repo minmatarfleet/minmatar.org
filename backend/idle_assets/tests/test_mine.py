@@ -21,6 +21,7 @@ from idle_assets.tests.base import (
     HEK_STATION,
     IBIS,
     KEEPSTAR,
+    LANCER,
     LASER,
     MILLION,
     OGRE,
@@ -89,6 +90,12 @@ class IdleShipsTests(IdleAssetsBase):
         self.assertFalse(card["is_capital"])
         self.assertEqual(100_000, card["m3"])
         self.assertEqual(400 * MILLION, card["worth"])
+
+    def test_a_lancer_is_a_capital(self):
+        self.doctrine(LANCER, self.staging)
+        self.own(self.pilot, LANCER, HEK_STATION)
+        (card,) = self.read("/mine", self.pilot)["bring"]
+        self.assertTrue(card["is_capital"])
 
     def test_a_deployments_doctrine_goes_to_the_deployment(self):
         deployment = EveLocation.objects.create(
@@ -249,6 +256,7 @@ class NeededItemsTests(IdleAssetsBase):
         order = FittingBuyOrder.objects.create(
             owner=owner,
             status=status,
+            stock_paste="",
             created_at=timezone.now() - timedelta(days=days_ago),
         )
         for name, quantity in needs.items():
@@ -290,6 +298,23 @@ class NeededItemsTests(IdleAssetsBase):
         self.assertEqual("Mira Tash", contract["character_name"])
         self.assertEqual("Amamake - Test Keepstar", contract["station"])
         self.assertEqual(40 * 3_600_000, contract["isk"])
+
+    def test_an_order_nobody_works_on_buys_nothing(self):
+        self.stock(self.pilot, LASER, 40)
+        order = self.order(self.buyer, laser=600)
+        rows = FittingBuyOrder.objects.filter(pk=order.pk)
+        for change in (
+            # The buyer hasn't said yet what they have.
+            {"stock_paste": None},
+            {"updated_at": timezone.now() - timedelta(days=31)},
+        ):
+            with self.subTest(change):
+                rows.update(stock_paste="", updated_at=timezone.now())
+                self.assertEqual(
+                    1, len(self.read("/mine", self.pilot)["items"])
+                )
+                rows.update(**change)
+                self.assertEqual([], self.read("/mine", self.pilot)["items"])
 
     def test_never_more_than_the_orders_need(self):
         other = self.make_pilot("Halla Brenn", 105, listed=False)
