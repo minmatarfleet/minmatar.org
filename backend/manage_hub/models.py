@@ -107,6 +107,10 @@ class AssistantRequestChange(models.Model):
     # The value when it was asked, and the one asked for.
     old = models.JSONField(null=True)
     new = models.JSONField(null=True)
+    # What the assistant gave for it: "reason", "answers", "evidence",
+    # "effect" and "warning" (agent_access/setting_tools.py). Null: a row the
+    # release before wrote during a deploy.
+    why = models.JSONField(default=dict, blank=True, null=True)
     outcome = models.CharField(
         max_length=16, choices=Outcome.choices, default=Outcome.ASKED
     )
