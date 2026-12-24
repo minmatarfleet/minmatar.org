@@ -8,6 +8,9 @@ who may open the same screen on the site.
 
 from __future__ import annotations
 
+from django.utils import timezone
+from django.utils.text import slugify
+
 from creators.models import CreatorItem
 from creators.moderation import ModerationItemRequest, update_item
 from esi_health.router import get_pilots, post_messages
@@ -409,10 +412,12 @@ SURVEY_ACTIONS = {
 
 def _questions(value: str, saved: list[dict]) -> list[dict]:
     """One a line, as `_question_line` writes it. A line that didn't change
-    is the saved question as it is; one the survey already has keeps its key,
-    and with it its answers, and its help unless there is a new one."""
+    is the saved question as it is. Answers belong to a question's key, so a
+    reworded question keeps them by keeping its key at the end of the line,
+    and one with the same words has them anyway."""
     lines = {_question_line(row): row for row in saved}
     known = {row["label"]: row for row in saved}
+    by_key = {row["key"]: row for row in saved}
     found = []
     for line in value.splitlines():
         line = line.strip()
@@ -422,17 +427,23 @@ def _questions(value: str, saved: list[dict]) -> list[dict]:
             found.append(lines[line])
             continue
         parts = [part.strip() for part in line.split("|")]
-        if not 2 <= len(parts) <= 5 or parts[0] not in QUESTION_TYPES:
+        if not 2 <= len(parts) <= 6 or parts[0] not in QUESTION_TYPES:
             raise misfit(
                 "questions is one question a line: type | question | "
-                "choice; choice | required | help. The types are "
+                "choice; choice | required | help | key. The types are "
                 f"{', '.join(QUESTION_TYPES)}."
             )
-        kind, label, choices, required, more = parts + [""] * (5 - len(parts))
-        before = known.get(label, {})
+        kind, label, choices, required, more, key = parts + [""] * (
+            6 - len(parts)
+        )
+        if key and key not in by_key:
+            raise misfit(f"{key} isn't the key of a question it has.")
+        before = by_key.get(key) or known.get(label, {})
         found.append(
             {
-                "key": before.get("key", ""),
+                # As the site makes one.
+                "key": before.get("key")
+                or slugify(label).replace("-", "_")[:40],
                 "type": kind,
                 "label": label,
                 "help": more or before.get("help", ""),
@@ -455,8 +466,9 @@ def _question_line(row: dict) -> str:
             "; ".join(row.get("choices") or []),
             "required" if row.get("required") else "",
             row.get("help") or "",
+            row["key"],
         )
-    ).rstrip(" |")
+    )
 
 
 def _question_lines(rows: list[dict]) -> list[str]:
@@ -515,7 +527,7 @@ def _plan_survey(user, args: dict) -> Plan:
         }
 
     survey = row()
-    changes, body = {}, {}
+    changes, body, to_read = {}, {}, ""
     if verb == "edit":
         changes = body = given(args, "title")
         body = dict(changes)
@@ -529,6 +541,14 @@ def _plan_survey(user, args: dict) -> Plan:
                 args["questions"], survey["spotlight_questions"]
             )
             changes["questions"] = _question_lines(asked)
+            kept = {row["key"] for row in asked}
+            gone = [
+                row["label"]
+                for row in survey["spotlight_questions"]
+                if row["key"] not in kept
+            ]
+            if gone:
+                to_read = "Taken off, with their answers: " + "; ".join(gone)
             body["spotlight_questions"] = [
                 body_of(SpotlightQuestionInput, **question)
                 for question in asked
@@ -536,6 +556,8 @@ def _plan_survey(user, args: dict) -> Plan:
     else:
         status = STATUS_OPEN if verb == "open" else STATUS_CLOSED
         changes = body = {"status": status}
+        if verb == "open":
+            to_read = "\n".join(saved()["questions"])
     return edit(
         f"The survey {survey['title']}",
         saved,
@@ -547,6 +569,7 @@ def _plan_survey(user, args: dict) -> Plan:
             payload=UpdateCampaignRequest(**body),
         ),
         in_full=True,
+        more_to_read=to_read,
         about={"it_will_be": changes},
         text="\n".join(given(args, "title", "questions").values()),
     )
@@ -590,6 +613,13 @@ def _plan_message(user, args: dict) -> Plan:
             raise SiteRefused(f"{names[user_id]} is on leave.")
         if not row["discord_linked"]:
             raise SiteRefused(f"{names[user_id]} has no Discord linked.")
+        again = row["next_message_at"]
+        if again and again > timezone.now():
+            # The site would leave them out without a word.
+            raise SiteRefused(
+                f"{names[user_id]} was messaged lately, and can be again "
+                f"from {eve_time(again)}."
+            )
     before = {i: row["last_messaged"] for i, row in chosen.items()}
     # Whoever approves it sees who gets it.
     after = f"messaged: {', '.join(names.values())}"
@@ -747,8 +777,8 @@ CONTENT_TOOLS = (
             "closes_at": text("For edit: EVE time, 2027-01-05 20:00.", 40),
             "questions": text(
                 "For edit: every extra question, one a line: type | question "
-                "| choice; choice | required | help. One left out is taken "
-                "off. "
+                "| choice; choice | required | help | key. One left out is "
+                "taken off. The key keeps a reworded question's answers. "
                 f"Types: {', '.join(QUESTION_TYPES)}.",
                 8000,
             ),

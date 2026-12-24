@@ -282,6 +282,22 @@ class SurveyTest(ContentCase):
             ],
         )
         self.assertEqual(found.closes_at.hour, 12)
+        plan = tool(survey).plan(
+            self.pilot,
+            {
+                "action": "edit",
+                "questions": "agree | Is it any fun? | | required | | old_key",
+                **named,
+            },
+        )
+        self.assertIn("Taken off, with their answers: Where", plan.after)
+        plan.save()
+        self.assertEqual(plan.now(), plan.after)
+        found.refresh_from_db()
+        [row] = found.spotlight_questions
+        self.assertEqual(
+            (row["key"], row["label"]), ("old_key", "Is it any fun?")
+        )
         self.applied(survey, self.pilot, action="open", **named)
         self.applied(survey, self.pilot, action="close", **named)
 
@@ -311,6 +327,7 @@ class ReconnectTest(ContentCase):
             "on_leave": False,
             "discord_linked": True,
             "last_messaged": None,
+            "next_message_at": None,
             **more,
         }
 
@@ -319,6 +336,11 @@ class ReconnectTest(ContentCase):
             self.row(1, "One"),
             self.row(2, "Two", on_leave=True),
             self.row(3, "Three", discord_linked=False),
+            self.row(
+                5,
+                "Five",
+                next_message_at=timezone.now() + timedelta(days=1),
+            ),
         ]
         plan = tool("message_pilots_to_reconnect").plan
         calls = []
@@ -336,7 +358,7 @@ class ReconnectTest(ContentCase):
             made.save()
             self.assertEqual(calls[-1][1]["payload"].user_ids, [1])
             self.assertEqual(made.now(), made.after)
-            for name in ("Two", "Three", "Four", " "):
+            for name in ("Two", "Three", "Four", "Five", " "):
                 with self.subTest(name=name), self.assertRaises(Exception):
                     plan(self.pilot, {"action": "send", "pilots": name})
 

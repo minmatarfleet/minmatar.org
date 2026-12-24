@@ -517,13 +517,27 @@ def _class_changes(args: dict) -> dict:
     return changes
 
 
+def _class_text(row: dict) -> str:
+    """A whole class, for the chief who approves it."""
+    row = {**row, "requirements": _requirement_lines(row["requirements"])}
+    return "\n".join(
+        f"{name}: {whole(row[name])}"
+        for name in (
+            "title",
+            "summary",
+            "outline",
+            "minutes",
+            "where",
+            "requirements",
+        )
+    )
+
+
 def _plan_new_class(user, args: dict) -> Plan:
     # Refuses whoever may not see the managers' list.
     site_calls.call(user, get_admin)
     values = _class_changes(args)
     title = need(values, "title", "create")
-
-    after = "\n".join(f"{n}: {whole(v)}" for n, v in values.items())
 
     def now() -> str:
         found = MentorClass.objects.filter(title=title).exists()
@@ -532,13 +546,13 @@ def _plan_new_class(user, args: dict) -> Plan:
     body = dict(values)
     if "requirements" in args:
         body["requirements"] = _requirements(args["requirements"])
+    payload = MentorClassBody(**body)
+    after = "a draft\n" + _class_text(payload.dict())
     return Plan(
         target=f"A class called {title}",
         before=now(),
         after=after,
-        save=lambda: site_calls.call(
-            user, post_class, payload=MentorClassBody(**body)
-        ),
+        save=lambda: site_calls.call(user, post_class, payload=payload),
         now=now,
         about={"it_will_be": values, "status": "A draft, until published."},
         text="\n".join(str(v) for v in values.values()),
@@ -568,6 +582,8 @@ def _plan_class(user, args: dict) -> Plan:
                 class_id=mentor_class.pk,
                 payload=MentorClassStatusBody(status=status),
             ),
+            in_full=True,
+            more_to_read=_class_text(now) if verb == "publish" else "",
         )
 
     def read() -> dict:

@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from agent_access import help_ticket_tools, task_tools
 from agent_access.discord_api import AgentDiscordError
+from agent_access.rules import RuleRefused
 from agent_access.site_calls import SiteRefused
 from agent_access.tests.test_change_tools import ChangeCase
 from discord.models import DiscordUser
@@ -55,6 +56,20 @@ class GiveTaskTest(LeaderCase):
             (self.recruit, self.pilot, due, "All ten of them"),
         )
         self.assertIn("All ten of them", plan.text)
+
+    def test_the_date_and_the_stage_are_the_ones_saved(self):
+        base = {"action": "give", "to": "pilot 9300", "title": "Move"}
+        project = Project.objects.create(name="Haul", lead=self.pilot)
+        for more in (
+            {"when": "this_week", "due_date": "2099-01-05"},
+            {"when": "date"},
+            {"stage_id": 1},
+            {"project_id": project.pk, "stage_id": 999},
+        ):
+            with self.subTest(more), self.assertRaises(RuleRefused):
+                GIVE.plan(self.pilot, {**base, **more})
+        plan = self.applied(**base, project_id=project.pk)
+        self.assertIn("in the project “Haul”", plan.after)
 
     def test_someone_the_pilot_does_not_lead_is_not_found(self):
         with self.assertRaises(Exception) as caught:

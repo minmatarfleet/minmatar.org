@@ -7,7 +7,7 @@ from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
-from learning.models import MentorClass
+from learning.models import Certificate, MentorClass, UserCertificateAward
 from manage_hub.models import AssistantRequest
 from surveys.models import SurveyCampaign
 from taskboard.models import Task
@@ -120,6 +120,30 @@ class ChangeClassWaitsTest(WaitingCase):
             (made.author, made.status),
             (self.chief, MentorClass.STATUS_DRAFT),
         )
+
+    def test_a_name_that_fits_someone_else_since_is_refused(self):
+        Certificate.objects.create(slug="basics", title="Tackle basics")
+        stu = self.member("stu")
+        self.main_in(stu, 9400, 98000009)
+        args = {
+            "action": "give",
+            "certificate": "Tackle",
+            "pilot": "Pilot 9400",
+            "note": "Taught it for a year",
+        }
+        preview = self.preview("change_certificate_award", **args)
+        request = self.filed("change_certificate_award", **args)
+        Certificate.objects.create(slug="tackle", title="Tackle")
+        self.refused(
+            "one clear target",
+            "change_certificate_award",
+            **args,
+            **self.confirmed(preview),
+        )
+        [row] = self.page(request, self.chief).json()["changes"]
+        self.assertFalse(row["exists"])
+        self.assertEqual(self.approve(request, self.chief).status_code, 409)
+        self.assertFalse(UserCertificateAward.objects.exists())
 
 
 class SurveyWaitsTest(WaitingCase):

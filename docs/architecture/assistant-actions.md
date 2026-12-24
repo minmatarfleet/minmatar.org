@@ -120,7 +120,8 @@ Action(("Did the pilot agree to the text?",), approver=THE_PILOT)
 - Confirming the preview files one request at once, with no draft, and answers with its page. A pilot gets no message about their own.
 - **The plan is worked out again as the person who approves**, so it must read only its arguments and what is saved. `before` and
   `after` are what they see: put the whole text in `after`, and make both the same each time while nothing has changed.
-  `target` names one item, because one request waits for each.
+  `target` names one item, because one request waits for each. It is compared too: when the words
+  the assistant typed fit someone else by then, the approval is refused.
 - **Nothing is tried out by saving it.** A Discord message can't be taken back, so put the checks the pilot should hear about in the plan.
 - The request is closed before `plan.save` runs, so it is done once. If the site refuses, the request waits again. If the save breaks,
   the request stays closed and the approver is told to look at what was done.

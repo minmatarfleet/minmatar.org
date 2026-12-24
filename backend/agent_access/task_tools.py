@@ -44,6 +44,25 @@ GIVE_ACTIONS = {
 }
 
 
+def _project_named(user, args: dict) -> str:
+    """The project and stage a task goes in, by name."""
+    if "project_id" not in args:
+        if "stage_id" in args:
+            raise misfit("stage_id goes with project_id.")
+        return ""
+    project = site_calls.call(user, get_project, project_id=args["project_id"])
+    where = f"in the project “{project['name']}”"
+    if "stage_id" not in args:
+        return where
+    stages = {row["id"]: row["name"] for row in project["stages"]}
+    if args["stage_id"] not in stages:
+        raise misfit(
+            "stage_id is one of this project's: "
+            + ", ".join(f"{i} ({name})" for i, name in stages.items())
+        )
+    return f"{where}, stage {stages[args['stage_id']]}"
+
+
 def _plan_give(user, args: dict) -> Plan:
     title = need(args, "title", "give").strip()
     wanted = need(args, "to", "give").strip()
@@ -70,12 +89,17 @@ def _plan_give(user, args: dict) -> Plan:
             "user_id": None,
         }
     )
+    usual = Task.WHEN_DATE if due else Task.WHEN_THIS_WEEK
+    soon = args.get("when", usual)
+    if (soon == Task.WHEN_DATE) != bool(due):
+        raise misfit(f"due_date goes with when {Task.WHEN_DATE}, and only it.")
+    where = _project_named(user, args)
     payload = body_of(
         TaskCreateRequest,
         title=title,
         assignee_id=who["user_id"] if kind == "pilot" else None,
         screen=who["screen"] if kind == "team" else "",
-        when=args.get("when", Task.WHEN_DATE if due else Task.WHEN_THIS_WEEK),
+        when=soon,
         due_date=due,
         body=body,
         link_url=link,
@@ -91,7 +115,7 @@ def _plan_give(user, args: dict) -> Plan:
             f"given, {due.isoformat() if due else when}",
             body,
             link,
-            (f"in project {payload.project_id}" if payload.project_id else ""),
+            where,
         )
         if part
     )

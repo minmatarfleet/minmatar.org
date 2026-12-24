@@ -409,6 +409,14 @@ def _save(tool: ChangeTool, principal, args: dict, offered: Callable) -> dict:
             "read that, and if the change still makes sense, preview it "
             "again.",
         )
+    if change.target != plan.target[:200]:
+        # A name may fit someone else since: a new pilot, a new topic.
+        raise RuleRefused(
+            ONE_TARGET,
+            f"The preview was for {change.target}. The same words now mean "
+            f"{plan.target}.",
+            f"preview {tool.name} again and check who or what it names.",
+        )
     if (change.before, change.after) != (plan.before, plan.after):
         raise RuleRefused(
             CURRENT_VALUE,

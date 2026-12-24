@@ -163,7 +163,12 @@ def _sync_class(user, mentor_class, rows) -> None:
 
 
 def _mentor_title(profile) -> str:
-    return f"Mentors, {profile.user.username}"
+    # pylint: disable=import-outside-toplevel
+    from eveonline.helpers.characters import user_primary_character
+
+    main = user_primary_character(profile.user)
+    name = main.character_name if main else profile.user.username
+    return f"Mentors, {name}"
 
 
 def _price_history_actor(user, currency) -> None:
