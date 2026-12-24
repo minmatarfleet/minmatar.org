@@ -1,5 +1,7 @@
 """Admin › Changes: every settings save is listed, and can be put back."""
 
+from unittest.mock import patch
+
 from django.apps import apps
 from django.contrib.auth.models import User
 from django.db import connection
@@ -20,9 +22,17 @@ from eveonline.models import (
 )
 from eveuniverse.models import EveCategory, EveGroup, EveType
 from freight.models import FreightChangeLog, FreightSettings
+from groups.helpers.feature_access import FEATURE_DEFINITIONS
 from industry.models import IndustryLoyaltyPoint
-from manage_hub.changes import MOVED, SETTINGS, UNDONE, removed, saving
-from manage_hub.screens import SCREENS
+from manage_hub.changes import (
+    MOVED,
+    NOT_YOURS,
+    SETTINGS,
+    UNDONE,
+    removed,
+    saving,
+)
+from manage_hub.screens import SCREENS, save_feature
 from manage_hub.settings_list import CORPORATION, TRIBE_GROUP
 from manage_hub.tests import ManageApiTestCase
 from market.models import EveMarketItemExpectation
@@ -298,6 +308,54 @@ class ChangesTestCase(ManageApiTestCase):
                 currency.volume_discounts.values_list("from_lp", "isk_per_lp")
             ),
         )
+
+    def _lp_change(self):
+        currency = IndustryLoyaltyPoint.objects.first()
+        currency.volume_discounts.all().delete()
+        currency.default_isk_per_lp, currency.sell_isk_per_lp = 800, 900
+        currency.save()
+        with saving(self.root, currency):
+            currency.default_isk_per_lp = 850
+            currency.save()
+        return currency
+
+    def test_lp_staff_who_cannot_save_prices_cannot_undo_them(self):
+        currency = self._lp_change()
+        self.user.is_staff = True
+        self.user.save()
+        [row] = self.changes(self.user)
+        self.assertEqual("lp_desk", row["screen"])
+        self.assertFalse(row["can_undo"])
+        response = self.undo(row["id"], self.user)
+        self.assertEqual(409, response.status_code)
+        self.assertEqual(NOT_YOURS, response.json()["detail"])
+        currency.refresh_from_db()
+        self.assertEqual(850, currency.default_isk_per_lp)
+
+    def test_undo_asks_the_rule_of_the_save_not_of_the_screen(self):
+        """The site's gates can still read the older permissions."""
+        EveBuybackSettings.load()
+        self.grant(self.user, "buyback.change_evebuybacksettings")
+        body = {"surplus_jita_buy": 0.6}
+        self.patch("/buyback/manage/settings", body)
+        [row] = self.changes(self.user)
+        for allowed in (False, True):
+            with patch(
+                "groups.helpers.feature_access.can_use_feature",
+                side_effect=lambda user, code, ok=allowed, **kwargs: ok
+                and code == "buyback.manage",
+            ):
+                [row] = self.changes(self.user)
+                self.assertEqual(allowed, row["can_undo"])
+                response = self.undo(row["id"], self.user)
+                self.assertEqual(200 if allowed else 409, response.status_code)
+
+    def test_every_setting_has_a_rule_for_saving_it(self):
+        for key, setting in SETTINGS.items():
+            if setting.screen != CORPORATION:
+                self.assertIn(
+                    save_feature(setting.screen), FEATURE_DEFINITIONS, key
+                )
 
     def test_undo_never_sells_lp_for_less_than_we_pay(self):
         currency = IndustryLoyaltyPoint.objects.first()

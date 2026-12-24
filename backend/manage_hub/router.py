@@ -92,6 +92,7 @@ def _change_responses(entries, user) -> list[ChangeResponse]:
             user_id__in={entry.user_id for entry in entries}
         ).select_related("primary_character")
     }
+    rights = changes.SaveRights(user)
     rows = []
     for entry in entries:
         main = players.get(entry.user_id)
@@ -107,7 +108,7 @@ def _change_responses(entries, user) -> list[ChangeResponse]:
                 changes=entry.changes or [],
                 user_name=main.character_name if main else name,
                 character_id=main.character_id if main else None,
-                can_undo=changes.can_undo(user, entry),
+                can_undo=changes.can_undo(user, entry, rights),
                 undone=changes.was_undone(entry),
             )
         )

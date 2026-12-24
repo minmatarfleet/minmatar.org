@@ -34,6 +34,8 @@ campaign they created changes it on its own page: the list is for people who can
 
 ## Undo
 
+- It asks what the setting's own save endpoint asks (`SaveRights` in `changes.py`, `save_feature` in `screens.py`). Seeing
+  a change isn't enough: a screen can open for people who may not save on it, such as LP desk staff.
 - It writes back only the fields that change moved, and adds a line of its own, which can be undone too.
 - It is refused when one of those fields changed again since, when the row is gone, and when it was undone already. The change
   and its row are locked, so two people pressing Undo at once undo it once.

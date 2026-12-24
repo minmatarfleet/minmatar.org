@@ -40,6 +40,7 @@ GONE = "That no longer exists."
 MOVED = "It changed again since, so it stays."
 UNDONE = "That was already put back."
 KEPT = "This change can't be undone."
+NOT_YOURS = "You can't change this setting."
 
 
 class UndoRefused(Exception):
@@ -239,8 +240,53 @@ def visible_changes(user):
     )
 
 
-def can_undo(user, entry: AuditEntry) -> bool:
+class SaveRights:
+    """Which settings this person may save, asked the way the save endpoints
+    ask. Seeing a change isn't enough to undo it. One object answers for a
+    whole page of changes."""
+
+    def __init__(self, user):
+        self.user = user
+        self._answers: dict = {}
+
+    def allow(self, screen: str, corporation_id: Optional[int]) -> bool:
+        if self.user.is_superuser:
+            return True
+        key = (screen, corporation_id)
+        if key not in self._answers:
+            self._answers[key] = self._ask(screen, corporation_id)
+        return self._answers[key]
+
+    def _ask(self, screen: str, corporation_id: Optional[int]) -> bool:
+        # The settings screens import this module, and these import theirs.
+        # pylint: disable=import-outside-toplevel
+        from eveonline.helpers.corporations.permissions import (
+            can_edit_corporation_settings,
+        )
+        from eveonline.models import EveCorporation
+        from groups.helpers.feature_access import can_use_feature
+        from manage_hub.screens import save_feature
+
+        if screen != CORPORATION:
+            return can_use_feature(self.user, save_feature(screen))
+        corporation = EveCorporation.objects.filter(
+            corporation_id=corporation_id
+        ).first()
+        return corporation is not None and can_edit_corporation_settings(
+            self.user, corporation
+        )
+
+
+def can_undo(
+    user, entry: AuditEntry, rights: Optional[SaveRights] = None
+) -> bool:
     """Whether to offer Undo. ``undo`` checks again, with the row locked."""
+    return _undoable(user, entry) and (rights or SaveRights(user)).allow(
+        entry.screen, entry.corporation_id
+    )
+
+
+def _undoable(user, entry: AuditEntry) -> bool:
     setting = SETTINGS.get(entry.target_type)
     if setting is None or entry.target_id is None or was_undone(entry):
         return False
@@ -272,8 +318,10 @@ def undo(user, entry_id: int) -> AuditEntry:
         entry = AuditEntry.objects.select_for_update().get(pk=entry_id)
         if was_undone(entry):
             raise UndoRefused(UNDONE)
-        if not can_undo(user, entry):
+        if not _undoable(user, entry):
             raise UndoRefused(KEPT)
+        if not can_undo(user, entry):
+            raise UndoRefused(NOT_YOURS)
         try:
             # Its own savepoint, so a refused write leaves the transaction
             # usable.

@@ -106,6 +106,8 @@ class Screen:
     gate: str = ""
     # A key of CHECKS: the backend answer the page itself asks for.
     check: str = ""
+    # The feature its save endpoints ask for, when it isn't the gate's.
+    saves_with: str = ""
     # Whether its managers are a team that tasks can be assigned to
     # (taskboard/teams.py). A team member may assign tasks widely, so a
     # screen doesn't become one just by being listed here.
@@ -129,7 +131,12 @@ SCREENS: tuple[Screen, ...] = (
     Screen("srp_amounts", "ships", gate="srp.programs.manage"),
     Screen("freight_routes", "market", gate="freight.manage"),
     Screen("buyback", "market", gate="buyback.manage"),
-    Screen("lp_desk", "market", check="lp_desk"),
+    Screen(
+        "lp_desk",
+        "market",
+        check="lp_desk",
+        saves_with="industry.loyalty.settings",
+    ),
     Screen("market_hubs", "market", gate="market.manage"),
     Screen(
         "industry_settings",
@@ -189,6 +196,13 @@ class GateEvaluator:
         if screen.check:
             return bool(CHECKS[screen.check](self.user))
         return self.allows(screen.gate)
+
+
+def save_feature(screen_key: str) -> str:
+    """The feature the screen's save endpoints ask for. Opening a screen can
+    take less: the site's gates may still read the older permissions."""
+    screen = next(row for row in SCREENS if row.key == screen_key)
+    return screen.saves_with or GATES[screen.gate].feature
 
 
 def _signed_in(user) -> bool:
