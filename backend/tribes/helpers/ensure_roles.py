@@ -25,9 +25,13 @@ def ensure_tribe_roles() -> dict[str, int]:
     created = 0
     for tribe in Tribe.objects.filter(is_active=True, group=None):
         created += _create_role(tribe)
+    # A paused external Discord still counts as having one.
     for tribe_group in TribeGroup.objects.filter(
-        is_active=True, tribe__is_active=True, group=None
-    ).exclude(external_guild__is_active=True):
+        is_active=True,
+        tribe__is_active=True,
+        group=None,
+        external_guild=None,
+    ):
         created += _create_role(tribe_group)
     given, failed = _give_missing_roles()
     return {"created": created, "given": given, "failed": failed}
@@ -40,7 +44,8 @@ def _create_role(owner: Tribe | TribeGroup) -> bool:
         free_name(owner.name)
         with transaction.atomic():
             locked = type(owner).objects.select_for_update().get(pk=owner.pk)
-            if locked.group_id is not None:
+            # Linked, or renamed to a name that wasn't checked, meanwhile.
+            if locked.group_id is not None or locked.name != owner.name:
                 return False
             locked.group = new_auth_group(locked.name)
             locked.save(update_fields=["group"])

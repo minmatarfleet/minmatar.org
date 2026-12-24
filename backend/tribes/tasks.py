@@ -162,7 +162,7 @@ def ensure_tribe_chiefs_have_group_memberships():
     _ensure_chief_memberships()
 
 
-@app.task()
+@app.task(exclusive=True)
 def ensure_tribe_discord_roles():
     """Hourly: make missing tribe and group roles and give them to members."""
     return ensure_tribe_roles()

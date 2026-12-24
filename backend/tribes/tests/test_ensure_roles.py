@@ -90,11 +90,25 @@ class EnsureTribeRolesTests(TestCase):
             member_role_id=78,
         )
 
-        ensure_tribe_discord_roles()
+        for is_active in (True, False):
+            with self.subTest(is_active=is_active):
+                TribeExternalGuild.objects.update(is_active=is_active)
+                ensure_tribe_discord_roles()
+                fishers.refresh_from_db()
+                self.assertIsNone(fishers.group)
+                self.assertEqual(self._names(member), {"Tribe - Field"})
 
-        fishers.refresh_from_db()
-        self.assertIsNone(fishers.group)
-        self.assertEqual(self._names(member), {"Tribe - Field"})
+    def test_group_renamed_during_the_name_check_waits_for_the_next_run(self):
+        lookouts = self._group()
+
+        def rename():
+            TribeGroup.objects.filter(pk=lookouts.pk).update(name="Officers")
+            return []
+
+        self.get_roles.side_effect = rename
+
+        self.assertEqual(ensure_tribe_discord_roles()["created"], 0)
+        self.assertFalse(Group.objects.filter(name="Officers").exists())
 
     def test_archived_tribes_and_groups_are_left_alone(self):
         archived = self._group(is_active=False)
