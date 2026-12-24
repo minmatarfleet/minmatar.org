@@ -74,8 +74,11 @@ A tool has sections, and each section is one of the website's own endpoint funct
 answer and the refusal are the site's, and a new section needs no new rule. The answer then goes through `site_calls.clean`:
 
 - **Private fleets and undisclosed campaigns are taken out**, for everyone, including their creator and superusers. Asking for one by
-  id or slug answers as if it didn't exist. A total next to a row that was taken out is blanked.
-- **Text a person wrote is marked**, as `{"written_by_a_person": "..."}`. The fields are `WRITTEN_FIELDS`: add a new free-text field there.
+  id or slug answers as if it didn't exist. A thing linked to an undisclosed campaign stays without the link, and the campaign's name is
+  taken out of sentences. A total next to a row that was taken out is blanked, and a count that includes private fleets is left out
+  (`Section.without`): check a new section's numbers for one.
+- **Text a person wrote is marked**, as `{"written_by_a_person": "..."}`. The fields are `WRITTEN_FIELDS`: a test fails for a field that
+  looks like free text and isn't there.
 - **A long answer is cut** to about 60,000 characters, and says what was left out. `contains` and `skip` read the rest.
 
 To add a section, import the endpoint function and add a `Section`. `test_read_tools.py` runs every section, and fails for one that writes.

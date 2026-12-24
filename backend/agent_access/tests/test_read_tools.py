@@ -2,6 +2,8 @@
 assistant is never told."""
 
 import json
+import re
+import typing
 from datetime import timedelta
 from unittest import mock
 
@@ -17,7 +19,8 @@ from agent_access.models import (
     AgentPilotCall,
 )
 from agent_access.tests.pilot_helpers import PilotTestCase
-from campaigns.models import Campaign, CampaignStatus
+from battlereports.models import BattleReport
+from campaigns.models import Campaign, CampaignBattle, CampaignStatus
 from fleets.models import EveFleet, EveFleetAudience
 from groups.helpers.feature_access import clear_feature_cache
 from tribes.models import Tribe, TribeGroup
@@ -258,25 +261,77 @@ class NeverToldTest(ReadCase):
                         site_calls.NOT_FOUND,
                     )
 
-    def test_rows_that_name_a_hidden_thing_go_and_so_does_the_total(self):
-        admin = self.superuser()
-        fleet = self.fleet(admin, invite_only=True)
-        campaign = self.campaign(undisclosed=True)
+    def test_rows_about_a_private_fleet_go_and_so_does_the_total(self):
+        fleet = self.fleet(self.superuser(), invite_only=True)
         rows = [
             {"id": 1, "fleet_id": fleet.id},
             {"id": 2, "url": f"https://my.minmatar.org/fleets/{fleet.id}/"},
-            {"id": 3, "campaign_id": campaign.id},
-            {"id": 4, "url": f"/campaigns/{campaign.slug}/"},
-            {"id": 5, "fleet": {"id": fleet.id, "name": "Secret"}},
-            {"id": 6, "fleet_id": None},
+            {"id": 3, "fleet": {"id": fleet.id, "name": "Secret"}},
+            {"id": 4, "fleet_id": None},
         ]
         self.assertEqual(
-            site_calls.clean({"items": rows, "total": 6}),
+            site_calls.clean({"items": rows, "total": 4}),
+            {"items": [{"id": 3, "fleet": None}, rows[3]], "total": None},
+        )
+
+    def test_a_thing_linked_to_an_undisclosed_campaign_loses_the_link(self):
+        """It stays: the site shows it to pilots who can't see the campaign."""
+        admin = self.superuser()
+        campaign = self.campaign(undisclosed=True)
+        fleet = self.fleet(admin, campaign=campaign)
+        data = self.data(self.token(admin), "get_fleet", fleet_id=fleet.id)
+        self.assertEqual(data["id"], fleet.id)
+        self.assertIsNone(data["campaign_id"])
+        self.assertIsNone(data["campaign_slug"])
+        self.assertEqual(
+            site_calls.clean({"url": f"/campaigns/{campaign.slug}/"}),
+            {"url": None},
+        )
+
+    def test_an_undisclosed_campaigns_name_is_taken_out_of_text(self):
+        campaign = self.campaign(undisclosed=True, name="Providence")
+        summary = f"Linked the deployment to {campaign.name}"
+        self.assertEqual(
+            site_calls.clean({"summary": summary, "region": "Providence"}),
             {
-                "items": [{"id": 5, "fleet": None}, rows[5]],
-                "total": None,
+                "summary": {
+                    site_calls.WRITTEN: "Linked the deployment to "
+                    f"{site_calls.UNNAMED}"
+                },
+                "region": "Providence",
             },
         )
+
+    def test_a_battle_report_of_an_undisclosed_campaign_is_never_returned(
+        self,
+    ):
+        campaign = self.campaign(undisclosed=True)
+        report = BattleReport.objects.create(title="Fight · Amamake")
+        CampaignBattle.objects.create(
+            campaign=campaign,
+            battle_report=report,
+            started_at=timezone.now(),
+            ended_at=timezone.now(),
+        )
+        self.assertEqual(
+            site_calls.clean([{"slug": report.slug}, {"slug": "other"}]),
+            [{"slug": "other"}],
+        )
+
+    def test_counts_that_include_private_fleets_are_left_out(self):
+        admin = self.superuser()
+        token = self.token(admin)
+        with mock.patch(
+            "srp.endpoints.requests.get_requests_list."
+            "require_current_srp_onboarding",
+            return_value=None,
+        ):
+            claims = self.data(token, "list_srp_requests")
+        self.assertNotIn("total", claims)
+        rules = [{"rule": "fleet_invite", "waiting": 3}, {"rule": "esi"}]
+        self.assertEqual(site_calls.clean(rules), [{"rule": "esi"}])
+        trial = self.data(token, "get_my_tasks", section="trial")
+        self.assertNotIn("doctrine_fleets", json.dumps(trial))
 
 
 class AnswerTest(ReadCase):
@@ -314,6 +369,15 @@ class AnswerTest(ReadCase):
             ],
         )
 
+    def test_long_text_and_plain_lists_are_cut_too(self):
+        data = {"raw": "x" * 300_000, "ids": list(range(50_000))}
+        cut, notes = site_calls.cut_to_fit(data, limit=40_000)
+        self.assertLessEqual(len(json.dumps(cut)), 40_000)
+        self.assertIn("[cut: 300000 characters]", cut["raw"])
+        self.assertEqual(len(notes), 1)
+        with self.assertRaises(site_calls.SiteRefused):
+            site_calls.cut_to_fit({str(i): i for i in range(9999)}, 1000)
+
     def test_the_answer_of_a_call_says_it_was_cut(self):
         admin = self.superuser()
         for number in range(4):
@@ -333,7 +397,61 @@ class AnswerTest(ReadCase):
         )
 
 
+# Fields whose names look like text but whose values the site writes.
+SITE_TEXT = frozenset(
+    {
+        "activity_summary",
+        "discord_channel_text",
+        "discord_guild_text",
+        "eve_text",
+        "leading_text",
+        "rate_reason",
+        "reason_label",
+        "blocked_reason",
+        "contract_title",
+        "assets_title",
+        "reject_reason",
+        "required_items_summary",
+        "inactive_reason",
+        "decision_reason",
+        "decision_reason_label",
+    }
+)
+TEXT_NAME = re.compile(
+    r"note|reason|text|message|comment|descri|objective|summary|detail"
+    r"|title|outline|tagline|biograph|introduc"
+)
+
+
+def _string_fields(kind, seen: set):
+    for part in (kind, *typing.get_args(kind)):
+        if part is not kind:
+            yield from _string_fields(part, seen)
+        if hasattr(part, "model_fields") and part not in seen:
+            seen.add(part)
+            for name, field in part.model_fields.items():
+                if "str" in str(field.annotation):
+                    yield name
+                yield from _string_fields(field.annotation, seen)
+
+
 class SectionsTest(SimpleTestCase):
+    def test_every_text_field_is_marked_or_known_to_be_the_sites(self):
+        """A new free-text field goes in WRITTEN_FIELDS."""
+        found = set()
+        for tool in read_tools.READ_TOOLS:
+            for section in tool.sections.values():
+                operation = site_calls.operation_of(section.function)
+                model = operation.response_models.get(200)
+                if hasattr(model, "model_fields"):
+                    found |= set(_string_fields(model, set()))
+        unknown = {
+            name
+            for name in found - site_calls.WRITTEN_FIELDS - SITE_TEXT
+            if TEXT_NAME.search(name) and not name.endswith(("_id", "_url"))
+        }
+        self.assertEqual(unknown, set())
+
     def test_sections_only_call_endpoints_that_read(self):
         """GET, or one of the checks the site sends with POST."""
         posts = set()

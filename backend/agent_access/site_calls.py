@@ -26,6 +26,7 @@ from ninja.errors import HttpError
 from ninja.operation import ResponseObject
 from ninja.responses import NinjaJSONEncoder
 
+from battlereports.models import BattleReport
 from campaigns.models import Campaign
 from fleets.helpers.private_visibility import private_hidden_q
 from fleets.models import EveFleet
@@ -40,20 +41,26 @@ WRITTEN_FIELDS = frozenset(
         "about",
         "agenda",
         "answer",
+        "answer_text",
         "answers",
         "application_text",
         "bio",
         "biography",
         "body",
         "caption",
+        "close_note",
         "closing",
+        "commander_order_text",
         "comment",
         "comments",
         "content",
         "decision_message",
+        "denial_reason",
         "description",
         "description_md",
+        "detail",
         "executor_notes",
+        "fleet_objective",
         "headline",
         "introduction",
         "message",
@@ -63,6 +70,7 @@ WRITTEN_FIELDS = frozenset(
         "notice_md",
         "notice_title",
         "objective",
+        "outline",
         "prologue",
         "public_notes",
         "question",
@@ -70,9 +78,12 @@ WRITTEN_FIELDS = frozenset(
         "reason",
         "requirements",
         "summary",
+        "summary_line",
         "tagline",
+        "target_note",
         "text",
         "title",
+        "welcome_note",
         "went_well",
     }
 )
@@ -86,6 +97,9 @@ _FLEET_KEY = re.compile(r"(^|_)fleets?$")
 _FLEET_LINK = re.compile(r"/fleets/(?:history/|upcoming/)?(\d+)")
 _CAMPAIGN_LINK = re.compile(r"/campaigns/([A-Za-z0-9_-]+)")
 _GONE = object()
+# What stands where an undisclosed campaign's name was.
+UNNAMED = "an undisclosed campaign"
+MAX_TEXT_CHARS = 20_000
 
 
 class SiteRefused(Exception):
@@ -192,17 +206,6 @@ def _refusal(status: int, body) -> str:
 # What an assistant is never told ----------------------------------------
 
 
-def _undisclosed() -> tuple[set, set]:
-    rows = Campaign.objects.filter(undisclosed=True).values_list(
-        "id", "slug", "public_key"
-    )
-    ids, names = set(), set()
-    for pk, slug, public_key in rows:
-        ids.add(pk)
-        names |= {str(slug), str(public_key)}
-    return ids, names
-
-
 def private_fleet(fleet_id) -> bool:
     return EveFleet.objects.filter(private_hidden_q(), pk=fleet_id).exists()
 
@@ -236,7 +239,8 @@ def _every_fleet_id(node, key: str):
 
 
 class _Cleaner:
-    def __init__(self, data, key: str):
+    def __init__(self, data, key: str, without: tuple):
+        self.without = DROPPED_FIELDS | set(without)
         found = {i for i in _every_fleet_id(data, key) if i < 2**63}
         self.fleets = (
             set(
@@ -247,30 +251,65 @@ class _Cleaner:
             if found
             else set()
         )
-        self.campaign_ids, self.campaign_names = _undisclosed()
-        if key == SURVEYS:
-            self.campaign_ids = set()
+        self.ids, self.slugs, names = set(), set(), []
+        rows = Campaign.objects.filter(undisclosed=True).values_list(
+            "id", "slug", "public_key", "name"
+        )
+        for pk, slug, public_key, name in rows:
+            self.ids.add(pk)
+            self.slugs |= {str(slug), str(public_key)}
+            names.append(re.escape(name))
+        self.names = re.compile("|".join(names), re.I) if names else None
+        # The site opens a battle report for each big fight of a campaign.
+        self.reports = (
+            set(
+                BattleReport.objects.filter(
+                    campaign_battles__campaign__undisclosed=True
+                ).values_list("slug", flat=True)
+            )
+            if names
+            else set()
+        )
+        # A survey's campaign_id is the survey's own.
+        self.refers = key != SURVEYS
 
     def hidden(self, node: dict, key: str) -> bool:
+        """Is this object a private fleet's or an undisclosed campaign?"""
         if self.fleets and not self.fleets.isdisjoint(_fleet_ids(node, key)):
             return True
-        if node.get("undisclosed") is True:
-            return True
-        if node.get("campaign_id") in self.campaign_ids:
-            return True
-        if (
-            node.get("campaign_slug") in self.campaign_names
-            or node.get("slug") in self.campaign_names
-        ):
-            return True
-        return any(
-            name in self.campaign_names
-            for value in node.values()
-            if isinstance(value, str)
-            for name in _CAMPAIGN_LINK.findall(value)
+        return (
+            node.get("undisclosed") is True
+            or node.get("slug") in self.slugs
+            or node.get("slug") in self.reports
+            # A team's count of unanswered invites, private fleets included.
+            or (node.get("rule") == "fleet_invite" and "waiting" in node)
         )
 
+    def _unlinked(self, node: dict) -> dict:
+        """A thing linked to an undisclosed campaign, without the link: the
+        site shows it that way to pilots who may not see the campaign."""
+        if self.refers and (
+            node.get("campaign_id") in self.ids
+            or node.get("campaign_slug") in self.slugs
+        ):
+            return {
+                name: None if name.startswith("campaign") else value
+                for name, value in node.items()
+            }
+        return node
+
+    def _text(self, value: str, written: bool) -> str | None:
+        if any(slug in self.slugs for slug in _CAMPAIGN_LINK.findall(value)):
+            return None
+        # Only in sentences: a campaign may be named after a region.
+        if written and self.names:
+            return self.names.sub(UNNAMED, value)
+        return value
+
     def clean(self, node, key: str = ""):
+        written = key in WRITTEN_FIELDS
+        if isinstance(node, str):
+            return self._text(node, written)
         if isinstance(node, list):
             kept = [self.clean(item, key) for item in node]
             return [item for item in kept if item is not _GONE]
@@ -279,8 +318,8 @@ class _Cleaner:
         if self.hidden(node, key):
             return _GONE
         out, lost = {}, False
-        for name, value in node.items():
-            if name in DROPPED_FIELDS:
+        for name, value in self._unlinked(node).items():
+            if name in self.without:
                 continue
             cleaned = self.clean(value, name)
             if cleaned is _GONE:
@@ -307,10 +346,11 @@ def _is_text(value) -> bool:
     )
 
 
-def clean(data, key: str = ""):
+def clean(data, key: str = "", without: tuple = ()):
     """The answer an assistant may see. `key` says what the rows are when
-    their own field names don't ("fleets")."""
-    cleaned = _Cleaner(data, key).clean(data, key)
+    their own field names don't ("fleets"); `without` names fields to leave
+    out, such as a count that includes private fleets."""
+    cleaned = _Cleaner(data, key, without).clean(data, key)
     if cleaned is _GONE:
         raise SiteRefused(NOT_FOUND)
     return cleaned
@@ -324,10 +364,9 @@ def _size(data) -> int:
 
 
 def _lists(node, path: str = ""):
-    """Every list of objects, as (path, list)."""
+    """Every list, as (path, list)."""
     if isinstance(node, list):
-        if node and isinstance(node[0], (dict, list)):
-            yield path or "data", node
+        yield path or "data", node
         for item in node:
             yield from _lists(item, path)
     elif isinstance(node, dict):
@@ -359,14 +398,26 @@ def only_containing(data, text: str, skip: int):
     return data
 
 
+def _short_texts(node):
+    """The same data with no text longer than MAX_TEXT_CHARS."""
+    if isinstance(node, str) and len(node) > MAX_TEXT_CHARS:
+        return f"{node[:MAX_TEXT_CHARS]} [cut: {len(node)} characters]"
+    if isinstance(node, list):
+        return [_short_texts(item) for item in node]
+    if isinstance(node, dict):
+        return {name: _short_texts(value) for name, value in node.items()}
+    return node
+
+
 def cut_to_fit(data, limit: int) -> tuple:
     """(data, notes): the longest lists shortened until it fits."""
+    data = _short_texts(data)
     full = {}
     size = _size(data)
     while size > limit:
         lists = [(p, rows) for p, rows in _lists(data) if len(rows) > 1]
         if not lists:
-            break
+            raise SiteRefused("The answer is too long. Ask for less of it.")
         path, rows = max(lists, key=lambda entry: _size(entry[1]))
         full.setdefault(id(rows), (path, rows, len(rows)))
         del rows[max(1, int(len(rows) * min(0.9, limit / size))) :]

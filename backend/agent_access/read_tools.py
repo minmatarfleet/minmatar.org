@@ -184,6 +184,8 @@ class Section:
     needs: tuple = ()
     # Arguments the endpoint takes as text (its comma-separated lists).
     text: tuple = ()
+    # Fields left out: counts that include private fleets.
+    without: tuple = ()
     # What the rows are, when their field names don't say ("fleets").
     rows: str = ""
 
@@ -223,6 +225,15 @@ def _flag(description: str) -> dict:
     return {"type": "boolean", "description": description}
 
 
+# A tribe's fleet numbers, which count private fleets too.
+ABOUT_FLEETS = (
+    "fleets_year",
+    "median_turnout",
+    "hours",
+    "fleet_count",
+    "highlights",
+    "top_pilots",
+)
 CHARACTER = _id("One of your own characters, from the characters section.")
 LOCATION = _id("A station or structure, from the hubs section.")
 
@@ -347,7 +358,7 @@ READ_TOOLS = (
         "losses (recent losses the pilot could claim), amounts (what each "
         "ship pays).",
         {
-            "requests": Section(list_srp_requests),
+            "requests": Section(list_srp_requests, without=("total",)),
             "request": Section(get_srp_request),
             "losses": Section(get_srp_losses),
             "amounts": Section(get_srp_programs),
@@ -381,10 +392,12 @@ READ_TOOLS = (
         {
             "tribes": Section(get_tribes),
             "tribe": Section(get_tribe),
-            "about": Section(get_tribe_about),
+            "about": Section(get_tribe_about, without=ABOUT_FLEETS),
             "groups": Section(get_tribe_groups),
             "group": Section(get_tribe_group),
-            "group_about": Section(get_tribe_group_about),
+            "group_about": Section(
+                get_tribe_group_about, without=ABOUT_FLEETS
+            ),
             "requirements": Section(get_group_requirements),
             "events": Section(get_group_events),
         },
@@ -403,7 +416,18 @@ READ_TOOLS = (
             "requests": Section(get_membership_queue, {"view": "requests"}),
             "members": Section(get_membership_queue, {"view": "members"}),
             "inactive": Section(get_membership_queue, {"view": "inactive"}),
-            "review": Section(get_membership_review),
+            "review": Section(
+                get_membership_review,
+                without=(
+                    "weekly_fleets",
+                    "doctrine_fleets",
+                    "helpful_fleets",
+                    "fleets",
+                    "fleets_tier",
+                    "last_fleet_at",
+                    "last_fleet_ship",
+                ),
+            ),
         },
         {
             "tribe_id": _id("The group's tribe."),
@@ -671,7 +695,9 @@ READ_TOOLS = (
             "systems": Section(campaigns.get_systems),
             "fleets": Section(campaigns.get_fleets, rows="fleets"),
             "kills": Section(campaigns.get_killmails),
-            "people": Section(campaigns.get_roster),
+            "people": Section(
+                campaigns.get_roster, without=("fleets_attended",)
+            ),
             "orders": Section(campaigns.get_orders),
             "leaderboard": Section(campaigns.get_leaderboard),
             "timeline": Section(campaigns.get_timeline),
@@ -721,7 +747,10 @@ READ_TOOLS = (
         {
             "tasks": Section(get_my_tasks),
             "task": Section(get_task),
-            "trial": Section(get_my_trial),
+            "trial": Section(
+                get_my_trial,
+                without=("doctrine_fleets", "helpful_fleets", "hulls"),
+            ),
         },
         {"task_id": _id("The task, from the tasks section.")},
     ),
@@ -842,7 +871,7 @@ def run(tool: ReadTool, user, args: dict):
         data = site_calls.call(
             user, section.function, **_values(name, section, args)
         )
-        data = site_calls.clean(data, section.rows)
+        data = site_calls.clean(data, section.rows, section.without)
     except SiteRefused as e:
         return None, str(e)
     except ValidationError as e:
@@ -850,7 +879,10 @@ def run(tool: ReadTool, user, args: dict):
     data = site_calls.only_containing(
         data, args.get("contains", ""), args.get("skip", 0)
     )
-    data, cut = site_calls.cut_to_fit(data, site_calls.MAX_ANSWER_CHARS)
+    try:
+        data, cut = site_calls.cut_to_fit(data, site_calls.MAX_ANSWER_CHARS)
+    except SiteRefused as e:
+        return None, str(e)
     output = {"section": name, "data": data}
     if cut:
         output["cut"] = [
