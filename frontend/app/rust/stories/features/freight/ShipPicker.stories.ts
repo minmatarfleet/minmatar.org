@@ -45,7 +45,7 @@ export const TooMuchForAnyone = {
         await waitFor(() => expect(canvas.getByText('No hauler can take 3.09B.')).toBeVisible())
         await expect(canvas.getByText('Maeve has room for 2.6B.')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeDisabled()
-        await userEvent.click(canvas.getByRole('button', { name: 'Send only the Bhaalgorn, Machariel' }))
+        await userEvent.click(await canvas.findByRole('button', { name: 'Send only the Bhaalgorn, Machariel' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeEnabled())
     },
 }
@@ -57,7 +57,7 @@ export const OtherRoute = {
         await waitFor(() => expect(canvas.getByText('Nobody is heading to Amamake yet')).toBeVisible())
         // Alpine hides the ship a tick after the route's text shows.
         await waitFor(() => expect(canvas.queryByRole('checkbox', { name: /Bhaalgorn/ })).toBeNull())
-        await expect(canvas.getByRole('checkbox', { name: /Hurricane/ })).toBeInTheDocument()
+        await waitFor(() => expect(canvas.getByRole('checkbox', { name: /Hurricane/ })).toBeInTheDocument())
     },
 }
 

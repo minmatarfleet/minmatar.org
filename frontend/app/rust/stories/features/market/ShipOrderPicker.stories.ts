@@ -22,14 +22,14 @@ export default {
 export const Pick = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await userEvent.click(canvas.getByRole('button', { name: 'Add 10mn Exequror' }))
+        await userEvent.click(await canvas.findByRole('button', { name: 'Add 10mn Exequror' }))
         await waitFor(() => expect(canvas.getByText('Add about 4 × 10mn Exequror.')).toBeVisible())
         await expect(await canvas.findByRole('button', { name: 'Order 1 ship' })).toBeDisabled()
-        await userEvent.click(canvas.getByRole('button', { name: 'Add Torpedo Typhoon' }))
-        await userEvent.click(canvas.getByRole('button', { name: 'One Torpedo Typhoon more' }))
+        await userEvent.click(await canvas.findByRole('button', { name: 'Add Torpedo Typhoon' }))
+        await userEvent.click(await canvas.findByRole('button', { name: 'One Torpedo Typhoon more' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Order 3 ships' })).toBeEnabled())
         await expect(canvas.getByText('695M ISK')).toBeVisible()
-        await userEvent.click(canvas.getByRole('button', { name: 'One 10mn Exequror less' }))
+        await userEvent.click(await canvas.findByRole('button', { name: 'One 10mn Exequror less' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Order 2 ships' })).toBeEnabled())
     },
 }
