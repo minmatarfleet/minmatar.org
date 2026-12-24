@@ -1,18 +1,18 @@
 ---
-/** Whose idle ships or items they are, and asking them. GET ?scope&view&id; POST the same with pilot (repeated), to and note.
- * The API looks every pilot, place and type up in what the viewer may see. */
+/** Pilots to ask, and asking them. GET ?scope&item for an item our orders need, or ?tab&by&key with the list's search and reason
+ * for the idle ships in one group; POST the same with pilot (repeated), to and note. The API looks every pilot, place and type up in
+ * what the viewer may see. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { AssetPilot, AssetStaging } from '@dtypes/api.minmatar.org'
-import { ask_for_assets } from '@helpers/api.minmatar.org/idle_assets'
-import { load_others, load_pilots } from '@helpers/assets_others'
+import { ask_for_assets, get_needed_item_pilots, get_needed_items, get_ships_to_ask } from '@helpers/api.minmatar.org/idle_assets'
+import { assets_tab, partial_params, read_assets_query } from '@helpers/assets_overview'
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
-import { asset_view, read_pile_key } from '@helpers/idle_assets'
+import { read_pile_key } from '@helpers/idle_assets'
 import { error_text, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
-import { query_string } from '@helpers/string'
 import { counted } from '@helpers/text'
 
 Astro.response.headers.set('Cache-Control', 'private, no-store')
@@ -21,19 +21,22 @@ if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
 
 const form = Astro.request.method === 'POST' ? await Astro.request.formData() : null
-const params = Astro.url.searchParams
-const value = (name: string) => form ? form_text(form, name) : params.get(name) ?? ''
-const scope = value('scope') === 'corporation' ? 'corporation' : 'alliance'
-const view = asset_view(value('view'))
-const id = Number(value('id')) || undefined
+const params = form
+    ? new URLSearchParams([...form].filter((field): field is [string, string] => typeof field[1] === 'string'))
+    : Astro.url.searchParams
+const scope = (params.get('scope') ?? params.get('tab')) === 'corporation' ? 'corporation' : 'alliance'
+const item = Number(params.get('item')) || undefined
+const query = read_assets_query(assets_tab(scope), params)
+const key = Number(params.get('key')) || 0
+const again = item ? new URLSearchParams({ scope, item: String(item) }).toString() : partial_params(query, { key })
 
 let message: string | undefined
 let error: string | undefined
 if (form) {
     try {
-        const pilots = form.getAll('pilot').map((key) => read_pile_key(String(key))).filter((key) => key !== null)
+        const pilots = form.getAll('pilot').map((value) => read_pile_key(String(value))).filter((value) => value !== null)
         const { asked, skipped } = await ask_for_assets(auth_token, scope, {
-            kind: view === 'items' ? 'item' : 'ship',
+            kind: item ? 'item' : 'ship',
             pilots,
             to_location_id: Number(form_text(form, 'to')) || null,
             note: form_text(form, 'note'),
@@ -49,16 +52,17 @@ if (form) {
 
 let pilots: AssetPilot[] | null = null
 let stagings: AssetStaging[] = []
+let left_out = 0
 let need: number | undefined
 let fetching_error: Error | null = null
 try {
-    const [rows, { capitals, ships, items }] = await Promise.all([
-        load_pilots(auth_token, scope, view, id),
-        load_others(auth_token, scope, view),
-    ])
-    pilots = rows
-    stagings = capitals?.stagings ?? ships?.stagings ?? []
-    need = items?.items.find(({ type_id }) => type_id === id)?.need
+    if (item) {
+        const [rows, { items }] = await Promise.all([get_needed_item_pilots(auth_token, scope, item), get_needed_items(auth_token, scope)])
+        pilots = rows
+        need = items.find(({ type_id }) => type_id === item)?.need
+    } else {
+        ({ pilots, stagings, more: left_out } = await get_ships_to_ask(auth_token, query, key))
+    }
 } catch (caught) {
     fetching_error = caught as Error
 }
@@ -66,12 +70,14 @@ try {
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AssetsPilots from '@components/blocks/idle_assets/AssetsPilots.astro'
 
-const root = `assets-pilots-${view}-${id ?? 'all'}`
+const id = item ? `assets-pilots-item-${item}` : `assets-pilots-${query.by}-${key}`
+const fields = Object.fromEntries(new URLSearchParams(again))
+delete fields.scope
 ---
 
-{pilots && <AssetsPilots pilots={pilots} scope={scope} view={view} stagings={stagings} id={id} need={need} message={message} error={error} />}
+{pilots && <AssetsPilots pilots={pilots} scope={scope} id={id} fields={fields} items={Boolean(item)} stagings={stagings} left_out={left_out} need={need} message={message} error={error} />}
 {fetching_error &&
-    <div id={root}>
-        <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_pilots_component/')}?${query_string({ scope, view, id })}`, error: fetching_error, delay: parseInt(params.get('delay') ?? '0') || 0, target: `#${root}` }} />
+    <div id={id}>
+        <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_pilots_component/')}?${again}`, error: fetching_error, delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0, target: `#${id}` }} />
     </div>
 }

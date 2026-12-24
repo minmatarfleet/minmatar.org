@@ -1,7 +1,7 @@
 ---
-/** Places or kinds with their numbers. A row opens into its pilots, read the first time it opens. */
+/** Items our orders need, with their numbers. A row opens into its pilots, read the first time it opens. */
 import type { AssetsScope } from '@helpers/api.minmatar.org/idle_assets'
-import type { AssetsView, OpenRow } from '@helpers/idle_assets'
+import type { OpenRow } from '@helpers/idle_assets'
 
 interface Props {
     rows:       OpenRow[];
@@ -10,12 +10,9 @@ interface Props {
     /** The table's name. */
     label:      string;
     scope:      AssetsScope;
-    view:       AssetsView;
-    /** The rows are places, not kinds. */
-    places?:    boolean;
 }
 
-const { rows, heading, label, scope, view, places = false } = Astro.props
+const { rows, heading, label, scope } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -54,43 +51,35 @@ const more = rows.length - PLACES_SHOWN
                     <div
                         class="[ data-grid-row ][ assets-row__line ]"
                         role="row"
-                        {...(row.opens ? {
-                            'x-on:click': `open = open === ${index} ? -1 : ${index}`,
-                            'hx-get': `${translatePath('/partials/assets_pilots_component/')}?${query_string({ scope, view, id: row.id })}`,
-                            'hx-trigger': 'click once',
-                            'hx-target': `#${id}`,
-                            'hx-swap': 'innerHTML',
-                        } : {})}
+                        x-on:click={`open = open === ${index} ? -1 : ${index}`}
+                        hx-get={`${translatePath('/partials/assets_pilots_component/')}?${query_string({ scope, item: row.id })}`}
+                        hx-trigger="click once"
+                        hx-target={`#${id}`}
+                        hx-swap="innerHTML"
                     >
                         <div role="cell" class="[ assets-row__name ]">
-                            {row.type_id && <img src={get_type_icon(row.type_id, 64)} width="64" height="64" alt="" loading="lazy" />}
+                            <img src={get_type_icon(row.id, 64)} width="64" height="64" alt="" loading="lazy" />
                             <span>
-                                {row.opens
-                                    ? <StylessButton type="button" aria-controls={id} x-bind:aria-expanded={`(open === ${index}).toString()`}>{row.name}</StylessButton>
-                                    : <strong>{row.name}</strong>
-                                }
+                                <StylessButton type="button" aria-controls={id} x-bind:aria-expanded={`(open === ${index}).toString()`}>{row.name}</StylessButton>
                                 {row.detail && <small class="[ assets-rows__phone ]">{row.detail}</small>}
                             </span>
                         </div>
                         {row.cells.map((cell) =>
                             <span role="cell" class:list={['[ data-grid-numeric ]', { 'assets-rows__wide': !cell.main }]}>
                                 {cell.main ? <strong>{cell.value}</strong> : cell.value}
-                                {cell.rest}
                                 {cell.phone && <span class="[ assets-rows__phone ]">{cell.phone}</span>}
                             </span>
                         )}
-                        {row.opens ? <CaretIcon aria-hidden="true" class="[ assets-row__caret ]" /> : <span aria-hidden="true"></span>}
+                        <CaretIcon aria-hidden="true" class="[ assets-row__caret ]" />
                     </div>
-                    {row.opens &&
-                        <div role="row" x-show={`open === ${index}`} style="display: none">
-                            <div role="cell" id={id} class="[ assets-row__pilots ]"><LoadingBlock /></div>
-                        </div>
-                    }
+                    <div role="row" x-show={`open === ${index}`} style="display: none">
+                        <div role="cell" id={id} class="[ assets-row__pilots ]"><LoadingBlock /></div>
+                    </div>
                 </div>
             )
         })}
     </DataGrid>
-    {more > 0 && <StylessButton type="button" class="[ assets-more ]" x-show="!all" x-on:click="all = true">{counted(t, places ? 'assets_page.more_places' : 'assets_page.more_kinds', more)}</StylessButton>}
+    {more > 0 && <StylessButton type="button" class="[ assets-more ]" x-show="!all" x-on:click="all = true">{counted(t, 'assets_page.more_kinds', more)}</StylessButton>}
 </div>
 
 <style lang="scss">
@@ -107,10 +96,7 @@ const more = rows.length - PLACES_SHOWN
 
     .assets-row__line {
         min-height: var(--space-2xl);
-
-        &:global([hx-get]) {
-            cursor: pointer;
-        }
+        cursor: pointer;
     }
 
     .assets-row__name {

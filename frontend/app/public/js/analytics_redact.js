@@ -6,19 +6,22 @@
 // the user and loses the secret, wherever it sits in the event.
 // `pilot=` goes from any address, and `ship=` and `from=` from the jump planner's
 // and the freight calculator's: together they say where somebody's ship is.
-// The assets pages show nothing else, so clicks there aren't recorded at all
+// The assets pages show nothing else, so clicks there aren't recorded at all,
+// and the search leaves their addresses
 // (docs/idle-assets.md).
 // Loaded in the head before posthog.init (components/partials/Posthog.astro).
 ;(function () {
     var URL_PASSWORD = /([a-z][a-z0-9+.-]*:\/\/[^\s\/:@"'<>]*):[^\s@\/"'<>]+@/gi
     var URL_PILOT = /([?&;]pilot=)[^&#\s"']+/gi
     var URL_WHEREABOUTS = /([?&;](?:ship|from|origin)=)[^&#\s"']+/gi
+    var URL_FIND = /([?&;]find=)[^&#\s"']+/gi
     var ROUTES = /jump-planner|freight/i
     var ASSETS = /\/(?:assets|market\/freight\/exports)(?:\/|$)/
 
     function redact_text(text) {
         if (text.indexOf('@') !== -1) text = text.replace(URL_PASSWORD, '$1:[redacted]@')
         if (ROUTES.test(text)) text = text.replace(URL_WHEREABOUTS, '$1[redacted]')
+        if (ASSETS.test(text)) text = text.replace(URL_FIND, '$1[redacted]')
         return text.replace(URL_PILOT, '$1[redacted]')
     }
 

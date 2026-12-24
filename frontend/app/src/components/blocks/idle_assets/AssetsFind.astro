@@ -1,0 +1,88 @@
+---
+/** Search and "Group by": both load the list again under them. Without scripts, Enter opens the page they describe. */
+import type { AssetsQuery } from '@helpers/assets_overview'
+
+interface Props {
+    query: AssetsQuery;
+}
+
+const { query } = Astro.props
+const { tab, by, reason, find, corporation } = query
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { assets_path, group_options } from '@helpers/assets_overview'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Input from '@components/blocks/Input.astro'
+
+const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
+---
+
+<form
+    class="[ assets-find ]"
+    role="search"
+    method="get"
+    action={translatePath(assets_path({ tab, by: group_options({ tab })[0], find: '' }))}
+    hx-get={translatePath('/partials/assets_groups_component/')}
+    hx-trigger="input delay:300ms, submit"
+    hx-target="#assets-list"
+    hx-swap="outerHTML"
+    hx-sync="this:replace"
+>
+    <input type="hidden" name="tab" value={tab} />
+    {reason && <input type="hidden" name="reason" value={reason} />}
+    {corporation && <input type="hidden" name="corporation" value={corporation} />}
+    <div class="[ assets-find__field ]">
+        <Input type="search" name="find" size="sm" value={find} maxlength="100" autocomplete="off" placeholder={label} aria-label={label} x-model="find" />
+    </div>
+    <span aria-hidden="true">{t('assets_page.group_by')}</span>
+    <ChipGroup variant="segmented" aria_label={t('assets_page.group_by')}>
+        {group_options(query).map((option) =>
+            <FilterChip type="radio" name="by" value={option} checked={option === by}>{t(`assets_page.by.${option}`)}</FilterChip>
+        )}
+    </ChipGroup>
+</form>
+
+<style lang="scss">
+    .assets-find {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+
+        > span {
+            font-size: var(--step--1);
+            color: var(--faded);
+            white-space: nowrap;
+        }
+    }
+
+    .assets-find__field {
+        flex: 1;
+    }
+
+    @media (max-width: 48rem) {
+        .assets-find {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--space-2xs);
+
+            > span {
+                display: none;
+            }
+
+            :global(.chip-group) {
+                display: flex;
+                flex-wrap: nowrap;
+            }
+
+            :global(.filter-chip) {
+                flex: 1;
+                justify-content: center;
+                padding-inline: var(--space-3xs);
+            }
+        }
+    }
+</style>

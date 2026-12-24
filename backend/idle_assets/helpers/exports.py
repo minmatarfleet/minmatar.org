@@ -41,7 +41,7 @@ from idle_assets.helpers.export_contracts import (
     Standing,
     contract_standings,
 )
-from idle_assets.helpers.others import flown_by_users
+from idle_assets.helpers.hull_use import hull_uses, saved_hull_uses
 from idle_assets.helpers.places import (
     NPC_STATIONS,
     Place,
@@ -167,13 +167,21 @@ def lots(user_id: int | None = None, location_id: int | None = None):
     )
     types = EveType.objects.in_bulk({row[2] for row in grouped})
     prices = get_prices_by_type_id(sorted(types))
-    flown = flown_by_users(prices, timezone.now() - IDLE_AFTER, user_id)
+    # Live for the pilot themselves, else the last rebuild's. A hull that
+    # isn't in there yet isn't offered for.
+    uses = (
+        hull_uses([user_id])
+        if user_id is not None
+        else saved_hull_uses({row[0] for row in grouped})
+    )
+    since = timezone.now() - IDLE_AFTER
     our_places, our_systems = _places_we_fly_from()
     grouped = [
         row
         for row in grouped
         if prices.get(row[2])
-        and (row[0], row[2]) not in flown
+        and (use := uses.get((row[0], row[2])))
+        and not (use.last_used and use.last_used >= since)
         and row[3] not in our_places
     ]
     found = places({row[3] for row in grouped})

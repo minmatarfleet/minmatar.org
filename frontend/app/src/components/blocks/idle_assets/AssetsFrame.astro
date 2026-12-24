@@ -8,8 +8,8 @@ import { ASSETS_COVER, ASSETS_PATH } from '@helpers/idle_assets'
 import { assets_tabs } from '@helpers/page_tabs'
 
 interface Props {
-    tab:    'idle' | 'everything' | 'corporation' | 'alliance' | 'settings';
-    /** Null when it couldn't be read: only the pilot's own tabs then. */
+    tab:    'mine' | 'corporation' | 'alliance' | 'settings';
+    /** Null when it couldn't be read: only the pilot's own tab then. */
     access: AssetsAccess | null;
 }
 
