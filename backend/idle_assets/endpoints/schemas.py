@@ -1,8 +1,10 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from ninja import Schema
 from pydantic import Field
+
+from idle_assets.helpers.overview import Reason
 
 
 class AssetPlace(Schema):
@@ -12,9 +14,12 @@ class AssetPlace(Schema):
     station: str | None
 
 
-class AssetKind(Schema):
+class AssetKindName(Schema):
     type_id: int
     type_name: str
+
+
+class AssetKind(AssetKindName):
     count: int
 
 
@@ -123,7 +128,7 @@ class IdleAssetsResponse(Schema):
     # Whether the site has read any of the pilot's assets lately.
     assets_seen: bool
     private: bool
-    # How many organizers see the alliance's idle assets.
+    # How many organizers see the alliance's assets.
     organizers: int
     asks: list[AssetAskRow]
     bring: list[AssetToBring]
@@ -132,13 +137,6 @@ class IdleAssetsResponse(Schema):
     # Said yes to a freighter pilot, for ships that aren't under `rest`.
     sales: list[AssetSaleContract]
     rest: list[AssetHangar]
-
-
-class AllAssetsResponse(Schema):
-    assets_seen: bool
-    private: bool
-    organizers: int
-    hangars: list[AssetHangar]
 
 
 class AssetsPrivacyRequest(Schema):
@@ -153,7 +151,7 @@ class AssetsPrivacyResponse(Schema):
 
 
 class AssetsAccessResponse(Schema):
-    """Which tabs the viewer has besides their own two."""
+    """Which tabs the viewer has besides their own."""
 
     corporation: bool
     alliance: bool
@@ -179,44 +177,103 @@ class AssetPilot(Schema):
     count: int
     # Null for a structure we can't read.
     system_name: str | None
-    # Null when they never flew it with us, and for items.
-    last_flown: date | None
+    # Null when no fleet or killmail has it, and for items.
+    last_used: date | None
     # Null when nobody asked lately, "" while there is no answer.
     answer: Literal["", "moving", "selling", "keeping"] | None
 
 
-class CapitalsPlace(Schema):
-    place: AssetPlace
-    dreadnoughts: int
-    carriers: int
-    force_auxiliaries: int
-    # Always 0 for who may not see them.
-    supers: int
-    idle: int
-    total: int
+class AssetReasonRow(Schema):
+    """How many ships are idle for this reason."""
+
+    reason: Reason
+    ships: int
+    worth: int
 
 
-class IdleCapitalsResponse(Schema):
-    idle: int
-    total: int
-    sees_supers: bool
-    places: list[CapitalsPlace]
-    # Where a ship can be asked to.
-    stagings: list[AssetStaging]
+class AssetUnreadCharacter(AssetCharacter):
+    """Whose assets we can't read, or haven't lately."""
 
 
-class DoctrineShipRow(Schema):
+class AssetGroup(Schema):
+    """One line of the list: a corporation, pilot, character, place or kind of
+    ship, with what is in it."""
+
+    # What `/ships` takes to open it.
+    key: int
+    name: str
+    # A place's station, or a ship's class.
+    detail: str
+    # Whose portrait it is: the pilot's main, or the character.
+    character_id: int | None
+    # Null unless everything in it is one corporation's.
+    corporation_id: int | None
+    corporation_name: str
+    # Only for a character that isn't its pilot's main.
+    main_name: str | None
+    ships: int
+    worth: int
+    pilots: int
+    characters: int
+    best: list[AssetKindName]
+
+
+class AssetsOverviewResponse(Schema):
+    # Of everything on the tab, whatever is picked.
+    ships: int
+    worth: int
+    pilots: int
+    corporations: int
+    characters: int
+    # Set when the list is one corporation's.
+    corporation_id: int | None
+    corporation_name: str
+    reasons: list[AssetReasonRow]
+    # What was picked, the dearest first.
+    groups: list[AssetGroup]
+    # How many groups come after these.
+    more: int
+    # Only on the pilot's own: the oldest, null when we read none.
+    read_at: datetime | None
+    unread: list[AssetUnreadCharacter]
+
+
+class AssetShipRow(Schema):
+    """What one character has of one kind of ship in one place."""
+
     type_id: int
     type_name: str
-    # One per staging, in the order of `stagings`.
-    at: list[int]
-    elsewhere: int
+    group_name: str
+    count: int
+    worth: int
+    place: AssetPlace
+    in_asset_safety: bool
+    # Null when it isn't idle.
+    reason: Reason | None
+    # Null when no fleet or killmail has it.
+    last_used: date | None
+    character_id: int
+    character_name: str
+    corporation_id: int
+    corporation_name: str
+    pilot_id: int
+    pilot_name: str
 
 
-class FarDoctrineShipsResponse(Schema):
-    far: int
+class AssetShipsResponse(Schema):
+    ships: list[AssetShipRow]
+    # How many rows are left out.
+    more: int
+    # Idle ships somebody can be asked to bring. 0 on the pilot's own.
+    askable: int
+
+
+class ShipsToAskResponse(Schema):
+    pilots: list[AssetPilot]
+    # How many are left out: one ask holds no more than these.
+    more: int
+    # Where a ship can be asked to.
     stagings: list[AssetStaging]
-    ships: list[DoctrineShipRow]
 
 
 class NeededItemRow(Schema):

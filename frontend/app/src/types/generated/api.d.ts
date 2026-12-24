@@ -8197,23 +8197,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/idle-assets/mine/everything": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Every ship of the pilot's own, by place */
-        get: operations["idle_assets_endpoints_get_mine_everything_get_mine_everything"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/idle-assets/offers/{offer_id}/accept": {
         parameters: {
             query?: never;
@@ -8300,74 +8283,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/idle-assets/{scope_name}/capitals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Capitals by place, and how many nobody flies */
-        get: operations["idle_assets_endpoints_get_capitals_get_capitals"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/idle-assets/{scope_name}/capitals/pilots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Whose capitals nobody flies, in one place or everywhere */
-        get: operations["idle_assets_endpoints_get_capital_pilots_get_capital_pilots"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/idle-assets/{scope_name}/doctrine-ships": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Doctrine ships nobody flies, away from where we fly */
-        get: operations["idle_assets_endpoints_get_doctrine_ships_get_doctrine_ships"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/idle-assets/{scope_name}/doctrine-ships/{type_id}/pilots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Who has this doctrine ship too far away */
-        get: operations["idle_assets_endpoints_get_doctrine_ship_pilots_get_doctrine_ship_pilots"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/idle-assets/{scope_name}/items": {
         parameters: {
             query?: never;
@@ -8394,6 +8309,57 @@ export interface paths {
         };
         /** Who has this item */
         get: operations["idle_assets_endpoints_get_needed_item_pilots_get_needed_item_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/ships/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The idle ships in one group whose pilots can be asked */
+        get: operations["idle_assets_endpoints_get_ships_to_ask_get_ships_to_ask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{tab}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every ship on one Assets tab, in groups, and why ships are idle */
+        get: operations["idle_assets_endpoints_get_overview_get_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{tab}/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ships in one group of an Assets tab, and who has them */
+        get: operations["idle_assets_endpoints_get_overview_ships_get_overview_ships"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18043,17 +18009,6 @@ export interface components {
             /** Segment Key */
             segment_key: string;
         };
-        /** AllAssetsResponse */
-        AllAssetsResponse: {
-            /** Assets Seen */
-            assets_seen: boolean;
-            /** Hangars */
-            hangars: components["schemas"]["AssetHangar"][];
-            /** Organizers */
-            organizers: number;
-            /** Private */
-            private: boolean;
-        };
         /** AllocationEntrySchema */
         AllocationEntrySchema: {
             /** Qty */
@@ -18441,6 +18396,37 @@ export interface components {
             /** Character Name */
             character_name: string;
         };
+        /**
+         * AssetGroup
+         * @description One line of the list: a corporation, pilot, character, place or kind of
+         *     ship, with what is in it.
+         */
+        AssetGroup: {
+            /** Best */
+            best: components["schemas"]["AssetKindName"][];
+            /** Character Id */
+            character_id: number | null;
+            /** Characters */
+            characters: number;
+            /** Corporation Id */
+            corporation_id: number | null;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Detail */
+            detail: string;
+            /** Key */
+            key: number;
+            /** Main Name */
+            main_name: string | null;
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Ships */
+            ships: number;
+            /** Worth */
+            worth: number;
+        };
         /** AssetHangar */
         AssetHangar: {
             /** Characters */
@@ -18467,6 +18453,13 @@ export interface components {
         AssetKind: {
             /** Count */
             count: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** AssetKindName */
+        AssetKindName: {
             /** Type Id */
             type_id: number;
             /** Type Name */
@@ -18539,8 +18532,8 @@ export interface components {
             answer: ("" | "moving" | "selling" | "keeping") | null;
             /** Count */
             count: number;
-            /** Last Flown */
-            last_flown: string | null;
+            /** Last Used */
+            last_used: string | null;
             /** Location Id */
             location_id: number;
             /** Pilot Id */
@@ -18566,6 +18559,21 @@ export interface components {
             system_name: string | null;
         };
         /**
+         * AssetReasonRow
+         * @description How many ships are idle for this reason.
+         */
+        AssetReasonRow: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety";
+            /** Ships */
+            ships: number;
+            /** Worth */
+            worth: number;
+        };
+        /**
          * AssetSaleContract
          * @description What one character contracts to the buyer, in game.
          */
@@ -18586,6 +18594,50 @@ export interface components {
             ships: components["schemas"]["AssetKind"][];
             /** Station */
             station: string;
+        };
+        /**
+         * AssetShipRow
+         * @description What one character has of one kind of ship in one place.
+         */
+        AssetShipRow: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Count */
+            count: number;
+            /** Group Name */
+            group_name: string;
+            /** In Asset Safety */
+            in_asset_safety: boolean;
+            /** Last Used */
+            last_used: string | null;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            place: components["schemas"]["AssetPlace"];
+            /** Reason */
+            reason: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** AssetShipsResponse */
+        AssetShipsResponse: {
+            /** Askable */
+            askable: number;
+            /** More */
+            more: number;
+            /** Ships */
+            ships: components["schemas"]["AssetShipRow"][];
         };
         /** AssetStaging */
         AssetStaging: {
@@ -18638,8 +18690,18 @@ export interface components {
             worth: number;
         };
         /**
+         * AssetUnreadCharacter
+         * @description Whose assets we can't read, or haven't lately.
+         */
+        AssetUnreadCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /**
          * AssetsAccessResponse
-         * @description Which tabs the viewer has besides their own two.
+         * @description Which tabs the viewer has besides their own.
          */
         AssetsAccessResponse: {
             /** Alliance */
@@ -18650,6 +18712,33 @@ export interface components {
             exports: boolean;
             /** Settings */
             settings: boolean;
+        };
+        /** AssetsOverviewResponse */
+        AssetsOverviewResponse: {
+            /** Characters */
+            characters: number;
+            /** Corporation Id */
+            corporation_id: number | null;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Corporations */
+            corporations: number;
+            /** Groups */
+            groups: components["schemas"]["AssetGroup"][];
+            /** More */
+            more: number;
+            /** Pilots */
+            pilots: number;
+            /** Read At */
+            read_at: string | null;
+            /** Reasons */
+            reasons: components["schemas"]["AssetReasonRow"][];
+            /** Ships */
+            ships: number;
+            /** Unread */
+            unread: components["schemas"]["AssetUnreadCharacter"][];
+            /** Worth */
+            worth: number;
         };
         /** AssetsPrivacyRequest */
         AssetsPrivacyRequest: {
@@ -23091,22 +23180,6 @@ export interface components {
          * @enum {string}
          */
         CapitalOrder: "primary" | "secondary";
-        /** CapitalsPlace */
-        CapitalsPlace: {
-            /** Carriers */
-            carriers: number;
-            /** Dreadnoughts */
-            dreadnoughts: number;
-            /** Force Auxiliaries */
-            force_auxiliaries: number;
-            /** Idle */
-            idle: number;
-            place: components["schemas"]["AssetPlace"];
-            /** Supers */
-            supers: number;
-            /** Total */
-            total: number;
-        };
         /**
          * CappedPilot
          * @description A pilot skipped because they had their fleet invite this week.
@@ -27468,17 +27541,6 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
-        /** DoctrineShipRow */
-        DoctrineShipRow: {
-            /** At */
-            at: number[];
-            /** Elsewhere */
-            elsewhere: number;
-            /** Type Id */
-            type_id: number;
-            /** Type Name */
-            type_name: string;
-        };
         /** DoctrineSkillPlans */
         DoctrineSkillPlans: {
             /** Academy */
@@ -29395,15 +29457,6 @@ export interface components {
             system_id: number;
             /** System Name */
             system_name: string;
-        };
-        /** FarDoctrineShipsResponse */
-        FarDoctrineShipsResponse: {
-            /** Far */
-            far: number;
-            /** Ships */
-            ships: components["schemas"]["DoctrineShipRow"][];
-            /** Stagings */
-            stagings: components["schemas"]["AssetStaging"][];
         };
         /** FeaturePreferencesSchema */
         FeaturePreferencesSchema: {
@@ -34165,19 +34218,6 @@ export interface components {
             rest: components["schemas"]["AssetHangar"][];
             /** Sales */
             sales: components["schemas"]["AssetSaleContract"][];
-        };
-        /** IdleCapitalsResponse */
-        IdleCapitalsResponse: {
-            /** Idle */
-            idle: number;
-            /** Places */
-            places: components["schemas"]["CapitalsPlace"][];
-            /** Sees Supers */
-            sees_supers: boolean;
-            /** Stagings */
-            stagings: components["schemas"]["AssetStaging"][];
-            /** Total */
-            total: number;
         };
         /** ImageOut */
         ImageOut: {
@@ -47569,6 +47609,15 @@ export interface components {
              * @default []
              */
             waiting_routes?: components["schemas"]["ShipRoute"][];
+        };
+        /** ShipsToAskResponse */
+        ShipsToAskResponse: {
+            /** More */
+            more: number;
+            /** Pilots */
+            pilots: components["schemas"]["AssetPilot"][];
+            /** Stagings */
+            stagings: components["schemas"]["AssetStaging"][];
         };
         /** SiteOut */
         SiteOut: {
@@ -72168,7 +72217,9 @@ export interface operations {
     };
     idle_assets_endpoints_get_mine_get_mine: {
         parameters: {
-            query?: never;
+            query?: {
+                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -72182,35 +72233,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdleAssetsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    idle_assets_endpoints_get_mine_everything_get_mine_everything: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AllAssetsResponse"];
                 };
             };
             /** @description Forbidden */
@@ -72497,169 +72519,6 @@ export interface operations {
             };
         };
     };
-    idle_assets_endpoints_get_capitals_get_capitals: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scope_name: "corporation" | "alliance";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdleCapitalsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    idle_assets_endpoints_get_capital_pilots_get_capital_pilots: {
-        parameters: {
-            query?: {
-                location_id?: number | null;
-            };
-            header?: never;
-            path: {
-                scope_name: "corporation" | "alliance";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetPilot"][];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    idle_assets_endpoints_get_doctrine_ships_get_doctrine_ships: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scope_name: "corporation" | "alliance";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FarDoctrineShipsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    idle_assets_endpoints_get_doctrine_ship_pilots_get_doctrine_ship_pilots: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scope_name: "corporation" | "alliance";
-                type_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetPilot"][];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     idle_assets_endpoints_get_needed_items_get_needed_items: {
         parameters: {
             query?: never;
@@ -72719,6 +72578,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_ships_to_ask_get_ships_to_ask: {
+        parameters: {
+            query: {
+                by: "corporation" | "pilot" | "character" | "place" | "ship";
+                key: number;
+                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+                find?: string;
+                corporation_id?: number | null;
+            };
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsToAskResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_overview_get_overview: {
+        parameters: {
+            query?: {
+                by?: "corporation" | "pilot" | "character" | "place" | "ship";
+                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+                find?: string;
+                corporation_id?: number | null;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                tab: "mine" | "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsOverviewResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_overview_ships_get_overview_ships: {
+        parameters: {
+            query: {
+                by: "corporation" | "pilot" | "character" | "place" | "ship";
+                key: number;
+                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+                find?: string;
+                corporation_id?: number | null;
+            };
+            header?: never;
+            path: {
+                tab: "mine" | "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetShipsResponse"];
                 };
             };
             /** @description Forbidden */

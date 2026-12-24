@@ -22,7 +22,9 @@ from idle_assets.helpers.export_contracts import BOUGHT
 from idle_assets.helpers.exports import my_offers, my_sales, selling_at
 from idle_assets.helpers.items import needed_items
 from idle_assets.helpers.mine import idle_ships
+from idle_assets.helpers.overview import Reason
 from idle_assets.helpers.places import places
+from idle_assets.helpers.ships import CAPITAL_GROUP_IDS
 from idle_assets.models import AssetOrganizer
 from industry.helpers.freight_costs import eve_type_volume_m3
 
@@ -35,21 +37,33 @@ router = Router(tags=["Idle assets"])
     auth=AuthBearer(),
     summary="The pilot's own ships and items that nobody uses",
 )
-def get_mine(request):
+def get_mine(request, reason: Reason | None = None):
     refused = denied(request.user)
     if refused:
         return refused
-    bring, rest = idle_ships(request.user)
+    bring, rest = idle_ships(request.user, reason)
     items, contracts = needed_items(request.user)
     volumes = {
         eve_type.id: eve_type_volume_m3(eve_type)
         for eve_type in EveType.objects.filter(
-            id__in={card.ship.type_id for card in bring}
+            id__in={card.ship.kind.type_id for card in bring}
         )
     }
     sales = my_sales(request.user)
     offers = my_offers(request.user, selling_at(sales))
     selling = [sale for sale in sales if sale[1].state != BOUGHT]
+    if reason is None:
+        # The page starts with what somebody waits for. The rest is under
+        # the reasons.
+        bring = []
+        waiting = {sale[0].invite.offer.location_id for sale in selling}
+        waiting |= set(offers)
+        rest = [
+            hangar
+            for hangar in rest
+            if hangar.place.location_id in waiting
+            and not hangar.in_asset_safety
+        ]
     shown = {
         hangar.place.location_id
         for hangar in rest
@@ -70,9 +84,9 @@ def get_mine(request):
         asks=ask_rows(request.user),
         bring=[
             AssetToBring(
-                type_id=card.ship.type_id,
-                type_name=card.ship.type_name,
-                count=card.count,
+                type_id=card.ship.kind.type_id,
+                type_name=card.ship.kind.name,
+                count=card.ship.count,
                 character_id=card.ship.character_id,
                 character_name=card.ship.character_name,
                 from_system_id=card.ship.place.system_id,
@@ -80,9 +94,11 @@ def get_mine(request):
                 to_location_id=card.to.location_id,
                 to_system_id=card.to.system_id,
                 to_system=card.to.name,
-                is_capital=card.ship.is_capital,
-                m3=int(volumes.get(card.ship.type_id, 0) * card.count),
-                worth=card.ship.worth * card.count,
+                is_capital=card.ship.kind.group_id in CAPITAL_GROUP_IDS,
+                m3=int(
+                    volumes.get(card.ship.kind.type_id, 0) * card.ship.count
+                ),
+                worth=card.ship.worth,
             )
             for card in bring
         ],

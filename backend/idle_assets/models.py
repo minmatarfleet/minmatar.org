@@ -8,7 +8,7 @@ class PrivateAssets(models.Model):
     """A pilot who keeps their assets to themselves: a row means private.
 
     Organizers, directors and haulers then see nothing of theirs, and no
-    total counts it. Superusers still can.
+    total counts it.
     """
 
     user = models.OneToOneField(
@@ -26,8 +26,35 @@ class PrivateAssets(models.Model):
         return f"{self.user} keeps their assets private"
 
 
+class HullUse(models.Model):
+    """When any of a pilot's characters last flew a hull they own, and whether
+    one of them can. Rebuilt whole every few hours (`helpers/hull_use.py`):
+    a page can't scan every fleet and killmail."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="hull_uses",
+    )
+    type_id = models.IntegerField()
+    # Null when no fleet or killmail has one of them in it.
+    last_used = models.DateTimeField(null=True)
+    # Null when we can't tell: skills we haven't read.
+    can_fly = models.BooleanField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "type_id"], name="hull_use_user_type"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.type_id}"
+
+
 class AssetOrganizer(models.Model):
-    """Someone superusers picked to see the alliance's idle assets and ask
+    """An executor superusers picked to see the alliance's assets and ask
     pilots about them. It counts only while they are in the alliance
     (`helpers/scopes.py`)."""
 

@@ -340,6 +340,13 @@ CELERYBEAT_BUYBACK = [
 # Industry (order assignees' jobs from ESI + cost-index cache)
 CELERYBEAT_INDUSTRY = [
     (
+        "[Assets] Rebuild When Hulls Were Last Used",
+        {
+            "task": "idle_assets.tasks.refresh_hull_uses_task",
+            "schedule": crontab(minute=50, hour="1-23/4"),
+        },
+    ),
+    (
         "[Industry] Sync Jobs for Order Assignees",
         {
             "task": "industry.tasks.sync_industry_jobs_for_order_assignees",

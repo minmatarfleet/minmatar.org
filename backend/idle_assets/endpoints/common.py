@@ -58,7 +58,7 @@ def pilot_row(row: PilotRow) -> AssetPilot:
         type_name=row.type_name,
         count=row.pile.count,
         system_name=row.place.system_name,
-        last_flown=row.last_flown.date() if row.last_flown else None,
+        last_used=row.last_used.date() if row.last_used else None,
         answer=row.answer,
     )
 

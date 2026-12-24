@@ -76,6 +76,10 @@ class ExportsBase(IdleAssetsBase):
         for pilot in self.pilots:
             self.own(pilot, DRAKE, HEK_STATION, 2)
 
+    def call(self, method, path, user, data=None):
+        self.refresh()
+        return super().call(method, path, user, data)
+
     def offer(self, user=None, location_id=HEK_STATION, **extra):
         return self.call(
             "post",
@@ -138,7 +142,9 @@ class ExportsBase(IdleAssetsBase):
         return next(
             (
                 row
-                for row in self.read("/mine", user or self.pilot)["rest"]
+                for row in self.read(
+                    "/mine?reason=never_used", user or self.pilot
+                )["rest"]
                 if row["place"]["location_id"] == HEK_STATION
             ),
             None,
@@ -196,10 +202,13 @@ class WhoMayBuyTests(ExportsBase):
 
     def test_leaving_or_losing_the_role_ends_it_and_the_offer(self):
         offer_id = self.made()
+        # The page opens with it, and with nothing else at that station.
         self.assertIsNotNone(self.hek()["offer"])
+        self.assertEqual(1, len(self.read("/mine", self.pilot)["rest"]))
         self.haulers.clear()
         self.refused(self.hauler, offer_id=offer_id)
         self.assertIsNone(self.hek()["offer"])
+        self.assertEqual([], self.read("/mine", self.pilot)["rest"])
         self.assertEqual(404, self.accept(offer_id).status_code)
         self.haulers.add(self.hauler.id)
         EveCharacter.objects.filter(user=self.hauler).update(
