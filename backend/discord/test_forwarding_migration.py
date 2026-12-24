@@ -9,8 +9,8 @@ from django.utils import timezone
 
 from discord.models import DiscordChannelForwardingRule
 
-BEFORE = [("discord", "0033_boards_pings_exposure")]
-AFTER = [("discord", "0034_copy_channels_to_rules")]
+BEFORE = [("discord", "0034_boards_pings_exposure")]
+AFTER = [("discord", "0035_copy_channels_to_rules")]
 ALLIANCE_GUILD = 900_355_610
 
 

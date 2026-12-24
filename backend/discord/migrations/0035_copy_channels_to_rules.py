@@ -128,7 +128,7 @@ def copy_boards(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("discord", "0033_boards_pings_exposure"),
+        ("discord", "0034_boards_pings_exposure"),
         ("campaigns", "0053_campaign_phases_notice"),
         ("fleets", "0073_fleet_mail"),
     ]

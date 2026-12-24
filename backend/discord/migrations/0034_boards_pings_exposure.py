@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("discord", "0032_channel_forwarding_rules"),
+        ("discord", "0033_discordchannel_receive_ship_haul_requests"),
     ]
 
     operations = [
