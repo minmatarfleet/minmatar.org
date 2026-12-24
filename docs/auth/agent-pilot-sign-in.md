@@ -161,9 +161,12 @@ ChatGPT and Gemini all accept them. `agent_access/tests/test_pilot_tools_schema.
 
 The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
 may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
-exist, and counts toward revoking the sign-in. What a members row shows follows the site's Members tab
-(`can_view_member_characters`, `can_view_member_economics`), so an executor sees one row per person, not their
-characters or ISK, for a corporation they don't lead. Trial and leave tasks come from the hourly alliance health
+exist, and counts toward revoking the sign-in. A member's row is the Members tab's own, from the same function
+(`member_rows` in `get_corp_member_details.py`), so an executor sees one row per person, not their characters or ISK,
+for a corporation they don't lead. The site doesn't open that corporation's Members tab for them: it is the one place an
+assistant is told more than its pilot sees on the site. `agent_access/tests/test_site_parity.py` holds the rest to the
+site's answers, and fails for an endpoint that keeps its rights in its sign-in class, which a tool calling the function
+would skip. Trial and leave tasks come from the hourly alliance health
 review (`AllianceHealthSnapshot`), trial rows only for pilots still on trial. Nothing here changes a status or an
 application: pilots do that on the site.
 
