@@ -174,12 +174,13 @@ describe('asking the API for the match', () => {
     afterEach(() => vi.unstubAllGlobals())
 
     // The API refuses "null" as an answer.
-    it.each([[null, null], ['alts', 'alts']] as const)('sends alts and capitals only when asked (%s)', async (characters, sent) => {
+    it('sends alts and capitals only when asked', async () => {
         const fetch_mock = vi.fn(async () => new Response('{}', { status: 200 }))
         vi.stubGlobal('fetch', fetch_mock)
-        await get_quiz_match({ activity: 'mining', region: 'EU', experience: 'experienced', characters, size: 'big' })
-        const [url] = fetch_mock.mock.calls[0] as unknown as [string]
-        expect(new URL(url, 'http://api').searchParams.get('characters')).toBe(sent)
-        expect(new URL(url, 'http://api').searchParams.get('size')).toBe('big')
+        for (const characters of [null, 'alts'] as const)
+            await get_quiz_match({ activity: 'mining', region: 'EU', experience: 'experienced', characters, size: 'big' })
+        const sent = (fetch_mock.mock.calls as unknown as [string][]).map(([url]) => new URL(url, 'http://api').searchParams)
+        expect(sent.map((query) => query.get('characters'))).toEqual([null, 'alts'])
+        expect(sent[0].get('size')).toBe('big')
     })
 })
