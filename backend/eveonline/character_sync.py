@@ -931,6 +931,22 @@ def mark_due(character_pks: Iterable[int], sections: Iterable[str], when=None):
     ).update(next_due_at=when)
 
 
+def sync_soon(character_pks: Iterable[int], sections: Iterable[str]) -> None:
+    """Bring sections forward to now, also ones a character has no row for.
+
+    A pilot from outside the alliance has rows only for the sections that ran
+    when they were added, and the scheduler queues what has a row.
+    """
+    pks, names = list(character_pks), list(sections)
+    now = timezone.now()
+    for pk in pks:
+        for name in names:
+            EveCharacterSyncState.objects.get_or_create(
+                character_id=pk, section=name, defaults={"next_due_at": now}
+            )
+    mark_due(pks, names, now)
+
+
 def queue_full_sync(character: EveCharacter) -> None:
     """Fetch every section for a character soon, as for a new character.
 

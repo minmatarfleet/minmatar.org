@@ -35,6 +35,7 @@ from eveonline.models import (
     EveLocation,
     EvePlayer,
 )
+from eveonline.tasks.character_sync import plan_tick
 from market.models import (
     EveMarketItemHistory,
     EveMarketItemLocationPrice,
@@ -46,6 +47,7 @@ from market.models import (
     SourcingPosting,
     SourcingSettings,
 )
+from market.sourcing import service
 from market.sourcing.follow import follow_claims
 from market.sourcing.recommend import RECOMMENDATIONS
 from notifications.models import NotificationDelivery
@@ -274,6 +276,12 @@ class SourcingBase(TestCase):
             },
         )
 
+    def all_synced(self):
+        for section in (ORDERS, WALLET):
+            self.synced(section)
+        for section in (CONTRACTS, CONTRACT_ITEMS):
+            self.synced(section, 101)
+
     def told(self, user) -> list[str]:
         return list(
             NotificationDelivery.objects.filter(
@@ -339,6 +347,11 @@ class RecommendTestCase(SourcingBase):
         self.history(MEMBRANE, 37 * MILLION)
         self.assertEqual(37 * MILLION, self.recommended()[MEMBRANE]["pay"])
 
+    def test_leaves_out_what_no_pilot_can_profit_from(self):
+        self.spiking()
+        self.history(MEMBRANE, 36 * MILLION)
+        self.assertEqual({}, self.recommended())
+
     def test_no_past_orders_and_a_type_without_a_price(self):
         self.assertEqual({}, self.recommended())
         self.spiking()
@@ -392,6 +405,14 @@ class PostTestCase(SourcingBase):
         )
         body = {"items": [{"type_id": HARDENER, "quantity": 1}]}
         self.call("post", self.manager, "/postings", body, status=400)
+
+    def test_posting_waits_for_the_recommendations(self):
+        self.spiking()
+        with patch(
+            "market.sourcing.service.recommendations", return_value=None
+        ):
+            data = self.post(status=400)
+        self.assertIn("Try again in a minute", data["detail"])
 
     def test_only_recommended_items_and_a_payer_with_contract_access(self):
         self.spiking()
@@ -493,6 +514,33 @@ class ClaimTestCase(SourcingBase):
         )
         self.claim(status=400)
 
+    def test_the_limits_count_agreed_prices_not_a_dear_contract(self):
+        claim = self.claimed(10)
+        self.contract(
+            contents={MEMBRANE: 1}, price=3000 * MILLION, status="finished"
+        )
+        follow_claims()
+        self.assertEqual(9 * 38 * MILLION, service.unpaid_isk(self.pilot))
+        self.assertEqual(29 * 38 * MILLION, service.promised_isk())
+        # Closed or past due, the claim still stands.
+        SourcingPosting.objects.update(closed_at=timezone.now())
+        self.assertEqual(9 * 38 * MILLION, service.promised_isk())
+        SourcingPosting.objects.update(
+            closed_at=None, due_at=timezone.now() - timedelta(days=1)
+        )
+        self.assertEqual(9 * 38 * MILLION, service.promised_isk())
+        self.assertEqual(1, service.delivered(claim))
+
+    def test_a_pilot_we_never_read_orders_of_is_queued(self):
+        self.synced("assets")
+        self.claimed()
+        pilot = EveCharacter.objects.get(character_id=201)
+        due = EveCharacterSyncState.objects.filter(
+            character=pilot, next_due_at__lte=timezone.now()
+        ).values_list("section", flat=True)
+        self.assertEqual({ORDERS, WALLET}, set(due))
+        self.assertIn(201, plan_tick(load_audiences()).character_ids)
+
     def test_giving_back_doesnt_start_the_days_over(self):
         claim = self.claimed()
         self.move(claim, claimed_at=2, start_by=-1)
@@ -515,7 +563,7 @@ class FollowTestCase(SourcingBase):
     def test_ends_without_a_buy_order_and_others_can_claim(self):
         claim = self.claimed(26)
         self.move(claim, claimed_at=4, start_by=0.1)
-        self.synced(ORDERS)
+        self.all_synced()
         follow_claims()
         self.assertEqual(Status.NOT_STARTED, self.status(claim))
         self.assertEqual(["Your claim ended"], self.told(self.pilot))
@@ -610,6 +658,7 @@ class FollowTestCase(SourcingBase):
         follow_claims()
         self.assertEqual(Status.ACTIVE, self.status(claim))
         self.assertEqual(4, claim.quantity)
+        self.assertIn("Part of your claim ended", self.told(self.pilot))
         contract.status = "finished"
         contract.save()
         follow_claims()
@@ -623,6 +672,9 @@ class FollowTestCase(SourcingBase):
         follow_claims()
         self.assertEqual(Status.ACTIVE, self.status(claim))
         self.synced(CONTRACT_ITEMS, 101)
+        follow_claims()
+        self.assertEqual(Status.ACTIVE, self.status(claim))
+        self.synced(CONTRACTS, 101)
         follow_claims()
         self.assertEqual(Status.LATE, self.status(claim))
 
@@ -654,7 +706,7 @@ class FollowTestCase(SourcingBase):
         claim = self.claimed()
         contract = self.contract()
         follow_claims()
-        contract.status = "rejected"
+        contract.status = "deleted"
         contract.save()
         follow_claims()
         self.assertEqual(Status.ACTIVE, self.status(claim))
@@ -667,6 +719,103 @@ class FollowTestCase(SourcingBase):
         self.contract(3, items_fetched_at=None)
         follow_claims()
         self.assertFalse(SourcingDelivery.objects.exists())
+
+    def test_a_purchase_read_late_still_counts(self):
+        claim = self.claimed()
+        self.move(claim, claimed_at=4, start_by=0.2)
+        self.all_synced()
+        self.synced(WALLET, ago=timedelta(hours=5))
+        follow_claims()
+        self.assertEqual(Status.ACTIVE, self.status(claim))
+
+    def test_a_contract_that_isnt_right_or_read_yet_starts_the_claim(self):
+        claim = self.claimed()
+        self.move(claim, claimed_at=4, start_by=0.2)
+        self.all_synced()
+        contract = self.contract(
+            price=381 * MILLION, items_fetched_at=None, contents={OTHER: 1}
+        )
+        follow_claims()
+        self.assertEqual(Status.ACTIVE, self.status(claim))
+        contract.items.update(type_id=MEMBRANE)
+        contract.items_fetched_at = timezone.now()
+        contract.save()
+        follow_claims()
+        claim.refresh_from_db()
+        self.assertEqual(Status.ACTIVE, claim.status)
+        self.assertIsNotNone(claim.started_at)
+
+    def test_an_order_left_behind_by_a_lost_character_doesnt_count(self):
+        order = self.buy_order()
+        claim = self.claimed()
+        EveCharacterMarketOrder.objects.filter(pk=order.pk).update(
+            updated_at=timezone.now() - timedelta(days=9)
+        )
+        follow_claims()
+        claim.refresh_from_db()
+        self.assertIsNone(claim.started_at)
+
+    def test_a_contract_we_let_expire_can_be_sent_again(self):
+        claim = self.claimed()
+        contract = self.contract()
+        follow_claims()
+        self.move(claim, claimed_at=15, start_by=12, due_at=1.5)
+        contract.date_expired = timezone.now() - timedelta(hours=2)
+        contract.save()
+        # Maybe accepted just before: wait for a fresh look.
+        follow_claims()
+        self.assertEqual(1, SourcingDelivery.objects.count())
+        self.all_synced()
+        follow_claims()
+        self.assertEqual(Status.ACTIVE, self.status(claim))
+        self.assertFalse(SourcingDelivery.objects.exists())
+        self.assertGreater(claim.due_at, timezone.now() + timedelta(days=2))
+        self.assertIn("Please send your contract again", self.told(self.pilot))
+
+    def test_one_accepted_contract_can_fill_two_claims(self):
+        self.claimed()
+        item = SourcingItem.objects.create(
+            posting=SourcingPosting.objects.get(),
+            eve_type_id=HARDENER,
+            quantity=5,
+            max_price=20 * MILLION,
+        )
+        self.claim(5, item=item)
+        self.contract(contents={MEMBRANE: 10, HARDENER: 5}, status="finished")
+        follow_claims()
+        self.assertEqual(
+            [Status.DONE, Status.DONE],
+            list(SourcingClaim.objects.values_list("status", flat=True)),
+        )
+
+    def test_a_claim_with_a_contract_up_ends_after_the_pilot_left(self):
+        claim = self.claimed()
+        contract = self.contract(contents={MEMBRANE: 4}, price=MILLION)
+        follow_claims()
+        self.pilot.delete()
+        follow_claims()
+        self.assertEqual(Status.ACTIVE, self.status(claim))
+        self.assertEqual(4, claim.quantity)
+        contract.status = "finished"
+        contract.save()
+        follow_claims()
+        self.assertEqual(Status.DONE, self.status(claim))
+
+    def test_one_failing_claim_doesnt_stop_the_others(self):
+        self.claimed()
+        self.claim(10, self.other)
+        SourcingClaim.objects.update(
+            start_by=timezone.now() - timedelta(days=2)
+        )
+        with patch(
+            "market.sourcing.follow._settle",
+            side_effect=[RuntimeError("broken"), False],
+        ):
+            with self.assertLogs("market.sourcing.follow", "ERROR"):
+                follow_claims()
+        self.assertEqual(
+            Status.NOT_STARTED, SourcingClaim.objects.latest("pk").status
+        )
 
     def test_reminds_once_before_each_date(self):
         claim = self.claimed()

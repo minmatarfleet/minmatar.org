@@ -188,7 +188,11 @@ def recommendations() -> list[dict] | None:
     out = []
     for row in rows:
         price = today.get(row["type_id"])
-        if price is None or price.spread_pct < minimum:
+        if (
+            price is None
+            or price.spread_pct < minimum
+            or not price.make(price.pay)
+        ):
             continue
         saved = max(0, (row["paid"] or 0) - price.pay) * row["quantity"]
         out.append(

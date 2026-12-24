@@ -15,7 +15,7 @@ from eveonline.character_sync import (
     SECTIONS_BY_NAME,
     WALLET,
     has_scopes,
-    mark_due,
+    sync_soon,
 )
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter
@@ -66,12 +66,19 @@ def can_read_contracts(user) -> bool:
 
 
 def promised_isk() -> int:
-    """The most the open postings can still cost us."""
-    total = open_items().aggregate(isk=Sum(F("quantity") * F("max_price")))
+    """The most we can still pay: what open postings ask for, and what is
+    claimed of the ones that closed. Counted at the agreed prices, not at
+    what a contract asked."""
+    posted = open_items().aggregate(isk=Sum(F("quantity") * F("max_price")))
     paid = SourcingDelivery.objects.filter(
         claim__item__in=open_items(), paid_at__isnull=False
-    ).aggregate(isk=Sum("price"))
-    return int(total["isk"] or 0) - int(paid["isk"] or 0)
+    ).aggregate(isk=Sum(F("quantity") * F("claim__item__max_price")))
+    closed = _unpaid_isk(
+        SourcingClaim.objects.filter(status=Status.ACTIVE).exclude(
+            item__in=open_items()
+        )
+    )
+    return int(posted["isk"] or 0) - int(paid["isk"] or 0) + closed
 
 
 def post(user, quantities: dict[int, int]) -> SourcingPosting:
@@ -87,7 +94,13 @@ def post(user, quantities: dict[int, int]) -> SourcingPosting:
         # One posting at a time, so two can't pass the limit together.
         SourcingSettings.objects.get_or_create(pk=1)
         settings = SourcingSettings.objects.select_for_update().get(pk=1)
-        pay = {row["type_id"]: row["pay"] for row in recommendations() or []}
+        recommended = recommendations()
+        if recommended is None:
+            raise SourcingError(
+                "The recommendations are being worked out. Try again in a "
+                "minute."
+            )
+        pay = {row["type_id"]: row["pay"] for row in recommended}
         if any(type_id not in pay for type_id in quantities):
             raise SourcingError(
                 "One of these items isn't recommended any more. Reload the "
@@ -129,11 +142,16 @@ def left_of(item: SourcingItem) -> int:
 
 def unpaid_isk(user) -> int:
     """What the pilot's claims still promise them."""
-    claims = SourcingClaim.objects.filter(pilot=user, status=Status.ACTIVE)
+    return _unpaid_isk(
+        SourcingClaim.objects.filter(pilot=user, status=Status.ACTIVE)
+    )
+
+
+def _unpaid_isk(claims) -> int:
     total = claims.aggregate(isk=Sum(F("quantity") * F("unit_price")))
     paid = SourcingDelivery.objects.filter(
         claim__in=claims, paid_at__isnull=False
-    ).aggregate(isk=Sum("price"))
+    ).aggregate(isk=Sum(F("quantity") * F("claim__unit_price")))
     return int(total["isk"] or 0) - int(paid["isk"] or 0)
 
 
@@ -219,11 +237,11 @@ def claim(user, item_id: int, quantity: int, price: int) -> SourcingClaim:
             start_by=_start_by(user, item, now, settings.start_days),
             due_at=item.posting.due_at,
         )
-    mark_due(
+    sync_soon(
         EveCharacter.objects.filter(user=user).values_list("pk", flat=True),
         [ORDERS, WALLET],
     )
-    mark_due([item.posting.character_id], [CONTRACTS, CONTRACT_ITEMS])
+    sync_soon([item.posting.character_id], [CONTRACTS, CONTRACT_ITEMS])
     return row
 
 

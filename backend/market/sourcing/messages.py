@@ -84,6 +84,29 @@ def tell_ended(claim: SourcingClaim) -> None:
     )
 
 
+def tell_rest_ended(claim: SourcingClaim, dropped: int) -> None:
+    """After the claim was cut to what is on a contract."""
+    name = claim.item.eve_type.name
+    _send(
+        claim,
+        "Part of your claim ended",
+        f"We buy the {claim.quantity} {name} on your contract. The other "
+        f"{dropped} didn't arrive by {day(claim.due_at)}, so don't buy more "
+        "for us.",
+        "rest",
+    )
+
+
+def tell_send_again(claim: SourcingClaim, contract_id: int) -> None:
+    _send(
+        claim,
+        "Please send your contract again",
+        f"Your contract for {claim.item.eve_type.name} wasn't accepted. We "
+        f"still buy them: send a new one by {day(claim.due_at)}.",
+        f"again:{contract_id}",
+    )
+
+
 def tell_problem(claim: SourcingClaim, contract_id: int) -> None:
     _send(
         claim,

@@ -19,7 +19,7 @@ One row, **Sourcing settings** in the Django admin. The defaults hold until some
 
 | Setting | Default |
 | --- | --- |
-| Most ISK all open postings can end up paying | 5B |
+| Most ISK we can still end up paying, for open postings and for claims on closed ones | 5B |
 | Most ISK of unpaid claims for one pilot | 1B |
 | Days to put a buy order up | 3 |
 | Days from posting to delivery | 14 |
@@ -43,13 +43,15 @@ The recommendations read months of orders, so Celery works them out (`RECOMMENDA
 | --- | --- |
 | An open buy order in the Forge, a purchase since the claim, or a contract, on any of the pilot's characters | The claim has started |
 | A contract from the pilot to the payer with only that item, in Jita 4-4, for at most the agreed price, issued before the due date | Counted. Several contracts can fill one claim |
-| Any other contract with the item | Not counted, and the pilot is told once what is wrong with it |
-| The payer accepts the contract | Paid. An accepted contract counts even if something was wrong with it |
+| We reject a counted contract or let it expire | The pilot gets at least 3 more days to send it again, and a message |
+| Any other contract with the item | It starts the claim but isn't counted, and the pilot is told once what is wrong with it |
+| The payer accepts the contract | Paid. An accepted contract counts even if something was wrong with it, for every claimed item it holds |
 | No start within 3 days | The claim ends, and the amount is for others again. That pilot can't claim the item again in this posting |
-| Not all delivered by the due date | The rest ends the same way. What is on a contract is still bought |
-| The payer's or the pilot's account is gone | The claim ends |
+| Not all delivered by the due date | The rest ends the same way, and the pilot is told. What is on a contract is still bought |
+| The payer's account is gone | The claim ends |
+| The pilot's account is gone | The claim ends, once a contract that is up is settled |
 
-A date passes only once the site has read the pilot's orders (or the payer's contracts) after it, or a day later if it can't, so someone who acted in time isn't cut off by a slow sync. A pilot gets a Discord message a day before the first date and two days before the second.
+A date passes only once the site has read the pilot's orders and purchases and the payer's contracts an hour or more after it (ESI's answers can be an hour old), or a day later if it can't, so someone who acted in time isn't cut off by a slow sync. A pilot gets a Discord message a day before the first date and two days before the second.
 
 Giving an item back returns what isn't on a contract. Claiming it again keeps the first claim's 3 days, so an item can't be held by giving it back and claiming it over and over.
 

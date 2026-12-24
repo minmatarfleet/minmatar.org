@@ -209,9 +209,8 @@ class SourcingDelivery(models.Model):
     claim = models.ForeignKey(
         SourcingClaim, on_delete=models.CASCADE, related_name="deliveries"
     )
-    contract_id = models.BigIntegerField(unique=True)
+    contract_id = models.BigIntegerField()
     quantity = models.PositiveIntegerField()
-    price = models.BigIntegerField()
     received_at = models.DateTimeField(default=timezone.now)
     paid_at = models.DateTimeField(null=True, blank=True)
 
@@ -219,6 +218,12 @@ class SourcingDelivery(models.Model):
         verbose_name = "sourcing delivery"
         verbose_name_plural = "sourcing deliveries"
         ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["contract_id", "claim"],
+                name="market_sourcing_delivery",
+            ),
+        ]
 
     def __str__(self):
         return f"Contract {self.contract_id} for claim {self.claim_id}"
