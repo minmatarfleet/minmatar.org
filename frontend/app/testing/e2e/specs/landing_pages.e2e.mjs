@@ -3,7 +3,8 @@
 import { assert, test } from '../harness.mjs'
 
 const PAGES = [
-    { path: '/market/', links: 5 },
+    // Six: the seeded member is a Ship Orders Tester.
+    { path: '/market/', links: 6 },
     { path: '/ships/', links: 3 },
     { path: '/industry/', links: 4 },
     { path: '/alliance/', links: 5 },
