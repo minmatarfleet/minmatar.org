@@ -93,7 +93,7 @@ class OneOffCase(ChangeCase):
         args = {"how": how, "words": words, **more}
         preview, error = self.run_tool(user, **args)
         if error:
-            return None, error
+            return {}, error
         return self.run_tool(user, **args, **self.confirmed(preview))
 
     def filed(self, *args, **more) -> AssistantRequest:
