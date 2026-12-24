@@ -87,6 +87,12 @@ class Staging:
     system_id: int | None
     name: str
 
+    def has(self, place: Place) -> bool:
+        """In its system, whichever station it is."""
+        return self.location_id == place.location_id or (
+            place.system_id is not None and self.system_id == place.system_id
+        )
+
 
 @dataclass(frozen=True)
 class Stagings:
@@ -101,14 +107,21 @@ class Stagings:
 
     def holds(self, place: Place) -> bool:
         """In a system we fly from, whichever station it is."""
-        return any(
-            staging.location_id == place.location_id
-            or (
-                place.system_id is not None
-                and staging.system_id == place.system_id
-            )
-            for staging in self.all
+        return any(staging.has(place) for staging in self.all)
+
+
+def undisclosed_ids(user) -> set[int]:
+    """Deployments this user may not know about. Ships there are left out of
+    what they see: many of ours in one odd place would give it away."""
+    known = {row["location_id"] for row in stagings_for(user).deployments}
+    return (
+        set(
+            EveLocation.objects.filter(
+                deployment_active=True, staging_active=False
+            ).values_list("location_id", flat=True)
         )
+        - known
+    )
 
 
 def viewer_stagings(user) -> Stagings:

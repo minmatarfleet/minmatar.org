@@ -1,0 +1,24 @@
+---
+/** What every Assets tab stands in: the target its partials replace, and the space between sections. */
+---
+
+<div id="assets" class="[ assets ]"><slot /></div>
+
+<style lang="scss" is:global>
+    .assets {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+    }
+
+    .assets-more {
+        align-self: flex-start;
+        color: var(--fleet-yellow);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+</style>

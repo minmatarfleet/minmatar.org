@@ -1,0 +1,110 @@
+---
+/** "Can you bring your Revelation to Amamake?", who asks, and the answers. */
+import type { AssetAsk } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    ask: AssetAsk;
+}
+
+const { ask } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_player_icon, get_type_icon, get_type_render } from '@helpers/eve_image'
+import { ask_words } from '@helpers/idle_assets'
+
+import Button from '@components/blocks/Button.astro'
+
+const { title, answers } = ask_words(ask, t)
+const picture = ask.kind === 'ship' ? get_type_render(ask.type_id, 512) : get_type_icon(ask.type_id, 64)
+---
+
+<article class:list={['[ assets-ask-card ]', { 'assets-ask-card--item': ask.kind === 'item' }]}>
+    <img src={picture} width="512" height="512" alt="" />
+    <div class="[ assets-ask-card__text ]">
+        <p class="[ assets-ask-card__who ]">
+            <img src={get_player_icon(ask.asked_by_id, 64)} width="64" height="64" alt="" />
+            {ask.asked_by}
+        </p>
+        <h2>{title}</h2>
+        {ask.note && <p>“{ask.note}”</p>}
+        <form hx-post={translatePath('/partials/assets_answer_component/')} hx-target="closest article" hx-swap="outerHTML" hx-disabled-elt="find button">
+            <input type="hidden" name="id" value={ask.id} />
+            {answers.map(({ value, label }, index) =>
+                <Button type="submit" name="answer" value={value} size="sm" color={index === 0 ? 'fleet-red' : undefined}>{label}</Button>
+            )}
+        </form>
+    </div>
+</article>
+
+<style lang="scss">
+    .assets-ask-card {
+        display: grid;
+        grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+        background-color: var(--component-background);
+
+        > img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .assets-ask-card--item {
+        grid-template-columns: auto minmax(0, 1fr);
+
+        > img {
+            width: var(--space-2xl);
+            height: var(--space-2xl);
+            margin: var(--space-s) 0 0 var(--space-s);
+        }
+    }
+
+    .assets-ask-card__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-s);
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .assets-ask-card__who {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+            border-radius: 50%;
+        }
+    }
+
+    form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+    }
+
+    @media (max-width: 48rem) {
+        .assets-ask-card:not(.assets-ask-card--item) {
+            grid-template-columns: minmax(0, 1fr);
+
+            > img {
+                aspect-ratio: 5 / 2;
+            }
+        }
+
+        form {
+            flex-direction: column;
+
+            :global(.button) {
+                width: 100%;
+            }
+        }
+    }
+</style>

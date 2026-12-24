@@ -1,0 +1,49 @@
+---
+/** The organizers, for superusers. GET; POST pilot_name to add one, or ?remove=<user id>. The API refuses anyone else. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { AssetOrganizer } from '@dtypes/api.minmatar.org'
+import { add_asset_organizer, get_asset_organizers, remove_asset_organizer } from '@helpers/api.minmatar.org/idle_assets'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+let typed = ''
+let error: string | undefined
+if (Astro.request.method === 'POST') {
+    const remove = Number(params.get('remove'))
+    try {
+        if (remove) await remove_asset_organizer(auth_token, remove)
+        else {
+            typed = form_text(await Astro.request.formData(), 'pilot_name')
+            await add_asset_organizer(auth_token, typed)
+            typed = ''
+        }
+    } catch (caught) {
+        error = error_text(caught, t('assets_page.organizer.failed'))
+    }
+}
+
+let organizers: AssetOrganizer[] | null = null
+let fetching_error: Error | null = null
+try {
+    organizers = await get_asset_organizers(auth_token)
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AssetsSettings from '@components/blocks/idle_assets/AssetsSettings.astro'
+---
+
+{organizers && <AssetsSettings organizers={organizers} typed={typed} error={error} />}
+{fetching_error &&
+    <div id="assets">
+        <ErrorRefetch args={{ partial: translatePath('/partials/assets_organizers_component/'), error: fetching_error, delay: parseInt(params.get('delay') ?? '0') || 0, target: '#assets' }} />
+    </div>
+}

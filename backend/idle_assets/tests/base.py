@@ -74,7 +74,7 @@ class IdleAssetsBase(TestCase):
         self.client = Client()
         self.next_id = 1000
         self._universe()
-        for where in ("ships", "items"):
+        for where in ("ships", "items", "others"):
             patcher = patch(
                 f"idle_assets.helpers.{where}.get_prices_by_type_id",
                 side_effect=lambda ids: {
@@ -279,6 +279,10 @@ class IdleAssetsBase(TestCase):
             doctrine=doctrine, fitting=fitting, role="primary"
         )
         return doctrine
+
+    @staticmethod
+    def headers(user):
+        return auth_headers(user)
 
     def call(self, method, path, user, data=None):
         return getattr(self.client, method)(
