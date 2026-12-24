@@ -12,7 +12,7 @@ from intel.standings.access import (
     visible_records,
 )
 from intel.standings.groups import EsiUnavailable
-from intel.standings.records import RecordError, fill, records_out
+from intel.standings.records import RecordError, records_out, save
 
 
 @endpoint(
@@ -37,7 +37,7 @@ def patch_record(request, record_id: int, payload: RecordFields):
         return 404, ErrorResponse(detail=NO_RECORD)
     record.updated_by = request.user
     try:
-        fill(record, payload).save()
+        save(record, payload)
     except RecordError as error:
         return 400, ErrorResponse(detail=str(error))
     except EsiUnavailable:

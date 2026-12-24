@@ -9,13 +9,13 @@ from intel.endpoints.standings.schemas import RecordOut, RecordRequest
 from intel.models import IntelRecord
 from intel.standings.access import EDIT_FORBIDDEN, viewer_for
 from intel.standings.groups import EsiUnavailable, entity_for
-from intel.standings.records import RecordError, fill, records_out
+from intel.standings.records import RecordError, records_out, save
 
 
 @endpoint(
     "post",
     "/{kind}/{int:eve_id}/records",
-    summary="Save a structure, staging, ship cache, contact or note",
+    summary="Save a structure, staging, ship cache, agreement, contact or note",
     auth=AuthBearer(),
     response={
         200: RecordOut,
@@ -37,7 +37,7 @@ def post_record(request, kind: str, eve_id: int, payload: RecordRequest):
         updated_by=request.user,
     )
     try:
-        fill(record, payload).save()
+        save(record, payload)
     except RecordError as error:
         return 400, ErrorResponse(detail=str(error))
     except EsiUnavailable:

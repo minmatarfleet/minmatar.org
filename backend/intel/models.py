@@ -383,10 +383,23 @@ class IntelStanding(models.Model):
         return f"{self.entity}: {self.standing}"
 
 
+class IntelContactList(models.Model):
+    """An alliance's contacts in EVE, as they were last read
+    (``intel.standings.agreements``)."""
+
+    alliance_id = models.BigIntegerField(unique=True)
+    read_at = models.DateTimeField()
+    # {"alliance:99000001": 10.0, "corporation:98000001": -5.0}
+    standings = models.JSONField(default=dict, blank=True)
+
+    def __str__(self) -> str:
+        return f"Contacts of {self.alliance_id}"
+
+
 class IntelRecord(MinmatarSoftDeleteModel):
     """One thing we wrote down about a group, and who may see it.
 
-    A structure, staging, ship cache, contact or note. They share a table so
+    A structure, staging, ship cache, agreement, contact or note. They share a table so
     that who can see them is decided once
     (``intel.standings.access.visible_records``): read them through that,
     never through ``objects``, in anything that answers a pilot.
@@ -396,6 +409,7 @@ class IntelRecord(MinmatarSoftDeleteModel):
         STRUCTURE = "structure", "Structure"
         STAGING = "staging", "Staging"
         SHIP_CACHE = "ship_cache", "Ship cache"
+        AGREEMENT = "agreement", "Agreement"
         CONTACT = "contact", "Contact"
         NOTE = "note", "Note"
 
@@ -408,6 +422,11 @@ class IntelRecord(MinmatarSoftDeleteModel):
         MAIN = "main", "Main staging"
         CAPITALS = "capitals", "Capitals"
         MILITIA = "militia", "Militia fleets"
+        OTHER = "other", "Other"
+
+    class Agreement(models.TextChoices):
+        NON_AGGRESSION = "non_aggression", "Non-aggression pact"
+        NON_INTERFERENCE = "non_interference", "Non-interference agreement"
         OTHER = "other", "Other"
 
     entity = models.ForeignKey(
@@ -427,7 +446,20 @@ class IntelRecord(MinmatarSoftDeleteModel):
     )
     # Ship caches: [{"type_id", "name", "count"}], biggest ships first.
     ships = models.JSONField(default=list, blank=True)
-    # Notes.
+    # Agreements: the other groups in it (an agreement is about each of them
+    # as much as about ``entity``), its kind, whether we set each other blue
+    # in EVE, its last day, and who we agreed it with.
+    parties = models.ManyToManyField(
+        IntelEntity, blank=True, related_name="shared_records"
+    )
+    agreement = models.CharField(
+        max_length=20, choices=Agreement.choices, blank=True, default=""
+    )
+    blue = models.BooleanField(default=False)
+    until = models.DateField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    agreed_with = models.CharField(max_length=100, blank=True, default="")
+    # Notes, and what was agreed.
     text = models.TextField(blank=True, default="")
     # Contacts: their pilot, what they do, and who on our side talks to them.
     character_id = models.BigIntegerField(null=True, blank=True)

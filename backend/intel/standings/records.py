@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import re
 
+from django.db import transaction
+from django.utils import timezone
+
 from discord.models import DiscordUser
 from eveonline.client import EsiClient
 from eveonline.helpers.characters.identity import (
@@ -11,11 +14,12 @@ from eveonline.helpers.characters.identity import (
 )
 from eveonline.models import EveCharacter
 from eveuniverse.models import EveSolarSystem, EveType
-from intel.models import IntelRecord
+from intel.models import IntelEntity, IntelRecord
 from intel.services.fixtures import load_map, load_types
 from intel.services.paste import PasteError, parse_dscan
 from intel.services.ships import hull_list, summarize_dscan, type_info
-from intel.standings.groups import EsiUnavailable
+from intel.standings.agreements import ended_on, groups_in
+from intel.standings.groups import EsiUnavailable, entity_for
 from intel.standings.structures import STRUCTURE_TYPES
 
 Kind = IntelRecord.Kind
@@ -171,6 +175,51 @@ def _fill_contact(record: IntelRecord, payload) -> None:
     )
 
 
+def _fill_agreement(record: IntelRecord, payload) -> None:
+    if ended_on(record):
+        raise RecordError("That agreement has ended.")
+    if payload.agreement is None:
+        raise RecordError("Pick what kind of agreement it is.")
+    if payload.blue is None:
+        raise RecordError("Say if we set each other blue in EVE.")
+    record.text = payload.text.strip()
+    if not record.text:
+        raise RecordError("Write what we agreed.")
+    if payload.until and payload.until < timezone.now().date():
+        raise RecordError("Pick a last day that isn't over yet.")
+    record.agreement = payload.agreement
+    record.blue = payload.blue
+    record.until = payload.until
+    record.agreed_with = _line(payload.agreed_with, 100)
+
+
+def _groups(record: IntelRecord, payload) -> list[IntelEntity] | None:
+    """Every group in the agreement, or None to keep them."""
+    if record.kind != Kind.AGREEMENT or payload.groups is None:
+        return None
+    groups = {record.entity_id: record.entity} if record.pk is None else {}
+    for ref in payload.groups:
+        entity = entity_for(ref.kind, ref.id)
+        if entity is None:
+            raise RecordError("One of those groups isn't in EVE.")
+        groups[entity.pk] = entity
+    if not groups:
+        raise RecordError("Pick a group.")
+    return list(groups.values())
+
+
+def save(record: IntelRecord, payload) -> IntelRecord:
+    fill(record, payload)
+    groups = _groups(record, payload)
+    with transaction.atomic():
+        if groups and record.entity not in groups:
+            record.entity = groups[0]
+        record.save()
+        if groups is not None:
+            record.parties.set([g for g in groups if g != record.entity])
+    return record
+
+
 def fill(record: IntelRecord, payload) -> IntelRecord:
     """Put the form's values on the record; nothing is saved here."""
     record.audience = payload.audience
@@ -184,6 +233,8 @@ def fill(record: IntelRecord, payload) -> IntelRecord:
         record.purpose = payload.purpose or IntelRecord.Purpose.MAIN
     elif record.kind == Kind.SHIP_CACHE:
         record.ships = parse_ships(payload.ships)
+    elif record.kind == Kind.AGREEMENT:
+        _fill_agreement(record, payload)
     elif record.kind == Kind.CONTACT:
         _fill_contact(record, payload)
     elif record.kind == Kind.NOTE:
@@ -215,6 +266,19 @@ def records_out(records: list[IntelRecord]) -> list[dict]:
                 "purpose": record.purpose,
                 "ships": record.ships,
                 "text": record.text,
+                "agreement": record.agreement,
+                "blue": record.blue,
+                "until": record.until,
+                "ended_on": ended_on(record),
+                "agreed_with": record.agreed_with,
+                "groups": (
+                    [
+                        {"kind": g.kind, "id": g.eve_id, "name": g.name}
+                        for g in groups_in(record)
+                    ]
+                    if record.kind == Kind.AGREEMENT
+                    else []
+                ),
                 "character_id": record.character_id,
                 "character_name": record.character_name,
                 "role": record.role,

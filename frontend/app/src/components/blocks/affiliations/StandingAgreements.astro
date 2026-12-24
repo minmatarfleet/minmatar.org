@@ -1,0 +1,215 @@
+---
+/**
+ * "Agreements": what holds now, each with the other groups in it, and the
+ * ended ones behind a link. Fleet Commanders and Diplomats open a row to
+ * change or end it.
+ */
+import type { IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    records:    IntelRecord[];
+    /** The group whose page this is, left out of each row's logos. */
+    group:      { kind: string, id: number };
+    can_edit:   boolean;
+    standing:   IntelStandingValue | null;
+    url:        string;
+}
+
+const { records, group, can_edit, standing, url } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { eve_day_short } from '@helpers/date'
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { other_groups, until_line } from '@helpers/intel_standings'
+
+const active = records.filter((record) => !record.ended_on)
+const ended = records.filter((record) => record.ended_on).sort((a, b) => b.ended_on!.localeCompare(a.ended_on!))
+const title = (record: IntelRecord) => t(t_key('intel.standings.agreement.', record.agreement))
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+---
+
+<section class="[ standing-section ]">
+    <header class="[ standing-agreements__header ]">
+        <h2>{t('intel.standings.agreements')}</h2>
+        {ended.length > 0 &&
+            <DialogButton styless class="[ standing-link ]" max_width="40rem" color={undefined}>
+                {t('intel.standings.agreements_ended').replace('~N', String(ended.length))}
+                <div slot="dialog" class="[ standing-ended ]">
+                    <h2>{t('intel.standings.agreements_ended_title')}</h2>
+                    <ul role="list">
+                        {ended.map((record) => (
+                            <li>
+                                <strong>{title(record)}</strong>
+                                <span>{record.text}</span>
+                                <small>{t('intel.standings.ended_on').replace('~DAY', eve_day_short(lang, record.ended_on!, { year: true }))}</small>
+                                {can_edit &&
+                                    <Button
+                                        type="button"
+                                        variant="tertiary"
+                                        size="sm"
+                                        aria-label={t('intel.standings.remove_named').replace('~NAME', () => title(record))}
+                                        hx-post={url}
+                                        hx-target="#standing-group"
+                                        hx-swap="outerHTML settle:0ms"
+                                        hx-vals={JSON.stringify({ action: 'delete', record_id: record.id })}
+                                        hx-disabled-elt="this"
+                                        {...{ 'x-on:htmx:after-request': '$event.detail.successful && close_dialog()' }}
+                                        {...destructive_confirm_attributes({
+                                            action_label: t('intel.standings.remove'),
+                                            target: title(record),
+                                            consequence: t('intel.standings.remove_consequence'),
+                                            cancel_label: t('intel.standings.keep'),
+                                        })}
+                                    >
+                                        {t('intel.standings.remove')}
+                                    </Button>
+                                }
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </DialogButton>
+        }
+    </header>
+    {active.length > 0 &&
+        <ul class="[ standing-agreements ]" role="list">
+            {active.map((record) => (
+                <li>
+                    <strong>{title(record)}</strong>
+                    <p>{record.text}</p>
+                    <span class="[ standing-agreements__groups ]">
+                        {other_groups(record, group).map((other) => (
+                            <img src={intel_entity_image(other.kind, other.id, 64)} alt={other.name} title={other.name} width="28" height="28" loading="lazy" />
+                        ))}
+                    </span>
+                    <span class="[ standing-agreements__until ]">
+                        {until_line(record.until, t, lang)}
+                        {record.audience !== 'alliance' &&
+                            <small><LockIcon aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
+                        }
+                    </span>
+                    {can_edit &&
+                        <DialogButton styless class="[ standing-link ]" max_width="40rem" color={undefined} aria-label={t('intel.standings.change_named').replace('~NAME', () => title(record))}>
+                            {t('intel.standings.change')}
+                            <StandingRecordForm slot="dialog" kind="agreement" url={url} standing={standing} record={record} group={group} />
+                        </DialogButton>
+                    }
+                </li>
+            ))}
+        </ul>
+    }
+</section>
+
+<style lang="scss">
+    .standing-agreements__header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-s);
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-1);
+        }
+    }
+
+    .standing-agreements {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        background: var(--component-background);
+
+        li {
+            display: grid;
+            grid-template-columns: 14rem minmax(0, 1fr) auto 8rem auto;
+            align-items: center;
+            gap: var(--space-s);
+            padding: var(--space-s);
+        }
+
+        li + li { border-top: 1px solid var(--border-color); }
+        strong { color: var(--highlight); }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+            overflow-wrap: anywhere;
+            white-space: pre-line;
+        }
+    }
+
+    .standing-agreements__groups {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs);
+    }
+
+    .standing-agreements__until {
+        display: flex;
+        flex-direction: column;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-align: right;
+
+        small {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: var(--space-3xs);
+            color: var(--neutral-400);
+        }
+    }
+
+    .standing-ended {
+        h2 { margin: 0 0 var(--space-s); }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-3xs);
+            padding: var(--space-s) 0;
+            border-top: 1px solid var(--border-color);
+            overflow-wrap: anywhere;
+        }
+
+        strong { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+    }
+
+    @media (max-width: 48rem) {
+        .standing-agreements {
+            background: none;
+
+            li {
+                display: flex;
+                flex-wrap: wrap;
+                gap: var(--space-3xs) var(--space-s);
+                padding: var(--space-s) 0;
+            }
+
+            :is(strong, p) { flex: 1 0 100%; }
+            .standing-agreements__groups:empty { display: none; }
+
+            .standing-agreements__until {
+                flex: 1;
+                text-align: left;
+
+                small { justify-content: flex-start; }
+            }
+        }
+    }
+</style>

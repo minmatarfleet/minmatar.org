@@ -79,6 +79,14 @@ export const Friend = {
         await waitFor(() => expect(canvas.getByText('Edda Tarn')).toBeVisible())
         await expect(canvas.getByText('Talks to Wick Tender')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'eddatarn on Discord' })).toHaveAttribute('href', 'https://discord.com/users/1')
+        await expect(canvas.getByText('Not blue in EVE')).toBeVisible()
+        await expect(canvas.getByText('Until Dec 27')).toBeVisible()
+        await expect(canvas.getByAltText('Paper Wolves')).toBeVisible()
+        await expect(canvas.queryByText('They could dock at our Fortizar in Huola.')).toBeNull()
+        const page = within(document.body)
+        await userEvent.click(canvas.getByRole('button', { name: '1 ended' }))
+        await waitFor(() => expect(page.getByText('Ended Nov 30, 2026')).toBeVisible())
+        await userEvent.keyboard('{Escape}')
     },
 }
 

@@ -924,6 +924,14 @@ CELERYBEAT_INTEL = [
             "options": {"expire_seconds": 10 * 60},
         },
     ),
+    (
+        "[Intel] Read the alliance's contacts",
+        {
+            "task": "intel.tasks.read_alliance_contacts",
+            "schedule": schedule(timedelta(minutes=15)),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
 ]
 
 CELERYBEAT_SURVEYS = [

@@ -36,7 +36,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
         class="[ standing-edit ]"
         hx-post={url}
         hx-target="#standing-group"
-        hx-swap="outerHTML"
+        hx-swap="outerHTML settle:0ms"
         {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && close_dialog()" }}
     >
         <h2>{title}</h2>
@@ -61,7 +61,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
                     variant="tertiary"
                     hx-post={url}
                     hx-target="#standing-group"
-                    hx-swap="outerHTML"
+                    hx-swap="outerHTML settle:0ms"
                     hx-vals={JSON.stringify({ action: 'remove' })}
                     {...destructive_confirm_attributes({
                         action_label: t('intel.standings.remove_group'),

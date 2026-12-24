@@ -149,6 +149,15 @@ def seed_standings(admin: User, fc: User) -> None:
     )
     record(
         friend,
+        Kind.AGREEMENT,
+        everyone,
+        agreement=IntelRecord.Agreement.NON_AGGRESSION,
+        blue=True,
+        text="We don't shoot them or their structures, anywhere.",
+        agreed_with="Wick Harbormaster",
+    )
+    record(
+        friend,
         Kind.STAGING,
         everyone,
         solar_system_id=AMAMAKE,

@@ -3,7 +3,7 @@ import type { IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRec
 // Every group, pilot and place here is invented.
 
 const group = (id: number, name: string, standing: IntelStandingGroup['standing'], stagings: string[] = [], structures = 0): IntelStandingGroup => ({
-    kind: 'alliance', id, name, standing, stagings, structures,
+    kind: 'alliance', id, name, standing, agreements: [], stagings, structures,
 })
 
 const enemies = ['Glass Lantern', 'Copper Wake', 'Salt Wardens', 'Hollow Bell', 'Gravel Pact', 'Night Ferry', 'Tin Harvest', 'Grey Mile']
@@ -13,7 +13,7 @@ export const standings: IntelStandings = {
     campaign: null,
     groups: [
         group(101, 'Harbor Lights', 'friend', ['Amamake']),
-        group(102, 'Paper Wolves', 'frenemy'),
+        { ...group(102, 'Paper Wolves', 'frenemy'), agreements: [{ agreement: 'non_interference', until: null }, { agreement: 'non_aggression', until: '2026-12-27' }] },
         ...enemies.map((name, index) => group(110 + index, name, 'enemy', index === 0 ? ['Huola', 'Lamaa'] : [], index === 0 ? 72 : 0)),
     ],
 }
@@ -37,6 +37,12 @@ const record = (id: number, kind: IntelRecord['kind'], fields: Partial<IntelReco
     purpose: '',
     ships: [],
     text: '',
+    agreement: '',
+    blue: false,
+    until: null,
+    ended_on: null,
+    agreed_with: '',
+    groups: [],
     character_id: null,
     character_name: '',
     role: '',
@@ -91,6 +97,7 @@ export const enemy: IntelStandingGroupPage = {
     can_edit: true,
     reading: false,
     main_alliance: '',
+    blue_warning: null,
     records: [
         record(1, 'staging', { system_id: 30003067, system_name: 'Huola', place: 'Their Fortizar', purpose: 'main', audience: 'fleet_commanders' }),
         record(2, 'staging', { system_id: 30003063, system_name: 'Lamaa', purpose: 'capitals' }),
@@ -120,16 +127,22 @@ export const enemy_for_a_pilot: IntelStandingGroupPage = {
     records: enemy.records.filter((row) => row.audience === 'alliance'),
 }
 
+const harbor = { kind: 'alliance' as const, id: 101, name: 'Harbor Lights' }
+
 export const friend: IntelStandingGroupPage = {
     ...enemy,
     id: 101,
     name: 'Harbor Lights',
     standing: 'friend',
+    blue_warning: { state: 'not_blue', ended_on: null },
     fights_in: null,
     recommendations: { ready: true, items: [], decided: [] },
     structures: [],
     flies_with: [],
     records: [
+        record(11, 'agreement', { agreement: 'non_aggression', blue: true, text: 'We don\'t shoot them or their structures, anywhere.', agreed_with: 'Edda Tarn', groups: [harbor] }),
+        record(12, 'agreement', { agreement: 'non_interference', text: 'We stay out of each other\'s fights in Lamaa.', until: '2026-12-27', audience: 'diplomats', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves' }] }),
+        record(13, 'agreement', { agreement: 'other', text: 'They could dock at our Fortizar in Huola.', ended_on: '2026-11-30', groups: [harbor] }),
         record(7, 'contact', { character_id: 202, character_name: 'Edda Tarn', role: 'Their diplomat', our_character_name: 'Wick Tender', discord_name: 'eddatarn', discord_id: '1', audience: 'diplomats' }),
         record(8, 'staging', { system_id: 30002537, system_name: 'Amamake', purpose: 'main' }),
     ],

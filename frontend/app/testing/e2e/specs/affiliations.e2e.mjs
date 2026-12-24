@@ -9,14 +9,14 @@ const ENEMY = '/intel/affiliations/alliance/99000924/'
 // Picking a system reads the SDE.
 const SDE = { needs_sde: true }
 const FRIEND = '/intel/affiliations/alliance/99000921/'
+const FRENEMY = '/intel/affiliations/alliance/99000922/'
 const UNSAVED = '/intel/affiliations/alliance/99000926/'
 const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/affiliations-${name}.png`
 
+// The tab row measures itself just after the page or a change is drawn.
 const fits = async (page) =>
-    assert.ok(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
-        'the page overflows sideways',
-    )
+    page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth + 1, null, { timeout: 3000 })
+        .catch(() => assert.fail('the page overflows sideways'))
 
 const pick_system = async (dialog, name) => {
     await dialog.getByRole('combobox', { name: 'System' }).fill(name)
@@ -111,6 +111,54 @@ for (const width of ['desktop', 'phone']) {
         await panel.getByText('Not theirs: Metenox Moon Drill in Lamaa').waitFor()
         await panel.getByRole('button', { name: /^Undo/ }).click()
         await open.waitFor()
+    })
+}
+
+for (const width of ['desktop', 'phone']) {
+    test(`an FC saves an agreement with two groups, changes it and ends it @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', FRENEMY, { width, expect_status: 200 })
+        const group = page.locator('#standing-group')
+        await group.getByRole('button', { name: 'Add', exact: true }).click()
+        const dialog = page.getByRole('dialog').filter({ visible: true })
+        await dialog.getByRole('button', { name: 'Agreement' }).click()
+        await dialog.getByRole('radio', { name: 'Non-interference' }).check()
+        await dialog.getByRole('textbox', { name: 'What we agreed' }).fill('We stay out of each other\'s fights in Huola.')
+        await dialog.getByRole('combobox', { name: 'Other groups in it' }).fill('Harbor')
+        await dialog.getByRole('option', { name: 'Harbor Lights' }).click()
+        await dialog.getByRole('button', { name: 'Remove Harbor Lights' }).waitFor()
+        await dialog.getByRole('radio', { name: 'No', exact: true }).check()
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: shot(`agreement-form-${width}`) })
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+
+        await group.getByText('We stay out of each other\'s fights in Huola.').waitFor()
+        await group.getByAltText('Harbor Lights').waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`agreement-${width}`), fullPage: true })
+
+        // The other group has it too, next to its own.
+        const { page: other } = await visit('member', FRIEND, { width, expect_status: 200 })
+        await other.getByText('We stay out of each other\'s fights in Huola.').waitFor()
+        await other.getByText('Non-aggression pact').waitFor()
+        assert.equal(await other.getByRole('button', { name: /^Change/ }).count(), 0)
+        await other.screenshot({ path: shot(`agreements-member-${width}`), fullPage: true })
+
+        await group.getByRole('button', { name: 'Change Non-interference' }).click()
+        await dialog.getByRole('textbox', { name: 'Agreed with' }).fill('Wick Harbormaster')
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+        await dialog.waitFor({ state: 'hidden' })
+        await group.getByAltText('Harbor Lights').waitFor()
+
+        await group.getByRole('button', { name: 'Change Non-interference' }).click()
+        await dialog.getByRole('button', { name: 'End agreement' }).click()
+        await confirm(page, 'Non-interference', 'End agreement')
+        await group.getByRole('button', { name: '1 ended' }).click()
+        await dialog.getByText(/^Ended \w+ \d/).waitFor()
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: shot(`agreements-ended-${width}`) })
+        await dialog.getByRole('button', { name: 'Remove Non-interference' }).click()
+        await confirm(page, 'Non-interference', 'Remove')
+        await group.getByRole('button', { name: '1 ended' }).waitFor({ state: 'detached' })
     })
 }
 

@@ -1193,6 +1193,15 @@ class EsiClient:
         # Single-object endpoint: results() would wrap it in a list.
         return self._operation_result(operation)
 
+    def get_alliance_contacts(self, alliance_id: int) -> EsiResponse:
+        """The alliance's contacts, as [{contact_type, contact_id, standing}]."""
+        return self._raw_get(
+            f"/alliances/{alliance_id}/contacts/",
+            ["esi-alliances.read_contacts.v1"],
+            paged=True,
+            empty=[],
+        )
+
     def get_fleet(self, fleet_id) -> EsiResponse:
         required_scopes = ["esi-fleets.read_fleet.v1"]
         token, status = self._valid_token(required_scopes)
