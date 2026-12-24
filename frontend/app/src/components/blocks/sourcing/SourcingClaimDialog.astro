@@ -1,0 +1,81 @@
+---
+/**
+ * Claim: one amount, and what it means before the press: what we pay, the ISK it takes
+ * and both dates. Without market access it asks for that instead.
+ */
+import type { SourcingNeed, SourcingState } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    item:   SourcingNeed;
+    state:  Pick<SourcingState, 'has_access' | 'room_isk'>;
+    url:    string;
+}
+
+const { item, state, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { get_item_icon } from '@helpers/eve_image'
+import { ISK_FORMAT, isk } from '@helpers/sourcing'
+import { fill } from '@helpers/text'
+
+const most = Math.min(item.quantity, Math.floor(state.room_isk / item.pay))
+const amount_id = `sourcing-amount-${item.item_id}`
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+---
+
+<DialogButton size="sm" variant="secondary" color={undefined} max_width="420px" aria-label={fill(t('sourcing.claim_item'), { name: item.name })}>
+    {t('sourcing.claim')}
+    <div slot="header" class="[ sourcing-dialog__title ]">
+        <img src={get_item_icon(item.type_id, 64)} alt="" width="48" height="48" loading="lazy" />
+        <h2>{item.name}</h2>
+    </div>
+    {!state.has_access
+        ? <div slot="dialog" class="[ sourcing-dialog ]">
+            <p>{t('sourcing.claim_needs_access')}</p>
+            <Button href={translatePath('/account/')}>{t('ship_orders.give_access')}</Button>
+        </div>
+        : most < 1
+        ? <div slot="dialog" class="[ sourcing-dialog ]"><p>{t('sourcing.no_room')}</p></div>
+        : <form
+            slot="dialog"
+            class="[ sourcing-dialog ]"
+            hx-post={url}
+            hx-target="#sourcing"
+            hx-swap="outerHTML show:window:top"
+            hx-disabled-elt="find button[type='submit']"
+            x-data={`{
+                amount: ${most},
+                most: ${most},
+                promise: ${JSON.stringify(t('sourcing.promise'))},
+                button: ${JSON.stringify(t('sourcing.claim_count'))},
+                isk(each) { const value = each * (Number(this.amount) || 0); return value ? value.toLocaleString('en-US', ${JSON.stringify(ISK_FORMAT)}) : '0' },
+                get ok() { const count = Number(this.amount); return Number.isInteger(count) && count > 0 && count <= this.most },
+            }`}
+        >
+            <input type="hidden" name="action" value="claim" />
+            <input type="hidden" name="item_id" value={item.item_id} />
+            <input type="hidden" name="price" value={item.pay} />
+            <div class="[ sourcing-dialog__amount ]">
+                <label for={amount_id}>{t('sourcing.amount')}</label>
+                <Input id={amount_id} size="sm" type="number" name="quantity" min="1" max={most} step="1" required value={most} x-model="amount" />
+                <span class="[ sourcing__muted ]">{fill(t('sourcing.of'), { of: item.quantity })}</span>
+            </div>
+            {most < item.quantity && <p class="[ sourcing__muted ]">{fill(t('sourcing.up_to_now'), { count: most })}</p>}
+            <dl>
+                <div class="[ sourcing__strong ]"><dt>{t('sourcing.we_pay_you')}</dt><dd x-text={`isk(${item.pay})`}>{isk(item.pay * most)}</dd></div>
+                <div><dt>{t('sourcing.isk_you_need')}</dt><dd>{t('sourcing.about')} <span x-text={`isk(${item.isk_needed})`}>{isk(item.isk_needed * most)}</span></dd></div>
+                <div><dt>{t('sourcing.you_make')}</dt><dd>{t('sourcing.up_to')} <span x-text={`isk(${item.make})`}>{isk(item.make * most)}</span></dd></div>
+                <div><dt>{t('sourcing.start_by')}</dt><dd>{eve_day_short(lang, item.start_by)}</dd></div>
+                <div><dt>{t('sourcing.deliver_by')}</dt><dd>{eve_day_short(lang, item.due_at)}</dd></div>
+            </dl>
+            <p x-text="promise.replace('{count}', ok ? amount : '')">{fill(t('sourcing.promise'), { count: most })}</p>
+            <Button type="submit" variant="primary" x-bind:disabled="!ok"><span x-text="button.replace('{count}', ok ? amount : '')">{fill(t('sourcing.claim_count'), { count: most })}</span></Button>
+        </form>
+    }
+</DialogButton>

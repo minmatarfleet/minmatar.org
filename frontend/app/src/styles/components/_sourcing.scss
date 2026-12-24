@@ -1,0 +1,447 @@
+/* Fitting orders › Sourcing (blocks/sourcing/*.astro). Global: the dialogs sit at the end of the page. */
+
+.sourcing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-l);
+
+    dl,
+    dd,
+    ul,
+    h2,
+    h3 {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+}
+
+.sourcing__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+}
+
+.sourcing__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-s);
+
+    strong {
+        color: var(--highlight);
+    }
+}
+
+.sourcing__post,
+.sourcing__access {
+    display: flex;
+    align-items: center;
+    gap: var(--space-s);
+    margin-inline-start: auto;
+}
+
+.viewport-layout .sourcing__muted {
+    color: var(--faded);
+    font-size: var(--step--1);
+}
+
+.viewport-layout .sourcing__error {
+    color: var(--fleet-red);
+}
+
+.sourcing__table {
+    --sourcing-columns: 1.8fr 1.2fr 1fr var(--space-m);
+
+    background-color: var(--component-background);
+    border: 1px solid var(--border-color-hover);
+
+    > * + * {
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    summary {
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    details[open] {
+        background-color: var(--surface-sunken);
+    }
+}
+
+.sourcing__table[data-columns="mine"] {
+    --sourcing-columns: 0.6fr 1.8fr 0.9fr var(--space-m);
+}
+
+.sourcing__table[data-columns="needed"] {
+    --sourcing-columns: 0.6fr 0.8fr 0.9fr 7rem;
+}
+
+.sourcing__row {
+    display: grid;
+    grid-template-columns: var(--space-l) minmax(0, 3fr) var(--sourcing-columns);
+    align-items: center;
+    gap: var(--space-s);
+    min-height: 44px;
+    padding: var(--space-2xs) var(--space-s);
+
+    > :nth-child(n + 3) {
+        text-align: end;
+    }
+
+    &:not(.sourcing__muted) > * {
+        color: var(--highlight);
+    }
+}
+
+.sourcing__icon {
+    display: block;
+    width: var(--space-l);
+    height: var(--space-l);
+}
+
+.sourcing__name {
+    color: var(--highlight);
+    font-weight: 600;
+
+    small {
+        display: none;
+        color: var(--faded);
+        font-weight: 400;
+    }
+}
+
+.sourcing__pilots {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3xs);
+}
+
+.sourcing__caret {
+    display: grid;
+    place-items: center;
+    transition: rotate var(--fast-transition);
+
+    details[open] > summary > &,
+    [data-open="true"] & {
+        rotate: 180deg;
+    }
+}
+
+.sourcing__open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-s) var(--space-l);
+    padding: var(--space-2xs) calc(var(--space-s) * 2 + var(--space-m)) var(--space-m) calc(var(--space-s) * 2 + var(--space-l));
+
+    h3 {
+        color: var(--highlight);
+        font-family: var(--default-font);
+        font-size: var(--step-0);
+        font-weight: 600;
+        text-transform: none;
+    }
+}
+
+.sourcing,
+.sourcing-dialog {
+    dl > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-s);
+        min-height: 44px;
+
+        + div {
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+    }
+
+    dt {
+        color: var(--faded);
+    }
+
+    dd {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 0 var(--space-2xs);
+        color: var(--highlight);
+        text-align: end;
+    }
+
+    .sourcing__strong > * {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+}
+
+.sourcing__problem {
+    padding: 0 var(--space-s) var(--space-s) calc(var(--space-s) * 2 + var(--space-l));
+}
+
+.sourcing__link {
+    min-height: 44px;
+    color: var(--faded);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+
+    @media (hover: hover) {
+        &:hover {
+            color: var(--highlight);
+        }
+    }
+}
+
+.sourcing__claims {
+    padding-inline: calc(var(--space-s) * 2 + var(--space-l)) var(--space-s) !important;
+    padding-block-end: var(--space-s) !important;
+
+    li {
+        display: grid;
+        grid-template-columns: var(--space-m) minmax(0, 1fr) auto minmax(9rem, auto);
+        align-items: center;
+        gap: var(--space-s);
+        min-height: 44px;
+
+        > :nth-child(n + 3) {
+            text-align: end;
+        }
+
+        &.sourcing__muted {
+            display: flex;
+        }
+    }
+}
+
+/* Items needed: the button sits at the end of its row, on a phone in the opened row. */
+.sourcing__needed {
+    position: relative;
+
+    .sourcing__phone,
+    .sourcing__toggle {
+        display: none;
+    }
+}
+
+.sourcing__claim {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-s);
+    display: grid;
+    place-items: center;
+}
+
+/* The two dialogs */
+
+.sourcing-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+
+    dl,
+    dd {
+        margin: 0;
+    }
+
+    .button {
+        justify-content: center;
+    }
+
+    .input-group:has(> input[type="number"]) {
+        min-width: 0;
+    }
+
+    .input-group input[type="number"][data-size] {
+        box-sizing: border-box;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        padding-inline: var(--space-2xs);
+        text-align: end;
+    }
+}
+
+.sourcing-dialog__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-s);
+    padding-inline-end: var(--space-l);
+}
+
+.sourcing-dialog__amount {
+    display: grid;
+    grid-template-columns: 1fr 7rem auto;
+    align-items: center;
+    gap: var(--space-2xs);
+
+    label {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+}
+
+.sourcing-dialog__line {
+    display: grid;
+    grid-template-columns: var(--space-l) minmax(0, 1fr) 5.5rem 7rem 5rem 44px;
+    align-items: center;
+    gap: var(--space-2xs);
+
+    > :nth-child(n + 3) {
+        text-align: end;
+    }
+}
+
+.sourcing-dialog__remove {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+
+    svg {
+        width: var(--space-xs);
+    }
+}
+
+.sourcing-dialog__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-s);
+
+    strong {
+        color: var(--highlight);
+    }
+}
+
+@media (max-width: 48rem) {
+    .sourcing__post,
+    .sourcing__access,
+    .sourcing__post > div,
+    .sourcing__post .button {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+
+    .sourcing__access {
+        flex-wrap: wrap;
+    }
+
+    .sourcing__wide,
+    .sourcing-dialog__line .sourcing__wide {
+        display: none;
+    }
+
+    .sourcing__table[data-columns] {
+        --sourcing-columns: auto var(--space-m);
+    }
+
+    .sourcing__row {
+        grid-template-columns: var(--space-l) minmax(0, 1fr) var(--sourcing-columns);
+        padding-inline: var(--space-2xs);
+        gap: var(--space-2xs);
+    }
+
+    .sourcing__name small {
+        display: block;
+    }
+
+    .sourcing__open {
+        grid-template-columns: minmax(0, 1fr);
+        padding-inline: var(--space-2xs);
+    }
+
+    .sourcing__problem,
+    .sourcing__claims {
+        padding-inline: var(--space-2xs) !important;
+    }
+
+    .sourcing__claims li {
+        grid-template-columns: var(--space-m) minmax(0, 1fr) auto;
+
+        > :last-child:nth-child(4) {
+            grid-column: 2 / -1;
+            text-align: start;
+        }
+    }
+
+    .sourcing__needed {
+        .sourcing__toggle {
+            display: grid;
+            place-items: center;
+
+            /* The whole row opens it. */
+            &::after {
+                content: '';
+                position: absolute;
+                inset: 0 0 auto;
+                height: 100%;
+            }
+        }
+
+        &[data-open="true"] {
+            background-color: var(--surface-sunken);
+
+            .sourcing__row {
+                position: relative;
+            }
+
+            .sourcing__phone {
+                display: block;
+                padding-inline: var(--space-2xs);
+            }
+
+            .sourcing__claim {
+                display: block;
+                padding: var(--space-2xs);
+            }
+        }
+    }
+
+    .sourcing__claim {
+        position: static;
+        display: none;
+
+        > *,
+        .button {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    .sourcing-dialog__line {
+        grid-template-columns: var(--space-m) minmax(0, 1fr) 4.5rem 3.2rem var(--space-m);
+
+        .sourcing__icon {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .sourcing-dialog__foot {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .sourcing-dialog__remove {
+        width: 100%;
+    }
+
+    /* A sheet from the bottom. */
+    .button-dialog:has(.sourcing-dialog).non-centered.fixed {
+        top: auto;
+        bottom: 0;
+        width: 100%;
+    }
+}

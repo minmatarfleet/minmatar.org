@@ -83,6 +83,14 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
     ]
 }
 
+/** Orders are for alliance and associate members (`market.fitting_buy_orders.create`), Sourcing for any signed-in pilot. */
+export function fitting_orders_tabs(t: Translate, translatePath: TranslatePath, can_see_orders: boolean): PageHeadingTab[] {
+    return [
+        ...(can_see_orders ? [{ id: 'orders', label: t('page_tabs.orders'), href: translatePath('/market/fitting_orders/') }] : []),
+        { id: 'sourcing', label: t('page_tabs.sourcing'), href: translatePath('/market/fitting_orders/sourcing/') },
+    ]
+}
+
 export function ship_orders_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'order', label: t('page_tabs.order'), href: translatePath('/market/ship-orders/') },

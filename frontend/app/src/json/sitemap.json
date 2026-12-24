@@ -1038,6 +1038,18 @@
         ]
     },
     {
+        "slug": "fitting_sourcing",
+        "path": "/market/fitting_orders/sourcing/",
+        "publish": true,
+        "description": "page_finder.fitting_sourcing.description",
+        "keywords": [
+            "sourcing",
+            "jita",
+            "buy orders",
+            "claim"
+        ]
+    },
+    {
         "slug": "industry",
         "alt": "icon.industry.alt",
         "path": "/industry/",
