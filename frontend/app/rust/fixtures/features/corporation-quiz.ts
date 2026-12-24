@@ -62,6 +62,29 @@ export const quiz_academy: QuizResult = {
     },
 }
 
+export const quiz_experienced: QuizResult = {
+    answers: { activity: 'capitals', when: 'evenings', experience: 'experienced', size: 'big', offset: BERLIN },
+    match: {
+        fits: true,
+        corporation: {
+            ...RATTINI,
+            fits_activity: true,
+            activity_measure: 56,
+            fits_region: true,
+            region_pilots: 128,
+            regions: ['EU', 'US', 'AU'],
+            fits_experience: true,
+            need: { kind: 'skill_points', amount: 50_000_000 },
+            new_pilots_line: '',
+            fits_size: true,
+            pilots: 161,
+        },
+        others: [
+            { ...SOLTECH, reason: 'region', need: null, region_pilots: 60 },
+        ],
+    },
+}
+
 export const quiz_mining: QuizResult = {
     answers: { activity: 'mining', when: 'evenings', experience: 'experienced', size: 'either', offset: SYDNEY },
     match: {
