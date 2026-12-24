@@ -1,8 +1,9 @@
 # What an assistant may change, and who approves it
 
-**Status:** decided on Dec 23, 2026, and not built yet ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)
+**Status:** decided on Dec 23, 2026. The rule check and the pilot's own actions, all right away, are built
+([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)). Approval isn't yet ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)
 for the approval and its screens, [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850) for the tools).
-Today the only writes an assistant has as a pilot are doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
+Today the writes an assistant has as a pilot are those actions, doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
 away**: the old tags are kept, and @bearthatcares decided "updating categories shouldn't require a approval flow") and the Readiness chief's review
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
 this page. The screens are in [design/admin](../design/admin/README.md).
@@ -96,7 +97,7 @@ list is in [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850).
 
 The rules and their limits are in [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850), and the limits there are proposed starting points. Two things are settled by how the server works:
 
-- They are checked in our code, on every call, never by asking a model.
+- They are checked in our code (`agent_access/rules.py`), on every call, never by asking a model.
 - A refusal names the rule and how to fix the call, so the pilot's own assistant does the work of correcting it. It is a tool error. It
   doesn't count toward ending the sign-in, which only calls to tools the pilot may not use do.
 
@@ -107,4 +108,4 @@ The rules and their limits are in [#3850](https://github.com/minmatarfleet/minma
 3. Give the tool its gate, and add it to the permission matrix (`backend/agent_access/tests/test_pilot_permissions.py`).
 4. Test the refused pilot, the action in each mode, no chief in any seat, a chief who has stepped down, a value that moved, and two
    approvals at once.
-5. Update the public `/mcp/` page.
+5. Build it as a `ChangeTool`, so `rules.py` checks it, and update the public `/mcp/` page.

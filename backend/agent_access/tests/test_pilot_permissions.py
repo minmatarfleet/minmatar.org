@@ -71,6 +71,11 @@ REVIEWER_TOOLS = DOCTRINE_READ_TOOLS | {
 # The reading tools (#3850), offered once their area is switched on.
 AREA_TOOLS = frozenset(
     {
+        "get_rules",
+        "answer_fleet",
+        "plan_training",
+        "act_on_task",
+        "change_my_preferences",
         "list_fleets",
         "get_fleet",
         "list_battle_reports",
@@ -195,7 +200,7 @@ class PermissionMatrixTest(PilotTestCase):
                 self.assertEqual(self.tool_names(token), PERMISSIONS[role])
 
     def test_switched_on_areas_offer_each_role_exactly_its_tools(self):
-        AgentAreaSwitch.objects.update(enabled=True)
+        AgentAreaSwitch.objects.update(enabled=True, changes=True)
         for role, (user, scope) in self.roles().items():
             with self.subTest(role=role):
                 token = self.sign_in(user, scope=scope)["access_token"]
@@ -206,7 +211,7 @@ class PermissionMatrixTest(PilotTestCase):
 
     def test_every_tool_a_role_lacks_is_refused_when_called(self):
         AgentPilotSettings.objects.filter(pk=1).update(refusals_to_revoke=999)
-        AgentAreaSwitch.objects.update(enabled=True)
+        AgentAreaSwitch.objects.update(enabled=True, changes=True)
         allowed = {
             role: tools | AREA_PERMISSIONS[role]
             for role, tools in PERMISSIONS.items()
