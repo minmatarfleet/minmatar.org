@@ -99,6 +99,8 @@ AREA_TOOLS = frozenset(
         "list_timers",
         # intel.view is the alliance's by default.
         "get_intel",
+        # intel.standings is too.
+        "get_affiliations",
         "get_campaign",
         "get_learning",
         "find_a_mentor",
@@ -109,6 +111,8 @@ AREA_TOOLS = frozenset(
 GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants"})
 TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
 SURVEY_TOOLS = frozenset({"get_survey_results"})
+# Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).
+AFFILIATION_TOOLS = frozenset({"change_standing", "save_group_record"})
 
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
@@ -125,11 +129,13 @@ AREA_PERMISSIONS = {
     "superuser": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
-    | SURVEY_TOOLS,
+    | SURVEY_TOOLS
+    | AFFILIATION_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
-    | SURVEY_TOOLS,
+    | SURVEY_TOOLS
+    | AFFILIATION_TOOLS,
 }
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the

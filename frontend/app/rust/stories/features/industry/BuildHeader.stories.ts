@@ -20,7 +20,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The top of the build planner (`/industry/planner/?type_id=` or `?items=`): the item or the list, how many, and what they earn at the picked location. Its form also carries what is picked in the tabs under it; `build_profit_component` swaps both.',
+                component: 'The top of the build planner (`/industry/planner/?type_id=` or `?items=`): the item or the list, how many, what they earn at the picked location, where to sell and who hauls it. Its form also carries what is picked in the tabs under it; `build_profit_component` swaps both.',
             },
         },
     },
@@ -37,10 +37,22 @@ export default {
 export const Profit = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('267M')).toBeVisible()
+        await expect(canvas.getAllByText('267M')[0]).toBeVisible()
         await expect(canvas.getByText('3 weeks')).toBeVisible()
         await userEvent.click(canvas.getByRole('button', { name: 'More Amount' }))
         await waitFor(() => expect(canvas.getByLabelText('Amount')).toHaveValue('21'))
+    },
+}
+
+/** Sold to the buy orders in Jita, and hauled by the pilot. */
+export const ToBuyOrders = {
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('radio', { name: /Amamake/ })).toBeChecked()
+        await userEvent.click(canvas.getByRole('radio', { name: /Jita buy/ }))
+        await expect(canvas.getByRole('radio', { name: /Jita buy/ })).toBeChecked()
+        await userEvent.click(canvas.getByRole('radio', { name: 'Me' }))
+        await expect(canvas.getByRole('radio', { name: 'Me' })).toBeChecked()
     },
 }
 
@@ -48,7 +60,7 @@ export const Profit = {
 export const Loss = {
     args: args_for(build_loss),
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByText('−18M')).toBeVisible()
+        await expect(within(canvasElement).getAllByText('−18M')[0]).toBeVisible()
     },
 }
 
@@ -56,7 +68,10 @@ export const Loss = {
 export const Reaction = {
     args: args_for(build_reaction),
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByText('Sell in')).toBeVisible()
+        const canvas = within(canvasElement)
+        await expect(canvas.queryByText('Sells in')).toBeNull()
+        await expect(canvas.getByRole('radio', { name: /Jita sell/ })).toBeChecked()
+        await expect(canvas.getByRole('radio', { name: /Not sold there/ })).toBeDisabled()
     },
 }
 

@@ -35,10 +35,12 @@ from django.utils import timezone
 from eveonline.models import EveCharacter
 
 from groups.helpers.feature_access import can_use_feature, feature_batch
+from intel.standings.access import viewer_for
 from surveys.helpers.permissions import can_view_results
 from taskboard.teams import Membership
 
 from . import (
+    affiliation_tools,
     change_tools,
     corp_tools,
     fitting_tools,
@@ -64,6 +66,7 @@ from .models import (
     AgentRedditSettings,
 )
 from .reddit_tools import REDDIT
+from .server_tools import SERVER_TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -204,6 +207,17 @@ def intel_viewer(principal: Principal) -> bool:
     return can_use_feature(principal.user, "intel.view")
 
 
+def affiliations_viewer(principal: Principal) -> bool:
+    """Reads Affiliations on the site: the alliance, not Associates."""
+    return viewer_for(principal.user).can_view
+
+
+def affiliations_editor(principal: Principal) -> bool:
+    """Changes Affiliations on the site: Fleet Commanders, Diplomats and the
+    intel team."""
+    return viewer_for(principal.user).can_edit
+
+
 def survey_manager(principal: Principal) -> bool:
     """Reads survey results on the site."""
     return can_view_results(principal.user)
@@ -285,6 +299,12 @@ def _local_tool(
     )
 
 
+CHANGE_TOOLS = (
+    *change_tools.CHANGE_TOOLS,
+    *affiliation_tools.AFFILIATION_TOOLS,
+)
+
+
 def _read_tool(tool: read_tools.ReadTool) -> PilotTool:
     return _local_tool(
         tool.name,
@@ -306,7 +326,7 @@ def _change_tool(tool: rules.ChangeTool) -> PilotTool:
         "says how to save.",
         {**tool.properties, **rules.RULE_PROPERTIES},
         list(tool.required),
-        mcp_member,
+        CHANGE_GATES.get(tool.name, mcp_member),
         lambda principal, args, meta: rules.run(tool, principal, args),
         read_only=False,
         area=str(tool.area),
@@ -318,7 +338,7 @@ def _get_rules(principal: Principal, args: dict, meta: dict):
     # pylint: disable=unused-argument
     offered = [
         tool
-        for tool in change_tools.CHANGE_TOOLS
+        for tool in CHANGE_TOOLS
         if authorize(principal, ALL_TOOLS[tool.name])
     ]
     return rules.described(offered), None
@@ -329,7 +349,13 @@ READ_GATES: dict[str, Gate] = {
     "list_group_applicants": group_chief,
     "list_team_tasks": team_leader,
     "get_intel": intel_viewer,
+    "get_affiliations": affiliations_viewer,
     "get_survey_results": survey_manager,
+}
+# Change tools that aren't for every pilot.
+CHANGE_GATES: dict[str, Gate] = {
+    "change_standing": affiliations_editor,
+    "save_group_record": affiliations_editor,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
@@ -463,7 +489,7 @@ PILOT_TOOLS = [
         _get_rules,
         changes=True,
     ),
-    *(_change_tool(tool) for tool in change_tools.CHANGE_TOOLS),
+    *(_change_tool(tool) for tool in CHANGE_TOOLS),
 ]
 
 
@@ -518,7 +544,9 @@ def _media_admin_tool(tool):
 ADMIN_TOOLS = [
     *(
         _admin_tool(mcp.DISCORD, t, lambda: AgentDiscordSettings.get().enabled)
-        for t in mcp.DISCORD.tools
+        # Setting up the server is for a person's own sign-in: agent keys, which
+        # run unattended, aren't offered it.
+        for t in (*mcp.DISCORD.tools, *SERVER_TOOLS)
     ),
     *(
         _admin_tool(ESI, t, lambda: AgentEsiSettings.get().enabled)

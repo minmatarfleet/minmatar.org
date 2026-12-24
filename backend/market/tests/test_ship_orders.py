@@ -34,7 +34,8 @@ from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
 from freight.models import EveFreightRoute
 from freight.tests_contract_queue import make_hauler
 from groups.helpers.feature_access import clear_feature_cache
-from groups.models import AffiliationType, PilotFeature, UserAffiliation
+from groups.helpers.feature_characters import list_character
+from groups.models import AffiliationType, UserAffiliation
 from market.models import (
     EveMarketContract,
     EveMarketItemLocationPrice,
@@ -82,10 +83,6 @@ class ShipOrderBase(TestCase):
         )
         # Also links every feature.
         make_hauler(User.objects.create(username="member"))
-        self.testers = Group.objects.create(name="Ship Orders Testers")
-        PilotFeature.objects.get(code="market.ship_orders").auth_groups.set(
-            [self.testers]
-        )
         self.buyer = self.make_pilot("Mara Oske", 101)
         self.supplier = self.make_pilot("Kara Voss", 201)
         self.other = self.make_pilot("Tovil Harn", 301)
@@ -193,7 +190,7 @@ class ShipOrderBase(TestCase):
             user=user, affiliation=self.alliance
         )
         if tester:
-            user.groups.add(self.testers)
+            list_character("market.ship_orders", character)
         return user
 
     # Calls

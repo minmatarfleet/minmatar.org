@@ -122,7 +122,7 @@ class SwitchTest(ReadCase):
         self.assertFalse(AgentAreaSwitch.changes_on())
         names = self.tool_names(token)
         self.assertIn("get_my_tasks", names)
-        for tool in change_tools.CHANGE_TOOLS:
+        for tool in pilot.CHANGE_TOOLS:
             self.assertNotIn(tool.name, names)
         self.assertNotIn("get_rules", names)
 
@@ -480,7 +480,7 @@ class CleanTextTest(SimpleTestCase):
 
 class EveryActionTest(SimpleTestCase):
     def test_every_action_has_a_mode_and_questions(self):
-        for tool in change_tools.CHANGE_TOOLS:
+        for tool in pilot.CHANGE_TOOLS:
             definition = pilot.ALL_TOOLS[tool.name].definition
             self.assertEqual(
                 definition["inputSchema"]["properties"][tool.verb]["enum"],

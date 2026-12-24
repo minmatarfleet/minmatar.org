@@ -245,3 +245,66 @@ test('the way back sits between Menu and the logo @phone', async ({ visit }) => 
     assert.ok(back.x >= menu.x + menu.width, 'the way back is under Menu')
     assert.ok(back.x + back.width <= logo.x, 'the way back is under the logo')
 })
+
+for (const width of ['desktop', 'phone'])
+    test(`both ways of a freight route are one row, and it opens to be edited @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/market/freight/routes/', { width })
+        const row = page.locator('.freight-lane').filter({ hasText: '⇄' }).first()
+        await row.waitFor()
+        assert.equal(await row.getByRole('button').count(), 1)
+        assert.equal(await page.getByRole('columnheader', { name: 'Back', exact: true }).isVisible(), width === 'desktop')
+        assert.equal(await row.locator('.freight-lane__both').isVisible(), width === 'phone')
+        await shot(page, `freight-${width}`)
+        await row.getByRole('button').click()
+        await page.locator('#freight-route-editor').waitFor()
+    })
+
+for (const width of ['desktop', 'phone'])
+    test(`a buyback number is changed in place, with what it means in ISK @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/market/buyback/settings/', { width })
+        const field = page.getByRole('spinbutton', { name: 'In demand' })
+        const old = await field.inputValue()
+        const next = old === '75' ? '74' : '75'
+        await field.fill(next)
+        await page.getByText(`In demand: ${old}% → ${next}%`).waitFor()
+        await page.getByText(`100M at Jita buy pays ${next}M, was ${old}M`).waitFor()
+        await shot(page, `buyback-changed-${width}`)
+        await page.getByRole('button', { name: 'Save', exact: true }).click()
+        await page.getByText(`In demand: ${old}% → ${next}%`).waitFor({ state: 'hidden' })
+        await page.locator('#bb-rates').getByText('Saved', { exact: true }).waitFor()
+        await page.reload()
+        assert.equal(await field.inputValue(), next)
+    })
+
+for (const width of ['desktop', 'phone'])
+    test(`a corporation requirement is one row that opens to be edited @${width}`, async ({ visit }) => {
+        const { page } = await visit('leader', '/admin/', { width })
+        const nav = page.getByRole('navigation', { name: 'What you manage' })
+        await nav.getByText('MegaCorp', { exact: true }).click()
+        await nav.getByRole('link', { name: 'Requirements' }).click()
+        const root = page.locator('#corporation-requirements')
+        await root.waitFor()
+        if (await root.locator('.corp-req__rule').count() === 0) {
+            await root.getByRole('button', { name: 'Add requirement' }).click()
+            await root.locator('form').first().getByRole('button', { name: 'Add requirement' }).click()
+        }
+        await root.locator('.corp-req__rule').first().waitFor()
+        await page.waitForTimeout(400) // The page's own fade.
+        await shot(page, `requirements-${width}`)
+        // The row says which it is; it is changed in the form, not in the row.
+        const row = root.locator('.corp-req__rule').first()
+        const importance = row.locator('.corp-req__importance')
+        const next = await importance.innerText() === 'Preferred' ? 'Required' : 'Preferred'
+        assert.equal(await row.getByRole('button').count(), 1)
+        if (width === 'phone')
+            await page.mouse.click(...await row.locator('strong').boundingBox().then((box) => [box.x + 10, box.y + 10]))
+        else
+            await row.getByRole('button', { name: /^Edit/ }).click()
+        const editor = root.locator('.corp-req__editor')
+        await editor.waitFor()
+        await shot(page, `requirement-open-${width}`)
+        await editor.getByText(next, { exact: true }).click()
+        await editor.getByRole('button', { name: 'Done' }).click()
+        await editor.waitFor({ state: 'detached' })
+        assert.equal(await importance.innerText(), next)
+    })

@@ -42,6 +42,12 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "change_standing": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "affiliations_editor"
+    },
     "check_readiness": {
       "admin": false,
       "area": "ships",
@@ -78,6 +84,18 @@
       "changes": false,
       "gate": "corporation_leader"
     },
+    "create_channel": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "create_role": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
     "create_thread": {
       "admin": true,
       "area": "",
@@ -91,6 +109,18 @@
       "gate": "admin_only"
     },
     "draft_story": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "edit_channel": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "edit_role": {
       "admin": true,
       "area": "",
       "changes": false,
@@ -120,6 +150,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "get_affiliations": {
+      "admin": false,
+      "area": "structures",
+      "changes": false,
+      "gate": "affiliations_viewer"
+    },
     "get_attachment": {
       "admin": true,
       "area": "",
@@ -133,6 +169,12 @@
       "gate": "mcp_member"
     },
     "get_channel_info": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "get_channel_settings": {
       "admin": true,
       "area": "",
       "changes": false,
@@ -504,6 +546,12 @@
       "changes": false,
       "gate": "readiness_chief"
     },
+    "save_group_record": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "affiliations_editor"
+    },
     "search": {
       "admin": true,
       "area": "",
@@ -529,6 +577,12 @@
       "gate": "admin_only"
     },
     "send_message": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "set_channel_permissions": {
       "admin": true,
       "area": "",
       "changes": false,

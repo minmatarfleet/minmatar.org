@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { items, location, refiner, own } = Astro.props
-// Reactions sell in Jita, where nothing takes long.
+// Nothing takes long to sell in Jita.
 const market = items.find((item) => item.market.system_name)?.market ?? items[0].market
 const days = days_to_sell(items)
 
@@ -35,12 +35,13 @@ import SellTime from '@components/blocks/build_planner/SellTime.astro'
         <dt>{t('industry.planner.isk_required')}</dt>
         <dd>{short_isk(location.cost_isk)}</dd>
     </div>
-    <div>
-        <dt>{t(market.system_name ? 'industry.planner.sells_in' : 'industry.planner.sell_in')}</dt>
-        <dd>{
-            !market.system_name ? 'Jita' :
-            days === null ? t('industry.planner.no_sales') :
-            <SellTime days={days}>{sell_time(days, lang)}</SellTime>
-        }</dd>
-    </div>
+    {market.system_name &&
+        <div>
+            <dt>{t('industry.planner.sells_in')}</dt>
+            <dd>{
+                days === null ? t('industry.planner.no_sales') :
+                <SellTime days={days}>{sell_time(days, lang)}</SellTime>
+            }</dd>
+        </div>
+    }
 </BuildFigures>

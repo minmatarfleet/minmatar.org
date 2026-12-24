@@ -334,7 +334,7 @@ class OwnBlueprintTestCase(OwnFixtures):
             self._here(buy_ore=False)["materials_isk"], before["materials_isk"]
         )
 
-    def test_copies_of_a_faction_hull_save_their_price(self):
+    def test_copies_of_a_faction_hull_still_count_their_lp(self):
         with patch(
             "industry.helpers.build_profit.is_faction_navy_hull",
             return_value=True,
@@ -348,7 +348,9 @@ class OwnBlueprintTestCase(OwnFixtures):
             self.assertEqual(self._here()["blueprint_isk"], 1_000_000)
             self.assertTrue(self._plan(self._saved())["current"]["copies"])
             self._owns(self.hull, 0, 0, runs=2)
-            self.assertEqual(self._here()["blueprint_isk"], 0)
+            here = self._here()
+            self.assertEqual(here["blueprint_isk"], 1_000_000)
+            # Nothing to get from the LP store, though.
             self.assertEqual(
                 self._plan(self._saved())["current"]["copies"], []
             )

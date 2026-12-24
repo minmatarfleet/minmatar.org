@@ -51,7 +51,8 @@ def can_see_ships(user) -> bool:
 
 
 def pilots_given_ships(among: Iterable[int] | None = None) -> set[int]:
-    """User ids whose group or affiliation is wired to Ships."""
+    """User ids whose character was added to Ships, or everyone it is open
+    to."""
     return pilots_given_feature(FEATURE, among)
 
 

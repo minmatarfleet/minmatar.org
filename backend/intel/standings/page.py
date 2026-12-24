@@ -21,7 +21,7 @@ from intel.standings.access import Viewer, about, visible_records
 from intel.standings.agreements import blue_warning, ended_on, groups_in
 from intel.standings.campaign import starting_campaign
 from intel.standings.evidence import FIGHTS_DAYS
-from intel.standings.groups import read_history
+from intel.standings.groups import is_waiting, read_history
 from intel.standings.kills import want
 from intel.standings.recommendations import recommendations
 from intel.standings.records import records_out
@@ -82,7 +82,10 @@ def standings_list(user, viewer: Viewer) -> dict:
     }
 
 
-def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
+def group_page(
+    user, viewer: Viewer, entity: IntelEntity, *, queue: bool = True
+) -> dict:
+    """``queue`` off only looks: the group's kills aren't asked for."""
     standing = (
         IntelStanding.objects.filter(entity=entity).first()
         if entity.pk
@@ -90,8 +93,9 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
     )
     reading = False
     if viewer.can_edit and entity.pk:
-        reading = read_history(entity) and entity.investigated_at is None
-        if standing is None:
+        waiting = read_history(entity) if queue else is_waiting(entity)
+        reading = waiting and entity.investigated_at is None
+        if queue and standing is None:
             want(entity)
     records = (
         list(
@@ -134,6 +138,8 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
 
 def _fights_in(entity: IntelEntity) -> dict | None:
     """Where they got their kills, and over how many days we know that."""
+    if not entity.pk:
+        return None
     read = IntelGroupRead.objects.filter(entity=entity).first()
     if read is None or read.read_at is None or not read.fights_in:
         return None

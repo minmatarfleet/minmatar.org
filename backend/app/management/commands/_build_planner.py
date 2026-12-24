@@ -41,6 +41,7 @@ from industry.models import (
 from market.models import (
     EveMarketInferredSale,
     EveMarketItemHistory,
+    EveMarketItemLocationPrice,
     EveMarketItemOrder,
 )
 
@@ -126,9 +127,9 @@ def seed_recipe(product: EveType, materials: dict, quantity: int = 1) -> None:
 
 def seed_build_planner() -> None:
     now = timezone.now()
-    EveLocation.objects.filter(location_id=1035000000001).update(
-        price_baseline=True
-    )
+    jita = EveLocation.objects.get(location_id=1035000000001)
+    jita.price_baseline = True
+    jita.save(update_fields=["price_baseline"])
     market = EveLocation.objects.get(location_id=1035000000002)
     for location_id, system_id, system_name, index in (
         (1035000000004, market.solar_system_id, "Amamake", 0.05),
@@ -185,6 +186,13 @@ def seed_build_planner() -> None:
         seed_recipe(ship, recipe)
         EveMarketItemOrder.objects.create(
             location=market, item=ship, quantity=5, price=price
+        )
+        # Jita pays a tenth less, and its buyers a tenth less than that.
+        EveMarketItemLocationPrice.objects.create(
+            location=jita,
+            item=ship,
+            sell_price=price * 9 // 10,
+            buy_price=price * 8 // 10,
         )
         EveMarketInferredSale.objects.create(
             location=market,

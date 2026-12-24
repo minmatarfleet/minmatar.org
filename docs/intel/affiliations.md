@@ -53,7 +53,9 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 - **Structures** on a group's page also include what pilots reported to the structure list (`EveStructure`), matched on the owner's name.
 - **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.
 - **The first day**, when no group has a standing, an editor can start from the sides of the running campaign.
-- An editor who opens a group that was never investigated queues it. Ordinary pilots create nothing by looking.
+- An editor who opens a group that was never investigated queues it. Ordinary pilots, and assistants, create nothing by looking.
+- A pilot's AI assistant reads and changes it with `get_affiliations`, `change_standing` and `save_group_record`
+  ([agent pilot sign-in](../auth/agent-pilot-sign-in.md#tools-that-change-something)).
 - A **main alliance** can't fly under another one, and a group others are confirmed under can't get one: every reader takes blocs as one level.
 - Removing a group from the list deletes its standing and keeps its records. Removed records are soft-deleted.
 

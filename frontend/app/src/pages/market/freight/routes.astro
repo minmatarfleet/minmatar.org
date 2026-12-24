@@ -64,4 +64,5 @@ const page_title = t('freight.routes.page_title')
     <LazyPartial url={section_url}>
         <p class="[ manage-muted ]">{t('loading')}</p>
     </LazyPartial>
+    {section === 'ships' && <LazyPartial url={translatePath('/partials/feature_characters_component/?code=freight.ships')} />}
 </AdminPage>

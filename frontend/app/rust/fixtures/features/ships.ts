@@ -14,6 +14,8 @@ import type {
     SkillsetMissingSkillUI,
 } from '@dtypes/layout_components'
 import type { DoctrinePlace } from '@helpers/doctrine_board'
+import { browse_fits, type BrowseFit } from '@helpers/fitting_browse'
+import { ui } from '@i18n/ui'
 import type { DoctrineReadiness, SkillPlanSkill, SkillPlanTier as SkillPlanTierData, SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -871,3 +873,41 @@ export const hull_pilots: HullPilot[] = [
     { character_id: 634915984, name: 'Senna Vakir', kills: 62, losses: 11 },
     { character_id: 2112625428, name: 'Ryl Aldent', kills: 48, losses: 17 },
 ]
+
+// ---------------------------------------------------------------------------------------------------------------
+// The fittings page
+// ---------------------------------------------------------------------------------------------------------------
+
+const browse_item = (id: number, fitting_name: string, ship: [number, string, string], areas: string[], style: string | null, extra: string[] = []): FittingItem => ({
+    id,
+    fitting_name,
+    fitting_type: '',
+    ship_id: ship[0],
+    ship_name: ship[1],
+    ship_type: ship[2],
+    areas,
+    style,
+    tags: [...areas, ...(style ? [style] : []), ...extra],
+} as FittingItem)
+
+const RIFTER: [number, string, string] = [587, 'Rifter', 'Frigate']
+const TRISTAN: [number, string, string] = [593, 'Tristan', 'Frigate']
+const VEXOR: [number, string, string] = [626, 'Vexor', 'Cruiser']
+
+const browse_items = [
+    browse_item(1, '[NVY] AC Rifter', RIFTER, ['solo', 'faction_warfare'], 'brawl', ['new_player_friendly']),
+    browse_item(2, '[NVY] Kite Tristan', TRISTAN, ['solo'], 'kite'),
+    browse_item(3, '[NVY] Retriever', [17478, 'Retriever', 'Mining Barge'], ['industry'], 'mining'),
+]
+
+const t_en = (key: string) => (ui.en as Record<string, string>)[key] ?? key
+
+export const browse_fits_few: BrowseFit[] = browse_fits(browse_items, t_en)
+
+/** Enough solo fits to ask for a ship size. */
+export const browse_fits_many: BrowseFit[] = browse_fits([
+    ...browse_items,
+    ...Array.from({ length: 10 }, (_, index) => browse_item(10 + index, `Brawl Tristan ${index + 1}`, TRISTAN, ['solo'], 'brawl')),
+    browse_item(30, 'Blaster Vexor', VEXOR, ['solo'], 'brawl', ['new_player_friendly']),
+    browse_item(31, 'Neut Vexor', VEXOR, ['solo'], 'brawl'),
+], t_en)

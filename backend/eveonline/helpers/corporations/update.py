@@ -265,8 +265,8 @@ def update_corporation_populate(corporation_id: int) -> None:
 def update_corporation_members_and_roles(corporation_id: int) -> None:
     """
     Sync corporation member list (create missing EveCharacters) and set
-    directors/recruiters/stewards from ESI. Only runs for active alliance/associate/militia
-    corps when a director (or CEO) has a token with
+    directors/recruiters/stewards from ESI. Only runs for alliance and associate corps
+    (taking applications or not) and recruiting militia corps, when a director (or CEO) has a token with
     esi-corporations.read_corporation_membership.v1.
     """
     corporation = EveCorporation.objects.filter(
@@ -277,12 +277,13 @@ def update_corporation_members_and_roles(corporation_id: int) -> None:
             "Corporation %s not found, skipping members/roles", corporation_id
         )
         return
-    if not corporation.track_exits and (
-        not corporation.active
-        or corporation.type not in ["alliance", "associate", "militia"]
+    if not (
+        corporation.track_exits
+        or corporation.type in ["alliance", "associate"]
+        or (corporation.type == "militia" and corporation.recruitment_active)
     ):
         logger.debug(
-            "Corporation %s (%s) not active or not alliance/associate/militia, skipping members/roles",
+            "Corporation %s (%s) not alliance/associate or recruiting militia, skipping members/roles",
             corporation.name,
             corporation_id,
         )

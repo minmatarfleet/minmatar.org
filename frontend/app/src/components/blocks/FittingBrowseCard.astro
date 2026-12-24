@@ -1,0 +1,157 @@
+---
+/** One fit in the fittings list: the ship, the fit's name over its style, and View. On a phone the whole row opens it. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BrowseFit } from '@helpers/fitting_browse'
+import { get_type_render } from '@helpers/eve_image'
+
+import FittingViewLink from '@components/blocks/FittingViewLink.astro'
+import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
+
+interface Props {
+    fit:        BrowseFit;
+    hidden?:    boolean;
+}
+
+const { fit, hidden = false } = Astro.props
+---
+
+<li
+    class:list={['[ fitting-card ]', { 'fitting-card--new': fit.new_player }]}
+    hidden={hidden}
+    data-areas={fit.areas.join(' ')}
+    data-size={fit.size ?? ''}
+    data-search={fit.search}
+>
+    {fit.new_player && <ShipOutlineLabel text={t('fitting.tag.new_player_friendly')} />}
+    <img src={get_type_render(fit.ship_id, 256)} alt="" width="88" height="88" loading="lazy" />
+    <div class="[ fitting-card__text ]">
+        <h2>{fit.name}</h2>
+        <p>
+            {fit.style && <span class="[ fitting-card__style ]">{fit.style}</span>}<span class="[ fitting-card__type ]">{fit.style ? fit.ship_type.toLowerCase() : fit.ship_type}</span>
+        </p>
+    </div>
+    <FittingViewLink
+        fitting_id={fit.id}
+        fitting_name={fit.full_name}
+        variant="secondary"
+        class="[ fitting-card__view ]"
+        aria-label={t('fittings.view_named').replace('{name}', fit.name)}
+    ><span>{t('fittings.view')}</span></FittingViewLink>
+</li>
+
+<style lang="scss">
+    .fitting-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: 5.5rem;
+        padding-inline-end: var(--space-2xs);
+        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
+
+        &[hidden] {
+            display: none;
+        }
+
+        > img {
+            flex: none;
+            inline-size: 5.5rem;
+            block-size: 5.5rem;
+            object-fit: cover;
+        }
+    }
+
+    .fitting-card--new {
+        outline: 2px solid var(--green);
+        outline-offset: -2px;
+    }
+
+    .fitting-card__text {
+        flex: 1;
+        min-width: 0;
+        padding-block: var(--space-3xs);
+    }
+
+    h2 {
+        margin: 0;
+        color: var(--highlight);
+        font-family: var(--content-font);
+        font-size: var(--step--1);
+        font-weight: 600;
+        line-height: 1.35;
+        text-transform: none;
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        margin: 0;
+        color: var(--fleet-yellow);
+        font-size: var(--step--2);
+    }
+
+    @media (max-width: 48rem) {
+        .fitting-card {
+            min-height: 4.75rem;
+            padding-inline: var(--space-2xs);
+            background: none;
+
+            > img {
+                inline-size: 3.25rem;
+                block-size: 3.25rem;
+            }
+
+            // The outline is around all of them.
+            > :global(.ship-outline-label) {
+                display: none;
+            }
+        }
+
+        .fitting-card--new {
+            outline: 0;
+        }
+
+        h2 {
+            font-size: var(--step-0);
+        }
+
+        p {
+            font-size: var(--step--1);
+        }
+
+        // The row is the button; what is left to see is an arrow.
+        .fitting-card > :global(a.fitting-card__view) {
+            // Also while pressed: a moved or scaled button would pull the tap area from under the finger.
+            position: static !important;
+            transform: none !important;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+
+            &::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+            }
+
+            &::after {
+                content: '';
+                display: inline-block;
+                flex: none;
+                box-sizing: border-box;
+                inline-size: 0.6em;
+                block-size: 0.6em;
+                margin-inline: 0 0.35em;
+                border: solid var(--fleet-yellow);
+                border-width: 2px 2px 0 0;
+                transform: rotate(45deg);
+            }
+        }
+
+        .fitting-card > :global(a.fitting-card__view span) {
+            display: none;
+        }
+    }
+</style>

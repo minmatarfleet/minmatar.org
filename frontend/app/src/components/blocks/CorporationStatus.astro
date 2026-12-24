@@ -35,7 +35,6 @@ import Button from '@components/blocks/Button.astro';
 import ButtonAuth from '@components/blocks/ButtonAuth.astro';
 import Tag from '@components/blocks/Tag.astro';
 import ButtonAddPrimary from '@components/blocks/ButtonAddPrimary.astro';
-import ButtonCeoToken from '@components/blocks/ButtonCeoToken.astro';
 ---
 
 <div
@@ -46,7 +45,7 @@ import ButtonCeoToken from '@components/blocks/ButtonCeoToken.astro';
         }
     }`}
 >
-    {(corporation.active && is_user_corporation) ?
+    {is_user_corporation ?
         <div class="[ max-w-fit ]">
             <Tag color='green'
                 data-tippy-content={t('joined_corporation_tooltip')}
@@ -54,27 +53,10 @@ import ButtonCeoToken from '@components/blocks/ButtonCeoToken.astro';
             />
         </div>
         :
-        (corporation?.status != null && !corporation.active) ?
-            <ButtonStack>
-                <ButtonCeoToken
-                    corporation={corporation}
-                    size='sm'
-                    dialog_title={t('add_ceo_token_dialog_title')}
-                >
-                    {t('add_ceo_token')}
-                </ButtonCeoToken>
-            </ButtonStack>
-        :
         !disable_applications &&
             <ButtonStack>
                 {(corporation?.status != null && !corporation.active) ?
-                    <ButtonCeoToken
-                        corporation={corporation}
-                        size='sm'
-                        dialog_title={t('add_ceo_token_dialog_title')}
-                    >
-                        {t('add_ceo_token')}
-                    </ButtonCeoToken>
+                    <Tag text={t('corporations.detail.applications_closed')} />
                 :
                 (corporation?.status == 'available' && !primary_character_id) ?
                     <ButtonAddPrimary

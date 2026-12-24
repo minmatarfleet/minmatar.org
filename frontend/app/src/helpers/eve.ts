@@ -4,7 +4,7 @@ import { decode_unicode_escapes, get_parenthesis_content_last } from '@helpers/s
 import { sanitize_eve_html } from '@helpers/safe_html'
 import type { CombatLogItem } from '@dtypes/api.minmatar.org'
 import { get_item_id } from '@helpers/sde/items'
-import { SHIP_GROUP_NAMES, ship_group_icon } from '@helpers/ship_groups'
+import { SHIP_GROUP_NAMES } from '@helpers/ship_groups'
 
 export const get_zkillboard_character_link = (character_id):string => {
     return `https://zkillboard.com/character/${character_id}/`
@@ -106,8 +106,6 @@ export const get_structure_type = (type_id:number):string | null => {
     const hull_id = FACTION_HULL_BY_ID[type_id] ?? type_id
     return Object.entries(STRUCTURE_TYPE_BY_ID).find(([, id]) => id === hull_id)?.[0] ?? null
 }
-
-export const get_ship_type_icon = (ship_type:string):string | null => ship_group_icon(ship_type)
 
 export const SHIP_TYPES_SORTED = SHIP_GROUP_NAMES
 

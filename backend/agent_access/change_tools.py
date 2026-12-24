@@ -63,58 +63,22 @@ from users.schemas import (
 )
 
 from . import site_calls
+from .arguments import choice_of as _verbs
+from .arguments import misfit as _misfit
+from .arguments import need as _need
+from .arguments import text as _text
+from .arguments import whole_id as _id
 from .models import AgentArea
 from .rules import (
-    FITTING_VALUE,
     RIGHT_AWAY,
     Action,
     ChangeTool,
     Plan,
-    RuleRefused,
     one_match,
 )
 from .site_calls import NOT_FOUND, SiteRefused
 
 ON_OFF = {"on": True, "off": False}
-
-
-def _text(description: str, longest: int = 200) -> dict:
-    return {
-        "type": "string",
-        "description": description,
-        "maxLength": longest,
-    }
-
-
-def _id(description: str) -> dict:
-    return {
-        "type": "integer",
-        "description": description,
-        "minimum": 1,
-        "maximum": 2**63 - 1,
-    }
-
-
-def _verbs(description: str, actions: dict) -> dict:
-    return {
-        "type": "string",
-        "description": description,
-        "enum": list(actions),
-    }
-
-
-def _misfit(problem: str) -> RuleRefused:
-    return RuleRefused(
-        FITTING_VALUE, problem, "the same call with that put right."
-    )
-
-
-def _need(args: dict, name: str, verb: str) -> str:
-    """An argument this action can't do without."""
-    value = args.get(name)
-    if isinstance(value, str) and value.strip():
-        return value
-    raise _misfit(f"{verb} needs {name}.")
 
 
 def _characters(user) -> dict:

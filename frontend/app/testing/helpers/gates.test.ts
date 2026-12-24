@@ -143,9 +143,9 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('freight.change_evefreightroute'),
     // New gate (#3371): legacy mode also reads the feature (or_feature).
     'freight.contracts.view_all': (is_superuser) => is_superuser,
-    // New gate (#3883): only the Ships Testers group; legacy mode also reads the feature (or_feature).
+    // New gate (#3883): only pilots whose character was added; legacy mode also reads the feature (or_feature).
     'freight.ships': (is_superuser) => is_superuser,
-    // New gate (#3882): only the Ship Orders Testers group; legacy mode also reads the feature (or_feature).
+    // New gate (#3882): only pilots whose character was added; legacy mode also reads the feature (or_feature).
     'market.ship_orders': (is_superuser) => is_superuser,
     // New gate (#3880): superusers until a group is wired; legacy mode also reads the feature (or_feature).
     'idle_assets.view': (is_superuser) => is_superuser,

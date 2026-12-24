@@ -63,6 +63,7 @@ export type MyShipBooking = ApiResponse<'MyBooking'>
 export type ShipRun = ApiResponse<'RunOut'>
 export type ShipOfferOptions = ApiResponse<'OfferOptions'>
 export type ShipHaulingOverview = ApiResponse<'ShipHaulingOverview'>
+export type FeatureCharacter = ApiResponse<'FeatureCharacterResponse'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
@@ -73,6 +74,7 @@ export type AffiliationImpact = ApiResponse<'AffiliationImpact'>
 export type CorporationMemberAccess = ApiResponse<'CorporationMemberAccess'>
 export type CorporationMemberStatusBulk = ApiResponse<'CorporationMemberStatusBulkResponse'>
 export type CorporationMemberStatusBulkAction = ApiRequest<'CorporationMemberStatusBulkRequest'>['action']
+export type CorporationTakesApplications = ApiResponse<'CorporationTakesApplications'>
 export type CorporationActivityFocus = ApiResponse<'CorporationActivityFocus'>
 export type CorporationActivityFocusUpdate = ApiRequest<'CorporationActivityFocusUpdate'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
@@ -904,6 +906,9 @@ export interface Fitting {
     fleet_role:         ApiResponse<'FittingResponse'>['fleet_role'];
     refits:             Refit[];
     tags:               FittingTagSlug[];
+    /** Where the fit is listed, and how it is flown: both from its tags. */
+    areas:              ApiResponse<'FittingResponse'>['areas'];
+    style:              ApiResponse<'FittingResponse'>['style'];
 }
 
 /** A fit's Minimum and Optimal skill plans from a new character. */
@@ -1456,6 +1461,8 @@ export type BuildImprovements = ApiResponse<'BuildImprovementsSchema'>
 export type BuildProfitRequest = ApiRequest<'BuildProfitRequestSchema'>
 export type BuildSettingsBody = ApiRequest<'BuildSettingsSchema'>
 export type BuildLocation = ApiResponse<'BuildLocationSchema'>
+/** What everything earns at one market, at the picked location. */
+export type BuildMarketChoice = ApiResponse<'BuildMarketChoiceSchema'>
 export type BuildItem = ApiResponse<'BuildItemSchema'>
 export type BuildPart = ApiResponse<'BuildPartSchema'>
 /** The items of a pasted list that can be built, and the names left out. */

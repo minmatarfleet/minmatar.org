@@ -97,6 +97,11 @@ describe('freight lanes', () => {
         expect(lanes[2].shadow).toBe(true)
     })
 
+    it('never edits a live and a switched-off direction as one', () => {
+        const [lane] = freight_lanes([route(1, jita, amamake), route(2, amamake, jita, { active: false })], 1_000_000)
+        expect([lane.two_way, lane.same]).toEqual([true, false])
+    })
+
     it('flags lanes where a freeform full load is cheaper before the freighter is full', () => {
         expect(freight_freeform_above({ route_type: 'rate', isk_per_m3: 450, freeform_full_load: 104_400_000 }, 350_000)).toBe(232_000)
         expect(freight_freeform_above({ route_type: 'rate', isk_per_m3: 150, freeform_full_load: 104_400_000 }, 350_000)).toBeNull()
