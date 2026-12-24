@@ -632,6 +632,7 @@ class MainAllianceTest(AffiliationCase):
         self.assertIn("guesses: Wrong Guess", preview["current"])
         self.assertEqual(preview["after"], "The Main; guesses: none")
         self.assertTrue(IntelAffiliation.objects.filter(pk=guess.pk).exists())
+        # pylint: disable-next=protected-access
         plan = affiliation_tools._plan_set_main(self.diplomat, args)
         plan.save()
         self.assertEqual(plan.now(), plan.after)
@@ -647,6 +648,7 @@ class MainAllianceTest(AffiliationCase):
         self.filed(action="confirm_link", affiliation_id=row.id)
         row.refresh_from_db()
         self.assertEqual(row.status, "suggested")
+        # pylint: disable-next=protected-access
         plan = affiliation_tools._plan_confirm_link(
             self.diplomat, {**GROUP, "affiliation_id": row.id}
         )

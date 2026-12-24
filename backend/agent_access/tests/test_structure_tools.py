@@ -411,6 +411,7 @@ class ChangeTimerTest(StructureCase):
         )
 
     def plan(self, **args):
+        # pylint: disable-next=protected-access
         plan = structure_tools._plan_change_timer(
             self.pilot, {"timer_id": self.timer.id, **args}
         )
