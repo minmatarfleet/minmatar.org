@@ -1,12 +1,12 @@
 """How the endpoints put places and hangars into their answers."""
 
+from datetime import date
 from typing import Iterable
 
 from app.errors import ErrorResponse
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from idle_assets.endpoints.schemas import (
     AssetAskRow,
-    AssetCharacter,
     AssetHangar,
     AssetKind,
     AssetOffer,
@@ -19,6 +19,7 @@ from idle_assets.endpoints.schemas import (
 from idle_assets.helpers.asks import open_asks
 from idle_assets.helpers.export_contracts import READY
 from idle_assets.helpers.exports import MyOffer, Sale, price
+from idle_assets.helpers.hull_use import Use
 from idle_assets.helpers.mine import Hangar
 from idle_assets.helpers.others import PilotRow
 from idle_assets.helpers.places import (
@@ -31,6 +32,10 @@ from idle_assets.models import PrivateAssets
 
 # The same for what doesn't exist and what this person may not see.
 NOT_FOUND = ErrorResponse(detail="Not found")
+
+
+def used_on(use: Use | None) -> date | None:
+    return use.last_used.date() if use and use.last_used else None
 
 
 def place_row(place: Place) -> AssetPlace:
@@ -140,16 +145,10 @@ def sale_row(sale: Sale, station: str) -> AssetSaleContract:
 
 
 def hangar_row(
-    hangar: Hangar,
-    offers: dict[int, MyOffer] | None = None,
-    sales: Iterable[Sale] = (),
+    hangar: Hangar, offers: dict[int, MyOffer], sales: Iterable[Sale]
 ) -> AssetHangar:
     location_id = hangar.place.location_id
-    # A wrap has to be freed before it can be sold.
-    offer = None if hangar.in_asset_safety else (offers or {}).get(location_id)
-    characters = {
-        ship.character_id: ship.character_name for ship in hangar.ships
-    }
+    offer = offers.get(location_id)
     return AssetHangar(
         place=place_row(hangar.place),
         kinds=[
@@ -157,20 +156,11 @@ def hangar_row(
             for type_id, name, count in hangar.kinds()
         ],
         ships=hangar.count,
-        characters=[
-            AssetCharacter(character_id=character_id, character_name=name)
-            for character_id, name in sorted(
-                characters.items(), key=lambda row: row[1]
-            )
-        ],
         worth=hangar.worth,
-        in_asset_safety=hangar.in_asset_safety,
-        to_free=hangar.to_free,
         offer=offer_row(offer) if offer else None,
         sale=[
             sale_row(sale, hangar.place.full_name or "")
             for sale in sales
             if sale[0].invite.offer.location_id == location_id
-            and not hangar.in_asset_safety
         ],
     )

@@ -3191,15 +3191,19 @@ export type PilotDeploymentDetail = ApiResponse<'PilotDeploymentDetail'>
 
 /** Assets nobody uses (docs/idle-assets.md). */
 export type IdleAssets = ApiResponse<'IdleAssetsResponse'>
-export type AllAssets = ApiResponse<'AllAssetsResponse'>
 export type AssetHangar = ApiResponse<'AssetHangar'>
 export type AssetToBring = ApiResponse<'AssetToBring'>
 export type NeededAsset = ApiResponse<'NeededAsset'>
 export type NeededAssetsContract = ApiResponse<'NeededAssetsContract'>
 export type AssetAsk = ApiResponse<'AssetAskRow'>
 export type AssetsAccess = ApiResponse<'AssetsAccessResponse'>
-export type IdleCapitals = ApiResponse<'IdleCapitalsResponse'>
-export type FarDoctrineShips = ApiResponse<'FarDoctrineShipsResponse'>
+export type AssetsOverview = ApiResponse<'AssetsOverviewResponse'>
+export type AssetGroup = ApiResponse<'AssetGroup'>
+export type AssetsCharacter = ApiResponse<'AssetsCharacter'>
+export type AssetReason = ApiResponse<'AssetReasonRow'>['reason']
+export type AssetShips = ApiResponse<'AssetShipsResponse'>
+export type AssetShip = ApiResponse<'AssetShipRow'>
+export type ShipsToAsk = ApiResponse<'ShipsToAskResponse'>
 export type NeededItems = ApiResponse<'NeededItemsResponse'>
 export type AssetStaging = ApiResponse<'AssetStaging'>
 export type AssetPilot = ApiResponse<'AssetPilot'>

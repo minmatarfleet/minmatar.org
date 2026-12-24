@@ -90,8 +90,7 @@ class IdleShipsTests(IdleAssetsBase):
     def test_a_doctrine_ship_far_away_is_brought_to_staging(self):
         self.doctrine(TYPHOON, self.staging)
         self.own(self.pilot, TYPHOON, HEK_STATION, count=2)
-        page = self.read("/mine?reason=wrong_place", self.pilot)
-        self.assertEqual([], page["rest"])
+        page = self.read("/mine", self.pilot)
         self.assertEqual({"wrong_place": 2}, self.reasons())
         (card,) = page["bring"]
         self.assertEqual(
@@ -112,7 +111,7 @@ class IdleShipsTests(IdleAssetsBase):
     def test_a_lancer_is_a_capital(self):
         self.doctrine(LANCER, self.staging)
         self.own(self.pilot, LANCER, HEK_STATION)
-        (card,) = self.read("/mine?reason=wrong_place", self.pilot)["bring"]
+        (card,) = self.read("/mine", self.pilot)["bring"]
         self.assertTrue(card["is_capital"])
 
     def test_a_deployments_doctrine_goes_to_the_deployment(self):
@@ -128,33 +127,19 @@ class IdleShipsTests(IdleAssetsBase):
         self.own(self.pilot, TYPHOON, HEK_STATION)
         self.own(self.pilot, REVELATION, HEK_STATION)
         self.own(self.pilot, TYPHOON, DAL_STATION)
-        cards = self.read("/mine?reason=wrong_place", self.pilot)["bring"]
+        cards = self.read("/mine", self.pilot)["bring"]
         self.assertEqual(
             [("Revelation", "Amamake"), ("Typhoon", "Dal")],
             [(card["type_name"], card["to_system"]) for card in cards],
         )
         self.assertTrue(cards[0]["is_capital"])
 
-    def test_other_ships_are_left_by_place(self):
+    def test_a_ship_we_have_no_use_for_is_not_in_the_wrong_place(self):
         self.own(self.pilot, DRAKE, HEK_STATION, count=2)
-        self.own(self.pilot, TYPHOON, HEK_STATION)
-        self.own(self.pilot, DRAKE, DAL_STATION)
-        page = self.read("/mine?reason=never_used", self.pilot)
-        self.assertEqual([], page["bring"])
-        self.assertEqual(
-            [("Hek", 3, 300 * MILLION), ("Dal", 1, 50 * MILLION)],
-            [
-                (row["place"]["system_name"], row["ships"], row["worth"])
-                for row in page["rest"]
-            ],
-        )
-        self.assertEqual(
-            [("Typhoon", 1), ("Drake", 2)],
-            [
-                (kind["type_name"], kind["count"])
-                for kind in page["rest"][0]["kinds"]
-            ],
-        )
+        self.assertEqual({"never_used": 2}, self.reasons())
+        page = self.read("/mine", self.pilot)
+        # Nobody buys there either.
+        self.assertEqual(([], []), (page["bring"], page["hangars"]))
 
     def test_a_hull_flown_in_the_last_90_days_is_not_idle(self):
         self.own(self.pilot, DRAKE, HEK_STATION)
@@ -162,9 +147,8 @@ class IdleShipsTests(IdleAssetsBase):
         self.flew(self.pilot, DRAKE, days_ago=89)
         self.flew(self.pilot, TYPHOON, days_ago=91)
         self.assertEqual({"not_used_lately": 1}, self.reasons())
-        page = self.read("/mine?reason=not_used_lately", self.pilot)
-        (row,) = page["rest"]
-        self.assertEqual(["Typhoon"], [k["type_name"] for k in row["kinds"]])
+        (row,) = self.ships("mine", self.pilot, reason="not_used_lately")
+        self.assertEqual("Typhoon", row["type_name"])
         (drake,) = self.ships("mine", self.pilot, key=DRAKE)
         used = (timezone.now() - timedelta(days=89)).date().isoformat()
         self.assertEqual((None, used), (drake["reason"], drake["last_used"]))
@@ -260,16 +244,14 @@ class IdleShipsTests(IdleAssetsBase):
         self.own(self.pilot, IBIS, HEK_STATION)
         self.assertEqual({"never_used": 1}, self.reasons())
 
-    def test_asset_safety_costs_isk_and_is_never_moved(self):
+    def test_what_is_in_asset_safety_is_idle_and_never_moved(self):
         self.doctrine(TYPHOON, self.staging)
         self.own(self.pilot, TYPHOON, KEEPSTAR, in_asset_safety=True)
         self.flew(self.pilot, TYPHOON, days_ago=1)
         self.assertEqual({"in_safety": 1}, self.reasons())
-        page = self.read("/mine?reason=in_safety", self.pilot)
-        self.assertEqual([], page["bring"])
-        (row,) = page["rest"]
+        self.assertEqual([], self.read("/mine", self.pilot)["bring"])
+        (row,) = self.ships("mine", self.pilot)
         self.assertTrue(row["in_asset_safety"])
-        self.assertEqual(30 * MILLION, row["to_free"])
 
     def test_a_super_is_listed_and_never_idle(self):
         self.own(self.pilot, AEON, HEK_STATION)
@@ -280,8 +262,9 @@ class IdleShipsTests(IdleAssetsBase):
     def test_a_structure_we_cannot_read_has_no_name(self):
         self.doctrine(TYPHOON, self.staging)
         self.own(self.pilot, TYPHOON, 1_099_999_999_999)
-        page = self.read("/mine?reason=never_used", self.pilot)
-        self.assertIsNone(page["rest"][0]["place"]["system_name"])
+        self.assertEqual({"never_used": 1}, self.reasons())
+        (row,) = self.ships("mine", self.pilot)
+        self.assertIsNone(row["place"]["system_name"])
 
     def test_nobody_elses_ships_show(self):
         other = self.make_pilot("Sten Orlo", 103)
@@ -297,7 +280,7 @@ class IdleShipsTests(IdleAssetsBase):
     def test_more_ships_take_no_more_queries(self):
         def queries():
             with CaptureQueriesContext(connection) as seen:
-                self.read("/mine?reason=never_used", self.pilot)
+                self.read("/mine", self.pilot)
                 self.read("/mine/overview", self.pilot)
                 self.ships("mine", self.pilot, key=DRAKE)
             return len(seen)
@@ -316,7 +299,7 @@ class IdleShipsTests(IdleAssetsBase):
         page = self.read("/mine/overview", self.pilot)
         self.assertEqual((10, 500 * MILLION), (page["ships"], page["worth"]))
         self.doctrine(DRAKE)
-        page = self.read("/mine?reason=wrong_place", self.pilot)
+        page = self.read("/mine", self.pilot)
         (card,) = page["bring"]
         self.assertEqual((10, 500 * MILLION), (card["count"], card["worth"]))
 
@@ -370,8 +353,13 @@ class IdleShipsTests(IdleAssetsBase):
         )
         page = self.read("/mine/overview", self.pilot)
         self.assertEqual(
-            [{"character_id": 111, "character_name": "Alt"}], page["unread"]
+            [("Alt", False, False), ("Mira Tash", True, False)],
+            [
+                (row["character_name"], row["is_read"], row["has_ships"])
+                for row in page["others"]
+            ],
         )
+        self.assertEqual(2, page["characters"])
         self.assertIsNotNone(page["read_at"])
 
 

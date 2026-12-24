@@ -2,7 +2,7 @@ from ninja import Query, Router
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from idle_assets.endpoints.common import NOT_FOUND, place_row
+from idle_assets.endpoints.common import NOT_FOUND, place_row, used_on
 from idle_assets.endpoints.schemas import AssetShipRow, AssetShipsResponse
 from idle_assets.helpers.access import denied
 from idle_assets.helpers.overview import (
@@ -22,7 +22,6 @@ ROWS_SHOWN = 200
 
 
 def _ship_row(row: Holding) -> AssetShipRow:
-    used = row.use.last_used if row.use else None
     return AssetShipRow(
         type_id=row.kind.type_id,
         type_name=row.kind.name,
@@ -32,7 +31,7 @@ def _ship_row(row: Holding) -> AssetShipRow:
         place=place_row(row.place),
         in_asset_safety=row.in_asset_safety,
         reason=row.reason,
-        last_used=used.date() if used else None,
+        last_used=used_on(row.use),
         character_id=row.character_id,
         character_name=row.character_name,
         corporation_id=row.corporation_id,

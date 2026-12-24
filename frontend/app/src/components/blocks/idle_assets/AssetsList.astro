@@ -1,0 +1,127 @@
+---
+/** The ships in groups: a corporation, pilot, character, place or kind on each line. What the search loads again. */
+import type { AssetsOverview } from '@dtypes/api.minmatar.org'
+import type { AssetsQuery } from '@helpers/assets_overview'
+
+interface Props {
+    overview:   AssetsOverview;
+    query:      AssetsQuery;
+}
+
+const { overview, query } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { characters_without } from '@helpers/assets_overview'
+import { sneak_picture } from '@helpers/sneak'
+import { counted, fill } from '@helpers/text'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import AssetsGroups from '@components/blocks/idle_assets/AssetsGroups.astro'
+import AssetsNoShips from '@components/blocks/idle_assets/AssetsNoShips.astro'
+
+const { by, find } = query
+const found = overview.groups.length + overview.more
+const others = characters_without(overview, query)
+const label = t(`assets_page.by.${by}`)
+---
+
+<div id="assets-list" class="[ assets-list ]">
+    {find && found > 0 && <p role="status">{counted(t, `assets_page.matches.${by}`, found, { find })}</p>}
+    {found + others.length === 0
+        ? <EmptyState title={find ? fill(t('assets_page.nothing_matches'), { find }) : t('assets_page.nothing_here')}><img slot="picture" {...sneak_picture('coffee')} /></EmptyState>
+        : <DataGrid columns={[]} template="var(--assets_list_columns)" min_width="0" variant="ledger" aria-label={label}>
+            <Fragment slot="header">
+                <span role="columnheader">{label}</span>
+                <span role="columnheader" class="[ assets-list__wide ]">{t('assets_page.col.best')}</span>
+                <span role="columnheader" class="[ assets-list__wide ]">{t('assets_page.col.ships')}</span>
+                <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth_isk')}</span>
+                <span aria-hidden="true"></span>
+            </Fragment>
+            <AssetsGroups overview={overview} query={query} />
+            {others.map((character) => <AssetsNoShips character={character} />)}
+        </DataGrid>
+    }
+</div>
+
+<style lang="scss" is:global>
+    /* Global: the rows arrive in pieces, from other components and partials. */
+    .assets-list {
+        --assets_list_columns: minmax(0, 2fr) minmax(0, 1.1fr) 8.5rem 5rem var(--space-s);
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        > p {
+            margin: 0;
+        }
+
+        .assets-list__name {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            min-width: 0;
+
+            > img {
+                flex: none;
+                width: var(--space-xl);
+                height: var(--space-xl);
+            }
+
+            > span {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            strong,
+            button,
+            a {
+                font-size: var(--step-0);
+                font-weight: 600;
+                text-align: start;
+                text-decoration: none;
+                color: var(--highlight);
+            }
+        }
+
+        .is-face {
+            border-radius: 50%;
+        }
+
+        small {
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+
+        .assets-list__worth {
+            font-size: var(--step-0);
+            font-weight: 600;
+            text-align: end;
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .assets-list__phone {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .assets-list {
+            --assets_list_columns: minmax(0, 1fr) auto var(--space-s);
+        }
+
+        .assets-list .assets-list__wide {
+            display: none;
+        }
+
+        .assets-list__phone {
+            display: inline;
+        }
+    }
+</style>

@@ -1,0 +1,266 @@
+---
+/** What opens under a line: each ship with where it is, when it was used, and who has it where the line doesn't say. */
+import type { AssetShip, AssetShips } from '@dtypes/api.minmatar.org'
+import type { AssetsQuery } from '@helpers/assets_overview'
+
+interface Props {
+    ships:  AssetShips;
+    query:  AssetsQuery;
+    /** The line it opened from. */
+    group:  number;
+}
+
+const { ships: { ships, more, askable }, query, group } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { by_character, character_role, partial_params, ship_reason, type ShipSection } from '@helpers/assets_overview'
+import { get_corporation_logo, get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { assets_isk } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted, fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+
+const { by, tab } = query
+const alliance = tab === 'alliance' && !query.corporation
+/** The line is the ship, so each row is a person. */
+const people = by === 'ship'
+const sections: Pick<ShipSection, 'ships' | 'name' | 'role' | 'character_id'>[] = by === 'pilot' ? by_character(ships, t) : [{ character_id: 0, name: '', role: '', ships }]
+const place = (ship: AssetShip) => ship.place.system_name ?? t('assets_page.unknown_place')
+const whose = (ship: AssetShip) => [character_role(ship, t), alliance ? ship.corporation_name : ''].filter(Boolean).join(', ')
+const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+---
+
+{sections.map((section) => <>
+    {section.name &&
+        <div class="[ assets-ships__who ]" role="row">
+            <div role="cell">
+                <img src={get_player_icon(section.character_id, 64)} class="[ is-face ]" width="64" height="64" alt="" loading="lazy" />
+                <strong>{section.name}</strong>
+                <small>{section.role}</small>
+            </div>
+        </div>
+    }
+    {section.ships.map((ship) => {
+        const { reason, used } = ship_reason(ship, t, lang)
+        return (
+            <div class="[ data-grid-row ][ assets-ship ]" role="row">
+                <div role="cell" class="[ assets-ship__lead ]">
+                    {people
+                        ? <img src={get_player_icon(ship.character_id, 64)} class="[ is-face ]" width="64" height="64" alt="" loading="lazy" />
+                        : <img src={get_type_icon(ship.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                    }
+                    <span>
+                        <span><strong>{people ? ship.character_name : ship.type_name}</strong>{ship.count > 1 && <span class="[ assets-ship__count ]"> × {number_thousand_separator(ship.count)}</span>}</span>
+                        <small class:list={{ 'assets-list__wide': !people }}>{people ? character_role(ship, t) : ship.group_name}</small>
+                    </span>
+                </div>
+                <div role="cell" class="[ assets-ship__second ]">
+                    {people && alliance
+                        ? <span class="[ assets-ship__corporation ]"><img src={get_corporation_logo(ship.corporation_id, 64)} width="64" height="64" alt="" loading="lazy" />{ship.corporation_name}</span>
+                        : by === 'place'
+                            ? <span class="[ assets-ship__owner ]">
+                                <img src={get_player_icon(ship.character_id, 64)} class="[ is-face ]" width="64" height="64" alt="" loading="lazy" />
+                                <span><span>{ship.character_name}</span><small>{whose(ship)}</small></span>
+                            </span>
+                            : <><span>{place(ship)}</span><small class="[ assets-list__wide ]">{ship.place.station}</small></>
+                    }
+                </div>
+                <div role="cell" class:list={['[ assets-ship__reason ]', { 'is-used': !reason }]}>
+                    {reason && <strong>{reason}<span class="[ assets-list__phone ]">, {later(used)}</span></strong>}
+                    <small class="[ assets-list__wide ]">{used}</small>
+                </div>
+                {people && alliance
+                    ? <span role="cell" class="[ assets-ship__end ]">{place(ship)}</span>
+                    : <span role="cell" class="[ assets-list__worth ]">{assets_isk(ship.worth)}</span>
+                }
+            </div>
+        )
+    })}
+</>)}
+{(more > 0 || askable > 0) &&
+    <div class="[ assets-ships__foot ]" role="row">
+        <div role="cell" id={`assets-ask-${by}-${group}`}>
+            {more > 0 && <p>{fill(t('assets_page.and_more'), { count: number_thousand_separator(more) })}</p>}
+            {askable > 0 &&
+                <Button
+                    size="sm"
+                    hx-get={`${translatePath('/partials/assets_pilots_component/')}?${partial_params(query, { key: group })}`}
+                    hx-target={`#assets-ask-${by}-${group}`}
+                    hx-swap="innerHTML"
+                >{counted(t, 'assets_page.ask_idle', askable)}</Button>
+            }
+        </div>
+    </div>
+}
+
+<style lang="scss" is:global>
+    .assets-ship.data-grid-row,
+    .assets-ships__who,
+    .assets-ships__foot {
+        padding: var(--space-3xs) var(--space-xs);
+        border-block-start: 1px solid var(--border-color-hover);
+        border-block-end: 0;
+    }
+
+    .assets-ships__who {
+        background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), var(--component-background));
+
+        > div {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: var(--space-l);
+        }
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .assets-ship__lead {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+        padding-inline-start: var(--space-l);
+        color: var(--highlight);
+
+        > img {
+            flex: none;
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        strong {
+            font-weight: 500;
+        }
+    }
+
+    .assets-ship__count {
+        color: var(--faded);
+    }
+
+    .assets-ship__second,
+    .assets-ship__reason {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .assets-ship__second {
+        color: var(--highlight);
+    }
+
+    .assets-ship__corporation,
+    .assets-ship__owner {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        > span {
+            display: flex;
+            flex-direction: column;
+        }
+
+        img {
+            flex: none;
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .assets-ship__reason {
+        color: var(--fleet-yellow);
+    }
+
+    /* Two columns: a place can be "A structure we can't read". */
+    .assets-ship__end {
+        grid-column: span 2;
+        text-align: end;
+        color: var(--highlight);
+    }
+
+    .assets-ships__foot > div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: var(--space-2xs);
+        padding-block: var(--space-2xs);
+
+        > p {
+            margin: 0;
+            color: var(--faded);
+        }
+
+        > .assets-pilots {
+            align-self: stretch;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .assets-ship.data-grid-row {
+            grid-template-columns: var(--space-l) minmax(0, 1fr) auto;
+            gap: 0 var(--space-2xs);
+            padding-block: var(--space-2xs);
+        }
+
+        .assets-ship__lead {
+            display: contents;
+
+            > img {
+                grid-row: 1 / span 4;
+            }
+        }
+
+        .assets-ship__second,
+        .assets-ship__reason {
+            grid-column: 2;
+            font-size: var(--step--1);
+        }
+
+        .assets-ship__second:not(:has(.assets-ship__owner, .assets-ship__corporation)) {
+            color: var(--faded);
+        }
+
+        .assets-ship__owner img {
+            display: none;
+        }
+
+        .assets-ship__corporation img {
+            display: none;
+        }
+
+        .assets-ship__reason strong {
+            font-weight: 400;
+        }
+
+        .assets-ship .assets-list__worth {
+            grid-area: 1 / 3 / span 4;
+        }
+
+        .assets-ship__end {
+            grid-column: 2;
+            text-align: start;
+            font-size: var(--step--1);
+        }
+
+        .assets-ships__foot > div {
+            align-items: stretch;
+            text-align: center;
+        }
+    }
+</style>

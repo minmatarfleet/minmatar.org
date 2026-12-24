@@ -8187,7 +8187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The pilot's own ships and items that nobody uses */
+        /** The pilot's own idle ships and items somebody waits for */
         get: operations["idle_assets_endpoints_get_mine_get_mine"];
         put?: never;
         post?: never;
@@ -18389,13 +18389,6 @@ export interface components {
             /** Type Name */
             type_name: string;
         };
-        /** AssetCharacter */
-        AssetCharacter: {
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-        };
         /**
          * AssetGroup
          * @description One line of the list: a corporation, pilot, character, place or kind of
@@ -18427,25 +18420,19 @@ export interface components {
             /** Worth */
             worth: number;
         };
-        /** AssetHangar */
+        /**
+         * AssetHangar
+         * @description A place where somebody buys the pilot's idle ships.
+         */
         AssetHangar: {
-            /** Characters */
-            characters: components["schemas"]["AssetCharacter"][];
-            /** In Asset Safety */
-            in_asset_safety: boolean;
             /** Kinds */
             kinds: components["schemas"]["AssetKind"][];
-            offer?: components["schemas"]["AssetOffer"] | null;
+            offer: components["schemas"]["AssetOffer"] | null;
             place: components["schemas"]["AssetPlace"];
-            /**
-             * Sale
-             * @default []
-             */
-            sale?: components["schemas"]["AssetSaleContract"][];
+            /** Sale */
+            sale: components["schemas"]["AssetSaleContract"][];
             /** Ships */
             ships: number;
-            /** To Free */
-            to_free: number;
             /** Worth */
             worth: number;
         };
@@ -18674,6 +18661,8 @@ export interface components {
             from_system_id: number;
             /** Is Capital */
             is_capital: boolean;
+            /** Last Used */
+            last_used: string | null;
             /** M3 */
             m3: number;
             /** To Location Id */
@@ -18690,16 +18679,6 @@ export interface components {
             worth: number;
         };
         /**
-         * AssetUnreadCharacter
-         * @description Whose assets we can't read, or haven't lately.
-         */
-        AssetUnreadCharacter: {
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-        };
-        /**
          * AssetsAccessResponse
          * @description Which tabs the viewer has besides their own.
          */
@@ -18712,6 +18691,22 @@ export interface components {
             exports: boolean;
             /** Settings */
             settings: boolean;
+        };
+        /**
+         * AssetsCharacter
+         * @description One of the pilot's own that has no ships, or that we can't read.
+         */
+        AssetsCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Has Ships */
+            has_ships: boolean;
+            /** Is Read */
+            is_read: boolean;
         };
         /** AssetsOverviewResponse */
         AssetsOverviewResponse: {
@@ -18727,6 +18722,8 @@ export interface components {
             groups: components["schemas"]["AssetGroup"][];
             /** More */
             more: number;
+            /** Others */
+            others: components["schemas"]["AssetsCharacter"][];
             /** Pilots */
             pilots: number;
             /** Read At */
@@ -18735,8 +18732,6 @@ export interface components {
             reasons: components["schemas"]["AssetReasonRow"][];
             /** Ships */
             ships: number;
-            /** Unread */
-            unread: components["schemas"]["AssetUnreadCharacter"][];
             /** Worth */
             worth: number;
         };
@@ -34206,6 +34201,8 @@ export interface components {
             assets_seen: boolean;
             /** Bring */
             bring: components["schemas"]["AssetToBring"][];
+            /** Hangars */
+            hangars: components["schemas"]["AssetHangar"][];
             /** Item Contracts */
             item_contracts: components["schemas"]["NeededAssetsContract"][];
             /** Items */
@@ -34214,8 +34211,6 @@ export interface components {
             organizers: number;
             /** Private */
             private: boolean;
-            /** Rest */
-            rest: components["schemas"]["AssetHangar"][];
             /** Sales */
             sales: components["schemas"]["AssetSaleContract"][];
         };
@@ -72217,9 +72212,7 @@ export interface operations {
     };
     idle_assets_endpoints_get_mine_get_mine: {
         parameters: {
-            query?: {
-                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

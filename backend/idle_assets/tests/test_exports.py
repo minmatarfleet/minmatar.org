@@ -137,17 +137,15 @@ class ExportsBase(IdleAssetsBase):
             )
         return contract
 
-    def hek(self, user=None) -> dict | None:
-        """The pilot's idle hangar in Hek."""
+    def hek(self, user=None) -> dict:
+        """What the pilot sees about selling in Hek."""
         return next(
             (
                 row
-                for row in self.read(
-                    "/mine?reason=never_used", user or self.pilot
-                )["rest"]
+                for row in self.read("/mine", user or self.pilot)["hangars"]
                 if row["place"]["location_id"] == HEK_STATION
             ),
-            None,
+            {"offer": None, "sale": []},
         )
 
 
@@ -204,11 +202,11 @@ class WhoMayBuyTests(ExportsBase):
         offer_id = self.made()
         # The page opens with it, and with nothing else at that station.
         self.assertIsNotNone(self.hek()["offer"])
-        self.assertEqual(1, len(self.read("/mine", self.pilot)["rest"]))
+        self.assertEqual(1, len(self.read("/mine", self.pilot)["hangars"]))
         self.haulers.clear()
         self.refused(self.hauler, offer_id=offer_id)
         self.assertIsNone(self.hek()["offer"])
-        self.assertEqual([], self.read("/mine", self.pilot)["rest"])
+        self.assertEqual([], self.read("/mine", self.pilot)["hangars"])
         self.assertEqual(404, self.accept(offer_id).status_code)
         self.haulers.add(self.hauler.id)
         EveCharacter.objects.filter(user=self.hauler).update(
@@ -641,7 +639,7 @@ class ContractTests(ExportsBase):
         self.in_game(self.row)
         EveCharacterAsset.objects.filter(character__user=self.pilot).delete()
         mine = self.read("/mine", self.pilot)
-        self.assertEqual([], mine["rest"])
+        self.assertEqual([], mine["hangars"])
         [sale] = mine["sales"]
         self.assertTrue(sale["ready"])
         self.assertIn("Boundless Creation", sale["station"])

@@ -1,0 +1,154 @@
+---
+/** The lines of the list, fifty at a time. A line opens into its ships, read the first time, or leads to a corporation's pilots. */
+import type { AssetsOverview } from '@dtypes/api.minmatar.org'
+import type { AssetsQuery } from '@helpers/assets_overview'
+
+interface Props {
+    overview:   AssetsOverview;
+    query:      AssetsQuery;
+    /** How many lines come before these. */
+    offset?:    number;
+}
+
+const { overview, query, offset = 0 } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { group_row, partial_params } from '@helpers/assets_overview'
+import { get_type_icon } from '@helpers/eve_image'
+import { assets_isk } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted, fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import LoadingBlock from '@components/blocks/LoadingBlock.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+const stale = new Set(overview.others.filter(({ is_read }) => !is_read).map(({ character_id }) => character_id))
+const PAGE = 50
+---
+
+{overview.groups.map((group) => {
+    const row = group_row(group, query, t)
+    const id = `assets-group-${query.by}-${row.key}`
+    const detail = query.by === 'character' && stale.has(row.key) ? t('assets_page.unread') : row.detail
+    const opens = row.href ? {} : {
+        'x-on:click': 'open = !open',
+        'hx-get': `${translatePath('/partials/assets_ships_component/')}?${partial_params(query, { key: row.key })}`,
+        'hx-trigger': 'click once',
+        'hx-target': `#${id}`,
+        'hx-swap': 'innerHTML',
+    }
+    return (
+        <div class="[ assets-group ]" role="presentation" x-data="{ open: false }" x-bind:class="{ 'is-open': open }">
+            <div class="[ data-grid-row ][ assets-group__line ]" role="row" {...opens}>
+                <div role="cell" class="[ assets-list__name ]">
+                    {row.picture && <img src={row.picture.src} class:list={{ 'is-face': row.picture.face }} width="64" height="64" alt="" loading="lazy" />}
+                    <span>
+                        {row.href
+                            ? <a href={translatePath(row.href)}>{row.name}</a>
+                            : <StylessButton type="button" aria-controls={id} x-bind:aria-expanded="open.toString()">{row.name}</StylessButton>
+                        }
+                        <small>
+                            {detail}<span class="[ assets-list__phone ]">{detail && ', '}{counted(t, 'assets_page.ships', group.ships)}</span>
+                        </small>
+                    </span>
+                </div>
+                <div role="cell" class="[ assets-group__best assets-list__wide ]" x-bind:style="open && 'visibility: hidden'">
+                    {query.by !== 'ship' && group.best.map((kind) => <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt={kind.type_name} title={kind.type_name} loading="lazy" />)}
+                </div>
+                <span role="cell" class="[ assets-list__wide ]">{number_thousand_separator(group.ships)}</span>
+                <span role="cell" class="[ assets-list__worth ]">{assets_isk(group.worth)}</span>
+                <CaretIcon aria-hidden="true" class:list={['[ assets-group__caret ]', { 'assets-group__caret--on': row.href }]} />
+            </div>
+            {!row.href && <div id={id} role="presentation" class="[ assets-group__ships ]" x-show="open" style="display: none"><LoadingBlock /></div>}
+        </div>
+    )
+})}
+{overview.more > 0 &&
+    <div class="[ assets-groups__more ]" role="row">
+        <div role="cell">
+            <Button
+                size="sm"
+                hx-get={`${translatePath('/partials/assets_groups_component/')}?${partial_params(query, { offset: offset + overview.groups.length })}`}
+                hx-target="closest .assets-groups__more"
+                hx-swap="outerHTML"
+            >{fill(t(`assets_page.more_groups.${query.by}`), { count: Math.min(PAGE, overview.more) })}</Button>
+        </div>
+    </div>
+}
+
+<style lang="scss" is:global>
+    .assets-group {
+        border: 1px solid var(--border-color-hover);
+        border-block-start-width: 0;
+        background-color: var(--component-background);
+
+        &.is-open > .assets-group__line {
+            background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), var(--component-background));
+        }
+
+        &.is-open .assets-group__caret {
+            transform: rotate(180deg);
+        }
+    }
+
+    .data-grid-head + .assets-group {
+        border-block-start-width: 1px;
+    }
+
+    .assets-group__line.data-grid-row {
+        position: relative;
+        min-height: var(--space-2xl);
+        padding: var(--space-2xs) var(--space-xs);
+        border-block-end: 0;
+        cursor: pointer;
+
+        /* The whole line leads where its name does. */
+        a::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+    }
+
+    .assets-list .data-grid-head {
+        padding-inline: var(--space-xs);
+        border-block-end: 0;
+        color: var(--faded);
+    }
+
+    .assets-group__best {
+        display: flex;
+        gap: var(--space-3xs);
+
+        img {
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+    }
+
+    .assets-group__caret {
+        width: var(--space-2xs);
+        justify-self: end;
+        color: var(--fleet-yellow);
+    }
+
+    .assets-group__caret--on {
+        transform: rotate(-90deg);
+    }
+
+    .assets-groups__more {
+        padding-block-start: var(--space-s);
+
+        @media (max-width: 48rem) {
+            .button {
+                display: flex;
+                justify-content: center;
+                width: 100%;
+            }
+        }
+    }
+</style>

@@ -2518,24 +2518,6 @@
         "title": "AssetAskRow",
         "type": "object"
       },
-      "AssetCharacter": {
-        "properties": {
-          "character_id": {
-            "title": "Character Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "title": "Character Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "character_id",
-          "character_name"
-        ],
-        "title": "AssetCharacter",
-        "type": "object"
-      },
       "AssetGroup": {
         "description": "One line of the list: a corporation, pilot, character, place or kind of\nship, with what is in it.",
         "properties": {
@@ -2630,18 +2612,8 @@
         "type": "object"
       },
       "AssetHangar": {
+        "description": "A place where somebody buys the pilot's idle ships.",
         "properties": {
-          "characters": {
-            "items": {
-              "$ref": "#/components/schemas/AssetCharacter"
-            },
-            "title": "Characters",
-            "type": "array"
-          },
-          "in_asset_safety": {
-            "title": "In Asset Safety",
-            "type": "boolean"
-          },
           "kinds": {
             "items": {
               "$ref": "#/components/schemas/AssetKind"
@@ -2663,7 +2635,6 @@
             "$ref": "#/components/schemas/AssetPlace"
           },
           "sale": {
-            "default": [],
             "items": {
               "$ref": "#/components/schemas/AssetSaleContract"
             },
@@ -2672,10 +2643,6 @@
           },
           "ships": {
             "title": "Ships",
-            "type": "integer"
-          },
-          "to_free": {
-            "title": "To Free",
             "type": "integer"
           },
           "worth": {
@@ -2687,10 +2654,9 @@
           "place",
           "kinds",
           "ships",
-          "characters",
           "worth",
-          "in_asset_safety",
-          "to_free"
+          "offer",
+          "sale"
         ],
         "title": "AssetHangar",
         "type": "object"
@@ -3284,6 +3250,18 @@
             "title": "Is Capital",
             "type": "boolean"
           },
+          "last_used": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          },
           "m3": {
             "title": "M3",
             "type": "integer"
@@ -3333,28 +3311,10 @@
           "to_system",
           "is_capital",
           "m3",
-          "worth"
+          "worth",
+          "last_used"
         ],
         "title": "AssetToBring",
-        "type": "object"
-      },
-      "AssetUnreadCharacter": {
-        "description": "Whose assets we can't read, or haven't lately.",
-        "properties": {
-          "character_id": {
-            "title": "Character Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "title": "Character Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "character_id",
-          "character_name"
-        ],
-        "title": "AssetUnreadCharacter",
         "type": "object"
       },
       "AssetsAccessResponse": {
@@ -3384,6 +3344,40 @@
           "exports"
         ],
         "title": "AssetsAccessResponse",
+        "type": "object"
+      },
+      "AssetsCharacter": {
+        "description": "One of the pilot's own that has no ships, or that we can't read.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "has_ships": {
+            "title": "Has Ships",
+            "type": "boolean"
+          },
+          "is_read": {
+            "title": "Is Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "corporation_name",
+          "is_read",
+          "has_ships"
+        ],
+        "title": "AssetsCharacter",
         "type": "object"
       },
       "AssetsOverviewResponse": {
@@ -3422,6 +3416,13 @@
             "title": "More",
             "type": "integer"
           },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/AssetsCharacter"
+            },
+            "title": "Others",
+            "type": "array"
+          },
           "pilots": {
             "title": "Pilots",
             "type": "integer"
@@ -3449,13 +3450,6 @@
             "title": "Ships",
             "type": "integer"
           },
-          "unread": {
-            "items": {
-              "$ref": "#/components/schemas/AssetUnreadCharacter"
-            },
-            "title": "Unread",
-            "type": "array"
-          },
           "worth": {
             "title": "Worth",
             "type": "integer"
@@ -3473,7 +3467,7 @@
           "groups",
           "more",
           "read_at",
-          "unread"
+          "others"
         ],
         "title": "AssetsOverviewResponse",
         "type": "object"
@@ -41496,6 +41490,13 @@
             "title": "Bring",
             "type": "array"
           },
+          "hangars": {
+            "items": {
+              "$ref": "#/components/schemas/AssetHangar"
+            },
+            "title": "Hangars",
+            "type": "array"
+          },
           "item_contracts": {
             "items": {
               "$ref": "#/components/schemas/NeededAssetsContract"
@@ -41518,13 +41519,6 @@
             "title": "Private",
             "type": "boolean"
           },
-          "rest": {
-            "items": {
-              "$ref": "#/components/schemas/AssetHangar"
-            },
-            "title": "Rest",
-            "type": "array"
-          },
           "sales": {
             "items": {
               "$ref": "#/components/schemas/AssetSaleContract"
@@ -41542,7 +41536,7 @@
           "items",
           "item_contracts",
           "sales",
-          "rest"
+          "hangars"
         ],
         "title": "IdleAssetsResponse",
         "type": "object"
@@ -117022,31 +117016,7 @@
     "/api/idle-assets/mine": {
       "get": {
         "operationId": "idle_assets_endpoints_get_mine_get_mine",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "reason",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "wrong_place",
-                    "never_used",
-                    "not_used_lately",
-                    "cannot_fly",
-                    "in_safety"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Reason"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "content": {
@@ -117074,7 +117044,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "The pilot's own ships and items that nobody uses",
+        "summary": "The pilot's own idle ships and items somebody waits for",
         "tags": [
           "Idle assets",
           "Idle assets"

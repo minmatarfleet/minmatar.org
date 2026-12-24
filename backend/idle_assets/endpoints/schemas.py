@@ -23,11 +23,6 @@ class AssetKind(AssetKindName):
     count: int
 
 
-class AssetCharacter(Schema):
-    character_id: int
-    character_name: str
-
-
 class AssetToBring(AssetKind):
     character_id: int
     character_name: str
@@ -40,6 +35,7 @@ class AssetToBring(AssetKind):
     # Packaged, for the freight calculator.
     m3: int
     worth: int
+    last_used: date | None
 
 
 class NeededAsset(Schema):
@@ -94,18 +90,15 @@ class AssetSaleContract(Schema):
 
 
 class AssetHangar(Schema):
+    """A place where somebody buys the pilot's idle ships."""
+
     place: AssetPlace
     kinds: list[AssetKind]
     ships: int
-    characters: list[AssetCharacter]
     worth: int
-    in_asset_safety: bool
-    # 0 outside asset safety.
-    to_free: int
-    # Only on the pilot's own idle ships.
-    offer: AssetOffer | None = None
+    offer: AssetOffer | None
     # Said yes: what is left to contract, or waits for the buyer.
-    sale: list[AssetSaleContract] = []
+    sale: list[AssetSaleContract]
 
 
 class AssetAskRow(Schema):
@@ -134,9 +127,9 @@ class IdleAssetsResponse(Schema):
     bring: list[AssetToBring]
     items: list[NeededAsset]
     item_contracts: list[NeededAssetsContract]
-    # Said yes to a freighter pilot, for ships that aren't under `rest`.
+    # Said yes to a freighter pilot, for ships that aren't under `hangars`.
     sales: list[AssetSaleContract]
-    rest: list[AssetHangar]
+    hangars: list[AssetHangar]
 
 
 class AssetsPrivacyRequest(Schema):
@@ -191,8 +184,15 @@ class AssetReasonRow(Schema):
     worth: int
 
 
-class AssetUnreadCharacter(AssetCharacter):
-    """Whose assets we can't read, or haven't lately."""
+class AssetsCharacter(Schema):
+    """One of the pilot's own that has no ships, or that we can't read."""
+
+    character_id: int
+    character_name: str
+    corporation_name: str
+    # Whether we could read its assets lately.
+    is_read: bool
+    has_ships: bool
 
 
 class AssetGroup(Schema):
@@ -233,9 +233,9 @@ class AssetsOverviewResponse(Schema):
     groups: list[AssetGroup]
     # How many groups come after these.
     more: int
-    # Only on the pilot's own: the oldest, null when we read none.
+    # The last two only on the pilot's own. The oldest reading, null for none.
     read_at: datetime | None
-    unread: list[AssetUnreadCharacter]
+    others: list[AssetsCharacter]
 
 
 class AssetShipRow(Schema):

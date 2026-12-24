@@ -9,6 +9,7 @@ from idle_assets.endpoints.common import (
     hangar_row,
     is_private,
     sale_row,
+    used_on,
 )
 from idle_assets.endpoints.schemas import (
     AssetKind,
@@ -22,7 +23,6 @@ from idle_assets.helpers.export_contracts import BOUGHT
 from idle_assets.helpers.exports import my_offers, my_sales, selling_at
 from idle_assets.helpers.items import needed_items
 from idle_assets.helpers.mine import idle_ships
-from idle_assets.helpers.overview import Reason
 from idle_assets.helpers.places import places
 from idle_assets.helpers.ships import CAPITAL_GROUP_IDS
 from idle_assets.models import AssetOrganizer
@@ -35,13 +35,13 @@ router = Router(tags=["Idle assets"])
     "/mine",
     response={200: IdleAssetsResponse, 403: ErrorResponse},
     auth=AuthBearer(),
-    summary="The pilot's own ships and items that nobody uses",
+    summary="The pilot's own idle ships and items somebody waits for",
 )
-def get_mine(request, reason: Reason | None = None):
+def get_mine(request):
     refused = denied(request.user)
     if refused:
         return refused
-    bring, rest = idle_ships(request.user, reason)
+    bring, hangars = idle_ships(request.user)
     items, contracts = needed_items(request.user)
     volumes = {
         eve_type.id: eve_type_volume_m3(eve_type)
@@ -52,29 +52,20 @@ def get_mine(request, reason: Reason | None = None):
     sales = my_sales(request.user)
     offers = my_offers(request.user, selling_at(sales))
     selling = [sale for sale in sales if sale[1].state != BOUGHT]
-    if reason is None:
-        # The page starts with what somebody waits for. The rest is under
-        # the reasons.
-        bring = []
-        waiting = {sale[0].invite.offer.location_id for sale in selling}
-        waiting |= set(offers)
-        rest = [
-            hangar
-            for hangar in rest
-            if hangar.place.location_id in waiting
-            and not hangar.in_asset_safety
-        ]
-    shown = {
-        hangar.place.location_id
-        for hangar in rest
-        if not hangar.in_asset_safety
-    }
+    # Only where somebody buys. The rest is in the list of all ships.
+    waiting = {sale[0].invite.offer.location_id for sale in selling}
+    shown = [
+        hangar
+        for location_id, hangar in hangars.items()
+        if location_id in waiting | set(offers)
+    ]
+    shown.sort(key=lambda hangar: -hangar.worth)
     # Contracted ships leave the pilot's assets, and one they fly again isn't
     # idle: the contract still has to show.
     elsewhere = [
         sale
         for sale in selling
-        if sale[0].invite.offer.location_id not in shown
+        if sale[0].invite.offer.location_id not in hangars
     ]
     stations = places(sale[0].invite.offer.location_id for sale in elsewhere)
     return IdleAssetsResponse(
@@ -99,6 +90,7 @@ def get_mine(request, reason: Reason | None = None):
                     volumes.get(card.ship.kind.type_id, 0) * card.ship.count
                 ),
                 worth=card.ship.worth,
+                last_used=used_on(card.ship.use),
             )
             for card in bring
         ],
@@ -134,5 +126,5 @@ def get_mine(request, reason: Reason | None = None):
             )
             for sale in elsewhere
         ],
-        rest=[hangar_row(hangar, offers, selling) for hangar in rest],
+        hangars=[hangar_row(hangar, offers, selling) for hangar in shown],
     )

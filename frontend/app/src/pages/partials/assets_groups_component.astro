@@ -1,0 +1,44 @@
+---
+/** The list of an Assets tab after a search or another "Group by", or its next lines with ?offset. The API decides who may read it. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { AssetsOverview } from '@dtypes/api.minmatar.org'
+import { get_assets_overview } from '@helpers/api.minmatar.org/idle_assets'
+import { assets_path, assets_tab, partial_params, read_assets_query } from '@helpers/assets_overview'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const query = read_assets_query(assets_tab(params.get('tab')), params)
+const offset = Math.max(Number(params.get('offset')) || 0, 0)
+let overview: AssetsOverview | null = null
+let fetching_error: Error | null = null
+try {
+    overview = await get_assets_overview(auth_token, query, offset)
+    // So that Back and a shared link open what is on the screen.
+    if (!offset) Astro.response.headers.set('HX-Replace-Url', translatePath(assets_path(query)))
+} catch (error) {
+    fetching_error = error as Error
+}
+const delay = parseInt(params.get('delay') ?? '0') || 0
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AssetsGroups from '@components/blocks/idle_assets/AssetsGroups.astro'
+import AssetsList from '@components/blocks/idle_assets/AssetsList.astro'
+
+const id = offset ? `assets-more-${offset}` : 'assets-list'
+---
+
+{overview && (offset ? <AssetsGroups overview={overview} query={query} offset={offset} /> : <AssetsList overview={overview} query={query} />)}
+{fetching_error &&
+    <div id={id}>
+        <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_groups_component/')}?${partial_params(query, offset ? { offset } : {})}`, error: fetching_error, delay, target: `#${id}` }} />
+    </div>
+}

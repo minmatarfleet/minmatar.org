@@ -8,10 +8,10 @@ from idle_assets.endpoints.schemas import (
     AssetKindName,
     AssetReasonRow,
     AssetsOverviewResponse,
-    AssetUnreadCharacter,
+    AssetsCharacter,
 )
 from idle_assets.helpers.access import denied
-from idle_assets.helpers.mine import assets_read
+from idle_assets.helpers.mine import own_characters
 from idle_assets.helpers.overview import (
     Group,
     GroupBy,
@@ -106,13 +106,14 @@ def get_overview(
         if tab != "mine" and len(corporations) == 1
         else ((None, ""),)
     )
-    read = assets_read(request.user) if tab == "mine" else None
+    characters = {row.character_id for row in rows}
+    own = own_characters(request.user) if tab == "mine" else []
     return AssetsOverviewResponse(
         ships=sum(row.count for row in rows),
         worth=sum(row.worth for row in rows),
         pilots=len({row.user_id for row in rows}),
         corporations=len(corporations),
-        characters=len({row.character_id for row in rows}),
+        characters=len(own) or len(characters),
         corporation_id=only_id,
         corporation_name=only_name,
         reasons=[
@@ -121,11 +122,16 @@ def get_overview(
         ],
         groups=[_group_row(group, by) for group in shown],
         more=max(len(found) - offset - len(shown), 0),
-        read_at=read.at if read else None,
-        unread=[
-            AssetUnreadCharacter(
-                character_id=character_id, character_name=name
+        read_at=min((row.read_at for row in own if row.read_at), default=None),
+        others=[
+            AssetsCharacter(
+                character_id=row.character_id,
+                character_name=row.name,
+                corporation_name=row.corporation_name,
+                is_read=row.read_at is not None,
+                has_ships=row.character_id in characters,
             )
-            for character_id, name in (read.unread if read else [])
+            for row in own
+            if row.read_at is None or row.character_id not in characters
         ],
     )

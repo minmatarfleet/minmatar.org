@@ -9,15 +9,16 @@ from datetime import datetime
 from django.utils import timezone
 
 from eveonline.helpers.characters.identity import owned_by_q
-from eveonline.models import EveCharacter, EveCharacterSyncState
+from eveonline.models import (
+    EveCharacter,
+    EveCharacterSyncState,
+    EveCorporation,
+)
 from freight.ships.rules import ASSETS, ASSETS_STALE_AFTER
 from idle_assets.helpers.overview import Holding, holdings
 from idle_assets.helpers.places import Place, Staging, viewer_stagings
 from idle_assets.helpers.scopes import own_scope
 from idle_assets.helpers.ships import destination, doctrine_hulls
-
-# What EVE charges for sending a wrap on to a station, of its value.
-ASSET_SAFETY_PERCENT = 15
 
 
 @dataclass(frozen=True)
@@ -30,8 +31,9 @@ class ToBring:
 
 @dataclass(frozen=True)
 class Hangar:
+    """The idle ships in one place."""
+
     place: Place
-    in_asset_safety: bool
     ships: tuple[Holding, ...]
 
     @property
@@ -41,13 +43,6 @@ class Hangar:
     @property
     def count(self) -> int:
         return sum(ship.count for ship in self.ships)
-
-    @property
-    def to_free(self) -> int:
-        """What getting the ships out of asset safety costs, about."""
-        if not self.in_asset_safety:
-            return 0
-        return self.worth * ASSET_SAFETY_PERCENT // 100
 
     def kinds(self) -> list[tuple[int, str, int]]:
         """(type, name, how many), dearest kind first."""
@@ -63,66 +58,57 @@ class Hangar:
         ]
 
 
-def hangars(ships: list[Holding]) -> list[Hangar]:
-    """The ships by place, the dearest place first. What is in asset safety
-    is a place of its own."""
-    by_place: dict[tuple[bool, int], list[Holding]] = defaultdict(list)
-    for ship in ships:
-        by_place[ship.in_asset_safety, ship.place.location_id].append(ship)
-    out = [
-        Hangar(rows[0].place, in_safety, tuple(rows))
-        for (in_safety, _), rows in by_place.items()
-    ]
-    out.sort(key=lambda hangar: (-hangar.worth, hangar.place.full_name or ""))
-    return out
-
-
-def idle_ships(
-    user, reason: str | None = None
-) -> tuple[list[ToBring], list[Hangar]]:
-    """What to bring to staging, dearest first, and the rest by place."""
+def idle_ships(user) -> tuple[list[ToBring], dict[int, Hangar]]:
+    """What to bring to staging, dearest first, and by location what else
+    could be sold there."""
     stagings, hulls = viewer_stagings(user), doctrine_hulls()
-    idle = [
-        row
-        for row in holdings(user, own_scope(user))
-        if row.reason and reason in (None, row.reason)
-    ]
-    bring = [
-        ToBring(row, destination(row.kind.type_id, hulls, stagings))
-        for row in idle
-        if row.reason == "wrong_place"
-    ]
-    return bring, hangars([row for row in idle if row.reason != "wrong_place"])
+    bring = []
+    by_place: dict[int, list[Holding]] = defaultdict(list)
+    for row in holdings(user, own_scope(user)):
+        if row.reason == "wrong_place":
+            to = destination(row.kind.type_id, hulls, stagings)
+            bring.append(ToBring(row, to))
+        elif row.reason and row.reason != "in_safety":
+            by_place[row.place.location_id].append(row)
+    return bring, {
+        location_id: Hangar(rows[0].place, tuple(rows))
+        for location_id, rows in by_place.items()
+    }
 
 
 @dataclass(frozen=True)
-class AssetsRead:
-    """How fresh what we know of a pilot's characters is."""
+class OwnCharacter:
+    character_id: int
+    name: str
+    corporation_name: str
+    # None when we can't read its assets, or haven't lately.
+    read_at: datetime | None
 
-    # The oldest of them. None when we read nobody's.
-    at: datetime | None
-    # (character id, name) of those we can't read, or not lately.
-    unread: list[tuple[int, str]]
 
-
-def assets_read(user) -> AssetsRead:
-    characters = dict(
-        EveCharacter.objects.filter(owned_by_q(user.id), esi_deleted=False)
-        .order_by("character_name")
-        .values_list("character_id", "character_name")
+def own_characters(user) -> list[OwnCharacter]:
+    characters = list(
+        EveCharacter.objects.filter(
+            owned_by_q(user.id), esi_deleted=False
+        ).order_by("character_name")
     )
     read = dict(
         EveCharacterSyncState.objects.filter(
-            character__character_id__in=list(characters),
+            character__in=characters,
             section=ASSETS,
             synced_at__gte=timezone.now() - ASSETS_STALE_AFTER,
-        ).values_list("character__character_id", "synced_at")
+        ).values_list("character_id", "synced_at")
     )
-    return AssetsRead(
-        at=min(read.values(), default=None),
-        unread=[
-            (character_id, name or "")
-            for character_id, name in characters.items()
-            if character_id not in read
-        ],
+    corporations = dict(
+        EveCorporation.objects.filter(
+            corporation_id__in={row.corporation_id for row in characters}
+        ).values_list("corporation_id", "name")
     )
+    return [
+        OwnCharacter(
+            character_id=row.character_id,
+            name=row.character_name or "",
+            corporation_name=corporations.get(row.corporation_id, ""),
+            read_at=read.get(row.pk),
+        )
+        for row in characters
+    ]
