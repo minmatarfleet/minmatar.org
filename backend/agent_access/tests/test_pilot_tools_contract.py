@@ -20,6 +20,7 @@ class PilotToolsContractTest(SimpleTestCase):
             name: {
                 "gate": tool.gate.__name__,
                 "admin": name in pilot.ADMIN_TOOLS_NAMES,
+                "area": tool.area,
             }
             for name, tool in pilot.ALL_TOOLS.items()
         }

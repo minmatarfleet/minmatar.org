@@ -8,12 +8,14 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { opens_modal } from '@helpers/fleet_coming'
 import {
     JUMP_PLANNER_ID,
     JUMP_PLANNER_PATH,
     eve_clock,
     format_minutes,
     format_red,
+    jump_query,
     plan_label,
     type JumpPage,
 } from '@helpers/jump_planner'
@@ -22,7 +24,7 @@ interface Props {
     page: JumpPage;
 }
 
-const { choice, ships, route } = Astro.props.page
+const { choice, ships, route, failed = '' } = Astro.props.page
 const owned = ships.owned.find(ship =>
     ship.type_id === choice.ship && ship.character_id === choice.pilot
     && (!choice.from || !ship.system || ship.system.system_id === choice.from))
@@ -45,11 +47,14 @@ const live = {
 const FATIGUE_LINK = `${translatePath('/redirects/add_character_init')}?with=Desktop&redirect=${encodeURIComponent(translatePath(JUMP_PLANNER_PATH))}`
 const fatigue_text = !route || route.fatigue.minutes === 0 ? (route?.fatigue.source === 'unknown' ? '' : t('jump_planner.none')) : format_minutes(route.fatigue.minutes)
 
+import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
+import JumpAsk from '@components/blocks/jump_planner/JumpAsk.astro'
 import JumpMap from '@components/blocks/jump_planner/JumpMap.astro'
 import JumpShipMenu from '@components/blocks/jump_planner/JumpShipMenu.astro'
 import JumpStops from '@components/blocks/jump_planner/JumpStops.astro'
@@ -69,6 +74,19 @@ import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
                         <div class="[ jump-planner__stuck ]">
                             <h2>{t('jump_planner.stuck.title').replace('~SYSTEM', route.origin?.system_name ?? '')}</h2>
                             <p>{t('jump_planner.stuck.hint').replace('~SYSTEM', route.origin?.system_name ?? '')}</p>
+                            {route.watching_undock ?
+                                <p role="status">{t('jump_planner.stuck.watching')}</p>
+                                :
+                                <form
+                                    hx-post={`${translatePath('/partials/jump_planner_component/')}?${jump_query({ ...choice, from: route.origin?.system_id ?? 0 })}`}
+                                    hx-target={`#${JUMP_PLANNER_ID}`}
+                                    hx-swap="outerHTML"
+                                    hx-disabled-elt="find button"
+                                >
+                                    <input type="hidden" name="action" value="watch" />
+                                    <Button type="submit" color="fleet-red" size="sm" class="[ w-full ]">{t('jump_planner.stuck.watch')}</Button>
+                                </form>
+                            }
                         </div>
                         :
                         <form class="[ jump-planner__form ]" action={translatePath(JUMP_PLANNER_PATH)}>
@@ -174,6 +192,12 @@ import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
                             {route.assumed_skills && <p class="[ jump-planner__hint ]">{t('jump_planner.assumed_skills')}</p>}
                         </form>
                     }
+                    {(failed || (route.can_ask && route.stops.length > 0) || route.ask || route.other_ask) &&
+                        <div class="[ jump-planner__ask ]">
+                            {failed && <p class="[ jump-planner__problem ]" role="alert">{failed}</p>}
+                            <JumpAsk route={route} choice={choice} />
+                        </div>
+                    }
                 </ComponentBlock>
 
                 <JumpMap route={route} />
@@ -183,20 +207,23 @@ import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
         </>
     }
 
-    <DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ jump-planner__how ]">
-        {t('jump_planner.how.title')}
-        <div slot="dialog" class="[ jump-how ]">
-            <h2>{t('jump_planner.how.title')}</h2>
-            <dl>
-                {(['red', 'fatigue', 'dock', 'lost'] as const).map((topic) =>
-                    <div>
-                        <dt>{t(`jump_planner.how.${topic}_title`)}</dt>
-                        <dd>{t(`jump_planner.how.${topic}`)}</dd>
-                    </div>
-                )}
-            </dl>
-        </div>
-    </DialogButton>
+    <div class="[ jump-planner__links ]">
+        <StylessButton type="button" class="[ jump-planner__how ]" {...opens_modal(translatePath('/partials/jump_cyno_pilots_component/'))}>{t('jump_planner.light.title')}</StylessButton>
+        <DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ jump-planner__how ]">
+            {t('jump_planner.how.title')}
+            <div slot="dialog" class="[ jump-how ]">
+                <h2>{t('jump_planner.how.title')}</h2>
+                <dl>
+                    {(['red', 'fatigue', 'dock', 'lost', 'cyno'] as const).map((topic) =>
+                        <div>
+                            <dt>{t(`jump_planner.how.${topic}_title`)}</dt>
+                            <dd>{t(`jump_planner.how.${topic}`)}</dd>
+                        </div>
+                    )}
+                </dl>
+            </div>
+        </DialogButton>
+    </div>
 </div>
 
 <style lang="scss">
@@ -272,6 +299,19 @@ import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
         p {
             margin: 0;
         }
+    }
+
+    .jump-planner__ask {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: 0 var(--space-s) var(--space-s);
+    }
+
+    .jump-planner__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-m);
     }
 
     .jump-plans {
@@ -369,6 +409,11 @@ import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
     @media (max-width: 62rem) {
         .jump-planner__top {
             grid-template-columns: minmax(0, 1fr);
+        }
+
+        /* Room for the button that stays at the bottom. */
+        .jump-planner:has(:global(.jump-ask)) {
+            padding-bottom: var(--space-2xl);
         }
     }
 </style>

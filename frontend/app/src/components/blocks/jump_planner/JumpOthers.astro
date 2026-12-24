@@ -4,7 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { JumpOtherSystem, JumpStop } from '@dtypes/api.minmatar.org'
-import { format_red } from '@helpers/jump_planner'
+import { count_of, format_red } from '@helpers/jump_planner'
 
 interface Props {
     /** The stop before this one. */
@@ -37,6 +37,7 @@ import JumpDock from '@components/blocks/jump_planner/JumpDock.astro'
         <span>{t('jump_planner.red_timer')}</span>
         <span>{t('jump_planner.dock')}</span>
         <span>{t('jump_planner.lost')}</span>
+        <span>{t('jump_planner.cyno.title')}</span>
     </div>
     <ul>
         {rows.map((row) =>
@@ -53,6 +54,7 @@ import JumpDock from '@components/blocks/jump_planner/JumpDock.astro'
                     <span class="[ jump-others__red ]"><span class="[ visually-hidden ]">{t('jump_planner.red_timer')} </span>{format_red(row.red_seconds)}</span>
                     <span class="[ jump-others__dock ]"><JumpDock dock={row.dock} name={row.dock_name} /></span>
                     <span class:list={['[ jump-others__lost ]', { 'jump-others__lost--none': row.capitals_lost === 0 }]}><span class="[ jump-others__lost-label ]">{t('jump_planner.lost')} </span>{row.capitals_lost}</span>
+                    <span class:list={['[ jump-others__cyno ]', { 'jump-others__cyno--none': !row.cyno_pilots }]}><span class="[ jump-others__cyno-count ]" aria-hidden="true">{row.cyno_pilots}</span><span class="[ jump-others__cyno-text ]">{count_of(row.cyno_pilots, 'short', t)}</span></span>
                 </StylessButton>
             </li>
         )}
@@ -76,7 +78,7 @@ import JumpDock from '@components/blocks/jump_planner/JumpDock.astro'
     .jump-others__head,
     .jump-others__row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 4.5em 4.5em 5em minmax(0, 1.8fr) 6em;
+        grid-template-columns: minmax(0, 1fr) 4.5em 4.5em 5em minmax(0, 1.8fr) 6em 6em;
         gap: var(--space-xs);
         align-items: center;
         padding: var(--space-2xs) var(--space-xs);
@@ -108,12 +110,14 @@ import JumpDock from '@components/blocks/jump_planner/JumpDock.astro'
         color: var(--fleet-red-text);
     }
 
+    .jump-others__cyno--none,
     .jump-others__lost--none {
         color: var(--faded);
     }
 
     @media (min-width: 48.01rem) {
-        .jump-others__lost-label {
+        .jump-others__lost-label,
+        .jump-others__cyno-text {
             position: absolute;
             width: 1px;
             overflow: hidden;
@@ -128,7 +132,7 @@ import JumpDock from '@components/blocks/jump_planner/JumpDock.astro'
 
         .jump-others__row {
             grid-template-columns: auto minmax(0, 1fr) auto;
-            grid-template-areas: 'name name red' 'in on lost' 'dock dock dock';
+            grid-template-areas: 'name name red' 'in on cyno' 'dock dock lost';
             row-gap: var(--space-3xs);
 
             > b {
@@ -157,6 +161,14 @@ import JumpDock from '@components/blocks/jump_planner/JumpDock.astro'
             grid-area: lost;
         }
 
+        .jump-others__cyno {
+            grid-area: cyno;
+            text-align: end;
+            color: var(--faded);
+        }
+
+        .jump-others__cyno-count,
+        .jump-others__cyno--none,
         .jump-others__lost--none {
             display: none;
         }

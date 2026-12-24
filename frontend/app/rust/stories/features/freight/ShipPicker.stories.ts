@@ -30,7 +30,7 @@ export const Pick = {
         await userEvent.click(canvas.getByRole('checkbox', { name: /Bhaalgorn/ }))
         await waitFor(() => expect(canvas.getAllByText('24,300,000')[0]).toBeVisible())
         await waitFor(() => expect(canvas.getByRole('radio', { name: /Maeve Kestrel/ })).toBeChecked())
-        await expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeEnabled()
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeEnabled())
         await expect(canvas.queryByRole('checkbox', { name: /Megathron/ })).toBeNull()
         await userEvent.click(canvas.getByRole('button', { name: 'Show all 8' }))
         await expect(await canvas.findByRole('checkbox', { name: /Megathron/ })).toBeInTheDocument()
@@ -43,9 +43,9 @@ export const TooMuchForAnyone = {
         for (const name of [/Bhaalgorn/, /Machariel/, /Vindicator/])
             await userEvent.click(canvas.getByRole('checkbox', { name }))
         await waitFor(() => expect(canvas.getByText('No hauler can take 3.09B.')).toBeVisible())
-        await expect(canvas.getByText('Maeve has room for 2.6B.')).toBeVisible()
-        await expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeDisabled()
-        await userEvent.click(canvas.getByRole('button', { name: 'Send only the Bhaalgorn, Machariel' }))
+        await waitFor(() => expect(canvas.getByText('Maeve has room for 2.6B.')).toBeVisible())
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeDisabled())
+        await userEvent.click(await canvas.findByRole('button', { name: 'Send only the Bhaalgorn, Machariel' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeEnabled())
     },
 }
@@ -55,11 +55,9 @@ export const OtherRoute = {
         const canvas = within(canvasElement)
         await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Route' }), 'Huola → Amamake')
         await waitFor(() => expect(canvas.getByText('Nobody is heading to Amamake yet')).toBeVisible())
-        // Alpine hides the other place's ships one by one, after the route's text shows.
-        await waitFor(() => {
-            expect(canvas.queryByRole('checkbox', { name: /Bhaalgorn/ })).toBeNull()
-            expect(canvas.getByRole('checkbox', { name: /Hurricane/ })).toBeInTheDocument()
-        })
+        // Alpine hides the ship a tick after the route's text shows.
+        await waitFor(() => expect(canvas.queryByRole('checkbox', { name: /Bhaalgorn/ })).toBeNull())
+        await waitFor(() => expect(canvas.getByRole('checkbox', { name: /Hurricane/ })).toBeInTheDocument())
     },
 }
 

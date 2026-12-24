@@ -10,6 +10,7 @@ from django.contrib.auth.models import AbstractBaseUser
 
 from notifications.ack import owned_delivery
 from notifications.models import NotificationFeedback
+from notifications.registry import get_type
 
 MAX_COMMENT = 500
 
@@ -21,8 +22,9 @@ def save_feedback(
     discord_user_id: int,
     helpful: bool,
     comment: str = "",
-) -> NotificationFeedback:
-    """Save the recipient's answer; answering again replaces it.
+) -> tuple[NotificationFeedback, str]:
+    """Save the recipient's answer; answering again replaces it. Also returns
+    what to tell them, when the type has something to say.
 
     Raises AckError when the delivery isn't theirs (same rules as Mark as
     read)."""
@@ -38,4 +40,8 @@ def save_feedback(
             "comment": (comment or "").strip()[:MAX_COMMENT],
         },
     )
-    return feedback
+    try:
+        on_answer = get_type(delivery.notification_type).on_answer
+    except KeyError:
+        on_answer = None
+    return feedback, on_answer(delivery, bool(helpful)) if on_answer else ""

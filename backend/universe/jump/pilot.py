@@ -86,15 +86,9 @@ def _system_of(asset, universe, locations, structures) -> int | None:
     return universe.names.get(asset.location_name.split(" - ")[0].lower())
 
 
-def owned_ships(user, universe: StarMap) -> list[OwnedShip]:
-    """The user's capitals, one row for the same ship, pilot and system."""
-    assets = list(
-        EveCharacterAsset.objects.filter(
-            character__user=user, type_id__in=list(universe.ships)
-        )
-        .select_related("character")
-        .order_by("character__character_name", "type_name", "id")
-    )
+def placed(assets, universe: StarMap) -> list[tuple]:
+    """(asset, system id or None) for each asset."""
+    assets = list(assets)
     ids = {asset.location_id for asset in assets}
     locations = dict(
         EveLocation.objects.filter(location_id__in=ids).values_list(
@@ -104,24 +98,37 @@ def owned_ships(user, universe: StarMap) -> list[OwnedShip]:
     structures = dict(
         EveStructure.objects.filter(id__in=ids).values_list("id", "system_id")
     )
+    return [
+        (asset, _system_of(asset, universe, locations, structures))
+        for asset in assets
+    ]
+
+
+def owned_ships(user, universe: StarMap) -> list[OwnedShip]:
+    """The user's capitals, one row for the same ship, pilot and system."""
+    assets = (
+        EveCharacterAsset.objects.filter(
+            character__user=user, type_id__in=list(universe.ships)
+        )
+        .select_related("character")
+        .order_by("character__character_name", "type_name", "id")
+    )
     rows = {}
-    for asset in assets:
+    for asset, system_id in placed(assets, universe):
         owned = OwnedShip(
             ship=universe.ships[asset.type_id],
             character_id=asset.character.character_id,
             character_name=asset.character.character_name,
-            system_id=_system_of(asset, universe, locations, structures),
+            system_id=system_id,
             in_station=asset.location_id in NPC_STATIONS,
         )
-        rows.setdefault(
-            (
-                owned.character_id,
-                asset.type_id,
-                owned.system_id,
-                owned.in_station,
-            ),
-            owned,
+        key = (
+            owned.character_id,
+            asset.type_id,
+            owned.system_id,
+            owned.in_station,
         )
+        rows.setdefault(key, owned)
     return list(rows.values())
 
 

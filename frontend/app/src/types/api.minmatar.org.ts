@@ -3044,6 +3044,8 @@ export type JumpPlan = ApiResponse<'JumpPlan'>
 export type JumpStop = ApiResponse<'JumpStop'>
 export type JumpOtherSystem = ApiResponse<'JumpOtherSystem'>
 export type JumpKiller = ApiResponse<'JumpKiller'>
+export type JumpCynoPilot = ApiResponse<'JumpCynoPilot'>
+export type JumpAskRequest = ApiRequest<'CynoAskRequest'>
 export type UniverseMoonReport = ApiResponse<'MoonParsingResult'>
 
 // Fleet voice (Mumble): /voice and the fleet Settings voice section

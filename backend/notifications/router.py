@@ -230,6 +230,8 @@ class DeliveryFeedbackResponse(Schema):
     delivery_id: int
     helpful: bool
     comment: str
+    # What the bot tells the pilot, instead of "saved".
+    reply: str = ""
 
 
 @router.post(
@@ -252,7 +254,7 @@ def delivery_feedback(
     earlier answer.
     """
     try:
-        feedback = save_feedback(
+        feedback, reply = save_feedback(
             delivery_id,
             requester=request.user,
             discord_user_id=payload.discord_user_id,
@@ -265,6 +267,7 @@ def delivery_feedback(
         delivery_id=feedback.delivery_id,
         helpful=feedback.helpful,
         comment=feedback.comment,
+        reply=reply,
     )
 
 

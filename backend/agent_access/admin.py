@@ -6,6 +6,7 @@ from django.utils import timezone
 from . import oauth
 from .keys import assign_new_key
 from .models import (
+    AgentAreaSwitch,
     AgentGrant,
     AgentPilotCall,
     AgentPilotSettings,
@@ -315,6 +316,21 @@ class AgentPilotSettingsAdmin(admin.ModelAdmin):
             count = oauth.revoke_admin_grants("admin sign-ins switched off")
             if count:
                 messages.warning(request, f"Revoked {count} admin sign-ins.")
+
+
+@admin.register(AgentAreaSwitch)
+class AgentAreaSwitchAdmin(admin.ModelAdmin):
+    """One row for each area, made by a migration: only the switch changes."""
+
+    list_display = ("area", "enabled")
+    list_editable = ("enabled",)
+    readonly_fields = ("area",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(AgentGrant)
