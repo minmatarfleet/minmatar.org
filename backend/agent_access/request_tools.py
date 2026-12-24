@@ -23,8 +23,8 @@ from manage_hub.assistant_requests import (
 )
 from manage_hub.models import AssistantRequest
 
-from . import drafts, oauth, rules
-from .models import AgentChange
+from . import drafts, oauth, rules, site_calls
+from .models import AgentArea, AgentChange
 from .refusals import (
     CURRENT_VALUE,
     FITTING_VALUE,
@@ -41,6 +41,31 @@ MOST_LISTED = 20
 def _unit(change) -> str:
     action = ACTIONS.get(change.action)
     return action.fields.get(change.field, "") if action else ""
+
+
+def _hidden(change) -> bool:
+    """Is this about a campaign that is undisclosed now?"""
+    if not change.action.startswith(assistant_requests.ONE_OFF):
+        return False
+    asked = AgentChange.objects.filter(
+        pk=change.target_id, area=AgentArea.CAMPAIGNS
+    ).first()
+    return bool(asked) and site_calls.undisclosed_campaign(
+        asked.arguments.get("slug", "")
+    )
+
+
+def _change(change, shown: bool) -> dict:
+    if _hidden(change):
+        return {"title": site_calls.UNNAMED, "outcome": change.outcome}
+    return {
+        "title": change.title,
+        "field": change.field,
+        # The answer doesn't open a screen the pilot can't.
+        **({"from": show(change.old, _unit(change))} if shown else {}),
+        "to": show(change.new, _unit(change)),
+        "outcome": change.outcome,
+    }
 
 
 def _request(user, request: AssistantRequest) -> dict:
@@ -61,15 +86,7 @@ def _request(user, request: AssistantRequest) -> dict:
             else None
         ),
         "changes": [
-            {
-                "title": change.title,
-                "field": change.field,
-                # The answer doesn't open a screen the pilot can't.
-                **({"from": show(change.old, _unit(change))} if shown else {}),
-                "to": show(change.new, _unit(change)),
-                "outcome": change.outcome,
-            }
-            for change in request.changes.all()
+            _change(change, shown) for change in request.changes.all()
         ],
     }
 

@@ -4,6 +4,8 @@ Every one saves with the website's own endpoint function. A report answers
 the same whether or not it matched a structure the pilot may not see, as on
 the site: the preview is worked out from what they can see alone.
 
+Correcting a timer waits for a Fleet Commanders chief.
+
 Left to a person on the site: deleting a timer, who may see a structure,
 taking a drill off a moon, and which moon a Metenox belongs to.
 """
@@ -11,6 +13,7 @@ taking a drill off a moon, and which moon a Metenox belongs to.
 from __future__ import annotations
 
 from datetime import datetime
+from datetime import timezone as zone
 
 from campaigns.models import Campaign
 from groups.helpers.feature_access import can_use_feature
@@ -22,8 +25,13 @@ from structures.reported import (
     normalise_name,
 )
 from structures.router import (
+    CORRECT_FEATURE,
+    EveStructureTimerPatch,
     EveStructureTimerRequest,
+    EveStructureTimerVerificationRequest,
     create_structure_timer,
+    update_structure_timer,
+    verify_structure_timer,
 )
 from universe.access import (
     MOONS_FEATURE,
@@ -50,16 +58,13 @@ from universe.router import (
 )
 
 from . import site_calls
-from .arguments import choice_of, misfit, need, text
+from .arguments import EVE_TIME, choice_of, eve_time, misfit, need
+from .arguments import text, whole_id
 from .models import AgentArea
 from .rules import RIGHT_AWAY, Action, ChangeTool, Plan
 from .site_calls import SiteRefused
 from .trial import adding, tried
-from .wording import WRITTEN_NOTE, marked, one_line, said
-
-EVE_TIME = "%Y-%m-%d %H:%M"
-MAX_YEAR = 2100
-
+from .wording import WRITTEN_NOTE, marked, one_line, said, shown
 
 # Timers -------------------------------------------------------------------
 
@@ -93,19 +98,6 @@ def _campaign(slug: str) -> Campaign | None:
     return campaign
 
 
-def _timer_time(value: str) -> datetime:
-    try:
-        when = datetime.strptime(one_line(value), EVE_TIME)
-        if when.year > MAX_YEAR:
-            raise ValueError("too far ahead")
-        return when
-    except ValueError as e:
-        raise misfit(
-            f"time is “{value[:40]}”. It must look like 2027-01-31 18:05, in "
-            "EVE time."
-        ) from e
-
-
 def _plan_timer(user, args: dict) -> Plan:
     paste = args.get("paste", "")
     typed = [n for n in ("name", "system", "time") if n in args]
@@ -120,7 +112,7 @@ def _plan_timer(user, args: dict) -> Plan:
         fields = {
             "structure_name": one_line(need(args, "name", verb)),
             "location": one_line(need(args, "system", verb)),
-            "timer": _timer_time(need(args, "time", verb)),
+            "timer": eve_time(need(args, "time", verb)),
         }
     campaign = _campaign(args.get("campaign", ""))
     payload = EveStructureTimerRequest(
@@ -500,13 +492,151 @@ REPORT = {
 }
 
 
+# Correcting a timer --------------------------------------------------------
+
+FLEET_COMMANDERS = "pulse.fleet-commanders"
+
+
+TIMER_FIELDS = (
+    "name",
+    "state",
+    "type",
+    "system_name",
+    "corporation_name",
+    "alliance_name",
+    "fitting",
+)
+
+
+def _timer_row(user, args: dict) -> dict:
+    """The timer, for whoever sees the site's list and may correct it."""
+    if not can_use_feature(user, CORRECT_FEATURE) or not can_use_feature(
+        user, "structures.timers.view"
+    ):
+        raise SiteRefused("Permission denied")
+    timer = EveStructureTimer.objects.filter(pk=args["timer_id"]).first()
+    if timer is None:
+        raise SiteRefused(site_calls.NOT_FOUND)
+    return {
+        **{name: getattr(timer, name) for name in TIMER_FIELDS},
+        "timer": timer.timer.isoformat(),
+        "checked": timer.updated_by_id is not None,
+    }
+
+
+def _checked_words(row: dict) -> str:
+    return said(
+        {
+            "timer": _timer_words({**row, "fitting": ""}),
+            "alliance": row["alliance_name"],
+            "fit": shown(row["fitting"] or ""),
+            "checked": "yes" if row["checked"] else "no",
+        }
+    )
+
+
+def _plan_change_timer(user, args: dict) -> Plan:
+    row, number = _timer_row(user, args), args["timer_id"]
+    fields = {
+        field: args[name].strip()
+        for name, field in {
+            "name": "name",
+            "state": "state",
+            "structure": "type",
+            "system": "system_name",
+            "corporation": "corporation_name",
+            "alliance": "alliance_name",
+            "fitting": "fitting",
+        }.items()
+        if name in args
+    }
+    if "time" in args:
+        fields["timer"] = eve_time(args["time"]).replace(tzinfo=zone.utc)
+    if args["action"] == "confirm":
+        if fields:
+            raise misfit("confirm takes timer_id alone. Use correct.")
+
+        def save() -> None:
+            site_calls.call(
+                user,
+                verify_structure_timer,
+                timer_id=number,
+                payload=EveStructureTimerVerificationRequest(
+                    corporation_name=row["corporation_name"] or "",
+                    alliance_name=row["alliance_name"] or "",
+                ),
+            )
+
+    else:
+        if not fields:
+            raise misfit("correct needs at least one thing to change.")
+
+        def save() -> None:
+            site_calls.call(
+                user,
+                update_structure_timer,
+                timer_id=number,
+                payload=EveStructureTimerPatch(**fields),
+            )
+
+    def now() -> str:
+        return _checked_words(_timer_row(user, args))
+
+    return Plan(
+        target=f"Timer {number}, {row['name']} in {row['system_name']}",
+        before=_checked_words(row),
+        after=tried(save, now),
+        save=save,
+        now=now,
+        about={"note": WRITTEN_NOTE},
+        text="\n".join(v for v in fields.values() if isinstance(v, str)),
+        old=row,
+    )
+
+
+CHANGE_TIMER = {
+    "correct": Action(
+        ("How do we know what is right, and since when?",),
+        approver=FLEET_COMMANDERS,
+    ),
+    "confirm": Action(
+        ("Who checked it, and when?",), approver=FLEET_COMMANDERS
+    ),
+}
+
+
 STRUCTURE_TOOLS = (
+    ChangeTool(
+        "change_timer",
+        AgentArea.STRUCTURES,
+        "Corrects a structure timer, or confirms that it is right. correct "
+        "keeps what you leave out. Deleting one is done on the site.",
+        {
+            "timer_id": whole_id("The timer, from list_timers."),
+            "action": choice_of("What to do.", CHANGE_TIMER),
+            "name": text("The structure's name.", 255),
+            "state": choice_of("Which timer it is.", TIMER_STATES),
+            "structure": choice_of("What it is.", TIMER_TYPES),
+            "system": text("The system, by name.", 100),
+            "time": text(
+                "When it comes out, like 2027-01-31 18:05, in EVE time.", 20
+            ),
+            "corporation": text("Its owner. Empty clears it.", 255),
+            "alliance": text("The owner's alliance. Empty clears it.", 255),
+            "fitting": text("Its fit. Empty clears it.", 10_000),
+        },
+        ("timer_id", "action"),
+        "action",
+        CHANGE_TIMER,
+        _plan_change_timer,
+        ("timer_id", "action"),
+    ),
     ChangeTool(
         "add_timer",
         AgentArea.STRUCTURES,
         "Add a structure timer to the board, from what the pilot copied out "
         "of EVE's Selected Item window, or from its name, system and time. "
-        "Correcting and deleting one is done on the site.",
+        "change_timer corrects one. Deleting is done on the site.",
         {
             "state": choice_of("What comes out.", TIMER_STATES),
             "structure": choice_of("The kind of structure.", TIMER_TYPES),

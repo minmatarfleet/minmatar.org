@@ -6,7 +6,7 @@
 Today the writes an assistant has as a pilot are those actions, Affiliations for whoever may change them on the site (**right away**: #3850
 lists them so, the old value is kept, and what can't be put back has no action), a tribe group's Discord channel for superusers (`set_group_channel`, **right away**), the other tribe tools and the corporation tools of #3850 (who approves each is in its row of
 [agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)),
-structure timers, reports and the list of places to dock (`add_timer`, `report_structure`, `suggest_location`, `decide_location`, `change_location`, **right away**), shared scans, scouting and the intel team's records (`share_intel`, `work_intel_task`, `change_intel_records`, **right away**), a pilot's own fleets, their fights and battle reports (`schedule_fleet` and the tools beside it, **right away**: none pings, cancels or starts a fleet), the fits a market hub tracks for the Market group (`change_market_tracking`, **right away** in
+structure timers, reports and the list of places to dock (`add_timer`, `report_structure`, `suggest_location`, `decide_location`, `change_location`, **right away**), shared scans, scouting and the intel team's records (`share_intel`, `work_intel_task`, `change_intel_records`, **right away**), a pilot's own fleets, their fights and battle reports (`schedule_fleet` and the tools beside it, **right away**: none pings, cancels or starts a fleet), a pilot's own part in a campaign and what its managers run (`join_campaign`, `report_campaign_system`, `change_campaign_details`, `change_campaign_plan`, `write_commander_order`, **right away**), the fits a market hub tracks for the Market group (`change_market_tracking`, **right away** in
 #3850 too, and Admin, Changes can undo each), the pilot's own industry work, build plans and fitting buy orders (**right away**), where industry orders deliver for order managers (`change_delivery_location`, **right away**), orders the pilot approves (`order_from_buyback`, `order_lp`, `ask_a_refiner`, `place_industry_order`, `cancel_industry_order`), doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
 away**: the old tags are kept, and @bearthatcares decided "updating categories shouldn't require a approval flow") and the Readiness chief's review
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
@@ -105,6 +105,9 @@ Rules for the code:
 
 ## One-off actions
 
+Built so far: `start_gang` and `publish_commander_order` (the pilot), `change_timer` (Fleet Commanders chiefs), `set_main_alliance` (Diplomacy
+chiefs), `change_campaign_people` and `change_campaign_status` (superusers).
+
 Cancelling an event, inviting pilots or sending an application isn't a field on a row, so it isn't in `ACTIONS`. It is an ordinary
 `ChangeTool` action that names who approves (`agent_access/one_offs.py`):
 
@@ -122,11 +125,24 @@ Action(("Did the pilot agree to the text?",), approver=THE_PILOT)
 - Confirming the preview files one request at once, with no draft, and answers with its page. A pilot gets no message about their own.
 - **The plan is worked out again as the person who approves**, so it must read only its arguments and what is saved. `before` and
   `after` are what they see: put the whole text in `after`, and make both the same each time while nothing has changed.
-  `target` names one item, because one request waits for each.
+  `target` names one item, because one request waits for each. It is compared too: when the words
+  the assistant typed fit someone else by then, the approval is refused.
 - **Nothing is tried out by saving it.** A Discord message can't be taken back, so put the checks the pilot should hear about in the plan.
 - The request is closed before `plan.save` runs, so it is done once. If the site refuses, the request waits again. If the save breaks,
   the request stays closed and the approver is told to look at what was done.
 - With no chief, director or CEO to decide, superusers do. An action with no `approver` and no `RIGHT_AWAY` can't be asked for.
+
+## Learning, tasks, posts and surveys
+
+| Action | Starts as | Why |
+| --- | --- | --- |
+| Asking for a class, a mentor's own requests, a guide, a certificate, a tag, a help topic, a creator's item | Right away | One item, the site keeps the old value or the pilot can change it back |
+| A post | Right away | A new one is a draft, and publishing stays on the site. An edit to the pilot's own published post shows at once, as on the site |
+| A help ticket, a project the pilot leads | Right away | The pilot's own |
+| A task or reminder for someone else | Approved by the pilot | It messages another pilot |
+| A class, who mentors, one pilot's certificate | Thinkspeak's chiefs | What every pilot is taught, and by whom |
+| An automatic task's switch or days | Superusers, on a draft (`tasks.rule`) | It gives many pilots a task, or takes it away |
+| A survey, asking pilots to add a character again | Superusers | Reaches many pilots |
 
 ## What has to be true of a setting first
 

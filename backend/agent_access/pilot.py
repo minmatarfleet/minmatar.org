@@ -32,8 +32,8 @@ from typing import Callable
 
 from django.utils import timezone
 
+from campaigns.models import Campaign
 from eveonline.models import EveCharacter
-
 from fleets.helpers.scouting import SCOUT_FEATURE, STRATEGIC_FEATURE
 from groups.helpers.feature_access import can_use_feature, feature_batch
 from industry.endpoints.loyalty.settings_common import can_edit_settings
@@ -46,23 +46,32 @@ from intel.router import REPORT_FEATURE
 from intel.standings.access import viewer_for
 from structures.locations import can_manage as manages_places
 from structures.locations import can_view_alliance
-from surveys.helpers.permissions import can_view_results
+from structures.router import CORRECT_FEATURE
+from surveys.helpers.permissions import can_manage_surveys, can_view_results
+from taskboard.access import can_manage_settings
 from taskboard.teams import Membership
 from tribes.helpers.config import can_configure
+from tribes.helpers.publishing import KIND_POST, publishable_groups
 from tribes.helpers.structure import can_manage_structure
 
 from . import (
     affiliation_tools,
     buy_order_tools,
+    campaign_manager_tools,
+    campaign_tools,
     change_tools,
     corporation_page_tools,
     corporation_people_tools,
+    content_tools,
     corp_tools,
     fight_tools,
     fitting_tools,
+    fleet_request_tools,
     fleet_tools,
+    help_ticket_tools,
     industry_tools,
     industry_work_tools,
+    learning_tools,
     intel_tools,
     location_tools,
     market_tools,
@@ -75,6 +84,8 @@ from . import (
     rules,
     setting_tools,
     trade_setting_tools,
+    settings_read,
+    task_tools,
     structure_tools,
     tribe_group_tools,
     tribe_member_tools,
@@ -332,6 +343,61 @@ def order_canceller(principal: Principal) -> bool:
     )
 
 
+def class_pilot(principal: Principal) -> bool:
+    """Asks for and teaches classes on the site: the alliance."""
+    return can_use_feature(principal.user, "learning.mentors")
+
+
+def learning_manager(principal: Principal) -> bool:
+    """Changes guides, certificates and classes: the Thinkspeak group."""
+    return can_use_feature(principal.user, "learning.manage")
+
+
+def tag_manager(principal: Principal) -> bool:
+    """Changes post tags on the site: Thinkspeak by default."""
+    return can_use_feature(principal.user, "posts.tags.manage")
+
+
+def creator_moderator(principal: Principal) -> bool:
+    """Features and hides creators' items: Thinkspeak by default."""
+    return can_use_feature(principal.user, "creators.moderate")
+
+
+def help_topic_manager(principal: Principal) -> bool:
+    """Changes help topics on the site: Technology by default."""
+    return can_use_feature(principal.user, "help_tickets.manage")
+
+
+def task_rule_manager(principal: Principal) -> bool:
+    """Changes automatic tasks on the site."""
+    return can_manage_settings(principal.user)
+
+
+def esi_health_manager(principal: Principal) -> bool:
+    """Messages pilots about broken EVE sign-ins: superusers."""
+    return can_use_feature(principal.user, "esi_health.manage")
+
+
+def settings_manager(principal: Principal) -> bool:
+    """Opens a settings screen on the site that an assistant may read."""
+    return bool(
+        settings_read.screens_shown(principal.user, principal.areas_on)
+    )
+
+
+def post_writer(principal: Principal) -> bool:
+    """Writes posts on the site: the alliance, or a tribe group's
+    publishers."""
+    return can_use_feature(principal.user, "posts.create") or bool(
+        publishable_groups(principal.user, KIND_POST)
+    )
+
+
+def survey_runner(principal: Principal) -> bool:
+    """Runs surveys on the site."""
+    return can_manage_surveys(principal.user)
+
+
 def fleet_scheduler(principal: Principal) -> bool:
     """Schedules fleets on the site, for the alliance or a tribe group."""
     return fleet_tools.schedules_fleets(principal.user)
@@ -345,6 +411,11 @@ def fleet_commander(principal: Principal) -> bool:
 def timer_adder(principal: Principal) -> bool:
     """Adds structure timers on the site (`structures.timers.manage`)."""
     return can_use_feature(principal.user, "structures.timers.manage")
+
+
+def timer_corrector(principal: Principal) -> bool:
+    """Corrects structure timers on the site: Fleet Commanders."""
+    return can_use_feature(principal.user, CORRECT_FEATURE)
 
 
 def structure_viewer(principal: Principal) -> bool:
@@ -376,6 +447,32 @@ def intel_record_keeper(principal: Principal) -> bool:
     """Changes the intel team's records, or which alliances' capitals are
     tracked. The site checks each action."""
     return keeps_blocs(principal.user) or tracks_capitals(principal.user)
+
+
+def campaign_joiner(principal: Principal) -> bool:
+    """Joins campaigns on the site (`campaigns.enlist`): the Alliance."""
+    return can_use_feature(principal.user, "campaigns.enlist")
+
+
+def gang_starter(principal: Principal) -> bool:
+    """Starts gangs from a campaign on the site (`campaigns.form_gang`)."""
+    return can_use_feature(principal.user, "campaigns.form_gang")
+
+
+def campaign_manager(principal: Principal) -> bool:
+    """Runs a campaign on the site: every one with `campaigns.manage`, or
+    their own while they may make them. Which ones is for the site to say."""
+    if can_use_feature(principal.user, "campaigns.manage"):
+        return True
+    return (
+        can_use_feature(principal.user, "campaigns.create")
+        and Campaign.objects.filter(created_by=principal.user).exists()
+    )
+
+
+def feed_manager(principal: Principal) -> bool:
+    """Runs the outside fleet calendars on the site."""
+    return fleet_request_tools.manages_feeds(principal.user)
 
 
 def survey_manager(principal: Principal) -> bool:
@@ -473,11 +570,18 @@ CHANGE_TOOLS = (
     *tribe_group_tools.GROUP_TOOLS,
     *corporation_people_tools.PEOPLE_TOOLS,
     *corporation_page_tools.PAGE_TOOLS,
+    *learning_tools.LEARNING_TOOLS,
+    *task_tools.TASK_TOOLS,
+    *help_ticket_tools.HELP_TICKET_TOOLS,
+    *content_tools.CONTENT_TOOLS,
     *fleet_tools.FLEET_TOOLS,
     *fight_tools.FIGHT_TOOLS,
+    *fleet_request_tools.REQUEST_TOOLS,
     *structure_tools.STRUCTURE_TOOLS,
     *location_tools.LOCATION_TOOLS,
     *intel_tools.INTEL_TOOLS,
+    *campaign_tools.CAMPAIGN_TOOLS,
+    *campaign_manager_tools.CAMPAIGN_MANAGER_TOOLS,
 )
 
 
@@ -493,6 +597,10 @@ def _read_tool(tool: read_tools.ReadTool) -> PilotTool:
         ),
         area=str(tool.area),
     )
+
+
+def _settings_handler(handler):
+    return lambda principal, args, meta: handler(principal, args)
 
 
 def _change_tool(tool: rules.ChangeTool) -> PilotTool:
@@ -587,11 +695,33 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_corporation_requirement": corporation_leader,
     "change_corporation_reddit_post": corporation_leader,
     "track_scout_reply": recruitment_scout,
+    "book_a_class": class_pilot,
+    "teach_a_class": class_pilot,
+    "change_class": learning_manager,
+    "decide_mentor": learning_manager,
+    "change_guide": learning_manager,
+    "change_certificate": learning_manager,
+    "change_certificate_award": learning_manager,
+    "give_task": team_leader,
+    "run_project": team_leader,
+    "write_site_post": post_writer,
+    "change_post_tag": tag_manager,
+    "change_creator_item": creator_moderator,
+    "change_help_category": help_topic_manager,
+    "change_task_rule": task_rule_manager,
+    "change_survey": survey_runner,
+    "message_pilots_to_reconnect": esi_health_manager,
     "schedule_fleet": fleet_scheduler,
     "set_fleet_ships": fleet_commander,
     "sort_fleet_fights": fleet_commander,
     "change_fleet_commanders": fleet_commander,
+    "send_fleet_ping": fleet_commander,
+    "write_fleet_report": fleet_commander,
+    "cancel_fleet": fleet_commander,
+    "change_fleet_feed": feed_manager,
     "add_timer": timer_adder,
+    "change_timer": timer_corrector,
+    "set_main_alliance": affiliations_editor,
     "report_structure": structure_viewer,
     "suggest_location": structure_viewer,
     "decide_location": place_manager,
@@ -599,6 +729,15 @@ CHANGE_GATES: dict[str, Gate] = {
     "share_intel": intel_sharer,
     "work_intel_task": scouting_pilot,
     "change_intel_records": intel_record_keeper,
+    "join_campaign": campaign_joiner,
+    "report_campaign_system": campaign_joiner,
+    "start_gang": gang_starter,
+    "change_campaign_details": campaign_manager,
+    "change_campaign_plan": campaign_manager,
+    "write_commander_order": campaign_manager,
+    "publish_commander_order": campaign_manager,
+    "change_campaign_people": campaign_manager,
+    "change_campaign_status": campaign_manager,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
@@ -722,6 +861,21 @@ PILOT_TOOLS = [
         for name, description, properties, required, handler in specs
     ),
     *(_read_tool(tool) for tool in read_tools.READ_TOOLS),
+    *(
+        _local_tool(
+            tool.name,
+            tool.description,
+            read_tools.properties(tool),
+            list(tool.required),
+            settings_manager,
+            _settings_handler(handler),
+            area=str(tool.area),
+        )
+        for tool, handler in (
+            (settings_read.FIND_SETTINGS, settings_read.find_settings),
+            (settings_read.GET_SETTINGS, settings_read.get_settings),
+        )
+    ),
     _local_tool(
         "analyze_combat_log",
         fight_tools.LOG_DESCRIPTION,

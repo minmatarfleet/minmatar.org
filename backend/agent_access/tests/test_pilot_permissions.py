@@ -94,6 +94,9 @@ AREA_TOOLS = frozenset(
         "set_fleet_ships",
         "sort_fleet_fights",
         "change_fleet_commanders",
+        "send_fleet_ping",
+        "write_fleet_report",
+        "cancel_fleet",
         "get_my_characters",
         "check_readiness",
         "list_doctrines",
@@ -122,8 +125,18 @@ AREA_TOOLS = frozenset(
         # intel.standings is too.
         "get_affiliations",
         "get_campaign",
+        # Every pilot of the Alliance, in campaigns they joined.
+        "join_campaign",
+        "report_campaign_system",
+        "start_gang",
         "get_learning",
         "find_a_mentor",
+        "book_a_class",
+        # Asking to become a mentor is for everyone too.
+        "teach_a_class",
+        "open_help_ticket",
+        # posts.create is the alliance's.
+        "write_site_post",
         "get_my_tasks",
         "search_site",
         "take_industry_work",
@@ -169,10 +182,35 @@ CORP_CHANGE_TOOLS = (
 CEO_TOOLS = CORP_CHANGE_TOOLS | {"answer_departures"}
 # recruitment.scout is staff's.
 SCOUT_TOOLS = frozenset({"track_scout_reply"})
-TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
+TEAM_LEADER_TOOLS = frozenset({"list_team_tasks", "give_task", "run_project"})
+# Whoever opens a settings screen: each section asks the screen's own
+# endpoint (test_content_tools).
+SETTINGS_TOOLS = frozenset({"find_settings", "get_settings"})
+LEARNING_MANAGER_TOOLS = frozenset(
+    {
+        "change_class",
+        "decide_mentor",
+        "change_guide",
+        "change_certificate",
+        "change_certificate_award",
+    }
+)
+# Content staff, survey managers, task admins and superusers.
+CONTENT_STAFF_TOOLS = frozenset(
+    {
+        "change_post_tag",
+        "change_creator_item",
+        "change_help_category",
+        "change_task_rule",
+        "change_survey",
+        "message_pilots_to_reconnect",
+    }
+)
 SURVEY_TOOLS = frozenset({"get_survey_results"})
 # Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).
-AFFILIATION_TOOLS = frozenset({"change_standing", "save_group_record"})
+AFFILIATION_TOOLS = frozenset(
+    {"change_standing", "save_group_record", "set_main_alliance"}
+)
 # Freighters chiefs, and staff who set SRP amounts.
 FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
 SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
@@ -191,11 +229,26 @@ TRADE_TOOLS = frozenset(
 # Supply's chiefs and the Market group; whoever has an order may cancel it
 # (test_order_tools).
 ORDER_TOOLS = frozenset({"place_industry_order", "cancel_industry_order"})
+# Fleet Commanders (test_fleet_request_tools).
+FEED_TOOLS = frozenset({"change_fleet_feed"})
 
 # Freighters chiefs (test_location_tools).
 PLACE_TOOLS = frozenset({"decide_location", "change_location"})
 # Recon, Fleet Commanders and the intel team (test_intel_tools).
 INTEL_TOOLS = frozenset({"work_intel_task", "change_intel_records"})
+# Fleet Commanders (test_structure_tools).
+TIMER_TOOLS = frozenset({"change_timer"})
+# Who runs campaigns (test_campaign_tools).
+CAMPAIGN_TOOLS = frozenset(
+    {
+        "change_campaign_details",
+        "change_campaign_plan",
+        "write_commander_order",
+        "publish_commander_order",
+        "change_campaign_people",
+        "change_campaign_status",
+    }
+)
 
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
@@ -208,15 +261,19 @@ AREA_PERMISSIONS = {
     "executor": AREA_TOOLS | TEAM_LEADER_TOOLS | CEO_TOOLS,
     "readiness_chief": AREA_TOOLS | TEAM_LEADER_TOOLS | GROUP_CHIEF_TOOLS,
     # Has the Doctrines manage screen.
-    "readiness_member": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "readiness_member": AREA_TOOLS | TEAM_LEADER_TOOLS | SETTINGS_TOOLS,
     "freighters_chief": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
     | FREIGHT_CHIEF_TOOLS
+    | SETTINGS_TOOLS
     | PLACE_TOOLS,
     # Can't change a freight price on the site either.
     "freighters_member": AREA_TOOLS,
-    "srp_manager": AREA_TOOLS | TEAM_LEADER_TOOLS | SRP_AMOUNT_TOOLS,
+    "srp_manager": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | SRP_AMOUNT_TOOLS
+    | SETTINGS_TOOLS,
     "superuser": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
@@ -231,8 +288,14 @@ AREA_PERMISSIONS = {
     | MARKET_TOOLS
     | TRADE_TOOLS
     | ORDER_TOOLS
+    | SETTINGS_TOOLS
+    | LEARNING_MANAGER_TOOLS
+    | CONTENT_STAFF_TOOLS
+    | FEED_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
+    | TIMER_TOOLS
+    | CAMPAIGN_TOOLS
     | SUPERUSER_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
@@ -248,8 +311,14 @@ AREA_PERMISSIONS = {
     | MARKET_TOOLS
     | TRADE_TOOLS
     | ORDER_TOOLS
+    | SETTINGS_TOOLS
+    | LEARNING_MANAGER_TOOLS
+    | CONTENT_STAFF_TOOLS
+    | FEED_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
+    | TIMER_TOOLS
+    | CAMPAIGN_TOOLS
     | SUPERUSER_TOOLS,
 }
 

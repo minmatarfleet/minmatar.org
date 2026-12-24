@@ -6,7 +6,7 @@
 
 export const GROUP_TOOLS = {
     account: ['whoami', 'get_rules'],
-    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet', 'analyze_combat_log', 'make_battle_report', 'schedule_fleet', 'set_fleet_ships', 'sort_fleet_fights', 'change_fleet_commanders'],
+    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet', 'analyze_combat_log', 'make_battle_report', 'schedule_fleet', 'set_fleet_ships', 'sort_fleet_fights', 'change_fleet_commanders', 'send_fleet_ping', 'cancel_fleet', 'write_fleet_report'],
     ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting', 'plan_training'],
     srp: ['check_srp', 'list_srp_requests'],
     tribes: ['get_tribe', 'apply_to_tribe', 'volunteer_as_chief', 'leave_or_remove_member'],
@@ -15,23 +15,30 @@ export const GROUP_TOOLS = {
     industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate', 'list_industry_orders', 'get_industry_order', 'get_product', 'take_industry_work', 'save_build_plan', 'ask_a_refiner'],
     market: ['get_market', 'get_lp', 'change_market_order', 'order_lp'],
     structures: ['list_structures', 'list_timers', 'get_intel', 'get_affiliations', 'add_timer', 'report_structure', 'suggest_location', 'share_intel'],
-    campaigns: ['get_campaign'],
-    learning: ['get_learning', 'find_a_mentor'],
-    tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'search_site'],
-    team: ['list_team_tasks'],
+    campaigns: ['get_campaign', 'join_campaign', 'report_campaign_system', 'start_gang'],
+    learning: ['get_learning', 'find_a_mentor', 'book_a_class', 'teach_a_class'],
+    tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'open_help_ticket', 'search_site'],
     applicants: ['list_group_applicants', 'decide_tribe_application', 'invite_to_group', 'change_group_rank'],
     group_page: ['change_group_page', 'change_group_requirement', 'change_group_event'],
     tribe_chiefs: ['change_tribe_chief'],
     group_channels: ['set_group_channel', 'change_group_rules'],
-    surveys: ['get_survey_results'],
-    scouting: ['work_intel_task', 'change_intel_records'],
-    affiliations: ['change_standing', 'save_group_record'],
+    posts: ['write_site_post'],
+    team: ['list_team_tasks', 'give_task', 'run_project'],
+    surveys: ['get_survey_results', 'change_survey'],
+    scouting: ['work_intel_task', 'change_intel_records', 'change_timer'],
+    campaigning: ['change_campaign_details', 'change_campaign_plan', 'write_commander_order', 'publish_commander_order', 'change_campaign_people', 'change_campaign_status'],
+    affiliations: ['change_standing', 'save_group_record', 'set_main_alliance'],
     prices: ['change_freight', 'change_srp_amount', 'change_buyback', 'change_lp_price'],
     supply: ['change_product_strategy', 'change_delivery_location'],
     orders: ['place_industry_order', 'cancel_industry_order'],
     places: ['decide_location', 'change_location'],
     requests: ['list_requests', 'send_request', 'withdraw_request'],
     stocking: ['change_market_tracking'],
+    settings: ['find_settings', 'get_settings'],
+    lessons: ['change_class', 'decide_mentor', 'change_guide', 'change_certificate', 'change_certificate_award'],
+    curation: ['change_post_tag', 'change_creator_item'],
+    upkeep: ['change_help_category', 'change_task_rule', 'message_pilots_to_reconnect'],
+    calendars: ['change_fleet_feed'],
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks', 'change_pilot_leave', 'make_alumni'],
     corporation_page: ['change_corporation_page', 'change_corporation_requirement', 'change_corporation_reddit_post', 'refresh_corporation'],
     corporation_applicants: ['decline_corporation_application'],
@@ -53,9 +60,9 @@ export type McpGroup = keyof typeof GROUP_TOOLS
 export const ADMIN_GROUPS: readonly McpGroup[] = ['discord', 'esi', 'reddit', 'media']
 
 // What every member gets, after 'account'.
-const MEMBER_GROUPS: readonly McpGroup[] = ['fleets', 'ships', 'srp', 'tribes', 'corporations', 'freight', 'industry', 'market', 'structures', 'campaigns', 'learning', 'tasks', 'requests']
+const MEMBER_GROUPS: readonly McpGroup[] = ['fleets', 'ships', 'srp', 'tribes', 'corporations', 'freight', 'industry', 'market', 'structures', 'campaigns', 'learning', 'tasks', 'requests', 'posts']
 
-export type McpPersona = 'member' | 'chief' | 'people' | 'recruiter' | 'director' | 'executor' | 'proposer' | 'readiness' | 'diplomat' | 'recon' | 'pricing' | 'supply' | 'market' | 'superuser'
+export type McpPersona = 'member' | 'chief' | 'people' | 'recruiter' | 'director' | 'executor' | 'proposer' | 'readiness' | 'diplomat' | 'recon' | 'campaign' | 'pricing' | 'supply' | 'market' | 'thinkspeak' | 'superuser'
 
 export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     member: ['account', ...MEMBER_GROUPS],
@@ -69,8 +76,10 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     // The third group starts open.
     diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
     recon: ['account', 'structures', 'scouting', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
-    pricing: ['account', 'prices', 'places', ...MEMBER_GROUPS],
+    campaign: ['account', 'campaigns', 'campaigning', ...MEMBER_GROUPS.filter((group) => group !== 'campaigns')],
+    pricing: ['account', 'prices', 'places', 'settings', ...MEMBER_GROUPS],
     supply: ['account', 'industry', 'orders', 'supply', ...MEMBER_GROUPS.filter((group) => group !== 'industry')],
-    market: ['account', 'market', 'stocking', 'orders', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
-    superuser: ['account', 'team', 'applicants', 'group_page', 'tribe_chiefs', 'group_channels', 'corporation', 'corporation_page', 'corporation_applicants', 'trials', 'departures', 'recruit_scout', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'scouting', 'prices', 'supply', 'orders', 'places', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    market: ['account', 'market', 'stocking', 'orders', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
+    thinkspeak: ['account', 'learning', 'lessons', 'curation', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'learning')],
+    superuser: ['account', 'team', 'applicants', 'group_page', 'tribe_chiefs', 'group_channels', 'corporation', 'corporation_page', 'corporation_applicants', 'trials', 'departures', 'recruit_scout', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'scouting', 'campaigning', 'prices', 'supply', 'orders', 'places', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', 'calendars', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

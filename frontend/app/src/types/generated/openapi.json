@@ -15299,6 +15299,11 @@
       },
       "CommanderOrderRequest": {
         "properties": {
+          "draft": {
+            "default": false,
+            "title": "Draft",
+            "type": "boolean"
+          },
           "text": {
             "maxLength": 280,
             "title": "Text",

@@ -396,7 +396,7 @@ def set_commander_order(
         return _denied(request.user)
     campaign.commander_order_text = payload.text
     campaign.commander_order_set_at = timezone.now()
-    campaign.commander_order_is_draft = False
+    campaign.commander_order_is_draft = payload.draft
     campaign.save(
         update_fields=[
             "commander_order_text",

@@ -13,6 +13,11 @@ WRITTEN_NOTE = (
 )
 
 
+def amount(value: float) -> str:
+    """A number in full: 1,234,567 and 12.5."""
+    return f"{value:,.10g}"
+
+
 def one_line(value: str) -> str:
     return " ".join(str(value).split())
 

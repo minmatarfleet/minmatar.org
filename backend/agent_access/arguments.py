@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime
 
 from .refusals import FITTING_VALUE, RuleRefused
+
+# How times are read and shown.
+EVE_TIME = "%Y-%m-%d %H:%M"
+MAX_YEAR = 2100
 
 
 def text(description: str, longest: int = 200) -> dict:
@@ -53,3 +58,17 @@ def told_apart(value: str) -> str:
         return "empty"
     mark = hashlib.sha256(value.encode()).hexdigest()[:8]
     return f"{len(value):,} characters ({mark})"
+
+
+def eve_time(value: str, name: str = "time") -> datetime:
+    """A time as the site's forms take it, without a time zone."""
+    try:
+        when = datetime.strptime(" ".join(value.split()), EVE_TIME)
+        if when.year > MAX_YEAR:
+            raise ValueError("too far ahead")
+        return when
+    except ValueError as e:
+        raise misfit(
+            f"{name} is “{value[:40]}”. It must look like 2027-01-31 18:05, "
+            "in EVE time."
+        ) from e
