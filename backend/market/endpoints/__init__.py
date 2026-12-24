@@ -30,6 +30,7 @@ from market.endpoints.hubs import router as hubs_router
 from market.endpoints.restock import router as restock_router
 from market.endpoints.seeding import router as seeding_router
 from market.endpoints.ship_orders import router as ship_orders_router
+from market.endpoints.sourcing import router as sourcing_router
 from market.endpoints.fitting_buy_orders import (
     router as fitting_buy_orders_router,
 )
@@ -53,5 +54,6 @@ router.add_router("", hubs_router)
 router.add_router("", restock_router)
 router.add_router("", seeding_router)
 router.add_router("", ship_orders_router)
+router.add_router("", sourcing_router)
 
 __all__ = ["router"]

@@ -30,6 +30,11 @@ from market.models import (
     ShipOrder,
     ShipOrderLine,
     ShipOrderSettings,
+    SourcingClaim,
+    SourcingDelivery,
+    SourcingItem,
+    SourcingPosting,
+    SourcingSettings,
     FittingBuyOrderItem,
     FittingBuyOrderLine,
     FittingBuyJitaCheck,
@@ -1034,3 +1039,62 @@ class ShipOrderAdmin(admin.ModelAdmin):
         "fitting_order",
     )
     inlines = [ShipOrderLineInline]
+
+
+@admin.register(SourcingSettings)
+class SourcingSettingsAdmin(admin.ModelAdmin):
+    """One row: the limits, the dates and what counts as a spike."""
+
+    list_display = (
+        "__str__",
+        "promised_limit",
+        "pilot_limit",
+        "start_days",
+        "deliver_days",
+    )
+
+    def has_add_permission(self, request):
+        return (
+            super().has_add_permission(request)
+            and not SourcingSettings.objects.exists()
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class SourcingItemInline(admin.TabularInline):
+    model = SourcingItem
+    extra = 0
+    raw_id_fields = ("eve_type",)
+
+
+@admin.register(SourcingPosting)
+class SourcingPostingAdmin(admin.ModelAdmin):
+    list_display = ("id", "character", "created_at", "due_at", "closed_at")
+    list_select_related = ("character",)
+    raw_id_fields = ("poster", "character")
+    inlines = [SourcingItemInline]
+
+
+class SourcingDeliveryInline(admin.TabularInline):
+    model = SourcingDelivery
+    extra = 0
+
+
+@admin.register(SourcingClaim)
+class SourcingClaimAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "status",
+        "character",
+        "item",
+        "quantity",
+        "unit_price",
+        "start_by",
+        "due_at",
+    )
+    list_filter = ("status",)
+    list_select_related = ("character", "item")
+    raw_id_fields = ("item", "pilot", "character")
+    inlines = [SourcingDeliveryInline]

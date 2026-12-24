@@ -12425,6 +12425,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market/sourcing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Items pilots can source, and the ones they claimed
+         * @description ``manage`` is set for whoever manages the market.
+         */
+        get: operations["market_endpoints_sourcing_get_sourcing_get_sourcing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sourcing/claims/{claim_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Give a claimed item back
+         * @description What is already on a contract stays the pilot's.
+         */
+        delete: operations["market_endpoints_sourcing_delete_claim_delete_claim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sourcing/items/{item_id}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim items to source
+         * @description ``price`` is what the pilot saw for one. If we pay less by now the claim is refused with the new price.
+         */
+        post: operations["market_endpoints_sourcing_post_claim_post_claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sourcing/postings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post recommended items for pilots to source
+         * @description The poster pays for them, on contract.
+         */
+        post: operations["market_endpoints_sourcing_post_posting_post_posting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moon_paste": {
         parameters: {
             query?: never;
@@ -23920,6 +24000,13 @@ export interface components {
              * @default
              */
             destination_corporation_name?: string;
+        };
+        /** ClaimSourcing */
+        ClaimSourcing: {
+            /** Price */
+            price: number;
+            /** Quantity */
+            quantity: number;
         };
         /** CloseHelpTicketRequest */
         CloseHelpTicketRequest: {
@@ -42277,6 +42364,11 @@ export interface components {
              */
             words?: string[];
         };
+        /** PostSourcing */
+        PostSourcing: {
+            /** Items */
+            items: components["schemas"]["PostedItem"][];
+        };
         /** PostedIn */
         PostedIn: {
             /**
@@ -42284,6 +42376,13 @@ export interface components {
              * @default
              */
             url?: string;
+        };
+        /** PostedItem */
+        PostedItem: {
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
         };
         /** PreferenceUpdateItem */
         PreferenceUpdateItem: {
@@ -47863,6 +47962,173 @@ export interface components {
             eve_text: string;
             /** Skills */
             skills: components["schemas"]["SkillPlanSkill"][];
+        };
+        /** SourcingClaimant */
+        SourcingClaimant: {
+            /** Character Id */
+            character_id: number | null;
+            /** Character Name */
+            character_name: string;
+            /** Delivered */
+            delivered: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
+            /** Started */
+            started: boolean;
+        };
+        /**
+         * SourcingManage
+         * @description For whoever posts and pays.
+         */
+        SourcingManage: {
+            /** Can Post */
+            can_post: boolean;
+            /** Deliver Days */
+            deliver_days: number;
+            /** Posted */
+            posted: components["schemas"]["SourcingPosted"][];
+            /** Recommended */
+            recommended: components["schemas"]["SourcingRecommended"][] | null;
+            /** Room Isk */
+            room_isk: number;
+        };
+        /** SourcingMine */
+        SourcingMine: {
+            /** Can Give Back */
+            can_give_back: boolean;
+            /** Claim Id */
+            claim_id: number;
+            /** Closed At */
+            closed_at: string | null;
+            /** Contract To */
+            contract_to: string;
+            /** Delivered */
+            delivered: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Jita Buy */
+            jita_buy: number | null;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem: string;
+            /** Quantity */
+            quantity: number;
+            /** Stage */
+            stage: string;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
+            /** Stay Under */
+            stay_under: number;
+            /** Type Id */
+            type_id: number;
+            /** Unit Price */
+            unit_price: number;
+        };
+        /** SourcingNeed */
+        SourcingNeed: {
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Isk Needed */
+            isk_needed: number;
+            /** Item Id */
+            item_id: number;
+            /** Jita Buy */
+            jita_buy: number;
+            /** Make */
+            make: number;
+            /** Name */
+            name: string;
+            /** Pay */
+            pay: number;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+            /** Wanted */
+            wanted: number;
+        };
+        /** SourcingPosted */
+        SourcingPosted: {
+            /** Claimed */
+            claimed: number;
+            /** Claims */
+            claims: components["schemas"]["SourcingClaimant"][];
+            /** Delivered */
+            delivered: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Item Id */
+            item_id: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+            /** Wanted */
+            wanted: number;
+        };
+        /** SourcingRecommended */
+        SourcingRecommended: {
+            /** Jita Buy */
+            jita_buy: number;
+            /** Jita Sell */
+            jita_sell: number;
+            /** Name */
+            name: string;
+            /** Pay */
+            pay: number;
+            /** Quantity */
+            quantity: number;
+            /** Save */
+            save: number;
+            /** Spiked */
+            spiked: number;
+            /** Substituted */
+            substituted: number;
+            /** Type Id */
+            type_id: number;
+            /** Used */
+            used: number;
+            /** Usual */
+            usual: number;
+        };
+        /** SourcingState */
+        SourcingState: {
+            /** Contract From */
+            contract_from: string;
+            /** Has Access */
+            has_access: boolean;
+            manage: components["schemas"]["SourcingManage"] | null;
+            /** Mine */
+            mine: components["schemas"]["SourcingMine"][];
+            /** Needed */
+            needed: components["schemas"]["SourcingNeed"][];
+            /** Room Isk */
+            room_isk: number;
+            /** Start Days */
+            start_days: number;
         };
         /** SplitSide */
         SplitSide: {
@@ -83529,6 +83795,206 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_get_sourcing_get_sourcing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_delete_claim_delete_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_post_claim_post_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimSourcing"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_post_posting_post_posting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSourcing"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

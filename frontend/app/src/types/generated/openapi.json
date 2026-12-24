@@ -15203,6 +15203,26 @@
         "title": "ClaimLoyaltyMarketOrderRequest",
         "type": "object"
       },
+      "ClaimSourcing": {
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quantity",
+          "price"
+        ],
+        "title": "ClaimSourcing",
+        "type": "object"
+      },
       "CloseHelpTicketRequest": {
         "properties": {
           "close_reason": {
@@ -62434,6 +62454,24 @@
         "title": "PostSettingsErrorResponse",
         "type": "object"
       },
+      "PostSourcing": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostedItem"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PostSourcing",
+        "type": "object"
+      },
       "PostedIn": {
         "properties": {
           "url": {
@@ -62443,6 +62481,26 @@
           }
         },
         "title": "PostedIn",
+        "type": "object"
+      },
+      "PostedItem": {
+        "properties": {
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "quantity"
+        ],
+        "title": "PostedItem",
         "type": "object"
       },
       "PreferenceUpdateItem": {
@@ -76347,6 +76405,434 @@
           "eve_text"
         ],
         "title": "SkillPlanTier",
+        "type": "object"
+      },
+      "SourcingClaimant": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
+          "started": {
+            "title": "Started",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "quantity",
+          "delivered",
+          "started",
+          "start_by",
+          "due_at"
+        ],
+        "title": "SourcingClaimant",
+        "type": "object"
+      },
+      "SourcingManage": {
+        "description": "For whoever posts and pays.",
+        "properties": {
+          "can_post": {
+            "title": "Can Post",
+            "type": "boolean"
+          },
+          "deliver_days": {
+            "title": "Deliver Days",
+            "type": "integer"
+          },
+          "posted": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingPosted"
+            },
+            "title": "Posted",
+            "type": "array"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SourcingRecommended"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended"
+          },
+          "room_isk": {
+            "title": "Room Isk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "posted",
+          "recommended",
+          "room_isk",
+          "deliver_days",
+          "can_post"
+        ],
+        "title": "SourcingManage",
+        "type": "object"
+      },
+      "SourcingMine": {
+        "properties": {
+          "can_give_back": {
+            "title": "Can Give Back",
+            "type": "boolean"
+          },
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "integer"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "contract_to": {
+            "title": "Contract To",
+            "type": "string"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "jita_buy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jita Buy"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
+          "stay_under": {
+            "title": "Stay Under",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "claim_id",
+          "type_id",
+          "name",
+          "quantity",
+          "unit_price",
+          "stage",
+          "problem",
+          "start_by",
+          "due_at",
+          "closed_at",
+          "delivered",
+          "jita_buy",
+          "stay_under",
+          "contract_to",
+          "can_give_back"
+        ],
+        "title": "SourcingMine",
+        "type": "object"
+      },
+      "SourcingNeed": {
+        "properties": {
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "isk_needed": {
+            "title": "Isk Needed",
+            "type": "integer"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "jita_buy": {
+            "title": "Jita Buy",
+            "type": "integer"
+          },
+          "make": {
+            "title": "Make",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay": {
+            "title": "Pay",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "wanted": {
+            "title": "Wanted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "type_id",
+          "name",
+          "quantity",
+          "wanted",
+          "pay",
+          "jita_buy",
+          "isk_needed",
+          "make",
+          "due_at"
+        ],
+        "title": "SourcingNeed",
+        "type": "object"
+      },
+      "SourcingPosted": {
+        "properties": {
+          "claimed": {
+            "title": "Claimed",
+            "type": "integer"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingClaimant"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "wanted": {
+            "title": "Wanted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "type_id",
+          "name",
+          "wanted",
+          "claimed",
+          "delivered",
+          "due_at",
+          "claims"
+        ],
+        "title": "SourcingPosted",
+        "type": "object"
+      },
+      "SourcingRecommended": {
+        "properties": {
+          "jita_buy": {
+            "title": "Jita Buy",
+            "type": "integer"
+          },
+          "jita_sell": {
+            "title": "Jita Sell",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay": {
+            "title": "Pay",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "save": {
+            "title": "Save",
+            "type": "integer"
+          },
+          "spiked": {
+            "title": "Spiked",
+            "type": "integer"
+          },
+          "substituted": {
+            "title": "Substituted",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          },
+          "usual": {
+            "title": "Usual",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "used",
+          "spiked",
+          "substituted",
+          "quantity",
+          "jita_buy",
+          "jita_sell",
+          "usual",
+          "pay",
+          "save"
+        ],
+        "title": "SourcingRecommended",
+        "type": "object"
+      },
+      "SourcingState": {
+        "properties": {
+          "contract_from": {
+            "title": "Contract From",
+            "type": "string"
+          },
+          "has_access": {
+            "title": "Has Access",
+            "type": "boolean"
+          },
+          "manage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcingManage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mine": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingMine"
+            },
+            "title": "Mine",
+            "type": "array"
+          },
+          "needed": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingNeed"
+            },
+            "title": "Needed",
+            "type": "array"
+          },
+          "room_isk": {
+            "title": "Room Isk",
+            "type": "integer"
+          },
+          "start_days": {
+            "title": "Start Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "has_access",
+          "room_isk",
+          "start_days",
+          "contract_from",
+          "needed",
+          "mine",
+          "manage"
+        ],
+        "title": "SourcingState",
         "type": "object"
       },
       "SplitSide": {
@@ -134517,6 +135003,282 @@
           }
         ],
         "summary": "Open an order's contract in the EVE client",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing": {
+      "get": {
+        "description": "``manage`` is set for whoever manages the market.",
+        "operationId": "market_endpoints_sourcing_get_sourcing_get_sourcing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Items pilots can source, and the ones they claimed",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing/claims/{claim_id}": {
+      "delete": {
+        "description": "What is already on a contract stays the pilot's.",
+        "operationId": "market_endpoints_sourcing_delete_claim_delete_claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Give a claimed item back",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing/items/{item_id}/claims": {
+      "post": {
+        "description": "``price`` is what the pilot saw for one. If we pay less by now the claim is refused with the new price.",
+        "operationId": "market_endpoints_sourcing_post_claim_post_claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimSourcing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Claim items to source",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing/postings": {
+      "post": {
+        "description": "The poster pays for them, on contract.",
+        "operationId": "market_endpoints_sourcing_post_posting_post_posting",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostSourcing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post recommended items for pilots to source",
         "tags": [
           "Market",
           "Market"

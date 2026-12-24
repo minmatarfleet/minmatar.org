@@ -31,6 +31,13 @@ from market.models.ship_order import (
     ShipOrderLine,
     ShipOrderSettings,
 )
+from market.models.sourcing import (
+    SourcingClaim,
+    SourcingDelivery,
+    SourcingItem,
+    SourcingPosting,
+    SourcingSettings,
+)
 from market.models.item import (
     EveMarketBuyOrderExpectation,
     EveMarketFittingExpectation,
@@ -43,6 +50,11 @@ from market.models.item import (
 )
 
 __all__ = [
+    "SourcingClaim",
+    "SourcingDelivery",
+    "SourcingItem",
+    "SourcingPosting",
+    "SourcingSettings",
     "EveMarketAttributedOrder",
     "EveMarketContract",
     "EveMarketContractError",
