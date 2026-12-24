@@ -17,6 +17,7 @@ const { steps, label } = Astro.props
                 {step.state === 'done' && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7" /></svg>}
             </span>
             <span class="[ haul-steps__label ]">{step.label}</span>
+            {step.note && <span class="[ haul-steps__note ]">{step.note}</span>}
         </li>
     )}
 </ol>
@@ -65,6 +66,11 @@ const { steps, label } = Astro.props
         }
     }
 
+    .haul-steps__note {
+        color: var(--faded);
+        font-weight: 400;
+    }
+
     .haul-steps__dot {
         display: grid;
         place-items: center;
@@ -94,6 +100,10 @@ const { steps, label } = Astro.props
         .haul-steps__step {
             flex-direction: row;
             padding-block-end: var(--space-s);
+
+            .haul-steps__note {
+                margin-inline-start: auto;
+            }
 
             &:not(:last-child)::before {
                 inset-block: var(--space-s) 0;

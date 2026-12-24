@@ -81,6 +81,14 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
     ]
 }
 
+export function ship_orders_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'order', label: t('page_tabs.order'), href: translatePath('/market/ship-orders/') },
+        { id: 'yours', label: t('page_tabs.your_orders'), href: translatePath('/market/ship-orders/yours/') },
+        { id: 'supply', label: t('page_tabs.supply'), href: translatePath('/market/ship-orders/supply/') },
+    ]
+}
+
 /** Freight settings is the gear at the end, for freight managers (`freight.manage`) only. */
 /** Ships shows for whoever "Who can see Ships" lets in (`freight.ships`), the gear for freight managers. */
 export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean, can_see_ships = false): PageHeadingTab[] {

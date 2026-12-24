@@ -1248,6 +1248,31 @@ class EsiClient:
             return EsiResponse(response_code=SUCCESS)
         return EsiResponse(response_code=result.status)
 
+    def open_contract_window(self, contract_id: int) -> EsiResponse:
+        """Opens a contract in the character's EVE client
+        (POST /ui/openwindow/contract/).
+
+        A UI write: callers send it only on the pilot's own click.
+        """
+        token, status = self._valid_token(["esi-ui.open_window.v1"])
+        if status > 0:
+            return EsiResponse(status)
+
+        result = esi_request(
+            "POST",
+            "/ui/openwindow/contract/",
+            access_token=token.valid_access_token(),
+            params={"contract_id": int(contract_id)},
+            timeout=15,
+        )
+        if result.status is None:
+            return EsiResponse(
+                response_code=ERROR_CALLING_ESI, response=result.error
+            )
+        if result.status == 204:
+            return EsiResponse(response_code=SUCCESS)
+        return EsiResponse(response_code=result.status)
+
     def get_character_location(self) -> EsiResponse:
         """Where the character is: solar_system_id, plus station_id or
         structure_id when docked (GET /characters/{id}/location/)."""

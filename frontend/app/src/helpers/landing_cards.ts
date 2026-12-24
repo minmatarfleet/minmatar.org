@@ -24,12 +24,15 @@ export function restock_line(t: Translate, count: RestockCount | null): string {
     return fill(t('landing.market_ops.restock'), { what: parts.join(` ${t('landing.market_ops.and')} `) })
 }
 
-export const market_cards = (t: Translate, path: TranslatePath, restock: RestockCount | null): LandingCardData[] => [
+export const market_cards = (t: Translate, path: TranslatePath, restock: RestockCount | null, can_order_ships = false): LandingCardData[] => [
     { title: t('buyback.page_title'), line: t('landing.buyback.line'), href: path('/market/buyback/'), picture: '/images/buyback-card.webp', brightness: 0.85 },
     { title: t('freight'), line: t('landing.freight.line'), href: path('/market/freight/calculator/'), picture: '/images/freight-tile-background.webp', brightness: 0.55 },
     { title: t('industry.loyalty.page_title'), line: t('landing.loyalty.line'), href: path('/industry/loyalty/'), picture: '/images/loyalty-points-cover.webp', brightness: 0.35 },
     { title: t('staging_supply.ops.page_title'), line: restock_line(t, restock), href: path('/market/ops/'), picture: '/images/sellorders-tile-background.webp', brightness: 0.85 },
     { title: t('fitting_buy.page_title'), line: t('landing.fitting_orders.line'), href: path('/market/fitting_orders/'), picture: '/images/fittings-tile-background.webp', brightness: 0.75 },
+    ...(can_order_ships ? [
+        { title: t('ship_orders.title'), line: t('landing.ship_orders.line'), href: path('/market/ship-orders/'), picture: '/images/doctrines-tile-background.webp', brightness: 0.65 },
+    ] : []),
 ]
 
 export const ships_cards = (t: Translate, path: TranslatePath, can_view_srp: boolean): LandingCardData[] => [

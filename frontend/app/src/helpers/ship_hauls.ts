@@ -10,6 +10,8 @@ export type HaulStepState = 'done' | 'now' | 'todo'
 export interface HaulStep {
     label:  string;
     state:  HaulStepState;
+    /** Under the label, beside it on a phone: the day of the step. */
+    note?:  string;
 }
 
 /** "Sun, Dec 27", the EVE day. */

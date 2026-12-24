@@ -1,0 +1,288 @@
+---
+/**
+ * An order the pilot supplies, as three steps with only the current one open: buy the
+ * parts, send them, contract the ships. The site finds the contract by itself.
+ */
+import type { SupplyOrder } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    order:  SupplyOrder;
+    url:    string;
+}
+
+const { order, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { get_type_render } from '@helpers/eve_image'
+import { haul_day, short_isk } from '@helpers/ship_hauls'
+import { moment_day, ships_text, supply_problem, supply_steps } from '@helpers/ship_orders'
+import { query_string } from '@helpers/string'
+import { counted, fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const place = order.destination.name
+const id = `ship-supply-${order.id}`
+const [buy, send, contract] = supply_steps(order.status)
+const several = order.freight_contracts > 1
+const problem = supply_problem(order, t)
+const calculator = translatePath(`/market/freight/calculator/?${query_string({
+    to: order.destination.location_id,
+    m3: order.contract_m3,
+    collateral: order.contract_collateral,
+})}`)
+const steps = [
+    { state: buy, title: t('ship_orders.buy'), side: `${short_isk(order.parts_isk)} ISK` },
+    { state: send, title: fill(t('ship_orders.send'), { place }), side: `${short_isk(order.freight_isk)} ISK` },
+    { state: contract, title: t('ship_orders.contract'), side: t('ship_orders.one_contract') },
+]
+const swap = { 'hx-post': url, 'hx-target': '#ship-orders', 'hx-swap': 'outerHTML', 'hx-disabled-elt': "find button[type='submit']" }
+---
+
+<section class="[ component order-work ]" aria-labelledby={id}>
+    <div class="[ order-work__head ]">
+        <h2 id={id}>{fill(t('ship_orders.supplying'), { place })}</h2>
+        <dl class="[ order-work__facts ]">
+            <div><dt>{t('ship_orders.due')}</dt><dd>{haul_day(order.ready_on, lang)}</dd></div>
+            <div><dt>{t('ship_orders.you_make')}</dt><dd>{short_isk(order.you_make)} ISK</dd></div>
+        </dl>
+    </div>
+
+    {steps.map((step, index) => (
+        <section class="[ ship-orders__card order-work__step ]" data-state={step.state} aria-current={step.state === 'now' ? 'step' : undefined}>
+            <div class="[ order-work__title ]">
+                <span class="[ order-work__number ]" aria-hidden="true">{step.state === 'done' ? '✓' : index + 1}</span>
+                <h3>{step.title}</h3>
+                <span class="[ order-work__side ]">{step.state === 'done' ? t('ship_orders.done') : step.side}</span>
+            </div>
+            {step.state === 'now' && index === 0 &&
+                <div class="[ order-work__body ]">
+                    <ul role="list">
+                        {order.ships.map((ship) => (
+                            <li class="[ order-work__ship ]">
+                                <img class="[ ship-orders__ship ]" src={get_type_render(ship.ship_id, 128)} alt="" width="48" height="48" loading="lazy" />
+                                <span>{ship.name}</span>
+                                <span>{ship.quantity}</span>
+                                <span>{short_isk(ship.parts_isk)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                    <form class="[ ship-orders__buttons ]" {...swap}>
+                        <input type="hidden" name="action" value="bought" />
+                        <input type="hidden" name="order_id" value={order.id} />
+                        {order.fitting_order_id && <Button size="sm" color="fleet-red" href={translatePath(`/market/fitting_orders/${order.fitting_order_id}`)}>{t('ship_orders.open_fitting_order')}</Button>}
+                        <Button size="sm" type="submit">{t('ship_orders.mark_bought')}</Button>
+                    </form>
+                </div>
+            }
+            {step.state === 'now' && index === 1 &&
+                <div class="[ order-work__body ]">
+                    {several && <p>{fill(t('ship_orders.several'), { count: order.freight_contracts })}</p>}
+                    <dl class="[ order-work__fields ]">
+                        <div><dt>{t('ship_orders.volume')}</dt><dd>{order.contract_m3.toLocaleString('en-US')} m³</dd></div>
+                        <div><dt>{t('ship_orders.collateral')}</dt><dd>{short_isk(order.contract_collateral)} ISK</dd></div>
+                        <div><dt>{t('ship_orders.reward')}</dt><dd>{short_isk(order.contract_reward)} ISK</dd></div>
+                    </dl>
+                    <form class="[ ship-orders__buttons ]" {...swap}>
+                        <input type="hidden" name="action" value="sent" />
+                        <input type="hidden" name="order_id" value={order.id} />
+                        <Button size="sm" color="fleet-red" href={calculator}>{t('ship_orders.open_calculator')}</Button>
+                        <Button size="sm" type="submit">{t('ship_orders.mark_sent')}</Button>
+                    </form>
+                </div>
+            }
+            {step.state === 'now' && index === 2 &&
+                <div class="[ order-work__body ]">
+                    {order.status === 'ready' && order.accept_by
+                        ? <p>{fill(t('ship_orders.waiting'), { name: order.buyer.character_name, day: moment_day(order.accept_by, lang) })}</p>
+                        : <>
+                            <p>{ships_text(order.ships)}</p>
+                            <dl class="[ order-work__fields ]">
+                                <div><dt>{t('ship_orders.private_to')}</dt><dd>{order.buyer.character_name}</dd></div>
+                                <div><dt>{t('ship_orders.price')}</dt><dd>{short_isk(order.price)} ISK</dd></div>
+                                <div><dt>{t('ship_orders.location')}</dt><dd>{order.location_name}</dd></div>
+                                <div><dt>{t('ship_orders.expiration')}</dt><dd>{counted(t, 'ship_orders.days', order.accept_days)}</dd></div>
+                            </dl>
+                            <div class="[ ship-orders__buttons ]">
+                                <ClipboardButton id={`${id}-price`} color="fleet-red" iconed={false} text={t('ship_orders.copy_price')}>{String(order.price)}</ClipboardButton>
+                                <ClipboardButton id={`${id}-name`} iconed={false} text={t('ship_orders.copy_name')}>{order.buyer.character_name}</ClipboardButton>
+                            </div>
+                            <p class="[ ship-orders__muted ]">{t('ship_orders.finds_it')}</p>
+                        </>
+                    }
+                </div>
+            }
+        </section>
+    ))}
+    {problem && <p class="[ ship-orders__error ]">{problem}</p>}
+    {order.missing && <p class="[ order-work__missing ]">{fill(t('ship_orders.missing'), { what: order.missing })}</p>}
+
+    {order.status !== 'ready' &&
+        <form
+            {...swap}
+            {...destructive_confirm_attributes({
+                action_label: t('ship_orders.give_back'),
+                target: fill(t('ship_orders.supplying'), { place }),
+                consequence: t('ship_orders.give_back_consequence'),
+                cancel_label: t('ship_orders.keep'),
+            })}
+        >
+            <input type="hidden" name="action" value="give_back" />
+            <input type="hidden" name="order_id" value={order.id} />
+            <StylessButton type="submit" class="[ ship-hauls__link ]">{t('ship_orders.give_back')}</StylessButton>
+        </form>
+    }
+</section>
+
+<style lang="scss">
+    .order-work {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        dl,
+        dd,
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        dt {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+
+        dd {
+            color: var(--highlight);
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .order-work__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: var(--space-2xs) var(--space-s);
+
+        h2 {
+            margin: 0;
+        }
+    }
+
+    .order-work__facts {
+        display: flex;
+        gap: var(--space-m);
+    }
+
+    .order-work__title {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+
+        h3 {
+            flex: 1;
+            margin: 0;
+            font-size: var(--step-1);
+        }
+    }
+
+    .order-work__step:not([data-state='now']) h3 {
+        color: var(--faded);
+    }
+
+    .order-work__number {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: var(--space-m);
+        height: var(--space-m);
+        border: 1px solid var(--border-color-hover);
+        border-radius: 50%;
+        font-size: var(--step--1);
+
+        [data-state='now'] & {
+            border-color: var(--fleet-yellow);
+            background-color: var(--fleet-yellow);
+            color: var(--background);
+            font-weight: 600;
+        }
+
+        [data-state='done'] & {
+            border-color: var(--green);
+            color: var(--green);
+        }
+    }
+
+    .order-work__side {
+        color: var(--faded);
+
+        [data-state='now'] & {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .order-work__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding-inline-start: calc(var(--space-m) + var(--space-xs));
+    }
+
+    .order-work__ship {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto 5rem;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block: var(--space-2xs);
+
+        &:not(:first-child) {
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+
+        > :last-child {
+            text-align: end;
+        }
+    }
+
+    .order-work__fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+        gap: var(--space-s);
+    }
+
+    .order-work__missing {
+        color: var(--fleet-yellow);
+    }
+
+    @media (max-width: 48rem) {
+        .order-work__body {
+            padding-inline-start: 0;
+        }
+
+        .order-work__fields {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+
+            > div {
+                display: flex;
+                justify-content: space-between;
+                gap: var(--space-s);
+                padding-block: var(--space-2xs);
+                border-block-end: 1px solid var(--border-color-hover);
+            }
+
+            dd {
+                text-align: end;
+            }
+        }
+    }
+</style>

@@ -52912,6 +52912,134 @@
         "title": "MyResponseSchema",
         "type": "object"
       },
+      "MyShipOrder": {
+        "properties": {
+          "accept_by": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accept By"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/ShipOrderPerson"
+          },
+          "buying_on": {
+            "format": "date",
+            "title": "Buying On",
+            "type": "string"
+          },
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/ShipOrderPlace"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "boolean"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "string"
+          },
+          "ordered_on": {
+            "format": "date",
+            "title": "Ordered On",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "ready_on": {
+            "format": "date",
+            "title": "Ready On",
+            "type": "string"
+          },
+          "sent_on": {
+            "format": "date",
+            "title": "Sent On",
+            "type": "string"
+          },
+          "ship_count": {
+            "title": "Ship Count",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/ShipOrderLineOut"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShipOrderPerson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "destination",
+          "location_name",
+          "ships",
+          "ship_count",
+          "price",
+          "buyer",
+          "supplier",
+          "ordered_on",
+          "buying_on",
+          "sent_on",
+          "ready_on",
+          "late",
+          "accept_by",
+          "missing",
+          "can_cancel"
+        ],
+        "title": "MyShipOrder",
+        "type": "object"
+      },
+      "MyShipOrders": {
+        "properties": {
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/MyShipOrder"
+            },
+            "title": "Orders",
+            "type": "array"
+          }
+        },
+        "required": [
+          "orders"
+        ],
+        "title": "MyShipOrders",
+        "type": "object"
+      },
       "MyTargetHangarResponse": {
         "properties": {
           "hangars": {
@@ -54856,6 +54984,26 @@
         "title": "OrderSupplyResponse",
         "type": "object"
       },
+      "OrderedShip": {
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "quantity"
+        ],
+        "title": "OrderedShip",
+        "type": "object"
+      },
       "OrdersProfitSummaryResponse": {
         "description": "Canvas-style profit rollup for filtered industry orders.",
         "properties": {
@@ -56751,6 +56899,34 @@
           "time_zone"
         ],
         "title": "PilotSchema",
+        "type": "object"
+      },
+      "PlaceShipOrder": {
+        "properties": {
+          "destination_id": {
+            "title": "Destination Id",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/OrderedShip"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "destination_id",
+          "ships",
+          "price"
+        ],
+        "title": "PlaceShipOrder",
         "type": "object"
       },
       "PlacedFittingResponse": {
@@ -70947,6 +71123,281 @@
         "title": "ShipOptionResponse",
         "type": "object"
       },
+      "ShipOrderCatalog": {
+        "description": "The Order tab: what can be ordered to one place.",
+        "properties": {
+          "can_order": {
+            "title": "Can Order",
+            "type": "boolean"
+          },
+          "contract_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Isk"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShipOrderPlace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destinations": {
+            "items": {
+              "$ref": "#/components/schemas/ShipOrderPlace"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "doctrines": {
+            "items": {
+              "$ref": "#/components/schemas/ShipOrderDoctrine"
+            },
+            "title": "Doctrines",
+            "type": "array"
+          },
+          "fits": {
+            "items": {
+              "$ref": "#/components/schemas/ShipOrderFit"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
+          "max_ships": {
+            "title": "Max Ships",
+            "type": "integer"
+          },
+          "minimum_fee": {
+            "title": "Minimum Fee",
+            "type": "integer"
+          },
+          "minimum_m3": {
+            "title": "Minimum M3",
+            "type": "integer"
+          },
+          "ready_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready On"
+          }
+        },
+        "required": [
+          "can_order",
+          "destinations",
+          "destination",
+          "doctrines",
+          "fits",
+          "minimum_m3",
+          "minimum_fee",
+          "contract_isk",
+          "max_ships",
+          "ready_on"
+        ],
+        "title": "ShipOrderCatalog",
+        "type": "object"
+      },
+      "ShipOrderDoctrine": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ShipOrderDoctrine",
+        "type": "object"
+      },
+      "ShipOrderFit": {
+        "properties": {
+          "doctrine_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Doctrine Ids",
+            "type": "array"
+          },
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "on_contract": {
+            "title": "On Contract",
+            "type": "integer"
+          },
+          "parts_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts Isk"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "name",
+          "ship_id",
+          "ship_name",
+          "doctrine_ids",
+          "price",
+          "parts_isk",
+          "m3",
+          "on_contract"
+        ],
+        "title": "ShipOrderFit",
+        "type": "object"
+      },
+      "ShipOrderLineOut": {
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parts_isk": {
+            "title": "Parts Isk",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "name",
+          "ship_id",
+          "quantity",
+          "price",
+          "parts_isk"
+        ],
+        "title": "ShipOrderLineOut",
+        "type": "object"
+      },
+      "ShipOrderPerson": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "ShipOrderPerson",
+        "type": "object"
+      },
+      "ShipOrderPlace": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name"
+        ],
+        "title": "ShipOrderPlace",
+        "type": "object"
+      },
+      "ShipOrderSupply": {
+        "properties": {
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyOrder"
+            },
+            "title": "Open",
+            "type": "array"
+          },
+          "supplying": {
+            "items": {
+              "$ref": "#/components/schemas/SupplyOrder"
+            },
+            "title": "Supplying",
+            "type": "array"
+          }
+        },
+        "required": [
+          "supplying",
+          "open"
+        ],
+        "title": "ShipOrderSupply",
+        "type": "object"
+      },
       "ShipPlace": {
         "properties": {
           "location_id": {
@@ -74411,6 +74862,205 @@
           "ship_type_ids"
         ],
         "title": "SuggestedTargetLine",
+        "type": "object"
+      },
+      "SupplierAction": {
+        "properties": {
+          "action": {
+            "enum": [
+              "take",
+              "bought",
+              "sent",
+              "give_back"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "SupplierAction",
+        "type": "object"
+      },
+      "SupplyOrder": {
+        "description": "What a supplier sees, before and after taking it.",
+        "properties": {
+          "accept_by": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accept By"
+          },
+          "accept_days": {
+            "title": "Accept Days",
+            "type": "integer"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/ShipOrderPerson"
+          },
+          "buying_on": {
+            "format": "date",
+            "title": "Buying On",
+            "type": "string"
+          },
+          "contract_collateral": {
+            "title": "Contract Collateral",
+            "type": "integer"
+          },
+          "contract_m3": {
+            "title": "Contract M3",
+            "type": "integer"
+          },
+          "contract_reward": {
+            "title": "Contract Reward",
+            "type": "integer"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/ShipOrderPlace"
+          },
+          "fitting_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Order Id"
+          },
+          "freight_contracts": {
+            "title": "Freight Contracts",
+            "type": "integer"
+          },
+          "freight_isk": {
+            "title": "Freight Isk",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "boolean"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "string"
+          },
+          "ordered_on": {
+            "format": "date",
+            "title": "Ordered On",
+            "type": "string"
+          },
+          "parts_isk": {
+            "title": "Parts Isk",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "problem_detail": {
+            "title": "Problem Detail",
+            "type": "string"
+          },
+          "ready_on": {
+            "format": "date",
+            "title": "Ready On",
+            "type": "string"
+          },
+          "required_isk": {
+            "title": "Required Isk",
+            "type": "integer"
+          },
+          "sent_on": {
+            "format": "date",
+            "title": "Sent On",
+            "type": "string"
+          },
+          "ship_count": {
+            "title": "Ship Count",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/ShipOrderLineOut"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShipOrderPerson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "volume_m3": {
+            "title": "Volume M3",
+            "type": "integer"
+          },
+          "you_make": {
+            "title": "You Make",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "destination",
+          "location_name",
+          "ships",
+          "ship_count",
+          "price",
+          "buyer",
+          "supplier",
+          "ordered_on",
+          "buying_on",
+          "sent_on",
+          "ready_on",
+          "late",
+          "accept_by",
+          "missing",
+          "parts_isk",
+          "freight_isk",
+          "required_isk",
+          "you_make",
+          "volume_m3",
+          "freight_contracts",
+          "contract_m3",
+          "contract_collateral",
+          "contract_reward",
+          "fitting_order_id",
+          "accept_days",
+          "problem",
+          "problem_detail"
+        ],
+        "title": "SupplyOrder",
         "type": "object"
       },
       "SurveyQuestionsSchema": {
@@ -125796,6 +126446,500 @@
           }
         },
         "summary": "Get Sell Orders",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/ship-orders": {
+      "get": {
+        "operationId": "market_endpoints_ship_orders_get_ship_orders_get_ship_orders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "destination_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipOrderCatalog"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Doctrine fits that can be ordered to a place, with prices",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      },
+      "post": {
+        "description": "``price`` is the total the pilot saw. If the order costs more by now it is refused with the new price.",
+        "operationId": "market_endpoints_ship_orders_post_ship_orders_post_ship_orders",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceShipOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShipOrders"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Order ships",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/ship-orders/mine": {
+      "get": {
+        "operationId": "market_endpoints_ship_orders_get_ship_orders_mine_get_ship_orders_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShipOrders"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The pilot's live ship orders",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/ship-orders/supply": {
+      "get": {
+        "operationId": "market_endpoints_ship_orders_get_ship_orders_supply_get_ship_orders_supply",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipOrderSupply"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Orders the pilot supplies, and open ones",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/ship-orders/{order_id}": {
+      "delete": {
+        "operationId": "market_endpoints_ship_orders_delete_ship_order_delete_ship_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShipOrders"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Cancel a ship order",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      },
+      "patch": {
+        "operationId": "market_endpoints_ship_orders_patch_ship_order_patch_ship_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipOrderSupply"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take a ship order, mark a step, or give it back",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/ship-orders/{order_id}/open": {
+      "post": {
+        "description": "Sent only on the buyer's own click. 409 means the character's token lacks esi-ui.open_window.v1.",
+        "operationId": "market_endpoints_ship_orders_post_ship_order_open_post_ship_order_open",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Open an order's contract in the EVE client",
         "tags": [
           "Market",
           "Market"

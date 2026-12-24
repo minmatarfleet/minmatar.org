@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Iterable
 
-from django.contrib.auth.models import User
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
@@ -30,8 +29,10 @@ from freight.models import (
     ShipHauler,
     ShipRun,
 )
-from groups.features.registry import FEATURE_DEFINITIONS
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import (
+    can_use_feature,
+    pilots_given_feature,
+)
 from market.helpers.pricing import get_prices_by_type_id
 
 FEATURE = "freight.ships"
@@ -50,19 +51,8 @@ def can_see_ships(user) -> bool:
 
 
 def pilots_given_ships(among: Iterable[int] | None = None) -> set[int]:
-    """User ids whose group or affiliation is wired to Ships, in one query.
-
-    ``can_see_ships`` decides for one pilot; superusers pass it too.
-    """
-    denied = FEATURE_DEFINITIONS[FEATURE].deny_community_statuses
-    users = User.objects.filter(
-        Q(groups__pilotfeature__code=FEATURE)
-        | Q(useraffiliation__affiliation__pilotfeature__code=FEATURE),
-        is_active=True,
-    ).exclude(community_status__status__in=denied)
-    if among is not None:
-        users = users.filter(pk__in=among)
-    return set(users.values_list("pk", flat=True))
+    """User ids whose group or affiliation is wired to Ships."""
+    return pilots_given_feature(FEATURE, among)
 
 
 def today() -> date:
