@@ -27,9 +27,9 @@ const PASSES: Record<McpPersona, string[]> = {
     diplomat: [...MEMBER, 'affiliations_editor'],
     recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper'],
     pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'place_manager', 'buyback_manager', 'lp_price_manager'],
-    supply: [...MEMBER, 'order_manager'],
-    market: [...MEMBER, 'market_manager'],
-    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'buyback_manager', 'lp_price_manager', 'order_manager', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    supply: [...MEMBER, 'order_manager', 'order_placer', 'order_canceller'],
+    market: [...MEMBER, 'market_manager', 'order_placer', 'order_canceller'],
+    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'buyback_manager', 'lp_price_manager', 'order_manager', 'order_placer', 'order_canceller', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {

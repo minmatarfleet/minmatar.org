@@ -19,6 +19,7 @@ from agent_access import (
     industry_tools,
     industry_work_tools,
     market_tools,
+    order_tools,
     read_tools,
     rules,
     site_calls,
@@ -70,6 +71,7 @@ class EndpointRightsTest(ReadCase):
             industry_tools,
             industry_work_tools,
             market_tools,
+            order_tools,
             trade_setting_tools,
         ):
             found |= {

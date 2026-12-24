@@ -42,6 +42,18 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "ask_a_refiner": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "cancel_industry_order": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_canceller"
+    },
     "change_buyback": {
       "admin": false,
       "area": "freight",
@@ -545,6 +557,24 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "order_from_buyback": {
+      "admin": false,
+      "area": "freight",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "order_lp": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "place_industry_order": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_placer"
     },
     "plan_industry_job": {
       "admin": false,

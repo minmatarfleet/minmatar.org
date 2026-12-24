@@ -11,9 +11,9 @@ export const GROUP_TOOLS = {
     srp: ['check_srp', 'list_srp_requests'],
     tribes: ['get_tribe'],
     corporations: ['get_corporation'],
-    freight: ['quote_freight', 'appraise_buyback'],
-    industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate', 'list_industry_orders', 'get_industry_order', 'get_product', 'take_industry_work', 'save_build_plan'],
-    market: ['get_market', 'get_lp', 'change_market_order'],
+    freight: ['quote_freight', 'appraise_buyback', 'order_from_buyback'],
+    industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate', 'list_industry_orders', 'get_industry_order', 'get_product', 'take_industry_work', 'save_build_plan', 'ask_a_refiner'],
+    market: ['get_market', 'get_lp', 'change_market_order', 'order_lp'],
     structures: ['list_structures', 'list_timers', 'get_intel', 'get_affiliations', 'add_timer', 'report_structure', 'suggest_location', 'share_intel'],
     campaigns: ['get_campaign'],
     learning: ['get_learning', 'find_a_mentor'],
@@ -26,6 +26,7 @@ export const GROUP_TOOLS = {
     affiliations: ['change_standing', 'save_group_record'],
     prices: ['change_freight', 'change_srp_amount', 'change_buyback', 'change_lp_price'],
     supply: ['change_product_strategy', 'change_delivery_location'],
+    orders: ['place_industry_order', 'cancel_industry_order'],
     places: ['decide_location', 'change_location'],
     requests: ['list_requests', 'send_request', 'withdraw_request'],
     stocking: ['change_market_tracking'],
@@ -45,7 +46,7 @@ export type McpGroup = keyof typeof GROUP_TOOLS
 export const ADMIN_GROUPS: readonly McpGroup[] = ['discord', 'esi', 'reddit', 'media']
 
 // What every member gets, after 'account'.
-const MEMBER_GROUPS: readonly McpGroup[] = ['fleets', 'ships', 'srp', 'tribes', 'corporations', 'freight', 'industry', 'market', 'structures', 'campaigns', 'learning', 'tasks']
+const MEMBER_GROUPS: readonly McpGroup[] = ['fleets', 'ships', 'srp', 'tribes', 'corporations', 'freight', 'industry', 'market', 'structures', 'campaigns', 'learning', 'tasks', 'requests']
 
 export type McpPersona = 'member' | 'director' | 'executor' | 'proposer' | 'readiness' | 'diplomat' | 'recon' | 'pricing' | 'supply' | 'market' | 'superuser'
 
@@ -58,8 +59,8 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     // The third group starts open.
     diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
     recon: ['account', 'structures', 'scouting', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
-    pricing: ['account', 'prices', 'requests', 'places', ...MEMBER_GROUPS],
-    supply: ['account', 'industry', 'supply', 'requests', ...MEMBER_GROUPS.filter((group) => group !== 'industry')],
-    market: ['account', 'market', 'stocking', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
-    superuser: ['account', 'team', 'applicants', 'group_channels', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'scouting', 'prices', 'supply', 'requests', 'places', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    pricing: ['account', 'prices', 'places', ...MEMBER_GROUPS],
+    supply: ['account', 'industry', 'orders', 'supply', ...MEMBER_GROUPS.filter((group) => group !== 'industry')],
+    market: ['account', 'market', 'stocking', 'orders', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
+    superuser: ['account', 'team', 'applicants', 'group_channels', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'scouting', 'prices', 'supply', 'orders', 'places', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

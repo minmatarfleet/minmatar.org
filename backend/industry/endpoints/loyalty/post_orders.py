@@ -15,6 +15,7 @@ from industry.helpers.lp_market_orders import (
     EXPRESS,
     LpMarketOrderError,
     create_order,
+    pilot_sell_price,
     tier_isk_per_lp,
 )
 from industry.models import (
@@ -49,11 +50,10 @@ def _price(
     asked = int(payload.isk_per_lp or 0)
     if not selling and tier != EXPRESS and asked > 0:
         return asked
-    isk_per_lp = tier_isk_per_lp(currency, tier)
+    price = pilot_sell_price if selling else tier_isk_per_lp
+    isk_per_lp = price(currency, tier)
     if payload.expected_isk_per_lp not in (None, isk_per_lp):
         raise LpMarketOrderError("The price changed. Check it and sell again.")
-    if selling and not isk_per_lp:
-        raise LpMarketOrderError("We aren't buying this LP right now.")
     return isk_per_lp
 
 

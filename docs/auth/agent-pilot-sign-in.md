@@ -141,6 +141,11 @@ change them on the site (`affiliations_editor`), what market hubs keep in stock 
 | `industry` | `save_build_plan` | the pilot's build plans and their steps, the stock they pasted, and whether a character refines for others |
 | `industry` | `change_product_strategy` | needs approval: how a product is sourced. For order managers (`industry.order.manage`); a Production chief approves |
 | `industry` | `change_delivery_location` | adds, renames or switches a place where orders deliver. For order managers |
+| `freight` | `order_from_buyback` | the pilot approves: a purchase from buyback's stock |
+| `market` | `order_lp` | the pilot approves: an order to buy or sell LP at the published price |
+| `industry` | `ask_a_refiner` | the pilot approves: a Discord message to a member who refines for others |
+| `industry` | `place_industry_order` | the pilot approves: a new order, or the campaign of one. For `industry.order.submit` (Supply chiefs) and `industry.order.submit.produced` (the Market group, only what we produce) |
+| `industry` | `cancel_industry_order` | the pilot approves: their own order, or for order managers anyone's, with a message to its owner and builders |
 | `tribes` | `set_group_channel` | the Discord channel a tribe group's pings, posts and events go to |
 | any | `get_rules` | nothing: the limits, and each action's mode and questions |
 | any | `list_requests`, `send_request`, `withdraw_request` | the pilot's draft and requests: read them, send the draft, take one back |
@@ -148,6 +153,9 @@ change them on the site (`affiliations_editor`), what market hubs keep in stock 
 Some things in industry and trade stay on the site: marking a job delivered, settling or paying anything, finishing or deleting a build
 plan, deleting a fitting buy order, volume discounts on LP, and adding an item to buyback. The site has no way to hand a job back, so
 `take_industry_work` says so before it takes one.
+
+What a pilot approves shows the price, and approving works it out again (`order_tools.py`): when a price or the stock moved, nothing
+is ordered and the assistant asks again. A fit for each hull, a margin and a limit for each pilot are for the site's order form.
 
 **An area has a second switch, "Changes"**, in the same Django admin list. It starts off, so switching an area on lets assistants read
 it and no more. Both must be on for its tools here.

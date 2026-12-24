@@ -304,6 +304,61 @@ def _order_character(order_character: EveCharacter | None, user):
     return primary.character_id, primary.character_name
 
 
+def _check_pending_purchases(user) -> None:
+    """Raise when this pilot already has as many as they may."""
+    if (
+        BuybackPurchaseOrder.objects.filter(
+            created_by=user, status=BuybackPurchaseOrder.Status.PENDING
+        ).count()
+        >= MAX_PENDING_ORDERS_PER_USER
+    ):
+        raise PurchaseOrderError(
+            "You already have "
+            f"{MAX_PENDING_ORDERS_PER_USER} pending purchases. "
+            "Finish or cancel one first."
+        )
+
+
+def _check_fill(fill: PurchaseFill) -> None:
+    """Raise unless this fill can be ordered now."""
+    if not fill.picks:
+        raise PurchaseOrderError("Buyback has nothing that matches that list.")
+    if any(pick.unit_price is None for pick in fill.picks):
+        raise PurchaseOrderError(
+            "Could not price every hangar line. Try again later."
+        )
+    if fill.contract_total <= 0:
+        raise PurchaseOrderError("Contract total must be positive.")
+
+    remaining = remaining_sale_quantities()
+    for pick in fill.picks:
+        if remaining.get(pick.type_id, 0) < pick.quantity:
+            raise PurchaseOrderError(
+                "That stock is no longer available. Refresh and try again."
+            )
+
+
+def price_purchase(
+    user,
+    paste: str,
+    *,
+    character: EveCharacter | None = None,
+    facility_key: str | None = None,
+    use_reprocessing_implants: bool = False,
+) -> PurchaseFill:
+    """What this pilot would order now, or raise why they can't."""
+    _check_pending_purchases(user)
+    fill = fill_purchase(
+        paste,
+        settings=EveBuybackSettings.load(),
+        character=character,
+        facility_key=facility_key,
+        use_reprocessing_implants=use_reprocessing_implants,
+    )
+    _check_fill(fill)
+    return fill
+
+
 def create_purchase_order(
     *,
     user,
@@ -325,42 +380,13 @@ def create_purchase_order(
             raise PurchaseOrderError("source must be planner or stockpile")
 
         _lock_hangar_sales()
-        if (
-            BuybackPurchaseOrder.objects.filter(
-                created_by=user, status=BuybackPurchaseOrder.Status.PENDING
-            ).count()
-            >= MAX_PENDING_ORDERS_PER_USER
-        ):
-            raise PurchaseOrderError(
-                "You already have "
-                f"{MAX_PENDING_ORDERS_PER_USER} pending purchases. "
-                "Finish or cancel one first."
-            )
-        settings = EveBuybackSettings.load()
-        fill = fill_purchase(
+        fill = price_purchase(
+            user,
             paste,
-            settings=settings,
             character=character,
             facility_key=facility_key,
             use_reprocessing_implants=use_reprocessing_implants,
         )
-        if not fill.picks:
-            raise PurchaseOrderError(
-                "Buyback has nothing that matches that list."
-            )
-        if any(pick.unit_price is None for pick in fill.picks):
-            raise PurchaseOrderError(
-                "Could not price every hangar line. Try again later."
-            )
-        if fill.contract_total <= 0:
-            raise PurchaseOrderError("Contract total must be positive.")
-
-        remaining = remaining_sale_quantities()
-        for pick in fill.picks:
-            if remaining.get(pick.type_id, 0) < pick.quantity:
-                raise PurchaseOrderError(
-                    "That stock is no longer available. Refresh and try again."
-                )
 
         character_id, character_name = _order_character(character, user)
         order = BuybackPurchaseOrder.objects.create(
