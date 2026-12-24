@@ -14,18 +14,23 @@ from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveMarketPrice, EveType
 
 from discord.models import DiscordUser
+from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import (
+    EveAlliance,
     EveCharacter,
     EveCharacterAsset,
     EveCharacterSyncState,
+    EveCorporation,
     EveLocation,
 )
+from idle_assets.models import AssetAsk, AssetOrganizer
 from industry.models import CharacterStock
 from market.models import FittingBuyOrder, FittingBuyOrderItem
 
 HOARDER_ID = 38800
 CHARACTER_ID = 388000
+CORPORATION_ID = 98003880
 MILLION = 1_000_000
 
 HEK, DAL, FRARN, UNREADABLE = (
@@ -103,19 +108,69 @@ def _types(rows: dict, category_id: int, category_name: str) -> None:
         )
 
 
-def seed_idle_assets(buyer: User) -> User:
-    hoarder = User.objects.create(
-        id=HOARDER_ID, username="Hoarder", is_superuser=True
+def _pilot(number: int, name: str, corporation: EveCorporation):
+    """A superuser with a main: nobody else gets into the pages, or a message
+    about them, while they are hidden."""
+    user = User.objects.create(
+        id=HOARDER_ID + number, username=name, is_superuser=True
     )
     DiscordUser.objects.create(
-        id=900000000000000000 + hoarder.id,
-        user=hoarder,
-        discord_tag="Hoarder#0",
+        id=900000000000000000 + user.id, user=user, discord_tag=f"{name}#0"
     )
     character = EveCharacter.objects.create(
-        character_id=CHARACTER_ID, character_name="Hoarder Pilot", user=hoarder
+        character_id=CHARACTER_ID + number,
+        character_name=f"{name} Pilot",
+        user=user,
+        corporation_id=corporation.corporation_id,
+        alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
     )
-    set_primary_character(hoarder, character)
+    set_primary_character(user, character)
+    return user, character
+
+
+def _own(character: EveCharacter, ship: str, location_id: int, count: int):
+    for number in range(count):
+        EveCharacterAsset.objects.create(
+            character=character,
+            type_id=SHIPS[ship][0],
+            type_name=SHIPS[ship][1],
+            item_id=character.character_id * 1000
+            + location_id % 10 * 100
+            + SHIPS[ship][0] % 10 * 10
+            + number,
+            location_id=location_id,
+            location_name="",
+            root_location_id=location_id,
+            here_since=timezone.now(),
+        )
+
+
+def _others(corporation: EveCorporation, hoarder: User) -> None:
+    """Pilots for the Corporation and Alliance tabs."""
+    for number, name in enumerate(("Stasher", "Keeper"), start=1):
+        _, character = _pilot(number, name, corporation)
+        _own(character, "revelation", FRARN, number)
+        _own(character, "typhoon", DAL, 1)
+        CharacterStock.objects.create(
+            character=character,
+            location_id=HEK,
+            type_id=MODULES["neut"][0],
+            quantity=20,
+        )
+    AssetOrganizer.objects.create(user_id=HOARDER_ID + 1, added_by=hoarder)
+
+
+def seed_idle_assets(buyer: User) -> User:
+    corporation = EveCorporation.objects.create(
+        corporation_id=CORPORATION_ID,
+        name="E2E Hoarders",
+        ticker="E2EH",
+        alliance=EveAlliance.objects.get(
+            alliance_id=MINMATAR_FLEET_ALLIANCE_ID
+        ),
+    )
+    hoarder, character = _pilot(0, "Hoarder", corporation)
+    corporation.directors.add(character)
     EveCharacterSyncState.objects.create(
         character=character,
         section="assets",
@@ -161,4 +216,15 @@ def seed_idle_assets(buyer: User) -> User:
             type_id=type_id,
             quantity=have,
         )
+    _others(corporation, hoarder)
+    AssetAsk.objects.create(
+        pilot=hoarder,
+        asked_by=buyer,
+        kind=AssetAsk.Kind.SHIP,
+        type_id=SHIPS["revelation"][0],
+        type_name=SHIPS["revelation"][1],
+        count=1,
+        from_location_id=FRARN,
+        note="Dread fleet on Saturday. I can light the cynos.",
+    )
     return hoarder

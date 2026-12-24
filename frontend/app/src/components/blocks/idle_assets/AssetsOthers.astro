@@ -1,0 +1,63 @@
+---
+/** Assets › Corporation and Alliance: idle capitals, doctrine ships or fitting items of other pilots. */
+import type { OthersAssets } from '@helpers/assets_others'
+
+interface Props {
+    assets: OthersAssets;
+}
+
+const { assets } = Astro.props
+const { scope, view, capitals, pilots, ships, items } = assets
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { ASSET_VIEWS, capital_rows, doctrine_ship_rows, needed_item_rows } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { sneak_picture } from '@helpers/sneak'
+import { counted, fill } from '@helpers/text'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import AssetsPilots from '@components/blocks/idle_assets/AssetsPilots.astro'
+import AssetsRoot from '@components/blocks/idle_assets/AssetsRoot.astro'
+import AssetsRows from '@components/blocks/idle_assets/AssetsRows.astro'
+
+const rows = capitals ? capital_rows(capitals, t) : ships ? doctrine_ship_rows(ships, t) : items ? needed_item_rows(items, t) : []
+const heading = capitals
+    ? fill(t(scope === 'corporation' ? 'assets_page.our_capitals_idle' : 'assets_page.capitals_idle'), {
+        idle: number_thousand_separator(capitals.idle),
+        total: number_thousand_separator(capitals.total),
+    })
+    : ships ? counted(t, 'assets_page.ships_far', ships.far) : t('assets_page.buy_ours')
+const nothing = capitals ? capitals.idle === 0 : rows.length === 0
+const nothing_title = t(capitals ? 'assets_page.no_capitals' : ships ? 'assets_page.no_far_ships' : 'assets_page.no_items')
+const stagings = capitals?.stagings ?? ships?.stagings ?? []
+---
+
+<AssetsRoot>
+    <ChipGroup aria_label={t('assets_page.view.label')} wrap>
+        {ASSET_VIEWS.map((name) =>
+            <FilterChip href={translatePath(`/assets/${scope}/${name === 'capitals' ? '' : `?view=${name}`}`)} active={name === view}>{t(`assets_page.view.${name}`)}</FilterChip>
+        )}
+    </ChipGroup>
+    {nothing
+        ? <EmptyState title={nothing_title}><img slot="picture" {...sneak_picture('coffee')} /></EmptyState>
+        : <section class="[ assets-others ]" aria-labelledby="assets-others">
+            <h2 id="assets-others">{heading}</h2>
+            {pilots
+                ? <AssetsPilots pilots={pilots} scope={scope} view={view} stagings={stagings} />
+                : <AssetsRows rows={rows} heading={t(capitals ? 'assets_page.col.where' : ships ? 'assets_page.col.ship' : 'assets_page.col.item')} label={heading} scope={scope} view={view} places={Boolean(capitals)} />
+            }
+        </section>
+    }
+</AssetsRoot>
+
+<style lang="scss">
+    .assets-others {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+</style>

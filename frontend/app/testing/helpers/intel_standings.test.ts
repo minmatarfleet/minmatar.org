@@ -11,6 +11,7 @@ import {
     RULES,
     decided_line,
     default_audience,
+    group_lines,
     other_groups,
     parse_group_ref,
     parse_record_kind,
@@ -66,6 +67,16 @@ describe('the lines on a group card', () => {
         expect(staging_line(enemy(), true, t)).toBe('Staging not known')
         expect(staging_line(enemy(), false, t)).toBe('')
         expect(staging_line({ standing: 'friend', stagings: [] }, true, t)).toBe('')
+    })
+
+    it('lead with what we talk about, and leave out where they stage', () => {
+        const group = { kind: 'alliance' as const, id: 1, name: 'Quiet Orbit', standing: 'developing' as const, agreements: [], stagings: ['Tama'], structures: 1 }
+        const lines = (fields: object) => group_lines({ ...group, talking_about: '', ...fields }, true, t, 'en')
+        expect(lines({})).toEqual(['Stages in Tama', '1 structure'])
+        expect(lines({ talking_about: 'fees, $& and docking' })).toEqual(['Talking about fees, $& and docking', '1 structure'])
+        const agreements = [{ agreement: 'non_aggression' as const, until: null }]
+        expect(lines({ agreements })).toEqual(['Non-aggression pact', '1 structure'])
+        expect(lines({ agreements, talking_about: 'docking' })).toEqual(['Talking about docking', 'Non-aggression pact', '1 structure'])
     })
 
     it('count structures, and say nothing for none', () => {

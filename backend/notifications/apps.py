@@ -12,6 +12,7 @@ class NotificationsConfig(AppConfig):
         from notifications.types import (  # noqa: F401
             agent,
             assistants,
+            assets,
             campaigns,
             community,
             corporations,

@@ -1,7 +1,8 @@
 # Idle assets
 
 Ships and fitting items pilots own and nobody uses (issue #3880, [design](design/idle-assets/README.md)). Built so far: a pilot's own pages,
-`/assets/` (Idle) and `/assets/everything/`. What organizers, CEOs and directors see, and Freight Exports, come in later pull requests.
+`/assets/` (Idle) and `/assets/everything/`; `/assets/corporation/`, `/assets/alliance/` and `/assets/settings/` for leaders, organizers and superusers. Freight
+Exports come in a later pull request.
 
 ## Hidden for now
 
@@ -23,18 +24,50 @@ Django admin. The older `/account/` asset pages stay as they are.
 
 Corvettes, capsules and shuttles are left out of Idle.
 
-**Keep mine to myself** (`PrivateAssets`) is for the pilot's own choice of who may see where their ships are. It already leaves them out of the list of
-pilots who own a ship a private fleet needs (`fleets/helpers/ship_targets.py`) and out of how many of the pilots an FC is about to invite own one, and what comes next here must leave them out too, totals included.
-Superusers still see it, and the page says so. The older character
-assets view doesn't ask it yet: CEOs and directors with `characters.view_staff` still see every ship of their pilots there. **Settle that before
-`idle_assets.view` gets a group.** Checks a pilot asks for themselves, such as applying to a tribe, still read their ships.
+**Keep mine to myself** (`PrivateAssets`) is for the pilot's own choice of who may see where their ships are. It leaves them out of Corporation and Alliance, totals included, and of
+the list of pilots who own a ship a private fleet needs (`fleets/helpers/ship_targets.py`) and out of how many of the pilots an FC is about to invite own one.
+Superusers still see it, and the page says so. The older character assets view doesn't ask it yet: CEOs and directors with
+`characters.view_staff` still see every ship of their pilots there. **Settle that before `idle_assets.view` gets a group.** Checks a pilot asks for themselves, such as applying to a tribe, still read their ships.
+
+## Who sees other pilots' assets
+
+`scope_for(user, "corporation" | "alliance")` (`backend/idle_assets/helpers/scopes.py`) says what a person may see, on every request; without a scope every endpoint answers the
+same 404 as for something that doesn't exist. Every list, total and ask is worked out inside that scope, so an id from the browser can't reach past it.
+
+| | |
+| --- | --- |
+| Corporation | CEOs and directors, for the corporations they lead, while that character is still a member. Never the feature `characters.view_staff` |
+| Alliance | Organizers (`AssetOrganizer`) whose main is in the alliance, and superusers. Superusers edit the list at `/assets/settings/`. It is a list, not a Discord role's group, so nobody gets in by being given a role |
+| Left out, totals too | Private pilots, supercarriers and titans (superusers see both), pilots who left, ships in asset safety, and ships in the system of a deployment the viewer may not know about |
+| Capitals | By place, with how many haven't flown for 90 days |
+| Doctrine ships | Idle doctrine hulls away from every staging the viewer knows |
+| Items | What draft fitting orders still need and pilots have where we build, never for the pilot's own order |
+
+## Asking pilots
+
+`POST /api/idle-assets/{scope}/asks` looks every pilot, kind and place up in what the sender may see (`backend/idle_assets/helpers/asks.py`). A pilot is asked about the same pile once in 30
+days, three times a week at most by everyone together, and one person can ask 60 a day. While the pages are hidden, pilots who can't open them get no message.
+
+The message goes out as `assets.ship_ask` or `assets.item_ask` (`notify_user`, so a pilot can turn it off). It names the ship but never where it is, or which staging
+it should go to: Discord isn't ours. A note that names either is refused. The page tells the pilot both. **I'll move it** and **Keep it there** answer in Discord; **I'll sell it** opens the page. The sender
+sees the answer next to the pilot's name.
+
+## Kept out of analytics and error reports
+
+`AssetsRoot.astro` and the dialogs carry `ph-no-capture`, so PostHog records no click there; `analytics_redact.js` takes `pilot=` out of every address.
+`scrub_whereabouts` (`backend/app/monitoring.py`) drops local variables and the request body from errors under `/api/idle-assets` or in `idle_assets`.
+
+## The record
+
+`AssetsRecord` keeps who opened the names behind a list, who asked how many pilots about what, and who added or removed an organizer. It never says which pilot
+has a ship where. Only superusers can read it, in the Django admin.
 
 ## How it works
 
 - Analytics (`frontend/app/public/js/analytics_redact.js`) records no clicks on these pages, and drops the pilot, ship and system from the jump
   planner's and freight calculator's addresses.
 - `backend/idle_assets/helpers/` has the ships with when they were last flown and the doctrine hulls (`ships.py`), the places, the items, and what a
-  pilot's pages show (`mine.py`). There is one file per endpoint under `/api/idle-assets`. Answers are worked out per request from the signed-in user
+  pilot's pages show (`mine.py`) or other people see (`others.py`). There is one file per endpoint under `/api/idle-assets`. Answers are worked out per request from the signed-in user
   and never cached.
 - The asset sync (`eveonline/helpers/characters/assets.py`) keeps four more things per ship: `root_location_id`, the station or structure it lies in;
   `in_asset_safety`; `quantity`, because packaged ships stack; and `here_since`, when the site first saw it there. ESI has no such date, so it starts with the first

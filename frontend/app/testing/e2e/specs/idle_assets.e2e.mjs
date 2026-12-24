@@ -3,6 +3,9 @@ import { assert, test } from '../harness.mjs'
 // Seeded by backend/app/management/commands/_idle_assets.py.
 const IDLE = '/assets/'
 const EVERYTHING = '/assets/everything/'
+const CORPORATION = '/assets/corporation/'
+const ALLIANCE = '/assets/alliance/'
+const SETTINGS = '/assets/settings/'
 
 /** For the pull request: `E2E_SHOTS=/tmp/shots`. */
 const shot = async (page, name) => {
@@ -69,8 +72,77 @@ test('Assets: keep mine to myself is saved', async ({ visit }) => {
 
 test('Assets: nobody else gets in, by the page or by the partial', async ({ visit }) => {
     const { page } = await visit('member', '/')
-    for (const path of [IDLE, EVERYTHING]) assert.equal((await page.request.get(path)).status(), 403)
-    const body = await (await page.request.get('/partials/assets_component/?tab=everything')).text()
-    assert.doesNotMatch(body, /id="assets" class/)
+    for (const path of [IDLE, EVERYTHING, CORPORATION, ALLIANCE, SETTINGS]) assert.equal((await page.request.get(path)).status(), 403)
+    for (const partial of ['assets_component/?tab=everything', 'assets_component/?tab=alliance', 'assets_pilots_component/?scope=alliance&view=capitals', 'assets_organizers_component/']) {
+        const body = await (await page.request.get(`/partials/${partial}`)).text()
+        assert.doesNotMatch(body, /id="assets" class|Hoarder|Stasher|Revelation/, partial)
+    }
     assert.equal(await page.locator('a[href*="/assets/"]').count(), 0, 'nothing links to a hidden page')
+})
+
+for (const width of ['desktop', 'phone']) {
+    test(`Assets: an organizer asks the pilots in one place (${width})`, async ({ visit }) => {
+        const { page } = await visit('hoarder', ALLIANCE, { width })
+        await page.getByRole('heading', { name: /capitals haven’t flown in 90 days/ }).waitFor()
+        await page.getByRole('button', { name: 'Frarn', exact: true }).click()
+        await page.getByText('Keeper Pilot').first().waitFor()
+        await shot(page, `${width}-alliance`)
+        await fits(page)
+        // Each width asks another pilot: nobody is asked twice in a month.
+        const name = width === 'desktop' ? 'Keeper' : 'Stasher'
+        for (const box of await page.locator('.assets-pilots input:checked').all()) await box.dispatchEvent('click')
+        await page.getByRole('checkbox', { name: new RegExp(`^Ask ${name} Pilot`) }).dispatchEvent('click')
+        await page.getByRole('button', { name: 'Ask 1 pilot', exact: true }).click()
+        await page.getByRole('heading', { name: 'Ask 1 pilot in Frarn' }).waitFor()
+        await shot(page, `${width}-ask`)
+        await page.getByRole('button', { name: 'Send on Discord' }).click()
+        await page.getByText('1 pilot asked.').waitFor()
+        await page.locator('.assets-pilots li', { hasText: `${name} Pilot` }).getByText('Asked', { exact: true }).waitFor()
+        await shot(page, `${width}-asked`)
+    })
+
+    test(`Assets: doctrine ships, items and one corporation (${width})`, async ({ visit }) => {
+        const { page } = await visit('hoarder', `${ALLIANCE}?view=doctrine-ships`, { width })
+        await page.getByRole('button', { name: 'Typhoon', exact: true }).click()
+        await page.getByText('1 in Dal').first().waitFor()
+        await shot(page, `${width}-doctrine`)
+        await fits(page)
+        await page.goto(new URL(`${ALLIANCE}?view=items`, page.url()).href)
+        await page.getByRole('button', { name: 'Heavy Energy Neutralizer II' }).click()
+        await page.getByRole('button', { name: 'Ask 3 pilots for 58' }).waitFor()
+        await shot(page, `${width}-items`)
+        await fits(page)
+        await page.goto(new URL(CORPORATION, page.url()).href)
+        await page.getByRole('heading', { name: /of our \d+ capitals/ }).waitFor()
+        await shot(page, `${width}-corporation`)
+        await fits(page)
+    })
+}
+
+test('Assets: the pilot answers what they are asked', async ({ visit }) => {
+    const { page } = await visit('hoarder', IDLE, { width: 'desktop' })
+    const asked = page.getByRole('region', { name: 'Asked of you' })
+    await asked.getByRole('heading', { name: 'Can you bring your Revelation to staging?' }).waitFor()
+    await asked.getByRole('button', { name: 'I’ll move it' }).click()
+    await page.getByText('Thanks. Fleet Commander sees your answer.').waitFor()
+    await page.reload()
+    assert.equal(await page.getByRole('region', { name: 'Asked of you' }).count(), 0)
+})
+
+test('Assets: a superuser adds and removes an organizer', async ({ visit }) => {
+    const { page } = await visit('hoarder', SETTINGS, { width: 'desktop' })
+    await page.getByText('Stasher Pilot').waitFor()
+    const name = page.getByRole('textbox', { name: 'Pilot name' })
+    await name.fill('Nobody At All')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByText('No pilot of ours has a main with that name.').waitFor()
+    await name.fill('keeper pilot')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    const row = page.locator('.assets-settings li', { hasText: 'Keeper Pilot' })
+    await row.waitFor()
+    await shot(page, 'settings')
+    await row.getByRole('button').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
+    await row.waitFor({ state: 'detached' })
+    assert.equal(await page.getByText('Stasher Pilot').isVisible(), true)
 })

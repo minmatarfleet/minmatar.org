@@ -18,6 +18,7 @@ FEATURE_LABELS: dict[str, str] = {
     "recruitment": "Recruitment",
     "freight": "Freight",
     "jumps": "Jump planner",
+    "assets": "Assets",
     "market": "Market",
 }
 
@@ -35,6 +36,7 @@ FEATURE_COLORS: dict[str, int] = {
     "recruitment": 0xF1D9A0,  # fleet yellow
     "freight": 0xC45C26,  # Minmatar-ish orange
     "jumps": 0xB91C1C,  # fleet red
+    "assets": 0xB91C1C,  # fleet red
     "market": 0xC45C26,  # Minmatar-ish orange
 }
 

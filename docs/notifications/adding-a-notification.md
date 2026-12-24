@@ -29,6 +29,7 @@ MY_TYPE = register(
         ask_helpful=False,  # True: a "Was this helpful?" button on Discord DMs
         ask_yes_no=False,  # True: the DM is a question with Yes / No buttons
         ask_form=False,  # True: an Answer button opens the payload's `form`
+        needs_feature="",  # A pilot feature: others don't see the type in their preferences
     )
 )
 ```

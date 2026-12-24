@@ -3,7 +3,7 @@
  * The Affiliations list: groups by standing, or on the first day the sides
  * of a campaign to start from.
  */
-import type { IntelStandingGroup, IntelStandings } from '@dtypes/api.minmatar.org'
+import type { IntelStandings } from '@dtypes/api.minmatar.org'
 
 interface Props {
     standings:  IntelStandings;
@@ -17,7 +17,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import { intel_entity_image } from '@helpers/intel_affiliations'
-import { STANDINGS, agreements_line, staging_line, standing_group_path, structures_line } from '@helpers/intel_standings'
+import { STANDINGS, group_lines, standing_group_path } from '@helpers/intel_standings'
 import { sneak_picture } from '@helpers/sneak'
 
 const SHOWN = 6
@@ -28,7 +28,6 @@ const sections = STANDINGS
 const sides = (['friend', 'enemy'] as const)
     .map((standing) => ({ standing, groups: campaign?.groups.filter((group) => group.standing === standing) ?? [] }))
     .filter((side) => side.groups.length > 0)
-const lines = (group: IntelStandingGroup) => [agreements_line(group.agreements, t, lang) || staging_line(group, can_edit, t), structures_line(group.structures, t)].filter(Boolean)
 
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -55,7 +54,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="96" height="96" loading="lazy" />
                             <span class="[ standing-card__text ]">
                                 <strong>{group.name}</strong>
-                                {lines(group).map((line) => <small>{line}</small>)}
+                                {group_lines(group, can_edit, t, lang).map((line) => <small>{line}</small>)}
                             </span>
                         </a>
                     </li>

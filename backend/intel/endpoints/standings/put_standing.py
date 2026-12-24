@@ -52,10 +52,14 @@ def put_standing(request, kind: str, eve_id: int, payload: StandingRequest):
             )
         if problem := main_alliance_problem(entity, main):
             return 400, ErrorResponse(detail=problem)
+    defaults = {"standing": payload.standing, "set_by": request.user}
+    if payload.standing != IntelStanding.Standing.DEVELOPING:
+        defaults["talking_about"] = ""
+    elif payload.talking_about is not None:
+        defaults["talking_about"] = " ".join(payload.talking_about.split())
     with transaction.atomic():
         IntelStanding.objects.update_or_create(
-            entity=entity,
-            defaults={"standing": payload.standing, "set_by": request.user},
+            entity=entity, defaults=defaults
         )
         if not keep:
             set_main_alliance(entity, main, request.user)

@@ -2,7 +2,8 @@
 /**
  * A change on a group's page (pages/intel/affiliations/[kind]/[eve_id].astro).
  *
- * POST ?kind&eve_id  action=standing (standing, main_alliance), remove, read,
+ * POST ?kind&eve_id  action=standing (standing, main_alliance,
+ *                    talking_about), remove, read,
  *                    save or save_another (kind and its fields; record_id to
  *                    change one), delete or end (record_id), decide (affiliation_id,
  *                    status), recommend (key, verdict), undo (decision_id).
@@ -59,7 +60,11 @@ if (Astro.request.method === 'POST') {
     try {
         if (action === 'standing') {
             if (!standing) refusal = t('intel.standings.pick_standing')
-            else await set_standing(auth_token, kind, eve_id, { standing, main_alliance: form_text(form, 'main_alliance') })
+            else await set_standing(auth_token, kind, eve_id, {
+                standing,
+                main_alliance: form_text(form, 'main_alliance'),
+                talking_about: form_text(form, 'talking_about'),
+            })
         } else if (action === 'remove') {
             await remove_standing(auth_token, kind, eve_id)
             return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/intel/affiliations/') } })

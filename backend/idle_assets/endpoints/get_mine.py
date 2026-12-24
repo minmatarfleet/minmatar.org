@@ -4,7 +4,7 @@ from ninja import Router
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from freight.ships.rules import assets_seen
-from idle_assets.endpoints.common import hangar_row, is_private
+from idle_assets.endpoints.common import ask_rows, hangar_row, is_private
 from idle_assets.endpoints.schemas import (
     AssetKind,
     AssetToBring,
@@ -15,6 +15,7 @@ from idle_assets.endpoints.schemas import (
 from idle_assets.helpers.access import denied
 from idle_assets.helpers.items import needed_items
 from idle_assets.helpers.mine import idle_ships
+from idle_assets.models import AssetOrganizer
 from industry.helpers.freight_costs import eve_type_volume_m3
 
 router = Router(tags=["Idle assets"])
@@ -41,6 +42,8 @@ def get_mine(request):
     return IdleAssetsResponse(
         assets_seen=assets_seen(request.user),
         private=is_private(request.user),
+        organizers=AssetOrganizer.objects.count(),
+        asks=ask_rows(request.user),
         bring=[
             AssetToBring(
                 type_id=card.ship.type_id,

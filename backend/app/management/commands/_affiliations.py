@@ -120,7 +120,10 @@ def _kills_read(entity: IntelEntity) -> None:
 def seed_standings(admin: User, fc: User) -> None:
     friend = _group(FRIEND, "Harbor Lights", "friend")
     _group(FRENEMY, "Copper Wake", "frenemy")
-    _group(DEVELOPING, "Quiet Orbit", "developing")
+    developing = _group(DEVELOPING, "Quiet Orbit", "developing")
+    IntelStanding.objects.filter(entity=developing).update(
+        talking_about="docking in Huola"
+    )
     enemy = _group(ENEMY, "Glass Lantern", "enemy")
     pet = _group(PET, "Little Lantern")
     _group(UNSAVED, "Lantern Choir")

@@ -48,7 +48,7 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 
 `/intel/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
 
-- **Standing** (`IntelStanding`): one per alliance or corporation: friend, frenemy, developing, enemy or neutral.
+- **Standing** (`IntelStanding`): one per alliance or corporation: friend, frenemy, developing, enemy or neutral. A developing one can say what we're talking about (`talking_about`): one line under its name in the list, read by everyone in the alliance. It has no audience of its own, so anything secret goes in a note. Any other standing clears it.
 - **Record** (`IntelRecord`): a structure, staging, ship cache, agreement, contact or note about a group. Every record says who can see it.
 - **Structures** on a group's page also include what pilots reported to the structure list (`EveStructure`), matched on the owner's name.
 - **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.

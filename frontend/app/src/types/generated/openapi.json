@@ -1621,6 +1621,10 @@
             "title": "Hangars",
             "type": "array"
           },
+          "organizers": {
+            "title": "Organizers",
+            "type": "integer"
+          },
           "private": {
             "title": "Private",
             "type": "boolean"
@@ -1629,6 +1633,7 @@
         "required": [
           "assets_seen",
           "private",
+          "organizers",
           "hangars"
         ],
         "title": "AllAssetsResponse",
@@ -2387,6 +2392,163 @@
         "title": "AskRefinerRequestSchema",
         "type": "object"
       },
+      "AssetAskAnswerRequest": {
+        "properties": {
+          "answer": {
+            "enum": [
+              "moving",
+              "selling",
+              "keeping"
+            ],
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "AssetAskAnswerRequest",
+        "type": "object"
+      },
+      "AssetAskRequest": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "ship",
+              "item"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Note",
+            "type": "string"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/AssetPileKey"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Pilots",
+            "type": "array"
+          },
+          "to_location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Location Id"
+          }
+        },
+        "required": [
+          "kind",
+          "pilots"
+        ],
+        "title": "AssetAskRequest",
+        "type": "object"
+      },
+      "AssetAskResponse": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asked",
+          "skipped"
+        ],
+        "title": "AssetAskResponse",
+        "type": "object"
+      },
+      "AssetAskRow": {
+        "description": "Somebody asks the pilot for this.",
+        "properties": {
+          "asked_by": {
+            "title": "Asked By",
+            "type": "string"
+          },
+          "asked_by_id": {
+            "title": "Asked By Id",
+            "type": "integer"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From System"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "ship",
+              "item"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "to_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To System"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "type_id",
+          "type_name",
+          "count",
+          "from_system",
+          "to_system",
+          "note",
+          "asked_by_id",
+          "asked_by"
+        ],
+        "title": "AssetAskRow",
+        "type": "object"
+      },
       "AssetCharacter": {
         "properties": {
           "character_id": {
@@ -2476,6 +2638,154 @@
         "title": "AssetKind",
         "type": "object"
       },
+      "AssetOrganizerRequest": {
+        "properties": {
+          "pilot_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Pilot Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pilot_name"
+        ],
+        "title": "AssetOrganizerRequest",
+        "type": "object"
+      },
+      "AssetOrganizerRow": {
+        "properties": {
+          "pilot_id": {
+            "title": "Pilot Id",
+            "type": "integer"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "pilot_id",
+          "pilot_name"
+        ],
+        "title": "AssetOrganizerRow",
+        "type": "object"
+      },
+      "AssetPileKey": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "type_id",
+          "location_id"
+        ],
+        "title": "AssetPileKey",
+        "type": "object"
+      },
+      "AssetPilot": {
+        "description": "One pilot's pile of one kind in one place. The first three are what an\nask sends back.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "",
+                  "moving",
+                  "selling",
+                  "keeping"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "last_flown": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Flown"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "pilot_id": {
+            "title": "Pilot Id",
+            "type": "integer"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "type_id",
+          "location_id",
+          "pilot_id",
+          "pilot_name",
+          "type_name",
+          "count",
+          "system_name",
+          "last_flown",
+          "answer"
+        ],
+        "title": "AssetPilot",
+        "type": "object"
+      },
       "AssetPlace": {
         "properties": {
           "location_id": {
@@ -2511,6 +2821,24 @@
           "station"
         ],
         "title": "AssetPlace",
+        "type": "object"
+      },
+      "AssetStaging": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name"
+        ],
+        "title": "AssetStaging",
         "type": "object"
       },
       "AssetSummary": {
@@ -2620,6 +2948,30 @@
           "worth"
         ],
         "title": "AssetToBring",
+        "type": "object"
+      },
+      "AssetsAccessResponse": {
+        "description": "Which tabs the viewer has besides their own two.",
+        "properties": {
+          "alliance": {
+            "title": "Alliance",
+            "type": "boolean"
+          },
+          "corporation": {
+            "title": "Corporation",
+            "type": "boolean"
+          },
+          "settings": {
+            "title": "Settings",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "corporation",
+          "alliance",
+          "settings"
+        ],
+        "title": "AssetsAccessResponse",
         "type": "object"
       },
       "AssetsPrivacyRequest": {
@@ -12666,6 +13018,48 @@
         ],
         "title": "CapitalOrder",
         "type": "string"
+      },
+      "CapitalsPlace": {
+        "properties": {
+          "carriers": {
+            "title": "Carriers",
+            "type": "integer"
+          },
+          "dreadnoughts": {
+            "title": "Dreadnoughts",
+            "type": "integer"
+          },
+          "force_auxiliaries": {
+            "title": "Force Auxiliaries",
+            "type": "integer"
+          },
+          "idle": {
+            "title": "Idle",
+            "type": "integer"
+          },
+          "place": {
+            "$ref": "#/components/schemas/AssetPlace"
+          },
+          "supers": {
+            "title": "Supers",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "dreadnoughts",
+          "carriers",
+          "force_auxiliaries",
+          "supers",
+          "idle",
+          "total"
+        ],
+        "title": "CapitalsPlace",
+        "type": "object"
       },
       "CappedPilot": {
         "description": "A pilot skipped because they had their fleet invite this week.",
@@ -23470,6 +23864,37 @@
         "title": "DoctrineShipResponse",
         "type": "object"
       },
+      "DoctrineShipRow": {
+        "properties": {
+          "at": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "At",
+            "type": "array"
+          },
+          "elsewhere": {
+            "title": "Elsewhere",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "at",
+          "elsewhere"
+        ],
+        "title": "DoctrineShipRow",
+        "type": "object"
+      },
       "DoctrineSkillPlans": {
         "properties": {
           "academy": {
@@ -28302,6 +28727,35 @@
           "reprocessing"
         ],
         "title": "FacilitySummarySchema",
+        "type": "object"
+      },
+      "FarDoctrineShipsResponse": {
+        "properties": {
+          "far": {
+            "title": "Far",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/DoctrineShipRow"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "stagings": {
+            "items": {
+              "$ref": "#/components/schemas/AssetStaging"
+            },
+            "title": "Stagings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "far",
+          "stagings",
+          "ships"
+        ],
+        "title": "FarDoctrineShipsResponse",
         "type": "object"
       },
       "FeaturePreferencesSchema": {
@@ -38510,6 +38964,11 @@
             },
             "title": "Structures",
             "type": "array"
+          },
+          "talking_about": {
+            "description": "Only while developing.",
+            "title": "Talking About",
+            "type": "string"
           }
         },
         "required": [
@@ -38517,6 +38976,7 @@
           "id",
           "name",
           "standing",
+          "talking_about",
           "can_edit",
           "reading",
           "main_alliance",
@@ -40270,6 +40730,13 @@
       },
       "IdleAssetsResponse": {
         "properties": {
+          "asks": {
+            "items": {
+              "$ref": "#/components/schemas/AssetAskRow"
+            },
+            "title": "Asks",
+            "type": "array"
+          },
           "assets_seen": {
             "title": "Assets Seen",
             "type": "boolean"
@@ -40295,6 +40762,10 @@
             "title": "Items",
             "type": "array"
           },
+          "organizers": {
+            "title": "Organizers",
+            "type": "integer"
+          },
           "private": {
             "title": "Private",
             "type": "boolean"
@@ -40310,12 +40781,53 @@
         "required": [
           "assets_seen",
           "private",
+          "organizers",
+          "asks",
           "bring",
           "items",
           "item_contracts",
           "rest"
         ],
         "title": "IdleAssetsResponse",
+        "type": "object"
+      },
+      "IdleCapitalsResponse": {
+        "properties": {
+          "idle": {
+            "title": "Idle",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/CapitalsPlace"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "sees_supers": {
+            "title": "Sees Supers",
+            "type": "boolean"
+          },
+          "stagings": {
+            "items": {
+              "$ref": "#/components/schemas/AssetStaging"
+            },
+            "title": "Stagings",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "idle",
+          "total",
+          "sees_supers",
+          "places",
+          "stagings"
+        ],
+        "title": "IdleCapitalsResponse",
         "type": "object"
       },
       "ImageOut": {
@@ -54402,6 +54914,55 @@
           "isk"
         ],
         "title": "NeededAssetsContract",
+        "type": "object"
+      },
+      "NeededItemRow": {
+        "properties": {
+          "have": {
+            "title": "Have",
+            "type": "integer"
+          },
+          "need": {
+            "title": "Need",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "need",
+          "have",
+          "worth"
+        ],
+        "title": "NeededItemRow",
+        "type": "object"
+      },
+      "NeededItemsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NeededItemRow"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "NeededItemsResponse",
         "type": "object"
       },
       "NestedBreakdownNode": {
@@ -75704,6 +76265,11 @@
           "structures": {
             "title": "Structures",
             "type": "integer"
+          },
+          "talking_about": {
+            "description": "Only while developing.",
+            "title": "Talking About",
+            "type": "string"
           }
         },
         "required": [
@@ -75711,6 +76277,7 @@
           "id",
           "name",
           "standing",
+          "talking_about",
           "agreements",
           "stagings",
           "structures"
@@ -75770,6 +76337,19 @@
             ],
             "title": "Standing",
             "type": "string"
+          },
+          "talking_about": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What we talk about with a developing group. Everyone in the alliance reads it. Left out to keep it; any other standing clears it.",
+            "title": "Talking About"
           }
         },
         "required": [
@@ -115305,6 +115885,105 @@
         ]
       }
     },
+    "/api/idle-assets/access": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_access_get_access",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetsAccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Which Assets tabs the pilot has",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/asks/{ask_id}/answer": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_ask_answer_post_ask_answer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ask_id",
+            "required": true,
+            "schema": {
+              "title": "Ask Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetAskAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The pilot's answer to an ask",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
     "/api/idle-assets/mine": {
       "get": {
         "operationId": "idle_assets_endpoints_get_mine_get_mine",
@@ -115381,6 +116060,166 @@
         ]
       }
     },
+    "/api/idle-assets/organizers": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_organizers_get_organizers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetOrganizerRow"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Who organizes the alliance's idle assets",
+        "tags": [
+          "Idle assets"
+        ]
+      },
+      "post": {
+        "operationId": "idle_assets_endpoints_post_organizer_post_organizer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetOrganizerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a pilot an organizer",
+        "tags": [
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/organizers/{user_id}": {
+      "delete": {
+        "operationId": "idle_assets_endpoints_delete_organizer_delete_organizer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take a pilot off the organizers",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
     "/api/idle-assets/privacy": {
       "put": {
         "operationId": "idle_assets_endpoints_put_privacy_put_privacy",
@@ -115423,6 +116262,516 @@
           }
         ],
         "summary": "Keep the pilot's own assets to themselves, or not",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/asks": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_ask_post_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetAskResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ask pilots to bring a ship or sell an item",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/capitals": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_capitals_get_capitals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdleCapitalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Capitals by place, and how many nobody flies",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/capitals/pilots": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_capital_pilots_get_capital_pilots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetPilot"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whose capitals nobody flies, in one place or everywhere",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/doctrine-ships": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_doctrine_ships_get_doctrine_ships",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FarDoctrineShipsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Doctrine ships nobody flies, away from where we fly",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/doctrine-ships/{type_id}/pilots": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_doctrine_ship_pilots_get_doctrine_ship_pilots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "title": "Type Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetPilot"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Who has this doctrine ship too far away",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/items": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_needed_items_get_needed_items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeededItemsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Items our fitting orders need that pilots have",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/items/{type_id}/pilots": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_needed_item_pilots_get_needed_item_pilots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "title": "Type Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetPilot"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Who has this item",
         "tags": [
           "Idle assets",
           "Idle assets"

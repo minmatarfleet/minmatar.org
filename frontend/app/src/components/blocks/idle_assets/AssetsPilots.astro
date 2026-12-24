@@ -1,0 +1,295 @@
+---
+/** Whose they are, with a tick for each pilot to ask and what the asked ones answered. */
+import type { AssetPilot, AssetStaging } from '@dtypes/api.minmatar.org'
+import type { AssetsScope } from '@helpers/api.minmatar.org/idle_assets'
+import type { AssetsView } from '@helpers/idle_assets'
+
+interface Props {
+    pilots:     AssetPilot[];
+    scope:      AssetsScope;
+    view:       AssetsView;
+    /** Where ships can be asked to. */
+    stagings:   AssetStaging[];
+    /** The place or type they are listed under. Left out, each says its own place. */
+    id?:        number;
+    /** What our orders still need of an item. */
+    need?:      number;
+    /** What became of the ask just sent. */
+    message?:   string;
+    error?:     string;
+}
+
+const { pilots, scope, view, stagings, id, need, message, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { PILOTS_SHOWN, answer_text, ask_stagings, count_ships, flown_text, pile_key, ticked_pilots } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted, fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import SeedingTick from '@components/blocks/market_seeding/SeedingTick.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+
+const capitals = view === 'capitals'
+const items = view === 'items'
+const placed = capitals && !id
+const key = `${view}-${id ?? 'all'}`
+const to = items ? [] : ask_stagings(stagings, pilots)
+const can_ask = (items || to.length > 0) && pilots.some(({ answer }) => answer === null)
+const ticked = can_ask ? ticked_pilots(pilots, need, to[0]?.name) : []
+const shown = placed ? 8 : PILOTS_SHOWN + 1
+const more = pilots.length - shown
+const place = capitals && id ? pilots[0]?.system_name ?? t('assets_page.unknown_place') : ''
+
+// Alpine writes these with the number of ticked pilots, so they come as whole sentences.
+const words = (name: 'assets_page.ask' | 'assets_page.ask_for' | 'assets_page.ask_in', values = {}) =>
+    ({ one: fill(t(`${name}_one`), values), many: fill(t(name), values) })
+const labels = JSON.stringify({
+    button: words(items ? 'assets_page.ask_for' : 'assets_page.ask'),
+    none: t('assets_page.ask_none'),
+    title: place ? words('assets_page.ask_in', { place }) : words('assets_page.ask'),
+})
+const units = JSON.stringify(Object.fromEntries(pilots.map((pilot) => [pile_key(pilot), pilot.count])))
+const what = (pilot: AssetPilot) => capitals
+    ? count_ships(pilot.type_name, pilot.count)
+    : fill(t('assets_page.count_in'), { count: number_thousand_separator(pilot.count), place: pilot.system_name ?? t('assets_page.unknown_place') })
+---
+
+<div
+    id={`assets-pilots-${key}`}
+    class:list={['[ assets-pilots ]', { 'assets-pilots--placed': placed }]}
+    x-data={`{
+        picked: ${JSON.stringify(ticked)},
+        all: ${more <= 0},
+        labels: ${labels},
+        units: ${units},
+        say(name) {
+            const count = this.picked.length
+            if (!count) return this.labels.none
+            const total = this.picked.reduce((sum, key) => sum + this.units[key], 0)
+            return this.labels[name][count === 1 ? 'one' : 'many'].replace('{count}', count).replace('{units}', total.toLocaleString('en-US'))
+        },
+    }`}
+>
+    <ul>
+        {pilots.map((pilot, index) => {
+            const answer = answer_text(pilot, t)
+            const tickable = can_ask && !answer
+            const text = what(pilot)
+            return (
+                <li x-show={index >= shown ? 'all' : undefined} style={index >= shown ? 'display: none' : undefined}>
+                    <span class="[ assets-pilots__tick ]">
+                        {tickable &&
+                            <SeedingTick value={pile_key(pilot)} checked={ticked.includes(pile_key(pilot))} x-model="picked">
+                                <span class="[ visually-hidden ]">{fill(t('assets_page.tick'), { name: pilot.pilot_name, what: text })}</span>
+                            </SeedingTick>
+                        }
+                    </span>
+                    <img class="[ assets-pilots__face ]" src={get_player_icon(pilot.pilot_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                    <strong>{pilot.pilot_name}</strong>
+                    <span class="[ assets-pilots__what ]">
+                        {capitals && <img src={get_type_icon(pilot.type_id, 64)} width="64" height="64" alt="" loading="lazy" />}
+                        {text}
+                    </span>
+                    {placed && <span class="[ assets-pilots__place ]">{pilot.system_name ?? t('assets_page.unknown_place')}</span>}
+                    <span class="[ assets-pilots__flown ]">{capitals && flown_text(pilot, t, lang)}</span>
+                    <span class:list={['[ assets-pilots__answer ]', { 'is-waiting': pilot.answer === '' }]}>{answer}</span>
+                </li>
+            )
+        })}
+    </ul>
+    <div class="[ assets-pilots__foot ]">
+        {message && <p role="status">{message}</p>}
+        {error && <p role="alert">{error}</p>}
+        {can_ask &&
+            <DialogButton color="fleet-red" size="sm" max_width="28rem" non_centered={false} x-bind:disabled="picked.length === 0">
+                <span x-text="say('button')">{ticked.length ? counted(t, 'assets_page.ask', ticked.length) : t('assets_page.ask_none')}</span>
+                <form
+                    slot="dialog"
+                    class="[ assets-ask ph-no-capture ]"
+                    hx-post={translatePath('/partials/assets_pilots_component/')}
+                    hx-target={`#assets-pilots-${key}`}
+                    hx-swap="outerHTML"
+                    hx-disabled-elt="find button[type=submit]"
+                    x-on:htmx:before-on-load="close_dialog()"
+                >
+                    <h2 x-text="say('title')">{counted(t, 'assets_page.ask', ticked.length)}</h2>
+                    <input type="hidden" name="scope" value={scope} />
+                    <input type="hidden" name="view" value={view} />
+                    {id && <input type="hidden" name="id" value={id} />}
+                    <template x-for="key in picked"><input type="hidden" name="pilot" x-bind:value="key" /></template>
+                    {to.length === 1 && <p><input type="hidden" name="to" value={to[0].location_id} />{fill(t('assets_page.bring_to_one'), { place: to[0].name })}</p>}
+                    {to.length > 1 &&
+                        <fieldset>
+                            <legend>{t('assets_page.bring_to')}</legend>
+                            <ChipGroup variant="segmented" aria_label={t('assets_page.bring_to')}>
+                                {to.map((staging, index) =>
+                                    <FilterChip type="radio" name="to" value={String(staging.location_id)} checked={index === 0}>{staging.name}</FilterChip>
+                                )}
+                            </ChipGroup>
+                        </fieldset>
+                    }
+                    <label>
+                        <span>{t('assets_page.add_note')}</span>
+                        <Textarea name="note" rows="2" maxlength="200" />
+                    </label>
+                    <Button type="submit" color="fleet-red" size="sm">{t('assets_page.send')}</Button>
+                </form>
+            </DialogButton>
+        }
+        {more > 0 && <StylessButton type="button" class="[ assets-more ]" x-show="!all" x-on:click="all = true">{counted(t, 'assets_page.more_pilots', more)}</StylessButton>}
+    </div>
+</div>
+
+<style lang="scss">
+    .assets-pilots {
+        --assets_pilots_columns: var(--space-s) var(--space-m) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: var(--assets_pilots_columns);
+            align-items: center;
+            column-gap: var(--space-2xs);
+            min-height: var(--space-xl);
+            border-block-end: 1px solid var(--border-color);
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .assets-pilots--placed {
+        --assets_pilots_columns: var(--space-s) var(--space-m) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+    }
+
+    .assets-pilots__tick {
+        display: grid;
+        place-items: center;
+    }
+
+    .assets-pilots__face {
+        width: var(--space-m);
+        height: var(--space-m);
+        border-radius: 50%;
+    }
+
+    .assets-pilots__what {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .assets-pilots__answer {
+        text-align: end;
+        font-weight: 600;
+        color: var(--highlight);
+
+        &.is-waiting {
+            font-weight: 400;
+            color: var(--faded);
+        }
+    }
+
+    .assets-pilots__foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: var(--space-xs);
+
+        p {
+            flex: 1;
+            margin: 0;
+            font-size: var(--step--1);
+        }
+
+        [role='alert'] {
+            color: var(--fleet-red);
+        }
+    }
+
+    .assets-ask {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        p {
+            margin: 0;
+        }
+
+        fieldset {
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .assets-pilots li {
+            grid-template-columns: var(--space-s) var(--space-m) minmax(0, 1fr) auto;
+            padding: var(--space-2xs);
+        }
+
+        .assets-pilots__tick,
+        .assets-pilots__face {
+            grid-row: 1 / span 4;
+        }
+
+        .assets-pilots__what,
+        .assets-pilots__place,
+        .assets-pilots__flown {
+            grid-column: 3;
+        }
+
+        .assets-pilots__what img {
+            display: none;
+        }
+
+        .assets-pilots__place,
+        .assets-pilots__flown {
+            color: var(--faded);
+        }
+
+        .assets-pilots__answer {
+            grid-area: 1 / 4 / span 4;
+        }
+
+        .assets-pilots__foot {
+            flex-direction: column;
+            align-items: stretch;
+            text-align: center;
+
+            :global(button) {
+                width: 100%;
+            }
+        }
+    }
+</style>
