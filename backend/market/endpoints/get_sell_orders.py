@@ -10,6 +10,7 @@ from eveuniverse.models import EveType
 
 from market.endpoints.cache import get_cached
 from market.helpers.pricing import baseline_book, get_prices_by_type_id
+from market.helpers.public_markets import public_market_ids
 from market.models.contract import EveMarketContractExpectation
 from market.models.item import (
     EveMarketFittingExpectation,
@@ -169,7 +170,8 @@ def get_sell_orders(request, location_id: int | None = None):
             location_id__in=all_ids, market_active=True
         ).order_by("location_name")
 
-    location_list = list(locations)
+    shown = public_market_ids(loc.location_id for loc in locations)
+    location_list = [loc for loc in locations if loc.location_id in shown]
     if not location_list:
         return []
 
