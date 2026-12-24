@@ -405,6 +405,7 @@ SITE_TEXT = frozenset(
         "discord_guild_text",
         "eve_text",
         "leading_text",
+        "multibuy_block_reason",
         "rate_reason",
         "reason_label",
         "blocked_reason",

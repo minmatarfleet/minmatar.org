@@ -36,6 +36,10 @@ from eveonline.models import EveCharacter
 
 from fleets.helpers.scouting import SCOUT_FEATURE, STRATEGIC_FEATURE
 from groups.helpers.feature_access import can_use_feature, feature_batch
+from industry.endpoints.loyalty.settings_common import can_edit_settings
+from industry.helpers.order_manage import is_order_manager
+from industry.helpers.order_submit import user_can_submit_orders
+from industry.models import IndustryOrder
 from intel.endpoints.affiliations.common import can_manage as keeps_blocs
 from intel.endpoints.capitals.common import can_view as tracks_capitals
 from intel.router import REPORT_FEATURE
@@ -49,6 +53,7 @@ from tribes.helpers.structure import can_manage_structure
 
 from . import (
     affiliation_tools,
+    buy_order_tools,
     change_tools,
     corporation_page_tools,
     corporation_people_tools,
@@ -57,16 +62,19 @@ from . import (
     fitting_tools,
     fleet_tools,
     industry_tools,
+    industry_work_tools,
     intel_tools,
     location_tools,
     market_tools,
     mcp,
     media_tools,
     oauth,
+    order_tools,
     read_tools,
     request_tools,
     rules,
     setting_tools,
+    trade_setting_tools,
     structure_tools,
     tribe_group_tools,
     tribe_member_tools,
@@ -292,6 +300,38 @@ def market_manager(principal: Principal) -> bool:
     return can_use_feature(principal.user, "market.manage")
 
 
+def buyback_manager(principal: Principal) -> bool:
+    """Changes the buyback on the site: the Mining group by default."""
+    return can_use_feature(principal.user, "buyback.manage")
+
+
+def lp_price_manager(principal: Principal) -> bool:
+    """Changes LP prices on the site."""
+    return can_edit_settings(principal.user)
+
+
+def order_manager(principal: Principal) -> bool:
+    """Runs industry orders on the site: Supply chiefs by default."""
+    return is_order_manager(principal.user)
+
+
+def order_placer(principal: Principal) -> bool:
+    """Places industry orders on the site: Supply chiefs and the Market
+    group by default."""
+    return user_can_submit_orders(principal.user)
+
+
+def order_canceller(principal: Principal) -> bool:
+    """Cancels an industry order on the site: their own, or any."""
+    return (
+        order_placer(principal)
+        or order_manager(principal)
+        or IndustryOrder.objects.filter(
+            character__user=principal.user
+        ).exists()
+    )
+
+
 def fleet_scheduler(principal: Principal) -> bool:
     """Schedules fleets on the site, for the alliance or a tribe group."""
     return fleet_tools.schedules_fleets(principal.user)
@@ -424,6 +464,10 @@ CHANGE_TOOLS = (
     *affiliation_tools.AFFILIATION_TOOLS,
     *setting_tools.SETTING_TOOLS,
     *market_tools.MARKET_TOOLS,
+    *buy_order_tools.BUY_ORDER_TOOLS,
+    *industry_work_tools.WORK_TOOLS,
+    *trade_setting_tools.TRADE_SETTING_TOOLS,
+    *order_tools.ORDER_TOOLS,
     *tribe_tools.TRIBE_TOOLS,
     *tribe_member_tools.MEMBER_TOOLS,
     *tribe_group_tools.GROUP_TOOLS,
@@ -518,6 +562,12 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_freight": freight_manager,
     "change_srp_amount": srp_amounts_manager,
     "change_market_tracking": market_manager,
+    "change_buyback": buyback_manager,
+    "change_lp_price": lp_price_manager,
+    "change_product_strategy": order_manager,
+    "change_delivery_location": order_manager,
+    "place_industry_order": order_placer,
+    "cancel_industry_order": order_canceller,
     "set_group_channel": superuser,
     "decide_tribe_application": group_chief,
     "invite_to_group": group_chief,

@@ -619,5 +619,7 @@ class ActionModesTestCase(ManageApiTestCase):
 
 def _samples(action):
     """A value each field's own type takes."""
-    # Every field here is a number, a share of one, or a switch.
-    return {name: 1 for name in action.fields}
+    # Every field here is a number, a share of one, or a switch, but one.
+    return {
+        name: "produced" if name == "strategy" else 1 for name in action.fields
+    }

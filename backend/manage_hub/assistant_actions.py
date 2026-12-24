@@ -24,6 +24,8 @@ from manage_hub.settings_list import SETTINGS
 FREIGHTERS = "supply.freighters"
 MINING = "supply.mining"
 LOYALTY_POINTS = "supply.loyalty-points"
+# The Supply group that builds what the alliance orders.
+PRODUCTION = "supply.production"
 # 12 is 12%.
 WHOLE_PERCENT = "whole %"
 # No group runs it: superusers decide.
@@ -127,6 +129,19 @@ _ACTIONS = (
         approver=MINING,
     ),
     Action(
+        "buyback.item",
+        "Items buyback takes",
+        "market",
+        "buyback",
+        "buyback.BuybackAcceptedItem",
+        "buyback.endpoints.manage.patch_manage_item:patch_manage_item",
+        {"active": ""},
+        approver=MINING,
+        target_param="type_id",
+        target_attribute="eve_type_id",
+        headline="active",
+    ),
+    Action(
         "lp.prices",
         "LP prices",
         "market",
@@ -143,6 +158,19 @@ _ACTIONS = (
         },
         approver=LOYALTY_POINTS,
         target_param="currency_id",
+    ),
+    Action(
+        "industry.strategy",
+        "How products are sourced",
+        "industry",
+        "industry_settings",
+        "industry.IndustryProduct",
+        "industry.endpoints.manage.patch_pricing:patch_pricing",
+        {"strategy": ""},
+        approver=PRODUCTION,
+        target_param="type_id",
+        target_attribute="eve_type_id",
+        headline="strategy",
     ),
     Action(
         "srp.amount",

@@ -20,6 +20,7 @@ from .refusals import EVIDENCE, PRICE_DRIFT, PRICE_STEP, RuleRefused
 from .rules import PRICE_DRIFT_DAYS
 
 MOST_EVIDENCE = 5
+MOST_NAMED = 12
 ON_THE_SITE = (
     "If the pilot needs more than that, a person does it on the site."
 )
@@ -125,6 +126,18 @@ class About:
     ship_type_id: int | None = None
     # Items whose market price speaks for it, with their names.
     items: dict[int, str] = field(default_factory=dict)
+    # Other records that count: a kind's look-up, which answers what it says
+    # about a number or None, and what the number is of.
+    records: dict[str, tuple[Callable[[int], str | None], str]] = field(
+        default_factory=dict
+    )
+
+
+def _record(kind: str, number: int, about: About) -> dict | None:
+    if kind in about.records:
+        said = about.records[kind][0](number)
+        return {"text": said} if said else None
+    return _KINDS[kind](number, about) if kind in _KINDS else None
 
 
 def _contract(number: int, about: About) -> dict | None:
@@ -196,8 +209,14 @@ def _what_counts(about: About) -> str:
     if about.ship_type_id is not None:
         kinds.append("killmail and the number of a loss of this ship")
     if about.items:
-        items = ", ".join(f"{pk} {name}" for pk, name in about.items.items())
+        named = [f"{pk} {name}" for pk, name in about.items.items()]
+        items = ", ".join(named[:MOST_NAMED])
+        if len(named) > MOST_NAMED:
+            items += f" and {len(named) - MOST_NAMED} more"
         kinds.append(f"price and a type id ({items})")
+    kinds += [
+        f"{kind} and {what}" for kind, (_, what) in about.records.items()
+    ]
     return "; ".join(kinds)
 
 
@@ -210,7 +229,9 @@ def check_evidence(text: str, about: About, needed: int) -> list[dict]:
         if not piece:
             continue
         match = re.fullmatch(
-            r"(contract|killmail|price)\s*[:#]?\s*(\d{1,18})", piece, re.I
+            r"(contract|killmail|price|order)\s*[:#]?\s*(\d{1,18})",
+            piece,
+            re.I,
         )
         if not match:
             raise RuleRefused(
@@ -241,7 +262,7 @@ def check_evidence(text: str, about: About, needed: int) -> list[dict]:
         )
     found = []
     for kind, number in wanted:
-        row = _KINDS[kind](number, about)
+        row = _record(kind, number, about)
         if row is None:
             raise RuleRefused(
                 EVIDENCE,
