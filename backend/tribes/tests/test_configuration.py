@@ -444,6 +444,22 @@ class ConfigurationTestCase(TestCase):
 
     # ---- tribe settings ---------------------------------------------
 
+    def test_staff_who_configure_tribes_cannot_choose_a_channel(self):
+        path = f"/{self.tribe.pk}/settings"
+        refused = self._call(
+            "patch", path, self.staff, {"discord_channel_id": 123456}
+        )
+        self.assertEqual(refused.status_code, 403, refused.content)
+        self.tribe.refresh_from_db()
+        self.assertIsNone(self.tribe.discord_channel_id)
+        saved = self._call(
+            "patch",
+            path,
+            self.staff,
+            {"description": "New words", "discord_channel_id": None},
+        )
+        self.assertEqual(saved.status_code, 200, saved.content)
+
     def test_tribe_settings(self):
         path = f"/{self.tribe.pk}/settings"
         body = {"description": "Fresh words", "discord_channel_id": 123456}

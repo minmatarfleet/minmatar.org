@@ -628,7 +628,7 @@
       "admin": false,
       "area": "tribes",
       "changes": true,
-      "gate": "group_chief"
+      "gate": "superuser"
     },
     "start_upload": {
       "admin": true,

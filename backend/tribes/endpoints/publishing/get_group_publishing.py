@@ -30,4 +30,4 @@ def get_group_publishing(request, group_id: int):
     )
     if refused:
         return refused
-    return 200, serialize_publishing(group)
+    return 200, serialize_publishing(group, request.user)

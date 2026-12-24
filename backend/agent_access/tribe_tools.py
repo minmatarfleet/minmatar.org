@@ -1,8 +1,8 @@
 """Tribe groups' settings for assistants (#3850, step 4): the Discord channel
 a group's posts go to.
 
-Saved by the website's own endpoint, for whoever may change it there: the
-group's chiefs, its tribe's chief, or a superuser.
+Superusers only, here and on the website, so a chief can't look through
+channels that aren't theirs. Saved by the website's own endpoint.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from tribes.endpoints.publishing.patch_group_publishing import (
     patch_group_publishing,
 )
 from tribes.endpoints.publishing.schemas import TribeGroupPublishingPatch
-from tribes.helpers import user_can_manage_group
+from tribes.helpers.config import can_link_channel
 from tribes.helpers.discord_channels import (
     DiscordChannelsUnavailable,
     channels_of_kind,
@@ -58,8 +58,8 @@ def _plan_channel(user, args: dict) -> Plan:
         .filter(pk=args["group_id"])
         .first()
     )
-    if group is None or not user_can_manage_group(user, group):
-        raise misfit("This pilot leads no tribe group with that group_id.")
+    if group is None or not can_link_channel(user):
+        raise misfit("There is no tribe group with that group_id to change.")
     channels = _text_channels()
 
     def words(channel_id: int | None) -> str:
@@ -116,7 +116,7 @@ TRIBE_TOOLS = (
     ChangeTool(
         "set_group_channel",
         AgentArea.TRIBES,
-        "Link a tribe group to a text channel on our Discord server, where "
+        "For superusers. Link a tribe group to a text channel on our Discord server, where "
         "its fleet pings, posts and events go; unlink goes back to the "
         "tribe's channel. Changes nothing on Discord, such as who can see "
         "the channel. A channel made on Discord can take 10 minutes to be "

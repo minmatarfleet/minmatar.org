@@ -137,7 +137,7 @@ if (!configuration && section !== 'requirements' && section !== 'ranks' && secti
     tribe = loaded_tribe
     settings = loaded_settings
 
-    if (section === 'discord') {
+    if (section === 'discord' && settings.can_link_channel) {
         channels = await get_discord_channels(auth_token, 'text')
             .then((list) => list.map(discord_channel_ui))
             .catch(() => null)
