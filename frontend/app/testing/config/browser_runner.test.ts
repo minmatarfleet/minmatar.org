@@ -60,6 +60,18 @@ describe('launch_chromium', () => {
 })
 
 describe('the CDN libraries', () => {
+    it('come from npm when the network stalls, before the page gives up at 30s', async () => {
+        const waits: number[] = []
+        const fetch = vi.fn(async ({ timeout = 30_000 } = {}) => {
+            waits.push(timeout)
+            throw new Error('Timeout')
+        })
+        const copy = vi.fn().mockResolvedValue('from npm')
+        expect(await fetch_offsite({ fetch, request: () => ({ url: () => ALPINE }) }, copy)).toBe('from npm')
+        expect(waits).toHaveLength(2)
+        expect(waits[0] + waits[1]).toBeLessThan(20_000)
+    })
+
     it('reads only pinned npm files on jsDelivr', () => {
         expect(parse_cdn_url(ALPINE)).toEqual({ spec: 'alpinejs@3.16.0', file: 'dist/cdn.min.js' })
         expect(parse_cdn_url('https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.16.0/dist/cdn.min.js')).toEqual({ spec: '@alpinejs/focus@3.16.0', file: 'dist/cdn.min.js' })
