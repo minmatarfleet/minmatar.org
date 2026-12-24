@@ -5,7 +5,7 @@
 // attributes (data-url). Any URL of the form scheme://user:secret@host keeps
 // the user and loses the secret, wherever it sits in the event.
 // `pilot=` goes from any address, and `ship=` and `from=` from the jump planner's
-// and the freight calculator's: together they say where somebody's ship is.
+// (a tab on Universe) and the freight calculator's: together they say where somebody's ship is.
 // The assets pages show nothing else, so clicks there aren't recorded at all
 // (docs/idle-assets.md).
 // Loaded in the head before posthog.init (components/partials/Posthog.astro).
@@ -13,7 +13,7 @@
     var URL_PASSWORD = /([a-z][a-z0-9+.-]*:\/\/[^\s\/:@"'<>]*):[^\s@\/"'<>]+@/gi
     var URL_PILOT = /([?&;]pilot=)[^&#\s"']+/gi
     var URL_WHEREABOUTS = /([?&;](?:ship|from|origin)=)[^&#\s"']+/gi
-    var ROUTES = /jump-planner|freight/i
+    var ROUTES = /jump[-_]planner|\/universe\/?\?|freight/i
     var ASSETS = /\/(?:assets|market\/freight\/exports)(?:\/|$)/
 
     function redact_text(text) {
