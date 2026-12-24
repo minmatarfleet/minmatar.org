@@ -14,7 +14,7 @@ interface QuizResult {
 }
 
 export const quiz_fits: QuizResult = {
-    answers: { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', size: 'small', offset: NEW_YORK },
+    answers: { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', characters: null, size: 'small', offset: NEW_YORK },
     match: {
         fits: true,
         corporation: {
@@ -27,6 +27,8 @@ export const quiz_fits: QuizResult = {
             fits_experience: true,
             need: null,
             new_pilots_line: 'Free ships in their hangars',
+            fits_characters: true,
+            capital_pilots: 13,
             fits_size: false,
             pilots: 108,
         },
@@ -38,7 +40,7 @@ export const quiz_fits: QuizResult = {
 }
 
 export const quiz_academy: QuizResult = {
-    answers: { activity: 'big_fleets', when: 'evenings', experience: 'new_to_eve', size: 'big', offset: BERLIN },
+    answers: { activity: 'big_fleets', when: 'evenings', experience: 'new_to_eve', characters: null, size: 'big', offset: BERLIN },
     match: {
         fits: true,
         corporation: {
@@ -52,6 +54,8 @@ export const quiz_academy: QuizResult = {
             fits_experience: true,
             need: null,
             new_pilots_line: 'Teaches by playing',
+            fits_characters: true,
+            capital_pilots: 13,
             fits_size: true,
             pilots: 68,
         },
@@ -63,19 +67,21 @@ export const quiz_academy: QuizResult = {
 }
 
 export const quiz_experienced: QuizResult = {
-    answers: { activity: 'capitals', when: 'evenings', experience: 'experienced', size: 'big', offset: BERLIN },
+    answers: { activity: 'big_fleets', when: 'evenings', experience: 'experienced', characters: 'capital_alts', size: 'big', offset: BERLIN },
     match: {
         fits: true,
         corporation: {
             ...RATTINI,
             fits_activity: true,
-            activity_measure: 56,
+            activity_measure: 35,
             fits_region: true,
             region_pilots: 128,
             regions: ['EU', 'US', 'AU'],
             fits_experience: true,
             need: { kind: 'skill_points', amount: 50_000_000 },
             new_pilots_line: '',
+            fits_characters: true,
+            capital_pilots: 56,
             fits_size: true,
             pilots: 161,
         },
@@ -86,7 +92,7 @@ export const quiz_experienced: QuizResult = {
 }
 
 export const quiz_mining: QuizResult = {
-    answers: { activity: 'mining', when: 'evenings', experience: 'experienced', size: 'either', offset: SYDNEY },
+    answers: { activity: 'mining', when: 'evenings', experience: 'experienced', characters: 'main', size: 'either', offset: SYDNEY },
     match: {
         fits: false,
         corporation: {
@@ -100,6 +106,8 @@ export const quiz_mining: QuizResult = {
             fits_experience: true,
             need: null,
             new_pilots_line: '',
+            fits_characters: true,
+            capital_pilots: 13,
             fits_size: true,
             pilots: 47,
         },
@@ -108,7 +116,7 @@ export const quiz_mining: QuizResult = {
 }
 
 export const quiz_no_stats: QuizResult = {
-    answers: { activity: 'small_gangs', when: 'late_nights', experience: 'new_to_pvp', size: 'small', offset: BERLIN },
+    answers: { activity: 'small_gangs', when: 'late_nights', experience: 'new_to_pvp', characters: null, size: 'small', offset: BERLIN },
     match: {
         fits: false,
         corporation: {
@@ -122,6 +130,8 @@ export const quiz_no_stats: QuizResult = {
             fits_experience: false,
             need: { kind: 'skill_points', amount: 20_000_000 },
             new_pilots_line: '',
+            fits_characters: true,
+            capital_pilots: 13,
             fits_size: false,
             pilots: null,
         },
