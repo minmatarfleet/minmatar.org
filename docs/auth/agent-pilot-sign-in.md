@@ -8,6 +8,7 @@ Issue: #3591. Plan and security review: the "Pilot sign-in for the Minmatar Flee
 
 Code: `backend/agent_access/oauth.py` (the authorization server), `oauth_views.py` (its endpoints and the consent
 page), `pilot.py` (the MCP server and its one permission check), `industry_tools.py` (the industry planning tools),
+`read_tools.py` and `site_calls.py` (the reading tools for every area),
 `backend/agent_access/endpoints/` (the member's own "AI assistants" API, one module per route).
 Endpoint: `POST https://api.minmatar.org/api/agent/mcp` (Streamable HTTP, JSON replies, no sessions).
 
@@ -46,6 +47,39 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | The Readiness chief: whoever has `fittings.doctrine.approve` (by default the Readiness group's chiefs, including its timezone seats, and the Pulse tribe's chief; the executor while Pulse has no chief) | `fitting_tools.is_readiness_chief` | the same five read-only tools, `set_fitting_tags`, and `review_change_request`, which approves or rejects a pending doctrine or fitting change through the website's own review endpoint, so its per-tier rules and the pending-only check apply. It refuses every change an assistant proposed |
 | Superusers | pass every gate above, as on the site | all of the above |
 | Superusers who tick **Also give it admin tools** on the consent page (claude.ai, Claude Code or the Gemini CLI; never ChatGPT) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message`, `create_thread` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
+
+### Reading tools, one area at a time
+
+`read_tools.py` holds 27 tools that read (#3850, step 1), at least one for each area of the site. Each has an area with a switch
+(`AgentAreaSwitch`, in Django admin under "Agent area switches"), and **every area starts switched off**. A switched-off area offers
+no tools to anyone, superusers included. An app that still calls one gets "Unknown tool", which doesn't count toward revoking.
+
+| Area | Tools | Who, once the area is on |
+| --- | --- | --- |
+| `fleets` | `list_fleets`, `get_fleet`, `list_battle_reports` | every pilot |
+| `ships` | `get_my_characters`, `check_readiness`; also opens `list_doctrines`, `get_doctrine` and `get_fitting` to every pilot | every pilot |
+| `srp` | `check_srp`, `list_srp_requests` | every pilot |
+| `tribes` | `get_tribe`; `list_group_applicants` | every pilot; whoever leads a tribe group (`group_chief`) |
+| `corporations` | `get_corporation` | every pilot |
+| `freight` | `quote_freight`, `appraise_buyback` | every pilot |
+| `industry` | `list_industry_orders`, `get_industry_order`, `get_product` | every pilot |
+| `market` | `get_market`, `get_lp` | every pilot |
+| `structures` | `list_structures`, `list_timers`; `get_intel` | every pilot; `intel.view` |
+| `campaigns` | `get_campaign` | every pilot |
+| `learning` | `get_learning`, `find_a_mentor` | every pilot |
+| `tasks` | `get_my_tasks`, `search_site`; `list_team_tasks` | every pilot; whoever gives tasks on the site (`team_leader`) |
+| `content` | `get_survey_results` | survey managers |
+
+A tool has sections, and each section is one of the website's own endpoint functions, called as the pilot (`site_calls.call`). So the
+answer and the refusal are the site's, and a new section needs no new rule. The answer then goes through `site_calls.clean`:
+
+- **Private fleets and undisclosed campaigns are taken out**, for everyone, including their creator and superusers. Asking for one by
+  id or slug answers as if it didn't exist. A total next to a row that was taken out is blanked.
+- **Text a person wrote is marked**, as `{"written_by_a_person": "..."}`. The fields are `WRITTEN_FIELDS`: add a new free-text field there.
+- **A long answer is cut** to about 60,000 characters, and says what was left out. `contains` and `skip` read the rest.
+
+To add a section, import the endpoint function and add a `Section`. `test_read_tools.py` runs every section, and fails for one that writes.
+`find_settings` and `get_settings` come with the approval requests, because they show each action's mode.
 
 ### Industry planning tools
 
