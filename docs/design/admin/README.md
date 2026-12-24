@@ -5,8 +5,8 @@ the images in this folder. Sizes are measured on the boards, in pixels: use the 
 changes, routes, rates and percentages are made up.
 
 Built so far: the page, its list, every settings screen inside it, the search, and Changes with Undo
-([settings-changes.md](../../architecture/settings-changes.md)). Still to come: approvals
-and asking Claude, and the new Freight, Buyback and Requirements layouts.
+([settings-changes.md](../../architecture/settings-changes.md)), To approve and the Assistants switches
+([assistant-actions.md](../../architecture/assistant-actions.md)). Still to come: asking Claude, and the new Freight, Buyback and Requirements layouts.
 
 ## What we found first
 

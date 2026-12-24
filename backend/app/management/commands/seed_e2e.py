@@ -90,7 +90,7 @@ from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
 from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
-from ._admin_leader import seed_admin_leader
+from ._admin_leader import seed_admin_leader, seed_assistant_requests
 from ._corporation_applying import seed_corporation_applying
 from ._idle_assets import seed_idle_assets
 from ._industry_order import (
@@ -341,6 +341,7 @@ class Command(BaseCommand):
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
         leader = seed_admin_leader(corp, TRIBE_ID)
+        seed_assistant_requests(member)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
         seed_achievements(admin, member)
         seed_order_with_navy_ship(
@@ -630,6 +631,12 @@ def seed_freight(admin_character_id):
         origin_location=ends[0],
         destination_location=ends[1],
         isk_per_m3=500,
+        min_fee_millions=20,
+    )
+    EveFreightRoute.objects.create(
+        origin_location=ends[1],
+        destination_location=ends[0],
+        isk_per_m3=450,
         min_fee_millions=20,
     )
     jita, amamake = (end.location_id for end in ends)

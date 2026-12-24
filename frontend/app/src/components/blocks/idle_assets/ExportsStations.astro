@@ -1,0 +1,171 @@
+---
+/** What stations hold in total that nobody flies, with an offer to make for each, and the hauler's own offers. */
+import type { Exports } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    board: Exports;
+}
+
+const { board: { stations, offers, sales_tax } } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { export_offer_path, offer_terms, selling_text } from '@helpers/exports'
+import { assets_isk } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { format_security, security_token } from '@helpers/sde/display'
+import { sneak_picture } from '@helpers/sneak'
+import { fill } from '@helpers/text'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import AssetsRoot from '@components/blocks/idle_assets/AssetsRoot.astro'
+import ExportsOffer from '@components/blocks/idle_assets/ExportsOffer.astro'
+---
+
+<AssetsRoot>
+    {offers.length > 0 &&
+        <section class="[ exports ]">
+            <h2>{t('exports.offers')}</h2>
+            <ul>
+                {offers.map((offer) =>
+                    <li>
+                        <a href={translatePath(export_offer_path(offer.offer_id))}><strong>{offer.system_name}</strong></a>
+                        <span>{offer_terms(offer, t, lang)}</span>
+                        <span class="[ exports__selling ]">{selling_text(offer, t)}</span>
+                    </li>
+                )}
+            </ul>
+        </section>
+    }
+    {stations.length > 0 ?
+        <section class="[ exports ]">
+            <h2 id="exports-stations">{t('exports.title')}</h2>
+            <DataGrid columns={[]} template="var(--exports_columns)" min_width="0" variant="ledger" aria-labelledby="exports-stations">
+                <Fragment slot="header">
+                    <span role="columnheader">{t('assets_page.col.where')}</span>
+                    <span role="columnheader" class="[ data-grid-numeric exports__wide ]">{t('exports.col.pilots')}</span>
+                    <span role="columnheader" class="[ data-grid-numeric exports__wide ]">{t('exports.col.volume')}</span>
+                    <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth')}</span>
+                    <span role="columnheader" class="[ exports__wide ]"><span class="[ visually-hidden ]">{t('exports.make')}</span></span>
+                </Fragment>
+                {stations.map((station) =>
+                    <div class="[ data-grid-row exports__row ]" role="row">
+                        <div role="cell" class="[ exports__where ]">
+                            <span>
+                                <strong>{station.system_name}</strong>
+                                {station.security !== null && <span style={`color: var(--${security_token(station.security)})`}>{format_security(station.security)}</span>}
+                            </span>
+                            <small class="[ exports__wide ]">{station.station}</small>
+                            <small class="[ exports__phone ]">{fill(t('exports.phone_line'), { count: station.pilots, m3: number_thousand_separator(station.m3) })}</small>
+                        </div>
+                        <span role="cell" class="[ data-grid-numeric exports__wide ]">{station.pilots}</span>
+                        <span role="cell" class="[ data-grid-numeric exports__wide ]">{fill(t('exports.m3'), { m3: number_thousand_separator(station.m3) })}</span>
+                        <strong role="cell" class="[ data-grid-numeric ]">{assets_isk(station.worth)}</strong>
+                        <div role="cell" class="[ exports__make ]">
+                            <DialogButton size="sm" variant="secondary" max_width="28rem" aria-label={`${t('exports.make')}, ${station.system_name}, ${station.station}`}>
+                                {t('exports.make')}
+                                <ExportsOffer slot="dialog" station={station} sales_tax={sales_tax} />
+                            </DialogButton>
+                        </div>
+                    </div>
+                )}
+            </DataGrid>
+        </section>
+    :
+        <EmptyState title={t('exports.empty')} hint={t('exports.empty_hint')}>
+            <img slot="picture" {...sneak_picture('coffee')} />
+        </EmptyState>
+    }
+</AssetsRoot>
+
+<style lang="scss">
+    .exports {
+        --exports_columns: minmax(0, 1fr) 6rem 9rem 9rem 10rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: var(--space-3xs) var(--space-s);
+            padding-block: var(--space-2xs);
+            border-block-end: 1px solid var(--border-color);
+        }
+    }
+
+    .exports__selling {
+        margin-inline-start: auto;
+        color: var(--highlight);
+    }
+
+    .exports__row {
+        min-height: var(--space-2xl);
+    }
+
+    .exports__where {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        > span {
+            display: flex;
+            gap: var(--space-2xs);
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .exports__make {
+        justify-self: end;
+    }
+
+    .exports__phone {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .exports {
+            --exports_columns: minmax(0, 1fr) auto;
+        }
+
+        .exports__wide {
+            display: none;
+        }
+
+        .exports__phone {
+            display: block;
+        }
+
+        .exports__make {
+            grid-column: 1 / -1;
+            justify-self: stretch;
+
+            :global(> div),
+            :global(.button) {
+                width: 100%;
+            }
+        }
+
+        .exports__selling {
+            flex-basis: 100%;
+            margin: 0;
+        }
+    }
+</style>

@@ -5,6 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { AssetOrganizer } from '@dtypes/api.minmatar.org'
 import { add_asset_organizer, get_asset_organizers, remove_asset_organizer } from '@helpers/api.minmatar.org/idle_assets'
+import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
@@ -12,6 +13,7 @@ import { get_request_user } from '@helpers/request_user'
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
 
 const params = Astro.url.searchParams
 let typed = ''

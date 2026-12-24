@@ -24,6 +24,7 @@ The design aims to be useful without being overbearing. The rules below come fro
 | `review_applications` | the corporation's CEO and recruiters | needs you, up for grabs |
 | `corp_director_token` | the corporation's CEO and directors | needs you, up for grabs: no director token, or the best one lacks a required scope |
 | `corp_unlinked` | the corporation's CEO and directors | suggestion, up for grabs: characters in the corporation with no account here |
+| `approve_assistant_requests` | the chiefs of the group that runs the area, or superusers when it has none | needs you, up for grabs |
 | `review_doctrine_changes`, `approve_reddit_posts`, `map_payout_codes`, `fix_calendar_feeds` | whoever reaches that manage screen | needs you, up for grabs |
 
 To add a rule, write a `collect_*` function that returns `Item`s and add a `Rule` to `RULES`. The beat entry `[Tasks] Open and close automatic tasks` runs every rule every 15 minutes.

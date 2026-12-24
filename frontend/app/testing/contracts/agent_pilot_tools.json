@@ -316,7 +316,7 @@
       "admin": false,
       "area": "",
       "changes": false,
-      "gate": "leader_or_executor"
+      "gate": "corporation_leader"
     },
     "list_corporations": {
       "admin": false,

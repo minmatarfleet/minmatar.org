@@ -24,6 +24,7 @@ import { counted, fill } from '@helpers/text'
 
 import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import AssetsOffer from '@components/blocks/idle_assets/AssetsOffer.astro'
 import Input from '@components/blocks/Input.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
@@ -57,7 +58,7 @@ const searches = JSON.stringify(rows.map((row) => row.search))
             <span role="columnheader" class="[ assets-hangars__wide ]">{t('assets_page.col.ships')}</span>
             {opens && <span role="columnheader" class="[ assets-hangars__wide ]">{t('assets_page.col.characters')}</span>}
             <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth')}</span>
-            {!opens && <span role="columnheader" class="[ assets-hangars__wide ]" aria-hidden="true"></span>}
+            {!opens && <span role="columnheader" class="[ data-grid-numeric assets-hangars__wide ]">{t('assets_page.col.offer')}</span>}
             {opens && <span aria-hidden="true"></span>}
         </Fragment>
         {rows.map((row, index) => {
@@ -91,7 +92,11 @@ const searches = JSON.stringify(rows.map((row) => row.search))
                             </div>
                         }
                         <strong role="cell" class="[ data-grid-numeric ]">{assets_isk(row.worth)}</strong>
-                        {!opens && <span role="cell" class="[ assets-hangar__free ]">{row.to_free > 0 && fill(t('assets_page.to_free'), { isk: assets_isk(row.to_free) })}</span>}
+                        {!opens && 
+                            <div role="cell" class="[ assets-hangar__free ]">
+                                {row.to_free > 0 ? fill(t('assets_page.to_free'), { isk: assets_isk(row.to_free) }) : <AssetsOffer hangar={row} id={`assets-offer-${index}`} />}
+                            </div>
+                        }
                         {opens && <CaretIcon aria-hidden="true" class="[ assets-hangar__caret ]" />}
                     </div>
                     {opens &&
@@ -117,7 +122,7 @@ const searches = JSON.stringify(rows.map((row) => row.search))
 
 <style lang="scss">
     .assets-hangars {
-        --assets_hangars_columns: 11rem minmax(0, 1fr) 7rem 10rem;
+        --assets_hangars_columns: 11rem minmax(0, 1fr) 7rem 15rem;
         display: flex;
         flex-direction: column;
         gap: var(--space-xs);

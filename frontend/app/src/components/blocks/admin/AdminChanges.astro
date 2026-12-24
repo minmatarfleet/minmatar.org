@@ -21,7 +21,7 @@ const { changes, next_before, after_day } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
-import { change_text, changes_by_day } from '@helpers/admin_changes'
+import { change_by, change_text, changes_by_day } from '@helpers/admin_changes'
 import { eve_clock } from '@helpers/date'
 import { get_player_icon } from '@helpers/eve_image'
 
@@ -53,7 +53,7 @@ const last_day = days.at(-1)?.day ?? ''
                             {change.character_id && <img src={get_player_icon(change.character_id, 64)} width="36" height="36" alt="" loading="lazy" />}
                         </span>
                         <span class="[ admin-change__what ]">{what}</span>
-                        <span class="[ admin-change__who ]">{change.user_name}</span>
+                        <span class="[ admin-change__who ]">{change_by(change, t)}</span>
                         <span class="[ admin-change__value ]">{lines.map((line) => <span>{line}</span>)}</span>
                         <time class="[ admin-change__time ]" datetime={change.created_at}>{eve_clock(change.created_at)}</time>
                         <span class="[ admin-change__undo ]" role="status">
