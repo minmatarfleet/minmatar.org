@@ -8,8 +8,9 @@ from typing import Callable
 
 from universe.jump.starmap import StarMap, System, distance_ly
 
-# One more jump always costs more than any detour in light years.
-JUMP_COST = 1000.0
+# One more jump always costs more than any detour in light years and any
+# stops without a dock (plan.NO_DOCK_COST).
+JUMP_COST = 100_000.0
 
 
 class NoRoute(Exception):

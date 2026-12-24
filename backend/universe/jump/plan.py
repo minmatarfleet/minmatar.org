@@ -18,9 +18,11 @@ from universe.jump.starmap import Ship, StarMap, System, distance_ly
 # page while they jump.
 STILL_TODAY = timedelta(minutes=30)
 ROUND_TO = 5
-# Light years a stop is worth avoiding, among routes with as many jumps.
-NO_DOCK_COST = 3.0
-HELD_COST = 6.0
+# Light years a stop is worth avoiding, among routes with as many jumps. More
+# than any detour with as many jumps can cost: a stop without a dock means
+# logging off in space, whatever it saves in fuel.
+NO_DOCK_COST = 100.0
+HELD_COST = 110.0
 
 HIGHSEC = "highsec"
 CLOSED = "closed"
