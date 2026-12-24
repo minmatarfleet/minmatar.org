@@ -61,10 +61,14 @@ from fittings.endpoints.doctrines.post_doctrine_change_request import (
 from fittings.endpoints.doctrines.post_doctrine_proposal import (
     post_doctrine_proposal,
 )
+from fittings.endpoints.doctrines.post_doctrine_retire_proposal import (
+    post_doctrine_retire_proposal,
+)
 from fittings.endpoints.doctrines.schemas import DoctrineResponse
 from fittings.endpoints.eve_fittings.admin_schemas import (
     FittingProposalBody,
     RefitProposalBody,
+    RetireProposalBody,
     SubstitutionProposalBody,
 )
 from fittings.endpoints.eve_fittings.get_fitting import get_fitting
@@ -76,6 +80,9 @@ from fittings.endpoints.eve_fittings.post_fitting_proposal import (
 )
 from fittings.endpoints.eve_fittings.post_fitting_refit_proposal import (
     post_fitting_refit_proposal,
+)
+from fittings.endpoints.eve_fittings.post_fitting_retire_proposal import (
+    post_fitting_retire_proposal,
 )
 from fittings.endpoints.eve_fittings.post_fitting_substitution_proposal import (
     post_fitting_substitution_proposal,
@@ -548,6 +555,19 @@ def propose_doctrine_change(user, args: dict):
     )
 
 
+@_proposal
+def propose_retirement(user, args: dict):
+    body = RetireProposalBody(note=args["note"].strip())
+    if not body.note:
+        raise SpecError("Say why it should be retired.")
+    submit = (
+        post_doctrine_retire_proposal
+        if args["kind"] == "doctrine"
+        else post_fitting_retire_proposal
+    )
+    return _file(user, lambda request: submit(request, args["id"], body))
+
+
 def withdraw_proposal(user, args: dict):
     return _answer(
         post_withdraw_proposal(
@@ -795,6 +815,18 @@ PROPOSE_SPECS = [
         },
         ["doctrine_id", "note"],
         propose_doctrine_change,
+    ),
+    (
+        "propose_retirement",
+        "Propose retiring a doctrine or a fitting, so pilots no longer see "
+        "it." + _PENDING,
+        {
+            "kind": {**_KIND, "description": "Which of the two it is."},
+            "id": {**_ID, "description": "The doctrine's or fitting's id."},
+            "note": _NOTE,
+        },
+        ["kind", "id", "note"],
+        propose_retirement,
     ),
     (
         "withdraw_proposal",

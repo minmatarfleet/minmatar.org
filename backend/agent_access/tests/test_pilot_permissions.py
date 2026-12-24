@@ -59,6 +59,7 @@ PROPOSER_TOOLS = DOCTRINE_READ_TOOLS | frozenset(
         "propose_module_substitution",
         "propose_doctrine",
         "propose_doctrine_change",
+        "propose_retirement",
         "withdraw_proposal",
     }
 )
@@ -81,6 +82,8 @@ AREA_TOOLS = frozenset(
         "leave_or_remove_member",
         "answer_fleet",
         "plan_training",
+        "change_my_characters",
+        "claim_srp",
         "act_on_task",
         "change_my_preferences",
         "list_fleets",
@@ -214,6 +217,8 @@ AFFILIATION_TOOLS = frozenset(
 # Freighters chiefs, and staff who set SRP amounts.
 FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
 SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
+# Readiness members (test_character_tools).
+SKILLSET_TOOLS = frozenset({"change_skillset"})
 # The Market group (test_market_tools).
 MARKET_TOOLS = frozenset({"change_market_tracking"})
 # The Mining group, the Loyalty Points group and Supply's industry chiefs
@@ -261,7 +266,10 @@ AREA_PERMISSIONS = {
     "executor": AREA_TOOLS | TEAM_LEADER_TOOLS | CEO_TOOLS,
     "readiness_chief": AREA_TOOLS | TEAM_LEADER_TOOLS | GROUP_CHIEF_TOOLS,
     # Has the Doctrines manage screen.
-    "readiness_member": AREA_TOOLS | TEAM_LEADER_TOOLS | SETTINGS_TOOLS,
+    "readiness_member": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | SETTINGS_TOOLS
+    | SKILLSET_TOOLS,
     "freighters_chief": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
@@ -285,6 +293,7 @@ AREA_PERMISSIONS = {
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
+    | SKILLSET_TOOLS
     | MARKET_TOOLS
     | TRADE_TOOLS
     | ORDER_TOOLS
@@ -308,6 +317,7 @@ AREA_PERMISSIONS = {
     | AFFILIATION_TOOLS
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
+    | SKILLSET_TOOLS
     | MARKET_TOOLS
     | TRADE_TOOLS
     | ORDER_TOOLS
