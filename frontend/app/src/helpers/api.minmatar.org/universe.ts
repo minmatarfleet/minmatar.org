@@ -9,6 +9,8 @@ import type {
     UniverseMoonList,
     UniverseMoonChoiceList,
     UniverseMoonReport,
+    JumpAskRequest,
+    JumpCynoPilot,
     JumpRoute,
     JumpShips,
 } from '@dtypes/api.minmatar.org'
@@ -125,5 +127,43 @@ export async function get_jump_route(access_token:string, query:string) {
     return await api_request<JumpRoute>(`${API_ENDPOINT}/jump-planner/route?${query}`, {
         token: access_token,
         error: 'Error planning the route',
+    })
+}
+
+export async function ask_for_cynos(access_token:string, body:JumpAskRequest) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/asks`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function take_back_cynos(access_token:string, ask_id:number) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/asks/${ask_id}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+export async function watch_undock(access_token:string, body:{ ship_type_id: number, character_id: number, system_id: number }) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/undock-watches`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function get_cyno_pilots(access_token:string) {
+    return await api_request<JumpCynoPilot[]>(`${API_ENDPOINT}/jump-planner/cyno-pilots`, {
+        token: access_token,
+        error: 'Error fetching your pilots',
+    })
+}
+
+export async function set_cyno_pilot(access_token:string, character_id:number, can_be_asked:boolean) {
+    return await api_request(`${API_ENDPOINT}/jump-planner/cyno-pilots/${character_id}`, {
+        method: 'PUT',
+        token: access_token,
+        body: { can_be_asked },
     })
 }

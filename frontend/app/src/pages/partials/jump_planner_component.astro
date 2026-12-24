@@ -1,9 +1,12 @@
 ---
-/** The jump planner for another choice (GET, the planner's form); the page's address follows it. */
+/**
+ * The jump planner for another choice (GET, the planner's form); the page's address follows it.
+ * POST with the choice in the address: ask for cynos, take the ask back, or watch for a system to open.
+ */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { JUMP_PLANNER_ID, JUMP_PLANNER_PATH, jump_query, load_jump_page, type JumpPage } from '@helpers/jump_planner'
+import { JUMP_PLANNER_ID, JUMP_PLANNER_PATH, jump_query, load_jump_page, run_jump_action, type JumpPage } from '@helpers/jump_planner'
 import { login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
@@ -13,6 +16,15 @@ if (!auth_token) return login_redirect(Astro)
 const params = Astro.url.searchParams
 const delay = parseInt(params.get('delay') ?? '0') || 0
 params.delete('delay')
+let failed = ''
+if (Astro.request.method === 'POST') {
+    try {
+        await run_jump_action(auth_token, params, await Astro.request.formData())
+    } catch (error) {
+        failed = error instanceof Error ? error.message : t('jump_planner.failed')
+    }
+}
+
 let page: JumpPage | null = null
 let fetch_error: Error | null = null
 try {
@@ -27,7 +39,7 @@ import JumpPlanner from '@components/blocks/jump_planner/JumpPlanner.astro'
 ---
 
 {page ?
-    <JumpPlanner page={page} /> :
+    <JumpPlanner page={{ ...page, failed }} /> :
     <div id={JUMP_PLANNER_ID}>
         <ErrorRefetch args={{ partial: `${translatePath('/partials/jump_planner_component/')}?${params}`, error: fetch_error as Error, delay, target: `#${JUMP_PLANNER_ID}` }} />
     </div>

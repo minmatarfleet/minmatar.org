@@ -1,0 +1,111 @@
+---
+/** "Light cynos for others": which of the pilot's characters may be asked. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { JumpCynoPilot } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    pilots:  JumpCynoPilot[];
+    failed?: string;
+}
+
+const { pilots, failed = '' } = Astro.props
+
+const place = ({ ships }: JumpCynoPilot): string => {
+    const [first] = ships
+    if (!first) return t('jump_planner.light.no_ship')
+    return t(ships.length > 1 ? 'jump_planner.light.more' : 'jump_planner.light.ship_in')
+        .replace('~SHIP', first.ship_name)
+        .replace('~SYSTEM', first.system_name)
+        .replace('~COUNT', String(ships.length - 1))
+}
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import Switch from '@components/blocks/Switch.astro'
+---
+
+<div id="jump-cyno-pilots" class="[ jump-light ]">
+    <h2>{t('jump_planner.light.title')}</h2>
+    {failed && <p class="[ jump-light__failed ]" role="alert">{failed}</p>}
+    {pilots.length === 0 ?
+        <p>{t('jump_planner.light.nobody')}</p>
+        :
+        <ul>
+            {pilots.map((pilot) =>
+                <li>
+                    <Switch
+                        name="can_be_asked"
+                        value="yes"
+                        checked={pilot.can_be_asked}
+                        aria-label={pilot.character_name}
+                        hx-post={`${translatePath('/partials/jump_cyno_pilots_component/')}?character_id=${pilot.character_id}`}
+                        hx-trigger="change"
+                        hx-target="#jump-cyno-pilots"
+                        hx-swap="outerHTML"
+                        hx-sync="#jump-cyno-pilots:queue all"
+                    >
+                        <span class="[ jump-light__pilot ]">
+                            <CharacterPicture character_id={pilot.character_id} character_name={pilot.character_name} size={32} inert={true} />
+                            <span><b>{pilot.character_name}</b><small>{place(pilot)}</small></span>
+                        </span>
+                    </Switch>
+                </li>
+            )}
+        </ul>
+    }
+    <p>{t('jump_planner.light.hint')}</p>
+</div>
+
+<style lang="scss">
+    .jump-light {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            padding-block: var(--space-xs);
+            border-top: 1px solid var(--border-color);
+        }
+
+        li:first-child {
+            border-top: 0;
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .jump-light__failed {
+        color: var(--fleet-red-text);
+    }
+
+    .jump-light__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+</style>

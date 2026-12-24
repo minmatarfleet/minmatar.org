@@ -8,7 +8,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from django.db.models import Exists, OuterRef, Q
 
-from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.models import AnonymousUser, User
 
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.features.types import FeatureScope
@@ -541,6 +541,34 @@ def can_use_feature(
     if allow_legacy and legacy_permission:
         return _has_legacy_permission(user, legacy_permission)
     return False
+
+
+def users_with_affiliation(code: str, user_ids) -> set[int]:
+    """The ones of these users an affiliation feature is open to, in one
+    query. Use it to pick who hears about something; a request still checks
+    its own user with can_use_feature, which also knows old permissions."""
+    feature = _get_feature(code)
+    if feature is None or feature.scope != FeatureScope.AFFILIATION:
+        return set()
+    return set(
+        User.objects.filter(pk__in=user_ids, is_active=True)
+        .exclude(
+            is_superuser=False,
+            community_status__status__in=feature.deny_community_statuses,
+        )
+        .filter(
+            Q(is_superuser=True)
+            | Q(
+                Exists(
+                    UserAffiliation.objects.filter(
+                        user=OuterRef("pk"),
+                        affiliation_id__in=feature.affiliation_ids,
+                    )
+                )
+            )
+        )
+        .values_list("pk", flat=True)
+    )
 
 
 def feature_denial_reason(

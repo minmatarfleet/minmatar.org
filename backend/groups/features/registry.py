@@ -159,6 +159,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="structures.view_evestructure",
         default_affiliation_names=_aff("Alliance", "Associate"),
     ),
+    "jumps.ask_cynos": FeatureDefinition(
+        code="jumps.ask_cynos",
+        label="Ask for cynos",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Ask the pilots who light cynos for others to light the ones of "
+            "a planned jump."
+        ),
+        default_tribe_group_codes=_tribe_codes(
+            "capitals.dreads", "capitals.faxes", "pulse.fleet-commanders"
+        ),
+    ),
     "structures.locations.manage": FeatureDefinition(
         code="structures.locations.manage",
         label="Manage alliance locations",

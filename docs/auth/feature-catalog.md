@@ -38,6 +38,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | Code | Scope | Legacy permission | Default wiring |
 |------|-------|-------------------|----------------|
 | `structures.view` | `affiliation` | `structures.view_evestructure` | Alliance, Associate |
+| `jumps.ask_cynos` | `tribe_membership` | — | Dreads (`capitals.dreads`), Faxes (`capitals.faxes`) and Fleet Commanders (`pulse.fleet-commanders`): ask pilots for cynos from the jump planner |
 | `structures.locations.manage` | `tribe_chief` | `eveonline.change_evelocation` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief approve, edit and retire structures, and see restricted ones. They also approve the taxes pilots suggest, including a system's faction warfare discount; the planner, order pricing and buyback refining cost with them. Switching Market or Price tracking, or retiring a structure with either on, also needs `market.manage`. Seeing or changing a deployment's campaign, including its name in the structure's history, also needs `eveonline.change_evelocation` or `campaigns.manage`. |
 | `structures.timers.view` | `affiliation` | `structures.view_evestructuretimer` | Alliance, Associate |
 | `structures.timers.manage` | `affiliation` | `structures.add_evestructuretimer` | Alliance |

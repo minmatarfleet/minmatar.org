@@ -15905,6 +15905,74 @@ export interface paths {
         patch: operations["tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings"];
         trace?: never;
     };
+    "/api/universe/jump-planner/asks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the cynos of a planned jump */
+        post: operations["universe_endpoints_jump_planner_post_cyno_ask_post_cyno_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/asks/{ask_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back an ask for cynos */
+        delete: operations["universe_endpoints_jump_planner_delete_cyno_ask_delete_cyno_ask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/cyno-pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your pilots who can light a cyno, and who may be asked */
+        get: operations["universe_endpoints_jump_planner_get_cyno_pilots_get_cyno_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/cyno-pilots/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Let one of your pilots be asked for cynos, or stop it */
+        put: operations["universe_endpoints_jump_planner_put_cyno_pilot_put_cyno_pilot"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/universe/jump-planner/route": {
         parameters: {
             query?: never;
@@ -15933,6 +16001,23 @@ export interface paths {
         get: operations["universe_endpoints_jump_planner_get_jump_ships_get_jump_ships"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/undock-watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell me when this capital can undock */
+        post: operations["universe_endpoints_jump_planner_post_undock_watch_post_undock_watch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24860,6 +24945,40 @@ export interface components {
              */
             unknown_names?: string[];
         };
+        /** CynoAskRequest */
+        CynoAskRequest: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Fatigue */
+            fatigue?: number | null;
+            /** From System Id */
+            from_system_id?: number | null;
+            /** Leaving */
+            leaving?: string | null;
+            /** Plan */
+            plan?: string | null;
+            /**
+             * Query
+             * @default
+             */
+            query?: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /**
+             * Stops
+             * @default
+             */
+            stops?: string;
+            /** System Ids */
+            system_ids: number[];
+            /** To System Id */
+            to_system_id?: number | null;
+        };
+        /** CynoPilotRequest */
+        CynoPilotRequest: {
+            /** Can Be Asked */
+            can_be_asked: boolean;
+        };
         /**
          * DamageAnalysis
          * @description Analysis of damage to/from something
@@ -25024,6 +25143,11 @@ export interface components {
             delivery_id: number;
             /** Helpful */
             helpful: boolean;
+            /**
+             * Reply
+             * @default
+             */
+            reply?: string;
         };
         /** DeliveryFormQuestion */
         DeliveryFormQuestion: {
@@ -33340,6 +33464,59 @@ export interface components {
             /** Structure Type Id */
             structure_type_id: number;
         };
+        /** JumpAsk */
+        JumpAsk: {
+            /** Id */
+            id: number;
+            /** Query */
+            query: string;
+        };
+        /**
+         * JumpAsked
+         * @description What came of asking for a cyno at a stop.
+         */
+        JumpAsked: {
+            /** Asked */
+            asked: number;
+            /** Character Id */
+            character_id?: number | null;
+            /**
+             * Character Name
+             * @default
+             */
+            character_name?: string;
+            /** Unanswered */
+            unanswered: number;
+        };
+        /** JumpAskedStop */
+        JumpAskedStop: {
+            asked: components["schemas"]["JumpAsked"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** System Name */
+            system_name: string;
+        };
+        /** JumpCynoPilot */
+        JumpCynoPilot: {
+            /** Can Be Asked */
+            can_be_asked: boolean;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Ships */
+            ships: components["schemas"]["JumpCynoShip"][];
+        };
+        /** JumpCynoShip */
+        JumpCynoShip: {
+            /** Ship Name */
+            ship_name: string;
+            /** System Name */
+            system_name: string;
+        };
         /** JumpFatigue */
         JumpFatigue: {
             /** Minutes */
@@ -33380,6 +33557,18 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * JumpOpenAsk
+         * @description An ask that isn't for the route on the page, with what came of it.
+         */
+        JumpOpenAsk: {
+            /** Id */
+            id: number;
+            /** Query */
+            query: string;
+            /** Stops */
+            stops: components["schemas"]["JumpAskedStop"][];
+        };
         /** JumpOtherSystem */
         JumpOtherSystem: {
             /** Capitals Lost */
@@ -33389,6 +33578,11 @@ export interface components {
              * @default false
              */
             closed?: boolean;
+            /**
+             * Cyno Pilots
+             * @default 0
+             */
+            cyno_pilots?: number;
             /**
              * Dock
              * @enum {string}
@@ -33498,8 +33692,14 @@ export interface components {
         };
         /** JumpRouteResponse */
         JumpRouteResponse: {
+            ask?: components["schemas"]["JumpAsk"] | null;
             /** Assumed Skills */
             assumed_skills: boolean;
+            /**
+             * Can Ask
+             * @default false
+             */
+            can_ask?: boolean;
             destination?: components["schemas"]["JumpPoint"] | null;
             fatigue: components["schemas"]["JumpFatigue"];
             /**
@@ -33528,6 +33728,7 @@ export interface components {
              */
             needs_keepstar?: boolean;
             origin?: components["schemas"]["JumpPoint"] | null;
+            other_ask?: components["schemas"]["JumpOpenAsk"] | null;
             /**
              * Plan
              * @default
@@ -33558,6 +33759,11 @@ export interface components {
              * @default 0
              */
             total_ly?: number;
+            /**
+             * Watching Undock
+             * @default false
+             */
+            watching_undock?: boolean;
         };
         /** JumpShip */
         JumpShip: {
@@ -33586,6 +33792,7 @@ export interface components {
         };
         /** JumpStop */
         JumpStop: {
+            asked?: components["schemas"]["JumpAsked"] | null;
             /** Capitals Lost */
             capitals_lost: number;
             /**
@@ -33593,6 +33800,11 @@ export interface components {
              * @default false
              */
             closed?: boolean;
+            /**
+             * Cyno Pilots
+             * @default 0
+             */
+            cyno_pilots?: number;
             /** Cyno Ships Lost */
             cyno_ships_lost: number[];
             /**
@@ -48753,6 +48965,15 @@ export interface components {
             type_id: number;
             /** Type Name */
             type_name: string;
+        };
+        /** UndockWatchRequest */
+        UndockWatchRequest: {
+            /** Character Id */
+            character_id: number;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** System Id */
+            system_id: number;
         };
         /** UniverseEntityMatch */
         UniverseEntityMatch: {
@@ -90705,6 +90926,175 @@ export interface operations {
             };
         };
     };
+    universe_endpoints_jump_planner_post_cyno_ask_post_cyno_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CynoAskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpAsk"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_delete_cyno_ask_delete_cyno_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ask_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_get_cyno_pilots_get_cyno_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpCynoPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_put_cyno_pilot_put_cyno_pilot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CynoPilotRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     universe_endpoints_jump_planner_get_jump_route_get_jump_route: {
         parameters: {
             query: {
@@ -90781,6 +91171,55 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_post_undock_watch_post_undock_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndockWatchRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
