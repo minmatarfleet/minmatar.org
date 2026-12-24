@@ -1,17 +1,21 @@
 ---
-/** Whose they are, with a tick for each pilot to ask and what the asked ones answered. */
+/** Whose they are, one item or the idle ships in one group, with a tick for each pilot to ask and what the asked ones answered. */
 import type { AssetPilot, AssetStaging } from '@dtypes/api.minmatar.org'
 import type { AssetsScope } from '@helpers/api.minmatar.org/idle_assets'
-import type { AssetsView } from '@helpers/idle_assets'
 
 interface Props {
     pilots:     AssetPilot[];
     scope:      AssetsScope;
-    view:       AssetsView;
+    /** Unique on the page. */
+    id:         string;
+    /** What the ask sends back besides the pilots: which item or which group this is. */
+    fields:     Record<string, string>;
+    /** Items lie anywhere and are sold there. */
+    items?:     boolean;
     /** Where ships can be asked to. */
-    stagings:   AssetStaging[];
-    /** The place or type they are listed under. Left out, each says its own place. */
-    id?:        number;
+    stagings?:  AssetStaging[];
+    /** Idle ships that don't fit in this list. */
+    left_out?:  number;
     /** What our orders still need of an item. */
     need?:      number;
     /** What became of the ask just sent. */
@@ -19,13 +23,13 @@ interface Props {
     error?:     string;
 }
 
-const { pilots, scope, view, stagings, id, need, message, error } = Astro.props
+const { pilots, scope, id, fields, items = false, stagings = [], left_out = 0, need, message, error } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import { get_player_icon, get_type_icon } from '@helpers/eve_image'
-import { PILOTS_SHOWN, answer_text, ask_stagings, count_ships, flown_text, pile_key, ticked_pilots } from '@helpers/idle_assets'
+import { PILOTS_SHOWN, answer_text, ask_stagings, count_ships, used_text, pile_key, ticked_pilots } from '@helpers/idle_assets'
 import { number_thousand_separator } from '@helpers/numbers'
 import { counted, fill } from '@helpers/text'
 
@@ -37,34 +41,30 @@ import SeedingTick from '@components/blocks/market_seeding/SeedingTick.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 
-const capitals = view === 'capitals'
-const items = view === 'items'
-const placed = capitals && !id
-const key = `${view}-${id ?? 'all'}`
 const to = items ? [] : ask_stagings(stagings, pilots)
 const can_ask = (items || to.length > 0) && pilots.some(({ answer }) => answer === null)
 const ticked = can_ask ? ticked_pilots(pilots, need, to[0]?.name) : []
-const shown = placed ? 8 : PILOTS_SHOWN + 1
+const shown = items ? PILOTS_SHOWN + 1 : 8
 const more = pilots.length - shown
-const place = capitals && id ? pilots[0]?.system_name ?? t('assets_page.unknown_place') : ''
 
 // Alpine writes these with the number of ticked pilots, so they come as whole sentences.
-const words = (name: 'assets_page.ask' | 'assets_page.ask_for' | 'assets_page.ask_in', values = {}) =>
+const words = (name: 'assets_page.ask' | 'assets_page.ask_for', values = {}) =>
     ({ one: fill(t(`${name}_one`), values), many: fill(t(name), values) })
 const labels = JSON.stringify({
     button: words(items ? 'assets_page.ask_for' : 'assets_page.ask'),
     none: t('assets_page.ask_none'),
-    title: place ? words('assets_page.ask_in', { place }) : words('assets_page.ask'),
+    title: words('assets_page.ask'),
 })
 const units = JSON.stringify(Object.fromEntries(pilots.map((pilot) => [pile_key(pilot), pilot.count])))
-const what = (pilot: AssetPilot) => capitals
-    ? count_ships(pilot.type_name, pilot.count)
-    : fill(t('assets_page.count_in'), { count: number_thousand_separator(pilot.count), place: pilot.system_name ?? t('assets_page.unknown_place') })
+const place = (pilot: AssetPilot) => pilot.system_name ?? t('assets_page.unknown_place')
+const what = (pilot: AssetPilot) => items
+    ? fill(t('assets_page.count_in'), { count: number_thousand_separator(pilot.count), place: place(pilot) })
+    : count_ships(pilot.type_name, pilot.count)
 ---
 
 <div
-    id={`assets-pilots-${key}`}
-    class:list={['[ assets-pilots ]', { 'assets-pilots--placed': placed }]}
+    id={id}
+    class:list={['[ assets-pilots ]', { 'assets-pilots--placed': !items }]}
     x-data={`{
         picked: ${JSON.stringify(ticked)},
         all: ${more <= 0},
@@ -95,11 +95,11 @@ const what = (pilot: AssetPilot) => capitals
                     <img class="[ assets-pilots__face ]" src={get_player_icon(pilot.pilot_id, 64)} width="64" height="64" alt="" loading="lazy" />
                     <strong>{pilot.pilot_name}</strong>
                     <span class="[ assets-pilots__what ]">
-                        {capitals && <img src={get_type_icon(pilot.type_id, 64)} width="64" height="64" alt="" loading="lazy" />}
+                        {!items && <img src={get_type_icon(pilot.type_id, 64)} width="64" height="64" alt="" loading="lazy" />}
                         {text}
                     </span>
-                    {placed && <span class="[ assets-pilots__place ]">{pilot.system_name ?? t('assets_page.unknown_place')}</span>}
-                    <span class="[ assets-pilots__flown ]">{capitals && flown_text(pilot, t, lang)}</span>
+                    {!items && <span class="[ assets-pilots__place ]">{place(pilot)}</span>}
+                    <span class="[ assets-pilots__flown ]">{!items && used_text(pilot.last_used, t, lang)}</span>
                     <span class:list={['[ assets-pilots__answer ]', { 'is-waiting': pilot.answer === '' }]}>{answer}</span>
                 </li>
             )
@@ -108,6 +108,7 @@ const what = (pilot: AssetPilot) => capitals
     <div class="[ assets-pilots__foot ]">
         {message && <p role="status">{message}</p>}
         {error && <p role="alert">{error}</p>}
+        {left_out > 0 && !message && <p>{fill(t('assets_page.ask_more'), { count: number_thousand_separator(left_out) })}</p>}
         {can_ask &&
             <DialogButton color="fleet-red" size="sm" max_width="28rem" non_centered={false} x-bind:disabled="picked.length === 0">
                 <span x-text="say('button')">{ticked.length ? counted(t, 'assets_page.ask', ticked.length) : t('assets_page.ask_none')}</span>
@@ -115,15 +116,14 @@ const what = (pilot: AssetPilot) => capitals
                     slot="dialog"
                     class="[ assets-ask ph-no-capture ]"
                     hx-post={translatePath('/partials/assets_pilots_component/')}
-                    hx-target={`#assets-pilots-${key}`}
+                    hx-target={`#${id}`}
                     hx-swap="outerHTML"
                     hx-disabled-elt="find button[type=submit]"
                     x-on:htmx:before-on-load="close_dialog()"
                 >
                     <h2 x-text="say('title')">{counted(t, 'assets_page.ask', ticked.length)}</h2>
                     <input type="hidden" name="scope" value={scope} />
-                    <input type="hidden" name="view" value={view} />
-                    {id && <input type="hidden" name="id" value={id} />}
+                    {Object.entries(fields).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
                     <template x-for="key in picked"><input type="hidden" name="pilot" x-bind:value="key" /></template>
                     {to.length === 1 && <p><input type="hidden" name="to" value={to[0].location_id} />{fill(t('assets_page.bring_to_one'), { place: to[0].name })}</p>}
                     {to.length > 1 &&

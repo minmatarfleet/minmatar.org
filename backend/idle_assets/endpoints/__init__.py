@@ -12,26 +12,20 @@ from idle_assets.endpoints.delete_organizer import (
     router as delete_organizer_router,
 )
 from idle_assets.endpoints.get_access import router as get_access_router
-from idle_assets.endpoints.get_capital_pilots import (
-    router as get_capital_pilots_router,
-)
-from idle_assets.endpoints.get_capitals import router as get_capitals_router
-from idle_assets.endpoints.get_doctrine_ship_pilots import (
-    router as get_doctrine_ship_pilots_router,
-)
-from idle_assets.endpoints.get_doctrine_ships import (
-    router as get_doctrine_ships_router,
-)
 from idle_assets.endpoints.get_export import router as get_export_router
 from idle_assets.endpoints.get_mine import router as get_mine_router
-from idle_assets.endpoints.get_mine_everything import (
-    router as get_mine_everything_router,
-)
 from idle_assets.endpoints.get_needed_item_pilots import (
     router as get_needed_item_pilots_router,
 )
 from idle_assets.endpoints.get_needed_items import (
     router as get_needed_items_router,
+)
+from idle_assets.endpoints.get_overview import router as get_overview_router
+from idle_assets.endpoints.get_overview_ships import (
+    router as get_overview_ships_router,
+)
+from idle_assets.endpoints.get_ships_to_ask import (
+    router as get_ships_to_ask_router,
 )
 from idle_assets.endpoints.post_ask import router as post_ask_router
 from idle_assets.endpoints.post_ask_answer import (
@@ -48,7 +42,6 @@ from idle_assets.endpoints.put_privacy import router as put_privacy_router
 router = Router(tags=["Idle assets"])
 # The fixed paths first: the rest start with a scope's name.
 router.add_router("", get_mine_router)
-router.add_router("", get_mine_everything_router)
 router.add_router("", put_privacy_router)
 router.add_router("", get_access_router)
 router.add_router("", post_ask_answer_router)
@@ -81,10 +74,9 @@ router.add_api_operation(
 router.add_router("", get_export_router)
 router.add_router("", post_export_stop_router)
 router.add_router("", post_offer_accept_router)
-router.add_router("", get_capitals_router)
-router.add_router("", get_capital_pilots_router)
-router.add_router("", get_doctrine_ships_router)
-router.add_router("", get_doctrine_ship_pilots_router)
+router.add_router("", get_overview_router)
+router.add_router("", get_overview_ships_router)
+router.add_router("", get_ships_to_ask_router)
 router.add_router("", get_needed_items_router)
 router.add_router("", get_needed_item_pilots_router)
 router.add_router("", post_ask_router)

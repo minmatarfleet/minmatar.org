@@ -42,7 +42,8 @@ interface StackFrame { filename?: string }
 interface SentryEventLike {
     message?:   string;
     exception?: { values?: { stacktrace?: { frames?: StackFrame[] } }[] };
-    request?:   { headers?: Record<string, string> };
+    request?:   { url?: string; headers?: Record<string, string> };
+    breadcrumbs?: { data?: Record<string, any> }[];
 }
 
 /** The frame that threw: Sentry lists frames oldest first. */
@@ -73,6 +74,17 @@ export function is_headless_browser(event: SentryEventLike): boolean {
         value.stacktrace?.frames?.some((frame) => HEADLESS_SCRIPT.test(frame.filename ?? '')))
 }
 
+const ASSET_SEARCH = /(\/assets[^?"\s]*\?(?:[^"\s#]*&)?find=)[^&#"\s]*/g
+
+/** A search on the Assets pages names a pilot or a place (docs/idle-assets.md): it leaves the page's address and the trail of requests. */
+function drop_asset_searches(event: SentryEventLike): void {
+    const clean = (value: string): string => value.replace(ASSET_SEARCH, '$1[redacted]')
+    if (event.request?.url) event.request.url = clean(event.request.url)
+    for (const { data } of event.breadcrumbs ?? []) {
+        for (const [name, value] of Object.entries(data ?? {})) if (data && typeof value === 'string') data[name] = clean(value)
+    }
+}
+
 /** `beforeSend`: drop extension and crawler noise, keep the rest unchanged. */
 export function before_send<E extends SentryEventLike>(
     event: E,
@@ -81,6 +93,7 @@ export function before_send<E extends SentryEventLike>(
     if (is_extension_error(event)) return null
     if (is_headless_browser(event)) return null
     if (is_crawler(event.request?.headers?.['User-Agent'] ?? user_agent)) return null
+    drop_asset_searches(event)
     return event
 }
 

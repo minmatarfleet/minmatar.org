@@ -4,116 +4,111 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import datetime
 
-from idle_assets.helpers.places import Place, Staging, viewer_stagings
-from idle_assets.helpers.ships import (
-    Ship,
-    destination,
-    doctrine_hulls,
-    flown_lately,
-    pilot_ships,
+from django.utils import timezone
+
+from eveonline.helpers.characters.identity import owned_by_q
+from eveonline.models import (
+    EveCharacter,
+    EveCharacterSyncState,
+    EveCorporation,
 )
-
-# What EVE charges for sending a wrap on to a station, of its value.
-ASSET_SAFETY_PERCENT = 15
+from freight.ships.rules import ASSETS, ASSETS_STALE_AFTER
+from idle_assets.helpers.overview import Holding, holdings
+from idle_assets.helpers.places import Place, Staging, viewer_stagings
+from idle_assets.helpers.scopes import own_scope
+from idle_assets.helpers.ships import destination, doctrine_hulls
 
 
 @dataclass(frozen=True)
 class ToBring:
     """The same hull, on one character, in one place."""
 
-    ship: Ship
-    count: int
+    ship: Holding
     to: Staging
 
 
 @dataclass(frozen=True)
 class Hangar:
+    """The idle ships in one place."""
+
     place: Place
-    in_asset_safety: bool
-    ships: tuple[Ship, ...]
+    ships: tuple[Holding, ...]
 
     @property
     def worth(self) -> int:
-        return sum(ship.worth * ship.quantity for ship in self.ships)
+        return sum(ship.worth for ship in self.ships)
 
     @property
     def count(self) -> int:
-        return sum(ship.quantity for ship in self.ships)
-
-    @property
-    def to_free(self) -> int:
-        """What getting the ships out of asset safety costs, about."""
-        if not self.in_asset_safety:
-            return 0
-        return self.worth * ASSET_SAFETY_PERCENT // 100
+        return sum(ship.count for ship in self.ships)
 
     def kinds(self) -> list[tuple[int, str, int]]:
         """(type, name, how many), dearest kind first."""
         counts: Counter = Counter()
-        first = {}
         for ship in self.ships:
-            counts[ship.type_id] += ship.quantity
-            first.setdefault(ship.type_id, ship)
-        rows = sorted(
-            first.values(),
-            key=lambda ship: (-ship.worth, ship.type_name),
-        )
+            counts[ship.kind] += ship.count
+        worth = {ship.kind: ship.worth / ship.count for ship in self.ships}
         return [
-            (ship.type_id, ship.type_name, counts[ship.type_id])
-            for ship in rows
+            (kind.type_id, kind.name, counts[kind])
+            for kind in sorted(
+                counts, key=lambda kind: (-worth[kind], kind.name)
+            )
         ]
 
 
-def hangars(ships: list[Ship]) -> list[Hangar]:
-    """The ships by place, the dearest place first. What is in asset safety
-    is a place of its own."""
-    by_place: dict[tuple[bool, int], list[Ship]] = defaultdict(list)
-    for ship in ships:
-        by_place[ship.in_asset_safety, ship.place.location_id].append(ship)
-    out = [
-        Hangar(rows[0].place, in_safety, tuple(rows))
-        for (in_safety, _), rows in by_place.items()
-    ]
-    out.sort(key=lambda hangar: (-hangar.worth, hangar.place.full_name or ""))
-    return out
+def idle_ships(user) -> tuple[list[ToBring], dict[int, Hangar]]:
+    """What to bring to staging, dearest first, and by location what else
+    could be sold there."""
+    stagings, hulls = viewer_stagings(user), doctrine_hulls()
+    bring = []
+    by_place: dict[int, list[Holding]] = defaultdict(list)
+    for row in holdings(user, own_scope(user)):
+        if row.reason == "wrong_place":
+            to = destination(row.kind.type_id, hulls, stagings)
+            bring.append(ToBring(row, to))
+        elif row.reason and row.reason != "in_safety":
+            by_place[row.place.location_id].append(row)
+    return bring, {
+        location_id: Hangar(rows[0].place, tuple(rows))
+        for location_id, rows in by_place.items()
+    }
 
 
-def idle_ships(user) -> tuple[list[ToBring], list[Hangar]]:
-    """What to bring to staging, dearest first, and what is left by place."""
-    stagings = viewer_stagings(user)
-    ships = [ship for ship in pilot_ships(user) if not ship.is_worthless]
-    lately = flown_lately(user, ships)
-    idle = [
-        ship
-        for ship in ships
-        # Where a super sits is nothing to act on here, or to sell.
-        if not ship.is_super
-        and ship.type_id not in lately
-        and not (stagings.holds(ship.place) and not ship.in_asset_safety)
-    ]
-    hulls = doctrine_hulls()
-    bring: dict[tuple, list[Ship]] = defaultdict(list)
-    rest = []
-    for ship in idle:
-        if (
-            not ship.in_asset_safety
-            and ship.place.system_id is not None
-            and (ship.is_capital or ship.type_id in hulls)
-            and destination(ship.type_id, hulls, stagings)
-        ):
-            bring[
-                ship.type_id, ship.character_id, ship.place.location_id
-            ].append(ship)
-        else:
-            rest.append(ship)
-    cards = [
-        ToBring(
-            rows[0],
-            sum(ship.quantity for ship in rows),
-            destination(rows[0].type_id, hulls, stagings),
+@dataclass(frozen=True)
+class OwnCharacter:
+    character_id: int
+    name: str
+    corporation_name: str
+    # None when we can't read its assets, or haven't lately.
+    read_at: datetime | None
+
+
+def own_characters(user) -> list[OwnCharacter]:
+    characters = list(
+        EveCharacter.objects.filter(
+            owned_by_q(user.id), esi_deleted=False
+        ).order_by("character_name")
+    )
+    read = dict(
+        EveCharacterSyncState.objects.filter(
+            character__in=characters,
+            section=ASSETS,
+            synced_at__gte=timezone.now() - ASSETS_STALE_AFTER,
+        ).values_list("character_id", "synced_at")
+    )
+    corporations = dict(
+        EveCorporation.objects.filter(
+            corporation_id__in={row.corporation_id for row in characters}
+        ).values_list("corporation_id", "name")
+    )
+    return [
+        OwnCharacter(
+            character_id=row.character_id,
+            name=row.character_name or "",
+            corporation_name=corporations.get(row.corporation_id, ""),
+            read_at=read.get(row.pk),
         )
-        for rows in bring.values()
+        for row in characters
     ]
-    cards.sort(key=lambda card: -card.ship.worth * card.count)
-    return cards, hangars(rest)

@@ -14,7 +14,7 @@ How background work is split across queues and workers, the rules every task fol
 | `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |
 | `notifications_esi` | Character notifications: minute poll, per-character fetches, structure pings | `celery-notifications-esi` | 1 × 4 | 5 min |
 | `market` | Market orders, contracts, prices, history, moon revenue | `celery-market` | 2 × 4 | 60 min (the daily item-history fan-out drains in about 30) |
-| `industry` | Industry orders and jobs, LP store, LP and item buyback | `celery-industry` | 1 × 2 | 30 min |
+| `industry` | Industry orders and jobs, LP store, LP and item buyback, when each hull was last used (`idle_assets.`, every 4 hours, seconds) | `celery-industry` | 1 × 2 | 30 min |
 | `community` | Discord, groups, tribes, applications, content, upkeep | `celery-community` | 1 × 4 | 30 min |
 | `voice` | Fleet voice on Mumble: grants, leases, published access records | `celery-voice` | 1 × 2 | 1 min |
 | `media` | Member media publishing (`publishing.`): spec checks with ffmpeg and Pillow, resumable YouTube uploads, Instagram posts, TikTok draft uploads, retention sweeps ([media/README.md](../media/README.md)) | `celery-media` (built with ffmpeg, 2 GB) | 1 × 3 (one slot stays free for checks and the reconciler while two uploads run) | 60 min (a YouTube upload runs up to 40 minutes a turn) |
