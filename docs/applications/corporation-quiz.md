@@ -57,13 +57,18 @@ the one with more pilots when they play.
 `/go/<code>/quiz` opens the quiz with `?via=<code>`. The code stays in the address through the result, the corporation's page and
 the application; no cookie holds it. An application keeps the link in `outreach`.
 
-- **Make a named link:** Django admin, Scout outreach, Add. Give it a name such as "r/evejobs, Dec 23". For a link meant for
-  one person, tell them in the message: the privacy page says that we do.
-- **Read it:** the list there shows visits, finished quizzes and applications for each link, and so does
-  `GET /api/recruitment/scout/outreach`. Bots are left out, and a visitor counts once. The endpoint lists scout
-  replies of the last days asked for, and every named link.
-
-Pages for making and reading links have no design yet.
+- **Make a named link:** Corporation applications > Links, "Make a link". Pick where it goes (r/evejobs, r/eve, the EVE
+  forums, Discord, one pilot, or somewhere else) and a name. For one pilot the dialog gives a message that says the link shows
+  us what they did with it: the privacy page says that we tell them. The design is in
+  [quiz-links](../design/quiz-links/README.md).
+- **Read it:** the same page lists every named link with who opened it, applied and was accepted. A line opens into the
+  address, who made it, and the corporations the quiz matched people with. Bots are left out, and a visitor counts once. The
+  scout's replies aren't on it.
+- **Who may:** everyone who can open Corporation applications (`applications.manage`), which is the whole alliance. They can
+  make links, rename any of them and read the results, links named after one pilot included.
+- **The API:** `GET`, `POST` and `PATCH /api/recruitment/links` (`backend/recruitment/named_links.py`). `GET
+  /api/recruitment/scout/outreach` lists the scout's replies of the last days asked for, and every named link. Django admin,
+  Scout outreach, still has them all, and is where to delete one.
 
 ## The bot's reply to "apply"
 

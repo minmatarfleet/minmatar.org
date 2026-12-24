@@ -430,6 +430,15 @@
         }
     },
     {
+        "slug": "corporations.applications.links",
+        "path": "/alliance/corporations/applications/links/",
+        "description": "page_finder.corporations.applications.links.description",
+        "publish": true,
+        "permissions": {
+            "gate": "applications.manage"
+        }
+    },
+    {
         "slug": "corporations.members",
         "path": "/alliance/corporations/members/",
         "description": "page_finder.corporations.members.description",

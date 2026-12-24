@@ -1,4 +1,4 @@
-import type { CorporationForumPost, CorporationForumPostUpdate, QuizMatch, QuizResultRequest } from '@dtypes/api.minmatar.org'
+import type { CorporationForumPost, CorporationForumPostUpdate, NamedLink, NamedLinkRequest, QuizMatch, QuizResultRequest } from '@dtypes/api.minmatar.org'
 import { api_request, api_response } from '@helpers/api.minmatar.org/client'
 import { get_shared_secret } from '@helpers/env'
 import { query_string } from '@helpers/string'
@@ -41,6 +41,16 @@ export async function get_quiz_match(answers: Pick<QuizResultRequest, 'activity'
     const asked = characters ? { ...rest, characters } : rest
     return await api_request<QuizMatch>(`${API_ENDPOINT}/quiz/match?${query_string(asked)}`, { allow: [404] })
 }
+
+/** Every named quiz link and what came of it, the most accepted pilots first. */
+export const get_named_links = (token: string) => api_request<NamedLink[]>(`${API_ENDPOINT}/links`, { token })
+
+export const make_named_link = (token: string, link: NamedLinkRequest) =>
+    api_request<NamedLink>(`${API_ENDPOINT}/links`, { method: 'POST', token, body: link })
+
+/** A new name; the address stays the same. */
+export const rename_named_link = (token: string, code: string, name: string) =>
+    api_request<NamedLink>(`${API_ENDPOINT}/links/${encodeURIComponent(code)}`, { method: 'PATCH', token, body: { name } })
 
 /**
  * Tell the API about a visitor. Never throws: they get their page whether or

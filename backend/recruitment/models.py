@@ -60,6 +60,7 @@ class ScoutOutreach(models.Model):
         ("eve", "r/eve"),
         ("forums", "EVE forums"),
         ("discord", "Discord"),
+        ("pilot", "One pilot"),
         ("other", "Somewhere else"),
     ]
 

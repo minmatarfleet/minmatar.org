@@ -439,7 +439,7 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         code="applications.manage",
         label="Manage corp applications",
         scope=FeatureScope.STAFF,
-        description="Accept and reject corporation applications.",
+        description="Accept and reject corporation applications, and make and read quiz links.",
         legacy_permission="applications.change_evecorporationapplication",
         staff_permission="applications.change_evecorporationapplication",
     ),

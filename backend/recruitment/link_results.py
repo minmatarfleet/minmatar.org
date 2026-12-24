@@ -25,7 +25,8 @@ def _per_link(rows) -> dict[int, int]:
 
 def link_results(outreach_ids) -> dict[int, dict]:
     """Per link: people who opened and finished the quiz, applied and were
-    accepted, and the corporations it matched them with (most first)."""
+    accepted, and the corporations it matched them with (most first), by name
+    in `matches` and with their ids in `matched`."""
     ids = list(outreach_ids)
     opened = _per_link(
         ScoutOutreachClick.objects.filter(
@@ -38,14 +39,22 @@ def link_results(outreach_ids) -> dict[int, dict]:
     finished = _per_link(
         human.values("outreach_id").annotate(n=Count("visitor", distinct=True))
     )
-    matches: dict[int, dict[str, int]] = defaultdict(dict)
+    matched: dict[int, list[dict]] = defaultdict(list)
     for row in (
         human.filter(corporation__isnull=False)
-        .values("outreach_id", "corporation__name")
+        .values(
+            "outreach_id", "corporation__corporation_id", "corporation__name"
+        )
         .annotate(n=Count("visitor", distinct=True))
         .order_by("-n", "corporation__name")
     ):
-        matches[row["outreach_id"]][row["corporation__name"]] = row["n"]
+        matched[row["outreach_id"]].append(
+            {
+                "corporation_id": row["corporation__corporation_id"],
+                "corporation_name": row["corporation__name"],
+                "pilots": row["n"],
+            }
+        )
     applications = {
         row["outreach_id"]: row
         for row in EveCorporationApplication.objects.filter(
@@ -63,7 +72,11 @@ def link_results(outreach_ids) -> dict[int, dict]:
             "quiz_finished": finished.get(pk, 0),
             "applied": applications.get(pk, {}).get("applied", 0),
             "accepted": applications.get(pk, {}).get("accepted", 0),
-            "matches": matches.get(pk, {}),
+            "matches": {
+                row["corporation_name"]: row["pilots"]
+                for row in matched.get(pk, [])
+            },
+            "matched": matched.get(pk, []),
         }
         for pk in ids
     }

@@ -45316,6 +45316,29 @@
         "title": "LinkInfo",
         "type": "object"
       },
+      "LinkMatch": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name",
+          "pilots"
+        ],
+        "title": "LinkMatch",
+        "type": "object"
+      },
       "LinkStats": {
         "properties": {
           "name": {
@@ -55730,6 +55753,127 @@
           "name"
         ],
         "title": "NamedDiscordId",
+        "type": "object"
+      },
+      "NamedLink": {
+        "description": "A quiz link with a name, and what came of it.",
+        "properties": {
+          "accepted": {
+            "default": 0,
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "applied": {
+            "default": 0,
+            "title": "Applied",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished": {
+            "default": 0,
+            "title": "Finished",
+            "type": "integer"
+          },
+          "made_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made By"
+          },
+          "matched": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LinkMatch"
+            },
+            "title": "Matched",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opened": {
+            "default": 0,
+            "title": "Opened",
+            "type": "integer"
+          },
+          "place": {
+            "enum": [
+              "evejobs",
+              "eve",
+              "forums",
+              "discord",
+              "pilot",
+              "other"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "place",
+          "url",
+          "created_at"
+        ],
+        "title": "NamedLink",
+        "type": "object"
+      },
+      "NamedLinkRename": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NamedLinkRename",
+        "type": "object"
+      },
+      "NamedLinkRequest": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "enum": [
+              "evejobs",
+              "eve",
+              "forums",
+              "discord",
+              "pilot",
+              "other"
+            ],
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "name"
+        ],
+        "title": "NamedLinkRequest",
         "type": "object"
       },
       "NeededAsset": {
@@ -137950,6 +138094,179 @@
           }
         ],
         "summary": "Link, change or (with an empty url) remove the corporation's EVE forums recruitment thread (CEO and directors)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/recruitment/links": {
+      "get": {
+        "operationId": "recruitment_router_get_named_links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NamedLink"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Named quiz links and what came of each, the most accepted applications first",
+        "tags": [
+          "Recruitment"
+        ]
+      },
+      "post": {
+        "operationId": "recruitment_router_post_named_link",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamedLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a quiz link for one place or one pilot",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/recruitment/links/{code}": {
+      "patch": {
+        "operationId": "recruitment_router_patch_named_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedLinkRename"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamedLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Rename a quiz link; its address stays the same",
         "tags": [
           "Recruitment"
         ]

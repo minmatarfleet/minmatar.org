@@ -53,6 +53,44 @@ class ScoutOutreachResponse(Schema):
     matches: Dict[str, int] = {}
 
 
+LinkPlace = Literal["evejobs", "eve", "forums", "discord", "pilot", "other"]
+
+
+class LinkMatch(Schema):
+    corporation_id: int
+    corporation_name: str
+    pilots: int
+
+
+class NamedLink(Schema):
+    """A quiz link with a name, and what came of it."""
+
+    code: str
+    name: str
+    place: LinkPlace
+    # The link to share: my.minmatar.org/go/<code>/quiz.
+    url: str
+    # The main of whoever made it. None for the bot's own link.
+    made_by: Optional[str] = None
+    created_at: datetime
+    # People, each counted once.
+    opened: int = 0
+    finished: int = 0
+    applied: int = 0
+    accepted: int = 0
+    # The corporations the quiz matched them with, most first.
+    matched: List[LinkMatch] = []
+
+
+class NamedLinkRequest(Schema):
+    place: LinkPlace
+    name: str
+
+
+class NamedLinkRename(Schema):
+    name: str
+
+
 class ScoutClickRequest(Schema):
     code: str
     target: str

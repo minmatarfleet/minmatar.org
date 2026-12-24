@@ -1,0 +1,63 @@
+---
+/** Corporation applications > Links: quiz links to share, and who joined through each. Open to every alliance pilot (#3838). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { NamedLink } from '@dtypes/api.minmatar.org'
+import { get_named_links } from '@helpers/api.minmatar.org/recruitment'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { applications_tabs } from '@helpers/page_tabs'
+import { LINKS_CHANGED } from '@helpers/quiz_links'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+if (!can(await get_gates(Astro), 'applications.manage')) return HTTP_403_Forbidden()
+
+let links: NamedLink[] = []
+let fetching_error: Error | null = null
+try {
+    links = await get_named_links(auth_token)
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import Viewport from '@layouts/Viewport.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import QuizLinkMake from '@components/blocks/quiz_links/QuizLinkMake.astro'
+import QuizLinks from '@components/blocks/quiz_links/QuizLinks.astro'
+
+const PARTIAL = translatePath('/partials/quiz_links_component/')
+---
+
+<Viewport title={t('corporations.applications.links.page_title')}>
+    <PageDefault
+        cover={{
+            image: '/images/alliance-cover.jpg',
+            image_990: '/images/alliance-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        sticky={true}
+    >
+        <PageHeading
+            slot="header"
+            title={t('corporations.applications.page_title')}
+            tabs={applications_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.applications_label')}
+        >
+            <QuizLinkMake slot="primary" />
+        </PageHeading>
+
+        <div id="quiz-links" hx-get={PARTIAL} hx-trigger={`${LINKS_CHANGED} from:body`} hx-swap="innerHTML">
+            {fetching_error
+                ? <ErrorRefetch args={{ partial: PARTIAL, error: fetching_error, delay: 0, target: '#quiz-links' }} />
+                : <QuizLinks links={links} />
+            }
+        </div>
+    </PageDefault>
+</Viewport>

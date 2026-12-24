@@ -103,6 +103,7 @@ from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
+from ._quiz_links import seed_quiz_links
 from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
@@ -340,6 +341,7 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)
         seed_assistant_requests(member)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)

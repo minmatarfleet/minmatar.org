@@ -1,0 +1,348 @@
+---
+/**
+ * Named quiz links and what came of each, the ones that brought in the most pilots first. A line opens into its
+ * address and the corporations the quiz matched people with. `ph-no-capture`: a link can be named after a pilot.
+ */
+import type { NamedLink } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    links:   NamedLink[];
+    /** The code of the link to show open: the one just renamed. */
+    open?:   string;
+    /** What was typed and why it wasn't saved, on the open link. */
+    rename?: { name: string; error: string };
+}
+
+const { links, open = '', rename } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { number_thousand_separator } from '@helpers/numbers'
+import { copied_text, copy_label, LINK_NAME_LENGTH, made_on, shown_url } from '@helpers/quiz_links'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import LinkPlaceIcon from '@components/blocks/quiz_links/LinkPlaceIcon.astro'
+
+const PARTIAL = translatePath('/partials/quiz_links_component/')
+const count = (value: number) => number_thousand_separator(value)
+---
+
+{links.length === 0 ?
+    <EmptyState title={t('quiz_links.empty')} hint={t('quiz_links.empty_hint')} />
+:
+    <div class="[ quiz-links ph-no-capture ]">
+        <DataGrid columns={[]} template="var(--quiz_links_columns)" min_width="0" aria-label={t('corporations.applications.links.page_title')}>
+            <Fragment slot="header">
+                <span role="columnheader">{t('quiz_links.link')}</span>
+                <span role="columnheader" class="[ data-grid-numeric quiz-links__wide ]">{t('quiz_links.opened')}</span>
+                <span role="columnheader" class="[ data-grid-numeric quiz-links__wide ]">{t('quiz_links.applied')}</span>
+                <span role="columnheader" class="[ data-grid-numeric quiz-links__sorted ]" aria-sort="descending">
+                    <CaretIcon aria-hidden="true" />{t('quiz_links.accepted')}
+                </span>
+                <span role="presentation"></span>
+            </Fragment>
+            {links.map((link) => {
+                const id = `quiz-link-${link.code}`
+                const is_open = link.code === open
+                const failed = is_open ? rename : undefined
+                return (
+                    <div
+                        class="[ quiz-link ]"
+                        role="presentation"
+                        x-data={`{ open: ${is_open}, renaming: ${Boolean(failed)} }`}
+                        x-bind:class="{ 'is-open': open }"
+                    >
+                        <div class="[ data-grid-row quiz-link__line ]" role="row" x-on:click="open = !open">
+                            <div role="cell" class="[ quiz-link__name ]">
+                                <LinkPlaceIcon place={link.place} />
+                                <span>
+                                    <StylessButton type="button" aria-controls={id} x-bind:aria-expanded="open.toString()" autofocus={is_open && !failed}>{link.name}</StylessButton>
+                                    <small class="[ quiz-links__phone ]">{fill(t('quiz_links.phone_line'), { opened: count(link.opened), applied: count(link.applied) })}</small>
+                                </span>
+                            </div>
+                            <span role="cell" class:list={['[ data-grid-numeric quiz-links__wide ]', { 'is-zero': !link.opened }]}>{count(link.opened)}</span>
+                            <span role="cell" class:list={['[ data-grid-numeric quiz-links__wide ]', { 'is-zero': !link.applied }]}>{count(link.applied)}</span>
+                            <span role="cell" class:list={['[ data-grid-numeric quiz-link__accepted ]', { 'is-zero': !link.accepted }]}>{count(link.accepted)}</span>
+                            <CaretIcon aria-hidden="true" class="[ quiz-link__caret ]" />
+                        </div>
+                        <div id={id} class="[ quiz-link__panel ]" role="row" x-show="open" style={is_open ? undefined : 'display: none'}>
+                            <div role="cell" class="[ quiz-link__address ]">
+                                <div class="[ quiz-link__copy ]">
+                                    <Input size="sm" value={shown_url(link.url)} readonly aria-label={t('quiz_links.link')} x-on:focus="$el.select()" />
+                                    <ClipboardButton id={`${id}-copy`} size="sm" text={link.place === 'pilot' ? t('quiz_links.copy_message') : undefined} aria-label={`${copy_label(link, t)}, ${link.name}`}>{copied_text(link, t)}</ClipboardButton>
+                                </div>
+                                <p class="[ quiz-link__made ]" x-show="!renaming" style={failed ? 'display: none' : undefined}>
+                                    <span>
+                                        {link.made_by
+                                            ? <><span class="[ quiz-links__wide ]">{t('quiz_links.made_by')}</span>{' '}{link.made_by}, {made_on(link.created_at, lang)}</>
+                                            : <>{t('quiz_links.made')}{' '}{made_on(link.created_at, lang)}</>
+                                        }
+                                    </span>
+                                    <StylessButton type="button" class="[ quiz-link__rename ]" x-ref="rename" x-on:click="renaming = true; $nextTick(() => $refs.name.select())">{t('quiz_links.rename')}</StylessButton>
+                                </p>
+                                <form
+                                    x-show="renaming"
+                                    style={failed ? undefined : 'display: none'}
+                                    hx-post={PARTIAL}
+                                    hx-target="#quiz-links"
+                                    hx-swap="innerHTML"
+                                    hx-disabled-elt="find button"
+                                    x-on:keydown.escape.stop="$el.reset()"
+                                    x-on:reset="renaming = false; $nextTick(() => $refs.rename.focus())"
+                                >
+                                    <input type="hidden" name="code" value={link.code} />
+                                    <div class="[ quiz-link__copy ]">
+                                        <Input size="sm" name="name" value={failed?.name ?? link.name} maxlength={LINK_NAME_LENGTH} required autocomplete="off" aria-label={t('quiz_links.name')} aria-describedby={failed ? `${id}-error` : undefined} x-ref="name" />
+                                        <Button type="submit" size="sm">{t('save')}</Button>
+                                        <Button type="reset" size="sm" variant="tertiary">{t('cancel')}</Button>
+                                    </div>
+                                    {failed && <p id={`${id}-error`} class="[ quiz-link__error ]" role="alert">{failed.error}</p>}
+                                </form>
+                            </div>
+                            <div role="cell" class="[ quiz-link__matched ]">
+                                {!link.opened && !link.finished ? <p>{t('quiz_links.not_opened')}</p>
+                                : !link.finished ? <p>{t('quiz_links.not_finished')}</p>
+                                : <>
+                                    <h2>{fill(t(link.matched.length ? 'quiz_links.matched' : 'quiz_links.finished'), { count: count(link.finished) })}</h2>
+                                    <ul role="list">
+                                        {link.matched.map((corporation) =>
+                                            <li>
+                                                <img src={get_corporation_logo(corporation.corporation_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                                                <span>{corporation.corporation_name}</span>
+                                                <span>{count(corporation.pilots)}</span>
+                                            </li>
+                                        )}
+                                    </ul>
+                                </>}
+                            </div>
+                        </div>
+                    </div>
+                )
+            })}
+        </DataGrid>
+    </div>
+}
+
+<style lang="scss" is:global>
+    .quiz-links {
+        --quiz_links_columns: minmax(0, 1fr) 7rem 7rem 8rem var(--space-m);
+
+        .is-zero {
+            color: var(--faded);
+            font-weight: 400;
+        }
+    }
+
+    .quiz-links__phone {
+        display: none;
+    }
+
+    .quiz-links .quiz-links__sorted svg {
+        display: inline-block;
+        width: var(--space-2xs);
+        margin-inline-end: var(--space-3xs);
+        vertical-align: middle;
+    }
+
+    .quiz-link {
+        border-block-end: 1px solid var(--border-color-hover);
+
+        &.is-open {
+            background-color: var(--component-background);
+        }
+
+        &.is-open .quiz-link__caret {
+            transform: rotate(180deg);
+        }
+    }
+
+    .quiz-link__line.data-grid-row {
+        min-height: var(--space-2xl);
+        padding-inline: var(--space-xs);
+        border-block-end: 0;
+        cursor: pointer;
+    }
+
+    .quiz-links .data-grid-head {
+        padding-inline: var(--space-xs);
+    }
+
+    .quiz-link__name {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-width: 0;
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        button {
+            color: var(--highlight);
+            font-weight: 600;
+            text-align: start;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .quiz-link__accepted {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .quiz-link__caret {
+        width: var(--space-2xs);
+        justify-self: end;
+    }
+
+    .quiz-link__panel {
+        display: grid;
+        grid-template-columns: minmax(23rem, 2fr) minmax(0, 3fr);
+        gap: var(--space-m) var(--space-l);
+        padding: var(--space-2xs) var(--space-xs) var(--space-m);
+        font-size: var(--step--1);
+
+        p {
+            margin: 0;
+            font-size: inherit;
+        }
+
+        h2 {
+            margin: 0 0 var(--space-2xs);
+            font-size: var(--step-0);
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: var(--space-m);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: var(--space-xl);
+            border-block-end: 1px solid var(--border-color);
+        }
+
+        li img {
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+
+        li img + span {
+            color: var(--highlight);
+        }
+    }
+
+    .quiz-link__address {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        min-width: 0;
+    }
+
+    .quiz-link__copy {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+
+        > .input-group {
+            flex: 1 1 17rem;
+            min-width: 0;
+        }
+
+        /* Room for the whole address on a phone. */
+        .input-group input[data-size] {
+            padding-inline: var(--space-2xs);
+        }
+
+        > .button {
+            flex: none;
+        }
+
+        /* The word on a wide screen, the icon on a phone. */
+        > .button svg {
+            display: none;
+        }
+    }
+
+    .quiz-link__made {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-s);
+        color: var(--faded);
+    }
+
+    .quiz-link__rename {
+        color: var(--fleet-yellow);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .quiz-link__error {
+        color: var(--fleet-red);
+    }
+
+    @media (max-width: 48rem) {
+        .quiz-links {
+            --quiz_links_columns: minmax(0, 1fr) auto var(--space-s);
+        }
+
+        .quiz-links__wide {
+            display: none;
+        }
+
+        .quiz-links__phone {
+            display: block;
+        }
+
+        /* The corporations come between the address and who made it. */
+        .quiz-link__address {
+            display: contents;
+        }
+
+        .quiz-link__made,
+        .quiz-link__address > form {
+            order: 1;
+        }
+
+        .quiz-link__copy > .input-group {
+            flex-basis: 10rem;
+        }
+
+        .quiz-link__copy > .button svg {
+            display: block;
+        }
+
+        .quiz-link__copy > .button svg ~ span {
+            display: none;
+        }
+
+        .quiz-link__panel {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-s);
+
+            ul {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    }
+</style>

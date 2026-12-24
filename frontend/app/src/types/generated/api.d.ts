@@ -13213,6 +13213,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recruitment/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Named quiz links and what came of each, the most accepted applications first */
+        get: operations["recruitment_router_get_named_links"];
+        put?: never;
+        /** Make a quiz link for one place or one pilot */
+        post: operations["recruitment_router_post_named_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recruitment/links/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a quiz link; its address stays the same */
+        patch: operations["recruitment_router_patch_named_link"];
+        trace?: never;
+    };
     "/api/recruitment/quiz/match": {
         parameters: {
             query?: never;
@@ -35829,6 +35864,15 @@ export interface components {
              */
             target?: string;
         };
+        /** LinkMatch */
+        LinkMatch: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Pilots */
+            pilots: number;
+        };
         /** LinkStats */
         LinkStats: {
             /** Name */
@@ -39740,6 +39784,70 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * NamedLink
+         * @description A quiz link with a name, and what came of it.
+         */
+        NamedLink: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted?: number;
+            /**
+             * Applied
+             * @default 0
+             */
+            applied?: number;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Finished
+             * @default 0
+             */
+            finished?: number;
+            /** Made By */
+            made_by?: string | null;
+            /**
+             * Matched
+             * @default []
+             */
+            matched?: components["schemas"]["LinkMatch"][];
+            /** Name */
+            name: string;
+            /**
+             * Opened
+             * @default 0
+             */
+            opened?: number;
+            /**
+             * Place
+             * @enum {string}
+             */
+            place: "evejobs" | "eve" | "forums" | "discord" | "pilot" | "other";
+            /** Url */
+            url: string;
+        };
+        /** NamedLinkRename */
+        NamedLinkRename: {
+            /** Name */
+            name: string;
+        };
+        /** NamedLinkRequest */
+        NamedLinkRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Place
+             * @enum {string}
+             */
+            place: "evejobs" | "eve" | "forums" | "discord" | "pilot" | "other";
         };
         /** NeededAsset */
         NeededAsset: {
@@ -85814,6 +85922,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationForumPost"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recruitment_router_get_named_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedLink"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recruitment_router_post_named_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamedLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedLink"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recruitment_router_patch_named_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamedLinkRename"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedLink"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */
