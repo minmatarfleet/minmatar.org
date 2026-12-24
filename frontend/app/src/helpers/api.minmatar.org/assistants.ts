@@ -1,4 +1,4 @@
-import type { Assistants, AssistantCall } from '@dtypes/api.minmatar.org'
+import type { Assistants, AssistantAsk, AssistantCall } from '@dtypes/api.minmatar.org'
 import { api_request, api_status_is } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/assistants`
@@ -8,6 +8,14 @@ export async function get_assistants(access_token:string) {
     return await api_request<Assistants>(API_ENDPOINT, {
         token: access_token,
         error: 'Error fetching AI assistants',
+    })
+}
+
+/** Whether the member's assistant may use this tool now, and whether Claude is connected. */
+export async function get_assistant_ask(access_token:string, tool:string) {
+    return await api_request<AssistantAsk>(`${API_ENDPOINT}/ask/${tool}`, {
+        token: access_token,
+        error: 'Error fetching what an assistant may do',
     })
 }
 

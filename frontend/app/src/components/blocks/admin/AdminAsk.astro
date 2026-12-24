@@ -1,0 +1,118 @@
+---
+/**
+ * "Ask Claude" under an Admin screen's title: a field with an example as its
+ * hint, and a button that opens a new Claude chat with the request typed in.
+ * Nothing is sent from here. Before Claude is connected the button leads to
+ * /mcp/. A phone shows the button alone.
+ */
+interface Props {
+    /** What is open, as the request starts: "Freight", "Banshee Squadron, requirements". */
+    subject:   string;
+    example:   string;
+    connected: boolean;
+}
+
+const { subject, example, connected } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { claude_chat_url } from '@helpers/admin_ask'
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import ClaudeIcon from '@components/icons/ClaudeIcon.astro'
+
+const start = `${t('admin.ask_start').replace('{subject}', () => subject)} `
+const chat_url = claude_chat_url(start)
+const hint = t('admin.ask_hint').replace('{example}', () => example)
+---
+
+<div class="[ admin-ask ]" x-data={connected ? "{ request: '' }" : undefined}>
+    <div class="[ admin-ask__field ]">
+        <Input
+            type="text"
+            size="sm"
+            autocomplete="off"
+            enterkeyhint="go"
+            maxlength="1000"
+            aria-label={t('admin.ask')}
+            placeholder={hint}
+            disabled={!connected}
+            x-model={connected ? 'request' : undefined}
+            x-on:keydown.enter.prevent={connected ? "$root.querySelector('a').click()" : undefined}
+        >
+            <ClaudeIcon slot="icon" size={18} />
+        </Input>
+    </div>
+    <Button
+        variant="primary"
+        size="sm"
+        new_tab={connected}
+        href={connected ? chat_url : translatePath('/mcp/')}
+        data-start={connected ? chat_url : undefined}
+        x-bind:href={connected ? '$el.dataset.start + encodeURIComponent(request.trim())' : undefined}
+    >
+        <ClaudeIcon slot="icon" size={18} mono={true} class="[ admin-ask__phone ]" />
+        {connected
+            ? <>
+                <span class="[ admin-ask__desktop ]">{t('admin.ask_open')}</span>
+                <span class="[ admin-ask__phone ]">{t('admin.ask')}</span>
+            </>
+            : t('admin.ask_connect')
+        }
+    </Button>
+</div>
+
+<style lang="scss">
+    .admin-ask {
+        display: flex;
+        min-height: 3.25rem;
+
+        /* The button fills the end of the line, with no gap. */
+        :global(.button) {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        :global(.input-group),
+        :global(.input-group input) {
+            height: 100%;
+        }
+
+        :global(.input-group input) {
+            border-inline-end: 0;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .admin-ask__field {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .admin-ask :global(.admin-ask__phone) {
+        display: none;
+    }
+
+    /* One button: the request is typed in Claude. */
+    @media screen and (max-width: 890px) {
+        .admin-ask {
+            min-height: 3rem;
+
+            :global(.button) {
+                flex: 1;
+            }
+
+            :global(.admin-ask__phone) {
+                display: inline-block;
+            }
+        }
+
+        .admin-ask__field,
+        .admin-ask__desktop {
+            display: none;
+        }
+    }
+</style>

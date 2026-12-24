@@ -29,6 +29,11 @@ class AssistantsSchema(Schema):
     apps: List[ConnectedAppSchema]
 
 
+class AssistantAskSchema(Schema):
+    available: bool
+    connected: bool
+
+
 class RecentCallSchema(Schema):
     id: int
     tool: str

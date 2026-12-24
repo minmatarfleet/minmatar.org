@@ -50,6 +50,7 @@ export interface TribeCharacterRef {
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type AccountDeletionSummary = ApiResponse<'AccountDeletionSummarySchema'>
 export type Assistants = ApiResponse<'AssistantsSchema'>
+export type AssistantAsk = ApiResponse<'AssistantAskSchema'>
 export type AssistantCall = ApiResponse<'RecentCallSchema'>
 export type ShipOrderCatalog = ApiResponse<'ShipOrderCatalog'>
 export type MyShipOrders = ApiResponse<'MyShipOrders'>
