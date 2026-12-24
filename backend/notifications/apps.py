@@ -18,6 +18,7 @@ class NotificationsConfig(AppConfig):
             fleets,
             freight,
             industry,
+            jumps,
             market,
             publishing,
             tasks,

@@ -580,6 +580,51 @@ class AgentPilotSettings(models.Model):
             raise ValidationError({"allowed_redirect_uris": problems})
 
 
+class AgentArea(models.TextChoices):
+    """An area of the site whose pilot tools have their own switch."""
+
+    FLEETS = "fleets", "Fleets"
+    SHIPS = "ships", "Ships, doctrines and skills"
+    SRP = "srp", "SRP"
+    TRIBES = "tribes", "Tribes"
+    CORPORATIONS = "corporations", "Corporations"
+    FREIGHT = "freight", "Freight and buyback"
+    INDUSTRY = "industry", "Industry"
+    MARKET = "market", "Market and LP"
+    STRUCTURES = "structures", "Structures and intel"
+    CAMPAIGNS = "campaigns", "Campaigns"
+    LEARNING = "learning", "Learning"
+    TASKS = "tasks", "Tasks, help and your settings"
+    CONTENT = "content", "Content and site settings"
+
+
+class AgentAreaSwitch(models.Model):
+    """Whether assistants get one area's tools (#3850). An area without a
+    row is off."""
+
+    area = models.CharField(
+        max_length=32, choices=AgentArea.choices, unique=True
+    )
+    enabled = models.BooleanField(
+        default=False,
+        help_text="Off: no pilot is offered this area's tools.",
+    )
+
+    class Meta:
+        verbose_name = "Agent area switch"
+        verbose_name_plural = "Agent area switches"
+        ordering = ["area"]
+
+    def __str__(self):
+        return f"{self.get_area_display()}: {'on' if self.enabled else 'off'}"
+
+    @classmethod
+    def switched_on(cls) -> frozenset[str]:
+        return frozenset(
+            cls.objects.filter(enabled=True).values_list("area", flat=True)
+        )
+
+
 def redirect_uri_problem(uri: str) -> str:
     """Why this can't be an allowlisted callback, or "" when it can."""
     # pylint: disable-next=import-outside-toplevel

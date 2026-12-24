@@ -853,6 +853,14 @@ CELERYBEAT_FEED = [
         },
     ),
     (
+        # After the hourly reading of who holds what.
+        "[Universe] Tell pilots their capital can undock",
+        {
+            "task": "universe.tasks.tell_undock_watchers",
+            "schedule": crontab(minute=57, hour="*"),
+        },
+    ),
+    (
         "[Feed] Populate affiliations",
         {
             "task": "feed.tasks.populate_feed_affiliations",
