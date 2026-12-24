@@ -477,6 +477,13 @@ CELERYBEAT_TRIBES = [
         },
     ),
     (
+        "[Tribes] Give every tribe and group its Discord role",
+        {
+            "task": "tribes.tasks.ensure_tribe_discord_roles",
+            "schedule": crontab(minute=33, hour="*"),
+        },
+    ),
+    (
         "[Tribes] Remove tribe members without tribe permission",
         {
             "task": "tribes.tasks.remove_tribe_members_without_permission",

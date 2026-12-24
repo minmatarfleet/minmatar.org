@@ -39,7 +39,7 @@ Writing a **source** (tribe membership inactive, affiliation change, community s
 | Corp groups | Desired-state beat `sync_eve_corporation_groups` (~30m) |
 | Tribe - Chief | Desired-state beat `sync_tribe_chief_group` |
 | Timezone roles (`USTZ`, `EUTZ+`, ...) | Desired-state reconciler `timezones.discord_roles.apply_roles`, run by `assess_timezones` (~6h); see [timezones.md](../timezones.md) |
-| Tribe membership | `TribeGroupMembership.save` is `atomic()` so Discord failure rolls back status; inactive sweep also retries (~2h) |
+| Tribe membership | `TribeGroupMembership.save` is `atomic()` so Discord failure rolls back status; inactive sweep also retries (~2h); `ensure_tribe_discord_roles` (hourly) makes missing tribe and group roles and gives them to active members |
 | Affiliation / community | `UserAffiliation` / `UserCommunityStatus` saves are `atomic()`; beats `update_affiliations` + `sync_community_groups` re-run `sync_user_community_groups` |
 | Tribe rank roles | `tribes.tasks.sync_rank_role` runs after the rank change commits and retries the pilots Discord refused with backoff (6 retries, about an hour), then logs an error |
 
@@ -62,7 +62,7 @@ Use [`offboard_user`](../../backend/users/helpers.py) / `offboard_group`. They u
 | Community group sync | `backend/groups/helpers/__init__.py` → `sync_user_community_groups` |
 | Community reconciler | `backend/groups/tasks.py` → `sync_community_groups` |
 | Corp group sync | `backend/groups/tasks.py` → `sync_eve_corporation_groups` |
-| Tribe auth groups | `backend/tribes/helpers/tribe_auth_groups.py`, `backend/tribes/signals.py` |
+| Tribe auth groups | `backend/tribes/helpers/tribe_auth_groups.py`, `backend/tribes/helpers/ensure_roles.py`, `backend/tribes/signals.py` |
 | Timezone role groups | `backend/timezones/discord_roles.py` |
 | Live verify runner | `backend/discord/live_verify.py` |
 | Live verify command | `manage.py verify_discord_groups` |
