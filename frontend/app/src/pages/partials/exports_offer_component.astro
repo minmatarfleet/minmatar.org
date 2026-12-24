@@ -6,12 +6,15 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { make_export_offer } from '@helpers/api.minmatar.org/idle_assets'
 import { export_offer_path } from '@helpers/exports'
+import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
 import { error_text, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
+const gates = await get_gates(Astro)
+if (!can(gates, 'idle_assets.view') || !can(gates, 'idle_assets.export')) return HTTP_403_Forbidden()
 
 const form = await Astro.request.formData()
 let error = ''

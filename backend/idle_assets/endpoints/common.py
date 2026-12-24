@@ -18,7 +18,7 @@ from idle_assets.endpoints.schemas import (
 )
 from idle_assets.helpers.asks import open_asks
 from idle_assets.helpers.export_contracts import READY
-from idle_assets.helpers.exports import MyOffer, price
+from idle_assets.helpers.exports import MyOffer, Sale, price
 from idle_assets.helpers.mine import Hangar
 from idle_assets.helpers.others import PilotRow
 from idle_assets.helpers.places import (
@@ -27,7 +27,7 @@ from idle_assets.helpers.places import (
     places,
     viewer_stagings,
 )
-from idle_assets.models import ExportContract, PrivateAssets
+from idle_assets.models import PrivateAssets
 
 # The same for what doesn't exist and what this person may not see.
 NOT_FOUND = ErrorResponse(detail="Not found")
@@ -117,9 +117,8 @@ def offer_row(mine: MyOffer) -> AssetOffer:
     )
 
 
-def sale_row(
-    row: ExportContract, state: str, station: str
-) -> AssetSaleContract:
+def sale_row(sale: Sale, station: str) -> AssetSaleContract:
+    row, standing = sale
     buyer = row.invite.offer.buyer
     return AssetSaleContract(
         character_id=row.character.character_id,
@@ -136,14 +135,14 @@ def sale_row(
             )
             for ship in row.ships.all()
         ],
-        ready=state == READY,
+        ready=standing.state == READY,
     )
 
 
 def hangar_row(
     hangar: Hangar,
     offers: dict[int, MyOffer] | None = None,
-    sales: Iterable[tuple[ExportContract, str]] = (),
+    sales: Iterable[Sale] = (),
 ) -> AssetHangar:
     location_id = hangar.place.location_id
     # A wrap has to be freed before it can be sold.
@@ -169,9 +168,9 @@ def hangar_row(
         to_free=hangar.to_free,
         offer=offer_row(offer) if offer else None,
         sale=[
-            sale_row(row, state, hangar.place.full_name or "")
-            for row, state in sales
-            if row.invite.offer.location_id == location_id
+            sale_row(sale, hangar.place.full_name or "")
+            for sale in sales
+            if sale[0].invite.offer.location_id == location_id
             and not hangar.in_asset_safety
         ],
     )

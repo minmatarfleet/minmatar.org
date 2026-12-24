@@ -41164,6 +41164,13 @@
             },
             "title": "Rest",
             "type": "array"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/AssetSaleContract"
+            },
+            "title": "Sales",
+            "type": "array"
           }
         },
         "required": [
@@ -41174,6 +41181,7 @@
           "bring",
           "items",
           "item_contracts",
+          "sales",
           "rest"
         ],
         "title": "IdleAssetsResponse",

@@ -39,7 +39,7 @@ def get_export(request, offer_id: int):
         offer = offer_of(request.user, offer_id)
     except NotFound:
         return 404, NOT_FOUND
-    sales = offer_sales(offer)
+    sales = offer_sales([offer]).get(offer.pk, [])
     if sales:
         record(
             request.user,

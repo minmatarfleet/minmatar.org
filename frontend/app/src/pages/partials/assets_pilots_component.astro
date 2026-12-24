@@ -7,6 +7,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { AssetPilot, AssetStaging } from '@dtypes/api.minmatar.org'
 import { ask_for_assets } from '@helpers/api.minmatar.org/idle_assets'
 import { load_others, load_pilots } from '@helpers/assets_others'
+import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { asset_view, read_pile_key } from '@helpers/idle_assets'
 import { error_text, form_text } from '@helpers/manage_forms'
@@ -17,6 +18,7 @@ import { counted } from '@helpers/text'
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
 
 const form = Astro.request.method === 'POST' ? await Astro.request.formData() : null
 const params = Astro.url.searchParams

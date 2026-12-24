@@ -33980,6 +33980,8 @@ export interface components {
             private: boolean;
             /** Rest */
             rest: components["schemas"]["AssetHangar"][];
+            /** Sales */
+            sales: components["schemas"]["AssetSaleContract"][];
         };
         /** IdleCapitalsResponse */
         IdleCapitalsResponse: {

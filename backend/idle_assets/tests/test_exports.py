@@ -13,6 +13,7 @@ from eveonline.models import (
     EveCharacterAsset,
     EveCharacterContract,
     EveCharacterContractItem,
+    EveCharacterSyncState,
     EveLocation,
     EvePlayer,
 )
@@ -497,6 +498,36 @@ class AcceptTests(ExportsBase):
         [seller] = self.read(f"/exports/{offer_id}", self.hauler)["sellers"]
         self.assertEqual((2, "said_yes"), (seller["ships"], seller["state"]))
 
+    def test_a_pilot_whose_main_left_is_no_longer_listed(self):
+        offer_id = self.made()
+        self.accept(offer_id)
+        main = EveCharacter.objects.create(
+            character_id=778,
+            character_name="Mira Main",
+            corporation_id=1,
+            alliance_id=OUTSIDE_ALLIANCE,
+            user=self.pilot,
+        )
+        EvePlayer.objects.filter(user=self.pilot).update(
+            primary_character=main
+        )
+        self.assertEqual(
+            [], self.read(f"/exports/{offer_id}", self.hauler)["sellers"]
+        )
+
+    def test_more_offers_take_no_more_queries(self):
+        for pilot in self.pilots:
+            self.own(pilot, DRAKE, DAL_STATION)
+        self.accept(self.made())
+        self.read("/exports", self.hauler)
+        with CaptureQueriesContext(connection) as few:
+            self.read("/exports", self.hauler)
+        # Counted now: the next request empties the log.
+        expected = len(few)
+        self.accept(self.made(location_id=DAL_STATION), self.pilots[1])
+        with self.assertNumQueries(expected):
+            self.read("/exports", self.hauler)
+
     def test_a_pilot_who_left_is_no_longer_listed(self):
         offer_id = self.made()
         self.accept(offer_id)
@@ -528,9 +559,50 @@ class ContractTests(ExportsBase):
         self.assertEqual("ready", self.state())
         self.assertTrue(self.hek()["sale"][0]["ready"])
         contract.status = "finished"
+        contract.date_completed = timezone.now()
         contract.save()
         self.assertEqual("bought", self.state())
         self.assertEqual([], self.hek()["sale"])
+
+    def test_bought_ships_are_not_offered_again_before_assets_are_read(self):
+        self.in_game(
+            self.row, status="finished", date_completed=timezone.now()
+        )
+        other = self.make_pilot("Second hauler", 902)
+        self.haulers.add(other.id)
+        second = self.made(user=other)
+        self.assertIsNone(self.hek()["offer"])
+        self.assertEqual(404, self.accept(second).status_code)
+        EveCharacterSyncState.objects.filter(
+            character__user=self.pilot, section="assets"
+        ).update(synced_at=timezone.now() + timedelta(hours=2))
+        self.assertEqual(second, self.hek()["offer"]["offer_id"])
+
+    def test_a_hauler_who_lost_the_role_is_not_waited_for(self):
+        self.haulers.clear()
+        self.assertEqual([], self.hek()["sale"])
+        # A contract they already sent is still theirs to see.
+        self.in_game(self.row)
+        self.assertEqual(1, len(self.hek()["sale"]))
+
+    def test_the_contract_shows_after_the_ships_left_the_hangar(self):
+        self.in_game(self.row)
+        EveCharacterAsset.objects.filter(character__user=self.pilot).delete()
+        mine = self.read("/mine", self.pilot)
+        self.assertEqual([], mine["rest"])
+        [sale] = mine["sales"]
+        self.assertTrue(sale["ready"])
+        self.assertIn("Boundless Creation", sale["station"])
+
+    def test_a_lapsed_yes_does_not_take_the_next_ones_contract(self):
+        ExportInvite.objects.filter(accepted_at__isnull=False).update(
+            accepted_at=timezone.now() - timedelta(days=15)
+        )
+        ExportOffer.objects.update(stopped_at=timezone.now())
+        self.offer_id = self.made()
+        self.accept(self.offer_id)
+        self.in_game(ExportContract.objects.latest("pk"))
+        self.assertEqual("ready", self.state())
 
     def test_a_wrong_contract_is_not_ready(self):
         for wrong in (
@@ -542,6 +614,8 @@ class ContractTests(ExportsBase):
             {"items": [(DRAKE, 2, True), (TYPHOON, 1, False)]},
             {"items": [(DRAKE, 2, True), (TYPHOON, 1, True)]},
             {"type": "courier"},
+            {"for_corporation": True},
+            {"date_issued": timezone.now() + timedelta(days=15)},
             {"items_fetched_at": None},
             {"status": "deleted"},
             {"date_expired": timezone.now() - timedelta(hours=1)},

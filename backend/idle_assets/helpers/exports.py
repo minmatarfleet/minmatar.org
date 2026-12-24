@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Iterable
 
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -27,6 +28,7 @@ from eveonline.helpers.characters.identity import (
 from eveonline.models import (
     EveCharacter,
     EveCharacterAsset,
+    EveCharacterSyncState,
     EveLocation,
 )
 from freight.helpers.discord_posts import format_isk
@@ -35,7 +37,9 @@ from idle_assets.helpers.access import FEATURE
 from idle_assets.helpers.export_contracts import (
     BOUGHT,
     LAPSED,
-    contract_states,
+    SAID_YES,
+    Standing,
+    contract_standings,
 )
 from idle_assets.helpers.others import flown_by_users
 from idle_assets.helpers.places import (
@@ -73,6 +77,8 @@ NOT_SOLD_GROUP_IDS = (
 # Fewer, and a total would say who has what.
 MIN_PILOTS = 5
 OFFER_LASTS = timedelta(days=10)
+# ESI's own copy of a character's assets can be this old.
+ASSETS_LAG = timedelta(hours=1)
 OPEN_OFFERS = 3
 OFFERS_A_DAY = 3
 # From every hauler together.
@@ -199,16 +205,18 @@ def rounded_pilots(count: int) -> int:
     return count // MIN_PILOTS * MIN_PILOTS
 
 
-def _for_haulers(viewer) -> dict[int, list[Lot]]:
+def _for_haulers(
+    viewer, location_id: int | None = None
+) -> dict[int, list[Lot]]:
     """Location -> what others who share have there, five pilots or more."""
     private = set(PrivateAssets.objects.values_list("user_id", flat=True))
     by_place: dict[int, list[Lot]] = defaultdict(list)
-    for lot in lots():
+    for lot in lots(location_id=location_id):
         if lot.user_id != viewer.id and lot.user_id not in private:
             by_place[lot.location_id].append(lot)
     return {
-        location_id: rows
-        for location_id, rows in by_place.items()
+        place: rows
+        for place, rows in by_place.items()
         if len({lot.user_id for lot in rows}) >= MIN_PILOTS
     }
 
@@ -239,20 +247,27 @@ def day(moment) -> str:
     return f"{moment:%b} {moment.day}"
 
 
-def _askable(user_ids: set[int]) -> list[User]:
-    """Without the pilots who shouldn't hear from us now."""
-    now = timezone.now()
-    this_week = Counter(
-        ExportInvite.objects.filter(
-            pilot_id__in=user_ids, created_at__gte=now - timedelta(days=7)
-        ).values_list("pilot_id", flat=True)
-    )
+def _reachable(user_ids: set[int]) -> list[User]:
+    """While the pages are hidden nobody else gets a message about them."""
     return [
         user
         for user in User.objects.filter(id__in=user_ids, is_active=True)
-        # While the pages are hidden nobody else gets a message about them.
-        if this_week[user.id] < OFFERS_A_PILOT_A_WEEK
-        and can_use_feature(user, FEATURE)
+        if can_use_feature(user, FEATURE)
+    ]
+
+
+def _with_room(pilots: list[User]) -> list[User]:
+    """Without the pilots who heard enough from haulers this week."""
+    this_week = Counter(
+        ExportInvite.objects.filter(
+            pilot__in=pilots,
+            created_at__gte=timezone.now() - timedelta(days=7),
+        ).values_list("pilot_id", flat=True)
+    )
+    return [
+        pilot
+        for pilot in pilots
+        if this_week[pilot.id] < OFFERS_A_PILOT_A_WEEK
     ]
 
 
@@ -267,18 +282,19 @@ def _worth_to(pilot, rows: list[Lot], percent: int) -> dict:
 def make_offer(
     hauler, location_id: int, percent: int, budget: int
 ) -> ExportOffer:
-    rows = _for_haulers(hauler).get(location_id)
+    rows = _for_haulers(hauler, location_id).get(location_id)
     if not rows:
         raise NotFound
     buyer = primary_characters_for_users([hauler.id]).get(hauler.id)
     if buyer is None:
         raise Refused("Pick a main character first: contracts go to it.")
     now = timezone.now()
+    reachable = _reachable({lot.user_id for lot in rows})
     with transaction.atomic():
         # Two presses make one offer, and two haulers at once can't both
         # reach a pilot who has room for one. In order, so that they can't
         # wait for each other.
-        user_ids = {lot.user_id for lot in rows}
+        user_ids = {pilot.id for pilot in reachable}
         list(
             User.objects.select_for_update()
             .filter(id__in=user_ids | {hauler.id})
@@ -300,7 +316,7 @@ def make_offer(
             raise Refused(
                 f"That was {OFFERS_A_DAY} offers today. Try again tomorrow."
             )
-        pilots = _askable(user_ids)
+        pilots = _with_room(reachable)
         if not pilots:
             raise Refused(
                 "Nobody there can get an offer this week. Try another station."
@@ -371,28 +387,46 @@ def stop_offer(hauler, offer_id: int) -> None:
     ).update(stopped_at=timezone.now())
 
 
-def sales(invites) -> list[tuple[ExportContract, str]]:
+Sale = tuple[ExportContract, Standing]
+
+
+def sales(invites) -> list[Sale]:
     """The contracts of these invites, with how each stands in game. The
     ones never made in time are left out."""
     rows = list(
         ExportContract.objects.filter(
             invite__in=invites, invite__accepted_at__isnull=False
         )
-        .select_related("invite__offer__buyer", "character")
+        .select_related(
+            "invite__offer__buyer", "invite__offer__hauler", "character"
+        )
         .prefetch_related("ships")
         .order_by("invite__accepted_at", "pk")
     )
-    states = contract_states(rows)
-    return [(row, states[row.pk]) for row in rows if states[row.pk] != LAPSED]
-
-
-def offer_sales(offer: ExportOffer) -> list[tuple[ExportContract, str]]:
-    """What pilots who are still with us sell for this offer."""
+    standings = contract_standings(rows)
     return [
-        (row, state)
-        for row, state in sales(offer.invites.all())
-        if row.character.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
+        (row, standings[row.pk])
+        for row in rows
+        if standings[row.pk].state != LAPSED
     ]
+
+
+def offer_sales(offers: Iterable[ExportOffer]) -> dict[int, list[Sale]]:
+    """Offer -> what pilots who are still with us sell for it."""
+    found = sales(ExportInvite.objects.filter(offer__in=list(offers)))
+    mains = primary_characters_for_users(
+        {row.invite.pilot_id for row, _ in found}
+    )
+    out: dict[int, list[Sale]] = defaultdict(list)
+    for row, standing in found:
+        main = mains.get(row.invite.pilot_id)
+        if (
+            main
+            and main.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
+            and row.character.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
+        ):
+            out[row.invite.offer_id].append((row, standing))
+    return out
 
 
 @dataclass(frozen=True)
@@ -420,25 +454,51 @@ def _open_invites(user):
     )
 
 
-def my_sales(user) -> list[tuple[ExportContract, str]]:
-    """What the pilot said yes to and nobody has bought yet."""
+def my_sales(user) -> list[Sale]:
+    """What the pilot said yes to. A contract they haven't made yet is off
+    once the hauler has lost the role."""
+    found = sales(
+        ExportInvite.objects.filter(pilot=user, accepted_at__isnull=False)
+    )
+    haulers = {
+        row.invite.offer.hauler
+        for row, standing in found
+        if standing.state == SAID_YES
+    }
+    gone = {hauler.id for hauler in haulers if not is_hauler(hauler)}
     return [
-        (row, state)
-        for row, state in sales(
-            ExportInvite.objects.filter(pilot=user, accepted_at__isnull=False)
-        )
-        if state != BOUGHT
+        (row, standing)
+        for row, standing in found
+        if standing.state != SAID_YES or row.invite.offer.hauler_id not in gone
     ]
 
 
-def my_offers(user, selling_at: set[int]) -> dict[int, MyOffer]:
+def selling_at(found: list[Sale]) -> set[int]:
+    """Where the ships we list may be sold already. Bought ones stay on the
+    list until the seller's assets are read again."""
+    read = dict(
+        EveCharacterSyncState.objects.filter(
+            character__in={row.character for row, _ in found},
+            section="assets",
+        ).values_list("character_id", "synced_at")
+    )
+    return {
+        row.invite.offer.location_id
+        for row, standing in found
+        if standing.state != BOUGHT
+        or read.get(row.character_id) is None
+        or read[row.character_id] < standing.bought_at + ASSETS_LAG
+    }
+
+
+def my_offers(user, taken: set[int]) -> dict[int, MyOffer]:
     """Location -> the best offer there. None where they sell already."""
     invites = [
         invite
         for invite in _open_invites(user).select_related(
             "offer__buyer", "offer__hauler"
         )
-        if invite.offer.location_id not in selling_at
+        if invite.offer.location_id not in taken
         and is_hauler(invite.offer.hauler)
     ]
     if not invites:
@@ -469,10 +529,7 @@ def accept(user, offer_id: int, type_ids: set[int]) -> None:
         offer = ExportOffer.objects.select_for_update().get(pk=offer_id)
         if not is_open(offer) or not is_hauler(offer.hauler):
             raise NotFound
-        if any(
-            row.invite.offer.location_id == offer.location_id
-            for row, _ in my_sales(user)
-        ):
+        if offer.location_id in selling_at(my_sales(user)):
             raise NotFound
         ticked = [
             lot

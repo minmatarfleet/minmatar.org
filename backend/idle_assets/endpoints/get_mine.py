@@ -4,7 +4,12 @@ from ninja import Router
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from freight.ships.rules import assets_seen
-from idle_assets.endpoints.common import ask_rows, hangar_row, is_private
+from idle_assets.endpoints.common import (
+    ask_rows,
+    hangar_row,
+    is_private,
+    sale_row,
+)
 from idle_assets.endpoints.schemas import (
     AssetKind,
     AssetToBring,
@@ -13,9 +18,11 @@ from idle_assets.endpoints.schemas import (
     NeededAssetsContract,
 )
 from idle_assets.helpers.access import denied
-from idle_assets.helpers.exports import my_offers, my_sales
+from idle_assets.helpers.export_contracts import BOUGHT
+from idle_assets.helpers.exports import my_offers, my_sales, selling_at
 from idle_assets.helpers.items import needed_items
 from idle_assets.helpers.mine import idle_ships
+from idle_assets.helpers.places import places
 from idle_assets.models import AssetOrganizer
 from industry.helpers.freight_costs import eve_type_volume_m3
 
@@ -40,10 +47,22 @@ def get_mine(request):
             id__in={card.ship.type_id for card in bring}
         )
     }
-    selling = my_sales(request.user)
-    offers = my_offers(
-        request.user, {row.invite.offer.location_id for row, _ in selling}
-    )
+    sales = my_sales(request.user)
+    offers = my_offers(request.user, selling_at(sales))
+    selling = [sale for sale in sales if sale[1].state != BOUGHT]
+    shown = {
+        hangar.place.location_id
+        for hangar in rest
+        if not hangar.in_asset_safety
+    }
+    # Contracted ships leave the pilot's assets, and one they fly again isn't
+    # idle: the contract still has to show.
+    elsewhere = [
+        sale
+        for sale in selling
+        if sale[0].invite.offer.location_id not in shown
+    ]
+    stations = places(sale[0].invite.offer.location_id for sale in elsewhere)
     return IdleAssetsResponse(
         assets_seen=assets_seen(request.user),
         private=is_private(request.user),
@@ -91,6 +110,13 @@ def get_mine(request):
                 isk=sale.isk,
             )
             for sale in contracts
+        ],
+        sales=[
+            sale_row(
+                sale,
+                stations[sale[0].invite.offer.location_id].full_name or "",
+            )
+            for sale in elsewhere
         ],
         rest=[hangar_row(hangar, offers, selling) for hangar in rest],
     )

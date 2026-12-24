@@ -129,6 +129,8 @@ class IdleAssetsResponse(Schema):
     bring: list[AssetToBring]
     items: list[NeededAsset]
     item_contracts: list[NeededAssetsContract]
+    # Said yes to a freighter pilot, for ships that aren't under `rest`.
+    sales: list[AssetSaleContract]
     rest: list[AssetHangar]
 
 

@@ -90,6 +90,7 @@ export const idle_assets: IdleAssets = {
         items: [{ type_id: 12271, type_name: 'Heavy Energy Neutralizer II', count: 18 }, { type_id: 2446, type_name: 'Ogre II', count: 25 }],
         isk: 87.3 * MILLION,
     }],
+    sales: [],
     rest: hangars,
 }
 

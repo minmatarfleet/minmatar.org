@@ -990,7 +990,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Admin/AdminNav**: `frontend/app/rust/stories/features/admin/AdminNav.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Areas, Own Corporation
 - **Assets/AssetsAsk**: `frontend/app/rust/stories/features/assets/AssetsAsk.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Items, Hidden Staging
 - **Assets/AssetsEverything**: `frontend/app/rust/stories/features/assets/AssetsEverything.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Search, No Ships
-- **Assets/AssetsIdle**: `frontend/app/rust/stories/features/assets/AssetsIdle.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Many Ships, Nothing Idle, Not Shared
+- **Assets/AssetsIdle**: `frontend/app/rust/stories/features/assets/AssetsIdle.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Many Ships, Nothing Idle, Not Shared, Contracted
 - **Assets/AssetsOffer**: `frontend/app/rust/stories/features/assets/AssetsOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Contract It, Ready, No Offer
 - **Assets/AssetsOthers**: `frontend/app/rust/stories/features/assets/AssetsOthers.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Superuser, Doctrine Ships, Items, Corporation, Nothing Idle
 - **Assets/AssetsPilots**: `frontend/app/rust/stories/features/assets/AssetsPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Answers, Items, At Staging

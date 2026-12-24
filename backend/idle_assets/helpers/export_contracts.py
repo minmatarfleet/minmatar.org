@@ -8,6 +8,8 @@ the right ships, at the right station and price.
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
+from datetime import datetime
 
 from django.utils import timezone
 from eveuniverse.models import EveType
@@ -32,6 +34,7 @@ def _in_game(rows: list[ExportContract]) -> list[EveCharacterContract]:
             # whose list it was.
             character__in=sellers | buyers,
             type="item_exchange",
+            for_corporation=False,
             issuer_id__in={row.character_id for row in sellers},
             assignee_id__in={row.character_id for row in buyers},
             date_issued__gte=min(row.invite.accepted_at for row in rows),
@@ -72,7 +75,9 @@ def _is_for(
         and contract.assignee_id == offer.buyer.character_id
         and contract.start_location_id == offer.location_id
         and contract.price == row.price
-        and contract.date_issued >= row.invite.accepted_at
+        and row.invite.accepted_at
+        <= contract.date_issued
+        <= row.invite.accepted_at + ExportOffer.YES_LASTS
         and ships
         == Counter({ship.type_id: ship.count for ship in row.ships.all()})
     )
@@ -88,28 +93,46 @@ def _state(contract: EveCharacterContract) -> str | None:
     return None
 
 
-def contract_states(rows: list[ExportContract]) -> dict[int, str]:
-    """Contract's pk -> its state. One in-game contract serves one row."""
+@dataclass(frozen=True)
+class Standing:
+    state: str
+    # When the buyer took the contract.
+    bought_at: datetime | None = None
+
+
+def contract_standings(rows: list[ExportContract]) -> dict[int, Standing]:
+    """Contract's pk -> how it stands. One in-game contract serves one row."""
     contracts = _in_game(rows)
     hulls = _hulls(contracts)
     lapsed = timezone.now() - ExportOffer.YES_LASTS
     taken: set[int] = set()
     out = {}
     for row in sorted(rows, key=lambda row: (row.invite.accepted_at, row.pk)):
-        out[row.pk] = LAPSED if row.invite.accepted_at < lapsed else SAID_YES
-        fits = {
-            contract.contract_id: _state(contract)
+        out[row.pk] = Standing(
+            LAPSED if row.invite.accepted_at < lapsed else SAID_YES
+        )
+        fits = [
+            contract
             for contract in contracts
             if contract.contract_id not in taken
             and _state(contract)
             and _is_for(contract, row, hulls)
-        }
-        for state in (BOUGHT, READY):
-            contract_id = next(
-                (key for key, value in fits.items() if value == state), None
+        ]
+        # One that was bought before one that waits.
+        best = min(
+            fits, key=lambda contract: _state(contract) != BOUGHT, default=None
+        )
+        if best is not None:
+            taken.add(best.contract_id)
+            state = _state(best)
+            out[row.pk] = Standing(
+                state,
+                (
+                    best.date_completed
+                    or best.date_accepted
+                    or best.updated_at
+                    if state == BOUGHT
+                    else None
+                ),
             )
-            if contract_id is not None:
-                taken.add(contract_id)
-                out[row.pk] = state
-                break
     return out

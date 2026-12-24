@@ -36,6 +36,7 @@ def get_exports(request):
     offers = list(
         offers_of(request.user).annotate(asked=Count("invites", distinct=True))
     )
+    sales = offer_sales(offers)
     found = places({offer.location_id for offer in offers})
     return ExportsResponse(
         stations=[
@@ -55,7 +56,7 @@ def get_exports(request):
                 offer,
                 found[offer.location_id],
                 offer.asked,
-                offer_sales(offer),
+                sales.get(offer.pk, []),
             )
             for offer in offers
         ],

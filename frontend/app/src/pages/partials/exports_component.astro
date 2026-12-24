@@ -5,12 +5,15 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { ExportOffer, Exports } from '@dtypes/api.minmatar.org'
 import { get_export_offer, get_exports, stop_export_offer } from '@helpers/api.minmatar.org/idle_assets'
+import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
+const gates = await get_gates(Astro)
+if (!can(gates, 'idle_assets.view') || !can(gates, 'idle_assets.export')) return HTTP_403_Forbidden()
 
 const params = Astro.url.searchParams
 const offer_id = Number(params.get('offer')) || 0

@@ -12,18 +12,16 @@ from idle_assets.endpoints.schemas import (
     ExportSeller,
 )
 from idle_assets.helpers.export_contracts import BOUGHT, READY, SAID_YES
-from idle_assets.helpers.exports import is_open, rounded_pilots
+from idle_assets.helpers.exports import Sale, is_open, rounded_pilots
 from idle_assets.helpers.places import Place
-from idle_assets.models import ExportContract, ExportOffer
+from idle_assets.models import ExportOffer
 from industry.helpers.freight_costs import eve_type_volume_m3
 from industry.helpers.plan_costing import DEFAULT_SALES_TAX_RATE
 from market.helpers.pricing import get_prices_by_type_id
 
-Sales = list[tuple[ExportContract, str]]
-
 
 def summary(
-    offer: ExportOffer, place: Place, asked: int, sales: Sales
+    offer: ExportOffer, place: Place, asked: int, sales: list[Sale]
 ) -> ExportOfferSummary:
     return ExportOfferSummary(
         offer_id=offer.pk,
@@ -53,7 +51,7 @@ def _state(states: list[str]) -> str:
 
 
 def detail(
-    offer: ExportOffer, place: Place, asked: int, sales: Sales
+    offer: ExportOffer, place: Place, asked: int, sales: list[Sale]
 ) -> ExportOfferResponse:
     ships = _ships([row for row, _ in sales])
     volumes = {
@@ -66,9 +64,9 @@ def detail(
         for ship in row.ships.all()
     }
     prices = get_prices_by_type_id(sorted(ships))
-    by_pilot: dict[int, Sales] = defaultdict(list)
-    for row, state in sales:
-        by_pilot[row.invite.pilot_id].append((row, state))
+    by_pilot: dict[int, list[Sale]] = defaultdict(list)
+    for row, standing in sales:
+        by_pilot[row.invite.pilot_id].append((row, standing))
     mains = primary_refs_for_users(set(by_pilot))
 
     def m3(counts: Counter) -> int:
@@ -90,7 +88,7 @@ def detail(
                 ships=counts.total(),
                 m3=m3(counts),
                 isk=sum(row.price for row, _ in theirs),
-                state=_state([state for _, state in theirs]),
+                state=_state([standing.state for _, standing in theirs]),
             )
         )
     pays = sum(row.price for row, _ in sales)
