@@ -14,7 +14,8 @@ function number_text(value: number, lang: string): string {
     return value >= 1e6 && value % 1e4 === 0 ? format_number(value, value >= 1e9 ? 3 : 2) : number_thousand_separator(value, lang)
 }
 
-function value_text(value: unknown, text: string | null | undefined, t: Translate, lang: string): string {
+/** A setting's value as a person reads it. */
+export function value_text(value: unknown, text: string | null | undefined, t: Translate, lang: string): string {
     if (text) return text
     if (value === null || value === undefined || value === '') return t('admin.change_none')
     if (typeof value === 'boolean') return t(value ? 'admin.change_on' : 'admin.change_off')

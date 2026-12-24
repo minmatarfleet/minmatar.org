@@ -128,6 +128,37 @@ test('on a phone a change opens for who made it and Undo @phone', async ({ visit
     await shot(page, 'changes-phone')
 })
 
+test('a setting is found by its name, with its value, and opens on its screen', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/')
+    const field = page.getByRole('searchbox', { name: 'Find a setting' })
+    await field.fill('surplus')
+    const found = page.locator('#admin-found')
+    await found.getByRole('link', { name: /Surplus, share of Jita buy/ }).waitFor()
+    assert.equal(await page.locator('.admin__screen').isVisible(), false)
+    await shot(page, 'find-desktop')
+    await field.fill('')
+    await page.locator('.admin__screen').waitFor()
+    assert.equal(await found.isVisible(), false)
+    await field.fill('cyno')
+    await found.getByRole('link', { name: /Per cyno/ }).click()
+    await page.waitForURL('**/market/freight/routes/?section=pricing')
+})
+
+test('a leader with only their own corporation and group has no search', async ({ visit }) => {
+    const { page } = await visit('leader', '/admin/')
+    await page.getByRole('navigation', { name: 'What you manage' }).waitFor()
+    assert.equal(await page.getByRole('searchbox', { name: 'Find a setting' }).count(), 0)
+})
+
+test('on a phone what was found takes the place of the list @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/admin/', { width: 'phone' })
+    await page.getByRole('searchbox', { name: 'Find a setting' }).fill('jita')
+    await page.locator('#admin-found').getByRole('link', { name: /Surplus/ }).waitFor()
+    assert.equal(await page.locator('.admin-nav').isVisible(), false)
+    await no_sideways_scroll(page)
+    await shot(page, 'find-phone')
+})
+
 test('the button that adds something says whether its form is open', async ({ visit }) => {
     const { page } = await visit('admin', '/ships/srp/programs/')
     const add = page.locator('button[aria-controls="srp-add"]')

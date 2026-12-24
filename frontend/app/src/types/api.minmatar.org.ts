@@ -2941,6 +2941,7 @@ export type ManageSummary = ApiResponse<'ManageSummaryResponse'>
 export type ManageQueue = ApiResponse<'ManageQueueResponse'>
 export type ManageScreen = ApiResponse<'ManageScreenResponse'>
 export type ManageEntityMatch = ApiResponse<'ManageEntityMatchResponse'>
+export type ManageSettingFound = ApiResponse<'SettingFoundResponse'>
 export type ManageChanges = ApiResponse<'ChangesResponse'>
 export type ManageChange = ApiResponse<'ChangeResponse'>
 export type ManageChangeValue = ApiResponse<'ChangeValueResponse'>

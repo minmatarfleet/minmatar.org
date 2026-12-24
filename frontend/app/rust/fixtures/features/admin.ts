@@ -3,6 +3,7 @@ import type { AdminListRow } from '@components/blocks/admin/AdminList.astro'
 import { get_corporation_logo } from '@helpers/eve_image'
 import type { ManageChange } from '@dtypes/api.minmatar.org'
 import type { AdminNavArea } from '@helpers/admin'
+import type { AdminFoundGroup } from '@helpers/admin_find'
 
 const entry = (id: string, label: string, active = false) => ({ id, label, href: `#${id}`, active })
 
@@ -51,4 +52,15 @@ export const admin_changes: ManageChange[] = [
     change(6, '2026-03-12T19:02:00Z', '', '', null, null, {
         summary: 'Dreads: Tovi Karsk made a chief', action: '', changes: [], can_undo: false, user_name: 'Edda Vell',
     }),
+]
+
+export const admin_found: AdminFoundGroup[] = [
+    {
+        id: 'freight_routes', label: 'Freight', href: '#freight',
+        rows: [
+            { label: 'Jita ⇄ Rens', href: '#rens', value: '300 / 350', unit: 'ISK per m³' },
+            { label: 'Jita → Amarr', href: '#amarr', value: '200', unit: 'ISK per m³' },
+        ],
+    },
+    { id: 'buyback', label: 'Buyback', href: '#buyback', rows: [{ label: 'In demand, share of Jita buy', href: '#demand', value: '80', unit: '%' }] },
 ]

@@ -1,0 +1,114 @@
+---
+/**
+ * "Find a setting" beside Admin's title. What it finds (AdminFound) goes in
+ * #admin-found, which AdminPage shows in place of the screen once it has
+ * an answer and until the field is empty. The styles of AdminFound are here because it only
+ * ever arrives in a partial.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import Input from '@components/blocks/Input.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+---
+
+<div class="[ admin-find ]" role="search">
+    <Input
+        type="search"
+        size="sm"
+        name="q"
+        autocomplete="off"
+        enterkeyhint="search"
+        minlength="2"
+        maxlength="80"
+        aria-label={t('admin.find')}
+        placeholder={t('admin.find')}
+        x-model="finding"
+        x-on:keydown.escape="finding = ''"
+        x-on:keydown.enter.prevent="$el.blur()"
+        hx-get={translatePath('/partials/admin_find_component/')}
+        hx-trigger="input changed delay:250ms, search"
+        hx-target="#admin-found"
+        hx-swap="innerHTML"
+        hx-indicator="#admin-found"
+        hx-sync="this:replace"
+    >
+        <MagnifierIcon slot="icon" />
+    </Input>
+</div>
+
+<style lang="scss" is:global>
+    .admin-find {
+        width: 20rem;
+        max-width: 100%;
+
+        @media screen and (max-width: 890px) {
+            width: 100%;
+        }
+    }
+
+    .admin-found__group + .admin-found__group {
+        margin-block-start: var(--space-m);
+    }
+
+    .admin-found__screen {
+        font-size: var(--step-1);
+        line-height: 1.1;
+
+        a {
+            display: flex;
+            align-items: center;
+            min-height: 2.75rem;
+            color: var(--highlight);
+            text-decoration: none;
+        }
+    }
+
+    .admin-found__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .admin-found__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        min-height: 2.75rem;
+        border-block-end: 1px solid var(--border-color);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: none;
+
+        &:hover {
+            background-color: var(--border-color);
+        }
+    }
+
+    .admin-found__label {
+        min-width: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-found mark {
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
+        color: inherit;
+    }
+
+    .admin-found__value {
+        flex-shrink: 0;
+        max-width: 60%;
+        color: var(--fleet-yellow);
+        text-align: end;
+        overflow-wrap: anywhere;
+    }
+
+    /* A phone has room for the number, not for "ISK per m³" too. */
+    @media screen and (max-width: 890px) {
+        .admin-found__unit {
+            display: none;
+        }
+    }
+</style>

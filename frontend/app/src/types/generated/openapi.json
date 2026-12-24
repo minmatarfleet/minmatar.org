@@ -72329,6 +72329,37 @@
         "title": "SetProgramAmountRequest",
         "type": "object"
       },
+      "SettingFoundResponse": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "screen",
+          "section",
+          "label",
+          "unit"
+        ],
+        "title": "SettingFoundResponse",
+        "type": "object"
+      },
       "SettingsCurrency": {
         "properties": {
           "allow_buy": {
@@ -126971,6 +127002,47 @@
           }
         ],
         "summary": "Find a system, corporation, alliance, type, ship, location, character or Discord channel by name",
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/settings": {
+      "get": {
+        "operationId": "manage_hub_router_get_settings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SettingFoundResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Settings by name on the screens this user can open",
         "tags": [
           "Manage"
         ]

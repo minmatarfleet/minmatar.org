@@ -1,0 +1,45 @@
+---
+/** What "Find a setting" found, under the screen each setting is on. Styled by AdminFind. */
+import type { AdminFoundGroup } from '@helpers/admin_find'
+
+interface Props {
+    groups: AdminFoundGroup[];
+    query:  string;
+}
+
+const { groups, query } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { marked_parts } from '@helpers/admin_find'
+import EmptyState from '@components/blocks/EmptyState.astro'
+---
+
+<div class="[ admin-found ]">
+    {groups.length === 0 && <EmptyState title={t('admin.find_none').replace('{query}', () => query)} />}
+    {groups.map((group) =>
+        <section class="[ admin-found__group ]">
+            <h2 class="[ admin-found__screen ]">
+                <a href={group.href}><span>{marked_parts(group.label, query).map((part) => part.match ? <mark>{part.text}</mark> : part.text)}</span></a>
+            </h2>
+            {group.rows.length > 0 &&
+                <ul role="list" class="[ admin-found__rows ]">
+                    {group.rows.map((row) =>
+                        <li>
+                            <a class="[ admin-found__row ]" href={row.href}>
+                                <span class="[ admin-found__label ]">{marked_parts(row.label, query).map((part) => part.match ? <mark>{part.text}</mark> : part.text)}</span>
+                                {row.value !== undefined &&
+                                    <span class="[ admin-found__value ]">{row.unit === '%'
+                                        ? `${row.value}%`
+                                        : <>{row.value}{row.unit && <span class="[ admin-found__unit ]"> {row.unit}</span>}</>
+                                    }</span>
+                                }
+                            </a>
+                        </li>
+                    )}
+                </ul>
+            }
+        </section>
+    )}
+</div>

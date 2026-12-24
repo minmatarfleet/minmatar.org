@@ -1,0 +1,41 @@
+---
+// What "Find a setting" in Admin found for ?q=, on the screens this person can open.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import type { ManageSettingFound } from '@dtypes/api.minmatar.org'
+import { admin_nav, can_open_admin } from '@helpers/admin'
+import { found_groups } from '@helpers/admin_find'
+import { find_manage_settings } from '@helpers/api.minmatar.org/manage'
+import { get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden, HTTP_200_Success } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+import AdminFound from '@components/blocks/admin/AdminFound.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const { auth_token } = get_request_user(Astro)
+const gates = await get_gates(Astro)
+if (!auth_token || !can_open_admin(gates)) return HTTP_403_Forbidden()
+
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80)
+if (query.length < 2) return HTTP_200_Success('')
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let found: ManageSettingFound[] | null = null
+let error: Error | null = null
+try {
+    found = await find_manage_settings(auth_token, query)
+} catch (failure) {
+    error = failure as Error
+}
+---
+
+{found
+    ? <AdminFound groups={found_groups(admin_nav(gates, t, translatePath), found, query, t, lang)} query={query} />
+    : <ErrorRefetch args={{
+        partial: translatePath(`/partials/admin_find_component/?${new URLSearchParams({ q: query })}`),
+        error: error ?? new Error(t('admin.find_failed')),
+        delay,
+    }} />
+}
