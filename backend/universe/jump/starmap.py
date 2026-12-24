@@ -7,6 +7,7 @@ when another file takes its place.
 
 from __future__ import annotations
 
+import logging
 import math
 import sqlite3
 from collections import defaultdict
@@ -14,6 +15,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from campaigns.services.areas import sde_sqlite_path
+
+logger = logging.getLogger(__name__)
 
 LY_IN_METRES = 9_460_730_472_580_800
 
@@ -180,7 +183,7 @@ def star_map() -> StarMap:
 def _load(path: str) -> StarMap:
     connection = sqlite3.connect(path)
     try:
-        return StarMap(
+        universe = StarMap(
             systems=_systems(connection),
             gates=_gates(connection),
             **_stations(connection),
@@ -188,6 +191,12 @@ def _load(path: str) -> StarMap:
         )
     finally:
         connection.close()
+    # An empty table fails nothing, it only makes every route worse: without
+    # gates no Amarr-held system is frontline, so none lets us dock.
+    for part in ("systems", "gates", "stations", "ships"):
+        if not getattr(universe, part):
+            logger.error("The SDE file %s has no %s", path, part)
+    return universe
 
 
 def _systems(connection) -> dict[int, System]:
@@ -200,12 +209,34 @@ def _systems(connection) -> dict[int, System]:
 
 
 def _gates(connection) -> dict[int, set[int]]:
+    """System -> the systems its stargates lead to.
+
+    ``mapSolarSystemJumps`` is a table converters add, and can be empty.
+    CCP's own data has the gates themselves (``mapStargates``).
+    """
     gates = defaultdict(set)
-    for origin, destination in connection.execute(
-        "SELECT fromSolarSystemID, toSolarSystemID FROM mapSolarSystemJumps"
+    for table, origin, destination in (
+        ("mapSolarSystemJumps", "fromSolarSystemID", "toSolarSystemID"),
+        ("mapStargates", "solarSystemID", "destinationSolarSystemID"),
     ):
-        gates[int(origin)].add(int(destination))
+        columns = _columns(connection, table)
+        if not {origin.lower(), destination.lower()} <= columns:
+            continue
+        for start, end in connection.execute(
+            f"SELECT {origin}, {destination} FROM {table} "
+            f"WHERE {origin} IS NOT NULL AND {destination} IS NOT NULL"
+        ):
+            gates[int(start)].add(int(end))
     return dict(gates)
+
+
+def _columns(connection, table: str) -> set[str]:
+    """A table's columns in lower case (SQL ignores case, and the layouts
+    differ in it); none when the file has no such table."""
+    return {
+        row[1].lower()
+        for row in connection.execute(f"PRAGMA table_info({table})")
+    }
 
 
 def _stations(connection) -> dict:
@@ -228,10 +259,7 @@ def _station_rows(connection) -> list[tuple]:
     follows, leaves it out: the client puts it together from the orbit, the
     owner and the operation, so we do too.
     """
-    columns = {
-        row[1] for row in connection.execute("PRAGMA table_info(staStations)")
-    }
-    if "stationName" in columns:
+    if "stationname" in _columns(connection, "staStations"):
         return connection.execute(
             "SELECT stationID, stationName, stationTypeID, solarSystemID "
             "FROM staStations"
