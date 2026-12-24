@@ -130,6 +130,8 @@ def show(value, unit: str) -> str:
         return "on" if value else "off"
     if unit in ("%", WHOLE_PERCENT):
         return f"{value * 100 if unit == '%' else value:.10g}%"
+    if isinstance(value, str):
+        return value
     number = f"{value:,.6f}".rstrip("0").rstrip(".")
     return f"{number} {unit}".strip()
 

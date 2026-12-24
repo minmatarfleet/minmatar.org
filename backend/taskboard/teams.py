@@ -106,11 +106,11 @@ class Membership:
     def _approves_for(self, group_id: Optional[int]) -> bool:
         """Only who can answer an assistant's request: the seated chiefs."""
         # pylint: disable=import-outside-toplevel
-        from manage_hub.assistant_requests import approvers
+        from manage_hub.assistant_requests import approvers, group_chiefs
 
         group = TribeGroup.objects.filter(pk=group_id).first()
         return bool(group) and self.user.pk in {
-            person.pk for person in approvers(group.code)
+            person.pk for person in approvers(group_chiefs(group.pk))
         }
 
     def _group(self, group_id: Optional[int]) -> bool:

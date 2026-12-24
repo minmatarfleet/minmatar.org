@@ -3,9 +3,12 @@
 A tool calls ``change_settings`` with everything the pilot asked for. What
 may be done right away is saved then, as the pilot. The rest waits as one
 request for each screen, until one of its approvers decides on the website.
+A one-off action, such as cancelling an event, waits here too: it is filed and
+saved by agent_access/one_offs.py.
 docs/architecture/assistant-actions.md has the rules.
 """
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -15,6 +18,8 @@ from django.utils import timezone
 
 from app.links import site_url
 from audit.helpers import with_assistant
+from eveonline.helpers.characters.identity import owner_user_ids
+from eveonline.models import EveCorporation
 from manage_hub.assistant_actions import (
     ACTIONS,
     SUPERUSERS,
@@ -43,6 +48,26 @@ Outcome = AssistantRequestChange.Outcome
 
 MAX_CHANGES = 50
 
+logger = logging.getLogger(__name__)
+
+# Who decides, besides a tribe group's code and SUPERUSERS: the pilot who
+# asked, the chiefs of one group by its id, and a corporation's CEO and
+# directors by its EVE id.
+THE_PILOT = "@pilot"
+_GROUP = "@group:"
+_CORPORATION = "@corporation:"
+# A one-off action's key, and its request's screen: an area of the tools.
+ONE_OFF = "one_off."
+AREA = "area_"
+
+
+def group_chiefs(group_id: int) -> str:
+    return f"{_GROUP}{group_id}"
+
+
+def corporation_leaders(corporation_id: int) -> str:
+    return f"{_CORPORATION}{corporation_id}"
+
 
 class RequestRefused(Exception):
     """Why a request can't be answered now, in words for the page."""
@@ -68,19 +93,61 @@ class Asked:
 # --- Who decides ------------------------------------------------------------
 
 
-def approvers(group_code: str) -> list[User]:
-    """The group's chiefs, or superusers when no seat is filled. The
-    executor's standing in for a missing chief doesn't count here."""
-    if group_code != SUPERUSERS:
-        group = (
-            TribeGroup.objects.filter(code=group_code, is_active=True)
-            .prefetch_related("chief_seats__user")
-            .first()
+def group_of(approver: str) -> TribeGroup | None:
+    """The active tribe group whose chiefs decide, if a group does."""
+    if approver.startswith(_GROUP):
+        which = {"pk": int(approver.removeprefix(_GROUP))}
+    elif approver == SUPERUSERS or approver.startswith("@"):
+        return None
+    else:
+        which = {"code": approver}
+    return (
+        TribeGroup.objects.filter(is_active=True, **which)
+        .prefetch_related("chief_seats__user")
+        .first()
+    )
+
+
+def corporation_of(approver: str) -> EveCorporation | None:
+    """The corporation whose CEO and directors decide, if one's do."""
+    if not approver.startswith(_CORPORATION):
+        return None
+    return EveCorporation.objects.filter(
+        corporation_id=int(approver.removeprefix(_CORPORATION))
+    ).first()
+
+
+def _leaders(corporation: EveCorporation) -> list[User]:
+    characters = set(
+        corporation.directors.values_list("character_id", flat=True)
+    )
+    if corporation.ceo:
+        characters.add(corporation.ceo.character_id)
+    return list(
+        User.objects.filter(
+            pk__in=set(owner_user_ids(characters).values()), is_active=True
         )
+    )
+
+
+def has_leaders(corporation: EveCorporation) -> bool:
+    return bool(_leaders(corporation))
+
+
+def approvers(group_code: str) -> list[User]:
+    """The group's chiefs or the corporation's CEO and directors, or
+    superusers when there is none. The executor's standing in for a missing
+    chief doesn't count here. Nobody for THE_PILOT: that is whoever asked."""
+    if group_code == THE_PILOT:
+        return []
+    corporation = corporation_of(group_code)
+    if corporation:
+        leaders = _leaders(corporation)
+        if leaders:
+            return leaders
+    elif group := group_of(group_code):
         chiefs = [
-            seat.user
-            for seat in (group_seats(group) if group else [])
-            if seat.user.is_active
+            seat.user for seat in group_seats(group) if seat.user.is_active
         ]
         if chiefs:
             return chiefs
@@ -88,6 +155,8 @@ def approvers(group_code: str) -> list[User]:
 
 
 def may_answer(user, request: AssistantRequest) -> bool:
+    if request.approver_group == THE_PILOT:
+        return user.pk == request.asked_by_id
     return user.pk in {
         approver.pk for approver in approvers(request.approver_group)
     }
@@ -96,6 +165,9 @@ def may_answer(user, request: AssistantRequest) -> bool:
 def sees_values(user, request: AssistantRequest) -> bool:
     """Whether to show what the settings are now. A pilot may ask for a
     change on a screen they can't open; the answer doesn't open it."""
+    # A one-off action's values come from the asker's own rights.
+    if request.screen.startswith(AREA) and user.pk == request.asked_by_id:
+        return True
     return may_answer(user, request) or request.screen in {
         screen.key for screen in reachable_screens(user)
     }
@@ -113,7 +185,12 @@ def waiting_for(user) -> list[AssistantRequest]:
         code: any(person.pk == user.pk for person in approvers(code))
         for code in {row.approver_group for row in rows}
     }
-    return [row for row in rows if mine[row.approver_group]]
+    return [
+        row
+        for row in rows
+        if mine[row.approver_group]
+        or (row.approver_group == THE_PILOT and row.asked_by_id == user.pk)
+    ]
 
 
 # --- Asking -----------------------------------------------------------------
@@ -258,9 +335,15 @@ def _save_checked(user, action: Action, target_id: int, values) -> None:
 # --- Answering --------------------------------------------------------------
 
 
-def current_values(request: AssistantRequest) -> dict[int, Any]:
+def one_off(request: AssistantRequest) -> bool:
+    return request.screen.startswith(AREA)
+
+
+def current_values(request: AssistantRequest, user=None) -> dict[int, Any]:
     """Each change's value now, by the change's id; missing when its row is
-    gone."""
+    gone. A one-off action is worked out as ``user``, who may answer it."""
+    if one_off(request):
+        return _one_off_values(request, user)
     now = {}
     targets: dict[tuple[str, int], Any] = {}
     for change in request.changes.all():
@@ -276,6 +359,23 @@ def current_values(request: AssistantRequest) -> dict[int, Any]:
             ]
         except ActionRefused:
             targets.pop(key, None)
+    return now
+
+
+def _one_off_values(request: AssistantRequest, user) -> dict[int, Any]:
+    # Imported here: agent_access builds on this module.
+    # pylint: disable-next=import-outside-toplevel
+    from agent_access import one_offs
+
+    now = {}
+    for change in request.changes.all():
+        if user is None or not may_answer(user, request):
+            now[change.pk] = change.old
+            continue
+        try:
+            now[change.pk] = one_offs.value_now(user, change)
+        except ActionRefused:
+            continue
     return now
 
 
@@ -306,6 +406,10 @@ def approve(user, request_id: int, seen: dict[int, Any]) -> AssistantRequest:
     ``seen`` has the ticked changes, each with the value the page showed for
     now. One that has moved since stops the whole approval.
     """
+    if AssistantRequest.objects.filter(
+        pk=request_id, screen__startswith=AREA
+    ).exists():
+        return _approve_one_off(user, request_id, seen)
     with transaction.atomic():
         request = _open(user, request_id)
         changes = list(request.changes.all())
@@ -327,6 +431,49 @@ def approve(user, request_id: int, seen: dict[int, Any]) -> AssistantRequest:
         AssistantRequestChange.objects.bulk_update(changes, ["outcome"])
         _close(request, State.APPROVED, user)
         transaction.on_commit(lambda: tell_asker(request))
+    return request
+
+
+def _approve_one_off(user, request_id: int, seen) -> AssistantRequest:
+    """Do a one-off action, once.
+
+    The request is closed first and the action done after that is committed:
+    it may message Discord or start a task that reads what it saved, and two
+    clicks must not do it twice. When the site says no, the request waits
+    again.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from agent_access import one_offs
+
+    with transaction.atomic():
+        request = _open(user, request_id)
+        row = request.changes.get()
+        if set(seen) != {row.pk}:
+            raise RequestRefused("Tick at least one change.")
+        change, plan = one_offs.checked(user, row, seen[row.pk])
+        row.outcome = Outcome.SAVED
+        row.save(update_fields=["outcome"])
+        _close(request, State.APPROVED, user)
+    try:
+        with with_assistant(request.assistant, asked_by=request.asked_by):
+            one_offs.save(change, plan)
+    except RequestRefused:
+        with transaction.atomic():
+            row.outcome = Outcome.ASKED
+            row.save(update_fields=["outcome"])
+            request.state = State.WAITING
+            request.decided_by = request.decided_at = None
+            request.save(update_fields=["state", "decided_by", "decided_at"])
+        raise
+    except Exception as error:
+        # unexpected: it may have been done in part; reach Sentry
+        logger.exception("One-off request %s failed", request.pk)
+        raise RequestRefused(
+            f"{row.title} went wrong and may be done in part. Check it on "
+            "the site before you ask for it again."
+        ) from error
+    if request.approver_group != THE_PILOT:
+        tell_asker(request)
     return request
 
 
@@ -358,7 +505,8 @@ def turn_down(user, request_id: int) -> AssistantRequest:
         request = _open(user, request_id)
         _leave_out(request)
         _close(request, State.TURNED_DOWN, user)
-        transaction.on_commit(lambda: tell_asker(request))
+        if request.approver_group != THE_PILOT:
+            transaction.on_commit(lambda: tell_asker(request))
     return request
 
 
@@ -409,6 +557,22 @@ SCREEN_NAMES = {
 }
 
 
+def area_name(screen: str) -> str:
+    """What the messages and tools call a request's screen."""
+    if screen.startswith(AREA):
+        from agent_access.models import (  # pylint: disable=import-outside-toplevel
+            AgentArea,
+        )
+
+        area = screen.removeprefix(AREA)
+        return AgentArea(area).label if area in AgentArea.values else area
+    return SCREEN_NAMES.get(screen, screen)
+
+
+def request_url(request: AssistantRequest) -> str:
+    return site_url(f"/admin/approve/{request.pk}/")
+
+
 def person_name(user) -> str:
     player = getattr(user, "eveplayer", None)
     main = player.primary_character if player else None
@@ -421,9 +585,9 @@ def _count(number: int) -> str:
 
 def _context(request) -> dict:
     return {
-        "area": SCREEN_NAMES.get(request.screen, request.screen),
+        "area": area_name(request.screen),
         "assistant": request.assistant,
-        "url": site_url(f"/admin/approve/{request.pk}/"),
+        "url": request_url(request),
     }
 
 

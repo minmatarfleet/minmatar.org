@@ -24,6 +24,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "add_timer": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "timer_adder"
+    },
     "answer_fleet": {
       "admin": false,
       "area": "fleets",
@@ -53,6 +59,18 @@
       "area": "freight",
       "changes": true,
       "gate": "freight_manager"
+    },
+    "change_intel_records": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "intel_record_keeper"
+    },
+    "change_location": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "place_manager"
     },
     "change_lp_price": {
       "admin": false,
@@ -149,6 +167,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "decide_location": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "place_manager"
     },
     "draft_post": {
       "admin": true,
@@ -594,6 +618,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "report_structure": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "structure_viewer"
+    },
     "review_change_request": {
       "admin": false,
       "area": "",
@@ -666,11 +696,23 @@
       "changes": true,
       "gate": "superuser"
     },
+    "share_intel": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "intel_sharer"
+    },
     "start_upload": {
       "admin": true,
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "suggest_location": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "structure_viewer"
     },
     "take_industry_work": {
       "admin": false,
@@ -695,6 +737,12 @@
       "area": "",
       "changes": true,
       "gate": "mcp_member"
+    },
+    "work_intel_task": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "scouting_pilot"
     }
   }
 }

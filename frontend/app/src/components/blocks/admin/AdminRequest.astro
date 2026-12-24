@@ -9,6 +9,9 @@
  * same one, else under each. A big price step warns in the open; the figures,
  * the evidence and the assistant's answers are one press away.
  *
+ * A one-off action, such as cancelling an event, has sentences for values: they
+ * go under its title, as long as they are.
+ *
  * Every row carries the value the page showed, so an approval made on an old
  * page is refused. The partial of the same name swaps the whole block.
  */
@@ -25,7 +28,7 @@ const { request, error } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
-import { ago, request_by, request_values, shared_reason } from '@helpers/admin_requests'
+import { ago, request_by, request_values, shared_reason, WORDS } from '@helpers/admin_requests'
 import { get_player_icon } from '@helpers/eve_image'
 
 import Button from '@components/blocks/Button.astro'
@@ -76,7 +79,7 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
             const has_more = Boolean(why?.effect?.length || why?.evidence?.length || why?.answers?.length)
             return (
                 <li class="[ admin-request__item ]">
-                    <div class:list={['[ admin-request__change ]', { 'is-out': !change.exists || left_out }]}>
+                    <div class:list={['[ admin-request__change ]', { 'is-out': !change.exists || left_out, 'is-text': change.unit === WORDS }]}>
                         {can_answer
                             ? (
                                 <RadioCheckInput type="checkbox" name="change" value={change.id} checked={change.exists} disabled={!change.exists} class="[ admin-request__tick ]">
@@ -239,6 +242,19 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
 
         strong {
             color: var(--highlight);
+        }
+    }
+
+    .admin-request__change.is-text {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+
+        .admin-request__value {
+            padding-block-end: var(--space-2xs);
+            text-align: start;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
         }
     }
 
