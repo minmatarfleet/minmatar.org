@@ -71,6 +71,8 @@ QuizActivity = Literal[
 QuizWhen = Literal["daytime", "evenings", "late_nights", "weekends"]
 QuizRegion = Literal["US", "EU", "AU"]
 QuizExperience = Literal["new_to_eve", "new_to_pvp", "experienced"]
+# Only experienced pilots are asked.
+QuizCharacters = Literal["main", "alts", "capital_alts"]
 QuizSize = Literal["small", "big", "either"]
 
 
@@ -97,6 +99,9 @@ class QuizCorporation(Schema):
     need: Optional[QuizNeed] = None
     # Its own few words for new pilots; may be empty.
     new_pilots_line: str
+    # Whether it flies capitals, for a pilot who has them.
+    fits_characters: bool
+    capital_pilots: int
     fits_size: bool
     # None until its stats are computed.
     pilots: Optional[int] = None
@@ -124,6 +129,7 @@ class QuizResultRequest(Schema):
     region: QuizRegion
     experience: QuizExperience
     size: QuizSize
+    characters: Optional[QuizCharacters] = None
     corporation_id: Optional[int] = None
     # The code of the recruitment link they came through.
     code: str = ""
@@ -149,9 +155,11 @@ def quiz_match_response(
             fits_region=best.fits_region(answers.region),
             regions=best.regions,
             region_pilots=best.region_pilots.get(answers.region, 0),
-            fits_experience=best.fits_experience(answers.experience),
+            fits_experience=best.fits_experience(answers),
             need=_need(best),
             new_pilots_line=best.new_pilots,
+            fits_characters=best.fits_characters(answers.characters),
+            capital_pilots=best.activity_measure(quiz.CAPITALS),
             fits_size=best.fits_size(answers.size),
             pilots=best.pilots,
         ),

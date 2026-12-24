@@ -1,6 +1,6 @@
 # The corporation quiz
 
-Four questions at `/alliance/corporations/quiz/` end on one corporation and its Apply button (#3838). Nobody signs in for it.
+Four questions at `/alliance/corporations/quiz/`, five for experienced pilots, end on one corporation and its Apply button (#3838). Nobody signs in for it.
 The screens and why they look that way are in [the design](../design/corporation-quiz/README.md).
 
 | Part | Where |
@@ -28,16 +28,19 @@ the one with more pilots when they play.
 | --- | --- | --- |
 | New to EVE | 5 | It is the Academy, which is this answer's result, unless they want to mine (below) |
 | New to PvP | 5 | No *required* rule asks for kills, skill points or ships, and it isn't the Academy |
-| Experienced | 5 | It isn't the Academy |
+| Experienced | 5 | It isn't the Academy, and doesn't require 50M skill points or more, unless they have capitals or want to fly them |
 | Small gangs, big fleets | 4 | 35% of its kills are in small gangs, 30% in fleets |
 | Black ops, capitals, mining | 4 | At least 3 pilots do it, and one in four |
 | When | 3 | The region is in its timezones |
 | Small, big | 2 | Under 40 pilots, or 40 and more |
+| Alts and capitals | 1 | It flies capitals, by the rule above |
 
 - **Mining corporations** are the ones whose profile says mining, not "both". They are left out of small gangs, big fleets,
   black ops and capitals. A pilot new to EVE who wants to mine gets one instead of the Academy, which teaches PvP; without one
   that asks for nothing, the Academy.
-- An experienced pilot always fits, so the result page says what the corporation requires (Rattini Tribe's skill points).
+- Only experienced pilots are asked "Any alts or capitals?". It tells Rattini Tribe, which requires 50M skill points and wants
+  capital alts, from Soltech Armada. "A few alts" matches like "Just my main"; it is kept on the result to learn from.
+- The result page tells an experienced pilot what the corporation requires.
 - Black ops counts pilots on kills in Black Ops hulls in the last 90 days, because that tribe's roster is hidden. The page says
   whether a corporation flies them, never how many pilots do. Capitals
   counts the capital tribe groups' members, and mining the Mining group's.

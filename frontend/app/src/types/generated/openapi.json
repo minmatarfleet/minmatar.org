@@ -65342,6 +65342,10 @@
             ],
             "title": "Activity Measure"
           },
+          "capital_pilots": {
+            "title": "Capital Pilots",
+            "type": "integer"
+          },
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
@@ -65352,6 +65356,10 @@
           },
           "fits_activity": {
             "title": "Fits Activity",
+            "type": "boolean"
+          },
+          "fits_characters": {
+            "title": "Fits Characters",
             "type": "boolean"
           },
           "fits_experience": {
@@ -65418,6 +65426,8 @@
           "region_pilots",
           "fits_experience",
           "new_pilots_line",
+          "fits_characters",
+          "capital_pilots",
           "fits_size"
         ],
         "title": "QuizCorporation",
@@ -65534,6 +65544,22 @@
             ],
             "title": "Activity",
             "type": "string"
+          },
+          "characters": {
+            "anyOf": [
+              {
+                "enum": [
+                  "main",
+                  "alts",
+                  "capital_alts"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
           },
           "client_ip": {
             "default": "",
@@ -136818,6 +136844,27 @@
               "title": "Size",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "characters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "main",
+                    "alts",
+                    "capital_alts"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Characters"
+            }
           }
         ],
         "responses": {
@@ -136842,7 +136889,7 @@
             "description": "Not Found"
           }
         },
-        "summary": "The corporation that fits four answers best, a line for each answer, and up to two others (public)",
+        "summary": "The corporation that fits the answers best, a line for each answer, and up to two others (public)",
         "tags": [
           "Recruitment"
         ]

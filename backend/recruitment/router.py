@@ -28,6 +28,7 @@ from recruitment.schemas import (
     CorporationForumPost,
     CorporationForumPostUpdate,
     QuizActivity,
+    QuizCharacters,
     QuizExperience,
     QuizMatch,
     QuizRegion,
@@ -214,7 +215,7 @@ def post_scout_click(request, payload: ScoutClickRequest):
 @router.get(
     "/quiz/match",
     response={200: QuizMatch, 404: ErrorResponse},
-    summary="The corporation that fits four answers best, a line for each "
+    summary="The corporation that fits the answers best, a line for each "
     "answer, and up to two others (public)",
 )
 def get_quiz_match(
@@ -223,8 +224,9 @@ def get_quiz_match(
     region: QuizRegion,
     experience: QuizExperience,
     size: QuizSize,
+    characters: QuizCharacters | None = None,
 ):
-    answers = Answers(activity, region, experience, size)
+    answers = Answers(activity, region, experience, size, characters)
     result = match(quiz_candidates(), answers)
     if result is None:
         return 404, ErrorResponse(detail="No corporation is recruiting")
@@ -241,9 +243,12 @@ def post_quiz_result(request, payload: QuizResultRequest):
     if not is_frontend_server(request):
         return 403, ErrorResponse(detail="Not permitted")
     record_quiz_result(
-        answers=payload.dict(
-            include={"activity", "when", "region", "experience", "size"}
-        ),
+        answers={
+            **payload.dict(
+                include={"activity", "when", "region", "experience", "size"}
+            ),
+            "characters": payload.characters or "",
+        },
         corporation_id=payload.corporation_id,
         code=payload.code,
         client_ip=payload.client_ip,

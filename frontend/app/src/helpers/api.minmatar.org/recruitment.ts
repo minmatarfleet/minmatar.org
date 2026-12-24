@@ -36,8 +36,10 @@ export async function update_corporation_forum_post(
 }
 
 /** The corporation that fits the quiz's answers, or null when none is recruiting. */
-export async function get_quiz_match(answers: Pick<QuizResultRequest, 'activity' | 'region' | 'experience' | 'size'>) {
-    return await api_request<QuizMatch>(`${API_ENDPOINT}/quiz/match?${query_string(answers)}`, { allow: [404] })
+export async function get_quiz_match(answers: Pick<QuizResultRequest, 'activity' | 'region' | 'experience' | 'characters' | 'size'>) {
+    const { characters, ...rest } = answers
+    const asked = characters ? { ...rest, characters } : rest
+    return await api_request<QuizMatch>(`${API_ENDPOINT}/quiz/match?${query_string(asked)}`, { allow: [404] })
 }
 
 /**
