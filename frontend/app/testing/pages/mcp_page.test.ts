@@ -57,7 +57,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'Fleet Commanders and Diplomats', 'Superusers']) {
+        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })

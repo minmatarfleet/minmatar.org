@@ -48,6 +48,7 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     executor: ['account', 'team', 'alliance', ...MEMBER_GROUPS],
     proposer: ['account', 'team', 'doctrines', 'proposals', ...MEMBER_GROUPS],
     readiness: ['account', 'team', 'readiness', 'applicants', 'doctrines', ...MEMBER_GROUPS],
-    diplomat: ['account', 'affiliations', ...MEMBER_GROUPS],
+    // The third group starts open.
+    diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
     superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }
