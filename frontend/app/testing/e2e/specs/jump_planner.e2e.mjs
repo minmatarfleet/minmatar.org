@@ -16,7 +16,7 @@ const shot = async (page, name) => {
 }
 
 const stops = (page) => page.getByRole('region', { name: 'Stops' })
-const names = (page) => stops(page).getByRole('heading', { level: 3 }).allTextContents()
+const names = (page) => stops(page).getByRole('heading', { level: 3 }).evaluateAll(all => all.map(heading => heading.textContent.trim()))
 
 test('Jump planner: pick a destination, a plan and another stop', async ({ visit }) => {
     const { page } = await visit('member', PLANNER, { width: 'desktop' })
@@ -42,8 +42,10 @@ test('Jump planner: pick a destination, a plan and another stop', async ({ visit
     assert.equal(await stops(page).getByRole('heading', { name: 'Stations' }).count(), 0)
 
     const before = await names(page)
-    await stops(page).getByRole('button', { name: `Details of ${before[0]}` }).click()
-    await stops(page).getByRole('button', { name: /^Use / }).first().click()
+    // Two taps: the stop's name, then a system (the first in the list is the stop as it is).
+    await stops(page).getByRole('button', { name: `Change ${before[0]}` }).click()
+    const list = page.locator('.jump-others', { has: page.getByRole('heading', { name: 'Pick a stop after Amamake' }) })
+    await list.getByRole('button').nth(1).click()
     await page.waitForURL(/stops=/)
     const after = await names(page)
     assert.notEqual(after[0], before[0])
@@ -63,13 +65,30 @@ for (const width of ['desktop', 'phone']) {
         await stops(page).getByRole('button', { name: `Details of ${first}` }).click()
         await stops(page).getByRole('heading', { name: 'Stations' }).first().waitFor()
         await shot(page, `${width}-open`)
-        await stops(page).getByRole('button', { name: /^See all/ }).first().click()
+        await stops(page).getByRole('button', { name: `Change ${first}` }).click()
         await page.getByRole('heading', { name: 'Pick a stop after Amamake' }).waitFor()
         await shot(page, `${width}-all`)
         const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
         assert.ok(content <= screen, `the page is ${content}px wide on a ${screen}px screen`)
     }, SDE)
 }
+
+test('Jump planner: a tab on Universe, and its own address opens it', async ({ visit }) => {
+    const { page } = await visit('member', '/universe/', { width: 'phone' })
+    assert.equal(await page.getByRole('link', { name: 'Jump planner' }).filter({ visible: true }).count(), 0)
+    const tab = page.getByRole('tab', { name: 'Jump planner' })
+    if (!await tab.isVisible()) await page.getByRole('button', { name: /More/ }).filter({ visible: true }).first().click()
+    await page.getByText('Jump planner', { exact: true }).filter({ visible: true }).first().click()
+    await page.locator('#jump-planner').waitFor()
+    await shot(page, 'phone-tab')
+
+    const { page: linked } = await visit('member', ROUTE, { width: 'desktop' })
+    await stops(linked).waitFor()
+    const address = new URL(linked.url())
+    assert.equal(address.pathname, '/universe/')
+    assert.equal(address.hash, '#jumps')
+    assert.equal(address.searchParams.get('to'), String(TAMA))
+}, SDE)
 
 test('Jump planner: a ship that is stuck, and a pilot with no capital', async ({ visit }) => {
     const { page } = await visit('member', `${PLANNER}?ship=73787&pilot=123458&from=30003067`, { width: 'desktop' })

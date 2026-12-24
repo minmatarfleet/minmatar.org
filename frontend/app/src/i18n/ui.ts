@@ -6,7 +6,6 @@ export const ui = {
     en: {
         // Jump planner
         'jump_planner.page_title': "Jump planner",
-        'jump_planner.meta_description': "Plan a capital ship's jumps: stops, red timers, fatigue and where to dock.",
         'page_finder.universe.jump-planner.description': "Plan a capital's jumps: stops, red timers, fatigue and where to dock.",
         'universe.jump-planner': "Jump planner",
         'jump_planner.change_ship': "Change ship",
@@ -73,13 +72,7 @@ export const ui = {
         'jump_planner.on_zkillboard': "zKillboard",
         'jump_planner.nothing_lost': "No capitals or cyno ships seen lost here.",
         'jump_planner.stations': "Stations",
-        'jump_planner.others': "Other systems in range",
-        'jump_planner.ly_then': "~IN LY, then ~ON",
-        'jump_planner.can_dock': "Can dock",
-        'jump_planner.cant_dock': "Can't dock",
-        'jump_planner.use': "Use",
-        'jump_planner.use_system': "Use ~SYSTEM",
-        'jump_planner.see_all': "See all ~COUNT",
+        'jump_planner.change_stop': "Change ~SYSTEM",
         'jump_planner.pick_after': "Pick a stop after ~SYSTEM",
         'jump_planner.system': "System",
         'jump_planner.jump_in': "Jump in",

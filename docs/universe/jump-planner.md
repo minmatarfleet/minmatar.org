@@ -1,15 +1,15 @@
 # Jump planner
 
-One capital ship, one move: which stops, when to jump, where it can dock and what died there (issue #3877). It is at `/universe/jump-planner/`, reached from Universe, for anyone with `structures.view`.
+One capital ship, one move: which stops, when to jump, where it can dock and what died there (issue #3877). It is the Jump planner tab on Universe (`/universe/#jumps`), for anyone with `structures.view`. `/universe/jump-planner/` opens the same tab with the same choice: links and Discord messages use it.
 
 ## What pilots see
 
 - **The ship**, from their characters' assets, with where it is. "A ship I don't own yet" tries one on, with jump skills at level V.
 - **Where to, when and how much fatigue.** Fatigue comes from EVE when the pilot shares it (the Desktop group on "Add character"), otherwise they type it: `40`, `1:20`, `1 h 20`.
 - **Up to three plans**: straight through, a rest at the one stop where it helps most, a rest at every stop. With fatigue left over they can also leave later or rest first.
-- **The stops**, each with its red timer, dock and capitals lost in 30 days. A stop opens into its stations, cyno ships lost by EVE time, who kills there, and the other systems that could be the stop instead. Every change plans the whole route again, because one stop moves every timer after it.
+- **The stops**, each with its red timer, dock and capitals lost in 30 days. A stop's name lists every system that could be the stop instead, and picking one takes its place at once. The row opens into its stations, cyno ships lost by EVE time and who kills there. Every change plans the whole route again, because one stop moves every timer after it.
 
-- **Cyno pilots**: how many people could be asked at each stop, and in "See all". Never who, or where from.
+- **Cyno pilots**: how many people could be asked at each stop, and in the list behind a stop's name. Never who, or where from.
 - **Ask for cynos** (`jumps.ask_cynos`: Dreads, Faxes and Fleet Commanders): pick the stops, and everyone who could light there gets a Discord message with who asks, the ship, the system and the time. The first to press "I'll light it" has it, the asker is told, and the stop shows their name. "Take back the ask" tells only who said yes.
 - **Light cynos for others**: which of your pilots may be asked. All are off until you switch them on.
 - **Tell me when it can undock**, for a ship stuck in an Amarr-held station: one Discord message when the system opens.

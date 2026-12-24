@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'One capital ship\'s jumps: the ship, where to and when, up to three plans, the route on EVE\'s map, and each stop with its red timer, dock and losses. Every change asks for the whole block again. A stop opens into its stations, who kills there and the systems that could be it instead.',
+                component: 'One capital ship\'s jumps: the ship, where to and when, up to three plans, the route on EVE\'s map, and each stop with its red timer, dock and losses. Every change asks for the whole block again. A stop\'s name lists the systems that could be it instead; the row opens into its stations and who kills there.',
             },
         },
     },
@@ -26,7 +26,7 @@ export const Route = {
         await expect(canvas.getByRole('radio', { name: 'Straight through' })).toBeChecked()
         await expect(canvas.getByRole('radio', { name: 'Rest at both' })).not.toBeChecked()
         const stops = within(canvas.getByRole('region', { name: 'Stops' }))
-        await expect(stops.getAllByRole('heading', { level: 3 }).map(stop => stop.textContent)).toEqual(['Oskeld', 'Brennir', 'Tovrin'])
+        await expect(stops.getAllByRole('heading', { level: 3 }).map(stop => stop.textContent?.trim())).toEqual(['Oskeld', 'Brennir', 'Tovrin'])
         await expect(stops.getAllByText('29:16').length).toBeGreaterThan(0)
     },
 }
@@ -37,15 +37,24 @@ export const StopOpened = {
         await userEvent.click(stops.getByRole('button', { name: 'Details of Oskeld' }))
         await waitFor(() => expect(stops.getByText('3 capitals')).toBeVisible())
         await expect(stops.getByText('Closed to us')).toBeVisible()
-        await expect(stops.getByRole('button', { name: 'Use Vesker' })).toBeVisible()
-        await expect(stops.getByRole('button', { name: /^See all 4/ })).toBeVisible()
+    },
+}
+
+export const ChangeStop = {
+    play: async ({ canvasElement }: Play) => {
+        const stops = within(within(canvasElement).getByRole('region', { name: 'Stops' }))
+        // The destination isn't a stop to change.
+        await expect(stops.queryByRole('button', { name: 'Change Tovrin' })).toBeNull()
+        await userEvent.click(stops.getByRole('button', { name: 'Change Oskeld' }))
+        const page = within(document.body)
+        await waitFor(() => expect(page.getByRole('button', { name: /^Vesker/ })).toBeVisible())
     },
 }
 
 export const AlreadyOpen = {
     args: { page: fixtures.stop_open },
     play: async ({ canvasElement }: Play) => {
-        await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Use Ildur' })).toBeVisible())
+        await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Details of Oskeld' })).toHaveAttribute('aria-expanded', 'true'))
     },
 }
 

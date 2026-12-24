@@ -45,6 +45,17 @@ describe("analytics redaction", () => {
         expect(event.properties.elements_chain).not.toMatch(/2112625428|30002512/);
     });
 
+    test("the jump planner's tab on Universe loses them too", () => {
+        const event = redact({
+            properties: {
+                $current_url: "https://my.minmatar.org/universe/?ship=19720&pilot=2112625428&from=30002512&to=30002537#jumps",
+                href: "/partials/jump_planner_component/?ship=19720&from=30002512",
+            },
+        });
+        expect(event.properties.$current_url).toBe("https://my.minmatar.org/universe/?ship=[redacted]&pilot=[redacted]&from=[redacted]&to=30002537#jumps");
+        expect(event.properties.href).toBe("/partials/jump_planner_component/?ship=[redacted]&from=[redacted]");
+    });
+
     test("a search on the assets pages leaves their address, other searches stay", () => {
         const event = redact({
             event: "$pageview",
