@@ -55,3 +55,17 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
     }, SDE)
 }
+
+test('the label for the new player box on a phone stays hidden on a desktop @desktop', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/fittings/?area=pve', { width: 'desktop', expect_status: 200 })
+    // The production build loads the label's own style after the list's; the dev server doesn't.
+    const moved = await page.evaluate(() => {
+        const styles = [...document.querySelectorAll('style')].filter((style) => /\.ship-outline-label\[data-astro/.test(style.textContent))
+        styles.forEach((style) => document.head.append(style))
+        return styles.length
+    })
+    assert.ok(moved > 0, 'no style of the label found to move')
+    const label = page.locator('.fitting-browser__group > .ship-outline-label')
+    // Its own style, because an empty area hides the whole list.
+    assert.equal(await label.evaluate((element) => getComputedStyle(element).display), 'none')
+}, SDE)

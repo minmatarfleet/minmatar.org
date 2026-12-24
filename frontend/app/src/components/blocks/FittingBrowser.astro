@@ -231,7 +231,8 @@ const state = `{
             display: contents;
         }
 
-        .fitting-browser__group > .ship-outline-label {
+        // One class more than the label's own style, which the build may load after this.
+        .fitting-browser .fitting-browser__group > .ship-outline-label {
             display: none;
         }
     }
