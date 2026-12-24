@@ -1,0 +1,129 @@
+---
+/** Who sees what, and the list of organizers, for superusers. Adding and removing go through its own partial. */
+import type { AssetOrganizer } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    organizers: AssetOrganizer[];
+    /** What was typed, when it wasn't added. */
+    typed?:     string;
+    error?:     string;
+}
+
+const { organizers, typed = '', error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_player_icon } from '@helpers/eve_image'
+
+import Button from '@components/blocks/Button.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
+import AssetsRoot from '@components/blocks/idle_assets/AssetsRoot.astro'
+import Input from '@components/blocks/Input.astro'
+
+const PARTIAL = translatePath('/partials/assets_organizers_component/')
+const swap = { 'hx-target': '#assets', 'hx-swap': 'outerHTML' }
+const people = [
+    ['assets_page.sees.everyone', 'assets_page.sees.everyone_text'],
+    ['assets_page.sees.leaders', 'assets_page.sees.leaders_text'],
+    ['assets_page.sees.organizers', 'assets_page.sees.organizers_text'],
+    ['assets_page.who.haulers', 'assets_page.sees.haulers_text'],
+    ['assets_page.who.superusers', 'assets_page.sees.superusers_text'],
+] as const
+---
+
+<AssetsRoot><div class="[ assets-settings ]">
+    {people.map(([who, sees]) =>
+        <section>
+            <h2>{t(who)}</h2>
+            <div>
+                <p>{t(sees)}</p>
+                {who === 'assets_page.sees.organizers' && <>
+                    <ul>
+                        {organizers.map(({ user_id, pilot_id, pilot_name }) =>
+                            <li>
+                                <img src={get_player_icon(pilot_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                                <strong>{pilot_name}</strong>
+                                <DestructiveConfirm
+                                    action_label={t('assets_page.organizer.remove')}
+                                    target={pilot_name}
+                                    consequence={t('assets_page.organizer.remove_text')}
+                                    outline={true}
+                                    narrow={true}
+                                    hx-post={`${PARTIAL}?remove=${user_id}`}
+                                    {...swap}
+                                />
+                            </li>
+                        )}
+                    </ul>
+                    <form hx-post={PARTIAL} {...swap} hx-disabled-elt="find button">
+                        <Input name="pilot_name" size="sm" value={typed} placeholder={t('assets_page.organizer.name')} aria-label={t('assets_page.organizer.name')} required maxlength="100" autocomplete="off" />
+                        <Button type="submit" size="sm" color="fleet-red">{t('assets_page.organizer.add')}</Button>
+                    </form>
+                    {error && <p role="alert">{error}</p>}
+                </>}
+            </div>
+        </section>
+    )}
+</div></AssetsRoot>
+
+<style lang="scss">
+    .assets-settings {
+        section {
+            display: grid;
+            grid-template-columns: minmax(0, 14rem) minmax(0, 32rem);
+            gap: var(--space-2xs) var(--space-s);
+            padding-block: var(--space-s);
+            border-block-end: 1px solid var(--border-color);
+        }
+
+        h2 {
+            font-size: var(--step-0);
+        }
+
+        p {
+            margin: 0;
+        }
+
+        ul {
+            margin: var(--space-2xs) 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-block: var(--space-3xs);
+            border-block-end: 1px solid var(--border-color);
+            color: var(--highlight);
+
+            strong {
+                flex: 1;
+            }
+
+            img {
+                width: var(--space-m);
+                height: var(--space-m);
+                border-radius: 50%;
+            }
+        }
+
+        form {
+            display: flex;
+            gap: var(--space-2xs);
+        }
+
+        [role='alert'] {
+            margin-block-start: var(--space-2xs);
+            color: var(--fleet-red);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .assets-settings section {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

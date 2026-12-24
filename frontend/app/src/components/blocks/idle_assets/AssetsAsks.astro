@@ -1,0 +1,27 @@
+---
+/** What the pilot is asked to bring or sell, one card each. An answer goes through its own partial. */
+import type { AssetAsk } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    asks: AssetAsk[];
+}
+
+const { asks } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import AssetsAsk from '@components/blocks/idle_assets/AssetsAsk.astro'
+---
+
+<section class="[ assets-asks ]" aria-label={t('assets_page.asks')}>
+    {asks.map((ask) => <AssetsAsk ask={ask} />)}
+</section>
+
+<style lang="scss">
+    .assets-asks {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+</style>

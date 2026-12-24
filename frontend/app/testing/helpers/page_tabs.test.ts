@@ -29,7 +29,7 @@ describe('page tab groups', () => {
             buyback: buyback_tabs(t, translatePath, true),
             freight: freight_tabs(t, translatePath, true),
             applications: applications_tabs(t, translatePath),
-            assets: assets_tabs(t, translatePath),
+            assets: assets_tabs(t, translatePath, { corporation: true, alliance: true, settings: true }),
         }
         for (const tabs of Object.values(groups)) {
             expect(tabs.length).toBeGreaterThan(1)
@@ -40,6 +40,8 @@ describe('page tab groups', () => {
             }
         }
         expect(groups.timers.map((tab) => tab.href)).toEqual(['/en/intel/timers/active/', '/en/intel/timers/history/'])
+        expect(assets_tabs(t, translatePath).map((tab) => tab.id)).toEqual(['idle', 'everything'])
+        expect(groups.assets.map((tab) => tab.id)).toEqual(['idle', 'everything', 'corporation', 'alliance', 'settings'])
         expect(groups.propaganda[0].href).toBe('/en/alliance/content/')
         expect(groups.applications[1].href).toBe('/en/alliance/corporations/applications/records/')
     })

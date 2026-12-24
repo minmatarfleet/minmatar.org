@@ -8,6 +8,7 @@ from idle_assets.endpoints.schemas import AllAssetsResponse
 from idle_assets.helpers.access import denied
 from idle_assets.helpers.mine import hangars
 from idle_assets.helpers.ships import pilot_ships
+from idle_assets.models import AssetOrganizer
 
 router = Router(tags=["Idle assets"])
 
@@ -25,6 +26,7 @@ def get_mine_everything(request):
     return AllAssetsResponse(
         assets_seen=assets_seen(request.user),
         private=is_private(request.user),
+        organizers=AssetOrganizer.objects.count(),
         hangars=[
             hangar_row(hangar) for hangar in hangars(pilot_ships(request.user))
         ],

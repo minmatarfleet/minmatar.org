@@ -43,6 +43,8 @@ class NotificationType:
     # Mark as read and opens the questions in the payload's `form`; the
     # answers are a NotificationFormResponse row (docs/notifications/README.md).
     ask_form: bool = False
+    # A pilot feature: the settings page lists the type only for who has it.
+    needs_feature: str = ""
 
     def allowed_channels(self) -> tuple[ChannelName, ...]:
         return self.channels

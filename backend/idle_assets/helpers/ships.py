@@ -31,6 +31,8 @@ from intel.capitals.constants import (
 from market.helpers.pricing import get_prices_by_type_id
 
 IDLE_AFTER = timedelta(days=90)
+DREADNOUGHT_GROUP_IDS = frozenset({485, 4594})
+CARRIER_GROUP_ID, FORCE_AUXILIARY_GROUP_ID = 547, 1538
 # Supercarriers and titans: only their pilot and superusers see where one is.
 SUPER_GROUP_IDS = frozenset({659, 30})
 # Dreadnoughts, lancers too, carriers and force auxiliaries.
@@ -116,16 +118,18 @@ def pilot_ships(user) -> list[Ship]:
 
 
 def last_flown(
-    character_ids: Iterable[int],
+    character_ids: Iterable[int] | None,
     type_ids: Iterable[int] | None = None,
     since: datetime | None = None,
 ) -> dict[tuple[int, int], datetime]:
-    """(character, hull) -> when it was last seen in one of our fleets."""
-    ids = list(character_ids)
-    members = EveFleetInstanceMember.objects.filter(character_id__in=ids)
-    changes = EveFleetInstanceMemberShipSnapshot.objects.filter(
-        member__character_id__in=ids
-    )
+    """(character, hull) -> when it was last seen in one of our fleets.
+    None for every character."""
+    members = EveFleetInstanceMember.objects.all()
+    changes = EveFleetInstanceMemberShipSnapshot.objects.all()
+    if character_ids is not None:
+        ids = list(character_ids)
+        members = members.filter(character_id__in=ids)
+        changes = changes.filter(member__character_id__in=ids)
     if since is not None:
         members = members.filter(
             Q(join_time__gte=since) | Q(last_seen_at__gte=since)

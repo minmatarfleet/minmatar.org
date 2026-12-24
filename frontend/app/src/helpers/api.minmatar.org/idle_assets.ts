@@ -1,4 +1,16 @@
-import type { AllAssets, IdleAssets } from '@dtypes/api.minmatar.org'
+import type {
+    AllAssets,
+    AssetAnswer,
+    AssetAskRequest,
+    AssetAskResult,
+    AssetOrganizer,
+    AssetPilot,
+    AssetsAccess,
+    FarDoctrineShips,
+    IdleAssets,
+    IdleCapitals,
+    NeededItems,
+} from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
 const ASSETS = `${import.meta.env.API_URL}/api/idle-assets`
@@ -11,3 +23,41 @@ export const get_all_assets = (token: string) => api_request<AllAssets>(`${ASSET
 
 export const set_assets_private = (token: string, is_private: boolean) =>
     api_request<{ private: boolean }>(`${ASSETS}/privacy`, { method: 'PUT', token, body: { private: is_private } })
+
+/** Which tabs the viewer has besides their own two. */
+export const get_assets_access = (token: string) => api_request<AssetsAccess>(`${ASSETS}/access`, { token })
+
+export type AssetsScope = 'corporation' | 'alliance'
+
+export const get_idle_capitals = (token: string, scope: AssetsScope) =>
+    api_request<IdleCapitals>(`${ASSETS}/${scope}/capitals`, { token })
+
+/** Whose they are: in one place, or everywhere. */
+export const get_capital_pilots = (token: string, scope: AssetsScope, location_id?: number) =>
+    api_request<AssetPilot[]>(`${ASSETS}/${scope}/capitals/pilots${location_id ? `?location_id=${location_id}` : ''}`, { token })
+
+export const get_far_doctrine_ships = (token: string, scope: AssetsScope) =>
+    api_request<FarDoctrineShips>(`${ASSETS}/${scope}/doctrine-ships`, { token })
+
+export const get_doctrine_ship_pilots = (token: string, scope: AssetsScope, type_id: number) =>
+    api_request<AssetPilot[]>(`${ASSETS}/${scope}/doctrine-ships/${type_id}/pilots`, { token })
+
+export const get_needed_items = (token: string, scope: AssetsScope) =>
+    api_request<NeededItems>(`${ASSETS}/${scope}/items`, { token })
+
+export const get_needed_item_pilots = (token: string, scope: AssetsScope, type_id: number) =>
+    api_request<AssetPilot[]>(`${ASSETS}/${scope}/items/${type_id}/pilots`, { token })
+
+export const ask_for_assets = (token: string, scope: AssetsScope, body: AssetAskRequest) =>
+    api_request<AssetAskResult>(`${ASSETS}/${scope}/asks`, { method: 'POST', token, body })
+
+export const answer_asset_ask = (token: string, ask_id: number, answer: AssetAnswer) =>
+    api_request<void>(`${ASSETS}/asks/${ask_id}/answer`, { method: 'POST', token, body: { answer } })
+
+export const get_asset_organizers = (token: string) => api_request<AssetOrganizer[]>(`${ASSETS}/organizers`, { token })
+
+export const add_asset_organizer = (token: string, pilot_name: string) =>
+    api_request<void>(`${ASSETS}/organizers`, { method: 'POST', token, body: { pilot_name } })
+
+export const remove_asset_organizer = (token: string, user_id: number) =>
+    api_request<void>(`${ASSETS}/organizers/${user_id}`, { method: 'DELETE', token })

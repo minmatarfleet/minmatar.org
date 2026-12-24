@@ -20,7 +20,7 @@ import AssetsPage from '@components/blocks/idle_assets/AssetsPage.astro'
 const nothing = assets.hangars.length === 0
 ---
 
-<AssetsPage seen={assets.assets_seen || !nothing} is_private={assets.private}>
+<AssetsPage seen={assets.assets_seen || !nothing} is_private={assets.private} organizers={assets.organizers}>
     {nothing
         ? <EmptyState title={t('assets_page.no_ships')} hint={t('assets_page.no_ships_hint')}>
             <img slot="picture" {...sneak_picture('box')} />

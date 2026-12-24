@@ -51,7 +51,7 @@ const columns = ['item', 'have', 'need', 'get'] as const
     <div class="[ assets-needed__sell ]">
         <DialogButton size="sm" color="transparent" max_width="36rem">
             {fill(t(items.length === 1 ? 'assets_page.sell_one' : 'assets_page.sell_all'), { isk: total })}
-            <div slot="dialog" class="[ assets-needed__contracts ]">
+            <div slot="dialog" class="[ assets-needed__contracts ph-no-capture ]">
                 <h2>{contracts.length === 1
                     ? fill(t('assets_page.contract.title'), { name: contracts[0].buyer_name })
                     : fill(t('assets_page.contract.title_many'), { count: contracts.length })

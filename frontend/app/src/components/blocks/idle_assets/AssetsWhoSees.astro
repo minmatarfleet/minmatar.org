@@ -2,22 +2,26 @@
 /** "Who sees my assets?": the link and its dialog. */
 interface Props {
     is_private: boolean;
+    /** How many organizers see the alliance's idle assets. */
+    organizers: number;
 }
 
-const { is_private } = Astro.props
+const { is_private, organizers } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+
+import { counted } from '@helpers/text'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import AssetsPrivacy from '@components/blocks/idle_assets/AssetsPrivacy.astro'
 
 const people = [
-    ['assets_page.who.you', 'assets_page.who.everything'],
-    ['assets_page.who.leaders', 'assets_page.who.leaders_see'],
-    ['assets_page.who.superusers', 'assets_page.who.everything'],
-    ['assets_page.who.haulers', 'assets_page.who.haulers_see'],
-] as const
+    [t('assets_page.who.you'), t('assets_page.who.everything')],
+    [organizers ? counted(t, 'assets_page.who.leaders_count', organizers) : t('assets_page.who.leaders_only'), t('assets_page.who.leaders_see')],
+    [t('assets_page.who.superusers'), t('assets_page.who.everything')],
+    [t('assets_page.who.haulers'), t('assets_page.who.haulers_see')],
+]
 ---
 
 <div class="[ assets-who ]">
@@ -26,7 +30,7 @@ const people = [
         <div slot="dialog" class="[ assets-who__dialog ]">
             <h2>{t('assets_page.who')}</h2>
             <dl>
-                {people.map(([who, sees]) => <div><dt>{t(who)}</dt><dd>{t(sees)}</dd></div>)}
+                {people.map(([who, sees]) => <div><dt>{who}</dt><dd>{sees}</dd></div>)}
             </dl>
             <AssetsPrivacy is_private={is_private} />
         </div>
