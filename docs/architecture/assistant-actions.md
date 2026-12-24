@@ -1,8 +1,8 @@
 # What an assistant may change, and who approves it
 
 **Status:** decided on Dec 23, 2026. The rule check and the pilot's own actions, all right away, are built
-([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)). Approval isn't yet ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)
-for the approval and its screens, [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850) for the tools).
+([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)). So are the approval and its screens
+([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)); no pilot tool sends anything for approval yet ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)).
 Today the writes an assistant has as a pilot are those actions, Affiliations for whoever may change them on the site (**right away**: #3850
 lists them so, the old value is kept, and what can't be put back has no action), doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
 away**: the old tags are kept, and @bearthatcares decided "updating categories shouldn't require a approval flow") and the Readiness chief's review
@@ -42,6 +42,8 @@ Judge the change itself, not the message that tells the one pilot it is about: a
   the CEO and directors act as the chiefs.
 - **With no chief in any seat, it goes to superusers.** The site's stand-in rule, where the executor acts for a missing chief
   ([interim-chiefs.md](../tribes/interim-chiefs.md)), doesn't apply to approvals.
+- Anyone may ask. Asking doesn't open a screen: a pilot who can't open it sees only what they asked for on their request, not
+  the values now (`sees_values`), and a tool doesn't repeat those to them either.
 - A chief approves their own request, on the same page as any other.
 - **The approver isn't everyone who holds the area's feature.** Several, such as `buyback.manage` and `market.manage`, belong to every
   member of the group ([feature-catalog.md](../auth/feature-catalog.md)). Look up the chiefs; don't reuse the feature check.
@@ -60,6 +62,21 @@ share are two, because different chiefs decide.
 4. The ticked changes are saved together, or none are. The pilot is told what was approved and what was left out.
 5. After seven days with no answer, the request expires and the pilot is told.
 
+The code is in `backend/manage_hub/`: `assistant_actions.py` lists the actions (`ACTIONS`), `assistant_requests.py` files, approves and
+ends requests, and `assistants_router.py` is the website's API. A tool hands over everything the pilot agreed to in one call:
+
+```python
+asked = change_settings(user, "Claude", [Ask("freight.route", route_id, {"isk_per_m3": 350}), ...])
+asked.saved      # done right away, by the pilot's own right
+asked.requests   # one for each area that needs approval
+```
+
+It raises `ActionRefused` with a reason, and changes nothing, when one of them can't be done. Before it files a change, it
+saves it once as an approver, by the site's own rules, and takes that back, so an LP price below what we pay is refused while the
+pilot is still there and no approver gets a request they can't approve. Numbers sent as text are kept as numbers. An automatic
+task nobody has changed has no row yet: a tool makes one first, with `TaskRuleSetting.objects.get_or_create(rule=...)`. A request that waits is also a task
+(`approve_assistant_requests` in [tasks](../tasks/README.md)), and the hourly `expire_assistant_requests` ends the old ones.
+
 Rules for the code:
 
 - **Save through the website's own function**, with its checks, its transaction and its log. Don't write a second way to save the same
@@ -67,9 +84,11 @@ Rules for the code:
 - **Check everything again when it is approved:** that the request still waits (under a row lock, so two clicks apply it once), that
   this person may still approve it, and that each value is still the one the page showed. If a value has moved, refuse and show
   the new one.
-- **No tool can approve what an assistant filed.** The approval endpoint takes the website's sign-in and refuses agent tokens.
+- **No tool can approve what an assistant filed.** The approval endpoint takes the website's sign-in, and refuses a call that
+  `agent_access/site_calls.py` makes for a tool (`from_assistant`), as the switches do.
   `review_change_request` already refuses doctrine and fitting changes that an assistant proposed.
-- **Name both people** in the change log: who asked, and who approved. Say that an assistant was used.
+- **Name both people** in the change log (Admin › Changes): who asked, and who approved. Say that an assistant was used. Freight's
+  own log and the LP price history name the approver, who made the save.
 - **Don't claim to know what the pilot said.** The server sees tool calls, not the chat. It can't check that the pilot agreed, only that
   their sign-in made the call.
 
@@ -106,7 +125,9 @@ The rules and their limits are in [#3850](https://github.com/minmatarfleet/minma
 
 1. Check the setting against the list above, and fix what is missing first.
 2. Choose its starting mode and its approver, and write both in the pull request.
-3. Give the tool its gate, and add it to the permission matrix (`backend/agent_access/tests/test_pilot_permissions.py`).
-4. Test the refused pilot, the action in each mode, no chief in any seat, a chief who has stepped down, a value that moved, and two
+3. Add it to `ACTIONS`: the screen, the website's own endpoint, the fields with their unit, and who approves. It then has its switch
+   under Admin, Site, Assistants.
+4. Give the tool its gate, and add it to the permission matrix (`backend/agent_access/tests/test_pilot_permissions.py`).
+5. Test the refused pilot, the action in each mode, no chief in any seat, a chief who has stepped down, a value that moved, and two
    approvals at once.
-5. Build it as a `ChangeTool`, so `rules.py` checks it, and update the public `/mcp/` page.
+6. Build it as a `ChangeTool`, so `rules.py` checks it, and update the public `/mcp/` page.

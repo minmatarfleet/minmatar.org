@@ -32,6 +32,9 @@ see all of them. Where a screen hides some of its rows from the people who open 
 rows too, and they can't be undone (delivery locations follow the structure browser's audiences). Someone who runs only the
 campaign they created changes it on its own page: the list is for people who can open the campaigns screen. The API is `GET /api/manage/changes` and `POST /api/manage/changes/{id}/undo`.
 
+A change made with an assistant names it, who asked and who approved (`AuditEntry.assistant` and `asked_by`):
+[assistant-actions.md](assistant-actions.md).
+
 ## Undo
 
 - It asks what the setting's own save endpoint asks (`SaveRights` in `changes.py`, `save_feature` in `screens.py`). Seeing

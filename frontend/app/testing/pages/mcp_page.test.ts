@@ -20,12 +20,12 @@ const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'a
 // The gates each role passes (backend/agent_access/pilot.py, "Gates").
 const PASSES: Record<McpPersona, string[]> = {
     member: MEMBER,
-    director: [...MEMBER, 'team_leader', 'corporation_leader', 'leader_or_executor'],
-    executor: [...MEMBER, 'team_leader', 'alliance_executor', 'leader_or_executor'],
+    director: [...MEMBER, 'team_leader', 'corporation_leader'],
+    executor: [...MEMBER, 'team_leader', 'alliance_executor'],
     proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
-    superuser: [...MEMBER, 'affiliations_editor', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'leader_or_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    superuser: [...MEMBER, 'affiliations_editor', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {

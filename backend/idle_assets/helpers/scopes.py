@@ -50,7 +50,7 @@ class Scope:
         )
 
 
-def _in_alliance(user) -> bool:
+def in_alliance(user) -> bool:
     main = primary_characters_for_users([user.id]).get(user.id)
     return bool(main and main.alliance_id in FL33T_MEMBER_ALLIANCE_IDS)
 
@@ -61,7 +61,7 @@ def is_organizer(user) -> bool:
     return (
         AssetOrganizer.objects.filter(user=user).exists()
         and can_use_feature(user, FEATURE)
-        and _in_alliance(user)
+        and in_alliance(user)
     )
 
 

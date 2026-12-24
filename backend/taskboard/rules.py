@@ -46,9 +46,12 @@ from exits.models import Departure, FlaggedJoin, RejoinFlag
 from fittings.helpers.restock import Restock, ShortShip, ships_to_restock
 from fittings.models import EveDoctrineChangeRequest, EveFittingChangeRequest
 from fleets.models import EveFleetInvite, NpsiEventSource
+from manage_hub.assistant_requests import SCREEN_NAMES, person_name
+from manage_hub.models import AssistantRequest
 from manage_hub.summary import npsi_feeds, payout_codes, reddit_posts
 from reddit.models import RedditPostChangeRequest, RedditPostTemplate
 from taskboard.models import TeamKind, Weight
+from taskboard.teams import REQUEST_APPROVERS
 from tribes.models import (
     TribeExternalGuildSeat,
     TribeGroup,
@@ -861,6 +864,43 @@ def collect_doctrine_changes(user_ids=None) -> list[Item]:
     ]
 
 
+def collect_assistant_requests(user_ids=None) -> list[Item]:
+    del user_ids  # a team rule collects for everyone
+
+    groups = {
+        group.code: group
+        for group in TribeGroup.objects.filter(is_active=True)
+        .exclude(code="")
+        .filter(chief_seats__user__is_active=True)
+        .distinct()
+    }
+    items = []
+    for request in (
+        AssistantRequest.objects.waiting()
+        .select_related("asked_by__eveplayer__primary_character")
+        .annotate(count=Count("changes"))
+    ):
+        area = SCREEN_NAMES.get(request.screen, request.screen)
+        group = groups.get(request.approver_group)
+        items.append(
+            Item(
+                source_key=f"assistant_request:{request.pk}",
+                title=f"Approve {request.count} {area} "
+                f"change{_plural(request.count)}",
+                detail=f"{person_name(request.asked_by)} asked "
+                f"with {request.assistant}",
+                link_url=f"/admin/approve/{request.pk}/",
+                link_label="Review",
+                team_kind=TeamKind.TRIBE_GROUP if group else TeamKind.STAFF,
+                team_id=group.pk if group else None,
+                team_role=REQUEST_APPROVERS if group else "assistants",
+                team_label=group.name if group else "",
+                since=request.created_at,
+            )
+        )
+    return items
+
+
 def collect_reddit_posts(user_ids=None) -> list[Item]:
     del user_ids  # a team rule collects for everyone
 
@@ -1071,6 +1111,16 @@ RULES: dict[str, Rule] = {
             collect_doctrine_changes,
             claim_expires_days=14,
             watch=(EveDoctrineChangeRequest, EveFittingChangeRequest),
+        ),
+        Rule(
+            "approve_assistant_requests",
+            "Approve changes asked through an assistant",
+            "Opens when changes a pilot asked an assistant for wait for approval",
+            AUDIENCE_STAFF,
+            Weight.NEEDS_YOU,
+            collect_assistant_requests,
+            claim_expires_days=7,
+            watch=(AssistantRequest,),
         ),
         Rule(
             "approve_reddit_posts",

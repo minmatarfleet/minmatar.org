@@ -23,7 +23,7 @@ export const GROUP_TOOLS = {
     surveys: ['get_survey_results'],
     affiliations: ['change_standing', 'save_group_record'],
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
-    alliance: ['list_corporations', 'list_corporation_members'],
+    alliance: ['list_corporations'],
     doctrines: ['list_doctrines', 'get_doctrine', 'list_fittings', 'get_fitting', 'list_change_requests', 'set_fitting_tags'],
     proposals: ['propose_fitting', 'propose_fitting_change', 'propose_refit', 'propose_module_substitution', 'propose_doctrine', 'propose_doctrine_change', 'withdraw_proposal'],
     readiness: ['review_change_request'],

@@ -42,7 +42,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | --- | --- | --- |
 | Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami`, and the read-only industry tools (below) |
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
-| Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
+| Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`. Members they get for the corporations they lead, as any CEO does |
 | Readiness members: whoever may propose doctrine or fitting changes on the site (`fittings.doctrine.propose`, or a `fittings.change_doctrine*` permission) | `fitting_tools.can_propose` | `list_doctrines`, `get_doctrine`, `list_fittings`, `get_fitting` and `list_change_requests` (read-only), `set_fitting_tags` (a fit's categories, applied at once with no review; see [fittings](../fittings.md)), and `propose_fitting`, `propose_fitting_change`, `propose_refit`, `propose_module_substitution`, `propose_doctrine`, `propose_doctrine_change` and `withdraw_proposal` ([below](#doctrine-and-fitting-proposals)) |
 | The Readiness chief: whoever has `fittings.doctrine.approve` (by default the Readiness group's chiefs, including its timezone seats, and the Pulse tribe's chief; the executor while Pulse has no chief) | `fitting_tools.is_readiness_chief` | the same five read-only tools, `set_fitting_tags`, and `review_change_request`, which approves or rejects a pending doctrine or fitting change through the website's own review endpoint, so its per-tier rules and the pending-only check apply. It refuses every change an assistant proposed |
 | Superusers | pass every gate above, as on the site | all of the above |
@@ -173,10 +173,8 @@ ChatGPT and Gemini all accept them. `agent_access/tests/test_pilot_tools_schema.
 The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
 may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
 exist, and counts toward revoking the sign-in. A member's row is the Members tab's own, from the same function
-(`member_rows` in `get_corp_member_details.py`), so an executor sees one row per person, not their characters or ISK,
-for a corporation they don't lead. The site doesn't open that corporation's Members tab for them: it is the one place an
-assistant is told more than its pilot sees on the site. `agent_access/tests/test_site_parity.py` holds the rest to the
-site's answers, and fails for an endpoint that keeps its rights in its sign-in class, which a tool calling the function
+(`member_rows` in `get_corp_member_details.py`). An executor gets no other corporation's members, as on the site.
+`agent_access/tests/test_site_parity.py` holds these tools to the site's answers, and fails for an endpoint that keeps its rights in its sign-in class, which a tool calling the function
 would skip. Trial and leave tasks come from the hourly alliance health
 review (`AllianceHealthSnapshot`), trial rows only for pilots still on trial. Nothing here changes a status or an
 application: pilots do that on the site.
