@@ -396,6 +396,31 @@ test('the old planner without an item sends pilots to the new page', async ({ vi
     assert.match(await page.locator('.build-cards a').first().getAttribute('href'), /location=huola/)
 })
 
+test('a click just as the portrait’s warning count comes in', async ({ visit }) => {
+    const { page } = await visit('member', '/industry/planner/', { expect_status: 200 })
+    let let_count_in
+    const ready = new Promise((resolve) => { let_count_in = resolve })
+    await page.route('**/partials/init_character_error_count_component', async (route) => {
+        await ready
+        await route.continue()
+    })
+    await page.reload()
+    // htmx runs a partial's scripts when it settles, normally 20ms after the swap: long enough here to click in between.
+    await page.evaluate(() => {
+        const of_count = (event) => event.detail.pathInfo.requestPath.includes('init_character_error_count')
+        const once = (name) => new Promise((resolve) => document.addEventListener(name, (event) => of_count(event) && resolve()))
+        window.htmx.config.defaultSettleDelay = 3000
+        window.count_swapped = once('htmx:afterSwap')
+        window.count_settled = once('htmx:afterSettle')
+    })
+    let_count_in()
+    await page.evaluate(() => window.count_swapped)
+    await page.locator('.build-cards a').filter({ hasText: 'Hurricane' }).click()
+    await page.getByRole('heading', { name: 'Hurricane' }).waitFor()
+    // An error in settling is logged to the console, which fails the test (harness.mjs).
+    await page.evaluate(() => window.count_settled)
+})
+
 test('without a login, Plan it builds the parts worth building and buys the rest', async ({ visit, allow }) => {
     allow(/planner\/(facilities|plans)|Failed to load resource/)
     const { page } = await visit('anonymous', `/industry/planner/?type_id=${HURRICANE}`, { expect_status: 200 })
