@@ -45,6 +45,7 @@ from . import (
     corp_tools,
     fitting_tools,
     industry_tools,
+    market_tools,
     mcp,
     media_tools,
     oauth,
@@ -218,6 +219,12 @@ def affiliations_editor(principal: Principal) -> bool:
     return viewer_for(principal.user).can_edit
 
 
+def market_manager(principal: Principal) -> bool:
+    """Runs the market hubs on the site (`market.manage`): the Market group
+    by default."""
+    return can_use_feature(principal.user, "market.manage")
+
+
 def survey_manager(principal: Principal) -> bool:
     """Reads survey results on the site."""
     return can_view_results(principal.user)
@@ -302,6 +309,7 @@ def _local_tool(
 CHANGE_TOOLS = (
     *change_tools.CHANGE_TOOLS,
     *affiliation_tools.AFFILIATION_TOOLS,
+    *market_tools.MARKET_TOOLS,
 )
 
 
@@ -356,6 +364,7 @@ READ_GATES: dict[str, Gate] = {
 CHANGE_GATES: dict[str, Gate] = {
     "change_standing": affiliations_editor,
     "save_group_record": affiliations_editor,
+    "change_market_tracking": market_manager,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(

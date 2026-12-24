@@ -1,5 +1,7 @@
 """get_hub_expectations"""
 
+from django.db.models import Count
+
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.models import EveLocation
@@ -8,7 +10,11 @@ from market.helpers.expectations_admin import (
     build_contract_expectation_rows,
     build_fitting_expectation_rows,
 )
+from market.helpers.contract_stock import outstanding_stock_q
 from market.models import (
+    EveMarketContract,
+    EveMarketContractExpectation,
+    EveMarketFittingExpectation,
     EveMarketItemExpectation,
 )
 from market.endpoints.hubs.common import (
@@ -33,6 +39,17 @@ ROUTE_SPEC = {
         404: ErrorResponse,
     },
 }
+
+
+def _tracked_but_not_offered(model, location, rows) -> list:
+    """Tracked fits a person couldn't pick any more: retired, or moved in or
+    out of a doctrine since. They still count, so they can be untracked."""
+    return list(
+        model.objects.filter(location=location)
+        .exclude(fitting_id__in=[row.fitting_id for row in rows])
+        .select_related("fitting")
+        .order_by("fitting__name")
+    )
 
 
 def get_hub_expectations(request, location_id: int):
@@ -60,6 +77,40 @@ def get_hub_expectations(request, location_id: int):
             doctrine_ids=row.get("doctrine_ids", []),
         )
         for row in build_contract_expectation_rows(location)
+    ]
+    fittings += [
+        FittingExpectationRow(
+            fitting_id=e.fitting_id,
+            fitting_name=e.fitting.name,
+            tracked=True,
+            ship_id=e.fitting.ship_id,
+        )
+        for e in _tracked_but_not_offered(
+            EveMarketFittingExpectation, location, fittings
+        )
+    ]
+    extra_contracts = _tracked_but_not_offered(
+        EveMarketContractExpectation, location, contracts
+    )
+    on_contract = dict(
+        EveMarketContract.objects.filter(
+            outstanding_stock_q(),
+            location=location,
+            fitting_id__in=[e.fitting_id for e in extra_contracts],
+        )
+        .values_list("fitting_id")
+        .annotate(count=Count("id"))
+        .order_by()
+    )
+    contracts += [
+        FittingExpectationRow(
+            fitting_id=e.fitting_id,
+            fitting_name=e.fitting.name,
+            tracked=True,
+            current=on_contract.get(e.fitting_id, 0),
+            ship_id=e.fitting.ship_id,
+        )
+        for e in extra_contracts
     ]
     items = [
         ItemExpectationRow(type_id=e.item_id, name=e.item.name)

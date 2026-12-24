@@ -1,7 +1,9 @@
 """Market hub editor: permissions, writes and audit entries."""
 
 from django.contrib.auth.models import Permission, User
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from app.testing import auth_headers
@@ -11,6 +13,7 @@ from eveonline.models import EveLocation
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
 from market.models import (
     EveMarketContractExpectation,
+    EveMarketFittingExpectation,
     EveMarketItemExpectation,
 )
 
@@ -203,3 +206,70 @@ class HubEditorTestCase(TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["ship_id"], 608)
         self.assertEqual(rows[0]["doctrine_ids"], [doctrine.id])
+
+    def test_tracked_fits_nobody_could_pick_now_are_still_listed(self):
+        """Retired, or moved in or out of a doctrine since: they count, so
+        whoever reads the hub's stock has to get them to untrack them."""
+        retired, moved = (
+            EveFitting.objects.create(
+                name=name, ship_id=608, description="t", eft_format="[Atron]"
+            )
+            for name in ("Retired", "Moved")
+        )
+        EveMarketFittingExpectation.objects.create(
+            location=self.hub, fitting=retired
+        )
+        EveMarketContractExpectation.objects.create(
+            location=self.hub, fitting=moved
+        )
+        retired.delete()
+
+        data = self._call("get", "/1234/expectations", self._manager()).json()
+        for rows, name in (("fittings", "Retired"), ("contracts", "Moved")):
+            with self.subTest(rows=rows):
+                self.assertEqual(
+                    [
+                        row["fitting_name"]
+                        for row in data[rows]
+                        if row["tracked"]
+                    ],
+                    [name],
+                )
+        # Tracking a retired fit is refused; stopping it isn't.
+        path = f"/1234/expectations/fittings/{retired.pk}"
+        for tracked, status in ((True, 404), (False, 200)):
+            with self.subTest(tracked=tracked):
+                response = self._call(
+                    "put",
+                    path,
+                    User.objects.get(username="manager"),
+                    {"tracked": tracked},
+                )
+                self.assertEqual(response.status_code, status)
+        self.assertFalse(EveMarketFittingExpectation.objects.exists())
+
+    def test_more_tracked_fits_take_no_more_queries(self):
+        manager = self._manager()
+
+        def track(count):
+            for number in range(count):
+                fit = EveFitting.objects.create(
+                    name=f"Loose {count}-{number}",
+                    ship_id=608,
+                    description="t",
+                    eft_format="[Atron]",
+                )
+                EveMarketContractExpectation.objects.create(
+                    location=self.hub, fitting=fit
+                )
+
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                self._call("get", "/1234/expectations", manager)
+            return len(captured)
+
+        track(1)
+        queries()  # Fills what the first request caches.
+        one = queries()
+        track(4)
+        self.assertEqual(queries(), one)
