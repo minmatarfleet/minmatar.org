@@ -6,6 +6,7 @@ import logging
 
 from django.core.cache import cache
 
+from app.cache import cache_delete
 from discord.client import DiscordClient
 
 logger = logging.getLogger(__name__)
@@ -54,11 +55,7 @@ def guild_channels(strict: bool = False) -> list[dict]:
 
 def forget_channels() -> None:
     """Read the list from Discord next time: one was made or renamed."""
-    try:
-        cache.delete(CACHE_KEY)
-    except Exception:  # pylint: disable=broad-exception-caught
-        # expected: cache down; the list ends by itself in 10 minutes
-        pass
+    cache_delete(CACHE_KEY)
 
 
 def channels_of_kind(kind: str, strict: bool = False) -> list[dict]:

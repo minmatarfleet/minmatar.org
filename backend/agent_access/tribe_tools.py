@@ -25,8 +25,8 @@ from .refusals import FITTING_VALUE, RuleRefused
 from .rules import RIGHT_AWAY, Action, ChangeTool, Plan, one_match
 
 _WHO_SEES = (
-    "The group's fleet pings, posts and events go to this channel. Should "
-    "everyone who can see it get them?"
+    "The group's fleet pings, posts, events and any contract alerts go to "
+    "this channel. Should everyone who can see it get them?"
 )
 CHANNEL = {
     "link": Action(
@@ -64,8 +64,9 @@ def _plan_channel(user, args: dict) -> Plan:
 
     def words(channel_id: int | None) -> str:
         if channel_id:
-            name = channels.get(channel_id, "a channel not on our server")
-            return f"#{name} ({channel_id})"
+            known = channels.get(channel_id)
+            name = f"#{known}" if known else "not in the text channel list"
+            return f"{name} ({channel_id})"
         if group.tribe.discord_channel_id:
             return f"the tribe's, {words(group.tribe.discord_channel_id)}"
         return "none"
