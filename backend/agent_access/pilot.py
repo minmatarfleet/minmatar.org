@@ -52,7 +52,9 @@ from . import (
     change_tools,
     content_tools,
     corp_tools,
+    fight_tools,
     fitting_tools,
+    fleet_tools,
     help_ticket_tools,
     industry_tools,
     learning_tools,
@@ -315,6 +317,16 @@ def survey_runner(principal: Principal) -> bool:
     return can_manage_surveys(principal.user)
 
 
+def fleet_scheduler(principal: Principal) -> bool:
+    """Schedules fleets on the site, for the alliance or a tribe group."""
+    return fleet_tools.schedules_fleets(principal.user)
+
+
+def fleet_commander(principal: Principal) -> bool:
+    """Runs fleets on the site: schedules them, or is the FC of one."""
+    return fleet_tools.commands_fleets(principal.user)
+
+
 def timer_adder(principal: Principal) -> bool:
     """Adds structure timers on the site (`structures.timers.manage`)."""
     return can_use_feature(principal.user, "structures.timers.manage")
@@ -442,6 +454,8 @@ CHANGE_TOOLS = (
     *task_tools.TASK_TOOLS,
     *help_ticket_tools.HELP_TICKET_TOOLS,
     *content_tools.CONTENT_TOOLS,
+    *fleet_tools.FLEET_TOOLS,
+    *fight_tools.FIGHT_TOOLS,
     *structure_tools.STRUCTURE_TOOLS,
     *location_tools.LOCATION_TOOLS,
     *intel_tools.INTEL_TOOLS,
@@ -550,6 +564,10 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_task_rule": task_rule_manager,
     "change_survey": survey_runner,
     "message_pilots_to_reconnect": esi_health_manager,
+    "schedule_fleet": fleet_scheduler,
+    "set_fleet_ships": fleet_commander,
+    "sort_fleet_fights": fleet_commander,
+    "change_fleet_commanders": fleet_commander,
     "add_timer": timer_adder,
     "report_structure": structure_viewer,
     "suggest_location": structure_viewer,
@@ -695,6 +713,15 @@ PILOT_TOOLS = [
             (settings_read.FIND_SETTINGS, settings_read.find_settings),
             (settings_read.GET_SETTINGS, settings_read.get_settings),
         )
+    ),
+    _local_tool(
+        "analyze_combat_log",
+        fight_tools.LOG_DESCRIPTION,
+        fight_tools.LOG_PROPERTIES,
+        ["log"],
+        mcp_member,
+        lambda principal, args, meta: fight_tools.analyze_combat_log(args),
+        area=str(AgentArea.FLEETS),
     ),
     _local_tool(
         "get_rules",
