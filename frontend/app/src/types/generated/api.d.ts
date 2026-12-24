@@ -23967,6 +23967,11 @@ export interface components {
         };
         /** CommanderOrderRequest */
         CommanderOrderRequest: {
+            /**
+             * Draft
+             * @default false
+             */
+            draft?: boolean;
             /** Text */
             text: string;
         };

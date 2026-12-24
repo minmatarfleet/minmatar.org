@@ -31,6 +31,11 @@ from buyback.endpoints.get_stock import get_stock as buyback_stock
 from buyback.endpoints.post_appraise import post_appraise
 from buyback.endpoints.schemas import MAX_PASTE_CHARS, BuybackAppraiseRequest
 from campaigns.endpoints import public as campaigns
+from campaigns.endpoints.get_content import get_content as get_campaign_posts
+from campaigns.endpoints.get_roles import get_roles as get_campaign_roles
+from campaigns.endpoints.get_settings import (
+    get_settings as get_campaign_settings,
+)
 from capabilities.endpoints.get_overview import get_overview
 from capabilities.endpoints.get_plan import get_plan
 from capabilities.endpoints.get_ships import get_ships
@@ -58,6 +63,7 @@ from fittings.endpoints.doctrines.get_doctrine_readiness import (
 from fleets.endpoints.catalog.get_v3_fleets import get_v3_fleets
 from fleets.endpoints.fleet.get_fleet import get_fleet
 from fleets.endpoints.fleet.get_fleet_aar import get_fleet_aar
+from fleets.endpoints.fleet.get_fleet_aar_draft import get_fleet_aar_draft
 from fleets.endpoints.fleet.get_fleet_composition import get_fleet_composition
 from fleets.endpoints.fleet.get_fleet_fights import get_fleet_fights
 from fleets.endpoints.fleet.get_fleet_kills import get_fleet_kills
@@ -126,6 +132,11 @@ from learning.endpoints.get_me import get_me as learning_progress
 from learning.endpoints.mentors.get_class import get_class
 from learning.endpoints.mentors.get_home import get_home
 from learning.endpoints.mentors.get_me import get_me as my_mentoring
+from learning.endpoints.mentors.get_mentoring import get_mentoring
+from learning.endpoints.mentors.get_request_slots import get_request_slots
+from learning.endpoints.mentors.get_settings import (
+    get_settings as get_mentor_settings,
+)
 from manage_hub.router import get_search
 from manage_hub.search import PUBLIC_KINDS
 from market.endpoints.fitting_buy_orders.get_order import (
@@ -328,7 +339,8 @@ READ_TOOLS = (
         "refits, wanted (how many of each ship), sign_ups (ships pilots "
         "bring), roles (cyno, logi and other volunteers), pilots (who flew "
         "what), kills, fights (when each fight was, for pilots), voice (its "
-        "co-FCs, for its FC), report (the after action report).",
+        "co-FCs, for its FC), report (the after action report), report_draft "
+        "(what its FC has written so far).",
         {
             "summary": Section(get_fleet, rows="fleet"),
             "ships": Section(get_fleet_composition),
@@ -341,6 +353,7 @@ READ_TOOLS = (
             "fights": Section(get_fleet_fights),
             "voice": Section(get_fleet_voice),
             "report": Section(get_fleet_aar),
+            "report_draft": Section(get_fleet_aar_draft),
         },
         {"fleet_id": _id("The fleet, from list_fleets.")},
         ("fleet_id",),
@@ -826,7 +839,9 @@ READ_TOOLS = (
         "Campaigns. Sections: list (default), campaign (goals and phases), "
         "week (this week's targets), now (what is happening), systems, "
         "fleets, kills, people (the roster), orders (the pilot's orders), "
-        "leaderboard, timeline. Undisclosed campaigns are never returned.",
+        "leaderboard, timeline. For its managers: settings (with the ids of "
+        "its parts and drafts), posts and roles. Undisclosed campaigns are "
+        "never returned.",
         {
             "list": Section(campaigns.list_campaigns),
             "campaign": Section(campaigns.get_campaign),
@@ -841,6 +856,16 @@ READ_TOOLS = (
             "orders": Section(campaigns.get_orders),
             "leaderboard": Section(campaigns.get_leaderboard),
             "timeline": Section(campaigns.get_timeline),
+            "settings": Section(get_campaign_settings),
+            "posts": Section(get_campaign_posts),
+            "roles": Section(
+                get_campaign_roles,
+                without=(
+                    "discord_roles",
+                    "discord_role_id",
+                    "discord_user_id",
+                ),
+            ),
         },
         {
             "slug": _text("The campaign, from the list."),
@@ -869,14 +894,22 @@ READ_TOOLS = (
         "find_a_mentor",
         AgentArea.LEARNING,
         "Classes and mentors. Sections: classes (default), class (one, with "
-        "its mentors and open times), mine (the pilot's requests and "
-        "bookings).",
+        "its mentors and open times), mine (whether the pilot is a mentor). "
+        "For mentors: requests (who asks, and booked classes), times (one "
+        "request: when both pilots play), teaching (their times and "
+        "classes).",
         {
             "classes": Section(get_home),
             "class": Section(get_class),
             "mine": Section(my_mentoring),
+            "requests": Section(get_mentoring),
+            "times": Section(get_request_slots),
+            "teaching": Section(get_mentor_settings),
         },
-        {"slug": _text("The class, from the classes section.")},
+        {
+            "slug": _text("The class, from the classes section."),
+            "request_id": _id("The request, from the requests section."),
+        },
     ),
     # Tasks, help and your settings --------------------------------------
     ReadTool(

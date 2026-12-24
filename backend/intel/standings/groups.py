@@ -38,14 +38,15 @@ def groups_named(name: str) -> list[dict]:
     ]
 
 
-def alliance_named(name: str) -> IntelEntity | None:
-    """The alliance with this name, one we know or one ESI does."""
+def alliance_named(name: str, *, save: bool = True) -> IntelEntity | None:
+    """The alliance with this name, one we know or one ESI does. With
+    ``save`` off, one we have no row for doesn't get one."""
     known = IntelEntity.objects.filter(kind="alliance", name__iexact=name)
     if entity := known.first():
         return entity
     for row in groups_named(name):
         if row["kind"] == "alliance":
-            return entity_for("alliance", row["id"])
+            return entity_for("alliance", row["id"], save=save)
     return None
 
 

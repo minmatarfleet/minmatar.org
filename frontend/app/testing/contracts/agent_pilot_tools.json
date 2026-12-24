@@ -72,6 +72,18 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "book_a_class": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "class_pilot"
+    },
+    "cancel_fleet": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
+    },
     "cancel_industry_order": {
       "admin": false,
       "area": "industry",
@@ -83,6 +95,48 @@
       "area": "freight",
       "changes": true,
       "gate": "buyback_manager"
+    },
+    "change_campaign_details": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "change_campaign_people": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "change_campaign_plan": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "change_campaign_status": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "change_certificate": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
+    "change_certificate_award": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
+    "change_class": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
     },
     "change_corporation_page": {
       "admin": false,
@@ -102,6 +156,12 @@
       "changes": true,
       "gate": "corporation_leader"
     },
+    "change_creator_item": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "creator_moderator"
+    },
     "change_delivery_location": {
       "admin": false,
       "area": "industry",
@@ -113,6 +173,12 @@
       "area": "fleets",
       "changes": true,
       "gate": "fleet_commander"
+    },
+    "change_fleet_feed": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "feed_manager"
     },
     "change_freight": {
       "admin": false,
@@ -149,6 +215,18 @@
       "area": "tribes",
       "changes": true,
       "gate": "tribe_configurer"
+    },
+    "change_guide": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
+    "change_help_category": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "help_topic_manager"
     },
     "change_intel_records": {
       "admin": false,
@@ -192,6 +270,12 @@
       "changes": true,
       "gate": "corporation_leader"
     },
+    "change_post_tag": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "tag_manager"
+    },
     "change_product_strategy": {
       "admin": false,
       "area": "industry",
@@ -209,6 +293,24 @@
       "area": "structures",
       "changes": true,
       "gate": "affiliations_editor"
+    },
+    "change_survey": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "survey_runner"
+    },
+    "change_task_rule": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "task_rule_manager"
+    },
+    "change_timer": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "timer_corrector"
     },
     "change_tribe_chief": {
       "admin": false,
@@ -276,6 +378,12 @@
       "changes": true,
       "gate": "place_manager"
     },
+    "decide_mentor": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "learning_manager"
+    },
     "decide_tribe_application": {
       "admin": false,
       "area": "tribes",
@@ -335,6 +443,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "find_settings": {
+      "admin": false,
+      "area": "content",
+      "changes": false,
+      "gate": "settings_manager"
     },
     "get_affiliations": {
       "admin": false,
@@ -480,6 +594,12 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "get_settings": {
+      "admin": false,
+      "area": "content",
+      "changes": false,
+      "gate": "settings_manager"
+    },
     "get_submission": {
       "admin": true,
       "area": "",
@@ -504,11 +624,23 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "give_task": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "team_leader"
+    },
     "invite_to_group": {
       "admin": false,
       "area": "tribes",
       "changes": true,
       "gate": "group_chief"
+    },
+    "join_campaign": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_joiner"
     },
     "leave_or_remove_member": {
       "admin": false,
@@ -684,6 +816,18 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "message_pilots_to_reconnect": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "esi_health_manager"
+    },
+    "open_help_ticket": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "order_from_buyback": {
       "admin": false,
       "area": "freight",
@@ -762,6 +906,12 @@
       "changes": false,
       "gate": "doctrine_proposer"
     },
+    "publish_commander_order": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
     "quote_freight": {
       "admin": false,
       "area": "freight",
@@ -786,6 +936,12 @@
       "changes": true,
       "gate": "corporation_leader"
     },
+    "report_campaign_system": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_joiner"
+    },
     "report_structure": {
       "admin": false,
       "area": "structures",
@@ -797,6 +953,12 @@
       "area": "",
       "changes": false,
       "gate": "readiness_chief"
+    },
+    "run_project": {
+      "admin": false,
+      "area": "tasks",
+      "changes": true,
+      "gate": "team_leader"
     },
     "save_build_plan": {
       "admin": false,
@@ -840,6 +1002,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "send_fleet_ping": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
+    },
     "send_message": {
       "admin": true,
       "area": "",
@@ -876,6 +1044,12 @@
       "changes": true,
       "gate": "superuser"
     },
+    "set_main_alliance": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "affiliations_editor"
+    },
     "share_intel": {
       "admin": false,
       "area": "structures",
@@ -887,6 +1061,12 @@
       "area": "fleets",
       "changes": true,
       "gate": "fleet_commander"
+    },
+    "start_gang": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "gang_starter"
     },
     "start_upload": {
       "admin": true,
@@ -905,6 +1085,12 @@
       "area": "industry",
       "changes": true,
       "gate": "mcp_member"
+    },
+    "teach_a_class": {
+      "admin": false,
+      "area": "learning",
+      "changes": true,
+      "gate": "class_pilot"
     },
     "track_scout_reply": {
       "admin": false,
@@ -941,6 +1127,24 @@
       "area": "structures",
       "changes": true,
       "gate": "scouting_pilot"
+    },
+    "write_commander_order": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "write_fleet_report": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
+    },
+    "write_site_post": {
+      "admin": false,
+      "area": "content",
+      "changes": true,
+      "gate": "post_writer"
     }
   }
 }

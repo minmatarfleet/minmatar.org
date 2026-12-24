@@ -1,5 +1,7 @@
 """POST "/classes" - set up a class (learning managers, from Settings)."""
 
+from django.db import transaction
+
 from authentication import AuthBearer
 from learning.endpoints.mentors.common import (
     ERRORS,
@@ -14,6 +16,7 @@ from learning.mentors.schemas import (
 )
 from learning.mentors.service import MentorError
 from learning.models import MENTOR_CLASS_COVER_CHOICES, MentorClass
+from manage_hub.changes import added
 
 PATH = "/classes"
 METHOD = "post"
@@ -54,5 +57,7 @@ def post_class(request, payload: MentorClassBody):
     mc = MentorClass(author=request.user)
     apply_body(mc, payload)
     mc.slug = service.unique_slug(mc.title)
-    mc.save()
+    with transaction.atomic():
+        mc.save()
+        added(request.user, mc)
     return 201, {"id": mc.pk, "slug": mc.slug}

@@ -180,6 +180,12 @@ def _again(user, row: AssistantRequestChange):
     action, plan = rules.planned(tool, user, change.arguments)
     if action.mode == rules.RIGHT_AWAY:
         raise RequestRefused("This can't be done any more.")
+    if plan.target[:255] != row.title:
+        # A name the assistant typed may fit someone else by now.
+        raise RequestRefused(
+            f"This was asked for {row.title}, and what was typed now means "
+            f"{plan.target}. Turn this down and ask again."
+        )
     return change, plan
 
 

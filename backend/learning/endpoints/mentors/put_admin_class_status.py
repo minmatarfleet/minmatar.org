@@ -13,6 +13,7 @@ from learning.mentors.schemas import (
     MentorActionResponse,
     MentorClassStatusBody,
 )
+from manage_hub.changes import saving
 
 PATH = "/admin/classes/{class_id}/status"
 METHOD = "put"
@@ -29,5 +30,6 @@ def put_admin_class_status(
 ):
     require_manage(request.user)
     mc = get_class(class_id)
-    service.set_class_status(mc, payload.status, payload.note)
+    with saving(request.user, mc):
+        service.set_class_status(mc, payload.status, payload.note)
     return ok(f"{mc.title}: {mc.get_status_display().lower()}.")

@@ -135,6 +135,42 @@ def _set_volume_discounts(currency, rows) -> None:
         )
 
 
+def _guide_slugs(certificate) -> list[str]:
+    # pylint: disable=import-outside-toplevel
+    from learning.guide_lists import guide_slugs
+
+    return guide_slugs(certificate)
+
+
+def _set_guides(certificate, slugs) -> None:
+    # pylint: disable=import-outside-toplevel
+    from learning.guide_lists import set_guides
+
+    set_guides(certificate, slugs or [])
+
+
+def _certificate_problem(certificate, fields) -> Optional[str]:
+    if certificate.published and not certificate.certificate_learnings.count():
+        return "A published certificate needs at least one guide."
+    return None
+
+
+def _sync_class(user, mentor_class, rows) -> None:
+    # pylint: disable=import-outside-toplevel
+    from learning.mentors.service import sync_learning
+
+    sync_learning(mentor_class)
+
+
+def _mentor_title(profile) -> str:
+    # pylint: disable=import-outside-toplevel
+    from eveonline.helpers.characters import user_primary_character
+
+    main = user_primary_character(profile.user)
+    name = main.character_name if main else profile.user.username
+    return f"Mentors, {name}"
+
+
 def _price_history_actor(user, currency) -> None:
     currency.history_changed_by = user
 
@@ -478,6 +514,64 @@ SETTINGS: dict[str, Setting] = {
         "weekly_dm",
         _named("Weekly DM"),
         ("enabled", "weekday", "hour"),
+    ),
+    "learning.Learning": Setting(
+        "guides",
+        _under("Guides", "title"),
+        (
+            "slug",
+            "title",
+            "summary",
+            "url",
+            "content_kind",
+            "thumbnail_url",
+            "estimated_minutes",
+            "published",
+        ),
+    ),
+    "learning.Certificate": Setting(
+        "certificates",
+        _under("Certificates", "title"),
+        (
+            "slug",
+            "title",
+            "summary",
+            "published",
+            "sort_order",
+            "personas",
+            "guides",
+        ),
+        extras={"guides": Extra(_guide_slugs, _set_guides)},
+        labels={"guides": "guides"},
+        problem=_certificate_problem,
+    ),
+    "learning.MentorClass": Setting(
+        "guides",
+        _under("Classes", "title"),
+        (
+            "title",
+            "summary",
+            "outline",
+            "minutes",
+            "where",
+            "requirements",
+            "cover_image_url",
+            "status",
+        ),
+        # Publishing and hiding are for a person who looks at the class.
+        kept_fields=frozenset({"status"}),
+        after_undo=_sync_class,
+    ),
+    "learning.MentorProfile": Setting(
+        "guides",
+        _mentor_title,
+        ("status",),
+        kept_fields=frozenset({"status"}),
+    ),
+    "creators.CreatorItem": Setting(
+        "creators",
+        _under("Creators", "title"),
+        ("hidden", "featured"),
     ),
     "help_tickets.HelpRequestCategory": Setting(
         "help_tickets",

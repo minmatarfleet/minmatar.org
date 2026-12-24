@@ -8,9 +8,9 @@ like one that doesn't exist.
 
 Left to a person on the site: removing a group or a record, undoing a
 decision, starting from a campaign's sides, and showing a saved record to
-more pilots than now, since a leak can't be taken back. So are setting a
-main alliance and confirming a likely link: both delete the site's other
-guesses about the group, so they need approval (assistant-actions.md).
+more pilots than now, since a leak can't be taken back. Setting a main
+alliance and confirming a likely link both delete the site's other guesses
+about the group, so a Diplomacy chief approves them (assistant-actions.md).
 """
 
 from __future__ import annotations
@@ -56,8 +56,10 @@ from intel.standings.agreements import ended_on, groups_in
 from intel.standings.groups import (
     GROUP_KINDS,
     EsiUnavailable,
+    alliance_named,
     entity_for,
 )
+from intel.standings.page import main_alliance_problem
 from intel.standings.recommendations import starting_audience
 from intel.standings.records import RecordError, fill
 from intel.standings.structures import STRUCTURE_TYPES
@@ -621,15 +623,159 @@ GROUP = {
     "eve_id": whole_id("The group's EVE id, from get_affiliations."),
 }
 
+# Main alliance ------------------------------------------------------------
+
+DIPLOMACY = "support.diplomacy"
+NO_MAIN = "no main alliance"
+
+
+def _guesses(page: dict, besides: int | None = None) -> str:
+    """The site's guesses about the group, which a decision drops: said in
+    the values, so whoever approves it reads them."""
+    names = [
+        row["name"]
+        for row in page["flies_with"]
+        if row["likely"] and row["affiliation_id"] != besides
+    ]
+    return f"; guesses: {', '.join(names) or 'none'}"
+
+
+GUESSES_GO = (
+    "The site drops its other guesses about who this group flies with. That "
+    "can't be undone, but it can guess again."
+)
+
+
+def _plan_set_main(user, args: dict) -> Plan:
+    """Not a trial: working it out would fill the site's cache of who flies
+    with whom."""
+    page = _page(user, args)
+    wanted = one_line(need(args, "main_alliance", "set"))
+    if not page["standing"]:
+        raise misfit(
+            f"{page['name']} isn't on the list. Give it a standing first, "
+            "with change_standing."
+        )
+    try:
+        entity = entity_for(args["kind"], args["eve_id"], save=False)
+        main = alliance_named(wanted, save=False)
+    except EsiUnavailable as e:
+        raise SiteRefused(ESI_DOWN) from e
+    if main is None:
+        raise SiteRefused(f"There's no alliance called {wanted}.")
+    if entity is None:
+        raise SiteRefused(NO_GROUP)
+    if problem := main_alliance_problem(entity, main):
+        raise SiteRefused(problem)
+
+    def now() -> str:
+        group = _page(user, args)
+        return (group["main_alliance"] or NO_MAIN) + _guesses(group)
+
+    return Plan(
+        target=f"The main alliance of {page['name']}",
+        before=(page["main_alliance"] or NO_MAIN) + _guesses(page),
+        after=(
+            page["main_alliance"] + _guesses(page)
+            if page["main_alliance"] == main.name
+            else f"{main.name}; guesses: none"
+        ),
+        save=lambda: site_calls.call(
+            user,
+            put_standing,
+            kind=args["kind"],
+            eve_id=args["eve_id"],
+            payload=StandingRequest(
+                standing=page["standing"],
+                talking_about=page["talking_about"] or None,
+                main_alliance=main.name,
+            ),
+        ),
+        now=now,
+        about={"effect": GUESSES_GO},
+    )
+
+
+def _plan_confirm_link(user, args: dict) -> Plan:
+    if "affiliation_id" not in args:
+        raise misfit("confirm_link needs affiliation_id.")
+    number = args["affiliation_id"]
+
+    def link(page: dict) -> dict | None:
+        return next(
+            (
+                row
+                for row in page["flies_with"]
+                if row["affiliation_id"] == number
+            ),
+            None,
+        )
+
+    page = _page(user, args)
+    found = link(page)
+    if found is None or not found["likely"]:
+        raise misfit(
+            f"{page['name']}'s page has no likely group with that "
+            "affiliation_id. The group section of get_affiliations lists "
+            "them under flies_with."
+        )
+
+    def now() -> str:
+        group = _page(user, args)
+        row = link(group)
+        state = "no" if row is None else "likely" if row["likely"] else "yes"
+        return state + _guesses(group, number)
+
+    return Plan(
+        target=f"{page['name']} flies with {found['name']}",
+        before="likely" + _guesses(page, number),
+        after="yes; guesses: none",
+        save=lambda: site_calls.call(
+            user,
+            post_affiliation_decision,
+            affiliation_id=number,
+            payload=DecisionRequest(status="confirmed"),
+        ),
+        now=now,
+        about={"effect": GUESSES_GO},
+    )
+
+
+MAIN_PLANS = {"set": _plan_set_main, "confirm_link": _plan_confirm_link}
+MAIN = {
+    name: Action(("How do we know they fly together?",), approver=DIPLOMACY)
+    for name in MAIN_PLANS
+}
+
 AFFILIATION_TOOLS = (
+    ChangeTool(
+        "set_main_alliance",
+        AgentArea.STRUCTURES,
+        "Puts a group under the alliance it flies for, or confirms a likely "
+        "link the site found. Taking it off is done on the site.",
+        {
+            **GROUP,
+            "action": choice_of("What to do.", MAIN),
+            "main_alliance": text("For set: the alliance's exact name.", 100),
+            "affiliation_id": whole_id(
+                "For confirm_link: from flies_with on the group's page."
+            ),
+        },
+        ("kind", "eve_id", "action"),
+        "action",
+        MAIN,
+        lambda user, args: MAIN_PLANS[args["action"]](user, args),
+        ("kind", "eve_id", "action"),
+    ),
     ChangeTool(
         "change_standing",
         AgentArea.STRUCTURES,
         "Change where the alliance stands with another alliance or "
         "corporation. set_standing also puts it on the list; "
         "reject_flies_with says a likely link is wrong; confirm_ and "
-        "reject_recommendation decide on something it probably owns. Its "
-        "main alliance, and confirming a link, are done on the site.",
+        "reject_recommendation decide on something it probably owns. "
+        "set_main_alliance is for its main alliance and for confirming a "
+        "link.",
         {
             **GROUP,
             "action": choice_of("What to do.", STANDING_ACTIONS),
