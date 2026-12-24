@@ -4,7 +4,9 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.testing import auth_headers, make_community_member
@@ -189,6 +191,35 @@ class WhoSeesWhatTests(StandingsTestCase):
         self.assertEqual(shown["stagings"], ["Amamake"])
         self.assertEqual(shown["structures"], 1)
         self.assertEqual(self.page(self.pilot)["structures"], [])
+
+    def test_more_groups_and_records_cost_no_more_queries(self):
+        def fill(number):
+            entity = IntelEntity.objects.create(
+                kind="alliance", eve_id=99000500 + number, name=f"G{number}"
+            )
+            IntelStanding.objects.create(entity=entity, standing="enemy")
+            for kind in ("staging", "structure"):
+                IntelRecord.objects.create(
+                    entity=entity,
+                    kind=kind,
+                    audience="alliance",
+                    created_by=self.fc,
+                    system_name="Huola",
+                )
+            self.record("alliance", writer=self.member(f"writer{number}"))
+
+        def cost(read):
+            clear_feature_cache()
+            resolve.invalidate()
+            with CaptureQueriesContext(connection) as queries:
+                read(self.pilot)
+            return len(queries)
+
+        fill(1)
+        before = cost(self.listed), cost(self.page)
+        for number in range(2, 6):
+            fill(number)
+        self.assertEqual((cost(self.listed), cost(self.page)), before)
 
     def test_a_hidden_record_is_not_there_for_who_cannot_see_it(self):
         record = self.record("diplomats", text="Secret")
