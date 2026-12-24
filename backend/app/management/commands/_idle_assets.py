@@ -2,16 +2,23 @@
 (#3880), called by seed_e2e.
 
 The Typhoon is a doctrine ship already, from the ship orders seed. The pages
-are superusers only for now, so the pilot is one. They are apart
-from the admin, who owns no capital in other specs. Every pilot and price is
-made up.
+are superusers only for now, so the pilot is one, and on the executors' list,
+which is what opens the Alliance tab. They are apart from the admin, who owns
+no capital in other specs. Every pilot and price is made up.
 """
 
 from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.utils import timezone
-from eveuniverse.models import EveCategory, EveGroup, EveMarketPrice, EveType
+from eveuniverse.models import (
+    EveCategory,
+    EveDogmaAttribute,
+    EveGroup,
+    EveMarketPrice,
+    EveType,
+    EveTypeDogmaAttribute,
+)
 
 from discord.models import DiscordUser
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
@@ -22,10 +29,13 @@ from eveonline.models import (
     EveCharacterAsset,
     EveCharacterContract,
     EveCharacterContractItem,
+    EveCharacterKillmail,
+    EveCharacterSkill,
     EveCharacterSyncState,
     EveCorporation,
     EveLocation,
 )
+from idle_assets.helpers.hull_use import refresh_hull_uses
 from idle_assets.models import (
     AssetAsk,
     AssetOrganizer,
@@ -41,6 +51,8 @@ HOARDER_ID = 38800
 CHARACTER_ID = 388000
 CORPORATION_ID = 98003880
 MILLION = 1_000_000
+# The skill a Drake needs here.
+BATTLECRUISERS = 33096
 
 HEK, DAL, FRARN, UNREADABLE = (
     1038800000001,
@@ -164,6 +176,69 @@ def _own(character: EveCharacter, ship: str, location_id: int, count: int):
         )
 
 
+def _characters(hoarder: EveCharacter) -> None:
+    """An alt with ships of its own, and one whose assets we can't read."""
+    alt, _ = (
+        EveCharacter.objects.create(
+            character_id=CHARACTER_ID + number,
+            character_name=name,
+            user=hoarder.user,
+            corporation_id=hoarder.corporation_id,
+            alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
+        )
+        for number, name in ((50, "Hoarder Alt"), (51, "Hoarder Scout"))
+    )
+    _read(alt)
+    _own(alt, "revelation", HEK, 1)
+    _own(alt, "rifter", FRARN, 3)
+
+
+def _read(character: EveCharacter) -> None:
+    EveCharacterSyncState.objects.create(
+        character=character,
+        section="assets",
+        synced_at=timezone.now(),
+        next_due_at=timezone.now() + timedelta(days=1),
+    )
+
+
+def _uses(hoarder: EveCharacter) -> None:
+    """The hoarder lost a Rifter this week and a Stabber last year, and none
+    of their characters can fly a Drake."""
+    for number, (ship, days) in enumerate((("rifter", 5), ("stabber", 300))):
+        EveCharacterKillmail.objects.create(
+            id=388000 + number,
+            killmail_id=388000 + number,
+            killmail_hash="x",
+            killmail_time=timezone.now() - timedelta(days=days),
+            solar_system_id=30002053,
+            ship_type_id=SHIPS[ship][0],
+            victim_character_id=hoarder.character_id,
+            attackers="[]",
+            items="[]",
+            character=hoarder,
+        )
+    for attribute_id, value in ((182, BATTLECRUISERS), (277, 1)):
+        EveDogmaAttribute.objects.get_or_create(
+            id=attribute_id, defaults={"name": f"attribute {attribute_id}"}
+        )
+        EveTypeDogmaAttribute.objects.update_or_create(
+            eve_type_id=SHIPS["drake"][0],
+            eve_dogma_attribute_id=attribute_id,
+            defaults={"value": value},
+        )
+    EveCharacterSkill.objects.bulk_create(
+        EveCharacterSkill(
+            character=character,
+            skill_id=3300,
+            skill_name="Gunnery",
+            skill_points=8000,
+            skill_level=3,
+        )
+        for character in EveCharacter.objects.filter(user=hoarder.user)
+    )
+
+
 def _others(corporation: EveCorporation, hoarder: User) -> None:
     """Pilots for the Corporation and Alliance tabs."""
     for number, name in enumerate(("Stasher", "Keeper"), start=1):
@@ -176,7 +251,8 @@ def _others(corporation: EveCorporation, hoarder: User) -> None:
             type_id=MODULES["neut"][0],
             quantity=20,
         )
-    AssetOrganizer.objects.create(user_id=HOARDER_ID + 1, added_by=hoarder)
+    for user_id in (HOARDER_ID, HOARDER_ID + 1):
+        AssetOrganizer.objects.create(user_id=user_id, added_by=hoarder)
 
 
 def _offer(hauler: EveCharacter, location_id: int, pilots) -> ExportOffer:
@@ -262,12 +338,7 @@ def seed_idle_assets(buyer: User) -> User:
     )
     hoarder, character = _pilot(0, "Hoarder", corporation)
     corporation.directors.add(character)
-    EveCharacterSyncState.objects.create(
-        character=character,
-        section="assets",
-        synced_at=timezone.now(),
-        next_due_at=timezone.now() + timedelta(days=1),
-    )
+    _read(character)
     for location_id, system_id, system, name in PLACES:
         EveLocation.objects.create(
             location_id=location_id,
@@ -309,6 +380,9 @@ def seed_idle_assets(buyer: User) -> User:
         )
     _others(corporation, hoarder)
     _exports(corporation, character)
+    _characters(character)
+    _uses(character)
+    refresh_hull_uses()
     AssetAsk.objects.create(
         pilot=hoarder,
         asked_by=buyer,

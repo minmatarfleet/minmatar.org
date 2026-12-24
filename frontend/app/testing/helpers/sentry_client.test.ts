@@ -73,6 +73,25 @@ describe('is_crawler', () => {
 	})
 })
 
+describe('searches on the Assets pages', () => {
+	it('leave the address and the trail of requests', () => {
+		const event = before_send({
+			request: { url: 'https://my.minmatar.org/assets/alliance/?by=ship&find=Mira+Tash&reason=never_used' },
+			breadcrumbs: [
+				{ data: { url: '/partials/assets_groups_component/?tab=alliance&find=Hek', status_code: 200 } },
+				{ data: { to: '/ships/?find=drake' } },
+				{},
+			],
+		}, CHROME)
+		expect(event?.request?.url).toBe('https://my.minmatar.org/assets/alliance/?by=ship&find=[redacted]&reason=never_used')
+		expect(event?.breadcrumbs?.map(({ data }) => data)).toEqual([
+			{ url: '/partials/assets_groups_component/?tab=alliance&find=[redacted]', status_code: 200 },
+			{ to: '/ships/?find=drake' },
+			undefined,
+		])
+	})
+})
+
 describe('monitoring user', () => {
 	it('reads the site user id from the meta tag', () => {
 		expect(monitoring_user_id(doc_with('<meta name="monitoring-user-id" content="42">'))).toBe('42')

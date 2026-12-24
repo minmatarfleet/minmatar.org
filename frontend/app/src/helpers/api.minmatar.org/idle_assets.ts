@@ -1,5 +1,4 @@
 import type {
-    AllAssets,
     AssetAnswer,
     AssetAskRequest,
     AssetAskResult,
@@ -7,44 +6,51 @@ import type {
     AssetPilot,
     AssetSaleContract,
     AssetsAccess,
+    AssetShips,
+    AssetsOverview,
     ExportOffer,
     ExportOfferRequest,
     Exports,
-    FarDoctrineShips,
     IdleAssets,
-    IdleCapitals,
     NeededItems,
+    ShipsToAsk,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
+import type { AssetsQuery } from '@helpers/assets_overview'
 
 const ASSETS = `${import.meta.env.API_URL}/api/idle-assets`
 
-/** The pilot's own idle ships and items. */
+/** What somebody waits for from the pilot, and their ships to bring to staging. */
 export const get_idle_assets = (token: string) => api_request<IdleAssets>(`${ASSETS}/mine`, { token })
-
-/** Every ship of the pilot's own, by place. */
-export const get_all_assets = (token: string) => api_request<AllAssets>(`${ASSETS}/mine/everything`, { token })
 
 export const set_assets_private = (token: string, is_private: boolean) =>
     api_request<{ private: boolean }>(`${ASSETS}/privacy`, { method: 'PUT', token, body: { private: is_private } })
 
-/** Which tabs the viewer has besides their own two. */
+/** Which tabs the viewer has besides their own. */
 export const get_assets_access = (token: string) => api_request<AssetsAccess>(`${ASSETS}/access`, { token })
 
 export type AssetsScope = 'corporation' | 'alliance'
 
-export const get_idle_capitals = (token: string, scope: AssetsScope) =>
-    api_request<IdleCapitals>(`${ASSETS}/${scope}/capitals`, { token })
+function list_params({ by, reason, find, corporation }: AssetsQuery, extra: Record<string, number> = {}): string {
+    const params = new URLSearchParams({ by })
+    if (reason) params.set('reason', reason)
+    if (find) params.set('find', find)
+    if (corporation) params.set('corporation_id', String(corporation))
+    for (const [name, value] of Object.entries(extra)) params.set(name, String(value))
+    return params.toString()
+}
 
-/** Whose they are: in one place, or everywhere. */
-export const get_capital_pilots = (token: string, scope: AssetsScope, location_id?: number) =>
-    api_request<AssetPilot[]>(`${ASSETS}/${scope}/capitals/pilots${location_id ? `?location_id=${location_id}` : ''}`, { token })
+/** Every ship on a tab, in groups, and why ships are idle. */
+export const get_assets_overview = (token: string, query: AssetsQuery, offset = 0) =>
+    api_request<AssetsOverview>(`${ASSETS}/${query.tab}/overview?${list_params(query, { offset })}`, { token })
 
-export const get_far_doctrine_ships = (token: string, scope: AssetsScope) =>
-    api_request<FarDoctrineShips>(`${ASSETS}/${scope}/doctrine-ships`, { token })
+/** The ships in one group, and who has them. */
+export const get_asset_ships = (token: string, query: AssetsQuery, key: number) =>
+    api_request<AssetShips>(`${ASSETS}/${query.tab}/ships?${list_params(query, { key })}`, { token })
 
-export const get_doctrine_ship_pilots = (token: string, scope: AssetsScope, type_id: number) =>
-    api_request<AssetPilot[]>(`${ASSETS}/${scope}/doctrine-ships/${type_id}/pilots`, { token })
+/** The idle ones in that group whose pilots can be asked. */
+export const get_ships_to_ask = (token: string, query: AssetsQuery, key: number) =>
+    api_request<ShipsToAsk>(`${ASSETS}/${query.tab}/ships/ask?${list_params(query, { key })}`, { token })
 
 export const get_needed_items = (token: string, scope: AssetsScope) =>
     api_request<NeededItems>(`${ASSETS}/${scope}/items`, { token })

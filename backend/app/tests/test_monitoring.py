@@ -20,7 +20,7 @@ from app.monitoring import (
     unmonitored_schedules_pattern,
 )
 from app.monitoring import scrub_query_string
-from app.monitoring import before_send
+from app.monitoring import before_send, before_send_transaction
 
 
 class ComponentTestCase(SimpleTestCase):
@@ -410,6 +410,15 @@ class WhereaboutsTests(SimpleTestCase):
             self.assertNotIn("data", event["request"])
             for frame in self.frames(event):
                 self.assertNotIn("vars", frame)
+
+    def test_neither_errors_nor_traces_keep_what_was_searched(self):
+        url = "https://api/api/idle-assets/alliance/overview"
+        for keep in (before_send, before_send_transaction):
+            event = self.event(f"{url}?find=Mira", "django.core")
+            event["request"]["query_string"] = "find=Mira&key=77"
+            request = keep(event, {})["request"]
+            self.assertEqual(url, request["url"])
+            self.assertNotIn("query_string", request)
 
     def test_other_errors_keep_theirs(self):
         event = before_send(
