@@ -60,7 +60,7 @@ const PAGE = 50
                     {query.by !== 'ship' && group.best.map((kind) => <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt={kind.type_name} title={kind.type_name} loading="lazy" />)}
                 </div>
                 <span role="cell" class="[ assets-list__wide ]">{number_thousand_separator(group.ships)}</span>
-                <span role="cell" class="[ assets-list__worth ]">{assets_isk(group.worth)}</span>
+                <span role="cell" class="[ assets-list__worth ]">{group.worth > 0 && assets_isk(group.worth)}</span>
                 <CaretIcon aria-hidden="true" class:list={['[ assets-group__caret ]', { 'assets-group__caret--on': row.href }]} />
             </div>
             {!row.href && <div id={id} role="presentation" class="[ assets-group__ships ]" x-show="open" style="display: none"><LoadingBlock /></div>}

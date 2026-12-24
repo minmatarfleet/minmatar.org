@@ -1,6 +1,6 @@
 import { expect, userEvent, within } from 'storybook/test'
 import AssetsOffer from '@components/blocks/idle_assets/AssetsOffer.astro'
-import { hangars, offered_hangar, ready_hangar, sold_hangar } from '../../../fixtures/features/idle_assets'
+import { offered_hangar, plain_hangar, ready_hangar, sold_hangar } from '../../../fixtures/features/idle_assets'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -8,7 +8,7 @@ export default {
     title: 'Features/Assets/AssetsOffer',
     component: AssetsOffer,
     parameters: {
-        docs: { description: { component: 'The Offer column of Assets › Idle: what a freighter pilot pays for the ships in one place, then the contract to make in game.' } },
+        docs: { description: { component: 'The Offer column of Assets › Mine: what a freighter pilot pays for the ships in one place, then the contract to make in game.' } },
     },
     args: { hangar: offered_hangar, id: 'assets-offer-0' },
 }
@@ -46,7 +46,7 @@ export const Ready = {
 }
 
 export const NoOffer = {
-    args: { hangar: hangars[0] },
+    args: { hangar: plain_hangar },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByText('No offer yet')).toBeInTheDocument()
     },

@@ -74,7 +74,7 @@ const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
                 </div>
                 {people && alliance
                     ? <span role="cell" class="[ assets-ship__end ]">{place(ship)}</span>
-                    : <span role="cell" class="[ assets-list__worth ]">{assets_isk(ship.worth)}</span>
+                    : <span role="cell" class="[ assets-list__worth ]">{ship.worth > 0 && assets_isk(ship.worth)}</span>
                 }
             </div>
         )

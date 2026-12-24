@@ -35,7 +35,7 @@ const label = t(`assets_page.by.${by}`)
         : <DataGrid columns={[]} template="var(--assets_list_columns)" min_width="0" variant="ledger" aria-label={label}>
             <Fragment slot="header">
                 <span role="columnheader">{label}</span>
-                <span role="columnheader" class="[ assets-list__wide ]">{t('assets_page.col.best')}</span>
+                <span role="columnheader" class="[ assets-list__wide ]">{by !== 'ship' && t('assets_page.col.best')}</span>
                 <span role="columnheader" class="[ assets-list__wide ]">{t('assets_page.col.ships')}</span>
                 <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth_isk')}</span>
                 <span aria-hidden="true"></span>
