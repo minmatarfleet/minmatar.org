@@ -8,7 +8,7 @@ describe('Ask Claude in Admin', () => {
 
     it('is on the screens where one sentence saves many clicks, and on no other', () => {
         const asked = MANAGE_SCREENS.map(({ key }) => key).filter((screen) => admin_ask({ screen }))
-        expect(asked.sort()).toEqual(['campaigns', 'doctrines', 'freight_routes', 'guides', 'help_tickets', 'industry_settings', 'srp_amounts'])
+        expect(asked.sort()).toEqual(['campaigns', 'doctrines', 'freight_routes', 'guides', 'help_tickets', 'industry_settings', 'skillsets', 'srp_amounts'])
     })
 
     it('is on the requirements of a corporation and a tribe group, not on their other sections', () => {

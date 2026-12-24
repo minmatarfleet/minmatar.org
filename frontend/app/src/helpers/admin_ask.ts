@@ -21,6 +21,7 @@ const SCREEN_ASKS: Partial<Record<ManageScreenKey, AdminAsk>> = {
     freight_routes:    { tool: 'change_freight', example: 'admin.ask_example_freight_routes' },
     industry_settings: { tool: 'change_product_strategy', example: 'admin.ask_example_industry_settings' },
     guides:            { tool: 'change_guide', example: 'admin.ask_example_guides' },
+    skillsets:         { tool: 'change_skillset', example: 'admin.ask_example_skillsets' },
     help_tickets:      { tool: 'change_help_category', example: 'admin.ask_example_help_tickets' },
 }
 
