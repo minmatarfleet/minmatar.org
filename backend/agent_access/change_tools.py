@@ -74,7 +74,6 @@ from .rules import (
     Action,
     ChangeTool,
     Plan,
-    RuleRefused,
     one_match,
 )
 from .site_calls import NOT_FOUND, SiteRefused
