@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import AdminRequest from '@components/blocks/admin/AdminRequest.astro'
-import { admin_request, admin_request_explained } from '../../../fixtures/features/admin'
+import { admin_request, admin_request_explained, admin_request_one_off } from '../../../fixtures/features/admin'
 
 type PlayArgs = { canvasElement: HTMLElement }
 
@@ -57,6 +57,16 @@ export const TwoReasons = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Fuel went up.')).toBeVisible()
         await expect(canvas.getByText('Nobody takes these contracts.')).toBeVisible()
+    },
+}
+
+/** A one-off action: both values are sentences, under the title. */
+export const OneOff = {
+    args: { request: admin_request_one_off },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'Approve' })).toBeEnabled()
+        await expect(canvas.getByText(/New miners get a ship/)).toBeVisible()
     },
 }
 

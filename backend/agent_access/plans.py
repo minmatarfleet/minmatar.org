@@ -33,6 +33,13 @@ def shown(value) -> str:
     return f"{text[:80]}… ({len(str(value))} characters, {mark})"
 
 
+def whole(value) -> str:
+    """All of a value, for whoever has to approve it."""
+    if isinstance(value, (list, tuple)):
+        return "\n".join(str(item) for item in value) or "none"
+    return shown(value) if isinstance(value, bool) else str(value) or "none"
+
+
 def fields_text(values: dict[str, Any]) -> str:
     return "; ".join(f"{name}: {shown(v)}" for name, v in values.items())
 
@@ -43,11 +50,13 @@ def edit(
     changes: dict[str, Any],
     save: Callable[[], object],
     also: tuple[str, ...] = (),
+    in_full: bool = False,
     **more,
 ) -> Plan:
     """Change these fields. `read` answers every field as it is saved.
     `also` names fields that must not move meanwhile, such as whether a post
-    is published: they are shown, and stay as they are."""
+    is published: they are shown, and stay as they are. `in_full` is for a
+    change someone else approves: they read all of the new text."""
     if not changes:
         raise misfit("It says nothing to change.")
     before = read()
@@ -55,12 +64,20 @@ def edit(
     def text(values: dict) -> str:
         return fields_text({name: values[name] for name in (*also, *changes)})
 
+    after = short = text({**before, **changes})
+    if in_full and short != text(before):
+        after = "\n".join(f"{n}: {whole(v)}" for n, v in changes.items())
+
+    def now() -> str:
+        value = text(read())
+        return after if value == short else value
+
     return Plan(
         target=target,
         before=text(before),
-        after=text({**before, **changes}),
+        after=after,
         save=save,
-        now=lambda: text(read()),
+        now=now,
         old={name: before[name] for name in changes},
         **more,
     )

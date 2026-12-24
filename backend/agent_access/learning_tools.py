@@ -68,7 +68,7 @@ from timezones.brackets import BRACKETS_BY_CODE
 from . import site_calls
 from .arguments import choice_of, misfit, need, text, whole_id
 from .models import AgentArea
-from .plans import edit, eve_moment, eve_time, given, listed
+from .plans import edit, eve_moment, eve_time, given, listed, whole
 from .rules import RIGHT_AWAY, Action, ChangeTool, Plan, one_match
 from .site_calls import NOT_FOUND, SiteRefused
 
@@ -76,8 +76,16 @@ DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 MAX_MINUTES = 600
 
 
+# The tribe group that runs the Learning Center; its chiefs approve.
+THINKSPEAK = "pulse.thinkspeak"
+
+
 def _right_away(*questions: str) -> Action:
     return Action(questions, RIGHT_AWAY)
+
+
+def _by_chiefs(*questions: str) -> Action:
+    return Action(questions, approver=THINKSPEAK)
 
 
 # Classes with a mentor -----------------------------------------------------
@@ -462,23 +470,19 @@ def _plan_teach(user, args: dict) -> Plan:
 # Learning managers ---------------------------------------------------------
 
 CLASS_ACTIONS = {
-    "create": Action(
-        (
-            "Is there no class like it yet?",
-            "Who will teach it?",
-        )
+    "create": _by_chiefs(
+        "Is there no class like it yet?",
+        "Who will teach it?",
     ),
-    "edit": Action(
-        ("Does what is taught still match the title and the requirements?",)
+    "edit": _by_chiefs(
+        "Does what is taught still match the title and the requirements?",
     ),
-    "publish": Action(
-        (
-            "Does it have a mentor who teaches it?",
-            "Has a person read the summary and the outline?",
-        )
+    "publish": _by_chiefs(
+        "Does it have a mentor who teaches it?",
+        "Has a person read the summary and the outline?",
     ),
-    "hide": Action(
-        ("What happens to the pilots who asked for or booked it?",)
+    "hide": _by_chiefs(
+        "What happens to the pilots who asked for or booked it?",
     ),
 }
 CLASS_STATUS = {
@@ -519,9 +523,11 @@ def _plan_new_class(user, args: dict) -> Plan:
     values = _class_changes(args)
     title = need(values, "title", "create")
 
+    after = "\n".join(f"{n}: {whole(v)}" for n, v in values.items())
+
     def now() -> str:
         found = MentorClass.objects.filter(title=title).exists()
-        return "there" if found else "not there"
+        return after if found else "not there"
 
     body = dict(values)
     if "requirements" in args:
@@ -529,7 +535,7 @@ def _plan_new_class(user, args: dict) -> Plan:
     return Plan(
         target=f"A class called {title}",
         before=now(),
-        after="there",
+        after=after,
         save=lambda: site_calls.call(
             user, post_class, payload=MentorClassBody(**body)
         ),
@@ -594,20 +600,21 @@ def _plan_class(user, args: dict) -> Plan:
         read,
         changes,
         save,
+        in_full=True,
         text="\n".join(str(v) for v in changes.values()),
     )
 
 
 MENTOR_ACTIONS = {
-    "approve": Action(
-        (
-            "Has this pilot asked to mentor?",
-            "What speaks for them as a mentor?",
-        )
+    "approve": _by_chiefs(
+        "Has this pilot asked to mentor?",
+        "What speaks for them as a mentor?",
     ),
-    "decline": Action(("Why not, and who tells the pilot?",)),
-    "remove": Action(
-        ("What happens to the classes they have been asked for or booked?",)
+    "decline": _by_chiefs(
+        "Why not, and who tells the pilot?",
+    ),
+    "remove": _by_chiefs(
+        "What happens to the classes they have been asked for or booked?",
     ),
 }
 MENTOR_STATUS = {
@@ -777,17 +784,13 @@ def _plan_certificate(user, args: dict) -> Plan:
 
 
 AWARD_ACTIONS = {
-    "give": Action(
-        (
-            "Which of its guides or classes has the pilot not done?",
-            "Why should they have it anyway?",
-        )
+    "give": _by_chiefs(
+        "Which of its guides or classes has the pilot not done?",
+        "Why should they have it anyway?",
     ),
-    "take_back": Action(
-        (
-            "Why should the pilot lose it?",
-            "Who has told them?",
-        )
+    "take_back": _by_chiefs(
+        "Why should the pilot lose it?",
+        "Who has told them?",
     ),
 }
 
@@ -810,18 +813,22 @@ def _plan_award(user, args: dict) -> Plan:
     if not note:
         raise misfit("note says why, and it is kept with the certificate.")
     give = args["action"] == "give"
+    # Whoever approves it reads why.
+    after = f"{'has it' if give else 'does not have it'}, because: {note}"
 
     def now() -> str:
         has = UserCertificateAward.objects.filter(
             user=character.user, certificate_id=certificate["id"]
         ).exists()
-        return "has it" if has else "doesn't have it"
+        if has == give:
+            return after
+        return "has it" if has else "does not have it"
 
     return Plan(
         target=f"The certificate {certificate['title']} for "
         f"{character.character_name}",
         before=now(),
-        after="has it" if give else "doesn't have it",
+        after=after,
         save=lambda: site_calls.call(
             user,
             manage.award_certificate if give else manage.revoke_certificate,

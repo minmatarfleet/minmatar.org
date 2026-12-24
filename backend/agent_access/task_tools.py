@@ -4,6 +4,7 @@ someone, and run a project. The website's own endpoints say who may.
 
 from __future__ import annotations
 
+from manage_hub.assistant_requests import THE_PILOT
 from taskboard.endpoints.get_assignees import get_assignees
 from taskboard.endpoints.get_project import get_project
 from taskboard.endpoints.get_team_rule import get_team_rule
@@ -14,6 +15,7 @@ from taskboard.endpoints.post_project_update import post_project_update
 from taskboard.endpoints.post_task import post_task
 from taskboard.endpoints.post_team_rule_remind import post_team_rule_remind
 from taskboard.models import Project, ProjectUpdate, Task
+from taskboard.rules import RULES
 from taskboard.schemas import (
     ProjectCreateRequest,
     ProjectUpdateRequest,
@@ -32,10 +34,12 @@ GIVE_ACTIONS = {
         (
             "Is it one thing, with a clear end?",
             "Does this person or team know why it is theirs?",
-        )
+        ),
+        approver=THE_PILOT,
     ),
     "remind": Action(
         ("Have you checked it isn't done already?",),
+        approver=THE_PILOT,
     ),
 }
 
@@ -79,6 +83,19 @@ def _plan_give(user, args: dict) -> Plan:
         stage_id=args.get("stage_id"),
     )
 
+    when = dict(Task.WHEN_CHOICES).get(payload.when, payload.when)
+    # All of it: the pilot approves it from this on the site.
+    after = "\n".join(
+        part
+        for part in (
+            f"given, {due.isoformat() if due else when}",
+            body,
+            link,
+            (f"in project {payload.project_id}" if payload.project_id else ""),
+        )
+        if part
+    )
+
     def now() -> str:
         given = Task.objects.filter(
             created_by=user,
@@ -86,17 +103,17 @@ def _plan_give(user, args: dict) -> Plan:
             status=Task.STATUS_OPEN,
             **mine,
         ).exists()
-        return "given" if given else "not given"
+        return after if given else "not given"
 
     name = who["name"] if kind == "pilot" else who["label"]
     return Plan(
         target=f"The task “{title}” for {name}",
         before=now(),
-        after="given",
+        after=after,
         save=lambda: site_calls.call(user, post_task, payload=payload),
         now=now,
         about={
-            "when": dict(Task.WHEN_CHOICES).get(payload.when, payload.when),
+            "when": when,
             "due": due.isoformat() if due else None,
             "details": body,
             "link": link,
@@ -137,9 +154,11 @@ def _plan_remind(user, args: dict) -> Plan:
         raise SiteRefused("They haven't turned on reminders.")
     if not saved["reminded_at"] and not saved["can_remind"]:
         raise SiteRefused("This one can't be reminded yet.")
+    rule = RULES.get(where["rule"])
+    label = rule.label if rule else "a task"
     pilot = (saved["pilot"] or {}).get("name", "a pilot")
     return Plan(
-        target=f"A reminder to {pilot} about task {args['task_id']}",
+        target=f"A reminder to {pilot}: {label} (task {args['task_id']})",
         before=now(),
         after="reminded",
         save=lambda: site_calls.call(

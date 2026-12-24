@@ -19,6 +19,7 @@ from help_tickets.settings_router import (
 from help_tickets.settings_router import get_settings as get_help_settings
 from manage_hub.assistant_actions import (
     ACTIONS,
+    SUPERUSERS,
     as_saved,
     target_of,
     values_now,
@@ -390,10 +391,19 @@ def _plan_rule(user, args: dict) -> Plan:
 
 QUESTION_TYPES = ("scale5", "enps", "agree", "single", "multi", "text")
 SURVEY_ACTIONS = {
-    "start": Action(("Is there no survey for that quarter yet?",)),
-    "edit": Action(("Do the answers already given still fit the questions?",)),
-    "open": Action(("Has a person read every question?",)),
-    "close": Action(("Have pilots been told when it closes?",)),
+    "start": Action(
+        ("Is there no survey for that quarter yet?",), approver=SUPERUSERS
+    ),
+    "edit": Action(
+        ("Do the answers already given still fit the questions?",),
+        approver=SUPERUSERS,
+    ),
+    "open": Action(
+        ("Has a person read every question?",), approver=SUPERUSERS
+    ),
+    "close": Action(
+        ("Have pilots been told when it closes?",), approver=SUPERUSERS
+    ),
 }
 
 
@@ -458,15 +468,16 @@ def _plan_new_survey(user, args: dict) -> Plan:
     quarter = _need_id(args, "quarter", "start")
     site_calls.call(user, list_surveys)
     title = args.get("title", "").strip()
+    after = f"a draft called {title}" if title else "a draft"
 
     def now() -> str:
         found = SurveyCampaign.objects.filter(year=year, quarter=quarter)
-        return "there" if found.exists() else "not there"
+        return after if found.exists() else "not there"
 
     return Plan(
         target=f"The survey for {year} Q{quarter}",
         before=now(),
-        after="there",
+        after=after,
         save=lambda: site_calls.call(
             user,
             create_campaign,
@@ -535,6 +546,7 @@ def _plan_survey(user, args: dict) -> Plan:
             campaign_id=survey_id,
             payload=UpdateCampaignRequest(**body),
         ),
+        in_full=True,
         about={"it_will_be": changes},
         text="\n".join(given(args, "title", "questions").values()),
     )
@@ -547,7 +559,8 @@ MESSAGE_ACTIONS = {
         (
             "What do we need from their characters that is worth a message?",
             "Has anyone asked them already?",
-        )
+        ),
+        approver=SUPERUSERS,
     )
 }
 
@@ -578,23 +591,30 @@ def _plan_message(user, args: dict) -> Plan:
         if not row["discord_linked"]:
             raise SiteRefused(f"{names[user_id]} has no Discord linked.")
     before = {i: row["last_messaged"] for i, row in chosen.items()}
+    # Whoever approves it sees who gets it.
+    after = f"messaged: {', '.join(names.values())}"
 
-    def last() -> str:
-        now = {
-            row["user_id"]: row["last_messaged"]
-            for row in site_calls.call(user, get_pilots)
-        }
-        done = [i for i in chosen if now.get(i) != before[i]]
-        return f"{len(done)} of {len(chosen)} messaged"
+    def text_of(messaged: dict) -> str:
+        return "last messaged: " + ", ".join(
+            f"{names[i]} {str(messaged.get(i) or 'never')[:16]}"
+            for i in chosen
+        )
+
+    def now() -> str:
+        rows = site_calls.call(user, get_pilots)
+        last = {row["user_id"]: row["last_messaged"] for row in rows}
+        if all(last.get(i) != before[i] for i in chosen):
+            return after
+        return text_of(last)
 
     return Plan(
-        target="The message to add a character again",
-        before=f"0 of {len(chosen)} messaged",
-        after=f"{len(chosen)} of {len(chosen)} messaged",
+        target=f"The message to add a character again, to {len(chosen)}",
+        before=text_of(before),
+        after=after,
         save=lambda: site_calls.call(
             user, post_messages, payload=MessageRequest(user_ids=list(chosen))
         ),
-        now=last,
+        now=now,
         about={
             "pilots": [
                 {

@@ -181,7 +181,11 @@ Assistants, so it can also be saved right away.
 These tools follow the site: a Freighters member without a chief's seat can't open Freight settings, so they aren't offered
 `change_freight`. A pilot who lost the right since asking no longer reads the old values, and an unsent draft can't be sent.
 
-An action without a mode or a `setting` in the code is refused. A refusal names the
+**A one-off action** that needs approval, such as an invite, skips the draft: confirming its preview files one request and answers with
+its page (`one_offs.py`, [assistant-actions.md](../architecture/assistant-actions.md#one-off-actions)). When the pilot approves it
+themselves, only they see that page.
+
+An action without a mode, a `setting` or an `approver` in the code is refused. A refusal names the
 rule, what is saved now and the next call that would pass. It is a tool error and never counts toward revoking the sign-in.
 
 An assistant never switches the message about a new sign-in (`agent.sign_in`): that is how a pilot notices an app they didn't connect.

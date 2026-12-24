@@ -56,8 +56,9 @@ Judge the change itself, not the message that tells the one pilot it is about: a
 - **The approver isn't everyone who holds the area's feature.** Several, such as `buyback.manage` and `market.manage`, belong to every
   member of the group ([feature-catalog.md](../auth/feature-catalog.md)). Look up the chiefs; don't reuse the feature check.
 
-Not decided yet: whether pilots approve their own claims, orders and pings that an assistant filled in, and whether actions that spend
-ISK or message people are locked on Needs approval ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)). Until then, those need approval.
+What an assistant filled in for the pilot, such as a ping, an invite or an order, the pilot approves on the same page
+([one-off actions](#one-off-actions)). Not decided yet: whether actions that spend ISK or message people are locked on Needs approval
+([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)).
 
 ## A request
 
@@ -99,6 +100,31 @@ Rules for the code:
   own log and the LP price history name the approver, who made the save.
 - **Don't claim to know what the pilot said.** The server sees tool calls, not the chat. It can't check that the pilot agreed, only that
   their sign-in made the call.
+
+## One-off actions
+
+Cancelling an event, inviting pilots or sending an application isn't a field on a row, so it isn't in `ACTIONS`. It is an ordinary
+`ChangeTool` action that names who approves (`agent_access/one_offs.py`):
+
+```python
+Action(("Did the pilot agree to the text?",), approver=THE_PILOT)
+```
+
+| `approver` | Who approves, and is the one it is saved as |
+| --- | --- |
+| `THE_PILOT` | Whoever asked, on the approval page. #3850 calls this "Approved by the pilot". Nobody else sees the request |
+| a tribe group's code | Its chiefs |
+| `SUPERUSERS` | Superusers |
+| `PLAN_SAYS` | `Plan.approver` says: `group_chiefs(group.pk)`, `corporation_leaders(corporation_id)`, or any of the above |
+
+- Confirming the preview files one request at once, with no draft, and answers with its page. A pilot gets no message about their own.
+- **The plan is worked out again as the person who approves**, so it must read only its arguments and what is saved. `before` and
+  `after` are what they see: put the whole text in `after`, and make both the same each time while nothing has changed.
+  `target` names one item, because one request waits for each.
+- **Nothing is tried out by saving it.** A Discord message can't be taken back, so put the checks the pilot should hear about in the plan.
+- The request is closed before `plan.save` runs, so it is done once. If the site refuses, the request waits again. If the save breaks,
+  the request stays closed and the approver is told to look at what was done.
+- With no chief, director or CEO to decide, superusers do. An action with no `approver` and no `RIGHT_AWAY` can't be asked for.
 
 ## Learning, tasks, posts and surveys
 
@@ -145,7 +171,7 @@ The rules and their limits are in [#3850](https://github.com/minmatarfleet/minma
 
 1. Check the setting against the list above, and fix what is missing first.
 2. Choose its starting mode and its approver, and write both in the pull request.
-3. Add it to `ACTIONS`: the screen, the website's own endpoint, the fields with their unit, and who approves. It then has its switch
+3. A [one-off action](#one-off-actions) names its approver on the `Action`. A setting goes in `ACTIONS`: the screen, the website's own endpoint, the fields with their unit, and who approves. It then has its switch
    under Admin, Site, Assistants.
 4. Give the tool its gate, and add it to the permission matrix (`backend/agent_access/tests/test_pilot_permissions.py`).
 5. Test the refused pilot, the action in each mode, no chief in any seat, a chief who has stepped down, a value that moved, and two

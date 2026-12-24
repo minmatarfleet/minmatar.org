@@ -7,8 +7,8 @@ paths:
 ---
 # What an assistant may change
 
-`docs/architecture/assistant-actions.md` is the rule for every pilot tool that writes. Read it before adding one. It is decided
-and not built yet (#3844): the first write tool for a setting builds the request and its approval page, not a way around them.
+`docs/architecture/assistant-actions.md` is the rule for every pilot tool that writes. Read it before adding one. A setting
+that waits goes in `ACTIONS`; anything else that waits is a one-off action with an `approver`.
 
 - **No action for what needs someone to act in game**, such as approving SRP or accepting a corporation applicant.
 - **Every action has a mode:** right away, or needs approval. It needs approval when it changes a price, reaches many pilots, gives

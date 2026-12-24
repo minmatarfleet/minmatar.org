@@ -332,7 +332,7 @@ class ReconnectTest(ContentCase):
 
         with mock.patch.object(content_tools.site_calls, "call", call):
             made = plan(self.pilot, {"action": "send", "pilots": "one, 1"})
-            self.assertEqual(made.before, "0 of 1 messaged")
+            self.assertEqual(made.before, "last messaged: One never")
             made.save()
             self.assertEqual(calls[-1][1]["payload"].user_ids, [1])
             self.assertEqual(made.now(), made.after)

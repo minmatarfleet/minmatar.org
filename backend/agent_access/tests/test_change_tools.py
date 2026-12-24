@@ -489,8 +489,9 @@ class EveryActionTest(SimpleTestCase):
             )
             for verb, action in tool.actions.items():
                 with self.subTest(tool=tool.name, action=verb):
-                    # The other modes are a superuser's to choose.
-                    if not action.setting:
+                    # Else a superuser chooses the mode, or a person
+                    # approves each one.
+                    if not action.setting and action.approver is None:
                         self.assertEqual(action.mode, rules.RIGHT_AWAY)
                     self.assertTrue(action.questions)
 

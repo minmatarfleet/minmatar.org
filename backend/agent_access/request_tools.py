@@ -50,9 +50,8 @@ def _request(user, request: AssistantRequest) -> dict:
         state = AssistantRequest.State.EXPIRED
     return {
         "id": request.pk,
-        "area": assistant_requests.SCREEN_NAMES.get(
-            request.screen, request.screen
-        ),
+        "area": assistant_requests.area_name(request.screen),
+        "url": assistant_requests.request_url(request),
         "state": state,
         "asked_at": request.created_at.isoformat(),
         "expires_at": request.expires_at.isoformat(),
