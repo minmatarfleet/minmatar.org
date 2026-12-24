@@ -643,6 +643,52 @@
         "title": "AckDeliveryResponse",
         "type": "object"
       },
+      "ActionModeBody": {
+        "properties": {
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "needs_approval"
+        ],
+        "title": "ActionModeBody",
+        "type": "object"
+      },
+      "ActionModeResponse": {
+        "properties": {
+          "approver": {
+            "title": "Approver",
+            "type": "string"
+          },
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "area",
+          "needs_approval",
+          "approver"
+        ],
+        "title": "ActionModeResponse",
+        "type": "object"
+      },
       "ActiveSurveySchema": {
         "properties": {
           "campaign": {
@@ -2308,6 +2354,22 @@
           "submitter"
         ],
         "title": "ApprovalItemOut",
+        "type": "object"
+      },
+      "ApproveBody": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SeenChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ApproveBody",
         "type": "object"
       },
       "AskRefinerRequestSchema": {
@@ -13028,6 +13090,14 @@
             "title": "Action",
             "type": "string"
           },
+          "approved_by": {
+            "title": "Approved By",
+            "type": "string"
+          },
+          "assistant": {
+            "title": "Assistant",
+            "type": "string"
+          },
           "can_undo": {
             "title": "Can Undo",
             "type": "boolean"
@@ -13089,6 +13159,8 @@
           "action",
           "changes",
           "user_name",
+          "assistant",
+          "approved_by",
           "can_undo",
           "undone"
         ],
@@ -66763,6 +66835,238 @@
         "title": "ReportResponse",
         "type": "object"
       },
+      "RequestChangeResponse": {
+        "properties": {
+          "asked_from": {
+            "title": "Asked From"
+          },
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "new": {
+            "title": "New"
+          },
+          "now": {
+            "title": "Now"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "unit",
+          "exists",
+          "outcome"
+        ],
+        "title": "RequestChangeResponse",
+        "type": "object"
+      },
+      "RequestPersonResponse": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RequestPersonResponse",
+        "type": "object"
+      },
+      "RequestResponse": {
+        "properties": {
+          "asked_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPersonResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assistant": {
+            "title": "Assistant",
+            "type": "string"
+          },
+          "can_answer": {
+            "title": "Can Answer",
+            "type": "boolean"
+          },
+          "can_withdraw": {
+            "title": "Can Withdraw",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/RequestChangeResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPersonResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen",
+          "count",
+          "title",
+          "assistant",
+          "created_at",
+          "state",
+          "expires_at",
+          "can_answer",
+          "can_withdraw",
+          "changes"
+        ],
+        "title": "RequestResponse",
+        "type": "object"
+      },
+      "RequestRowResponse": {
+        "properties": {
+          "asked_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPersonResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assistant": {
+            "title": "Assistant",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen",
+          "count",
+          "title",
+          "assistant",
+          "created_at"
+        ],
+        "title": "RequestRowResponse",
+        "type": "object"
+      },
       "RequestsBreakdown": {
         "properties": {
           "approved": {
@@ -72264,6 +72568,22 @@
           "ship_id"
         ],
         "title": "SeedingUsedOn",
+        "type": "object"
+      },
+      "SeenChange": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "now": {
+            "title": "Now"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SeenChange",
         "type": "object"
       },
       "SellOrderItemResponse": {
@@ -127202,6 +127522,120 @@
         ]
       }
     },
+    "/api/manage/assistants": {
+      "get": {
+        "operationId": "manage_hub_assistants_router_get_assistants",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActionModeResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What assistants can change, and what needs approval",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/assistants/{action}": {
+      "patch": {
+        "operationId": "manage_hub_assistants_router_patch_assistant_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionModeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActionModeResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Choose whether an action needs approval, from now on",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
     "/api/manage/changes": {
       "get": {
         "operationId": "manage_hub_router_get_changes",
@@ -127271,6 +127705,16 @@
             },
             "description": "OK"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -127299,6 +127743,300 @@
         ],
         "summary": "Put back what a change changed; refused if it moved since",
         "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests": {
+      "get": {
+        "operationId": "manage_hub_assistants_router_get_requests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RequestRowResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What waits for this person to approve",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}": {
+      "get": {
+        "operationId": "manage_hub_assistants_router_get_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One assistant request, with each value now and asked for",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}/approve": {
+      "post": {
+        "operationId": "manage_hub_assistants_router_post_approve_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Save the ticked changes of a request, all of them or none",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}/turn-down": {
+      "post": {
+        "operationId": "manage_hub_assistants_router_post_turn_down_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Turn down a whole request",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}/withdraw": {
+      "post": {
+        "operationId": "manage_hub_assistants_router_post_withdraw_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take back a request you asked for",
+        "tags": [
+          "Manage",
           "Manage"
         ]
       }

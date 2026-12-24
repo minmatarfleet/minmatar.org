@@ -73,8 +73,11 @@ def _freight_log(user, obj, rows) -> None:
     """Freight's own change log, shown to its chiefs, gets the undo too."""
     # pylint: disable=import-outside-toplevel
     from freight.helpers.changelog import log_changes
-    from freight.models import EveFreightRoute, FreightChangeLog
-    from freight.models import FreightSettings
+    from freight.models import (
+        EveFreightRoute,
+        FreightChangeLog,
+        FreightSettings,
+    )
 
     changes = [(row["field"], row["old"], row["new"]) for row in rows]
     if isinstance(obj, EveFreightRoute):
@@ -254,6 +257,13 @@ def _rescore(user, code, rows) -> None:
     from campaigns.services.sites import rescore_completions
 
     rescore_completions(event_code=code.event_code)
+
+
+def _action_label(key: str) -> str:
+    # pylint: disable=import-outside-toplevel
+    from manage_hub.assistant_actions import ACTIONS
+
+    return ACTIONS[key].label.lower() if key in ACTIONS else key
 
 
 SETTINGS: dict[str, Setting] = {
@@ -458,6 +468,11 @@ SETTINGS: dict[str, Setting] = {
             "claim_expires_days",
             "remind_after_days",
         ),
+    ),
+    "manage_hub.AssistantActionMode": Setting(
+        "assistants",
+        lambda mode: f"Assistants, {_action_label(mode.action)}",
+        ("needs_approval",),
     ),
     "taskboard.TaskDigestSettings": Setting(
         "weekly_dm",

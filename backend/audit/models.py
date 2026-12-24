@@ -62,6 +62,18 @@ class AuditEntry(models.Model):
     tribe_group_id = models.BigIntegerField(null=True, blank=True)
     # [{field, label, old, new, old_text, new_text}]
     changes = models.JSONField(null=True, blank=True)
+    # Done with a pilot's assistant: which one, and who asked when somebody
+    # else approved it. ``user`` is whose sign-in saved it.
+    assistant = models.CharField(
+        max_length=100, blank=True, default="", db_default=""
+    )
+    asked_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     undoes = models.OneToOneField(
         "self",
         null=True,

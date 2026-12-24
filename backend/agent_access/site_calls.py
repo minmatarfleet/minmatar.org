@@ -134,6 +134,8 @@ def site_request(user, method: str = "GET") -> HttpRequest:
     request.method = method
     request.user = user
     request.auth = user
+    # What only a person may do on the website refuses these.
+    request.from_assistant = True
     return request
 
 

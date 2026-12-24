@@ -9,6 +9,8 @@ from django.contrib.auth.models import User
 
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EveCorporation
+from freight.models import EveFreightRoute
+from manage_hub.assistant_requests import Ask, change_settings
 from tech import testdata
 from tribes.models import Tribe, TribeGroup, TribeGroupChief
 
@@ -38,3 +40,26 @@ def seed_admin_leader(corp: EveCorporation, tribe_id: int) -> User:
     )
     TribeGroupChief.objects.create(tribe_group=group, user=user)
     return user
+
+
+def seed_assistant_requests(asker: User) -> None:
+    """A pilot's assistant asks for freight changes, three times: one request
+    to approve, one to withdraw and one to look at. Superusers decide here,
+    because the seeded site has no Freighters chief."""
+    route = EveFreightRoute.objects.earliest("pk")
+    for step in range(1, 4):
+        change_settings(
+            asker,
+            "Claude",
+            [
+                Ask(
+                    "freight.route",
+                    route.pk,
+                    {
+                        "isk_per_m3": route.isk_per_m3 + 50 * step,
+                        "min_fee_millions": route.min_fee_millions + 5 * step,
+                        "expiration_days": route.expiration_days + step,
+                    },
+                )
+            ],
+        )

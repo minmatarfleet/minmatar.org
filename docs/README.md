@@ -48,7 +48,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/settings-changes.md](architecture/settings-changes.md) | current | Admin › Changes: how a settings save records its old and new values, who sees which change, what Undo does and refuses, and how to add a setting |
-| [architecture/assistant-actions.md](architecture/assistant-actions.md) | current | What a pilot's assistant may change, decided and not built yet (#3844): done right away or approved by the area's chief, how a request works, and what a setting needs before a tool can change it |
+| [architecture/assistant-actions.md](architecture/assistant-actions.md) | current | What a pilot's assistant may change, with no tool using it yet (#3850): done right away or approved by the area's chief, how a request works, and what a setting needs before a tool can change it |
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |

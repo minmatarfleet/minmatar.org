@@ -14,7 +14,8 @@
  *
  * `current` says what is open when it isn't one of manage_screens.json: a
  * corporation's or a tribe group's settings. `tabs` are the screen's own
- * sections. No role badge or intro: the list already says where you are.
+ * sections. Someone with nothing to manage, on a request they asked for, gets
+ * the screen alone. No role badge or intro: the list already says where you are.
  */
 import type { ViewportComponents } from '@dtypes/layout_components'
 import type { AdminCurrent } from '@helpers/admin'
@@ -33,6 +34,10 @@ interface Props {
     /** Sections of the screen, each its own `?section=`. */
     tabs?:              { id: string, label: string, href: string }[];
     active_tab?:        string;
+    /** How many wait in "To approve", for a page that has already asked. */
+    waiting?:           number;
+    /** The page a phone's way back leads to, and its name; Admin itself by default. */
+    back?:              { label: string, href: string };
 }
 
 const {
@@ -44,6 +49,8 @@ const {
     heading: requested_heading,
     tabs,
     active_tab,
+    waiting: known_waiting,
+    back,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -51,12 +58,18 @@ const { t, translatePath, lang } = i18n(Astro.url)
 
 import { get_gates } from '@helpers/gates'
 import { admin_nav, has_own_nav } from '@helpers/admin'
+import { get_manage_requests } from '@helpers/api.minmatar.org/manage'
+import { get_request_user } from '@helpers/request_user'
 
 const current: AdminCurrent = { ...open_subject, screen }
 const gates = await get_gates(Astro)
-const areas = admin_nav(gates, t, translatePath, current)
+const { auth_token } = get_request_user(Astro)
+// Without an answer the list is as if nothing waits: the screen still opens.
+const waiting = known_waiting
+    ?? (auth_token ? await get_manage_requests(auth_token).then((rows) => rows.length, () => 0) : 0)
+const areas = admin_nav(gates, t, translatePath, current, waiting)
 /** One corporation or tribe group has too few screens to need a search. */
-const has_search = !has_own_nav(gates)
+const has_search = areas.length > 0 && !has_own_nav(gates)
 const area = areas.find((item) => item.active)
 const entry = area?.entries.find((item) => item.active)
 const heading = requested_heading ?? (entry?.label ?? area?.label ?? page_title)
@@ -87,14 +100,16 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
 
 <Viewport title={page_title} meta_description={meta_description ?? t('admin.description')} components={components} robots="noindex">
 <PageLanding wide={true} lang={lang}>
-    <div class:list={['[ admin ]', { 'is-index': is_index }]} x-data="{ finding: '', answered: false, get searching() { return this.finding.trim().length > 1 } }" x-effect="if (!searching) answered = false" x-bind:class="searching && answered && 'is-finding'">
-        <div class="[ admin__crumbs ]">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-        </div>
-        {!is_index &&
-            <a class="[ admin__back ]" href={ADMIN_URL}>
+    <div class:list={['[ admin ]', { 'is-index': is_index, 'is-alone': areas.length === 0 }]} x-data="{ finding: '', answered: false, get searching() { return this.finding.trim().length > 1 } }" x-effect="if (!searching) answered = false" x-bind:class="searching && answered && 'is-finding'">
+        {areas.length > 0 &&
+            <div class="[ admin__crumbs ]">
+                <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
+            </div>
+        }
+        {!is_index && areas.length > 0 &&
+            <a class="[ admin__back ]" href={back?.href ?? ADMIN_URL}>
                 <CaretIcon aria-hidden="true" />
-                {t('admin.page_title')}
+                {back?.label ?? t('admin.page_title')}
             </a>
         }
         <header class="[ admin__head ]">
@@ -102,7 +117,7 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             {has_search && <AdminFind />}
         </header>
 
-        <AdminNav class="[ admin__nav ]" areas={areas} />
+        {areas.length > 0 && <AdminNav class="[ admin__nav ]" areas={areas} />}
 
         {has_search && <div id="admin-found" class="[ admin__found ]" aria-live="polite" x-on:htmx:after-swap="answered = searching"></div>}
 
@@ -131,6 +146,11 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         column-gap: 1.5rem;
         row-gap: var(--space-m);
         align-items: start;
+    }
+
+    /* A pilot who opens a request they asked for, and manages nothing. */
+    .admin.is-alone {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .admin__crumbs,
