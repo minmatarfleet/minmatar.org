@@ -341,7 +341,9 @@ def _change_tool(tool: rules.ChangeTool) -> PilotTool:
         {**tool.properties, **rules.RULE_PROPERTIES},
         list(tool.required),
         CHANGE_GATES.get(tool.name, mcp_member),
-        lambda principal, args, meta: rules.run(tool, principal, args),
+        lambda principal, args, meta: rules.run(
+            tool, principal, args, lambda: _asking_tools(principal)
+        ),
         read_only=False,
         area=str(tool.area),
         changes=True,

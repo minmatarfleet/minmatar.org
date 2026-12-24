@@ -109,7 +109,7 @@ EVIDENCE_PROPERTY = {
     "type": "string",
     "description": "What the new price rests on, by number, separated by "
     "commas: contract 123456, killmail 123456 or price 17887 (an item's "
-    "type id). Needed for a price; a big step needs two.",
+    "type id). Needed for a price; a big step needs two, not both prices.",
     "maxLength": 300,
 }
 
@@ -157,7 +157,7 @@ def _killmail(number: int, about: About) -> dict | None:
         return None
     lost = (
         EveCharacterKillmail.objects.filter(
-            killmail_id=number, ship_type_id=about.ship_type_id
+            pk=number, ship_type_id=about.ship_type_id
         ).exists()
         or EveFleetShipReimbursement.objects.filter(
             killmail_id=number, ship_type_id=about.ship_type_id
@@ -224,6 +224,13 @@ def check_evidence(text: str, about: About, needed: int) -> list[dict]:
             EVIDENCE,
             f"That is {len(wanted)} pieces. The most is {MOST_EVIDENCE}.",
             "the same call with the best of them.",
+        )
+    prices = sum(kind == "price" for kind, _ in wanted)
+    if 1 < needed <= len(wanted) == prices:
+        raise RuleRefused(
+            EVIDENCE,
+            "A step this big can't rest on market prices alone.",
+            following,
         )
     if len(wanted) < needed:
         raise RuleRefused(

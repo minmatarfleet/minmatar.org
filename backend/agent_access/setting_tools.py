@@ -251,6 +251,16 @@ def _freight_log(target: str, name: str, target_id: int | None = None):
     ]
 
 
+def _route_log(route: EveFreightRoute, name: str) -> list[tuple]:
+    rows = _freight_log(FreightChangeLog.Target.ROUTE, name, route.pk)
+    if name == "alliance_isk_per_m3" and route.alliance_isk_per_m3 is None:
+        # Until now it moved with the standard price.
+        rows += _freight_log(
+            FreightChangeLog.Target.ROUTE, "isk_per_m3", route.pk
+        )
+    return rows
+
+
 def _isk(value: float) -> str:
     return f"{value / 1_000_000:,.1f}M ISK"
 
@@ -357,9 +367,7 @@ def _plan_route(user, args: dict, name: str) -> Plan:
         base=lambda row: (
             row.isk_per_m3 if name == "alliance_isk_per_m3" else None
         ),
-        lately=lambda row: _freight_log(
-            FreightChangeLog.Target.ROUTE, name, row.pk
-        ),
+        lately=lambda row: _route_log(row, name),
         effect=_route_effect,
         evidence=About(user, places=frozenset(places), items=ISOTOPES),
     )

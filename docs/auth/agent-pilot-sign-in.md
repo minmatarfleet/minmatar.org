@@ -147,7 +147,7 @@ it and no more. Both must be on for its tools here.
 | Clean text | No profanity, pings, or links (with or without `https://`) to sites that aren't in `rules.LINK_SITES` |
 | Bring evidence | A price cites a freight contract between the same two places, a killmail of that ship or a market price, and it exists |
 | Compare the effect | The preview has what five common hauls cost, or what a loss pays, before and after |
-| Price step | Above 20% needs two pieces of evidence and warns the approver. Above 50% is refused, as is a price from or to nothing |
+| Price step | Above 20% needs two pieces of evidence, not market prices alone, and warns the approver. Above 50% is refused, as is a price from or to nothing |
 | Price drift | 50% in 7 days, every step by anyone added up |
 | Changes in one request | 20 |
 | Requests waiting | 3 for each pilot and area, and one for each item, whoever asked |

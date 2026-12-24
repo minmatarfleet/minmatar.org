@@ -283,6 +283,53 @@ class DraftAndSendTest(SettingCase):
         )
         self.refused("a value that fits", "withdraw_request")
 
+    def test_two_pilots_drafts_of_one_item_make_one_request(self):
+        code = self.draft(**self.rate(330))["code"]
+        mine, self.key = self.key, self.token(self.boss)
+        self.send(self.draft(**self.rate(340))["code"])
+        self.key = mine
+        text = self.refused("requests waiting", "send_request", code=code)
+        self.assertIn("Nothing was sent", text)
+        self.assertEqual(AssistantRequest.objects.count(), 1)
+
+    def test_the_approver_gets_the_figures_of_the_day_it_was_sent(self):
+        code = self.draft(
+            **self.rate(
+                270,
+                field="alliance_isk_per_m3",
+                evidence="contract 501, contract 502",
+            )
+        )["code"]
+        EveFreightRoute.objects.update(isk_per_m3=385)
+        self.send(code)
+        self.assertIn(
+            "30%", AssistantRequestChange.objects.get().why["warning"]
+        )
+
+    def test_answers_are_clean_text_too(self):
+        args = self.rate(330)
+        preview = self.preview("change_freight", **args)
+        self.refused(
+            "clean text",
+            "change_freight",
+            **args,
+            **self.confirmed(
+                preview, answers="Yes\nNo\nsee evil.example.com/login"
+            ),
+        )
+
+    def test_the_days_limit_counts_every_change_sent(self):
+        AgentPilotSettings.objects.update(changes_per_day=1)
+        self.draft(**self.rate(330))
+        code = self.draft(
+            **self.rate(7, field="days_to_complete", evidence="")
+        )["code"]
+        AssistantActionMode.objects.create(
+            action="freight.route", needs_approval=False
+        )
+        self.refused("changes right away", "send_request", code=code)
+        self.assertEqual(self.route_rate(), 300)
+
     def test_a_mode_set_to_right_away_saves_at_once(self):
         AssistantActionMode.objects.create(
             action="freight.route", needs_approval=False
@@ -365,6 +412,17 @@ class WhoTest(SettingCase):
         data, _ = self.result("list_requests")
         self.assertNotIn("from", data["requests"][0]["changes"][0])
 
+    def test_a_draft_reads_back_only_what_can_still_be_sent(self):
+        self.draft(**self.rate(330))
+        AgentChange.objects.filter(status="draft").update(
+            tool="change_srp_amount"
+        )
+        draft = self.draft(
+            **self.rate(7, field="days_to_complete", evidence="")
+        )
+        self.assertEqual(len(draft["changes"]), 1)
+        self.send(draft["code"])
+
     def test_a_switched_off_area_sends_nothing(self):
         code = self.draft(**self.rate(330))["code"]
         AgentAreaSwitch.objects.filter(area="freight").update(changes=False)
@@ -440,6 +498,27 @@ class PriceRulesTest(SettingCase):
         text = self.refused("price drift", "change_freight", **self.rate(345))
         self.assertIn("moved 40% in 7 days", text)
         self.preview("change_freight", **self.rate(327))
+
+    def test_an_empty_alliance_price_moved_with_the_standard_one(self):
+        self.moved(200, 300)
+        self.refused(
+            "price drift",
+            "change_freight",
+            **self.rate(330, field="alliance_isk_per_m3"),
+        )
+
+    def test_a_big_step_cannot_rest_on_market_prices_alone(self):
+        self.item(16274, "Helium Isotopes")
+        prices = f"price 16274, price {OXYGEN}"
+        self.refused(
+            "bring evidence",
+            "change_freight",
+            **self.rate(400, evidence=prices),
+        )
+        self.preview(
+            "change_freight",
+            **self.rate(400, evidence=f"{prices}, contract 501"),
+        )
 
     def test_steps_older_than_a_week_dont_count(self):
         self.moved(200, 300, days=8)

@@ -11,7 +11,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from manage_hub import assistant_requests
-from manage_hub.assistant_actions import ACTIONS, needs_approval
+from manage_hub.assistant_actions import (
+    ACTIONS,
+    needs_approval,
+    target_of,
+)
 from manage_hub.assistant_requests import (
     RequestRefused,
     change_settings,
@@ -71,11 +75,6 @@ def _request(user, request: AssistantRequest) -> dict:
     }
 
 
-def _draft(user, offered: dict) -> list[AgentChange]:
-    """What is on the draft that this pilot may still ask for."""
-    return [row for row in drafts.in_draft(user) if row.tool in offered]
-
-
 def list_requests(principal, offered: dict) -> dict:
     user = principal.user
     rows = (
@@ -85,14 +84,16 @@ def list_requests(principal, offered: dict) -> dict:
         .order_by("-id")[:MOST_LISTED]
     )
     return {
-        "draft": drafts.described(_draft(user, offered)),
+        "draft": drafts.described(drafts.in_draft(user, offered)),
         "requests": [_request(user, row) for row in rows],
     }
 
 
 def _checked_again(row: AgentChange, user, offered: dict):
-    """The draft change, worked out again: the site may have moved."""
+    """The draft change, worked out again: the site may have moved, or
+    another pilot's request may have been sent first."""
     try:
+        drafts.check_not_waiting(drafts.ask_of(row))
         _, plan = rules.planned(offered[row.tool], user, row.arguments)
         if plan.before != row.before:
             raise RuleRefused(
@@ -108,6 +109,8 @@ def _checked_again(row: AgentChange, user, offered: dict):
             f"withdraw_request with draft_change {row.pk}, or preview it "
             f"again with {row.tool}.",
         ) from error
+    # The figures and the warning as they are now.
+    row.case = plan.ask.why
     return drafts.ask_of(row)
 
 
@@ -115,7 +118,7 @@ def _send(principal, code: str, offered: dict) -> dict:
     user = principal.user
     with transaction.atomic():
         User.objects.select_for_update().get(pk=user.pk)
-        rows = _draft(user, offered)
+        rows = drafts.in_draft(user, offered)
         if not rows:
             raise RuleRefused(
                 NO_CHANGE,
@@ -133,8 +136,14 @@ def _send(principal, code: str, offered: dict) -> dict:
         waits = {key for key in keys if needs_approval(key)}
         for screen in {ACTIONS[key].screen for key in waits}:
             drafts.check_requests_waiting(user, screen)
-        if keys - waits:
-            rules.check_left_today(user)
+        now = sum(row.ask["action"] not in waits for row in rows)
+        if now:
+            rules.check_left_today(user, now)
+        # Two pilots who send the same item take turns, always in this order.
+        for key, target_id in sorted(
+            {(row.ask["action"], row.ask["target_id"]) for row in rows}
+        ):
+            target_of(ACTIONS[key], target_id, lock=True)
         asks = [_checked_again(row, user, offered) for row in rows]
         done = change_settings(
             user, oauth.client_app_name(principal.grant.client), asks
@@ -153,7 +162,7 @@ def _send(principal, code: str, offered: dict) -> dict:
                     if (request.screen, request.approver_group)
                     == (action.screen, action.approver)
                 )
-            row.save(update_fields=["status", "saved_at", "request"])
+            row.save(update_fields=["status", "saved_at", "request", "case"])
     return {
         "sent": [_request(user, request) for request in done.requests],
         "saved_right_away": [
@@ -187,9 +196,12 @@ def _withdraw(principal, args: dict) -> dict:
             "list_requests.",
         )
     if change_id is not None:
-        dropped = AgentChange.objects.filter(
-            pk=change_id, user=user, status=AgentChange.Status.DRAFT
-        ).update(status=AgentChange.Status.DROPPED)
+        with transaction.atomic():
+            # Waits for a send that is under way.
+            User.objects.select_for_update().get(pk=user.pk)
+            dropped = AgentChange.objects.filter(
+                pk=change_id, user=user, status=AgentChange.Status.DRAFT
+            ).update(status=AgentChange.Status.DROPPED)
         if not dropped:
             raise RuleRefused(
                 SITE,

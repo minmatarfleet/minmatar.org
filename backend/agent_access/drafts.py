@@ -55,15 +55,17 @@ def _places(ask: Ask) -> set:
     return {(ask.action, ask.target_id, name) for name in ask.values}
 
 
-def in_draft(user) -> list[AgentChange]:
-    """The pilot's draft, in the order the changes were added."""
-    return list(
-        AgentChange.objects.filter(
-            user=user,
-            status=AgentChange.Status.DRAFT,
-            expires_at__gt=timezone.now(),
-        ).order_by("pk")
+def in_draft(user, offered=None) -> list[AgentChange]:
+    """The pilot's draft, in the order the changes were added; with
+    ``offered``, only what those tools put there."""
+    rows = AgentChange.objects.filter(
+        user=user,
+        status=AgentChange.Status.DRAFT,
+        expires_at__gt=timezone.now(),
     )
+    if offered is not None:
+        rows = rows.filter(tool__in=list(offered))
+    return list(rows.order_by("pk"))
 
 
 def draft_code(rows: list[AgentChange]) -> str:
@@ -91,9 +93,8 @@ def check_requests_waiting(user, screen: str) -> None:
         )
 
 
-def check_room(user, ask: Ask) -> None:
-    """Refuse what couldn't be sent, before anyone writes a reason for it."""
-    screen = action_of(ask.action).screen
+def check_not_waiting(ask: Ask) -> None:
+    """One request at a time for each item, whoever asked."""
     taken = (
         AssistantRequestChange.objects.filter(
             request__in=AssistantRequest.objects.waiting(),
@@ -112,6 +113,12 @@ def check_room(user, ask: Ask) -> None:
             "wait for its answer. If it is this pilot's, list_requests has "
             "it and withdraw_request takes it back.",
         )
+
+
+def check_room(user, ask: Ask) -> None:
+    """Refuse what couldn't be sent, before anyone writes a reason for it."""
+    screen = action_of(ask.action).screen
+    check_not_waiting(ask)
     check_requests_waiting(user, screen)
     most = AgentPilotSettings.get().changes_in_request
     others = [

@@ -242,12 +242,13 @@ def _link_allowed(link: str) -> bool:
 # Running a change --------------------------------------------------------
 
 
-def run(tool: ChangeTool, principal, args: dict):
-    """(output, error) for one call of a change tool."""
+def run(tool: ChangeTool, principal, args: dict, offered: Callable):
+    """(output, error) for one call of a change tool. ``offered`` answers
+    the names of the change tools this pilot may use now."""
 
     def answer():
         if args.get("code"):
-            return _save(tool, principal, args)
+            return _save(tool, principal, args, offered)
         return _preview(tool, principal, args)
 
     return guarded(tool.name, tool.about, principal.user, answer)
@@ -353,7 +354,7 @@ def _preview(tool: ChangeTool, principal, args: dict) -> dict:
     }
 
 
-def _save(tool: ChangeTool, principal, args: dict) -> dict:
+def _save(tool: ChangeTool, principal, args: dict, offered: Callable) -> dict:
     user = principal.user
     change = _previewed(tool, user, args)
     action, plan = planned(tool, user, args)
@@ -383,8 +384,10 @@ def _save(tool: ChangeTool, principal, args: dict) -> dict:
         )
     check_text(reason, "reason")
     answers = _answers(action, args.get("answers", ""))
+    check_text(args.get("answers", ""), "answers")
     if action.mode != RIGHT_AWAY:
-        return _drafted(change, plan, user, reason, answers)
+        drafts.keep(change, plan, user, reason, answers)
+        return _drafted(plan, user, offered())
     _claim(change, plan, user, reason, answers)
     try:
         if plan.ask:
@@ -415,13 +418,12 @@ def _save(tool: ChangeTool, principal, args: dict) -> dict:
     }
 
 
-def _drafted(change: AgentChange, plan: Plan, user, reason, answers) -> dict:
-    drafts.keep(change, plan, user, reason, answers)
+def _drafted(plan: Plan, user, offered) -> dict:
     return {
         "saved": False,
         "drafted": True,
         "target": plan.target,
-        "draft": drafts.described(drafts.in_draft(user)),
+        "draft": drafts.described(drafts.in_draft(user, offered)),
         "next": "Nothing has changed on the site. When every change is on "
         "the draft, read the whole draft back to the pilot. If they agree, "
         "call send_request with the draft's code.",
@@ -472,7 +474,7 @@ def _answers(action: Action, text: str) -> list[str]:
     ]
 
 
-def check_left_today(user) -> None:
+def check_left_today(user, adding: int = 1) -> None:
     limit = AgentPilotSettings.get().changes_per_day
     day_ago = timezone.now() - timedelta(days=1)
     done = AgentChange.objects.filter(
@@ -480,7 +482,7 @@ def check_left_today(user) -> None:
         saved_at__gte=day_ago,
         status__in=(AgentChange.Status.SAVING, AgentChange.Status.SAVED),
     ).count()
-    if done >= limit:
+    if done + adding > limit:
         raise RuleRefused(
             A_DAY,
             f"This pilot's assistants made {done} changes in 24 hours. The "
