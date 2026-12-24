@@ -28,4 +28,9 @@ export const Open = {
     },
 }
 
-export const Titled = { args: { titled: true } }
+export const Titled = {
+    args: { titled: true },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).getByRole('heading', { name: 'Open orders' })).toBeVisible()
+    },
+}
