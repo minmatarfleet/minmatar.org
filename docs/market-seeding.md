@@ -23,8 +23,11 @@ it. Signed-out visitors see the lists, without the ticks and the orders. An orde
 ## Which market
 
 `market=home` is the home staging. `market=staging` is the location with `deployment_active`: it answers 404 until that
-location is also `market_active` (tracked). `/seeding/markets` says whether each is tracked and never names the
-deployment, because the page is public.
+location is also `market_active` (tracked). No seeding endpoint names the deployment
+(`location_name` is empty), because the page is public, and `market=home` never falls back to it.
+
+The other market endpoints that need no sign-in answer only for markets a signed-out visitor may be told about, and for
+the home staging (`market/helpers/public_markets.py`, on `structures/stagings.py`'s rule).
 
 ## The numbers (`advice.py`)
 

@@ -5,6 +5,7 @@ from ninja import Router, Schema
 from market.helpers.seeding.markets import (
     MARKET_HOME,
     MarketKey,
+    as_shown,
     seeding_location_or_404,
 )
 from market.helpers.seeding.report import seeding_report
@@ -45,4 +46,5 @@ class SeedingReportResponse(Schema):
     response=SeedingReportResponse,
 )
 def get_seeding_report(request, market: MarketKey = MARKET_HOME):
-    return seeding_report(seeding_location_or_404(market))
+    payload = seeding_report(seeding_location_or_404(market))
+    return as_shown(market, payload)

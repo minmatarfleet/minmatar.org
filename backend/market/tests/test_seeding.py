@@ -314,11 +314,33 @@ class SeedingMarketsTestCase(SeedingFixtures):
 
         EveLocation.objects.filter(pk=staging.pk).update(market_active=True)
         self.assertTrue(self._markets()[1]["tracked"])
-        for market, name in (("home", "Amamake"), ("staging", "Assah")):
+        for market, name in (("home", "Amamake"), ("staging", "")):
             url = f"{BASE_URL}/items?market={market}"
             self.assertEqual(
                 self.client.get(url).json()["location_name"], name
             )
+        for path in ("fits", "report"):
+            url = f"{BASE_URL}/{path}?market=staging"
+            self.assertEqual(self.client.get(url).json()["location_name"], "")
+
+    def test_home_is_never_the_deployment(self):
+        EveLocation.objects.filter(pk=self.loc.pk).update(
+            staging_active=True, market_active=False
+        )
+        EveLocation.objects.create(
+            location_id=50,
+            location_name="Assah VI",
+            short_name="Assah",
+            solar_system_id=3,
+            solar_system_name="Assah",
+            deployment_active=True,
+            market_active=True,
+        )
+        self.assertEqual(
+            self._markets()[0], {"key": "home", "name": "", "tracked": False}
+        )
+        for url in (f"{BASE_URL}/items", "/api/market/restock/items"):
+            self.assertEqual(self.client.get(url).status_code, 404)
 
 
 class SeedingFitsTestCase(SeedingFixtures):

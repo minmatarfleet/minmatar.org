@@ -7,6 +7,7 @@ from market.helpers.seeding.items import rows_for_types, seeding_items
 from market.helpers.seeding.markets import (
     MARKET_HOME,
     MarketKey,
+    as_shown,
     seeding_location_or_404,
 )
 
@@ -31,7 +32,7 @@ def get_seeding_items(
     request, market: MarketKey = MARKET_HOME, item: int | None = None
 ):
     location = seeding_location_or_404(market)
-    payload = seeding_items(location)
+    payload = as_shown(market, seeding_items(location))
     if item is None or any(row["type_id"] == item for row in payload["items"]):
         return payload
     extra = rows_for_types(location, {item})
