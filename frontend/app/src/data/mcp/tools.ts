@@ -55,7 +55,7 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     // The third group starts open.
     diplomat: ['account', 'structures', 'affiliations', ...MEMBER_GROUPS.filter((group) => group !== 'structures')],
     pricing: ['account', 'prices', 'requests', ...MEMBER_GROUPS],
-    supply: ['account', 'supply', 'requests', ...MEMBER_GROUPS],
+    supply: ['account', 'industry', 'supply', 'requests', ...MEMBER_GROUPS.filter((group) => group !== 'industry')],
     market: ['account', 'market', 'stocking', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
     superuser: ['account', 'team', 'applicants', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'surveys', 'affiliations', 'prices', 'supply', 'requests', 'stocking', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

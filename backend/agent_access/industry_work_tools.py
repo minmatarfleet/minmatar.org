@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 
+from eveonline.models import EveCharacter
 from industry.endpoints.orders.delete_order_blueprint_coordinator import (
     delete_order_blueprint_coordinator,
 )
@@ -62,6 +63,7 @@ from industry.endpoints.planner.schemas import (
 from industry.helpers.build_batch import read_build_list
 from industry.helpers.order_supply import order_lp_needs
 from industry.helpers.plan_stock import parse_stock_paste
+from industry.helpers.refiners import own_refiners, pick_refiner
 from industry.models import (
     IndustryOrder,
     IndustryOrderLpOffer,
@@ -511,14 +513,17 @@ def _jobs(plan: dict) -> str:
 
 def _refiner(plan: dict) -> str:
     refiner = plan["choice"]["refiner"]
-    return f"character {refiner}" if refiner else "nobody picked"
+    if not refiner:
+        return "nobody picked"
+    character = EveCharacter.objects.filter(character_id=refiner).first()
+    return character.character_name if character else f"character {refiner}"
 
 
 def _message(plan: dict) -> str:
     return "on" if plan["ping_on_discord"] else "off"
 
 
-def _patched(plan: dict, args: dict):
+def _patched(user, plan: dict, args: dict):
     """(what a reader sees, after, payload, name) of a small change."""
     verb = args["action"]
     if verb == "go_to_step":
@@ -533,9 +538,12 @@ def _patched(plan: dict, args: dict):
         )
     if verb == "pick_refiner":
         refiner = number(args, "refiner", verb)
+        picked = pick_refiner(user, own_refiners(user), refiner)
+        if picked is None or picked.character.character_id != refiner:
+            raise SiteRefused("They can't refine this. Pick someone else")
         return (
             _refiner,
-            f"character {refiner}",
+            picked.character.character_name,
             PatchSavedPlanSchema(refiner=refiner),
             "who refines",
         )
@@ -570,7 +578,7 @@ def _plan_change(user, args: dict) -> Plan:
         payload, after, about = _changed_items(plan, args)
     else:
         function = patch_saved_plan
-        seen, after, payload, name = _patched(plan, args)
+        seen, after, payload, name = _patched(user, plan, args)
         if verb == "go_to_step" and plan["current"]["running"]:
             about = {"note": "Its running jobs stop counting for this step."}
     return Plan(

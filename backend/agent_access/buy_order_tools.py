@@ -105,13 +105,15 @@ class _TriedOut(Exception):
 
 def _tried(change, seen):
     """What `seen` answers once `change` is made. Saves nothing."""
+    found = None
     try:
         with transaction.atomic():
             change()
             found = seen()
             raise _TriedOut
     except _TriedOut:
-        return found
+        pass
+    return found
 
 
 def _fits(order_id: int) -> dict[str, dict]:

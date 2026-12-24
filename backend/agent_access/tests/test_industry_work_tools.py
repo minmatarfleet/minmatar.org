@@ -6,6 +6,7 @@ import uuid
 from django.contrib.auth.models import User
 
 from agent_access.tests.test_change_tools import ChangeCase
+from eveonline.models import EveCharacter, EveCharacterSkill
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
@@ -236,6 +237,27 @@ class BuildPlanTest(ChangeCase, BatchFixtures):
         plan.refresh_from_db()
         self.assertEqual(plan.ping_on_discord, not before)
         self.assertIsNone(plan.finished_at)
+
+    def test_a_refiner_is_the_pilots_own_or_offers_to(self):
+        plan = self.saved()
+        other = EveCharacter.objects.create(
+            character_id=9002,
+            character_name="Busy",
+            user=self.member("busy"),
+        )
+        args = self.on(plan, "pick_refiner", refiner=other.character_id)
+        self.refused("the site said no", PLAN, **args)
+        plan.refresh_from_db()
+        self.assertIsNone(plan.refiner)
+        RefiningHelper.objects.create(character=other, user=other.user)
+        for skill_id in (3385, 3389):
+            EveCharacterSkill.objects.create(
+                character=other,
+                skill_id=skill_id,
+                skill_level=5,
+                skill_points=1,
+            )
+        self.assertEqual(self.change(PLAN, **args)["now"], "Busy")
 
     def test_jobs_are_marked_running_and_not(self):
         plan = self.saved()
