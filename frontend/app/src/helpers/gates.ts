@@ -1,5 +1,5 @@
 import type { User } from '@dtypes/jwt'
-import type { GateSource, LedCorporation, UserGates } from '@dtypes/api.minmatar.org'
+import type { GateSource, LedCorporation, LedTribeGroup, UserGates } from '@dtypes/api.minmatar.org'
 import { get_user_gates } from '@helpers/api.minmatar.org/gates'
 import { get_request_user } from '@helpers/request_user'
 import feature_gates from '@json/feature_gates.json'
@@ -41,6 +41,8 @@ export interface GateContext {
     gate_source:        GateSource;
     /** Alliance corporations the user is CEO or a director of, CEO first. */
     led_corporations:   LedCorporation[];
+    /** Active tribe groups the user is a chief of (or whose tribe's chief they are), by name. */
+    led_tribe_groups:   LedTribeGroup[];
     reported?:          Set<string>;
 }
 
@@ -53,6 +55,7 @@ export const ANONYMOUS_GATES: GateContext = {
     is_superuser: false,
     gate_source: 'legacy',
     led_corporations: [],
+    led_tribe_groups: [],
 }
 
 const GATE_SOURCES: GateSource[] = ['legacy', 'shadow', 'features']
@@ -71,6 +74,7 @@ export function gate_context_from(user: User | false, gates: UserGates | null): 
         is_superuser: Boolean(user.is_superuser),
         gate_source: GATE_SOURCES.includes(gates.gate_source as GateSource) ? gates.gate_source as GateSource : 'legacy',
         led_corporations: gates?.led_corporations ?? [],
+        led_tribe_groups: gates?.led_tribe_groups ?? [],
         reported: new Set(),
     }
 }

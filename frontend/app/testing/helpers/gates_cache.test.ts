@@ -29,7 +29,7 @@ const gates_with = (permissions: string[]) => ({
     features: [],
     legacy: { permissions },
     gate_source: 'legacy',
-    led_corporations: [],
+    led_corporations: [], led_tribe_groups: [],
 })
 
 beforeEach(() => {

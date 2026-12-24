@@ -169,10 +169,10 @@ test('history has no arrows, routes or amounts for any other pilot', async ({ vi
     }
 })
 
-test('the gear opens Freight settings under the same tabs', async ({ visit }) => {
+test('the gear opens Freight settings in Admin', async ({ visit }) => {
     const { page } = await visit('admin', CONTRACTS, { expect_status: 200 })
     await page.getByRole('link', { name: 'Freight settings' }).click()
     await page.waitForURL('**/market/freight/routes/')
-    await page.locator('.section-tab[aria-current="page"]').getByText('Freight settings').waitFor({ state: 'attached' })
-    await page.getByRole('link', { name: 'History' }).first().waitFor()
+    await page.getByRole('heading', { name: 'Freight', level: 2 }).waitFor()
+    assert.equal(await page.locator('.admin-nav [aria-current="page"]').innerText(), 'Freight')
 })

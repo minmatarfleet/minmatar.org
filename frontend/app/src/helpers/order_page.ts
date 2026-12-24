@@ -2,7 +2,9 @@ import type { AstroGlobal } from 'astro'
 
 import { resolve_primary_for_claim, type PrimaryClaimAvailability } from '@helpers/api.minmatar.org/characters'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
-import { HTTP_400_Bad_Request } from '@helpers/http_responses'
+import { get_order_fittings_access } from '@helpers/api.minmatar.org/industry'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_400_Bad_Request, login_redirect } from '@helpers/http_responses'
 import { i18n } from '@helpers/i18n'
 import { should_redirect_to_orders_onboarding } from '@helpers/onboarding/ordersRedirect'
 import { get_request_user } from '@helpers/request_user'
@@ -21,6 +23,28 @@ export async function open_order_page(Astro: AstroGlobal): Promise<{ order_id: n
         return { order_id, response: Astro.redirect(`${translatePath('/industry/orders/onboarding/')}?return=${return_to}`) }
     }
     return { order_id, response: null }
+}
+
+/** Whether the pilot has the Fittings tab (#3891). No answer means no tab: the others still open. */
+export async function has_order_fittings(Astro: AstroGlobal, order_id: number): Promise<boolean> {
+    const { auth_token } = get_request_user(Astro)
+    try {
+        if (!auth_token || !can(await get_gates(Astro), 'market.fitting_buy_orders.create'))
+            return false
+        return (await get_order_fittings_access(auth_token, order_id)).available
+    } catch (error) {
+        console.log(error)
+        return false
+    }
+}
+
+/** What a Fittings page needs, or where to go without it: log in, or the order's Items. */
+export async function open_order_fittings(Astro: AstroGlobal): Promise<{ order_id: number, response: Response | null }> {
+    const { order_id, response } = await open_order_page(Astro)
+    if (response) return { order_id, response }
+    if (!get_request_user(Astro).auth_token) return { order_id, response: login_redirect(Astro) }
+    if (await has_order_fittings(Astro, order_id)) return { order_id, response: null }
+    return { order_id, response: Astro.redirect(i18n(Astro.url).translatePath(`/industry/orders/${order_id}/`)) }
 }
 
 const REASONS = {

@@ -22,7 +22,7 @@ if (auth_token) {
             get_gates(Astro),
         ])
         if (can(gates, 'skillsets.manage'))
-            admin_href = translatePath('/learning/manage/#skillsets')
+            admin_href = translatePath('/learning/manage/?screen=skillsets')
         if (primary?.character_id) {
             const result = await get_skillsets(auth_token, primary.character_id)
             skillsets = result.skillsets

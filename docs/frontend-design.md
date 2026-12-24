@@ -162,7 +162,7 @@ Transparency utilities are classes, not tokens: `.light-transparency`, `.light-t
 
 ### Phone top bar (`PhoneMenu.astro`)
 
-Below 890px the Neocom sidebar is replaced by a fixed top bar (logo, breadcrumbs, Menu) and a full-screen menu. Both list the sections from `src/helpers/neocom.ts`: add a section there. The bar hides while scrolling down and returns on the way up, over the page. It sets two properties on `:root`:
+Below 890px the Neocom sidebar is replaced by a fixed top bar (Menu, breadcrumbs, logo) and a full-screen menu, with its close button at the top left where Menu was. Both list the sections from `src/helpers/neocom.ts`: add a section there. The bar hides while scrolling down and returns on the way up, over the page. It sets two properties on `:root`:
 
 - `--phone-bar-height`: the bar's height, unset on desktop and on pages without the bar. Use it with a fallback: `var(--phone-bar-height, 0px)`.
 - `--phone-bar-offset`: the same height while the bar is over the scrolled page. An element that sticks to the top on phones uses `top: var(--phone-bar-offset, 0px)`, or the bar covers it.
@@ -249,6 +249,28 @@ built on it; a new settings surface starts from it rather than a stack of collap
 - **Every settings screen is in Admin's list:** `backend/manage_hub/screens.py` and `src/json/manage_screens.json`. A save keeps the old
   value, so it can be undone ([assistant-actions.md](architecture/assistant-actions.md#what-has-to-be-true-of-a-setting-first)).
 - No captions explaining the UI: a row's description is for what the setting does, not how to use the page.
+
+### Admin
+
+Every settings screen for managers opens inside Admin (`/admin/`), reached from the gear at the foot of the sidebar or
+Admin in the phone menu. A screen keeps its own address and gate; it renders in
+`src/components/blocks/admin/AdminPage.astro` in place of `Viewport`:
+
+```astro
+<AdminPage screen="freight_routes" page_title={page_title} tabs={tabs} active_tab={section}>
+    <Button slot="actions" size="sm">Add route</Button>
+    ...
+</AdminPage>
+```
+
+- **Adding a screen**: add it to both copies of the registry, `backend/manage_hub/screens.py` and
+  `src/json/manage_screens.json`, in one of the ten areas, and render its page in `AdminPage`. The list, the gear and the
+  phone menu follow from the pilot's gates (`src/helpers/admin.ts`). In `screens.py`, `team=False` lists a screen without
+  making the people who open it a team that tasks can go to.
+- Someone who opens any site screen sees the areas. A CEO or chief with nothing else sees their own corporation and tribe
+  groups there, with their sections. The corporation and tribe group pages keep their Settings tab, and Admin shows the
+  same sections.
+- No intro, role badge or "back" button: the list says where you are. The main action goes in the `actions` slot.
 
 ### Pages the ContentViewer can show
 

@@ -1,0 +1,255 @@
+---
+/**
+ * The survey cards: the open one to fill in for pilots, every quarter's with
+ * its actions for the people who run them. Shown on /surveys/ and in Admin.
+ */
+import type { SurveysPageData } from '@helpers/fetching/surveys_page'
+
+interface Props {
+    data:               SurveysPageData;
+    can_manage:         boolean;
+    can_view_results:   boolean;
+}
+
+const { data, can_manage, can_view_results } = Astro.props
+const {
+    action_error,
+    active,
+    changelog,
+    cards,
+    current_year,
+    current_quarter,
+    has_current_quarter,
+    progress,
+    data_fetching_error,
+} = data
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { sneak_picture } from '@helpers/sneak'
+import { get_corporation_logo } from '@helpers/eve_image'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import Button from '@components/blocks/Button.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+
+const status_label: Record<string, string> = {
+    open: 'Open', draft: 'Draft', closed: 'Closed',
+}
+---
+
+<Flexblock gap="var(--space-xl)">
+    {action_error && <ComponentBlock><p class="[ err ]">{action_error}</p></ComponentBlock>}
+    {data_fetching_error && (
+        <ComponentBlock><p>Could not load the survey right now.</p></ComponentBlock>
+    )}
+
+    {cards.length === 0 && !can_manage && !data_fetching_error && (
+        <EmptyState title={t('surveys.empty')} hint={t('surveys.empty_hint')}>
+            <img slot="picture" {...sneak_picture('pencil')} />
+        </EmptyState>
+    )}
+
+    {can_manage && !has_current_quarter && (
+        <ComponentBlock>
+            <Flexblock gap="var(--space-s)">
+                <h2 class="[ create-title ]">No survey for {current_year} Q{current_quarter} yet</h2>
+                <p>Create this quarter's community survey from the standard template.</p>
+                <form method="POST">
+                    <input type="hidden" name="action" value="create" />
+                    <input type="hidden" name="year" value={current_year} />
+                    <input type="hidden" name="quarter" value={current_quarter} />
+                    <FlexInline gap="var(--space-m)">
+                        <RadioCheckInput type="checkbox" name="open_now" checked={true} label="Open immediately" />
+                        <Button type="submit" size="sm" color="green" off_disable={true}>Create {current_year} Q{current_quarter} survey</Button>
+                    </FlexInline>
+                </form>
+            </Flexblock>
+        </ComponentBlock>
+    )}
+
+    {cards.map((c) => (
+        <div class:list={['[ survey-card ]', 'is-' + c.status]}>
+            <div class="[ survey-card__body ]">
+                <div class="[ survey-card__head ]">
+                    <Flexblock gap="var(--space-3xs)">
+                        <FlexInline gap="var(--space-2xs)">
+                            <h2 class="[ survey-card__title ]">{c.title}</h2>
+                            <span class:list={['[ status ]', 'status--' + c.status]}>{status_label[c.status]}</span>
+                        </FlexInline>
+                        {can_manage && <small class="[ count ]">{c.response_count} responses</small>}
+                    </Flexblock>
+                    {can_manage && (
+                        <div class="[ card-actions ]">
+                            <ActionMenu trigger_label={`Actions for ${c.title}`}>
+                                {can_view_results && (
+                                    <ActionMenuItem href={translatePath(`/surveys/${c.id}/results`)}>View results</ActionMenuItem>
+                                )}
+                                <ActionMenuItem href={translatePath(`/surveys/${c.id}/edit`)}>Edit survey</ActionMenuItem>
+                                <ActionMenuItem class="copy-link" data-fill={translatePath(`/surveys/${c.id}/fill`)}>Copy share link</ActionMenuItem>
+                                {c.status !== 'open' ? (
+                                    <form method="POST">
+                                        <input type="hidden" name="action" value="set_status" />
+                                        <input type="hidden" name="campaign_id" value={c.id} />
+                                        <input type="hidden" name="status" value="open" />
+                                        <ActionMenuItem type="submit" variant="success">Open survey</ActionMenuItem>
+                                    </form>
+                                ) : (
+                                    <form method="POST">
+                                        <input type="hidden" name="action" value="set_status" />
+                                        <input type="hidden" name="campaign_id" value={c.id} />
+                                        <input type="hidden" name="status" value="closed" />
+                                        <ActionMenuItem type="submit">Close survey</ActionMenuItem>
+                                    </form>
+                                )}
+                            </ActionMenu>
+                        </div>
+                    )}
+                </div>
+
+                {c.status === 'open' && (
+                    <div class="[ action-bar ]">
+                        <div class="[ action-bar__btns ]">
+                            <Button href={translatePath(`/surveys/${c.id}/fill`)} size="sm" color="green">
+                                {active?.campaign?.id === c.id && active?.has_responded
+                                    ? 'Review / update your response'
+                                    : 'Start the survey'}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
+                {can_manage && progress[c.id] && progress[c.id].corps.length > 0 && (
+                    <div class="[ corp-progress ]">
+                        <span class="[ cp-title ]">Fill-out progress</span>
+                        {progress[c.id].corps
+                            .slice()
+                            .sort((a: any, b: any) => a.total - b.total)
+                            .map((cp: any) => (
+                            <div class="[ cp-row ]">
+                                <img class="[ cp-logo ]" src={get_corporation_logo(cp.corporation_id, 32)} alt={cp.corporation_name} width="22" height="22" loading="lazy" />
+                                <span class="[ cp-name ]">{cp.corporation_name}</span>
+                                <div class="[ cp-meter ]">
+                                    <div class="[ cp-fill ]" style={`width:${cp.total ? Math.min(100, (cp.submitted / cp.total) * 100) : 0}%`}></div>
+                                </div>
+                                <span class="[ cp-count ]">{cp.submitted}/{cp.total}</span>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+            </div>
+        </div>
+    ))}
+
+    {changelog.length > 0 && (
+        <ComponentBlock>
+            <Flexblock gap="var(--space-m)">
+                <h2>You said → we did</h2>
+                {changelog.map((entry) => (
+                    <Flexblock gap="var(--space-3xs)">
+                        <h3>{entry.heading}</h3>
+                        <p>{entry.body_markdown}</p>
+                    </Flexblock>
+                ))}
+            </Flexblock>
+        </ComponentBlock>
+    )}
+</Flexblock>
+
+
+<script>
+    document.addEventListener('click', function (e) {
+        const btn = (e.target as HTMLElement).closest<HTMLElement>('.copy-link')
+        if (!btn) return
+        const url = window.location.origin + (btn.getAttribute('data-fill') || '')
+        navigator.clipboard.writeText(url).then(function () {
+            const prev = btn.textContent
+            btn.textContent = 'Link copied!'
+            setTimeout(function () { btn.textContent = prev }, 1600)
+        })
+    })
+</script>
+
+<style lang="scss">
+    [x-cloak] { display: none !important; }
+    .err { color: var(--fleet-red); }
+
+    .survey-card {
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+    }
+    .survey-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url('/images/comunity-tribe-cover.webp');
+        background-size: cover;
+        background-position: center;
+        opacity: 0.22;
+        z-index: 0;
+    }
+    .survey-card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(120deg, rgba(10, 8, 6, 0.92), rgba(10, 8, 6, 0.7));
+        z-index: 0;
+    }
+    .survey-card.is-closed::before { opacity: 0.1; filter: grayscale(1); }
+    .survey-card__body {
+        position: relative;
+        z-index: 1;
+        padding: var(--space-l);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+    .survey-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-s); }
+    .survey-card__title { margin: 0; }
+    .count { color: var(--foreground); opacity: 0.6; }
+
+    .status {
+        text-transform: uppercase;
+        font-size: 0.62em;
+        letter-spacing: 0.06em;
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+    }
+    .status--open { color: var(--green); }
+    .status--draft { color: var(--fleet-yellow); }
+    .status--closed { color: var(--foreground); opacity: 0.6; }
+
+    .card-actions { position: relative; }
+
+    .action-bar { display: flex; flex-direction: column; gap: var(--space-3xs); }
+    .action-bar + .action-bar { border-top: 1px solid color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent); padding-top: var(--space-m); }
+    .action-bar__btns { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
+    .action-bar__btns form { margin: 0; }
+    .create-title { text-transform: uppercase; }
+
+    .corp-progress {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        border-top: 1px solid color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+        padding-top: var(--space-m);
+    }
+    .cp-title { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.62em; opacity: 0.5; }
+    .cp-row { display: flex; align-items: center; gap: var(--space-2xs); }
+    .cp-logo { border-radius: 3px; flex-shrink: 0; }
+    .cp-name { flex: 0 0 10rem; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cp-meter { flex: 1; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent); overflow: hidden; }
+    .cp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--fleet-red), var(--green)); }
+    .cp-count { font-size: 0.78em; font-variant-numeric: tabular-nums; opacity: 0.7; min-width: 3.5rem; text-align: right; }
+    @media (max-width: 34rem) { .cp-name { flex-basis: 6rem; } }
+</style>

@@ -1,7 +1,7 @@
 ---
 /**
- * Tribe structure for People Team (`tribes.structure.manage`): create a tribe,
- * and reach the archived ones to restore them from their own page. Kept off
+ * Every tribe group's settings, and tribe structure for People Team
+ * (`tribes.structure.manage`): create a tribe, and reach the archived ones to restore them from their own page. Kept off
  * the public tribes catalog, which is for pilots.
  */
 import { i18n } from '@helpers/i18n'
@@ -11,68 +11,69 @@ import type { Tribe } from '@dtypes/api.minmatar.org'
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
-import { get_archived_tribes } from '@helpers/api.minmatar.org/tribes'
+import { get_archived_tribes, get_tribe_groups, get_tribes } from '@helpers/api.minmatar.org/tribes'
+import { admin_tribe_group_path } from '@helpers/admin'
 import { tribe_page_path } from '@helpers/tribe_structure'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return login_redirect(Astro)
 if (!can(await get_gates(Astro), 'tribes.structure.manage')) return HTTP_403_Forbidden()
 
-let archived_tribes: Tribe[] = []
-try {
-    archived_tribes = await get_archived_tribes(auth_token)
-} catch (error) {
-    console.log(error)
-}
+let tribes_error: Error | undefined
+const [tribes, archived_tribes] = await Promise.all([
+    get_tribes().catch((error): Tribe[] => { tribes_error = error as Error; return [] }),
+    get_archived_tribes(auth_token).catch((error): Tribe[] => { console.log(error); return [] }),
+])
+
+const groups_by_tribe = await Promise.all(tribes.map(async (tribe) => ({
+    tribe,
+    groups: await get_tribe_groups(tribe.id, auth_token).catch((error) => { console.log(error); return null }),
+})))
 
 const page_title = t('tasks.settings.tribes_title')
-const breadcrumbs = [
-    { page_title: t('tasks.page_title'), accumulated_path: translatePath('/tasks/') },
-    { page_title: t('tasks.tab.settings'), accumulated_path: translatePath('/tasks/#settings') },
-    { page_title, accumulated_path: translatePath('/tasks/settings/tribes/') },
-]
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import AdminList from '@components/blocks/admin/AdminList.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
 import Button from '@components/blocks/Button.astro'
 ---
 
-<Viewport
-    title={page_title}
+<AdminPage
+    screen="tribes"
+    page_title={page_title}
     meta_description={t('tasks.description')}
-    components={{
-        alert_dialog: true,
-        confirm_dialog: true,
-        modal: true,
-    }}
+    components={{ alert_dialog: true, confirm_dialog: true, modal: true, }}
 >
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title}>
-                <Fragment slot="actions">
-                    <TribeStructureButton mode="new_tribe" />
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
-        {archived_tribes.length > 0 &&
-            <section aria-labelledby="tribes-archived" class="[ tribes-archived ]">
-                <Flexblock gap="var(--space-s)">
-                    <h2 id="tribes-archived">{t('tribes.structure.archived_tribes')}</h2>
-                    <FlexInline gap="var(--space-2xs)">
-                        {archived_tribes.map((tribe) =>
-                            <Button href={translatePath(tribe_page_path(tribe.id))} size="sm" color="transparent">{tribe.name}</Button>
-                        )}
-                    </FlexInline>
-                </Flexblock>
-            </section>
-        }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    <Fragment slot="actions">
+        <TribeStructureButton mode="new_tribe" />
+    </Fragment>
+
+    {tribes_error && <ErrorRefetch args={{ partial: translatePath('/tasks/settings/tribes/'), error: tribes_error, delay: 0 }} />}
+    {groups_by_tribe.filter(({ groups }) => groups === null || groups.length > 0).map(({ tribe, groups }) =>
+        <section aria-label={tribe.name}>
+            <h3 class="[ manage-eyebrow ]">{tribe.name}</h3>
+            {groups === null
+                ? <p>{t('admin.tribe_groups_failed')}</p>
+                : <AdminList rows={groups.map((group) => ({
+                    href: translatePath(admin_tribe_group_path(tribe.id, group.id)),
+                    label: group.name,
+                }))} />
+            }
+        </section>
+    )}
+    {archived_tribes.length > 0 &&
+        <section aria-labelledby="tribes-archived" class="[ tribes-archived ]">
+            <Flexblock gap="var(--space-s)">
+                <h2 id="tribes-archived">{t('tribes.structure.archived_tribes')}</h2>
+                <FlexInline gap="var(--space-2xs)">
+                    {archived_tribes.map((tribe) =>
+                        <Button href={translatePath(tribe_page_path(tribe.id))} size="sm" color="transparent">{tribe.name}</Button>
+                    )}
+                </FlexInline>
+            </Flexblock>
+        </section>
+    }
+</AdminPage>

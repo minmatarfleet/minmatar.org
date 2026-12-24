@@ -336,7 +336,7 @@ describe('get_gates()', () => {
             features: ['fleets.view'],
             legacy: { permissions: ['fleets.view_evefleet'], is_superuser: true },
             gate_source: 'shadow',
-            led_corporations: [],
+            led_corporations: [], led_tribe_groups: [],
         })
         const request = astro(token({ user_id: 3, username: 'pilot', is_superuser: false }))
 
@@ -370,17 +370,21 @@ describe('get_gates()', () => {
     it('falls back to legacy for an unknown gate source', () => {
         const ctx = gate_context_from(
             { user_id: 1, username: 'x', avatar: '', is_superuser: false, permissions: [] },
-            { features: [], legacy: { permissions: [], is_superuser: false }, gate_source: 'nonsense' as any, led_corporations: [] },
+            { features: [], legacy: { permissions: [], is_superuser: false }, gate_source: 'nonsense' as any, led_corporations: [], led_tribe_groups: [] },
         )
         expect(ctx.gate_source).toBe('legacy')
     })
 
-    it('carries the corporations the user leads, empty from an older API', () => {
+    it('carries the corporations and tribe groups the user leads, empty from an older API', () => {
         const user = { user_id: 1, username: 'x', avatar: '', is_superuser: false, permissions: [] }
         const legacy = { permissions: [], is_superuser: false }
         const led = [{ corporation_id: 98000001, name: 'Fosfo Test' }]
+        const led_groups = [{ group_id: 4, tribe_id: 2, name: 'Dreads' }]
 
-        expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy', led_corporations: led }).led_corporations).toEqual(led)
+        const context = gate_context_from(user, { features: [], legacy, gate_source: 'legacy', led_corporations: led, led_tribe_groups: led_groups })
+        expect(context.led_corporations).toEqual(led)
+        expect(context.led_tribe_groups).toEqual(led_groups)
+        expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy' } as any).led_tribe_groups).toEqual([])
         expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy' } as any).led_corporations).toEqual([])
         expect(ANONYMOUS_GATES.led_corporations).toEqual([])
     })

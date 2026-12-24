@@ -16,11 +16,12 @@ export function orders_tabs(t: Translate, translatePath: TranslatePath): PageHea
     ]
 }
 
-/** One order (#3817). Its managers also get the gear. */
-export function order_tabs(t: Translate, translatePath: TranslatePath, order_id: number, can_manage: boolean): PageHeadingTab[] {
+/** One order (#3817). Fittings shows for pilots with ships to fit on it (#3891), the gear for managers. */
+export function order_tabs(t: Translate, translatePath: TranslatePath, order_id: number, can_manage: boolean, has_fittings = false): PageHeadingTab[] {
     const path = `/industry/orders/${order_id}`
     return [
         { id: 'items', label: t('page_tabs.items'), href: translatePath(`${path}/`) },
+        ...(has_fittings ? [{ id: 'fittings', label: t('order_fittings.tab'), href: translatePath(`${path}/fittings/`) }] : []),
         { id: 'coordinators', label: t('industry.orders.coordinators.title'), href: translatePath(`${path}/coordinators/`) },
         { id: 'loyalty_points', label: t('industry.loyalty.page_title'), href: translatePath(`${path}/loyalty-points/`) },
         ...(can_manage ? [{ id: 'settings', label: t('industry.orders.manage.title'), href: translatePath(`${path}/settings/`), icon: 'cog' as const }] : []),

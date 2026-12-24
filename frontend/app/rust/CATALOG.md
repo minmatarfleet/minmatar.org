@@ -984,6 +984,8 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Account/DeploymentWindow**: `frontend/app/rust/stories/features/account/DeploymentWindow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Outside The Top Ten, Someone Who Left
 - **Account/DiscordLoginNotice**: `frontend/app/rust/stories/features/account/DiscordLoginNotice.stories.ts`. Scenarios: Sign In, To Apply, Failed
 - **Account/PilotMasthead**: `frontend/app/rust/stories/features/account/PilotMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Another Pilot, On Trial
+- **Admin/AdminList**: `frontend/app/rust/stories/features/admin/AdminList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Campaigns, With Logos
+- **Admin/AdminNav**: `frontend/app/rust/stories/features/admin/AdminNav.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Areas, Own Corporation
 - **Assets/AssetsEverything**: `frontend/app/rust/stories/features/assets/AssetsEverything.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Search, No Ships
 - **Assets/AssetsIdle**: `frontend/app/rust/stories/features/assets/AssetsIdle.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Many Ships, Nothing Idle, Not Shared
 - **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link
@@ -1155,6 +1157,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Industry/LoyaltyPrices**: `frontend/app/rust/stories/features/industry/LoyaltyPrices.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Prices, Refused
 - **Industry/LoyaltySell**: `frontend/app/rust/stories/features/industry/LoyaltySell.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Form, Signed Out, Finding ABuyer, Send Your LP, Paid
 - **Industry/OrderFitting**: `frontend/app/rust/stories/features/industry/OrderFitting.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Full Fitting For Four Ships, In The Claim Dialog, For One Ship
+- **Industry/OrderFittings**: `frontend/app/rust/stories/features/industry/OrderFittings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/order-fittings`. Scenarios: Builder, Owner, Coming Back, Refused
 - **Industry/OrderItem**: `frontend/app/rust/stories/features/industry/OrderItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Unclaimed, In Progress, Overdue, Fulfilled, Long Names And Many Items
 - **Industry/OrdersTable**: `frontend/app/rust/stories/features/industry/OrdersTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Busy Station, Single Order, Empty Station, No Match, Station Links, History
 - **Industry/PlanCards**: `frontend/app/rust/stories/features/industry/PlanCards.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Plans, Jobs Ready

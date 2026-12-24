@@ -18,6 +18,8 @@ signs in as:
 - joiner: a pilot with a main and no corporation of ours, who can apply to
   one (_corporation_applying.py).
 - hoarder: a superuser with ships and items nobody uses (_idle_assets.py).
+- leader: a director of the member corporation and a chief of one tribe
+  group, with no other right (_admin_leader.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -88,9 +90,13 @@ from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
 from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
+from ._admin_leader import seed_admin_leader
 from ._corporation_applying import seed_corporation_applying
 from ._idle_assets import seed_idle_assets
-from ._industry_order import seed_order_with_navy_ship
+from ._industry_order import (
+    seed_order_with_fittings,
+    seed_order_with_navy_ship,
+)
 from ._lp_purchases import seed_lp_purchases
 from ._affiliations import seed_standings
 from ._jump_planner import seed_jump_planner
@@ -334,11 +340,15 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        leader = seed_admin_leader(corp, TRIBE_ID)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
         seed_achievements(admin, member)
         seed_order_with_navy_ship(
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],
+        )
+        seed_order_with_fittings(
+            user_primary_character(admin), user_primary_character(member)
         )
         seed_ship_orders(member, fc)
 
@@ -363,6 +373,7 @@ class Command(BaseCommand):
                 ("fitter", fitter),
                 ("scout", scout),
                 ("hoarder", hoarder),
+                ("leader", leader),
             )
         }
 

@@ -43,6 +43,7 @@ class SeedE2eTest(TestCase):
                 "joiner",
                 "fitter",
                 "scout",
+                "leader",
             },
         )
         for persona in personas.values():

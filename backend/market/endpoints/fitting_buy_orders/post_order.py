@@ -1,6 +1,5 @@
 """POST /fitting-buy-orders — create a fitting buy order with optional lines."""
 
-from django.db import transaction
 from ninja import Schema
 from pydantic import Field
 
@@ -9,16 +8,11 @@ from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
 from authentication import AuthBearer
 from fittings.models import EveFitting
 from groups.helpers.feature_access import require_feature
-from market.helpers.fitting_buy_check import ensure_jita_check
+from market.helpers.fitting_buy_create import create_fitting_buy_order
 from market.helpers.fitting_buy_custom import resolve_custom_fit
-from market.helpers.fitting_buy_plan import sync_order_items
 from market.helpers.fitting_buy_serialize import (
     FittingBuyOrderDetailSchema,
     serialize_order_detail,
-)
-from market.models.fitting_buy_order import (
-    FittingBuyOrder,
-    FittingBuyOrderLine,
 )
 
 MAX_CUSTOM_FITS = 10
@@ -91,35 +85,13 @@ def post_fitting_buy_order(request, payload: CreateFittingBuyOrderRequest):
             return 400, ErrorResponse(detail=fit.error)
         custom_fits.append((fit, row.quantity))
 
-    with transaction.atomic():
-        order = FittingBuyOrder.objects.create(
-            owner=request.user,
-            notes=payload.notes,
-            include_hull=payload.include_hull,
-            stock_paste=None,
-        )
-        for index, row in enumerate(payload.lines):
-            fitting = fittings[row.fitting_id]
-            FittingBuyOrderLine.objects.update_or_create(
-                order=order,
-                fitting=fitting,
-                defaults={
-                    "quantity": row.quantity,
-                    "sort_order": index,
-                },
-            )
-        for index, (fit, quantity) in enumerate(
-            custom_fits, start=len(payload.lines)
-        ):
-            FittingBuyOrderLine.objects.create(
-                order=order,
-                fitting=None,
-                custom_eft=fit.eft,
-                custom_name=fit.fit_name[:255],
-                custom_ship_id=fit.ship_id,
-                quantity=quantity,
-                sort_order=index,
-            )
-        sync_order_items(order)
-    ensure_jita_check(order, request.user, quiet=True)
+    order = create_fitting_buy_order(
+        request.user,
+        fittings=[
+            (fittings[row.fitting_id], row.quantity) for row in payload.lines
+        ],
+        custom_fits=custom_fits,
+        notes=payload.notes,
+        include_hull=payload.include_hull,
+    )
     return 201, serialize_order_detail(order, request.user)

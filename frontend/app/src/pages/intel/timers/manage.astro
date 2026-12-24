@@ -41,57 +41,41 @@ const tabs = [
 
 const page_title = t('manage.timers.title')
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 
 import Button from '@components/blocks/Button.astro'
 import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import StructurePingsPanel from '@components/blocks/StructurePingsPanel.astro'
 import StructureTimersManager from '@components/blocks/StructureTimersManager.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('page_finder.intel.timers.manage.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs
-                is_landing_page={true}
-                links_only={true}
-                breadcrumbs={[
-                    { page_title: t('structure_timers'), accumulated_path: translatePath('/intel/timers/active/') },
-                    { page_title: t('manage.timers.crumb_manage'), accumulated_path: translatePath('/intel/timers/manage/') },
-                ]}
-            />
-            <ManageHero title={page_title} role={t('manage.timers.role')} fact={t('manage.timers.fact')}>
-                <Fragment slot="actions">
-                    <Button color="transparent" href={translatePath('/intel/timers/active/')}>{t('manage.timers.active')}</Button>
-                    {can(gates, 'structures.timers.manage') &&
-                        <TimerAddDialog size="lg" color="green" label={t('manage.timers.add')} />
-                    }
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
-
-        {data_fetching_error ?
-            <div>
-                <ErrorRefetch args={{ partial: translatePath('/partials/structure_timers_manage_component/?part=list'), error: data_fetching_error, delay: 0 }} />
-            </div>
-            :
-            <SectionTabs aria_label={t('manage.timers.tabs')} id_prefix="structure-timers-manage" tabs={tabs}>
-                <SectionTabPanel id="timers" id_prefix="structure-timers-manage" is_default={true}>
-                    <StructureTimersManager timers={timers} />
-                </SectionTabPanel>
-                <SectionTabPanel id="pings" id_prefix="structure-timers-manage">
-                    <StructurePingsPanel pings={pings} />
-                </SectionTabPanel>
-            </SectionTabs>
+<AdminPage
+    screen="structure_timers"
+    page_title={page_title}
+    meta_description={t('page_finder.intel.timers.manage.description')}
+>
+    <Fragment slot="actions">
+        <Button size="sm" color="transparent" href={translatePath('/intel/timers/active/')}>{t('manage.timers.active')}</Button>
+        {can(gates, 'structures.timers.manage') &&
+            <TimerAddDialog size="sm" color="green" label={t('manage.timers.add')} />
         }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    </Fragment>
+
+    {data_fetching_error ?
+        <div>
+            <ErrorRefetch args={{ partial: translatePath('/partials/structure_timers_manage_component/?part=list'), error: data_fetching_error, delay: 0 }} />
+        </div>
+        :
+        <SectionTabs aria_label={t('manage.timers.tabs')} id_prefix="structure-timers-manage" tabs={tabs}>
+            <SectionTabPanel id="timers" id_prefix="structure-timers-manage" is_default={true}>
+                <StructureTimersManager timers={timers} />
+            </SectionTabPanel>
+            <SectionTabPanel id="pings" id_prefix="structure-timers-manage">
+                <StructurePingsPanel pings={pings} />
+            </SectionTabPanel>
+        </SectionTabs>
+    }
+</AdminPage>
