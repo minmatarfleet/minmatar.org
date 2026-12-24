@@ -80,6 +80,9 @@ const GROUPS = (Object.keys(GROUP_TOOLS) as GroupKey[]).reduce((groups, key) => 
 
 const PERSONAS: { id: string, label: string, lead: string, groups: readonly GroupKey[] }[] = [
     { id: 'member', label: t('mcp.persona.member'), lead: t('mcp.persona.member.lead'), groups: PERSONA_GROUPS.member },
+    { id: 'chief', label: t('mcp.persona.chief'), lead: t('mcp.persona.chief.lead'), groups: PERSONA_GROUPS.chief },
+    { id: 'people', label: t('mcp.persona.people'), lead: t('mcp.persona.people.lead'), groups: PERSONA_GROUPS.people },
+    { id: 'recruiter', label: t('mcp.persona.recruiter'), lead: t('mcp.persona.recruiter.lead'), groups: PERSONA_GROUPS.recruiter },
     { id: 'director', label: t('mcp.persona.director'), lead: t('mcp.persona.director.lead'), groups: PERSONA_GROUPS.director },
     { id: 'executor', label: t('mcp.persona.executor'), lead: t('mcp.persona.executor.lead'), groups: PERSONA_GROUPS.executor },
     { id: 'proposer', label: t('mcp.persona.proposer'), lead: t('mcp.persona.proposer.lead'), groups: PERSONA_GROUPS.proposer },

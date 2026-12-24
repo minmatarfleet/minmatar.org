@@ -20,15 +20,18 @@ const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'a
 // The gates each role passes (backend/agent_access/pilot.py, "Gates").
 const PASSES: Record<McpPersona, string[]> = {
     member: MEMBER,
-    director: [...MEMBER, 'team_leader', 'corporation_leader'],
-    executor: [...MEMBER, 'team_leader', 'alliance_executor'],
+    chief: [...MEMBER, 'team_leader', 'group_chief'],
+    people: [...MEMBER, 'structure_manager', 'trial_promoter'],
+    recruiter: [...MEMBER, 'application_reviewer'],
+    director: [...MEMBER, 'application_reviewer', 'trial_promoter', 'team_leader', 'corporation_leader'],
+    executor: [...MEMBER, 'corporation_ceo', 'team_leader', 'alliance_executor'],
     proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
     recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper'],
     pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'place_manager'],
     market: [...MEMBER, 'market_manager'],
-    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    superuser: [...MEMBER, 'superuser', 'application_reviewer', 'trial_promoter', 'corporation_ceo', 'recruitment_scout', 'structure_manager', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'tribe_configurer', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {
@@ -60,7 +63,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'FCs and Recon', 'Price managers', 'Superusers']) {
+        for (const persona of ['Members', 'Tribe chiefs', 'People Team', 'Recruiters', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'FCs and Recon', 'Price managers', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })
@@ -109,5 +112,7 @@ describe('/mcp/ page', () => {
         for (const name of Object.values(GROUP_TOOLS).flat()) {
             expect(html).toContain(`>${name}</code>`)
         }
+        // Each with its line of what it does.
+        expect(html).not.toMatch(/mcp-tool__text"[^>]*>\s*<\/span>/)
     })
 })

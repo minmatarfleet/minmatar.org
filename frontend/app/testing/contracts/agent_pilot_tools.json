@@ -30,9 +30,27 @@
       "changes": true,
       "gate": "timer_adder"
     },
+    "answer_departures": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_ceo"
+    },
     "answer_fleet": {
       "admin": false,
       "area": "fleets",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "apply_to_corporation": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "apply_to_tribe": {
+      "admin": false,
+      "area": "tribes",
       "changes": true,
       "gate": "mcp_member"
     },
@@ -42,11 +60,59 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "change_corporation_page": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
+    },
+    "change_corporation_reddit_post": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
+    },
+    "change_corporation_requirement": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
+    },
     "change_freight": {
       "admin": false,
       "area": "freight",
       "changes": true,
       "gate": "freight_manager"
+    },
+    "change_group_event": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "group_chief"
+    },
+    "change_group_page": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "group_chief"
+    },
+    "change_group_rank": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "group_chief"
+    },
+    "change_group_requirement": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "group_chief"
+    },
+    "change_group_rules": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "tribe_configurer"
     },
     "change_intel_records": {
       "admin": false,
@@ -72,6 +138,12 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "change_pilot_leave": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
+    },
     "change_srp_amount": {
       "admin": false,
       "area": "srp",
@@ -83,6 +155,12 @@
       "area": "structures",
       "changes": true,
       "gate": "affiliations_editor"
+    },
+    "change_tribe_chief": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "structure_manager"
     },
     "check_readiness": {
       "admin": false,
@@ -143,6 +221,18 @@
       "area": "structures",
       "changes": true,
       "gate": "place_manager"
+    },
+    "decide_tribe_application": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "group_chief"
+    },
+    "decline_corporation_application": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "application_reviewer"
     },
     "draft_post": {
       "admin": true,
@@ -360,6 +450,18 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "invite_to_group": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "group_chief"
+    },
+    "leave_or_remove_member": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "list_active_threads": {
       "admin": true,
       "area": "",
@@ -516,6 +618,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "make_alumni": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
+    },
     "plan_industry_job": {
       "admin": false,
       "area": "",
@@ -533,6 +641,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "promote_trial_member": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "trial_promoter"
     },
     "propose_doctrine": {
       "admin": false,
@@ -587,6 +701,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "refresh_corporation": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
     },
     "report_structure": {
       "admin": false,
@@ -677,6 +797,18 @@
       "area": "structures",
       "changes": true,
       "gate": "structure_viewer"
+    },
+    "track_scout_reply": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "recruitment_scout"
+    },
+    "volunteer_as_chief": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "mcp_member"
     },
     "whoami": {
       "admin": false,

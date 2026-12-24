@@ -488,9 +488,17 @@ class EveryActionTest(SimpleTestCase):
             )
             for verb, action in tool.actions.items():
                 with self.subTest(tool=tool.name, action=verb):
-                    # The other modes are a superuser's to choose.
+                    # Right away, or a request that names who approves it.
+                    # A setting's mode is a superuser's to choose.
                     if not action.setting:
-                        self.assertEqual(action.mode, rules.RIGHT_AWAY)
+                        self.assertEqual(
+                            action.mode,
+                            (
+                                rules.NEEDS_APPROVAL
+                                if action.approver is not None
+                                else rules.RIGHT_AWAY
+                            ),
+                        )
                     self.assertTrue(action.questions)
 
     def test_every_preference_has_a_plan(self):

@@ -150,10 +150,15 @@ def _defaults(function) -> dict:
     return found
 
 
-def call(user, function, **values):
-    """What the website answers this pilot, as plain data."""
+def call(user, function, *, body: dict | None = None, **values):
+    """What the website answers this pilot, as plain data. ``body`` is for
+    an endpoint that reads the request's JSON itself."""
     operation = operation_of(function)
     request = site_request(user, operation.methods[0])
+    if body is not None:
+        request.content_type = "application/json"
+        # pylint: disable-next=protected-access
+        request._body = json.dumps(body).encode()
     try:
         result = operation.view_func(
             request, **{**_defaults(function), **values}

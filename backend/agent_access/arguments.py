@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 from .refusals import FITTING_VALUE, RuleRefused
 
 
@@ -42,3 +44,12 @@ def need(args: dict, name: str, verb: str) -> str:
     if isinstance(value, str) and value.strip():
         return value
     raise misfit(f"{verb} needs {name}.")
+
+
+def told_apart(value: str) -> str:
+    """Saved text, told apart without repeating it: it can be long, and
+    people wrote it, so a preview shows it apart from `current`."""
+    if not value:
+        return "empty"
+    mark = hashlib.sha256(value.encode()).hexdigest()[:8]
+    return f"{len(value):,} characters ({mark})"
