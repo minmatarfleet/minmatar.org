@@ -1,6 +1,5 @@
 """PATCH /manage/settings - rates, location and on/off."""
 
-from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from buyback.endpoints.manage.common import (
@@ -12,6 +11,7 @@ from buyback.endpoints.manage.common import (
 )
 from buyback.models import EveBuybackSettings
 from eveonline.models import EveLocation
+from manage_hub.changes import saving
 
 PATH = "/manage/settings"
 METHOD = "patch"
@@ -51,6 +51,7 @@ def patch_manage_settings(request, payload: SettingsPatchRequest):
         changes.append("location cleared")
         settings.location = None
     if changes:
-        settings.save()
-        record_change(request.user, "Buyback settings: " + "; ".join(changes))
+        summary = "Buyback settings: " + "; ".join(changes)
+        with saving(request.user, settings, summary):
+            settings.save()
     return 200, settings_schema()

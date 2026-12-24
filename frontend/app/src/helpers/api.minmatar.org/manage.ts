@@ -1,4 +1,4 @@
-import type { ManageEntityMatch, ManageSummary } from '@dtypes/api.minmatar.org'
+import type { ManageChange, ManageChanges, ManageEntityMatch, ManageSummary } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/manage`
@@ -36,4 +36,20 @@ export async function search_manage_entities(access_token:string, kind:ManageEnt
         token: access_token,
         error: 'Error searching',
     }) ?? []
+}
+
+/** What was changed on the settings screens the user can open, newest first; `before` is the last page's `next_before`. */
+export async function get_manage_changes(access_token:string, before?:number) {
+    return await api_request<ManageChanges>(`${API_ENDPOINT}/changes${before ? `?before=${before}` : ''}`, {
+        token: access_token,
+        error: 'Error fetching the changes',
+    })
+}
+
+/** Puts back what a change changed. Throws with cause 409 and the reason when it can't be. */
+export async function undo_manage_change(access_token:string, change_id:number) {
+    return await api_request<ManageChange>(`${API_ENDPOINT}/changes/${change_id}/undo`, {
+        method: 'POST',
+        token: access_token,
+    })
 }

@@ -2941,6 +2941,9 @@ export type ManageSummary = ApiResponse<'ManageSummaryResponse'>
 export type ManageQueue = ApiResponse<'ManageQueueResponse'>
 export type ManageScreen = ApiResponse<'ManageScreenResponse'>
 export type ManageEntityMatch = ApiResponse<'ManageEntityMatchResponse'>
+export type ManageChanges = ApiResponse<'ChangesResponse'>
+export type ManageChange = ApiResponse<'ChangeResponse'>
+export type ManageChangeValue = ApiResponse<'ChangeValueResponse'>
 
 /** GET /api/campaigns/choices: each choice list with its backend `TextChoices` labels. */
 export type CampaignChoices = ApiResponse<'CampaignChoicesOut'>

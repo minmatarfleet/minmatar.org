@@ -23,7 +23,13 @@ def log_change(
     """Write the configuration log row and the site-wide audit entry."""
     if group is not None and tribe is None:
         tribe = group.tribe
-    record_audit(by, summary)
+    record_audit(
+        by,
+        summary,
+        screen="tribe_group_settings" if group is not None else "tribes",
+        tribe_group_id=group.pk if group is not None else None,
+        title=(group or tribe).name if group or tribe else "",
+    )
     return TribeConfigChange.objects.create(
         user=by,
         user_name=_user_name(by),

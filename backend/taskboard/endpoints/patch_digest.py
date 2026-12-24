@@ -2,6 +2,7 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from manage_hub.changes import saving
 from taskboard.access import can_manage_settings
 from taskboard.endpoints.get_digest import digest_row
 from taskboard.models import TaskDigestSettings
@@ -33,5 +34,6 @@ def patch_digest(request, payload: DigestSettingsPatch):
         value = getattr(payload, name)
         if value is not None:
             setattr(settings, name, value)
-    settings.save()
+    with saving(request.user, settings):
+        settings.save()
     return 200, digest_row()

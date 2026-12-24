@@ -3,6 +3,7 @@
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
+from manage_hub.changes import saving
 from srp.endpoints.programs.schemas import (
     ProgramFleetRoleResponse,
     UpdateProgramRequest,
@@ -29,5 +30,6 @@ def patch_program(request, program_id: int, payload: UpdateProgramRequest):
     if not program:
         return 404, {"detail": "Program not found"}
     program.fleet_role = payload.fleet_role
-    program.save(update_fields=["fleet_role", "updated_at"])
+    with saving(request.user, program):
+        program.save(update_fields=["fleet_role", "updated_at"])
     return {"program_id": program.id, "fleet_role": program.fleet_role}

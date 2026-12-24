@@ -6,6 +6,7 @@ from django.test import Client
 
 from app.test import TestCase
 from app.testing import make_token
+from audit.models import AuditEntry
 from eveonline.models import EveCharacter, EveCorporation
 from eveonline.tests.member_alliance import member_alliance
 
@@ -99,6 +100,18 @@ class CorporationDiscordEndpointTestCase(TestCase):
         response = self.call("delete", user=self.director_user)
         self.assertEqual(200, response.status_code)
         self.assertFalse(response.json()["exists"])
+        # Both are listed under Admin › Changes, for this corporation.
+        self.assertEqual(
+            [
+                (98726134, "Rattini Tribe: changed the Discord invite"),
+                (98726134, "Rattini Tribe: removed the Discord invite"),
+            ],
+            list(
+                AuditEntry.objects.filter(screen="corporation_settings")
+                .order_by("id")
+                .values_list("corporation_id", "summary")
+            ),
+        )
 
     @patch(
         GET_INVITE,

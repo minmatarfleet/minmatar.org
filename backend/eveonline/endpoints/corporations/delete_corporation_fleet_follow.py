@@ -1,6 +1,7 @@
 """DELETE /corporations/{corporation_id}/discord/fleet-follows/{tribe_group_id}
 - stop getting a tribe group's fleet posts in the corporation's Discord."""
 
+from audit.helpers import record_change
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.schemas import CorporationFleetFollows
@@ -9,6 +10,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.helpers.corporations.profile import load_corporation
+from manage_hub.settings_list import CORPORATION
 
 PATH = "corporations/{corporation_id}/discord/fleet-follows/{tribe_group_id}"
 METHOD = "delete"
@@ -34,4 +36,11 @@ def delete_corporation_fleet_follow(
         return 404, ErrorResponse(detail="Corporation not found")
     if not can_edit_corporation_settings(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
-    return remove_follow(corporation, tribe_group_id)
+    response = remove_follow(corporation, tribe_group_id)
+    record_change(
+        request.user,
+        f"{corporation.name}: stopped following a tribe group's fleets",
+        screen=CORPORATION,
+        corporation_id=corporation.corporation_id,
+    )
+    return response

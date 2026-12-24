@@ -19,6 +19,7 @@ from campaigns.models import (
     CampaignStatus,
     feature_field,
 )
+from manage_hub.changes import saving
 
 
 def _track_pause(campaign: Campaign, status: str, fields: list) -> None:
@@ -172,5 +173,6 @@ def patch_campaign(request, slug: str, payload: schemas.CampaignPatchRequest):
         return refused[0], {"detail": refused[1]}
     campaign.start_at = start_at
     campaign.end_at = end_at
-    campaign.save(update_fields=fields + ["start_at", "end_at"])
+    with saving(request.user, campaign):
+        campaign.save(update_fields=fields + ["start_at", "end_at"])
     return _settings(campaign)

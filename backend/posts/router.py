@@ -1,4 +1,5 @@
 from datetime import datetime
+from audit.helpers import record_change
 from html import unescape
 from typing import List
 import re
@@ -24,6 +25,7 @@ from .announce import announce_group_post
 from .authors import author_fields_for_main, post_author_fields
 from .models import EvePost, EveTag
 from groups.helpers.feature_access import can_use_feature
+from manage_hub.changes import added, saving
 from tribes.helpers.permissions import user_can_manage_group
 from tribes.helpers.publishing import (
     KIND_POST,
@@ -744,7 +746,10 @@ def create_tag(request, payload: EveTagRequest):
     error = _tag_name_error(name)
     if error:
         return 400, {"detail": error}
-    return _tag_response(EveTag.objects.create(tag=name))
+    with transaction.atomic():
+        tag = EveTag.objects.create(tag=name)
+        added(request.user, tag)
+    return _tag_response(tag)
 
 
 @router.patch(
@@ -769,7 +774,8 @@ def rename_tag(request, tag_id: int, payload: EveTagRequest):
     if error:
         return 400, {"detail": error}
     tag.tag = name
-    tag.save(update_fields=["tag"])
+    with saving(request.user, tag):
+        tag.save(update_fields=["tag"])
     return _tag_response(tag)
 
 
@@ -796,5 +802,10 @@ def merge_tag(request, tag_id: int, payload: EveTagMergeRequest):
     with transaction.atomic():
         for post in EvePost.objects.filter(tags=source):
             post.tags.add(target)
+        record_change(
+            request.user,
+            f"Post tags: merged {source.tag} into {target.tag}",
+            screen="post_tags",
+        )
         source.delete()
     return _tag_response(target)

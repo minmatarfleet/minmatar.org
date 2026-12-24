@@ -1,6 +1,6 @@
 """POST /manage/items - accept a new type."""
 
-from audit.helpers import record_change
+from django.db import transaction
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from buyback.endpoints.manage.common import (
@@ -13,6 +13,7 @@ from buyback.endpoints.manage.common import (
 )
 from buyback.models import BuybackAcceptedItem
 from eveuniverse.models import EveType
+from manage_hub.changes import added, saving
 
 PATH = "/manage/items"
 METHOD = "post"
@@ -49,12 +50,17 @@ def post_manage_item(request, payload: ItemCreateRequest):
             f"{eve_type.name} is not ore or a planetary commodity: "
             "pick its category"
         )
-    item, _ = BuybackAcceptedItem.objects.update_or_create(
-        eve_type=eve_type,
-        defaults={"category": category, "active": True},
-    )
-    record_change(
-        request.user,
-        f"Buyback item accepted: {eve_type.name} ({category})",
-    )
+    summary = f"Buyback item accepted: {eve_type.name} ({category})"
+    item = BuybackAcceptedItem.objects.filter(eve_type=eve_type).first()
+    if item is None:
+        with transaction.atomic():
+            item, _ = BuybackAcceptedItem.objects.update_or_create(
+                eve_type=eve_type,
+                defaults={"category": category, "active": True},
+            )
+            added(request.user, item, summary)
+    else:
+        item.category, item.active = category, True
+        with saving(request.user, item, summary):
+            item.save(update_fields=["category", "active"])
     return 200, item_schema(item)

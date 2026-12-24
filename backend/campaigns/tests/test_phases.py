@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
 
+from audit.models import AuditEntry
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
 
 BASE = "/api/campaigns"
@@ -66,6 +67,18 @@ class CampaignPhasesTestCase(TestCase):
             ["Overstepping", "Probing"],
         )
         self.assertEqual(settings["phase_title"], "War declared")
+        # Admin › Changes lists each of them.
+        [entry] = AuditEntry.objects.filter(screen="campaigns")
+        self.assertLessEqual(
+            {
+                "phases",
+                "phase_title",
+                "phase_description",
+                "notice_title",
+                "notice_md",
+            },
+            {row["field"] for row in entry.changes},
+        )
 
         detail = self._send("get", self.url, self.pilot).json()
         phases = detail["phases"]

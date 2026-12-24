@@ -1,6 +1,7 @@
 """PUT "/setup/discord" - the channels that announce new posts."""
 
 from app.errors import ErrorResponse
+from audit.helpers import record_change
 from authentication import AuthBearer
 from publishing import setup
 from publishing.endpoints.common import denied_setup
@@ -32,4 +33,9 @@ def put_setup_discord(request, payload: DiscordChannelsIn):
         )
     except ValueError as e:
         return 400, ErrorResponse(detail=str(e))
+    record_change(
+        request.user,
+        "Media: changed the Discord channels for new posts",
+        screen="media",
+    )
     return 200, setup.page()

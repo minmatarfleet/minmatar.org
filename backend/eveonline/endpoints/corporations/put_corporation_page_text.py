@@ -13,6 +13,7 @@ from eveonline.helpers.corporations.page_text import (
     page_text,
     save_page_text,
 )
+from manage_hub.changes import saving
 
 PATH = "corporations/{corporation_id}/page_text"
 METHOD = "put"
@@ -35,7 +36,8 @@ def put_corporation_page_text(
     if error:
         return error
     try:
-        save_page_text(corporation, payload.dict())
+        with saving(request.user, corporation):
+            save_page_text(corporation, payload.dict())
     except PageTextError as e:
         return 400, {"detail": e.code, "field": e.field, "words": e.words}
     return page_text(corporation)

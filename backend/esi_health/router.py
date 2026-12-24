@@ -31,6 +31,7 @@ from esi_health.schemas import (
     ScopeRolloutResponse,
 )
 from groups.helpers.feature_access import can_use_feature
+from manage_hub.changes import saving
 
 router = Router(tags=["ESI health"])
 
@@ -169,7 +170,8 @@ def patch_scope(request, rollout_id: int, payload: ScopeRolloutPatch):
         )
     rollout.mode = payload.mode
     rollout.updated_by = request.user
-    rollout.save()
+    with saving(request.user, rollout):
+        rollout.save()
     # pylint: disable=import-outside-toplevel
     from taskboard.tasks import sync_task_rule
 

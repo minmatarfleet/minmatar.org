@@ -1,10 +1,8 @@
 """PATCH /manage/routes/{id} - edit pricing or retire a route."""
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
 
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
 from freight.endpoints.manage.common import (
     FIELDS,
@@ -17,6 +15,7 @@ from freight.endpoints.manage.common import (
 )
 from freight.helpers.changelog import log_changes
 from freight.models import EveFreightRoute, FreightChangeLog
+from manage_hub.changes import saving
 
 PATH = "/manage/routes/{route_id}"
 METHOD = "patch"
@@ -71,7 +70,8 @@ def patch_manage_route(request, route_id: int, payload: RoutePatchRequest):
         route.full_clean()
     except ValidationError as error:
         return 400, ErrorResponse.new("; ".join(error.messages))
-    with transaction.atomic():
+    summary = f"Freight route {route}: " + "; ".join(changes)
+    with saving(request.user, route, summary):
         route.save(update_fields=updated_fields)
         log_changes(
             request.user,
@@ -79,8 +79,5 @@ def patch_manage_route(request, route_id: int, payload: RoutePatchRequest):
             str(route),
             rows,
             target_id=route.pk,
-        )
-        record_change(
-            request.user, f"Freight route {route}: " + "; ".join(changes)
         )
     return 200, route_schema(route)

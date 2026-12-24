@@ -48,5 +48,7 @@ def delete_skillset(request, skillset_id: int):
         schema = skillset_schema(skillset, [])
         name = skillset.name
         skillset.delete()
-    record_audit(request.user, f"Deleted skillset {name}")
+        record_audit(
+            request.user, f"Deleted skillset {name}", screen="skillsets"
+        )
     return schema

@@ -247,7 +247,7 @@ built on it; a new settings surface starts from it rather than a stack of collap
   changes and sticks above the page's bottom bar (`--bottom-bar-height`). A switch that posts on `change` applies at
   once and is marked `data-save-bar-ignore`. Errors show in the section and keep the bar up (`shown`).
 - **Every settings screen is in Admin's list:** `backend/manage_hub/screens.py` and `src/json/manage_screens.json`. A save keeps the old
-  value, so it can be undone ([assistant-actions.md](architecture/assistant-actions.md#what-has-to-be-true-of-a-setting-first)).
+  value, so it can be undone ([settings-changes.md](architecture/settings-changes.md)).
 - No captions explaining the UI: a row's description is for what the setting does, not how to use the page.
 
 ### Admin
@@ -270,6 +270,8 @@ Admin in the phone menu. A screen keeps its own address and gate; it renders in
 - Someone who opens any site screen sees the areas. A CEO or chief with nothing else sees their own corporation and tribe
   groups there, with their sections. The corporation and tribe group pages keep their Settings tab, and Admin shows the
   same sections.
+- **Changes** (`/admin/changes/`) lists every save on these screens with its old and new value, and Undo. The save has to
+  record it: [settings-changes.md](architecture/settings-changes.md).
 - No intro, role badge or "back" button: the list says where you are. The main action goes in the `actions` slot.
 
 ### Pages the ContentViewer can show

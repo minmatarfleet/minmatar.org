@@ -11,6 +11,7 @@ Django admin (superusers).
 
 from __future__ import annotations
 
+from audit.helpers import record_change
 from dataclasses import dataclass
 
 from django.db import transaction
@@ -163,5 +164,12 @@ def set_listed(
                 else CorporationAffiliationChange.ACTION_REMOVED
             ),
             changed_by=by,
+        )
+        # Not undone from the list: it gives and takes roles.
+        record_change(
+            by,
+            f"{corporation.name} {'added to' if listed else 'removed from'} "
+            f"{affiliation}",
+            screen="affiliation_types",
         )
     return True

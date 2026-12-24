@@ -8,6 +8,7 @@ from eveonline.endpoints.corporations.schemas import (
     CorporationPageTextError,
 )
 from eveonline.helpers.corporations.page_text import editable_corporation
+from manage_hub.changes import saving
 
 PATH = "corporations/{corporation_id}/activity_focus"
 METHOD = "put"
@@ -29,5 +30,6 @@ def put_corporation_activity_focus(
     if error:
         return error
     corporation.activity_focus = payload.activity_focus
-    corporation.save(update_fields=["activity_focus"])
+    with saving(request.user, corporation):
+        corporation.save(update_fields=["activity_focus"])
     return {"activity_focus": corporation.activity_focus}

@@ -984,6 +984,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Account/DeploymentWindow**: `frontend/app/rust/stories/features/account/DeploymentWindow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Outside The Top Ten, Someone Who Left
 - **Account/DiscordLoginNotice**: `frontend/app/rust/stories/features/account/DiscordLoginNotice.stories.ts`. Scenarios: Sign In, To Apply, Failed
 - **Account/PilotMasthead**: `frontend/app/rust/stories/features/account/PilotMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Another Pilot, On Trial
+- **Admin/AdminChanges**: `frontend/app/rust/stories/features/admin/AdminChanges.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Phone, Empty
 - **Admin/AdminList**: `frontend/app/rust/stories/features/admin/AdminList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Campaigns, With Logos
 - **Admin/AdminNav**: `frontend/app/rust/stories/features/admin/AdminNav.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Areas, Own Corporation
 - **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link

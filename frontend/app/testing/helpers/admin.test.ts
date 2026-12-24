@@ -42,13 +42,13 @@ test('leading a corporation or a tribe group is enough to open Admin', () => {
 
 test('a superuser sees the ten areas in the order of the design', () => {
     expect(areas(superuser).map((area) => area.label)).toEqual([
-        'Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site',
+        'Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site', 'Changes',
     ])
 })
 
-test('someone with one screen sees only its area, open on that screen', () => {
+test('someone with one screen sees only its area and Changes, open on that screen', () => {
     const [market, ...others] = areas(gates({ features: ['freight.manage'] }), { screen: 'freight_routes' })
-    expect(others).toEqual([])
+    expect(others.map((area) => area.id)).toEqual(['changes'])
     expect(market.active).toBe(true)
     expect(market.entries.map(({ id, href, active }) => ({ id, href, active }))).toEqual([
         { id: 'freight_routes', href: '/market/freight/routes/', active: true },
@@ -57,7 +57,7 @@ test('someone with one screen sees only its area, open on that screen', () => {
 
 test('a site screen and a corporation go in the areas together', () => {
     const list = areas(gates({ features: ['freight.manage'], led_corporations: [RATTINI] }))
-    expect(list.map((area) => area.id)).toEqual(['corporations', 'market'])
+    expect(list.map((area) => area.id)).toEqual(['corporations', 'market', 'changes'])
     expect(list[0].entries[0]).toMatchObject({ label: 'Rattini Tribe', href: '/admin/corporations/98726134/' })
 })
 
@@ -66,8 +66,8 @@ test('a CEO or chief with nothing else gets their own corporation and groups wit
         gates({ led_corporations: [RATTINI], led_tribe_groups: [CARRIERS] }),
         { corporation_id: 98726134, section: 'requirements' },
     )
-    expect(list.map((area) => area.label)).toEqual(['Rattini Tribe', 'Capitals / Carriers'])
-    expect(list.map((area) => area.active)).toEqual([true, false])
+    expect(list.map((area) => area.label)).toEqual(['Rattini Tribe', 'Capitals / Carriers', 'Changes'])
+    expect(list.map((area) => area.active)).toEqual([true, false, false])
     expect(has_own_nav(gates({ led_corporations: [RATTINI] }))).toBe(true)
     expect(has_own_nav(superuser)).toBe(false)
     expect(list[0].entries.filter((entry) => entry.active).map((entry) => entry.href)).toEqual([
@@ -92,4 +92,10 @@ test('settings screens count as Admin at their own address, and pages beside the
 test('a superuser gets the tribe groups they are a chief of under Tribes', () => {
     const tribes = areas(gates({ is_superuser: true, gate_source: 'legacy', led_tribe_groups: [CARRIERS] }), { tribe_group_id: 12 })[1]
     expect(tribes.entries[0]).toMatchObject({ label: 'Capitals / Carriers', href: '/admin/tribes/3/12/', active: true })
+})
+
+test('Changes is last, and lit only when it is open', () => {
+    const last = (current = {}) => areas(gates({ led_tribe_groups: [CARRIERS] }), current).at(-1)
+    expect(last()).toMatchObject({ id: 'changes', href: '/admin/changes/', active: false, apart: true })
+    expect(last({ changes: true })?.active).toBe(true)
 })

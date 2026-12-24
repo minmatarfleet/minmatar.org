@@ -1,0 +1,34 @@
+---
+// no-error-refetch: one press of Undo; a refusal or a failure is said in the row it swaps back into.
+// POST ?id= puts a change back, then answers with what the row says instead of its button.
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { undo_manage_change } from '@helpers/api.minmatar.org/manage'
+
+import AdminChangeUndo from '@components/blocks/admin/AdminChangeUndo.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const change_id = parseInt(Astro.url.searchParams.get('id') ?? '')
+if (Astro.request.method !== 'POST' || !change_id) return HTTP_400_Bad_Request()
+
+const what = String((await Astro.request.formData()).get('what') ?? '')
+
+let undone = false
+let can_undo = false
+let error: string | undefined
+try {
+    undone = Boolean((await undo_manage_change(auth_token, change_id))?.id)
+} catch (failure) {
+    // 409: it moved since, or someone else put it back. The backend says which, and trying again won't help.
+    const refused = failure instanceof Error && failure.cause === 409
+    error = refused ? (failure as Error).message : t('admin.change_undo_failed')
+    can_undo = !refused
+}
+---
+
+<AdminChangeUndo change_id={change_id} what={what} can_undo={can_undo} undone={undone} error={error} />

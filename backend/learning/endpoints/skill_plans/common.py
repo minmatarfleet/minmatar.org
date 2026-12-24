@@ -85,6 +85,7 @@ def put_link(user, plan, kind, *, doctrine=None, fitting=None):
         user,
         f"Linked skillset {plan.name} to "
         f"{'doctrine' if doctrine else 'fitting'} {where} ({kind})",
+        screen="skillsets",
     )
     return link
 
@@ -95,5 +96,6 @@ def drop_link(user, link: SkillPlanLink) -> None:
         user,
         f"Unlinked skillset {link.plan.name} from {target.name} "
         f"({link.kind})",
+        screen="skillsets",
     )
     link.delete()
