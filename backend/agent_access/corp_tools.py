@@ -5,8 +5,7 @@ Who gets them is decided by the gates here, through `pilot.authorize()`:
 - Alliance executors (the CEO of FL33T's or BUILD's executor corporation, as
   ESI last said) see every member corporation and any one's members.
 - CEOs and directors see their own corporation: members, trials, leave and
-  applications. The site's own rules decide what a row shows
-  (`can_view_member_characters`, `can_view_member_economics`).
+  applications. A member's row is the Members tab's own (`member_rows`).
 - Superusers pass every gate, as they do on the site.
 
 A tool's `corporation_id` is checked against the corporations the pilot may
@@ -21,8 +20,7 @@ from django.utils import timezone
 from alliance.helpers.hygiene import current_trial_rows
 from alliance.helpers.trial_report import latest_payload
 from eveonline.endpoints.corporations.get_corp_member_details import (
-    corporation_members,
-    member_details,
+    member_rows,
 )
 from eveonline.helpers.alliances import member_corporations
 from eveonline.helpers.characters.identity import (
@@ -32,12 +30,9 @@ from eveonline.helpers.corporations.applications import (
     outstanding_applications,
 )
 from eveonline.helpers.corporations.permissions import (
-    can_view_member_characters,
-    can_view_member_economics,
     led_member_corporations,
     user_is_executor_ceo,
 )
-from eveonline.helpers.corporations.stats_cache import corporation_stats
 from eveonline.models import EveCharacter, EveCorporation
 from groups.models import UserCommunityStatus
 
@@ -132,12 +127,7 @@ def list_corporations(user) -> dict:
 
 
 def list_members(user, corporation: EveCorporation) -> dict:
-    rows = member_details(
-        corporation_members(corporation),
-        reveal_characters=can_view_member_characters(user, corporation),
-        stats=corporation_stats(corporation.corporation_id),
-        reveal_economics=can_view_member_economics(user, corporation),
-    )
+    rows = member_rows(user, corporation)
     return {
         "corporation": _corporation_ref(corporation),
         "members": [

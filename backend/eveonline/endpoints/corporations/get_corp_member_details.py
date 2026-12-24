@@ -56,20 +56,7 @@ def get_corp_member_details(request, corporation_id: int):
         return 404, ErrorResponse(detail="Corporation not found")
     if not can_view_corporation_members(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
-    members = corporation_members(corporation)
-    rows = member_details(
-        members,
-        reveal_characters=can_view_member_characters(
-            request.user, corporation
-        ),
-        stats=corporation_stats(corporation.corporation_id),
-        reveal_economics=can_view_member_economics(request.user, corporation),
-    )
-    if can_lead(request.user, corporation):
-        with_history = members_with_history(members)
-        for row in rows:
-            row.has_alliance_history = row.character_id in with_history
-    return rows
+    return member_rows(request.user, corporation)
 
 
 @router.get(
@@ -114,6 +101,23 @@ def get_corp_member_access(request, corporation_id: int):
         ),
         "activity_focus": corporation.activity_focus,
     }
+
+
+def member_rows(user, corporation) -> list[CorporationMemberDetails]:
+    """The Members tab's rows as this user sees them. Whoever calls it has
+    checked that they may see the roster."""
+    members = corporation_members(corporation)
+    rows = member_details(
+        members,
+        reveal_characters=can_view_member_characters(user, corporation),
+        stats=corporation_stats(corporation.corporation_id),
+        reveal_economics=can_view_member_economics(user, corporation),
+    )
+    if can_lead(user, corporation):
+        with_history = members_with_history(members)
+        for row in rows:
+            row.has_alliance_history = row.character_id in with_history
+    return rows
 
 
 # EveCharacter rows carry large JSON columns; load only what the roster uses.
