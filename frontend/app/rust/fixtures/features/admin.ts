@@ -96,6 +96,27 @@ export const admin_request: ManageRequest = {
     changes: [route(11, 'Jita → Rens', 300), route(12, 'Jita → Hek', 310, 300), route(13, 'Jita → Dodixie', 200)],
 }
 
+/** A one-off action that the pilot who asked approves: its values are sentences. */
+export const admin_request_one_off: ManageRequest = {
+    ...admin_request,
+    screen: 'area_tribes',
+    count: 1,
+    title: 'Mining: fleet on Saturday',
+    can_withdraw: true,
+    changes: [{
+        id: 21,
+        title: 'Mining: fleet on Saturday',
+        now: '2026-08-15 at 18:00 EVE time, 90 minutes',
+        asked_from: '2026-08-15 at 18:00 EVE time, 90 minutes',
+        new: '2026-08-15 at 20:00 EVE time, 90 minutes.\nBring a Retriever or a Porpoise. New miners get a ship on the grid.',
+        unit: 'text',
+        exists: true,
+        hidden: false,
+        outcome: 'asked',
+        why: { reason: 'Half the group can only make it after 20:00.', answers: ['Did the pilot agree to the new time? Yes, 20:00.'], evidence: [], effect: [], warning: '' },
+    }],
+}
+
 /** What the assistant gave for a price: the second is a bigger step than usual. */
 const why = (step = '') => ({
     reason: 'Fuel went up 12% in two weeks, and haulers skip these contracts.',

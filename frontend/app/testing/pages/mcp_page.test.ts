@@ -16,7 +16,7 @@ const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean, a
 
 // The gates every member passes once the areas are switched on. Every alliance
 // pilot may schedule a fleet (fleets.create).
-const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'affiliations_viewer', 'fleet_scheduler', 'fleet_commander']
+const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'affiliations_viewer', 'timer_adder', 'structure_viewer', 'intel_sharer', 'fleet_scheduler', 'fleet_commander']
 
 // The gates each role passes (backend/agent_access/pilot.py, "Gates").
 const PASSES: Record<McpPersona, string[]> = {
@@ -26,9 +26,10 @@ const PASSES: Record<McpPersona, string[]> = {
     proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
-    pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager'],
+    recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper'],
+    pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'place_manager'],
     market: [...MEMBER, 'market_manager'],
-    superuser: [...MEMBER, 'superuser', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {
@@ -60,7 +61,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'Price managers', 'Superusers']) {
+        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'FCs and Recon', 'Price managers', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })

@@ -68,6 +68,7 @@ from fleets.endpoints.fleet.get_fleet_refits import get_fleet_refits
 from fleets.endpoints.fleet.get_fleet_role_volunteers import (
     get_fleet_role_volunteers,
 )
+from fleets.endpoints.fleet.get_fleet_scouting import get_fleet_scouting
 from fleets.endpoints.fleet.get_fleet_ship_volunteers import (
     get_fleet_ship_volunteers,
 )
@@ -108,7 +109,10 @@ from industry.endpoints.products.get_product_insights import (
 )
 from industry.endpoints.products.get_products import get_products
 from intel import router as intel
+from intel.endpoints.affiliations.get_bloc import get_bloc
+from intel.endpoints.affiliations.get_blocs import get_blocs
 from intel.endpoints.affiliations.get_entity import get_entity
+from intel.endpoints.affiliations.get_review import get_affiliation_review
 from intel.endpoints.capitals.get_targets import get_targets
 from intel.endpoints.standings.get_group import get_standing_group
 from intel.endpoints.standings.get_search import get_standing_search
@@ -696,7 +700,8 @@ READ_TOOLS = (
         "and what each place is good for), place (one, with rigs and "
         "taxes), stagings (home and deployments), known (structures in "
         "space, ours and others'), our_fuel (our structures and when fuel "
-        "runs out), moons.",
+        "runs out), moons, suggestions (structures and fees that wait for a "
+        "Freighters chief, for those chiefs).",
         {
             "places": Section(places.list_locations),
             "place": Section(places.get_location),
@@ -704,6 +709,9 @@ READ_TOOLS = (
             "known": Section(universe.list_structures),
             "our_fuel": Section(structures.get_structures),
             "moons": Section(universe.list_moons, names={"search": "q"}),
+            "suggestions": Section(
+                places.get_manage, without=("attention", "locations")
+            ),
         },
         {
             "location_id": _id("The place, from the places section."),
@@ -733,12 +741,18 @@ READ_TOOLS = (
         "Intel. Sections: recent (default: reports and pings of the last "
         "hours), report (one scan or Local list), who (a character, "
         "corporation or alliance: side, bloc and who they fly with), "
-        "capitals (alliances whose capitals we track).",
+        "capitals (alliances whose capitals we track), scouting (what a "
+        "fleet's FC asked Recon to watch), and for the intel team blocs, bloc "
+        "(one, with its groups) and review (links to decide on).",
         {
             "recent": Section(intel.get_recent),
             "report": Section(intel.get_report),
             "who": Section(get_entity),
             "capitals": Section(get_targets),
+            "scouting": Section(get_fleet_scouting),
+            "blocs": Section(get_blocs),
+            "bloc": Section(get_bloc),
+            "review": Section(get_affiliation_review),
         },
         {
             "report_id": _text("The report, from the recent section.", 64),
@@ -746,6 +760,8 @@ READ_TOOLS = (
                 "What eve_id is.", "character", "corporation", "alliance"
             ),
             "eve_id": _id("Their EVE id."),
+            "fleet_id": _id("For scouting: the fleet."),
+            "bloc_id": _id("For bloc: from the blocs section."),
         },
     ),
     ReadTool(

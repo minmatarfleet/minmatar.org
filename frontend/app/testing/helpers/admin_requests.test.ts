@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ago, assistant_areas, request_by, request_path, request_title, request_values, shared_reason, ticked_changes } from '@helpers/admin_requests'
-import { admin_assistant_actions, admin_request, admin_request_explained, admin_requests } from '../../rust/fixtures/features/admin'
+import { admin_assistant_actions, admin_request, admin_request_explained, admin_request_one_off, admin_requests } from '../../rust/fixtures/features/admin'
 import { i18n } from '@helpers/i18n'
 
 const { t } = i18n(new URL('https://my.minmatar.org/admin/approve/'))
@@ -55,6 +55,17 @@ describe('admin requests', () => {
         // Shares of one read as percentages.
         expect(request_values({ ...admin_request.changes[0], unit: '%', now: '0.80', asked_from: 0.8, new: 0.755 }, t, 'en'))
             .toEqual({ now: '80%', new: '75.5%', unit: '', was: '' })
+    })
+
+    it('shows the sentences of a one-off action as they are', () => {
+        const [change] = admin_request_one_off.changes
+        const values = request_values(change, t, 'en')
+        // It starts with a date, which a setting's value would show as a day.
+        expect(values.now).toBe('2026-08-15 at 18:00 EVE time, 90 minutes')
+        expect(values.new).toBe(change.new)
+        expect(values.unit).toBe('')
+        expect(values.was).toBe('')
+        expect(request_title(admin_request_one_off, t)).toBe('Tribes, Mining: fleet on Saturday')
     })
 
     it('posts only what is ticked, with the value the page showed', () => {

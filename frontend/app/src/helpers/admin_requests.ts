@@ -44,15 +44,19 @@ export function shared_reason(request: Pick<ManageRequest, 'changes'>): string {
     return reasons.size === 1 ? [...reasons][0] : ''
 }
 
+/** The unit of a one-off action, such as cancelling an event: its values are sentences, not a setting's value. */
+export const WORDS = 'text'
+
 /** One change's values as a person reads them. `was` only when the value moved since it was asked for. */
 export function request_values(change: ManageRequestChange, t: Translate, lang: string) {
     // A percentage is stored as a share of one, or as a whole number.
     const scale = { '%': 100, 'whole %': 1 }[change.unit]
-    const text = (value: unknown) => scale && value !== null && value !== undefined
+    // Sentences stay as they are: one that starts with a date isn't a date.
+    const text = (value: unknown) => change.unit === WORDS && value ? String(value) : scale && value !== null && value !== undefined
         ? `${value_text(Math.round(Number(value) * scale * 100) / 100, null, t, lang)}%`
         : value_text(value, null, t, lang)
     const [now, asked_from] = [text(change.now), text(change.asked_from)]
-    return { now, new: text(change.new), unit: scale ? '' : change.unit, was: now === asked_from ? '' : asked_from }
+    return { now, new: text(change.new), unit: scale || change.unit === WORDS ? '' : change.unit, was: now === asked_from ? '' : asked_from }
 }
 
 /** The changes a posted form ticked, each with the value its page showed. */
