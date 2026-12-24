@@ -69,14 +69,18 @@ export function parse_group_ref(value: string): Group | null {
 export const other_groups = (record: Pick<IntelRecord, 'groups'>, group: { kind: string, id: number }) =>
     record.groups.filter((other) => group_ref(other) !== group_ref(group))
 
+/** "Dec 27", with the year when it isn't this one. */
+const last_day = (until: string, lang: string): string =>
+    eve_day_short(lang, until, { year: !until.startsWith(String(new Date().getUTCFullYear())) })
+
 export const until_line = (until: string | null, t: Translate, lang: string): string =>
-    until ? t('intel.standings.until').replace('~DAY', eve_day_short(lang, until)) : t('intel.standings.no_end')
+    until ? t('intel.standings.until').replace('~DAY', last_day(until, lang)) : t('intel.standings.no_end')
 
 /** "Non-aggression pact until Dec 27", one after the other. */
 export const agreements_line = (agreements: IntelStandingGroup['agreements'], t: Translate, lang: string): string =>
     agreements.map(({ agreement, until }) => {
         const name = t(t_key('intel.standings.agreement.', agreement === 'other' ? 'other_line' : agreement))
-        return until ? t('intel.standings.agreement_until').replace('~KIND', name).replace('~DAY', eve_day_short(lang, until)) : name
+        return until ? t('intel.standings.agreement_until').replace('~KIND', name).replace('~DAY', last_day(until, lang)) : name
     }).join(', ')
 
 /** The one line under a group's name: where they stage. */

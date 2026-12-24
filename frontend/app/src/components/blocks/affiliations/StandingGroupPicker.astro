@@ -29,10 +29,18 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             if (!this.groups.some((group) => group.value === value)) this.groups.push({ value, label, icon: data.icon })
             const search = $root.querySelector('[role=combobox]')
             search.value = ''
+            search.setCustomValidity('')
             search.focus()
         },
+        remove(value) {
+            this.groups = this.groups.filter((group) => group.value !== value)
+            $root.querySelector('[role=combobox]').focus()
+        },
+        // A name typed but not picked would be left out without a word.
+        typed(search) { search.setCustomValidity(search.value.trim() ? ${JSON.stringify(t('intel.standings.field.groups_pick'))} : '') },
     }`}
     x-on:combobox:select="add($event.detail)"
+    x-on:input="typed($event.target)"
 >
     <Combobox
         id={id}
@@ -52,7 +60,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <input type="hidden" name="groups" x-bind:value="group.value" />
                 <StylessButton
                     type="button"
-                    x-on:click="groups = groups.filter((other) => other.value !== group.value)"
+                    x-on:click="remove(group.value)"
                     x-bind:aria-label={`${JSON.stringify(t('intel.standings.remove_named'))}.replace('~NAME', () => group.label)`}
                 >
                     <span aria-hidden="true">×</span>

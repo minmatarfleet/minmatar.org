@@ -63,23 +63,48 @@ def blue_warning(
     ).first()
     if contacts is None:
         return None
-    blue = _is_blue(entity, contacts.standings)
+    blue = _is_blue(entity, contacts)
     wanted = [r for r in agreements if r.blue]
     if any(ended_on(r) is None for r in wanted):
-        return None if blue else {"state": "not_blue", "ended_on": None}
+        if blue is False:
+            return {"state": "not_blue", "ended_on": None}
+        return None
     ended = [day for r in wanted if (day := ended_on(r))]
-    if not (blue and ended) or _blue_anyway(entity):
+    # Blue through its alliance isn't left over from this agreement.
+    own = contacts.standings.get(f"{entity.kind}:{entity.eve_id}", 0) > 0
+    if not (own and ended) or _blue_anyway(entity):
         return None
     return {"state": "still_blue", "ended_on": max(ended)}
 
 
-def _is_blue(entity: IntelEntity, standings: dict) -> bool:
-    """Blue by its own contact, else by its alliance's."""
-    own = standings.get(f"{entity.kind}:{entity.eve_id}")
+def _is_blue(entity: IntelEntity, contacts: IntelContactList) -> bool | None:
+    """Blue by its own contact, else by its alliance's; None when we don't
+    know which alliance it is in."""
+    own = contacts.standings.get(f"{entity.kind}:{entity.eve_id}")
     if own is None and entity.kind == IntelEntity.Kind.CORPORATION:
-        history = entity.alliance_history or [{}]
-        own = standings.get(f"alliance:{history[0].get('alliance_id')}")
+        if str(entity.eve_id) not in contacts.alliances:
+            return None
+        alliance_id = contacts.alliances[str(entity.eve_id)]
+        own = contacts.standings.get(f"alliance:{alliance_id}")
     return (own or 0) > 0
+
+
+def _alliances_of(records) -> dict[str, int | None]:
+    """The alliance each corporation in ``records`` is in now. One that EVE
+    doesn't answer for is left out."""
+    found = {}
+    corporations = {
+        group.eve_id
+        for record in records
+        if ended_on(record) is None
+        for group in groups_in(record)
+        if group.kind == IntelEntity.Kind.CORPORATION
+    }
+    for corporation_id in sorted(corporations):
+        response = EsiClient(None).get_corporation(corporation_id)
+        if response.success():
+            found[str(corporation_id)] = response.results().get("alliance_id")
+    return found
 
 
 def _blue_anyway(entity: IntelEntity) -> bool:
@@ -114,9 +139,12 @@ def _contact_readers() -> list[int]:
 def read_contacts(now: datetime | None = None) -> str:
     """Store who the alliance has set blue. Asks EVE for nothing while no
     agreement says that anyone should be."""
-    if not IntelRecord.objects.filter(
-        kind=IntelRecord.Kind.AGREEMENT, blue=True
-    ).exists():
+    wanted = list(
+        IntelRecord.objects.filter(kind=IntelRecord.Kind.AGREEMENT, blue=True)
+        .select_related("entity")
+        .prefetch_related("parties")
+    )
+    if not wanted:
         return "not needed"
     readers = _contact_readers()
     if not readers:
@@ -130,6 +158,7 @@ def read_contacts(now: datetime | None = None) -> str:
                 alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
                 defaults={
                     "read_at": now or timezone.now(),
+                    "alliances": _alliances_of(wanted),
                     "standings": {
                         f"{row['contact_type']}:{row['contact_id']}": row[
                             "standing"

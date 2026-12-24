@@ -20,6 +20,7 @@ const { records, group, can_edit, standing, url } = Astro.props
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
+import { semantic_list } from '@helpers/array'
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { eve_day_short } from '@helpers/date'
 import { intel_entity_image } from '@helpers/intel_affiliations'
@@ -27,7 +28,11 @@ import { other_groups, until_line } from '@helpers/intel_standings'
 
 const active = records.filter((record) => !record.ended_on)
 const ended = records.filter((record) => record.ended_on).sort((a, b) => b.ended_on!.localeCompare(a.ended_on!))
-const title = (record: IntelRecord) => t(t_key('intel.standings.agreement.', record.agreement))
+const title = (record: IntelRecord) => t(t_key('intel.standings.agreement.', record.agreement === 'other' ? 'other_line' : record.agreement))
+const details = (record: IntelRecord) => [
+    record.blue ? t('intel.standings.agreed_blue') : '',
+    record.agreed_with ? t('intel.standings.agreed_with').replace('~NAME', () => record.agreed_with) : '',
+].filter(Boolean).join('. ')
 
 import Button from '@components/blocks/Button.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
@@ -48,7 +53,12 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                             <li>
                                 <strong>{title(record)}</strong>
                                 <span>{record.text}</span>
+                                {other_groups(record, group).length > 0 && <span>{t('intel.standings.agreed_groups').replace('~GROUPS', () => semantic_list(lang, other_groups(record, group).map((other) => other.name)))}</span>}
+                                {details(record) && <small>{details(record)}</small>}
                                 <small>{t('intel.standings.ended_on').replace('~DAY', eve_day_short(lang, record.ended_on!, { year: true }))}</small>
+                                {record.audience !== 'alliance' &&
+                                    <small class="[ standing-ended__audience ]"><LockIcon aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
+                                }
                                 {can_edit &&
                                     <Button
                                         type="button"
@@ -58,9 +68,9 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                                         hx-post={url}
                                         hx-target="#standing-group"
                                         hx-swap="outerHTML settle:0ms"
-                                        hx-vals={JSON.stringify({ action: 'delete', record_id: record.id })}
+                                        hx-vals={JSON.stringify({ action: 'delete', record_id: record.id, error_id: 'standing-ended-error' })}
                                         hx-disabled-elt="this"
-                                        {...{ 'x-on:htmx:after-request': '$event.detail.successful && close_dialog()' }}
+                                        {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && close_dialog()" }}
                                         {...destructive_confirm_attributes({
                                             action_label: t('intel.standings.remove'),
                                             target: title(record),
@@ -74,6 +84,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                             </li>
                         ))}
                     </ul>
+                    <p id="standing-ended-error" class="[ standing-ended__error ]" role="alert"></p>
                 </div>
             </DialogButton>
         }
@@ -83,12 +94,17 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
             {active.map((record) => (
                 <li>
                     <strong>{title(record)}</strong>
-                    <p>{record.text}</p>
-                    <span class="[ standing-agreements__groups ]">
-                        {other_groups(record, group).map((other) => (
-                            <img src={intel_entity_image(other.kind, other.id, 64)} alt={other.name} title={other.name} width="28" height="28" loading="lazy" />
-                        ))}
-                    </span>
+                    <div>
+                        <p>{record.text}</p>
+                        {details(record) && <small>{details(record)}</small>}
+                    </div>
+                    {other_groups(record, group).length > 0 &&
+                        <span class="[ standing-agreements__groups ]">
+                            {other_groups(record, group).map((other) => (
+                                <img src={intel_entity_image(other.kind, other.id, 64)} alt={other.name} title={other.name} width="28" height="28" loading="lazy" />
+                            ))}
+                        </span>
+                    }
                     <span class="[ standing-agreements__until ]">
                         {until_line(record.until, t, lang)}
                         {record.audience !== 'alliance' &&
@@ -136,6 +152,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
 
         li + li { border-top: 1px solid var(--border-color); }
         strong { color: var(--highlight); }
+        div > small { color: var(--neutral-400); }
 
         p {
             margin: 0;
@@ -152,6 +169,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
     }
 
     .standing-agreements__until {
+        grid-column: 4;
         display: flex;
         flex-direction: column;
         color: var(--highlight);
@@ -188,6 +206,17 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
 
         strong { color: var(--highlight); }
         small { color: var(--neutral-400); }
+
+        .standing-ended__audience {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3xs);
+        }
+    }
+
+    .standing-ended__error {
+        margin: 0;
+        color: var(--fleet-red-300);
     }
 
     @media (max-width: 48rem) {
@@ -201,8 +230,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                 padding: var(--space-s) 0;
             }
 
-            :is(strong, p) { flex: 1 0 100%; }
-            .standing-agreements__groups:empty { display: none; }
+            li > :is(strong, div) { flex: 1 0 100%; }
 
             .standing-agreements__until {
                 flex: 1;

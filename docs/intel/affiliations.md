@@ -81,7 +81,7 @@ An agreement is a record with one or more groups (`IntelRecord.entity` and `part
   agreement says a group should be blue. It uses a pilot of ours who granted `esi-alliances.read_contacts.v1` (Executor), the executor
   corporation's first.
 - Editors get a warning on a group's page: **Not blue in EVE** when an agreement they see says so and our contacts don't, **Still blue in
-  EVE** when that agreement ended. A corporation without a contact of its own counts as blue with its alliance. No warning for a friend who
+  EVE** when that agreement ended. A corporation without a contact of its own is blue with its alliance, which the task asks EVE for. No warning for a friend who
   stays blue, when an agreement the viewer can't see keeps them blue, or when the contacts are older than six hours.
 
 ### What they probably own, and where they fight

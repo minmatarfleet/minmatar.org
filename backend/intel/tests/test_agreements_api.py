@@ -5,7 +5,10 @@ from unittest.mock import patch
 
 from django.utils import timezone
 
+from esi.models import Scope, Token
+
 from eveonline.client import EsiResponse
+from eveonline.models import EveAlliance, EveCharacter
 from intel.models import (
     IntelContactList,
     IntelEntity,
@@ -206,14 +209,23 @@ class BlueInEveTests(AgreementsTestCase):
         self.assertIsNone(self.warning())
 
     def test_a_corporation_is_blue_with_its_alliance(self):
-        corporation = IntelEntity(
+        corporation = IntelEntity.objects.create(
             kind="corporation",
             eve_id=98000001,
-            alliance_history=[{"alliance_id": FOE}],
         )
         agreed = [IntelRecord(kind="agreement", blue=True)]
         self.contacts(alliance_99000001=5.0)
+        self.assertIsNone(
+            agreements.blue_warning(corporation, agreed), "alliance unknown"
+        )
+        IntelContactList.objects.update(alliances={"98000001": FOE})
         self.assertIsNone(agreements.blue_warning(corporation, agreed))
+        # Its alliance is blue for its own reasons, not left over from ours.
+        ended = [IntelRecord(kind="agreement", blue=True, until="2026-01-01")]
+        ended[0].until = self.today - timedelta(days=1)
+        self.assertIsNone(agreements.blue_warning(corporation, ended))
+        IntelContactList.objects.update(alliances={"98000001": None})
+        self.assertIsNotNone(agreements.blue_warning(corporation, agreed))
         self.contacts(alliance_99000001=5.0, corporation_98000001=-5.0)
         self.assertIsNotNone(agreements.blue_warning(corporation, agreed))
 
@@ -246,6 +258,46 @@ class ReadContactsTests(AgreementsTestCase):
         self.assertEqual(
             IntelContactList.objects.get().standings, {f"alliance:{FOE}": 5.0}
         )
+
+    def test_the_executor_corporation_reads_first_and_only_with_the_scope(
+        self,
+    ):
+        EveAlliance.objects.create(
+            alliance_id=ALLIANCE, name="Us", executor_corporation_id=20
+        )
+        scope, _ = Scope.objects.get_or_create(name=agreements.CONTACTS_SCOPE)
+        for number, corporation_id, alliance_id, scoped in (
+            (1, 10, ALLIANCE, True),
+            (2, 20, ALLIANCE, True),
+            (3, 20, ALLIANCE, False),
+            (4, 20, FOE, True),
+        ):
+            token = Token.objects.create(character_id=number)
+            if scoped:
+                token.scopes.add(scope)
+            EveCharacter.objects.create(
+                character_id=number,
+                character_name=f"P{number}",
+                corporation_id=corporation_id,
+                alliance_id=alliance_id,
+                token=token,
+            )
+        # pylint: disable-next=protected-access
+        self.assertEqual(agreements._contact_readers(), [2, 1])
+
+    def test_a_corporations_alliance_is_read_with_the_contacts(self):
+        corporation = IntelEntity.objects.create(
+            kind="corporation", eve_id=98000001, name="Foe Holding"
+        )
+        self.saved()
+        IntelRecord.objects.get().parties.add(corporation)
+        with patch.object(agreements, "EsiClient") as client:
+            client.return_value.get_corporation.return_value = EsiResponse(
+                200, {"alliance_id": FOE}
+            )
+            # pylint: disable-next=protected-access
+            found = agreements._alliances_of(IntelRecord.objects.all())
+        self.assertEqual(found, {"98000001": FOE})
 
     def test_a_failure_keeps_what_was_read(self):
         self.saved()

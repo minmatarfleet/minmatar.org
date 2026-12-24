@@ -391,6 +391,9 @@ class IntelContactList(models.Model):
     read_at = models.DateTimeField()
     # {"alliance:99000001": 10.0, "corporation:98000001": -5.0}
     standings = models.JSONField(default=dict, blank=True)
+    # {"98000001": 99000001}: corporations in an agreement, and the alliance
+    # they are in (None for no alliance).
+    alliances = models.JSONField(default=dict, blank=True)
 
     def __str__(self) -> str:
         return f"Contacts of {self.alliance_id}"
@@ -453,12 +456,18 @@ class IntelRecord(MinmatarSoftDeleteModel):
         IntelEntity, blank=True, related_name="shared_records"
     )
     agreement = models.CharField(
-        max_length=20, choices=Agreement.choices, blank=True, default=""
+        max_length=20,
+        choices=Agreement.choices,
+        blank=True,
+        default="",
+        db_default="",
     )
-    blue = models.BooleanField(default=False)
+    blue = models.BooleanField(default=False, db_default=False)
     until = models.DateField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
-    agreed_with = models.CharField(max_length=100, blank=True, default="")
+    agreed_with = models.CharField(
+        max_length=100, blank=True, default="", db_default=""
+    )
     # Notes, and what was agreed.
     text = models.TextField(blank=True, default="")
     # Contacts: their pilot, what they do, and who on our side talks to them.

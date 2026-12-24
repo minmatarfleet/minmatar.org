@@ -24,6 +24,8 @@ const { t } = i18n(Astro.url)
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { AGREEMENTS, PURPOSES, STRUCTURE_TYPES, default_audience, other_groups, ships_text } from '@helpers/intel_standings'
 
+// EVE's day, not the browser's: a last day of today must stay in the field.
+const eve_today = new Date().toISOString().slice(0, 10)
 const id = `record-${record?.id ?? 'new'}-${kind}`
 const placed = kind === 'structure' || kind === 'staging' || kind === 'ship_cache'
 const system = record?.system_id ? { system_id: record.system_id, system_name: record.system_name } : null
@@ -124,7 +126,7 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         <div class="[ standing-form__pair ]">
             <label>
                 <span>{t('intel.standings.field.until')}</span>
-                <FlatPicker name="until" autocomplete="off" value={record?.until ?? ''} placeholder={t('intel.standings.no_end')} options={{ minDate: 'today', dateFormat: 'Y-m-d', allowInput: true } as any} />
+                <FlatPicker name="until" autocomplete="off" value={record?.until ?? ''} placeholder={t('intel.standings.no_end')} options={{ minDate: eve_today, allowInvalidPreload: true, dateFormat: 'Y-m-d', allowInput: true } as any} />
             </label>
             <label>
                 <span>{t('intel.standings.field.agreed_with')}</span>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n } from '@helpers/i18n'
 import {
@@ -173,6 +173,9 @@ describe('recommendations', () => {
 })
 
 describe('agreements', () => {
+    beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-24T02:00:00Z') }) })
+    afterEach(() => { vi.useRealTimers() })
+
     it('are the line on the card, with the last day of each', () => {
         expect(agreements_line([], t, 'en')).toBe('')
         expect(agreements_line([
@@ -181,6 +184,7 @@ describe('agreements', () => {
             { agreement: 'other', until: null },
         ], t, 'en')).toBe('Non-aggression pact until Dec 27, Non-interference, Agreement')
         expect(until_line(null, t, 'en')).toBe('No end date')
+        expect(until_line('2027-01-03', t, 'en')).toBe('Until Jan 3, 2027')
     })
 
     it('names and explains every kind', () => {

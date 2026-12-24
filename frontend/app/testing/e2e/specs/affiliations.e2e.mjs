@@ -18,6 +18,16 @@ const fits = async (page) =>
     page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth + 1, null, { timeout: 3000 })
         .catch(() => assert.fail('the page overflows sideways'))
 
+// A tab that doesn't fit the row on a phone is in its More menu.
+const open_tab = async (group, name) => {
+    const tab = group.getByRole('tab', { name })
+    const more = group.getByRole('button', { name: 'More sections' })
+    await tab.or(more).first().waitFor()
+    if (await tab.count()) return tab.click()
+    await more.click()
+    await group.page().locator('.action-menu__list a').filter({ hasText: name, visible: true }).click()
+}
+
 const pick_system = async (dialog, name) => {
     await dialog.getByRole('combobox', { name: 'System' }).fill(name)
     await dialog.getByRole('option', { name: new RegExp(name) }).first().click()
@@ -100,9 +110,9 @@ for (const width of ['desktop', 'phone']) {
         const panel = group.getByRole('tabpanel', { name: 'Recommendations' })
         await panel.getByRole('button', { name: 'Confirm Metenox Moon Drill, Lamaa' }).click()
         await panel.getByText('Metenox Moon Drill in Lamaa added to Structures').waitFor()
-        await group.getByRole('tab', { name: 'Structures' }).click()
+        await open_tab(group, 'Structures')
         await group.getByText('VII, moon 4').filter({ visible: true }).waitFor()
-        await group.getByRole('tab', { name: 'Overview' }).click()
+        await open_tab(group, 'Overview')
         await group.getByRole('link', { name: 'All 1' }).click()
         await panel.getByRole('button', { name: /^Undo/ }).click()
         await open.waitFor()
@@ -124,7 +134,11 @@ for (const width of ['desktop', 'phone']) {
         await dialog.getByRole('radio', { name: 'Non-interference' }).check()
         await dialog.getByRole('textbox', { name: 'What we agreed' }).fill('We stay out of each other\'s fights in Huola.')
         await dialog.getByRole('combobox', { name: 'Other groups in it' }).fill('Harbor')
-        await dialog.getByRole('option', { name: 'Harbor Lights' }).click()
+        const option = dialog.getByRole('option', { name: 'Harbor Lights' })
+        await option.waitFor()
+        // Typed but not picked: the form says so instead of leaving the group out.
+        assert.equal(await dialog.getByRole('combobox', { name: 'Other groups in it' }).evaluate((field) => field.validationMessage), 'Pick the group from the list, or clear this.')
+        await option.click()
         await dialog.getByRole('button', { name: 'Remove Harbor Lights' }).waitFor()
         await dialog.getByRole('radio', { name: 'No', exact: true }).check()
         await page.waitForTimeout(500)

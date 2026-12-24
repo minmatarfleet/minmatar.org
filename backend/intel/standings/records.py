@@ -19,7 +19,7 @@ from intel.services.fixtures import load_map, load_types
 from intel.services.paste import PasteError, parse_dscan
 from intel.services.ships import hull_list, summarize_dscan, type_info
 from intel.standings.agreements import ended_on, groups_in
-from intel.standings.groups import EsiUnavailable, entity_for
+from intel.standings.groups import EsiUnavailable, entity_for, is_us
 from intel.standings.structures import STRUCTURE_TYPES
 
 Kind = IntelRecord.Kind
@@ -199,9 +199,12 @@ def _groups(record: IntelRecord, payload) -> list[IntelEntity] | None:
         return None
     groups = {record.entity_id: record.entity} if record.pk is None else {}
     for ref in payload.groups:
+        if is_us(ref.kind, ref.id):
+            raise RecordError("We are in every agreement already.")
+        # The search found it, so without a name EVE didn't answer.
         entity = entity_for(ref.kind, ref.id)
         if entity is None:
-            raise RecordError("One of those groups isn't in EVE.")
+            raise EsiUnavailable()
         groups[entity.pk] = entity
     if not groups:
         raise RecordError("Pick a group.")
