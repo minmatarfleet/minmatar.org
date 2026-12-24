@@ -131,6 +131,8 @@ class Plan:
     # A change on a settings screen, which may have to wait for approval
     # (manage_hub.assistant_requests).
     ask: Ask | None = None
+    # What a save made, for the answer: a new fleet's id and page.
+    made: Callable[[], dict] | None = None
 
 
 @dataclass(frozen=True)
@@ -409,6 +411,7 @@ def _save(tool: ChangeTool, principal, args: dict, offered: Callable) -> dict:
         "target": plan.target,
         "before": plan.before,
         "now": now,
+        **(plan.made() if plan.made else {}),
         "next": (
             "Tell the pilot what changed."
             if now == plan.after

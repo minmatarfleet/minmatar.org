@@ -43,7 +43,9 @@ from . import (
     affiliation_tools,
     change_tools,
     corp_tools,
+    fight_tools,
     fitting_tools,
+    fleet_tools,
     industry_tools,
     market_tools,
     mcp,
@@ -239,6 +241,16 @@ def market_manager(principal: Principal) -> bool:
     return can_use_feature(principal.user, "market.manage")
 
 
+def fleet_scheduler(principal: Principal) -> bool:
+    """Schedules fleets on the site, for the alliance or a tribe group."""
+    return fleet_tools.schedules_fleets(principal.user)
+
+
+def fleet_commander(principal: Principal) -> bool:
+    """Runs fleets on the site: schedules them, or is the FC of one."""
+    return fleet_tools.commands_fleets(principal.user)
+
+
 def survey_manager(principal: Principal) -> bool:
     """Reads survey results on the site."""
     return can_view_results(principal.user)
@@ -326,6 +338,8 @@ CHANGE_TOOLS = (
     *setting_tools.SETTING_TOOLS,
     *market_tools.MARKET_TOOLS,
     *tribe_tools.TRIBE_TOOLS,
+    *fleet_tools.FLEET_TOOLS,
+    *fight_tools.FIGHT_TOOLS,
 )
 
 
@@ -411,6 +425,10 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_srp_amount": srp_amounts_manager,
     "change_market_tracking": market_manager,
     "set_group_channel": group_chief,
+    "schedule_fleet": fleet_scheduler,
+    "set_fleet_ships": fleet_commander,
+    "sort_fleet_fights": fleet_commander,
+    "change_fleet_commanders": fleet_commander,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
@@ -534,6 +552,15 @@ PILOT_TOOLS = [
         for name, description, properties, required, handler in specs
     ),
     *(_read_tool(tool) for tool in read_tools.READ_TOOLS),
+    _local_tool(
+        "analyze_combat_log",
+        fight_tools.LOG_DESCRIPTION,
+        fight_tools.LOG_PROPERTIES,
+        ["log"],
+        mcp_member,
+        lambda principal, args, meta: fight_tools.analyze_combat_log(args),
+        area=str(AgentArea.FLEETS),
+    ),
     _local_tool(
         "get_rules",
         "The rules for changing something: how to save, the limits, and "
