@@ -28,6 +28,7 @@ import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 
 const place = catalog.destination?.name ?? ''
 // The first doctrine with a ship to order.
@@ -156,28 +157,30 @@ const HIDDEN = 'display: none'
                             </div>
                             {fit.price !== null &&
                                 <div class="[ order-picker__count ]">
-                                    <button
+                                    <StylessButton
                                         type="button"
                                         class="[ order-picker__add ]"
                                         aria-label={fill(t('ship_orders.add_named'), { name: fit.name })}
                                         x-show={`!(picks['${id}'] > 0)`}
                                         x-on:click={`change('${id}', 1); $nextTick(() => $refs.more_${id}.focus())`}
                                         x-ref={`add_${id}`}
-                                    >{t('ship_orders.add')}</button>
+                                    >{t('ship_orders.add')}</StylessButton>
                                     <div class="[ order-picker__stepper ]" x-show={`picks['${id}'] > 0`} style={HIDDEN}>
-                                        <button
+                                        <StylessButton
                                             type="button"
+                                            class="[ order-picker__step ]"
                                             aria-label={fill(t('ship_orders.fewer'), { name: fit.name })}
                                             x-on:click={`change('${id}', -1); if (!picks['${id}']) $nextTick(() => $refs.add_${id}.focus())`}
-                                        >−</button>
+                                        >−</StylessButton>
                                         <span x-text={`picks['${id}']`} aria-live="polite"></span>
-                                        <button
+                                        <StylessButton
                                             type="button"
+                                            class="[ order-picker__step ]"
                                             aria-label={fill(t('ship_orders.more'), { name: fit.name })}
                                             x-bind:disabled="count >= most"
                                             x-on:click={`change('${id}', 1)`}
                                             x-ref={`more_${id}`}
-                                        >+</button>
+                                        >+</StylessButton>
                                     </div>
                                 </div>
                             }
@@ -259,6 +262,10 @@ const HIDDEN = 'display: none'
         > :global(:last-child) {
             flex: 1;
         }
+
+        :global(select) {
+            height: 100%;
+        }
     }
 
     .order-picker__fits {
@@ -327,6 +334,7 @@ const HIDDEN = 'display: none'
         border: 1px solid var(--border-color-hover);
         color: var(--fleet-yellow);
         font-size: var(--step--1);
+        text-align: center;
     }
 
     .order-picker__add {
@@ -343,7 +351,9 @@ const HIDDEN = 'display: none'
         align-items: stretch;
         border-color: var(--fleet-yellow);
 
-        > button {
+        > .order-picker__step {
+            display: grid;
+            place-items: center;
             min-width: 44px;
             background: none;
             border: 0;
@@ -365,7 +375,8 @@ const HIDDEN = 'display: none'
         }
     }
 
-    button:focus-visible {
+    .order-picker__add:focus-visible,
+    .order-picker__step:focus-visible {
         outline: solid 2px var(--fleet-yellow);
         outline-offset: 2px;
     }
@@ -425,6 +436,7 @@ const HIDDEN = 'display: none'
     @media (max-width: 48rem) {
         .order-picker__filters {
             grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-2xs);
         }
 
         .order-picker__place {
