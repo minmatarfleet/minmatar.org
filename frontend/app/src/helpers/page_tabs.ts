@@ -80,6 +80,7 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
     return [
         { id: 'active', label: t('page_tabs.active'), href: translatePath('/alliance/corporations/applications/') },
         { id: 'records', label: t('page_tabs.records'), href: translatePath('/alliance/corporations/applications/records/') },
+        { id: 'links', label: t('page_tabs.links'), href: translatePath('/alliance/corporations/applications/links/') },
     ]
 }
 

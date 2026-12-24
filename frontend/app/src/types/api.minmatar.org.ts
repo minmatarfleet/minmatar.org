@@ -3221,3 +3221,7 @@ export type ExportStation = ApiResponse<'ExportStation'>
 export type ExportOfferSummary = ApiResponse<'ExportOfferSummary'>
 export type ExportOffer = ApiResponse<'ExportOfferResponse'>
 export type ExportOfferRequest = ApiRequest<'ExportOfferRequest'>
+
+/** A named link to the corporation quiz, and what came of it. */
+export type NamedLink = ApiResponse<'NamedLink'>
+export type NamedLinkRequest = ApiRequest<'NamedLinkRequest'>

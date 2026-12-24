@@ -74,6 +74,7 @@
         { "path": "/alliance/corporations/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/alliance/corporations/quiz/", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },
         { "path": "/alliance/corporations/quiz/result/?activity=small_gangs&when=evenings&experience=new_to_pvp&size=small&offset=0", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },
+        { "path": "/alliance/corporations/applications/links/", "expect": { "anonymous": 302, "member": 403, "admin": 200 }, "phone": "admin" },
         { "path": "/alliance/corporations/cinder-vanguard/apply/", "expect": { "anonymous": 200, "joiner": 200 }, "phone": "joiner" },
         { "path": "/alliance/corporations/associates/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/alliance/corporations/associates/bring/", "expect": { "outsider": 200 } },

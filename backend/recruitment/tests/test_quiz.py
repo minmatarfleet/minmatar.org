@@ -559,6 +559,13 @@ class QuizApiTestCase(TestCase):
                 "applied": 2,
                 "accepted": 1,
                 "matches": {"Miner": 1},
+                "matched": [
+                    {
+                        "corporation_id": 1,
+                        "corporation_name": "Miner",
+                        "pilots": 1,
+                    }
+                ],
             },
             results[link.pk],
         )

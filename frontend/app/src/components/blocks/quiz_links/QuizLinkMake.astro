@@ -1,0 +1,140 @@
+---
+/**
+ * "Make a link": where it goes and what to call it, then the address to copy. The answer comes back beside the form,
+ * so opening the dialog again starts a new link.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { LINK_NAME_LENGTH, LINK_PLACES, suggested_name } from '@helpers/quiz_links'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import LinkPlaceIcon from '@components/blocks/quiz_links/LinkPlaceIcon.astro'
+
+const suggestions = Object.fromEntries(
+    LINK_PLACES.map((place) => [place, suggested_name(place, t(`quiz_links.place.${place}`), lang)])
+)
+---
+
+<DialogButton variant="primary" size="sm" max_width="40rem" non_centered={false}>
+    {t('quiz_links.make')}
+    <div
+        slot="dialog"
+        class="[ quiz-link-dialog ph-no-capture ]"
+        x-data={`{
+            suggestions: ${JSON.stringify(suggestions)},
+            place: '${LINK_PLACES[0]}',
+            last_place: '${LINK_PLACES[0]}',
+            name: '',
+            made: false,
+            init() {
+                this.start()
+                this.$watch('button_dialog_open', (open) => open && this.start())
+                this.$watch('place', (place) => {
+                    if (this.name === '' || this.name === this.suggestions[this.last_place]) this.name = this.suggestions[place]
+                    this.last_place = place
+                })
+            },
+            start() {
+                this.place = this.last_place = '${LINK_PLACES[0]}'
+                this.name = this.suggestions[this.place]
+                this.made = false
+                this.$refs.error.textContent = ''
+            },
+        }`}
+    >
+        <form
+            x-show="!made"
+            hx-post={translatePath('/partials/quiz_link_make_component/')}
+            hx-target="#quiz-link-made"
+            hx-swap="innerHTML"
+            hx-disabled-elt="find button"
+        >
+            <h2>{t('quiz_links.make')}</h2>
+            <fieldset>
+                <legend>{t('quiz_links.where')}</legend>
+                <div class="[ quiz-link-dialog__places ]">
+                    {LINK_PLACES.map((place) =>
+                        <OptionCard name="place" value={place} checked={place === LINK_PLACES[0]} input_attributes={{ 'x-model': 'place' }}>
+                            <LinkPlaceIcon place={place} />
+                            <span>{t(`quiz_links.place.${place}`)}</span>
+                        </OptionCard>
+                    )}
+                </div>
+            </fieldset>
+            <label for="quiz-link-name">
+                <span x-text={`place === 'pilot' ? ${JSON.stringify(t('quiz_links.pilot_name'))} : ${JSON.stringify(t('quiz_links.name'))}`}>{t('quiz_links.name')}</span>
+                <Input id="quiz-link-name" name="name" type="text" maxlength={LINK_NAME_LENGTH} required autocomplete="off" x-model="name" aria-describedby="quiz-link-error" />
+            </label>
+            <p id="quiz-link-error" class="[ quiz-link__error ]" role="alert" x-ref="error"></p>
+            <Button type="submit" variant="primary">{t('quiz_links.make_submit')}</Button>
+        </form>
+        <div id="quiz-link-made" x-show="made" style="display: none"></div>
+    </div>
+</DialogButton>
+
+<style lang="scss" is:global>
+    .quiz-link-dialog {
+        form,
+        .quiz-link-made {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-m);
+        }
+
+        h2 {
+            margin: 0;
+            /* The dialog's own close button sits here. */
+            padding-inline-end: var(--space-xl);
+            overflow-wrap: anywhere;
+        }
+
+        fieldset {
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        legend {
+            padding: 0;
+            margin-block-end: var(--space-2xs);
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+        }
+
+        textarea {
+            width: 100%;
+            resize: none;
+        }
+
+        p {
+            margin: 0;
+        }
+
+        p:empty {
+            display: none;
+        }
+    }
+
+    .quiz-link-dialog__places {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+
+        .option-card {
+            min-height: var(--space-xl);
+        }
+
+        @media (max-width: 48rem) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>
