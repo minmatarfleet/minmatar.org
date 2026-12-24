@@ -136,7 +136,11 @@ from structures import location_router as places
 from structures import router as structures
 from structures.endpoints.get_stagings import get_stagings
 from surveys.endpoints import manage as surveys
+from notifications import router as notifications
 from taskboard.endpoints.get_my_tasks import get_my_tasks
+from taskboard.endpoints.get_preferences import (
+    get_preferences as get_task_preferences,
+)
 from taskboard.endpoints.get_project import get_project
 from taskboard.endpoints.get_projects import get_projects
 from taskboard.endpoints.get_task import get_task
@@ -161,12 +165,25 @@ from tribes.endpoints.tribes.get_tribe import get_tribe
 from tribes.endpoints.tribes.get_tribe_about import get_tribe_about
 from tribes.endpoints.tribes.get_tribes import get_tribes
 from universe import router as universe
+from users import router as users
 
 from . import site_calls
 from .models import AgentArea
 from .site_calls import SURVEYS, SiteRefused
 
 MAX_ID = 2**53
+
+
+def simple_settings(data: dict) -> dict:
+    """The app's switches, numbers and words. A list or object is the app's
+    own: fleet reminders, for one, name private fleets."""
+    return {
+        "values": {
+            key: value
+            for key, value in data["values"].items()
+            if isinstance(value, (bool, int, float, str))
+        }
+    }
 
 
 @dataclass(frozen=True)
@@ -188,6 +205,8 @@ class Section:
     without: tuple = ()
     # What the rows are, when their field names don't say ("fleets").
     rows: str = ""
+    # Trims the answer first, for data the site keeps without a schema.
+    trim: Callable | None = None
 
 
 @dataclass(frozen=True)
@@ -743,13 +762,21 @@ READ_TOOLS = (
         "get_my_tasks",
         AgentArea.TASKS,
         "What waits on the pilot. Sections: tasks (default), task (one, "
-        "with its comments), trial (how their trial is going).",
+        "with its comments), trial (how their trial is going), settings "
+        "(their task switches and quiet hours), notifications, nickname "
+        "(the character Discord shows) and app_settings (the desktop app).",
         {
             "tasks": Section(get_my_tasks),
             "task": Section(get_task),
             "trial": Section(
                 get_my_trial,
                 without=("doctrine_fleets", "helpful_fleets", "hulls"),
+            ),
+            "settings": Section(get_task_preferences),
+            "notifications": Section(notifications.get_preferences),
+            "nickname": Section(users.get_discord_nickname),
+            "app_settings": Section(
+                users.get_desktop_settings, trim=simple_settings
             ),
         },
         {"task_id": _id("The task, from the tasks section.")},
@@ -871,6 +898,8 @@ def run(tool: ReadTool, user, args: dict):
         data = site_calls.call(
             user, section.function, **_values(name, section, args)
         )
+        if section.trim:
+            data = section.trim(data)
         data = site_calls.clean(data, section.rows, section.without)
     except SiteRefused as e:
         return None, str(e)
