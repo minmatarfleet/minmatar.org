@@ -19,7 +19,7 @@ export const GROUP_TOOLS = {
     learning: ['get_learning', 'find_a_mentor'],
     tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'search_site'],
     team: ['list_team_tasks'],
-    applicants: ['list_group_applicants'],
+    applicants: ['list_group_applicants', 'set_group_channel'],
     surveys: ['get_survey_results'],
     affiliations: ['change_standing', 'save_group_record'],
     prices: ['change_freight', 'change_srp_amount'],

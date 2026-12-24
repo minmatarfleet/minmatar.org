@@ -624,6 +624,12 @@
       "changes": false,
       "gate": "doctrine_reader"
     },
+    "set_group_channel": {
+      "admin": false,
+      "area": "tribes",
+      "changes": true,
+      "gate": "group_chief"
+    },
     "start_upload": {
       "admin": true,
       "area": "",

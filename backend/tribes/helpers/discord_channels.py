@@ -52,6 +52,15 @@ def guild_channels(strict: bool = False) -> list[dict]:
     return channels
 
 
+def forget_channels() -> None:
+    """Read the list from Discord next time: one was made or renamed."""
+    try:
+        cache.delete(CACHE_KEY)
+    except Exception:  # pylint: disable=broad-exception-caught
+        # expected: cache down; the list ends by itself in 10 minutes
+        pass
+
+
 def channels_of_kind(kind: str, strict: bool = False) -> list[dict]:
     """Text channels, or voice channels (stage channels included)."""
     types = VOICE_TYPES if kind == "voice" else TEXT_TYPES
