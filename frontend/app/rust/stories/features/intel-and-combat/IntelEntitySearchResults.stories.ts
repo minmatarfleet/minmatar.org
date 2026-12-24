@@ -29,8 +29,8 @@ export const MixedResults = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByRole('listitem')).toHaveLength(5)
-        await expect(canvas.getByRole('link', { name: 'Snuffed Out' })).toHaveAttribute('href', '/intel/affiliations/alliance/99010079/')
-        await expect(canvas.getByRole('link', { name: 'Snuffed Scout' })).toHaveAttribute('href', '/intel/affiliations/character/2119873420/')
+        await expect(canvas.getByRole('link', { name: 'Snuffed Out' })).toHaveAttribute('href', '/intel/affiliations/review/alliance/99010079/')
+        await expect(canvas.getByRole('link', { name: 'Snuffed Scout' })).toHaveAttribute('href', '/intel/affiliations/review/character/2119873420/')
         await expect(canvas.getByText('Alliance')).toBeVisible()
         await expect(canvas.getAllByText('Corporation')).toHaveLength(2)
         await expect(canvas.getByText('Investigation failed')).toBeVisible()

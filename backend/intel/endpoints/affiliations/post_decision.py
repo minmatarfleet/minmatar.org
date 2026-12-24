@@ -11,7 +11,6 @@ from intel.endpoints.affiliations.common import (
     FORBIDDEN,
     affiliation_out,
     affiliations_query,
-    can_manage,
     endpoint,
 )
 from intel.endpoints.affiliations.schemas import (
@@ -19,6 +18,7 @@ from intel.endpoints.affiliations.schemas import (
     DecisionRequest,
 )
 from intel.models import IntelAffiliation, IntelBloc
+from intel.standings.access import viewer_for
 
 
 @endpoint(
@@ -40,7 +40,8 @@ from intel.models import IntelAffiliation, IntelBloc
 def post_affiliation_decision(
     request, affiliation_id: int, payload: DecisionRequest
 ):
-    if not can_manage(request.user):
+    # Fleet Commanders and Diplomats decide on a group's page.
+    if not viewer_for(request.user).can_edit:
         return 403, ErrorResponse(detail=FORBIDDEN)
     row = affiliations_query().filter(pk=affiliation_id).first()
     if row is None:

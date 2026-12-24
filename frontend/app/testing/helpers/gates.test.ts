@@ -93,6 +93,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'moons.manage#strict': (_is_superuser, user_permissions) => user_permissions.includes('moons.add_evemoon'),
     // New gate (capital intel): legacy mode also reads the feature (or_feature).
     'intel.capitals': (is_superuser) => is_superuser,
+    // New gate (#3875): legacy mode also reads the feature (or_feature).
+    'intel.standings': (is_superuser) => is_superuser,
     'intel.affiliations': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.change_intelaffiliation'),
     'intel.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_intelreport'),
     'intel.report': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.add_intelreport'),

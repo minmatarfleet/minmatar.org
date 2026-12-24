@@ -1,0 +1,51 @@
+---
+/** One choice from a few words, as a row of tiles. */
+interface Props {
+    name:       string;
+    label:      string;
+    value:      string | null;
+    options:    { value: string, label: string }[];
+}
+
+const { name, label, value, options } = Astro.props
+
+import OptionCard from '@components/blocks/OptionCard.astro'
+---
+
+<fieldset class="[ standing-choice ]">
+    <legend>{label}</legend>
+    <div>
+        {options.map((option) => (
+            <OptionCard name={name} value={option.value} checked={option.value === value} input_attributes={{ required: true }}>
+                {option.label}
+            </OptionCard>
+        ))}
+    </div>
+</fieldset>
+
+<style lang="scss">
+    .standing-choice {
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        legend {
+            margin-bottom: var(--space-3xs);
+            padding: 0;
+            color: var(--highlight);
+            font-size: var(--step--1);
+        }
+
+        div {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2xs);
+        }
+
+        :global(.option-card__body) {
+            padding: var(--space-2xs) var(--space-xs);
+            border-width: 1px;
+            font-size: var(--step--1);
+        }
+    }
+</style>

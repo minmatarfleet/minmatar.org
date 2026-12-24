@@ -1,0 +1,93 @@
+---
+/** The one Add button: pick what it is from the pictures, then its form. */
+import type { IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    name:       string;
+    url:        string;
+    standing:   IntelStandingValue | null;
+    /** Open at this form, after "Save and add another". */
+    open_at?:   IntelRecordKind;
+}
+
+const { name, url, standing, open_at } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_type_render } from '@helpers/eve_image'
+import { FORTIZAR, KEEPSTAR, RECORD_KINDS } from '@helpers/intel_standings'
+
+const ABADDON = 24692
+const pictures: Partial<Record<IntelRecordKind, number>> = { structure: FORTIZAR, staging: KEEPSTAR, ship_cache: ABADDON }
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import NoteIcon from '@components/icons/buttons/ClipboardIcon.astro'
+import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+---
+
+<div class="[ standing-add ]" x-data={`{ kind: '${open_at ?? ''}', keep: ${open_at !== undefined} }`}>
+    <DialogButton variant="primary" color={undefined} max_width="40rem">
+        {t('intel.standings.add')}
+        <div slot="dialog" x-init="$watch('button_dialog_open', (open) => { if (open && !keep) kind = ''; keep = false }); if (keep) $nextTick(() => open_dialog())">
+            <div x-show="kind === ''">
+                <h2 class="[ standing-add__title ]">{t('intel.standings.add_to').replace('~GROUP', name)}</h2>
+                <ul class="[ standing-add__kinds ]" role="list">
+                    {RECORD_KINDS.map((kind) => (
+                        <li>
+                            <StylessButton type="button" class="[ standing-add__kind ]" x-on:click={`kind = '${kind}'`}>
+                                {pictures[kind]
+                                    ? <img src={get_type_render(pictures[kind], 256)} alt="" width="256" height="144" loading="lazy" />
+                                    : kind === 'contact'
+                                        ? <img src="/images/no_pilot.jpg" alt="" width="256" height="144" loading="lazy" />
+                                        : <span class="[ standing-add__icon ]"><NoteIcon /></span>
+                                }
+                                <strong>{t(t_key('intel.standings.kind.', kind))}</strong>
+                            </StylessButton>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            {RECORD_KINDS.map((kind) => (
+                <div x-show={`kind === '${kind}'`} x-cloak>
+                    <StandingRecordForm kind={kind} url={url} standing={standing} />
+                </div>
+            ))}
+        </div>
+    </DialogButton>
+</div>
+
+<style lang="scss">
+    .standing-add__title { margin: 0 0 var(--space-s); }
+
+    .standing-add__kinds {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    :global(.standing-add__kind) {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        background: var(--neutral-800);
+        color: var(--highlight);
+        text-align: left;
+
+        :global(:is(img, .standing-add__icon)) {
+            display: grid;
+            place-items: center;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+
+        :global(strong) { padding: var(--space-2xs) var(--space-xs); }
+        &:is(:hover, :focus-visible) { background: var(--neutral-700); }
+    }
+</style>

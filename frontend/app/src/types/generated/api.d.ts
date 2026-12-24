@@ -9777,6 +9777,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/standings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every group we have a standing with */
+        get: operations["intel_endpoints_standings_get_standings_get_standings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/campaign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the groups on a campaign's sides */
+        post: operations["intel_endpoints_standings_post_campaign_post_campaign_standings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove something saved about a group */
+        delete: operations["intel_endpoints_standings_delete_record_delete_record"];
+        options?: never;
+        head?: never;
+        /**
+         * Change something saved about a group
+         * @description Send the whole form; what it is can't change.
+         */
+        patch: operations["intel_endpoints_standings_patch_record_patch_record"];
+        trace?: never;
+    };
+    "/api/intel/standings/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a group by name, with where we stand
+         * @description Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE.
+         */
+        get: operations["intel_endpoints_standings_get_search_get_standing_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where we stand with a group, and what we know about it
+         * @description Only what this pilot may see. The first time a Fleet Commander or Diplomat opens a group, its kill history is queued to be read.
+         */
+        get: operations["intel_endpoints_standings_get_group_get_standing_group"];
+        /** Set where we stand with a group */
+        put: operations["intel_endpoints_standings_put_standing_put_standing"];
+        post?: never;
+        /**
+         * Take a group off Affiliations
+         * @description Only its standing goes. What was saved about it stays on its page and is back on the list when it gets a standing again.
+         */
+        delete: operations["intel_endpoints_standings_delete_standing_delete_standing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a group's kill history again */
+        post: operations["intel_endpoints_standings_post_read_post_read_history"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/{kind}/{eve_id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a structure, staging, ship cache, contact or note */
+        post: operations["intel_endpoints_standings_post_record_post_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/certificates": {
         parameters: {
             query?: never;
@@ -21229,6 +21363,16 @@ export interface components {
              */
             ticker?: string;
         };
+        /** CampaignStandingsRequest */
+        CampaignStandingsRequest: {
+            /** Campaign Id */
+            campaign_id: number;
+        };
+        /** CampaignStandingsResponse */
+        CampaignStandingsResponse: {
+            /** Added */
+            added: number;
+        };
         /**
          * CampaignStructureLossOut
          * @description A structure a Hostile lost in the campaign's scope.
@@ -25988,6 +26132,14 @@ export interface components {
             id: number;
             /** Status */
             status: string;
+        };
+        /** DoneResponse */
+        DoneResponse: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok?: boolean;
         };
         /** EnlistRequest */
         EnlistRequest: {
@@ -30978,6 +31130,25 @@ export interface components {
             /** Weapons */
             weapons: components["schemas"]["FleetWindowWeaponResponse"][];
         };
+        /** FliesWith */
+        FliesWith: {
+            /** Affiliation Id */
+            affiliation_id: number | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Likely */
+            likely: boolean;
+            /** Name */
+            name: string;
+            /** Relation */
+            relation: string;
+            /** Share */
+            share: number | null;
+            /** Since */
+            since: string | null;
+        };
         /** FlyCharacter */
         FlyCharacter: {
             /** Character Id */
@@ -31732,6 +31903,35 @@ export interface components {
             can_edit: boolean;
             /** Guilds */
             guilds: components["schemas"]["NamedDiscordId"][];
+        };
+        /** GroupPageResponse */
+        GroupPageResponse: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Flies With */
+            flies_with: components["schemas"]["FliesWith"][];
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Main Alliance */
+            main_alliance: string;
+            /** Name */
+            name: string;
+            /**
+             * Reading
+             * @description Its kills are being read for now.
+             */
+            reading: boolean;
+            /** Records */
+            records: components["schemas"]["RecordOut"][];
+            /** Standing */
+            standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
+            /** Structures */
+            structures: components["schemas"]["KnownStructure"][];
         };
         /**
          * GroupRulesPatch
@@ -33408,6 +33608,33 @@ export interface components {
              */
             history?: components["schemas"]["HealthHistoryPoint"][];
             latest?: components["schemas"]["HealthLatest"] | null;
+        };
+        /** KnownStructure */
+        KnownStructure: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Last Seen */
+            last_seen: string | null;
+            /** Place */
+            place: string;
+            /**
+             * Record Id
+             * @description Set when it was saved here; null when it was reported.
+             */
+            record_id: number | null;
+            /** State */
+            state: string;
+            /** System Name */
+            system_name: string;
+            /** Timer */
+            timer: string | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
         };
         /** LandedPricesRequest */
         LandedPricesRequest: {
@@ -41675,6 +41902,166 @@ export interface components {
             /** Window Minutes */
             window_minutes: number;
         };
+        /** RecordFields */
+        RecordFields: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /**
+             * Discord Name
+             * @default
+             */
+            discord_name?: string;
+            /**
+             * Our Pilot
+             * @default
+             */
+            our_pilot?: string;
+            /**
+             * Pilot
+             * @default
+             */
+            pilot?: string;
+            /**
+             * Place
+             * @default
+             */
+            place?: string;
+            /** Purpose */
+            purpose?: ("main" | "capitals" | "militia" | "other") | null;
+            /**
+             * Role
+             * @default
+             */
+            role?: string;
+            /**
+             * Ships
+             * @default
+             */
+            ships?: string;
+            /** System Id */
+            system_id?: number | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** RecordOut */
+        RecordOut: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Character Id */
+            character_id: number | null;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Discord Id */
+            discord_id: string | null;
+            /** Discord Name */
+            discord_name: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache" | "contact" | "note";
+            /** Our Character Id */
+            our_character_id: number | null;
+            /** Our Character Name */
+            our_character_name: string;
+            /** Place */
+            place: string;
+            /** Purpose */
+            purpose: string;
+            /** Role */
+            role: string;
+            /** Ships */
+            ships: components["schemas"]["ShipCount"][];
+            /** System Id */
+            system_id: number | null;
+            /** System Name */
+            system_name: string;
+            /** Text */
+            text: string;
+            /** Type Id */
+            type_id: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Writer Id */
+            writer_id: number | null;
+            /** Writer Name */
+            writer_name: string;
+        };
+        /** RecordRequest */
+        RecordRequest: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /**
+             * Discord Name
+             * @default
+             */
+            discord_name?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache" | "contact" | "note";
+            /**
+             * Our Pilot
+             * @default
+             */
+            our_pilot?: string;
+            /**
+             * Pilot
+             * @default
+             */
+            pilot?: string;
+            /**
+             * Place
+             * @default
+             */
+            place?: string;
+            /** Purpose */
+            purpose?: ("main" | "capitals" | "militia" | "other") | null;
+            /**
+             * Role
+             * @default
+             */
+            role?: string;
+            /**
+             * Ships
+             * @default
+             */
+            ships?: string;
+            /** System Id */
+            system_id?: number | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Type Id */
+            type_id?: number | null;
+        };
         /** RedditActionResult */
         RedditActionResult: {
             /**
@@ -44567,6 +44954,15 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** ShipCount */
+        ShipCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+        };
         /** ShipHaulingOverview */
         ShipHaulingOverview: {
             /** Checks */
@@ -45278,6 +45674,68 @@ export interface components {
             deployments?: components["schemas"]["StagingLocation"][];
             home?: components["schemas"]["StagingLocation"] | null;
         };
+        /** StandingGroup */
+        StandingGroup: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+            /** Stagings */
+            stagings: string[];
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /** Structures */
+            structures: number;
+        };
+        /** StandingRequest */
+        StandingRequest: {
+            /**
+             * Main Alliance
+             * @description Exact name; empty for none, left out to keep it.
+             */
+            main_alliance?: string | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+        };
+        /** StandingSearchResponse */
+        StandingSearchResponse: {
+            /** Results */
+            results: components["schemas"]["StandingSearchResult"][];
+        };
+        /** StandingSearchResult */
+        StandingSearchResult: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+            /** Standing */
+            standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
+        };
+        /** StandingsResponse */
+        StandingsResponse: {
+            /** @description Before anyone added a group: whose sides to start from. */
+            campaign: components["schemas"]["StartingCampaign"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Groups */
+            groups: components["schemas"]["StandingGroup"][];
+        };
         /**
          * StartFleetNowRequest
          * @description Optional body for quick-start fleet (which character is in the fleet).
@@ -45307,6 +45765,32 @@ export interface components {
             force_refresh?: boolean;
             /** Type Ids */
             type_ids?: number[] | null;
+        };
+        /** StartingCampaign */
+        StartingCampaign: {
+            /** Groups */
+            groups: components["schemas"]["StartingGroup"][];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** StartingGroup */
+        StartingGroup: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
         };
         /** StatusOut */
         StatusOut: {
@@ -73261,6 +73745,423 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_get_standings_get_standings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_campaign_post_campaign_standings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignStandingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignStandingsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_delete_record_delete_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_patch_record_patch_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_get_search_get_standing_search: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingSearchResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_get_group_get_standing_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupPageResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_put_standing_put_standing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_delete_standing_delete_standing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_read_post_read_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_record_post_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

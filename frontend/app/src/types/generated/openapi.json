@@ -11085,6 +11085,32 @@
         "title": "CampaignSideAllianceOut",
         "type": "object"
       },
+      "CampaignStandingsRequest": {
+        "properties": {
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "campaign_id"
+        ],
+        "title": "CampaignStandingsRequest",
+        "type": "object"
+      },
+      "CampaignStandingsResponse": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "title": "CampaignStandingsResponse",
+        "type": "object"
+      },
       "CampaignStructureLossOut": {
         "description": "A structure a Hostile lost in the campaign's scope.",
         "properties": {
@@ -22632,6 +22658,17 @@
           "status"
         ],
         "title": "DoneOut",
+        "type": "object"
+      },
+      "DoneResponse": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "DoneResponse",
         "type": "object"
       },
       "EnlistRequest": {
@@ -35500,6 +35537,76 @@
         "title": "FleetWindowWeaponsResponse",
         "type": "object"
       },
+      "FliesWith": {
+        "properties": {
+          "affiliation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "likely": {
+            "title": "Likely",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "relation",
+          "likely",
+          "affiliation_id",
+          "share",
+          "since"
+        ],
+        "title": "FliesWith",
+        "type": "object"
+      },
       "FlyCharacter": {
         "properties": {
           "character_id": {
@@ -37318,6 +37425,92 @@
           "can_edit"
         ],
         "title": "GroupExternalGuildResponse",
+        "type": "object"
+      },
+      "GroupPageResponse": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "flies_with": {
+            "items": {
+              "$ref": "#/components/schemas/FliesWith"
+            },
+            "title": "Flies With",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "main_alliance": {
+            "title": "Main Alliance",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reading": {
+            "description": "Its kills are being read for now.",
+            "title": "Reading",
+            "type": "boolean"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordOut"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "standing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "friend",
+                  "frenemy",
+                  "developing",
+                  "enemy",
+                  "neutral"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standing"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/KnownStructure"
+            },
+            "title": "Structures",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "standing",
+          "can_edit",
+          "reading",
+          "main_alliance",
+          "records",
+          "structures",
+          "flies_with"
+        ],
+        "title": "GroupPageResponse",
         "type": "object"
       },
       "GroupRulesPatch": {
@@ -41713,6 +41906,88 @@
           }
         },
         "title": "KindHealthResponse",
+        "type": "object"
+      },
+      "KnownStructure": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "alliance",
+              "fleet_commanders",
+              "diplomats"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when it was saved here; null when it was reported.",
+            "title": "Record Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "type_id",
+          "type_name",
+          "system_name",
+          "place",
+          "state",
+          "timer",
+          "last_seen",
+          "audience"
+        ],
+        "title": "KnownStructure",
         "type": "object"
       },
       "LandedPricesRequest": {
@@ -62957,6 +63232,388 @@
         "title": "RecentResponse",
         "type": "object"
       },
+      "RecordFields": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "alliance",
+              "fleet_commanders",
+              "diplomats"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "discord_name": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Discord Name",
+            "type": "string"
+          },
+          "our_pilot": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Our Pilot",
+            "type": "string"
+          },
+          "pilot": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Pilot",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Place",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "main",
+                  "capitals",
+                  "militia",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "role": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Role",
+            "type": "string"
+          },
+          "ships": {
+            "default": "",
+            "maxLength": 200000,
+            "title": "Ships",
+            "type": "string"
+          },
+          "system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Id"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Text",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "audience"
+        ],
+        "title": "RecordFields",
+        "type": "object"
+      },
+      "RecordOut": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "alliance",
+              "fleet_commanders",
+              "diplomats"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "discord_name": {
+            "title": "Discord Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "structure",
+              "staging",
+              "ship_cache",
+              "contact",
+              "note"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "our_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Our Character Id"
+          },
+          "our_character_name": {
+            "title": "Our Character Name",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/ShipCount"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Id"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "writer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writer Id"
+          },
+          "writer_name": {
+            "title": "Writer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "audience",
+          "system_id",
+          "system_name",
+          "place",
+          "type_id",
+          "purpose",
+          "ships",
+          "text",
+          "character_id",
+          "character_name",
+          "role",
+          "discord_name",
+          "discord_id",
+          "our_character_id",
+          "our_character_name",
+          "writer_id",
+          "writer_name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RecordOut",
+        "type": "object"
+      },
+      "RecordRequest": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "alliance",
+              "fleet_commanders",
+              "diplomats"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "discord_name": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Discord Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "structure",
+              "staging",
+              "ship_cache",
+              "contact",
+              "note"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "our_pilot": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Our Pilot",
+            "type": "string"
+          },
+          "pilot": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Pilot",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Place",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "main",
+                  "capitals",
+                  "militia",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "role": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Role",
+            "type": "string"
+          },
+          "ships": {
+            "default": "",
+            "maxLength": 200000,
+            "title": "Ships",
+            "type": "string"
+          },
+          "system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Id"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Text",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "audience",
+          "kind"
+        ],
+        "title": "RecordRequest",
+        "type": "object"
+      },
       "RedditActionResult": {
         "properties": {
           "detail": {
@@ -70142,6 +70799,29 @@
         "title": "ShipBookingOut",
         "type": "object"
       },
+      "ShipCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "count"
+        ],
+        "title": "ShipCount",
+        "type": "object"
+      },
       "ShipHaulingOverview": {
         "properties": {
           "checks": {
@@ -71983,6 +72663,186 @@
         "title": "Stagings",
         "type": "object"
       },
+      "StandingGroup": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stagings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stagings",
+            "type": "array"
+          },
+          "standing": {
+            "enum": [
+              "friend",
+              "frenemy",
+              "developing",
+              "enemy",
+              "neutral"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "structures": {
+            "title": "Structures",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "standing",
+          "stagings",
+          "structures"
+        ],
+        "title": "StandingGroup",
+        "type": "object"
+      },
+      "StandingRequest": {
+        "properties": {
+          "main_alliance": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact name; empty for none, left out to keep it.",
+            "title": "Main Alliance"
+          },
+          "standing": {
+            "enum": [
+              "friend",
+              "frenemy",
+              "developing",
+              "enemy",
+              "neutral"
+            ],
+            "title": "Standing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "standing"
+        ],
+        "title": "StandingRequest",
+        "type": "object"
+      },
+      "StandingSearchResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/StandingSearchResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "StandingSearchResponse",
+        "type": "object"
+      },
+      "StandingSearchResult": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "standing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "friend",
+                  "frenemy",
+                  "developing",
+                  "enemy",
+                  "neutral"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standing"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "standing"
+        ],
+        "title": "StandingSearchResult",
+        "type": "object"
+      },
+      "StandingsResponse": {
+        "properties": {
+          "campaign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StartingCampaign"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Before anyone added a group: whose sides to start from."
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/StandingGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "can_edit",
+          "campaign"
+        ],
+        "title": "StandingsResponse",
+        "type": "object"
+      },
       "StartFleetNowRequest": {
         "description": "Optional body for quick-start fleet (which character is in the fleet).",
         "properties": {
@@ -72065,6 +72925,71 @@
           }
         },
         "title": "StartJitaCheckRequest",
+        "type": "object"
+      },
+      "StartingCampaign": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/StartingGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "groups"
+        ],
+        "title": "StartingCampaign",
+        "type": "object"
+      },
+      "StartingGroup": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "standing": {
+            "enum": [
+              "friend",
+              "frenemy",
+              "developing",
+              "enemy",
+              "neutral"
+            ],
+            "title": "Standing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "standing"
+        ],
+        "title": "StartingGroup",
         "type": "object"
       },
       "StatusOut": {
@@ -117923,6 +118848,650 @@
         ],
         "summary": "One shared d-scan or Local report",
         "tags": [
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings": {
+      "get": {
+        "operationId": "intel_endpoints_standings_get_standings_get_standings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Every group we have a standing with",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/campaign": {
+      "post": {
+        "operationId": "intel_endpoints_standings_post_campaign_post_campaign_standings",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignStandingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignStandingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add the groups on a campaign's sides",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/records/{record_id}": {
+      "delete": {
+        "operationId": "intel_endpoints_standings_delete_record_delete_record",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove something saved about a group",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      },
+      "patch": {
+        "description": "Send the whole form; what it is can't change.",
+        "operationId": "intel_endpoints_standings_patch_record_patch_record",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change something saved about a group",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/search": {
+      "get": {
+        "description": "Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE.",
+        "operationId": "intel_endpoints_standings_get_search_get_standing_search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingSearchResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Find a group by name, with where we stand",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/{kind}/{eve_id}": {
+      "delete": {
+        "description": "Only its standing goes. What was saved about it stays on its page and is back on the list when it gets a standing again.",
+        "operationId": "intel_endpoints_standings_delete_standing_delete_standing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eve_id",
+            "required": true,
+            "schema": {
+              "title": "Eve Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take a group off Affiliations",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      },
+      "get": {
+        "description": "Only what this pilot may see. The first time a Fleet Commander or Diplomat opens a group, its kill history is queued to be read.",
+        "operationId": "intel_endpoints_standings_get_group_get_standing_group",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eve_id",
+            "required": true,
+            "schema": {
+              "title": "Eve Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupPageResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Where we stand with a group, and what we know about it",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      },
+      "put": {
+        "operationId": "intel_endpoints_standings_put_standing_put_standing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eve_id",
+            "required": true,
+            "schema": {
+              "title": "Eve Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Set where we stand with a group",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/{kind}/{eve_id}/read": {
+      "post": {
+        "operationId": "intel_endpoints_standings_post_read_post_read_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eve_id",
+            "required": true,
+            "schema": {
+              "title": "Eve Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Read a group's kill history again",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/{kind}/{eve_id}/records": {
+      "post": {
+        "operationId": "intel_endpoints_standings_post_record_post_record",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eve_id",
+            "required": true,
+            "schema": {
+              "title": "Eve Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Save a structure, staging, ship cache, contact or note",
+        "tags": [
+          "Intel",
           "Intel"
         ]
       }

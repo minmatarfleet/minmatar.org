@@ -32,7 +32,7 @@ export const FewPartners = {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByRole('row')).toHaveLength(4)
         await expect(canvas.getByRole('columnheader', { name: 'Share' })).toBeVisible()
-        await expect(canvas.getByText('Snuffed Out').closest('a') as HTMLElement).toHaveAttribute('href', '/intel/affiliations/alliance/99010001/')
+        await expect(canvas.getByText('Snuffed Out').closest('a') as HTMLElement).toHaveAttribute('href', '/intel/affiliations/review/alliance/99010001/')
         await expect(canvas.getByText('20%')).toBeVisible()
         // 0.04% of kills is shown as a floor, not as 0%.
         await expect(canvas.getByText('<0.1%')).toBeVisible()

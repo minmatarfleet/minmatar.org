@@ -44,6 +44,30 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 
    Scoring never changes a confirmed row's relation or status and never touches a rejected one.
 
+## Standings and what we know
+
+`/intel/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
+
+- **Standing** (`IntelStanding`): one per alliance or corporation: friend, frenemy, developing, enemy or neutral.
+- **Record** (`IntelRecord`): a structure, staging, ship cache, contact or note about a group. Every record says who can see it.
+- **Structures** on a group's page also include what pilots reported to the structure list (`EveStructure`), matched on the owner's name.
+- **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.
+- **The first day**, when no group has a standing, an editor can start from the sides of the running campaign.
+- An editor who opens a group that was never investigated queues it. Ordinary pilots create nothing by looking.
+- Removing a group from the list deletes its standing and keeps its records. Removed records are soft-deleted.
+
+Who sees and does what (`access.py`, features in the [feature catalog](../auth/feature-catalog.md)):
+
+| Pilot | Reads records for | Adds and changes |
+| --- | --- | --- |
+| In the alliance (`intel.standings`) | everyone | no |
+| Fleet Commanders (`intel.standings.fleet_commanders`) and the intel team (`intel.affiliations`) | everyone, Fleet Commanders | yes, also confirms who flies with whom |
+| Diplomats (`intel.standings.diplomats`: the Diplomacy tribe group) | everyone, Fleet Commanders, Diplomats | yes, same |
+
+A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. The page says "Staging not known" only to pilots who would see a staging.
+
+The review queue, a group's evidence and the members check moved to `/intel/affiliations/review/`, still for `intel.affiliations` only.
+
 ## Reading it
 
 `intel.affiliations.resolve` is the one lookup. `bloc_for(character_id=, corporation_id=, alliance_id=)` checks the pilot's own affiliation first, then their corporation's, then their alliance's. `bloc_for_group(kind, id)` does the same for one group.
