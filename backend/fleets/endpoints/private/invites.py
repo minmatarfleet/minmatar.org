@@ -34,6 +34,7 @@ from fleets.endpoints.private.schemas import (
     WaveRequest,
     WaveSentResponse,
 )
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.helpers.private_fleet_discord import thread_url
 from fleets.helpers.private_fleets import (
     REPING_COOLDOWN,
@@ -79,7 +80,7 @@ def can_manage_invites(user, fleet: EveFleet) -> bool:
         return True
     if fleet.ally_fleet:
         return can_use_feature(user, "fleets.create")
-    if fleet.created_by_id == user.pk:
+    if is_fleet_fc(user, fleet):
         return True
     return fleet.invite_only and sees_every_private_fleet(user)
 

@@ -19,6 +19,7 @@ from fleets.models import (
     EveFleetInstance,
     close_fleet_cleanup,
 )
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.helpers.fleet_boss import alt_for_boss, boss_characters
 from fleets.helpers.fleet_location import resolve_scheduled_fleet_location
 from fleets.helpers.fleet_doctrine import doctrine_choice_error
@@ -202,7 +203,7 @@ def _fleet_authorized(request, fleet: EveFleet) -> bool:
     """
     if can_use_feature(request.user, "fleets.view", fleet=fleet):
         return True
-    if request.user == fleet.created_by:
+    if is_fleet_fc(request.user, fleet):
         return True
     return is_strategic_fc(request.user)
 
@@ -432,7 +433,7 @@ def limit_volunteers_to_viewer(request, fleet, volunteers):
 
 def _fleet_manager(request, fleet: EveFleet) -> bool:
     """True if user may manage FC-only fleet settings (refits, cyno systems)."""
-    if request.user == fleet.created_by:
+    if is_fleet_fc(request.user, fleet):
         return True
     if is_strategic_fc(request.user):
         return True
