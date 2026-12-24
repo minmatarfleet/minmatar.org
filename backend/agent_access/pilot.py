@@ -66,6 +66,7 @@ from .models import (
     AgentRedditSettings,
 )
 from .reddit_tools import REDDIT
+from .server_tools import SERVER_TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -543,7 +544,9 @@ def _media_admin_tool(tool):
 ADMIN_TOOLS = [
     *(
         _admin_tool(mcp.DISCORD, t, lambda: AgentDiscordSettings.get().enabled)
-        for t in mcp.DISCORD.tools
+        # Setting up the server is for a person's own sign-in: agent keys, which
+        # run unattended, aren't offered it.
+        for t in (*mcp.DISCORD.tools, *SERVER_TOOLS)
     ),
     *(
         _admin_tool(ESI, t, lambda: AgentEsiSettings.get().enabled)

@@ -34,6 +34,9 @@ When an action is in two tiers (a database change that also changes Discord role
 | Adding or removing someone from an `auth.Group` | 2 | Add or remove them again | Changes their Discord role at once ([discord-groups.md](../auth/discord-groups.md)): channel visibility and ping access change for real, and a restore of the database doesn't change Discord back |
 | A Discord role change for many people (tribe, corporation, alliance groups) | 4 | | While it's wrong, people see channels or receive pings they shouldn't: an OPSEC leak can't be taken back |
 | Removing someone from a corporation Discord (guild access) | 4 | They need a new invite | The hourly pass has a grace period and a brake ([`guild_access.py`](../../backend/discord/guild_access.py)) |
+| Creating a Discord channel or role with a superuser's assistant | 1 | A person deletes it on Discord | The assistant has no tool that deletes ([agent-discord-access.md](../auth/agent-discord-access.md#channels-and-roles)) |
+| Editing a Discord channel or role with a superuser's assistant | 1 | Set the old values again: the answer and Discord's audit log have them | |
+| Letting a role or member see a Discord channel | 4 | Take it away again; what they read stays read | The person agrees to who gets in first |
 | An agent message or reaction in a #help ticket thread | 1 | A moderator deletes it | The agent has no edit or delete tool |
 | An agent message in any other channel the agent may post in | 4 | A moderator can delete it, but people have read it and may have been notified | Never `@everyone`, `@here` or roles (the endpoint refuses) |
 | A DM to a pilot (`send_direct_message`), a notification (`notify_user`) | 4 | | Every DM already asks a person in the session |
