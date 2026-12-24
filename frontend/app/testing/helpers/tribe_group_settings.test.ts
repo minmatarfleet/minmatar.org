@@ -8,6 +8,7 @@ import {
     policy_of,
     publishers_of,
     publishing_settings_patch,
+    tribe_group_section_partial,
     tribe_group_settings_nav,
 } from '@helpers/tribe_group_settings'
 import { CONFIG_SECTIONS } from '@helpers/fetching/tribe_group_config_section'
@@ -188,5 +189,17 @@ describe('Settings tab section list', () => {
 
     it('leaves out every group with nothing in it', () => {
         expect(ids({})).toEqual([])
+    })
+})
+
+describe('tribe_group_section_partial', () => {
+    const group = { tribe_id: 3, id: 12, name: 'Capitals / Carriers' }
+
+    it('loads a section of the settings partial', () => {
+        expect(tribe_group_section_partial('ranks', group)).toBe('/partials/tribe_group_settings_component/?section=ranks&tribe_id=3&group_id=12')
+    })
+
+    it('loads fleet pings from their own partial, with the group\'s name encoded', () => {
+        expect(tribe_group_section_partial('fleet_pings', group)).toBe('/partials/tribe_group_corporation_follows_component/?tribe_id=3&group_id=12&group_name=Capitals+%2F+Carriers')
     })
 })

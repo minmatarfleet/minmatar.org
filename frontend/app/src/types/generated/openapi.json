@@ -43066,6 +43066,29 @@
         "title": "LedCorporationSchema",
         "type": "object"
       },
+      "LedTribeGroupSchema": {
+        "properties": {
+          "group_id": {
+            "title": "Group Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tribe_id": {
+            "title": "Tribe Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "tribe_id",
+          "name"
+        ],
+        "title": "LedTribeGroupSchema",
+        "type": "object"
+      },
       "LegacyGatesSchema": {
         "properties": {
           "is_superuser": {
@@ -82556,6 +82579,14 @@
               "$ref": "#/components/schemas/LedCorporationSchema"
             },
             "title": "Led Corporations",
+            "type": "array"
+          },
+          "led_tribe_groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LedTribeGroupSchema"
+            },
+            "title": "Led Tribe Groups",
             "type": "array"
           },
           "legacy": {

@@ -9,7 +9,7 @@ const is_auth = Boolean(user)
 
 import { get_user_profile } from '@helpers/permissions'
 import { chief_notice_count, has_visible_open_seat, open_chief_seats } from '@helpers/tribe_chiefs'
-import { tribe_group_settings_nav, type TribeGroupSettingsNavId } from '@helpers/tribe_group_settings'
+import { TRIBE_GROUP_SECTION_LABELS, tribe_group_section_partial, tribe_group_settings_nav } from '@helpers/tribe_group_settings'
 import { get_gates, can } from '@helpers/gates'
 import { HTTP_400_Bad_Request, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { strip_markdown } from '@helpers/string'
@@ -226,11 +226,6 @@ const activity = tribe_group?.code
 const TRIBE_GROUP_PARTIAL_URL = translatePath(
     `/alliance/tribes/${tribe_id}/${group_id}/`,
 )
-const CORPORATION_FOLLOWS_PARTIAL_URL = translatePath(`/partials/tribe_group_corporation_follows_component/?${new URLSearchParams({
-    tribe_id: String(tribe_id),
-    group_id: String(group_id),
-    group_name: tribe_group?.name ?? '',
-})}`)
 const tribes_url = translatePath('/alliance/tribes/')
 const tribe_url = translatePath(`/alliance/tribes/${tribe_id}/`)
 const cover = tribe_group_cover(group_id)
@@ -301,24 +296,6 @@ const show_chiefs = show_publishing_settings
     || can_configure
 // The Settings tab: one section at a time (SettingsLayout), as on a
 // corporation's. Each section loads its own partial; ?section= opens one.
-const settings_partial = (section: string) => section === 'fleet_pings'
-    ? CORPORATION_FOLLOWS_PARTIAL_URL
-    : translatePath(`/partials/tribe_group_settings_component/?section=${section}&tribe_id=${tribe_id}&group_id=${group_id}`)
-const settings_nav_label: Record<TribeGroupSettingsNavId, string> = {
-    about: t('tribes.settings.nav.about'),
-    chiefs: t('tribes.settings.nav.chiefs'),
-    requirements: t('tribes.settings.nav.requirements'),
-    ranks: t('tribes.settings.nav.ranks'),
-    discord: t('tribes.settings.nav.discord_channel'),
-    external_guild: t('tribes.settings.nav.external_guild'),
-    fleet_pings: t('tribes.settings.nav.fleet_pings'),
-    membership: t('tribes.settings.nav.membership'),
-    publishing: t('tribes.settings.nav.publishing'),
-    rules: t('tribes.settings.nav.rules'),
-    grants: t('tribes.settings.nav.grants'),
-    locks: t('tribes.settings.nav.locks'),
-    log: t('tribes.settings.nav.log'),
-}
 const settings_groups: SettingsNavGroup[] = tribe_group_settings_nav({
     can_manage: show_publishing_settings,
     can_manage_structure,
@@ -328,9 +305,9 @@ const settings_groups: SettingsNavGroup[] = tribe_group_settings_nav({
     label: t(`tribes.settings.nav.${group.id}`),
     items: group.sections.map((section) => ({
         id: section,
-        label: settings_nav_label[section],
+        label: t(TRIBE_GROUP_SECTION_LABELS[section]),
         href: `?section=${section}#chiefs`,
-        url: settings_partial(section),
+        url: translatePath(tribe_group_section_partial(section, { tribe_id, id: group_id, name: tribe_group?.name ?? '' })),
         flag: section === 'chiefs' && tribe_group && open_chief_seats(tribe_group) > 0
             ? t('tribes.settings.nav.open_seat')
             : undefined,

@@ -35,7 +35,6 @@
     "src/pages/partials/moon_tracking_system_component.astro": 1,
     "src/pages/partials/order_detail_profit_component.astro": 1,
     "src/pages/ships/doctrines/[doctrine_id].astro": 1,
-    "src/pages/surveys/index.astro": 2,
     "testing/helpers/alliance_corporations_with_extraction.test.ts": 3,
     "testing/helpers/market_ops_redirect.test.ts": 2,
     "testing/helpers/srp_create_request.test.ts": 2,

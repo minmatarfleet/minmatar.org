@@ -34367,6 +34367,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** LedTribeGroupSchema */
+        LedTribeGroupSchema: {
+            /** Group Id */
+            group_id: number;
+            /** Name */
+            name: string;
+            /** Tribe Id */
+            tribe_id: number;
+        };
         /** LegacyGatesSchema */
         LegacyGatesSchema: {
             /** Is Superuser */
@@ -49910,6 +49919,11 @@ export interface components {
              * @default []
              */
             led_corporations?: components["schemas"]["LedCorporationSchema"][];
+            /**
+             * Led Tribe Groups
+             * @default []
+             */
+            led_tribe_groups?: components["schemas"]["LedTribeGroupSchema"][];
             legacy: components["schemas"]["LegacyGatesSchema"];
         };
         /**

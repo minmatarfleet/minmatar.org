@@ -3,6 +3,7 @@
 from typing import List
 
 from django.conf import settings
+from django.db.models import Q
 from ninja import Router, Schema
 
 from authentication import AuthBearer
@@ -11,6 +12,8 @@ from eveonline.helpers.alliances import member_corporations
 from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.models import EvePlayer
 from groups.helpers.feature_access import get_user_feature_codes
+from tribes.helpers.executor import user_is_executor_q
+from tribes.models import TribeGroup
 from users.helpers import get_user_permissions
 
 GATE_SOURCES = ("legacy", "shadow", "features")
@@ -29,6 +32,12 @@ class LedCorporationSchema(Schema):
     name: str
 
 
+class LedTribeGroupSchema(Schema):
+    group_id: int
+    tribe_id: int
+    name: str
+
+
 class UserGatesSchema(Schema):
     features: List[str]
     legacy: LegacyGatesSchema
@@ -38,6 +47,10 @@ class UserGatesSchema(Schema):
     # lead it, then other CEO corporations, then director corporations by
     # name. Navigation links to the first.
     led_corporations: List[LedCorporationSchema] = []
+    # Active tribe groups the user is a chief of, or whose tribe they are the
+    # chief of (the executor for a tribe without one), by name. Admin lists
+    # their settings.
+    led_tribe_groups: List[LedTribeGroupSchema] = []
 
 
 def frontend_gate_source() -> str:
@@ -68,7 +81,30 @@ def get_me_gates(request):
         ),
         gate_source=frontend_gate_source(),
         led_corporations=led_corporations(user.id),
+        led_tribe_groups=led_tribe_groups(user.id),
     )
+
+
+def led_tribe_groups(user_id: int) -> list[LedTribeGroupSchema]:
+    """The groups this user runs. Someone who may manage every group's
+    members (`tribes.manage_memberships`) isn't listed all of them."""
+    leads = Q(chief_seats__user_id=user_id) | Q(tribe__chief_id=user_id)
+    # The executor stands in for the chief of a tribe without one
+    # (docs/tribes/interim-chiefs.md).
+    is_executor = user_is_executor_q(user_id)
+    if is_executor is not None:
+        leads |= Q(tribe__chief__isnull=True) & is_executor
+    rows = (
+        TribeGroup.objects.filter(is_active=True, tribe__is_active=True)
+        .filter(leads)
+        .order_by("name", "id")
+        .values_list("id", "tribe_id", "name")
+        .distinct()
+    )
+    return [
+        LedTribeGroupSchema(group_id=group_id, tribe_id=tribe_id, name=name)
+        for group_id, tribe_id, name in rows
+    ]
 
 
 def led_corporations(user_id: int) -> list[LedCorporationSchema]:

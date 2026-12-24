@@ -46,6 +46,7 @@ Both listen on `127.0.0.1` (ports 8090 and 4390; `--backend-port`, `--frontend-p
 | `fc` | an alliance pilot in Pulse / Fleet Commanders, not a superuser |
 | `applicant` | Teo Harrowind, an invented pilot on trial whose application to Capitals / Dreads waits for review |
 | `joiner` | Ash Corvalis, an invented pilot with 5M skill points in no corporation of ours, who can apply to one |
+| `leader` | Lena Corvus, an invented pilot who is a director of the member corporation and a chief of Capitals / Carriers, with no other right |
 
 Which persona can see a gated page: the runner writes each persona's `/api/users/me/gates` answer (superuser flag, permissions, features) to `personas.json` in the `--work` directory, and a page that answers 403 points there. Find the gate the page checks (`can(gates, '…')`) and pick a persona that has it, before writing the test.
 

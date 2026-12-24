@@ -1,0 +1,169 @@
+---
+/**
+ * Admin's list: areas that open in place, and the screens of the open one
+ * (helpers/admin.ts, admin_nav). Beside the open screen on a desktop; on a
+ * phone it is the whole of /admin/. Only one area is open at a time.
+ *
+ * A disclosure of plain links, so it works without JavaScript.
+ */
+import type { AdminNavArea } from '@helpers/admin'
+
+interface Props {
+    areas: AdminNavArea[];
+    [propName: string]: any;
+}
+
+const { areas, ...attributes } = Astro.props
+
+delete attributes.class
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_corporation_logo } from '@helpers/eve_image'
+
+import AdminAreaIcon from '@components/blocks/admin/AdminAreaIcon.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<nav class:list={['[ admin-nav ]', Astro.props.class]} aria-label={t('admin.nav_label')} {...attributes}>
+    {areas.map((area) => area.href
+        ? (
+            <a
+                class:list={['[ admin-nav__area ]', { 'is-active': area.active }]}
+                href={area.href}
+                aria-current={area.active ? 'page' : undefined}
+            >
+                <span class="[ admin-nav__icon ]" aria-hidden="true"><AdminAreaIcon area={area.icon} /></span>
+                {area.label}
+            </a>
+        )
+        : (
+            <details class="[ admin-nav__group ]" name="admin-area" open={area.active || areas.length === 1}>
+                <summary class="[ admin-nav__area ]">
+                    <CaretIcon class="[ admin-nav__caret ]" aria-hidden="true" />
+                    <span class="[ admin-nav__icon ]" aria-hidden="true">
+                        {area.corporation_id
+                            ? <img src={get_corporation_logo(area.corporation_id, 64)} width="48" height="48" alt="" loading="lazy" />
+                            : <AdminAreaIcon area={area.icon} />
+                        }
+                    </span>
+                    {area.label}
+                </summary>
+                <ul role="list" class="[ admin-nav__entries ]">
+                    {area.entries.map((entry) =>
+                        <li>
+                            <a
+                                class:list={['[ admin-nav__entry ]', { 'is-active': entry.active }]}
+                                href={entry.href}
+                                aria-current={entry.active ? 'page' : undefined}
+                                data-screen={entry.id}
+                            >{entry.label}</a>
+                        </li>
+                    )}
+                </ul>
+            </details>
+        )
+    )}
+</nav>
+
+<style lang="scss">
+    .admin-nav {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .admin-nav__area,
+    .admin-nav__entry {
+        display: flex;
+        align-items: center;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: none;
+        transition: background-color var(--fast-transition);
+
+        &:hover {
+            color: var(--highlight);
+        }
+
+        &.is-active {
+            color: var(--highlight);
+            background-color: var(--border-color);
+        }
+    }
+
+    .admin-nav__area {
+        gap: var(--space-xs);
+        min-height: 2.75rem;
+        padding-inline: var(--space-2xs);
+        font-weight: 600;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    .admin-nav__icon {
+        display: flex;
+        flex-shrink: 0;
+        width: 1.25rem;
+
+        :global(img),
+        :global(svg) {
+            width: 100%;
+            height: auto;
+        }
+    }
+
+    .admin-nav__entries {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .admin-nav__entry {
+        min-height: 2.375rem;
+        padding-inline-start: calc(var(--space-2xs) + 1.25rem + var(--space-xs));
+        padding-inline-end: var(--space-2xs);
+    }
+
+    .admin-nav__area :global(.admin-nav__caret) {
+        display: none;
+        flex-shrink: 0;
+        width: 0.75rem;
+        rotate: -90deg;
+        transition: rotate var(--fast-transition);
+    }
+
+    .admin-nav__group[open] :global(.admin-nav__caret) {
+        rotate: 0deg;
+    }
+
+    /* On a phone the list is a page of its own: taller rows with a line under each, and an arrow on those that open. */
+    @media screen and (max-width: 890px) {
+        .admin-nav__area {
+            min-height: 3.25rem;
+            padding-inline: 0;
+            color: var(--highlight);
+        }
+
+        a.admin-nav__area {
+            padding-inline-start: calc(0.75rem + var(--space-xs));
+        }
+
+        .admin-nav > * {
+            border-block-end: 1px solid var(--border-color);
+        }
+
+        .admin-nav__entry {
+            min-height: 3rem;
+            padding-inline-start: calc(2rem + 2 * var(--space-xs));
+        }
+
+        .admin-nav__area :global(.admin-nav__caret) {
+            display: block;
+        }
+    }
+</style>

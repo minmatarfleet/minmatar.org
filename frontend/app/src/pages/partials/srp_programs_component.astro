@@ -255,7 +255,7 @@ const row_filter = (program: HullRow) => {
                                         </span>
                                     </span>
                                 </td>
-                                <td class="is-wide">
+                                <td class="is-wide srp-role">
                                     <Select
                                         name={`role_${program.id}`}
                                         size="sm"
@@ -318,6 +318,11 @@ const row_filter = (program: HullRow) => {
 }
 
 <style lang="scss">
+    // Room for the longest role, so the select never cuts its name.
+    .srp-role {
+        min-width: 11.5rem;
+    }
+
     .srp-pays {
         position: relative;
         display: inline-flex;
@@ -326,7 +331,7 @@ const row_filter = (program: HullRow) => {
     }
 
     .srp-pays :global(.manage-amount) {
-        width: 12rem;
+        width: 8.25rem;
         text-align: end;
     }
 

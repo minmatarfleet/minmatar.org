@@ -1,0 +1,39 @@
+---
+/** Every member corporation, for superusers, who can open any corporation's settings. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates } from '@helpers/gates'
+import { admin_corporation_path, can_list_corporations } from '@helpers/admin'
+import { get_corporations_list } from '@helpers/fetching/corporations'
+import { get_corporation_logo } from '@helpers/eve_image'
+
+const { user } = get_request_user(Astro)
+if (!user) return login_redirect(Astro)
+if (!can_list_corporations(await get_gates(Astro))) return HTTP_404_Not_Found()
+
+let corporations: Awaited<ReturnType<typeof get_corporations_list>> | null = null
+let error: Error | null = null
+try {
+    corporations = await get_corporations_list('alliance')
+} catch (failure) {
+    error = failure as Error
+}
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import AdminList from '@components/blocks/admin/AdminList.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<AdminPage current={{ corporations: true }} page_title={t('admin.all_corporations')}>
+    {corporations
+        ? <AdminList rows={corporations.map((corporation) => ({
+            href: translatePath(admin_corporation_path(corporation.corporation_id)),
+            label: corporation.corporation_name,
+            image: get_corporation_logo(corporation.corporation_id, 64),
+        }))} />
+        : <ErrorRefetch args={{ partial: translatePath('/admin/corporations/'), error: error ?? new Error('Error fetching the corporations'), delay: 0 }} />
+    }
+</AdminPage>

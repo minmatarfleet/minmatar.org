@@ -17,6 +17,8 @@ signs in as:
   other applicants, members and a former member are in _membership_review.py.
 - joiner: a pilot with a main and no corporation of ours, who can apply to
   one (_corporation_applying.py).
+- leader: a director of the member corporation and a chief of one tribe
+  group, with no other right (_admin_leader.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -87,6 +89,7 @@ from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
 from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
+from ._admin_leader import seed_admin_leader
 from ._corporation_applying import seed_corporation_applying
 from ._industry_order import (
     seed_order_with_fittings,
@@ -335,6 +338,7 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        leader = seed_admin_leader(corp, TRIBE_ID)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
         seed_achievements(admin, member)
         seed_order_with_navy_ship(
@@ -365,6 +369,7 @@ class Command(BaseCommand):
                 ("joiner", joiner),
                 ("fitter", fitter),
                 ("scout", scout),
+                ("leader", leader),
             )
         }
 

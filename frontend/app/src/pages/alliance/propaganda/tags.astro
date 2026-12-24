@@ -28,11 +28,8 @@ try {
 const page_title = t('post_tags.manage.page_title')
 const PARTIAL_URL = translatePath('/partials/post_tags_component')
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 
-import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 
 import Button from '@components/blocks/Button.astro'
@@ -40,56 +37,50 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import PostTagsManager from '@components/blocks/PostTagsManager.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('page_finder.propaganda.tags.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} />
-            <ManageHero title={page_title} role={t('admin_content.tags.role')} fact={t('admin_content.tags.fact')}>
-                <Fragment slot="actions">
-                    <Button color="transparent" href={translatePath('/alliance/propaganda/my_posts/')}>{t('my_posts')}</Button>
-                    <DialogButton color="fleet-red" size="lg" max_width="28rem">
-                        {t('post_tags.manage.add')}
-                        <form
-                            slot="dialog"
-                            class="[ manage-form ]"
-                            hx-post={PARTIAL_URL}
-                            hx-target="#post-tags-manager"
-                            hx-select="#post-tags-manager"
-                            hx-swap="outerHTML"
-                            x-data="{ submitting: false }"
-                            {...{
-                                'x-on:htmx:before-request': 'submitting = true; $refs.error.textContent = ""',
-                                'x-on:htmx:after-request': `submitting = false; if ($event.detail.successful) { $el.reset(); close_dialog() } else $refs.error.textContent = $event.detail.xhr.responseText.replace(/<[^>]*>/g, '').trim() || ${JSON.stringify(t('manage.kit.confirm_failed'))}`,
-                            }}
-                        >
-                            <input type="hidden" name="action" value="create" />
-                            <h3>{t('post_tags.manage.add')}</h3>
-                            <ManageField label={t('post_tags.manage.new')} for="post-tag-new">
-                                <Input id="post-tag-new" type="text" name="tag" required maxlength="100" autocomplete="off" />
-                            </ManageField>
-                            <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
-                            <FlexInline justification="flex-end">
-                                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-                                <Button type="submit" size="sm" x-bind:disabled="submitting">{t('post_tags.manage.add')}</Button>
-                            </FlexInline>
-                        </form>
-                    </DialogButton>
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
+<AdminPage
+    screen="post_tags"
+    page_title={page_title}
+    meta_description={t('page_finder.propaganda.tags.description')}
+>
+    <Fragment slot="actions">
+        <Button size="sm" color="transparent" href={translatePath('/alliance/propaganda/my_posts/')}>{t('my_posts')}</Button>
+        <DialogButton color="fleet-red" size="sm" max_width="28rem">
+            {t('post_tags.manage.add')}
+            <form
+                slot="dialog"
+                class="[ manage-form ]"
+                hx-post={PARTIAL_URL}
+                hx-target="#post-tags-manager"
+                hx-select="#post-tags-manager"
+                hx-swap="outerHTML"
+                x-data="{ submitting: false }"
+                {...{
+                    'x-on:htmx:before-request': 'submitting = true; $refs.error.textContent = ""',
+                    'x-on:htmx:after-request': `submitting = false; if ($event.detail.successful) { $el.reset(); close_dialog() } else $refs.error.textContent = $event.detail.xhr.responseText.replace(/<[^>]*>/g, '').trim() || ${JSON.stringify(t('manage.kit.confirm_failed'))}`,
+                }}
+            >
+                <input type="hidden" name="action" value="create" />
+                <h3>{t('post_tags.manage.add')}</h3>
+                <ManageField label={t('post_tags.manage.new')} for="post-tag-new">
+                    <Input id="post-tag-new" type="text" name="tag" required maxlength="100" autocomplete="off" />
+                </ManageField>
+                <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
+                <FlexInline justification="flex-end">
+                    <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+                    <Button type="submit" size="sm" x-bind:disabled="submitting">{t('post_tags.manage.add')}</Button>
+                </FlexInline>
+            </form>
+        </DialogButton>
+    </Fragment>
 
-        {data_fetching_error ?
-            <div id="post-tags-manager">
-                <ErrorRefetch args={{ partial: PARTIAL_URL, error: data_fetching_error, delay: 0 }} />
-            </div>
-            :
-            <PostTagsManager tags={tags} />
-        }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    {data_fetching_error ?
+        <div id="post-tags-manager">
+            <ErrorRefetch args={{ partial: PARTIAL_URL, error: data_fetching_error, delay: 0 }} />
+        </div>
+        :
+        <PostTagsManager tags={tags} />
+    }
+</AdminPage>

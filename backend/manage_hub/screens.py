@@ -1,4 +1,4 @@
-"""Which Manage hub screens a user may reach.
+"""Which Admin screens (/admin/ on the site) a user may reach.
 
 Each screen opens with the site gate its page uses (frontend/app/src/json/
 feature_gates.json), decided here the way src/helpers/gates.ts decides it
@@ -89,6 +89,12 @@ GATES: dict[str, HubGate] = {
         "surveys.manage", ("surveys.change_surveycampaign",)
     ),
     "esi_health.manage": HubGate("esi_health.manage"),
+    "corporations.affiliation.manage": HubGate(
+        "corporations.affiliation.manage", ("groups.change_affiliationtype",)
+    ),
+    "industry.order.manage": HubGate(
+        "industry.order.manage", ("industry.change_industryorder",)
+    ),
 }
 
 
@@ -100,34 +106,50 @@ class Screen:
     gate: str = ""
     # A key of CHECKS: the backend answer the page itself asks for.
     check: str = ""
+    # Whether its managers are a team that tasks can be assigned to
+    # (taskboard/teams.py). A team member may assign tasks widely, so a
+    # screen doesn't become one just by being listed here.
+    team: bool = True
 
 
 # Display order, as in manage_screens.json.
 SCREENS: tuple[Screen, ...] = (
-    Screen("task_rules", "tasks", gate="tasks.manage"),
-    Screen("weekly_dm", "tasks", gate="tasks.manage"),
+    Screen(
+        "affiliation_types",
+        "corporations",
+        gate="corporations.affiliation.manage",
+        team=False,
+    ),
+    Screen("tribes", "tribes", gate="tribes.structure.manage"),
     Screen("campaigns", "fleets", gate="campaigns.manage"),
     Screen("payout_codes", "fleets", gate="campaigns.manage"),
     Screen("npsi_feeds", "fleets", gate="fleets.npsi_sources.manage"),
     Screen("structure_timers", "fleets", gate="structures.timers.correct"),
-    Screen("market_hubs", "market", gate="market.manage"),
-    Screen("buyback", "market", gate="buyback.manage"),
+    Screen("doctrines", "ships", gate="fittings.doctrine.edit"),
+    Screen("srp_amounts", "ships", gate="srp.programs.manage"),
     Screen("freight_routes", "market", gate="freight.manage"),
+    Screen("buyback", "market", gate="buyback.manage"),
     Screen("lp_desk", "market", check="lp_desk"),
+    Screen("market_hubs", "market", gate="market.manage"),
+    Screen(
+        "industry_settings",
+        "industry",
+        gate="industry.order.manage",
+        team=False,
+    ),
+    Screen("guides", "learning", gate="learning.manage"),
+    Screen("certificates", "learning", gate="learning.manage"),
+    Screen("onboarding", "learning", gate="learning.manage"),
+    Screen("skillsets", "learning", gate="skillsets.manage"),
     Screen("help_tickets", "content", gate="help_tickets.manage"),
     Screen("post_tags", "content", gate="posts.tags.manage"),
     Screen("reddit", "content", gate="reddit.approvals.manage"),
     Screen("creators", "content", gate="creators.moderate"),
     Screen("media", "content", gate="publishing.approve"),
-    Screen("guides", "learning", gate="learning.manage"),
-    Screen("certificates", "learning", gate="learning.manage"),
-    Screen("onboarding", "learning", gate="learning.manage"),
-    Screen("skillsets", "learning", gate="skillsets.manage"),
-    Screen("doctrines", "ships", gate="fittings.doctrine.edit"),
-    Screen("srp_amounts", "ships", gate="srp.programs.manage"),
-    Screen("tribes", "people", gate="tribes.structure.manage"),
-    Screen("surveys", "people", gate="surveys.manage"),
-    Screen("esi_health", "people", gate="esi_health.manage"),
+    Screen("surveys", "pilots", gate="surveys.manage"),
+    Screen("task_rules", "site", gate="tasks.manage"),
+    Screen("weekly_dm", "site", gate="tasks.manage"),
+    Screen("esi_health", "site", gate="esi_health.manage"),
 )
 
 # Pages that ask the API instead of a site gate, by the check they ask.
@@ -181,7 +203,11 @@ def reachable_screens(user) -> list[Screen]:
 
 
 def can_reach_any(user) -> bool:
+    """Whether the user manages a team's screen (opens the people and
+    channel search; see Screen.team)."""
     if not _signed_in(user):
         return False
     evaluator = GateEvaluator(user)
-    return any(evaluator.can_reach(screen) for screen in SCREENS)
+    return any(
+        evaluator.can_reach(screen) for screen in SCREENS if screen.team
+    )

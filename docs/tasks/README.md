@@ -45,12 +45,12 @@ A project has a lead, stages, tasks, and weekly updates (on track / at risk / of
 
 ## Settings
 
-The Tasks Settings tab is the old Manage hub (`/manage/` redirects there), plus the **Automatic tasks** and **Weekly DM** screens behind the `tasks.manage` gate:
+The Tasks Settings tab holds a pilot's own task messages. The settings screens for managers are in Admin (`/admin/`, see [frontend-design.md](../frontend-design.md#admin)), with **Automatic tasks** and **Weekly DM** under Site, behind the `tasks.manage` gate:
 
 - **Automatic tasks** (`/tasks/settings/rules/`): turn a rule on or off and set its timers. Turning a rule off cancels its open tasks.
 - **Weekly DM** (`/tasks/settings/weekly/`): the day and hour the weekly list goes out.
 
-The **Tribes** screen (`/tasks/settings/tribes/`, People group, `tribes.structure.manage`) creates a tribe and lists the archived ones, each linking to its page to restore it.
+The **Tribes** screen (`/tasks/settings/tribes/`, Admin › Tribes, `tribes.structure.manage`) creates a tribe and lists the archived ones, each linking to its page to restore it.
 
 ## Discord messages
 

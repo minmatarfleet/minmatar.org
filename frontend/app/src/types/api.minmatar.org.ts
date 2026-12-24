@@ -790,6 +790,7 @@ export type GateSource = 'legacy' | 'shadow' | 'features'
 
 export type UserGates = ApiResponse<'UserGatesSchema'>
 export type LedCorporation = ApiResponse<'LedCorporationSchema'>
+export type LedTribeGroup = ApiResponse<'LedTribeGroupSchema'>
 
 export interface DiscordUserProfile {
     id:          number;
