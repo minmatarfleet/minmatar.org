@@ -1,0 +1,98 @@
+---
+/** One Assets tab: what there is, why ships are idle, and the list. Mine adds what somebody waits for. */
+import type { AssetsPageData } from '@helpers/assets_overview'
+
+interface Props {
+    assets: AssetsPageData;
+}
+
+const { assets: { query, overview, mine, items } } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { assets_path, reason_path } from '@helpers/assets_overview'
+import { sneak_picture } from '@helpers/sneak'
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import AssetsAsks from '@components/blocks/idle_assets/AssetsAsks.astro'
+import AssetsBuyers from '@components/blocks/idle_assets/AssetsBuyers.astro'
+import AssetsFind from '@components/blocks/idle_assets/AssetsFind.astro'
+import AssetsHeading from '@components/blocks/idle_assets/AssetsHeading.astro'
+import AssetsItems from '@components/blocks/idle_assets/AssetsItems.astro'
+import AssetsList from '@components/blocks/idle_assets/AssetsList.astro'
+import AssetsNeeded from '@components/blocks/idle_assets/AssetsNeeded.astro'
+import AssetsReasons from '@components/blocks/idle_assets/AssetsReasons.astro'
+import AssetsRoot from '@components/blocks/idle_assets/AssetsRoot.astro'
+import AssetsSale from '@components/blocks/idle_assets/AssetsSale.astro'
+import AssetsToBring from '@components/blocks/idle_assets/AssetsToBring.astro'
+import AssetsWhoSees from '@components/blocks/idle_assets/AssetsWhoSees.astro'
+
+const { tab, reason, find } = query
+const nothing = overview?.ships === 0
+const unseen = nothing && mine && !mine.assets_seen
+/** Nothing picked: only then what somebody waits for. */
+const whole = !reason && !find
+const bring = reason === 'wrong_place' && !find ? mine?.bring ?? [] : []
+---
+
+{items && tab !== 'mine' && <AssetsItems items={items} scope={tab} />}
+{overview &&
+    <AssetsRoot>
+        {mine && whole && mine.asks.length > 0 && <AssetsAsks asks={mine.asks} />}
+        {mine && whole && mine.sales.length > 0 && <AssetsSale contracts={mine.sales} id="assets-sales" />}
+        {unseen
+            ? <EmptyState title={t('assets_page.unseen')}>
+                <img slot="picture" {...sneak_picture('flag')} />
+                <Button slot="action" variant="primary" href={translatePath('/account/')}>{t('assets_page.share')}</Button>
+            </EmptyState>
+            : <>
+                <AssetsHeading overview={overview} query={query} />
+                <div class="[ assets-tab ]" x-data={JSON.stringify({ find })}>
+                    <AssetsReasons reasons={overview.reasons} query={query} />
+                    {bring.length > 0
+                        ? <>
+                            <AssetsToBring ships={bring} />
+                            <div><Button size="sm" href={translatePath(reason_path(query))}>{t('assets_page.show_all')}</Button></div>
+                        </>
+                        : <>
+                            {!nothing && <AssetsFind query={query} />}
+                            <AssetsList overview={overview} query={query} />
+                        </>
+                    }
+                </div>
+            </>
+        }
+        {mine && whole && mine.hangars.length > 0 && <AssetsBuyers hangars={mine.hangars} />}
+        {mine && whole && mine.items.length > 0 && <AssetsNeeded items={mine.items} contracts={mine.item_contracts} />}
+        {mine
+            ? <AssetsWhoSees is_private={mine.private} organizers={mine.organizers} />
+            : <p class="[ assets-foot ]">
+                {t('assets_page.not_listed')}
+                <a href={translatePath(assets_path({ tab, by: tab === 'alliance' ? 'corporation' : 'pilot', find: '', items: true }))}>{t('assets_page.items_link')}</a>
+            </p>
+        }
+    </AssetsRoot>
+}
+
+<style lang="scss">
+    .assets-tab {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    .assets-foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-2xs) var(--space-m);
+        margin: 0;
+        color: var(--faded);
+
+        a {
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

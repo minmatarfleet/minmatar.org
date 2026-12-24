@@ -993,12 +993,11 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Admin/AdminRequest**: `frontend/app/rust/stories/features/admin/AdminRequest.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Explained, Two Reasons, Asker, Approved, Refused
 - **Admin/AdminRequests**: `frontend/app/rust/stories/features/admin/AdminRequests.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Empty
 - **Assets/AssetsAsk**: `frontend/app/rust/stories/features/assets/AssetsAsk.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Items, Hidden Staging
-- **Assets/AssetsEverything**: `frontend/app/rust/stories/features/assets/AssetsEverything.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Search, No Ships
-- **Assets/AssetsIdle**: `frontend/app/rust/stories/features/assets/AssetsIdle.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Many Ships, Nothing Idle, Not Shared, Contracted
-- **Assets/AssetsOffer**: `frontend/app/rust/stories/features/assets/AssetsOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Contract It, Ready, No Offer
-- **Assets/AssetsOthers**: `frontend/app/rust/stories/features/assets/AssetsOthers.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Superuser, Doctrine Ships, Items, Corporation, Nothing Idle
+- **Assets/AssetsOffer**: `frontend/app/rust/stories/features/assets/AssetsOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Contract It, Ready
 - **Assets/AssetsPilots**: `frontend/app/rust/stories/features/assets/AssetsPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Answers, Items, At Staging
 - **Assets/AssetsSettings**: `frontend/app/rust/stories/features/assets/AssetsSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Nobody, Not Found
+- **Assets/AssetsShips**: `frontend/app/rust/stories/features/assets/AssetsShips.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Who Has One, Place
+- **Assets/AssetsTab**: `frontend/app/rust/stories/features/assets/AssetsTab.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Wrong Place, Alliance, Items, Unseen
 - **Assets/ExportsRun**: `frontend/app/rust/stories/features/assets/ExportsRun.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Nobody Yet, Over
 - **Assets/ExportsStations**: `frontend/app/rust/stories/features/assets/ExportsStations.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Small Station, Empty
 - **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link

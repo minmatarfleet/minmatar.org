@@ -3,7 +3,8 @@
 A CEO or director: characters in the corporations they lead. An organizer:
 characters in the alliance. Both only while they are in the alliance
 themselves. Pilots who keep theirs private, supercarriers and titans are left
-out for everyone but superusers.
+out for everyone. A superuser sees no more than anybody else: they edit the
+list of organizers, and can put themselves on it.
 """
 
 from __future__ import annotations
@@ -25,14 +26,16 @@ from idle_assets.helpers.places import undisclosed
 from idle_assets.models import AssetOrganizer, AssetsRecord, PrivateAssets
 
 ScopeName = Literal["corporation", "alliance"]
+TabName = Literal["mine", "corporation", "alliance"]
 
 
 @dataclass(frozen=True)
 class Scope:
-    name: ScopeName
+    name: TabName
     # Empty for the whole alliance.
     corporation_ids: frozenset[int] = frozenset()
-    sees_supers: bool = False
+    # Only for a pilot's own.
+    user_id: int | None = None
     hidden_user_ids: frozenset[int] = field(default=frozenset(), repr=False)
     hidden_location_ids: frozenset[int] = field(
         default=frozenset(), repr=False
@@ -40,6 +43,8 @@ class Scope:
     hidden_system_ids: frozenset[int] = field(default=frozenset(), repr=False)
 
     def characters_q(self, prefix: str = "") -> Q:
+        if self.name == "mine":
+            return owned_by_q(self.user_id, prefix)
         members = Q(
             **{f"{prefix}alliance_id__in": sorted(FL33T_MEMBER_ALLIANCE_IDS)}
         )
@@ -83,6 +88,11 @@ def _led_corporation_ids(user) -> frozenset[int]:
     )
 
 
+def own_scope(user) -> Scope:
+    """A pilot's own characters, wherever they are, with nothing left out."""
+    return Scope(name="mine", user_id=user.id)
+
+
 def scope_for(user, name: str) -> Scope | None:
     """What this person may see under that tab, or None."""
     if not can_use_feature(user, FEATURE):
@@ -92,23 +102,22 @@ def scope_for(user, name: str) -> Scope | None:
         corporation_ids = _led_corporation_ids(user)
         if not corporation_ids:
             return None
-    elif name != "alliance" or not (user.is_superuser or is_organizer(user)):
+    elif name != "alliance" or not is_organizer(user):
         return None
     hidden_location_ids, hidden_system_ids = undisclosed(user)
     return Scope(
         name=name,
         corporation_ids=corporation_ids,
-        sees_supers=user.is_superuser,
-        hidden_user_ids=(
-            frozenset()
-            if user.is_superuser
-            else frozenset(
-                PrivateAssets.objects.values_list("user_id", flat=True)
-            )
+        hidden_user_ids=frozenset(
+            PrivateAssets.objects.values_list("user_id", flat=True)
         ),
         hidden_location_ids=hidden_location_ids,
         hidden_system_ids=hidden_system_ids,
     )
+
+
+def tab_scope(user, tab: TabName) -> Scope | None:
+    return own_scope(user) if tab == "mine" else scope_for(user, tab)
 
 
 def record(user, action: str, what: str) -> None:

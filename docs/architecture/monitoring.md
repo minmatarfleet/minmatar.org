@@ -52,6 +52,9 @@ Only noise that isn't ours is dropped (`src/helpers/sentry_client.ts`):
 Errors without a stack trace and errors from our own bundles are always kept. In Sentry's dropped-events stats,
 our filters show as `before_send` and the SDK's as `event_processor`.
 
+What was searched on the Assets pages names a pilot or a place, so `before_send` here and in `backend/app/monitoring.py` takes it out of addresses and
+the trail of requests ([idle-assets.md](../idle-assets.md)).
+
 ## Who is affected
 
 Signed-in pages render `<meta name="monitoring-user-id" content="<site user id>">` (`src/layouts/Viewport.astro`).
