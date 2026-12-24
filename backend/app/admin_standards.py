@@ -227,10 +227,8 @@ SITE_PAGES = {
     ),
     **_pages(
         "/industry/loyalty/settings/",
-        "LP desk settings",
+        "LP prices",
         "industry.IndustryLoyaltyPoint",
-        "industry.IndustryLoyaltyPointAccount",
-        "industry.IndustryLoyaltyPointContact",
     ),
     **_pages(
         "/market/ops/hubs/",

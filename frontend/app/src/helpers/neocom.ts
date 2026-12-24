@@ -1,4 +1,5 @@
 import { can, type GateContext } from '@helpers/gates'
+import { on_admin_page } from '@helpers/admin'
 import { corporation_path } from '@helpers/corporations/detail'
 
 export type NeocomSectionKey =
@@ -22,7 +23,9 @@ export function get_neocom_sections(
     page: string,
     translatePath: (path: string) => string,
 ): NeocomSection[] {
-    const on = (...paths: string[]) => paths.some((path) => page.startsWith(translatePath(path)))
+    // Admin's screens keep their addresses, but only the gear is lit on them.
+    const on_admin = on_admin_page(page, translatePath)
+    const on = (...paths: string[]) => !on_admin && paths.some((path) => page.startsWith(translatePath(path)))
 
     // CEOs and directors get a shortcut to their corporation's page (the first
     // one they're CEO of), lit on any corporation page they lead.

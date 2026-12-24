@@ -1,0 +1,258 @@
+---
+/** The dialog behind the gear on the LP pages: what we pay for LP, what we sell it at, and the volume discounts. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { PRICES_ID, type LoyaltyPrices } from '@helpers/loyalty_prices'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    prices:         LoyaltyPrices;
+    /** Names of the corporations buyers can send ISK to. */
+    corporations:   string[];
+    url:            string;
+    error?:         string;
+}
+
+const { prices, corporations, url, error } = Astro.props
+const contract_to = prices.purchase_contract_to
+const receivers = contract_to && !corporations.includes(contract_to) ? [contract_to, ...corporations] : corporations
+const rows = prices.volume_discounts.map((row, key) => ({ key, from: number_thousand_separator(row.from_lp), rate: String(row.isk_per_lp) }))
+/** Digits and commas, more than zero. */
+const AMOUNT = '[0-9,]*[1-9][0-9,]*'
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
+import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
+---
+
+<form
+    id={PRICES_ID}
+    class="[ loyalty-prices ]"
+    aria-labelledby="loyalty-prices-title"
+    hx-post={url}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-disabled-elt="find button[type='submit']"
+    x-data={`{
+        rows: ${JSON.stringify(rows)},
+        next: ${rows.length},
+        add() {
+            this.rows.push({ key: this.next++, from: '', rate: '' })
+            this.$nextTick(() => [...this.$root.querySelectorAll('[name=discount_from_lp]')].at(-1).focus())
+        },
+    }`}
+>
+    <h2 id="loyalty-prices-title">{t('industry.loyalty.prices.title')}</h2>
+
+    <div class="[ loyalty-prices__group ]">
+        <div class="[ loyalty-prices__row ]">
+            <label for="lp-buy-at">{t('industry.loyalty.prices.we_buy_at')}</label>
+            <Input id="lp-buy-at" name="default_isk_per_lp" size="sm" inputmode="numeric" autocomplete="off" required pattern={AMOUNT} value={prices.default_isk_per_lp} />
+            <span>{t('industry.loyalty.isk_per_lp')}</span>
+        </div>
+        <div class="[ loyalty-prices__row ]">
+            <label for="lp-sell-at">{t('industry.loyalty.prices.we_sell_at')}</label>
+            <Input id="lp-sell-at" name="sell_isk_per_lp" size="sm" inputmode="numeric" autocomplete="off" required pattern={AMOUNT} value={prices.sell_isk_per_lp || ''} />
+            <span>{t('industry.loyalty.isk_per_lp')}</span>
+        </div>
+    </div>
+
+    <div class="[ loyalty-prices__group ]">
+        <h3>{t('industry.loyalty.prices.volume_discounts')}</h3>
+        <template x-for="(row, i) in rows" x-bind:key="row.key">
+            <div class="[ loyalty-prices__discount ]">
+                <Input
+                    name="discount_from_lp"
+                    size="sm"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    required
+                    pattern={AMOUNT}
+                    aria-label={t('industry.loyalty.prices.lp_or_more')}
+                    x-model="row.from"
+                    x-on:change="row.from = row.from.replace(/\D/g, '').replace(/\B(?=(\d{3})+$)/g, ',')"
+                />
+                <span class="[ is-wide ]">{t('industry.loyalty.prices.lp_or_more')}</span>
+                <span class="[ is-narrow ]" aria-hidden="true">{t('industry.loyalty.prices.lp_or_more_short')}</span>
+                <Input
+                    name="discount_isk_per_lp"
+                    size="sm"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    required
+                    pattern={AMOUNT}
+                    aria-label={t('industry.loyalty.isk_per_lp')}
+                    x-model="row.rate"
+                />
+                <span>ISK</span>
+                <StylessButton type="button" aria-label={t('industry.loyalty.prices.remove_discount')} x-on:click="rows.splice(i, 1)"><TrashIcon /></StylessButton>
+            </div>
+        </template>
+        <StylessButton type="button" class="[ loyalty-prices__add ]" x-on:click="add()">{t('industry.loyalty.prices.add_discount')}</StylessButton>
+    </div>
+
+    <div class="[ loyalty-prices__group ]">
+        <div class="[ loyalty-prices__row ]">
+            <label for="lp-blueprint-fee">{t('industry.loyalty.prices.blueprint_fee')}</label>
+            <Input id="lp-blueprint-fee" name="conversion_fee_percent" size="sm" inputmode="numeric" autocomplete="off" required pattern="[0-9]{1,2}|100" value={prices.conversion_fee_percent} />
+            <span>%</span>
+        </div>
+        <ManageField label={t('industry.loyalty.prices.send_isk_to')} for="lp-contract-to">
+            <Select id="lp-contract-to" name="purchase_contract_to" size="sm">
+                <option value="" selected={!contract_to}>{t('industry.loyalty.prices.by_ticket')}</option>
+                {receivers.map((name) => <option value={name} selected={name === contract_to}>{name}</option>)}
+            </Select>
+        </ManageField>
+    </div>
+
+    <div class="[ loyalty-prices__group loyalty-prices__switches ]">
+        <ManageSwitch name="allow_sell" label={t('industry.loyalty.prices.we_buy')} checked={prices.allow_sell} />
+        <ManageSwitch name="allow_buy" label={t('industry.loyalty.prices.we_sell')} checked={prices.allow_buy} />
+    </div>
+
+    {error && <p class="[ loyalty-prices__error ]" role="alert">{error}</p>}
+    <Button type="submit" variant="primary">{t('save')}</Button>
+</form>
+
+<style lang="scss">
+    // The site's modal is wider than this form needs, and doesn't scroll.
+    :global(.modal .dialog:has(.loyalty-prices)) {
+        inset-block-start: var(--space-m);
+        max-width: 32.5rem;
+        max-height: calc(100dvh - 2 * var(--space-m));
+        overflow-y: auto;
+    }
+
+    .loyalty-prices {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+
+        h2,
+        h3,
+        p {
+            margin: 0;
+        }
+
+        h2 {
+            padding-inline-end: var(--space-l);
+            font-size: var(--step-2);
+        }
+
+        h3 {
+            font-size: var(--step-0);
+        }
+
+        :global(input:not([type='checkbox'])) {
+            padding-inline: var(--space-xs);
+            text-align: end;
+            font-variant-numeric: tabular-nums;
+        }
+
+        :global(> .button) {
+            justify-content: center;
+            width: 100%;
+        }
+    }
+
+    .loyalty-prices__group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        & + & {
+            padding-block-start: var(--space-s);
+            border-block-start: 1px solid var(--border-color);
+        }
+    }
+
+    .loyalty-prices__row,
+    .loyalty-prices__discount {
+        display: grid;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        span {
+            color: var(--faded);
+            font-size: var(--step--1);
+            white-space: nowrap;
+        }
+    }
+
+    .loyalty-prices__row {
+        grid-template-columns: minmax(0, 1fr) 5.5rem 5.5rem;
+
+        label {
+            color: var(--highlight);
+            font-size: var(--step--1);
+        }
+    }
+
+    .loyalty-prices__discount {
+        grid-template-columns: 8.5rem minmax(0, 1fr) 5.5rem auto 2.75rem;
+
+        :global(button) {
+            display: grid;
+            place-items: center;
+            min-height: 2.75rem;
+            color: var(--highlight);
+            cursor: pointer;
+        }
+
+        :global(svg) {
+            width: 12px;
+        }
+    }
+
+    .loyalty-prices :global(.loyalty-prices__add) {
+        align-self: flex-start;
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .loyalty-prices__switches :global(.manage-switch) {
+        flex-direction: row-reverse;
+        justify-content: space-between;
+        min-height: 2.75rem;
+    }
+
+    .loyalty-prices__error {
+        color: var(--fleet-red-text);
+        font-size: var(--step--1);
+    }
+
+    .is-narrow {
+        display: none;
+    }
+
+    @media (max-width: 30rem) {
+        .is-narrow {
+            display: inline;
+        }
+
+        .is-wide {
+            display: none;
+        }
+
+        .loyalty-prices {
+            padding: var(--space-s);
+        }
+
+        .loyalty-prices__discount {
+            grid-template-columns: 7.5rem minmax(0, 1fr) 5rem auto 2.75rem;
+
+            :global(input:not([type='checkbox'])) {
+                padding-inline: var(--space-2xs);
+            }
+        }
+    }
+</style>

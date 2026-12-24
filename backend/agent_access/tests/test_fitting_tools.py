@@ -164,7 +164,7 @@ class FittingToolsTest(PilotTestCase):
             "action must be one of approve, reject", cancel["error"]["message"]
         )
 
-    def test_only_the_review_tool_says_it_writes(self):
+    def test_only_tags_and_reviews_say_they_write(self):
         listed = self.call(self.token).json()["result"]["tools"]
         hints = {
             tool["name"]: (
@@ -178,7 +178,9 @@ class FittingToolsTest(PilotTestCase):
                 "get_doctrine",
                 "get_fitting",
                 "list_change_requests",
+                "list_fittings",
                 "review_change_request",
+                "set_fitting_tags",
             }
         }
         self.assertEqual(
@@ -187,7 +189,9 @@ class FittingToolsTest(PilotTestCase):
                 "get_doctrine": (True, False),
                 "get_fitting": (True, False),
                 "list_change_requests": (True, False),
+                "list_fittings": (True, False),
                 "review_change_request": (False, True),
+                "set_fitting_tags": (False, True),
             },
             hints,
         )

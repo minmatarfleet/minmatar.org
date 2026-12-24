@@ -4,7 +4,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
 
-const { user } = get_request_user(Astro)
+const { auth_token, user } = get_request_user(Astro)
 
 interface Props {
     character_id:   number;
@@ -28,7 +28,8 @@ let get_character_error: Error | false = false
 let race:CharacterRaces | null = null
 let cover:string | null = null
 
-import { get_gates } from '@helpers/gates'
+import { can, get_gates } from '@helpers/gates'
+import { get_pilot_achievements } from '@helpers/api.minmatar.org/achievements'
 const gates = await get_gates(Astro)
 
 try {
@@ -50,6 +51,17 @@ const MINMATAR_FLEET_ASSOCIATES_ID = 99012009
 
 const is_alliance = character?.alliance_id === MINMATAR_FLEET_ALLIANCE_ID || character?.alliance_id === MINMATAR_FLEET_ASSOCIATES_ID
 
+// Only a pilot's main has a page: an alt answers 404, and shows no link.
+let has_pilot_page = false
+if (is_alliance && auth_token && can(gates, 'tribes.roster.view')) {
+    try {
+        await get_pilot_achievements(auth_token, character_id)
+        has_pilot_page = true
+    } catch (error) {
+        if (error.cause !== 403 && error.cause !== 404) console.log(error)
+    }
+}
+
 import Wrapper from '@components/compositions/Wrapper.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FixedFluid from '@components/compositions/FixedFluid.astro'
@@ -61,6 +73,7 @@ import VerticalCenter from '@components/blocks/VerticalCenter.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import SectionH4 from '@components/blocks/SectionH4.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import Button from '@components/blocks/Button.astro';
 import CharacterLinks from '@components/blocks/CharacterLinks.astro';
 
 import AmarrLogo from '@components/logos/AmarrLogo.astro';
@@ -204,6 +217,9 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                             gates={gates}
                             is_alliance={is_alliance}
                         />
+                        {has_pilot_page &&
+                            <Button size="sm" href={translatePath(`/alliance/pilots/${character_id}/`)}>{t('achievements.open_page')}</Button>
+                        }
                     </FlexInline>
                 </Flexblock>
                 

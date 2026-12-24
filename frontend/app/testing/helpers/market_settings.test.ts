@@ -10,8 +10,6 @@ import {
     read_freight_pricing_settings,
     freight_system_names,
     isk_input_text,
-    loyalty_in_view,
-    loyalty_orders_key,
     parse_isk,
     percent_to_share,
     share_to_percent,
@@ -70,27 +68,6 @@ describe('percentages', () => {
         expect(percent_to_share('85%')).toBe(0.85)
         expect(percent_to_share('0.125')).toBe(0.00125)
         expect(percent_to_share('')).toBeNull()
-    })
-})
-
-describe('views', () => {
-    const corp = (express: number | null, accounts: boolean[]) => ({
-        express_isk_per_lp: express,
-        accounts: accounts.map((is_active) => ({ is_active })),
-    }) as any
-
-    it('filters LP corps', () => {
-        expect(loyalty_in_view('express', corp(900, []))).toBe(true)
-        expect(loyalty_in_view('express', corp(null, []))).toBe(false)
-        expect(loyalty_in_view('no_accounts', corp(null, [false]))).toBe(true)
-        expect(loyalty_in_view('no_accounts', { ...corp(null, []), active_account_count: 2 })).toBe(false)
-        expect(loyalty_in_view('all', corp(null, []))).toBe(true)
-    })
-
-    it('names the orders a desk takes', () => {
-        expect(loyalty_orders_key({ allow_buy: true, allow_sell: true })).toBe('both')
-        expect(loyalty_orders_key({ allow_buy: false, allow_sell: true })).toBe('sell')
-        expect(loyalty_orders_key({ allow_buy: false, allow_sell: false })).toBe('none')
     })
 })
 

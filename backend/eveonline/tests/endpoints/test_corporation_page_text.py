@@ -108,6 +108,20 @@ class CorporationPageTextTestCase(TestCase):
         self.corporation.refresh_from_db()
         self.assertEqual("", self.corporation.tagline)
 
+    def test_the_line_for_new_pilots_is_one_short_line(self):
+        response = self.call(
+            "put", body={"new_pilots_line": "Free ships \n in their hangars"}
+        )
+        self.assertEqual(200, response.status_code)
+        body = response.json()
+        self.assertEqual(
+            "Free ships in their hangars", body["new_pilots_line"]
+        )
+        self.assertEqual(40, body["new_pilots_line_max"])
+        too_long = self.call("put", body={"new_pilots_line": "x" * 41})
+        self.assertEqual(400, too_long.status_code)
+        self.assertEqual("new_pilots_line", too_long.json()["field"])
+
     def test_members_cannot_change_the_tagline(self):
         response = self.call(
             "put", user=self.member_user, body={"tagline": "Hacked"}

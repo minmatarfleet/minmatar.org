@@ -1,4 +1,4 @@
-"""GET /settings - every LP corp with its accounts and contacts."""
+"""GET /settings - what each LP corp's LP is bought and sold for."""
 
 from typing import List
 
@@ -15,7 +15,7 @@ from industry.models import IndustryLoyaltyPoint
 PATH = "/settings"
 METHOD = "get"
 ROUTE_SPEC = {
-    "summary": "LP buyback configuration: corps, accounts and contacts",
+    "summary": "LP prices, volume discounts and what is open",
     "auth": AuthBearer(),
     "response": {200: List[SettingsCurrency], 403: ErrorResponse},
 }
@@ -25,6 +25,6 @@ def get_settings(request):
     if not can_edit_settings(request.user):
         return forbidden()
     currencies = IndustryLoyaltyPoint.objects.prefetch_related(
-        "accounts__contacts"
+        "volume_discounts"
     ).order_by("name")
     return 200, [currency_schema(c) for c in currencies]

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { composition_changes, hull_filters_for, type DoctrineComposition } from '@helpers/doctrine_editor'
+import openapi from '@dtypes/generated/openapi.json'
+import { ui } from '@i18n/ui'
+import { composition_changes, FITTING_TAG_GROUPS, hull_filters_for, type DoctrineComposition } from '@helpers/doctrine_editor'
 
 const comp = (parts:Partial<DoctrineComposition>):DoctrineComposition => ({
     primary: [], secondary: [], support: [], utility: [], alts: [], capitals: [], ...parts,
@@ -44,5 +46,17 @@ describe('can_admin_fittings', () => {
     it('reads the fittings.admin gate', async () => {
         const { can_admin_fittings } = await import('@helpers/doctrine_editor')
         expect(typeof can_admin_fittings).toBe('function')
+    })
+})
+
+describe('FITTING_TAG_GROUPS', () => {
+    const offered = Object.values(FITTING_TAG_GROUPS).flat()
+
+    it('offers every tag the API knows, once', () => {
+        expect([...offered].sort()).toEqual([...openapi.components.schemas.FittingTag.enum].sort())
+    })
+
+    it('has a label for every tag', () => {
+        expect(offered.filter((slug) => !(`fitting.tag.${slug}` in ui.en))).toEqual([])
     })
 })

@@ -13,7 +13,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
-from django.db.models import Count, Max
+from django.db.models import Max
 from django.utils import timezone
 from eveuniverse.models import EveType
 
@@ -22,9 +22,13 @@ from eveonline.helpers.characters.identity import (
     owner_user_ids,
     primary_refs_for_users,
 )
-from eveonline.helpers.corporations.kills import ACTIVITY_DAYS
+from eveonline.helpers.corporations.kills import ACTIVITY_DAYS, RecentKills
 from eveonline.helpers.corporations.prime_timezones import region_pilots
 from eveonline.helpers.corporations.summary import ship_bucket
+from eveonline.helpers.corporations.typical_month import (
+    FULL_MONTHS,
+    typical_month,
+)
 from eveonline.models import (
     EveCharacter,
     EveCharacterCorporationHistory,
@@ -43,7 +47,9 @@ _FLEET = "eve_fleet_instance__eve_fleet__"
 WEEKS = 13
 TOP_HULLS = 6
 TOP_PILOTS = 5
-TOP_TRIBE_GROUPS = 8
+# The tribe groups the corporation quiz counts, by name.
+MINING_GROUPS = ("Mining",)
+CAPITAL_GROUPS = ("Carriers", "Dreads", "Faxes")
 
 TENURE_BANDS = (
     ("two_years", 730),
@@ -64,9 +70,15 @@ def corporation_about(
     characters: list[EveCharacter],
     brackets: dict[int, list[str]],
     now: datetime | None = None,
+    kills: RecentKills | None = None,
 ) -> dict:
-    """The About tab's cached facts for one corporation."""
+    """The About tab's cached facts for one corporation. ``kills`` may be
+    preloaded, with ``months=FULL_MONTHS``."""
     now = now or timezone.now()
+    if kills is None:
+        kills = RecentKills(
+            [c.character_id for c in characters], months=FULL_MONTHS, now=now
+        )
     owners = person_owners(characters)
     mains = _mains(owners)
     stints = _stint_starts([c.character_id for c in characters], corporation)
@@ -90,12 +102,12 @@ def corporation_about(
     return {
         "founded": founded.isoformat() if founded else None,
         "home_system": _home_system(recent),
-        "heatmap": _heatmap(recent, owners),
+        "heatmap": _heatmap(kills, owners),
         "prime_windows": prime_windows(corporation.timezones, brackets),
         "tenure": _tenure(mains, stints, now),
         "hulls": _top_hulls(recent, owners),
+        "typical_month": typical_month(owners, stints, kills, now),
         "leaderboards": _leaderboards(characters, owners, mains, now),
-        "tribe_groups": _tribe_groups({o for o in owners.values() if o > 0}),
     }
 
 
@@ -278,18 +290,14 @@ def _home_system(recent) -> dict | None:
     return {"name": name, "share": round(count / sum(systems.values()), 2)}
 
 
-def _heatmap(recent, owners) -> list[list[int]]:
-    """Distinct people on fleets per EVE-time weekday (rows) and hour."""
-    cells: dict[tuple[int, int], set] = defaultdict(set)
-    for character_id, join_time, instance_id, *_ in recent:
-        when = as_eve_time(join_time)
-        cells[(when.weekday(), when.hour)].add(
-            (owners.get(character_id), instance_id)
-        )
-    return [
-        [len(cells.get((day, hour), ())) for hour in range(24)]
-        for day in range(7)
-    ]
+def _heatmap(kills: RecentKills, character_ids) -> list[list[int]]:
+    """Killmails per EVE-time weekday (rows) and hour, each counted once
+    however many members were on it."""
+    grid = [[0] * 24 for _ in range(7)]
+    for killmail_id in kills.killmails_for(character_ids):
+        when = as_eve_time(kills.times[killmail_id])
+        grid[when.weekday()][when.hour] += 1
+    return grid
 
 
 def _top_hulls(recent, owners) -> list[dict]:
@@ -368,24 +376,53 @@ def _ranked(values: dict[int, int], mains) -> list[dict]:
     ]
 
 
-def _tribe_groups(user_ids: set[int]) -> list[dict]:
-    if not user_ids:
-        return []
-    rows = (
+def activity_pilots(
+    characters: list[EveCharacter], kills: RecentKills
+) -> dict[str, int]:
+    """How many people mine, fly capitals and fly black ops. The first two
+    are members of the tribe groups; black ops is whoever was on a recent
+    kill in a black ops ship, because that group's roster is hidden."""
+    owners = person_owners(characters)
+    return {
+        "mining": _tribe_pilots(owners, MINING_GROUPS),
+        "capitals": _tribe_pilots(owners, CAPITAL_GROUPS),
+        "black_ops": _black_ops_pilots(owners, kills),
+    }
+
+
+def _tribe_pilots(owners: dict[int, int], group_names) -> int:
+    return (
         TribeGroupMembership.objects.filter(
-            user_id__in=user_ids,
+            user_id__in={owner for owner in owners.values() if owner > 0},
             status=TribeGroupMembership.STATUS_ACTIVE,
+            tribe_group__name__in=group_names,
             # Groups with a hidden roster are not counted per corporation.
             tribe_group__roster_hidden=False,
         )
-        .values("tribe_group_id", "tribe_group__name")
-        .annotate(members=Count("user_id", distinct=True))
-        .order_by("-members", "tribe_group__name")[:TOP_TRIBE_GROUPS]
+        .values("user_id")
+        .distinct()
+        .count()
     )
-    return [
-        {"name": row["tribe_group__name"], "members": row["members"]}
-        for row in rows
-    ]
+
+
+def _black_ops_pilots(owners: dict[int, int], kills: RecentKills) -> int:
+    ships = list(
+        EveType.objects.filter(eve_group__name="Black Ops").values_list(
+            "id", flat=True
+        )
+    )
+    # Attackers are read without joining killmail rows (see kills).
+    rows = EveCharacterKillmailAttacker.objects.filter(
+        character_id__in=list(owners), ship_type_id__in=ships
+    ).values_list("character_id", "killmail_id")
+    return len(
+        {
+            owners[character_id]
+            for character_id, killmail_id in rows
+            # Registered pilots only, like the head count it is compared with.
+            if killmail_id in kills.times and owners[character_id] > 0
+        }
+    )
 
 
 def _type_names(type_ids) -> dict[int, str]:

@@ -44,9 +44,14 @@ export function read_env_file(path) {
     return env
 }
 
-/** The backend's Python: E2E_PYTHON, else the pipenv virtualenv of root/backend. */
+/**
+ * The backend's Python: E2E_PYTHON, else root/backend/.venv (which
+ * scripts/ci_local.py links where there is no pipenv), else pipenv's.
+ */
 export function backend_python(root) {
     if (process.env.E2E_PYTHON) return process.env.E2E_PYTHON
+    const linked = join(root, 'backend', '.venv', 'bin', 'python')
+    if (existsSync(linked)) return linked
     const found = spawnSync('pipenv', ['--venv'], {
         cwd: join(root, 'backend'),
         encoding: 'utf8',
@@ -217,20 +222,21 @@ export async function start_stack({ root, work_dir, backend_port = 8090, fronten
     }
     process.once('exit', stop)
 
+    const sde = sde_path(root)
     const backend_log = join(work_dir, 'backend.log')
     const api_url = `http://127.0.0.1:${backend_port}`
     const base_url = `http://127.0.0.1:${frontend_port}`
     children.push(
         spawn(python, ['manage.py', 'runserver', `127.0.0.1:${backend_port}`, '--noreload', '--settings=app.settings_e2e'], {
             cwd: backend,
-            env: backend_env(db, base_url),
+            // The jump planner's star map comes from the same file as the website's.
+            env: { ...backend_env(db, base_url), EVE_SDE_SQLITE_PATH: sde ?? '' },
             stdio: ['ignore', openSync(backend_log, 'w'), openSync(backend_log, 'a')],
         }),
     )
 
     const kept = keep_site ? await kept_site(root, frontend_port) : null
     const frontend_log = kept ? kept.log : join(work_dir, 'frontend.log')
-    const sde = sde_path(root)
     const env = {
         ...process.env,
         ...read_env_file(join(frontend, '.env.BUILDONLY')),

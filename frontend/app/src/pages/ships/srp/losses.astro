@@ -1,0 +1,51 @@
+---
+/** Ship Reimbursement, Your losses: what SRP paid the pilot, then what they can still submit (#3862). */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user || !auth_token) return login_redirect(Astro)
+
+if (!can(await get_gates(Astro), 'srp.resolve'))
+    return HTTP_403_Forbidden()
+
+import type { SrpMyTotals } from '@dtypes/api.minmatar.org'
+import { is_srp_onboarding_required_error } from '@helpers/api.minmatar.org/onboarding'
+import { get_my_srp_totals } from '@helpers/api.minmatar.org/srp'
+import { fetch_my_losses } from '@helpers/fetching/srp'
+import { losses_url, LOSSES_ID, type SrpLoss } from '@helpers/srp_claim'
+
+const [ totals_result, losses_result ] = await Promise.allSettled([
+    get_my_srp_totals(auth_token),
+    fetch_my_losses(auth_token, user.user_id),
+])
+
+const totals: SrpMyTotals | null = totals_result.status === 'fulfilled' ? totals_result.value : null
+const losses: SrpLoss[] = losses_result.status === 'fulfilled' ? losses_result.value : []
+const totals_error: Error | false = totals_result.status === 'rejected' && totals_result.reason
+const losses_error: Error | false = losses_result.status === 'rejected' && losses_result.reason
+
+if ([totals_error, losses_error].some((error) => error && is_srp_onboarding_required_error(error)))
+    return Astro.redirect(translatePath('/ships/srp/onboarding/'))
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import MySrpLosses from '@components/blocks/MySrpLosses.astro'
+import SrpPage from '@components/blocks/SrpPage.astro'
+import SrpTotals from '@components/blocks/SrpTotals.astro'
+---
+
+<SrpPage active_tab="losses">
+    {totals ?
+        <SrpTotals totals={totals} /> :
+        totals_error && <ErrorRefetch args={{ partial: translatePath('/partials/srp_totals_component/'), error: totals_error, delay: 0 }} />
+    }
+    {losses_error ?
+        <ErrorRefetch args={{ partial: losses_url(translatePath), error: losses_error, delay: 0, target: `#${LOSSES_ID}` }} /> :
+        <MySrpLosses losses={losses} />
+    }
+</SrpPage>

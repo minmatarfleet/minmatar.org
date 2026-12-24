@@ -1,0 +1,74 @@
+---
+/** A list tab: the viewer's own order first, what to bring, then the other orders. */
+import type { SeedingOrder } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import {
+    SEEDING_PARTIALS,
+    SEEDING_PATHS,
+    orders_for_tab,
+    rows_with_orders,
+    seeding_url,
+    type SeedingParams,
+    type SeedingRow,
+} from '@helpers/seeding'
+import { sneak_picture } from '@helpers/sneak'
+import { fill } from '@helpers/text'
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import SeedingList from '@components/blocks/market_seeding/SeedingList.astro'
+import SeedingOrders from '@components/blocks/market_seeding/SeedingOrders.astro'
+
+interface Props {
+    kind:           'items' | 'fits'
+    rows:           SeedingRow[]
+    /** Null: the viewer can't make seeding orders, and doesn't see them. */
+    orders:         SeedingOrder[] | null
+    params:         SeedingParams
+    market_name:    string
+    note?:          string
+    error?:         string
+}
+
+const { kind, rows, orders, params, market_name, note, error } = Astro.props
+
+const shown_orders = orders_for_tab(orders ?? [], kind)
+const own_first = shown_orders.some(({ is_mine }) => is_mine)
+const list = rows_with_orders(rows, orders ?? [], params.view)
+const partial = translatePath(seeding_url(SEEDING_PARTIALS[kind], params))
+const every_row = seeding_url(translatePath(SEEDING_PATHS[kind]), { market: params.market, view: 'advanced' })
+---
+
+<div class="[ seeding-tab ]">
+    {own_first && <SeedingOrders orders={shown_orders} partial={partial} freight_link={params.market === 'home'} error={error} />}
+    {list.length > 0 ?
+        <SeedingList
+            kind={kind}
+            rows={list}
+            market={params.market}
+            market_name={market_name}
+            view={params.view}
+            can_seed={orders !== null}
+            note={note}
+            opened={params.item ? `i${params.item}` : undefined}
+        /> :
+        <EmptyState
+            prominent={true}
+            title={fill(t(`seeding.${kind}.stocked`), { market: market_name })}
+            hint={t(`seeding.${kind}.stocked_hint`)}
+        >
+            <img slot="picture" {...sneak_picture(kind === 'items' ? 'coins' : 'box')} />
+            {params.view === 'basic' && <a slot="action" class="[ seeding-link ]" href={every_row}>{t(`seeding.${kind}.see_all`)}</a>}
+        </EmptyState>
+    }
+    {!own_first && (shown_orders.length > 0 || error) && <SeedingOrders orders={shown_orders} partial={partial} freight_link={params.market === 'home'} error={error} />}
+</div>
+
+<style lang="scss">
+    .seeding-tab {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
+</style>

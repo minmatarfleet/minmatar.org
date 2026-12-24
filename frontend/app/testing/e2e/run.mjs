@@ -34,6 +34,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { _load_into, _registered, make_fixture, warm_up } from './harness.mjs'
+import { launch_chromium } from '../helpers/browser.mjs'
 import { closest_names, collapse } from './report.mjs'
 import { native_module_problems } from './preflight.mjs'
 import { parse_shard, plan_steps, related_tests, run_limited, shard_tests } from './pool.mjs'
@@ -172,7 +173,7 @@ async function main() {
     stack.personas_file = join(work_dir, 'personas.json')
     await write_personas(stack, stack.personas_file)
     if (stack.reused_site) console.log('e2e: reusing the kept website')
-    const browser = await chromium.launch()
+    const browser = await launch_chromium(chromium)
     await warm_up(browser, stack)
     const results = []
     async function run_one(test) {

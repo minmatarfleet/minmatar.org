@@ -48,11 +48,11 @@ test("a failed decision mail warns the reviewer", async () => {
   expect(html).toContain("the EVE mail to the pilot failed (Error sending mail: ESI 520)");
 });
 
-test("a sent decision mail shows no warning", async () => {
-  vi.mocked(update_fleet_srp).mockResolvedValue({
-    database_update_status: "Success",
-    evemail_status: "Success",
-  });
-  const html = await patch();
-  expect(html).not.toContain("the EVE mail to the pilot failed");
-});
+const no_warning = async (evemail_status: string) => {
+  vi.mocked(update_fleet_srp).mockResolvedValue({ database_update_status: "Success", evemail_status });
+  expect(await patch()).not.toContain("the EVE mail to the pilot failed");
+};
+
+test("a sent decision mail shows no warning", () => no_warning("Success"));
+
+test("a decision mail queued for later shows no warning", () => no_warning("Queued"));

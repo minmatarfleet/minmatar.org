@@ -29,6 +29,7 @@ STILL_NEEDED_GRACE = timedelta(days=14)
 REFRESHED_FIELDS = (
     "title",
     "detail",
+    "body",
     "link_url",
     "link_label",
     "team_label",
@@ -100,6 +101,7 @@ def sync_rule(
                     source_key=item.source_key,
                     title=item.title,
                     detail=item.detail,
+                    body=item.body,
                     link_url=item.link_url,
                     link_label=item.link_label,
                     weight=rule.weight,

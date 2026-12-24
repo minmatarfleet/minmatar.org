@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t } = i18n(Astro.url)
 
 import type { BuybackAcceptedItem, BuybackSettings } from '@dtypes/api.minmatar.org'
 import type { DisplayItem } from '@dtypes/layout_components'
@@ -11,8 +11,6 @@ interface Props {
 }
 
 const { settings } = Astro.props
-
-const USED_IN_TOOLTIP_LIMIT = 12
 
 function merge_used_in(
     items: BuybackAcceptedItem[],
@@ -26,26 +24,6 @@ function merge_used_in(
     return [...by_id.entries()]
         .map(([type_id, name]) => ({ type_id, name }))
         .sort((a, b) => a.name.localeCompare(b.name))
-}
-
-function used_in_tip_html(
-    used_in: { type_id: number; name: string }[],
-    ore_note = false,
-): string {
-    if (used_in.length === 0) return ''
-    const shown = used_in.slice(0, USED_IN_TOOLTIP_LIMIT)
-    const extra = used_in.length - shown.length
-    const lines = [
-        `<strong>${t('buyback.info.used_in')}</strong>`,
-        ...(ore_note ? [`<em>${t('buyback.info.used_in_ore_note')}</em>`] : []),
-        ...shown.map((entry) => entry.name),
-    ]
-    if (extra > 0) {
-        lines.push(
-            t('buyback.info.used_in_more').replace('{count}', String(extra)),
-        )
-    }
-    return lines.join('<br>')
 }
 
 const CATEGORY_ORDER = ['ore', 'p1', 'p2', 'p3', 'p4', 'ice'] as const
@@ -139,111 +117,32 @@ const grouped_items = CATEGORY_ORDER
         }})
     .filter((group) => group.items.length > 0)
 
-import TextBox from '@components/layout/TextBox.astro'
-
 import Flexblock from '@components/compositions/Flexblock.astro'
-import Grid from '@components/compositions/Grid.astro'
-import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import Wrapper from '@components/compositions/Wrapper.astro'
-
-import BuybackItem from '@components/blocks/BuybackItem.astro';
-import BuybackVariants from '@components/blocks/BuybackVariants.astro';
-import ComponentBlock from './ComponentBlock.astro'
-import CollapsableButton from './CollapsableButton.astro'
-import FixedFluid from '@components/compositions/FixedFluid.astro'
-import TextBadge from './TextBadge.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import BuybackItemGrid from '@components/blocks/BuybackItemGrid.astro'
+import BuybackKey from '@components/blocks/BuybackKey.astro'
 ---
 
-<Flexblock gap='var(--space-xl)'>
-    <Flexblock>
-        <FlexInline justification='space-between'>
-            <span>{t('click_items_in_demand_tooltip')}</span>
+<Flexblock gap="var(--space-s)">
+    <FlexInline justification="space-between" gap="var(--space-2xs) var(--space-m)">
+        <span class="[ buyback-info__hint ]">{t('click_items_in_demand_tooltip')}</span>
+        <BuybackKey with_tips={true} />
+    </FlexInline>
 
-            <FlexInline gap='var(--space-l)'>
-                <FixedFluid class="[ items-center! ]" width='10px' gap='var(--space-2xs)'>
-                    <span class="[ text-green green-glow ]">▲</span>
-                    <TextBadge title={t('buyback.info.in_demand')}>
-                        <small>{t('buyback.info.in_demand_tip')}</small>
-                    </TextBadge>
-                </FixedFluid>
-
-                <FixedFluid class="[ items-center! ]" width='10px' gap='var(--space-2xs)'>
-                    <span class="[ text-muted ]">▼</span>
-                    <TextBadge title={t('buyback.info.surplus')}>
-                        <small>{t('buyback.info.surplus_tip')}</small>
-                    </TextBadge>
-                </FixedFluid>
-            </FlexInline>
-        </FlexInline>
-
-        <ComponentBlock 
-            padding_block='var(--space-s)'
-            padding_inline='var(--space-s)'
-        >
-            <Grid
-                row_gap='var(--space-xs)'
-                column_gap='var(--space-3xs)'
-                min_item_width='310px'
-                class="grid-fill"
-            >
-                {grouped_items.length > 0 ?
-                    <>{grouped_items.map(group =>
-                        <Flexblock gap='var(--space-xs)'>
-                            <h4>{group.label}</h4>
-
-                            <hr class="[ border-bottom ]" />
-
-                            {group.items.length > 0 &&
-                                <Flexblock gap='0'>
-                                    {group.items.map(item =>
-                                        <Wrapper
-                                            class:list={["[ w-full self-start ]", item.in_demand ? 'demand' : 'surplus' ]}
-                                            padding_block='0'
-                                            padding_inline='0'
-                                            x-data={`{
-                                                expanded: false,
-                                                toggle_collapse() {
-                                                    this.expanded = !this.expanded
-                                                }
-                                            }`}
-                                        >
-                                            {item.variants && item.variants?.length > 0 ?
-                                                <FlexInlineSiblings
-                                                    min-shink-width='250px'
-                                                    shrinkable-sibbling='first'
-                                                    gap='0'
-                                                >
-                                                    <BuybackItem item={item} />
-                                                    <CollapsableButton
-                                                        class="[ px-[12px]! py-[19px]! ]"
-                                                        x-on:click="toggle_collapse()"
-                                                    />
-                                                </FlexInlineSiblings>
-                                                <div
-                                                    x-show="expanded"
-                                                    x-collapse.duration.0ms
-                                                    style="display: none"
-                                                >
-                                                    <BuybackVariants item={item} />
-                                                </div> :
-                                                <BuybackItem item={item} />
-                                            }
-                                        </Wrapper>
-                                )}</Flexblock>
-                            }
-                        </Flexblock>
-                    )}</>
-                    :
-                    <p>{t('buyback.info.no_items')}</p>
-                }
-            </Grid>
-        </ComponentBlock>
-    </Flexblock>
+    <ComponentBlock padding_block="var(--space-s)" padding_inline="var(--space-s)">
+        {grouped_items.length > 0 ?
+            <BuybackItemGrid groups={grouped_items} />
+            :
+            <p>{t('buyback.info.no_items')}</p>
+        }
+    </ComponentBlock>
 </Flexblock>
 
 <style lang="scss">
-    .demand + .surplus {
-        border-top: solid 1px var(--border-color);
+    @media (max-width: 48rem) {
+        .buyback-info__hint {
+            display: none;
+        }
     }
 </style>

@@ -18,6 +18,8 @@ BROWSER = (
 class ScoutLinksTestCase(TestCase):
     def setUp(self):
         super().setUp()
+        # The bot's own link comes with the migrations.
+        ScoutOutreach.objects.all().delete()
         self.client = Client()
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
 

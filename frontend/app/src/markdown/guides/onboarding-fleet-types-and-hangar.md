@@ -28,11 +28,11 @@ A **strategic** op is one alliance leadership has flagged as important. It is ma
 
 Everything else is content: roams, plexing, battlefields, kitchen sink. Join as many as you like. Missing one is fine.
 
-Ship replacement covers specific hulls, mostly support, and never DPS ships. See [Trial, SRP, and Getting Help](/learning/guides/onboarding-trial-srp-help/).
+Ship replacement covers specific hulls, mostly support and only a few DPS ships. See [Trial, SRP, and Getting Help](/learning/guides/onboarding-trial-srp-help/).
 
 ## Pick a fleet role
 
-Before you buy doctrine ships, pick a job. [Fleet Roles](/learning/) in the Learning Center has one guide per role, each with short lessons and simulations you can fly in your browser:
+Before you buy doctrine ships, pick a job. [Fleet Roles](/learning/fleet-roles/) in the Learning Center has one guide per role, each with short lessons and simulations you can fly in your browser:
 
 - **Damage** is where everyone starts.
 - **Remote repair** (logistics) keeps the fleet alive.

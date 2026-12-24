@@ -50,6 +50,7 @@ from .models import (
     SCOPE_ADMIN,
     SCOPE_PILOT,
     AgentAuthCode,
+    AgentChange,
     AgentGrant,
     AgentKey,
     AgentOAuthClient,
@@ -796,4 +797,13 @@ def clean_up() -> dict:
     clients, _ = AgentOAuthClient.objects.filter(
         created_at__lt=now - timedelta(days=1), grants__isnull=True
     ).delete()
-    return {"codes": codes, "tokens": tokens, "clients": clients}
+    previews, _ = AgentChange.objects.filter(
+        status=AgentChange.Status.PREVIEW,
+        expires_at__lt=now - timedelta(days=1),
+    ).delete()
+    return {
+        "codes": codes,
+        "tokens": tokens,
+        "clients": clients,
+        "previews": previews,
+    }

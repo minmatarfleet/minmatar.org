@@ -1,0 +1,558 @@
+---
+/**
+ * Pick your ships, then a hauler: the two steps beside the "Your haul"
+ * summary, whose total and button dock at the bottom of a phone. Everything
+ * the choice needs is in `state`, so picking makes no request; only the
+ * button posts, to the Ships partial (`#ship-hauls`).
+ */
+import type { ShipsState } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    state:  ShipsState;
+    url:    string;
+}
+
+const { state, url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { get_player_icon, get_type_render } from '@helpers/eve_image'
+import { first_name, haul_day, short_isk } from '@helpers/ship_hauls'
+import { sneak_picture } from '@helpers/sneak'
+
+import FluidFixed from '@components/compositions/FluidFixed.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const SHOWN = 6
+const has_offer = Astro.slots.has('offer')
+const routes = state.routes.map((route) => ({
+    from: route.origin.location_id,
+    to: route.destination.location_id,
+    from_name: route.origin.name,
+    to_name: route.destination.name,
+    waiting: state.waiting_routes.some((wait) => wait.origin.location_id === route.origin.location_id && wait.destination.location_id === route.destination.location_id),
+}))
+// Open on a route the pilot has ships for and someone is heading along.
+const has_ships = (route: { from: number }) => state.ships.some((ship) => ship.location_id === route.from)
+const has_run = (route: { from: number, to: number }) => state.runs.some((run) => run.origin_id === route.from && run.destination_id === route.to)
+const start_route = routes.find((route) => has_ships(route) && has_run(route)) ?? routes.find(has_ships) ?? routes[0]
+const start = Math.max(0, routes.indexOf(start_route))
+const route_text = (route: { from_name: string, to_name: string }) =>
+    t('ships_tab.route_value').replace('~FROM', route.from_name).replace('~TO', route.to_name)
+const full = state.program_room <= 0
+const delivered_text = (count: number) =>
+    count === 0 ? t('ships_tab.delivered_none')
+    : count === 1 ? t('ships_tab.delivered_one')
+    : t('ships_tab.delivered_many').replace('~COUNT', String(count))
+
+const data = {
+    ships: state.ships.map((ship) => ({ id: String(ship.item_id), at: ship.location_id, value: ship.value, m3: ship.m3, fee: ship.fee, name: ship.name })),
+    runs: state.runs.map((run) => ({ id: String(run.run_id), from: run.origin_id, to: run.destination_id, value: run.room_value, m3: run.room_m3, name: first_name(run.character_name) })),
+    routes,
+    full,
+    shown: SHOWN,
+    text: {
+        too_much: t('ships_tab.too_much'),
+        too_big: t('ships_tab.too_big'),
+        room_for: t('ships_tab.room_for'),
+        send_only: t('ships_tab.send_only'),
+        show_all: t('ships_tab.show_all'),
+        nobody: t('ships_tab.nobody'),
+        route: t('ships_tab.route_value'),
+    },
+}
+const first_here = state.ships.filter((ship) => ship.location_id === start_route?.from).slice(0, SHOWN).map((ship) => ship.item_id)
+const heads_first = (run: ShipsState['runs'][number]) => run.origin_id === start_route?.from && run.destination_id === start_route?.to
+const HIDDEN = 'display: none'
+---
+
+<form
+    id="ship-picker"
+    hx-post={url}
+    hx-target="#ship-hauls"
+    hx-swap="outerHTML"
+    hx-disabled-elt="find button[type='submit']"
+    data-picker={JSON.stringify(data)}
+    x-data={`{
+        ...JSON.parse($el.dataset.picker),
+        route: ${start},
+        picked: [],
+        run_id: '',
+        all: false,
+        get way() { return this.routes[this.route] ?? { from: 0, to: 0, from_name: '', to_name: '' } },
+        get here() { return this.ships.filter((ship) => ship.at === this.way.from) },
+        get chosen() { return this.here.filter((ship) => this.picked.includes(ship.id)) },
+        get heading() { return this.runs.filter((run) => run.from === this.way.from && run.to === this.way.to) },
+        get fee() { return this.sum(this.chosen, 'fee') },
+        get roomiest() { return [...this.heading].sort((a, b) => b.value - a.value)[0] },
+        get stuck() { return !this.full && this.heading.length > 0 && this.chosen.length > 0 && !this.heading.some((run) => this.fits(run)) },
+        get fewer() {
+            if (!this.stuck) return []
+            const run = this.roomiest
+            return this.chosen.reduce((kept, ship) => this.fits(run, [...kept, ship]) ? [...kept, ship] : kept, [])
+        },
+        get verdict() {
+            if (!this.stuck) return ''
+            const value = this.sum(this.chosen, 'value')
+            return value > this.roomiest.value ? this.text.too_much.replace('~VALUE', this.short(value)) : this.text.too_big
+        },
+        sum(ships, key) { return ships.reduce((total, ship) => total + ship[key], 0) },
+        fits(run, ships = this.chosen) { return this.sum(ships, 'value') <= run.value && this.sum(ships, 'm3') <= run.m3 },
+        fits_id(id) { return this.fits(this.runs.find((run) => run.id === id)) },
+        visible(id) { const index = this.here.findIndex((ship) => ship.id === id); return index >= 0 && (this.all || index < this.shown || this.picked.includes(id)) },
+        short(value) { return value >= 1e9 ? Number((value / 1e9).toFixed(2)) + 'B' : Math.round(value / 1e6) + 'M' },
+        full_isk(value) { return value.toLocaleString('en-US') },
+        choose_run() {
+            if (this.heading.some((run) => run.id === this.run_id && this.fits(run))) return
+            this.run_id = this.heading.find((run) => this.fits(run))?.id ?? ''
+        },
+        get action() { return this.full ? 'wait_room' : this.heading.length === 0 ? 'wait_route' : 'book' },
+    }`}
+    x-effect="choose_run()"
+>
+    <input type="hidden" name="action" x-bind:value="action" />
+    <input type="hidden" name="origin_id" x-bind:value="way.from" />
+    <input type="hidden" name="destination_id" x-bind:value="way.to" />
+
+    <FluidFixed width="min(100%, 24rem)" breakpoint="50%" gap="var(--space-m)" class="[ ship-picker ]">
+        <div class="[ ship-picker__steps ]">
+            <section class="[ ship-picker__step ]" aria-labelledby="ship-picker-ships">
+                <div class="[ ship-picker__head ]">
+                    <h2 id="ship-picker-ships"><span class="[ ship-picker__number ]" aria-hidden="true">1</span>{t('ships_tab.your_ships')}</h2>
+                    <div class="[ ship-picker__route ]">
+                        <Select size="sm" aria-label={t('ships_tab.route')} x-model="route" x-on:change="picked = []; all = false">
+                            {routes.map((route, index) => <option value={index} selected={index === start}>{route_text(route)}</option>)}
+                        </Select>
+                    </div>
+                </div>
+
+                <div class="[ ship-picker__ships ]" x-show="here.length > 0" style={first_here.length ? undefined : HIDDEN}>
+                    {state.ships.map((ship) => (
+                        <OptionCard
+                            type="checkbox"
+                            name="item_id"
+                            value={String(ship.item_id)}
+                            class="[ ship-picker__ship ]"
+                            input_attributes={{ 'x-model': 'picked' }}
+                            x-show={`visible('${ship.item_id}')`}
+                            style={first_here.includes(ship.item_id) ? undefined : HIDDEN}
+                        >
+                            <img src={get_type_render(ship.type_id, 256)} alt="" width="256" height="144" loading="lazy" />
+                            <span class="[ ship-picker__name ]">
+                                <span>{ship.name}</span>
+                                <small>{short_isk(ship.value)}</small>
+                            </span>
+                            <span class="[ ship-picker__tick ]" aria-hidden="true" />
+                        </OptionCard>
+                    ))}
+                </div>
+                <div x-show="here.length === 0" style={first_here.length ? HIDDEN : undefined}>
+                    <EmptyState title={t('ships_tab.no_ships')} />
+                </div>
+                <StylessButton
+                    type="button"
+                    class="[ ship-hauls__link ]"
+                    x-show="!all && here.length > shown"
+                    x-on:click="all = true"
+                    x-text="text.show_all.replace('~COUNT', here.length)"
+                    style={HIDDEN}
+                />
+            </section>
+
+            <section class="[ ship-picker__step ]" aria-labelledby="ship-picker-hauler">
+                <h2 id="ship-picker-hauler"><span class="[ ship-picker__number ]" aria-hidden="true">2</span>{t('ships_tab.hauler')}</h2>
+
+                {full
+                    ? <EmptyState title={t('ships_tab.full')} hint={t('ships_tab.full_hint').replace('~LIMIT', short_isk(state.program_limit))}>
+                        <img slot="picture" {...sneak_picture('clock')} />
+                    </EmptyState>
+                    : <>
+                        <div role="status" class="[ ship-picker__stuck ]" x-show="stuck" style={HIDDEN}>
+                            <p>
+                                <strong x-text="verdict"></strong>
+                                <span x-text="stuck ? text.room_for.replace('~NAME', roomiest.name).replace('~ROOM', short(roomiest.value)) : ''"></span>
+                            </p>
+                            <Button
+                                size="sm"
+                                type="button"
+                                x-show="fewer.length > 0"
+                                x-on:click="picked = fewer.map((ship) => ship.id)"
+                                x-text="text.send_only.replace('~SHIPS', fewer.map((ship) => ship.name).join(', '))"
+                            />
+                        </div>
+                        <div role="radiogroup" aria-labelledby="ship-picker-hauler" class="[ ship-picker__runs ]" x-show="heading.length > 0 && !stuck" style={state.runs.some(heads_first) ? undefined : HIDDEN}>
+                            {state.runs.map((run) => (
+                                <OptionCard
+                                    name="run_id"
+                                    value={String(run.run_id)}
+                                    class="[ ship-picker__run ]"
+                                    input_attributes={{ 'x-model': 'run_id', 'x-bind:disabled': `!fits_id('${run.run_id}')` }}
+                                    x-show={`way.from === ${run.origin_id} && way.to === ${run.destination_id}`}
+                                    style={heads_first(run) ? undefined : HIDDEN}
+                                >
+                                    <span class="[ ship-picker__dot ]" aria-hidden="true" />
+                                    <img src={get_player_icon(run.character_id, 64)} alt="" width="40" height="40" />
+                                    <span class="[ ship-picker__pilot ]">
+                                        <strong>{run.character_name}</strong>
+                                        <small>{run.ship_name}</small>
+                                    </span>
+                                    <span class="[ ship-picker__leaves ]">{t('ships_tab.leaves').replace('~DAY', haul_day(run.leaves_on, lang))}</span>
+                                    <small class="[ ship-picker__delivered ]">{delivered_text(run.delivered)}</small>
+                                </OptionCard>
+                            ))}
+                        </div>
+                        <div x-show="heading.length === 0" style={state.runs.some(heads_first) ? HIDDEN : undefined}>
+                            <EmptyState>
+                                <img slot="picture" {...sneak_picture('flag')} />
+                                <span x-text="text.nobody.replace('~PLACE', way.to_name)">{t('ships_tab.nobody').replace('~PLACE', start_route?.to_name ?? '')}</span>
+                            </EmptyState>
+                        </div>
+                    </>
+                }
+                {has_offer && <slot name="offer" />}
+            </section>
+        </div>
+
+        <aside class="[ ship-picker__summary ]" aria-labelledby="ship-picker-haul">
+            <div class="[ ship-picker__lines ]">
+                <h2 id="ship-picker-haul">{t('ships_tab.your_haul')}</h2>
+                <p x-text="text.route.replace('~FROM', way.from_name).replace('~TO', way.to_name)">{start_route && route_text(start_route)}</p>
+                <p class="[ ship-picker__muted ]" x-show="chosen.length === 0">{t('ships_tab.pick_ships')}</p>
+                <ul role="list" x-show="chosen.length > 0" style={HIDDEN}>
+                    <template x-for="ship in chosen" x-bind:key="ship.id">
+                        <li><span x-text="ship.name"></span><span x-text="full_isk(ship.fee)"></span></li>
+                    </template>
+                </ul>
+                <p class="[ ship-picker__muted ]">{t('ships_tab.risk')}</p>
+            </div>
+            <div class="[ ship-picker__dock ]" aria-live="polite">
+                <p class="[ ship-picker__total ]" x-show="chosen.length > 0" style={HIDDEN}>
+                    <span>{t('ships_tab.pay_on_delivery')}</span>
+                    <strong x-text="full_isk(fee)"></strong>
+                </p>
+                {full
+                    ? <Button type="submit" size="lg" color="fleet-red" disabled={state.waiting_for_room}>{t(state.waiting_for_room ? 'ships_tab.telling' : 'ships_tab.tell_room')}</Button>
+                    : <Button
+                        type="submit"
+                        size="lg"
+                        color="fleet-red"
+                        x-bind:disabled="heading.length === 0 ? way.waiting : (chosen.length === 0 || !run_id)"
+                    >
+                        <span x-show="heading.length > 0">{t('ships_tab.book')}</span>
+                        <span x-show="heading.length === 0 && !way.waiting" style={HIDDEN}>{t('ships_tab.tell_hauler')}</span>
+                        <span x-show="heading.length === 0 && way.waiting" style={HIDDEN}>{t('ships_tab.telling')}</span>
+                    </Button>
+                }
+            </div>
+        </aside>
+    </FluidFixed>
+</form>
+
+<style lang="scss">
+    .ship-picker__steps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+    }
+
+    .ship-picker__step,
+    .ship-picker__summary {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+        padding: var(--space-m);
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .ship-picker__step h2 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+    }
+
+    .ship-picker__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+    }
+
+    .ship-picker__number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: var(--space-l);
+        height: var(--space-l);
+        border: 1px solid var(--fleet-yellow);
+        border-radius: 50%;
+        color: var(--fleet-yellow);
+        font-family: var(--default-font);
+        font-size: var(--step--1);
+    }
+
+    .ship-picker__ships {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+    }
+
+    .ship-picker__ship {
+        :global(.option-card__body) {
+            position: relative;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
+            padding: 0;
+            border-width: 1px;
+        }
+
+        img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+    }
+
+    .ship-picker__name {
+        display: flex;
+        flex-direction: column;
+        padding: var(--space-2xs) var(--space-xs);
+        color: var(--highlight);
+        font-size: var(--step--1);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .ship-picker__tick {
+        position: absolute;
+        inset-block-start: var(--space-2xs);
+        inset-inline-end: var(--space-2xs);
+        width: var(--space-s);
+        height: var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--background);
+
+        :global(input:checked + .option-card__body) & {
+            border-color: var(--fleet-yellow);
+            background-color: var(--fleet-yellow);
+
+            &::after {
+                content: '✓';
+                display: grid;
+                place-items: center;
+                height: 100%;
+                color: var(--background);
+                font-size: var(--step--2);
+                font-weight: 700;
+            }
+        }
+    }
+
+    .ship-picker__runs {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ship-picker__run {
+        &:not(:last-child) {
+            border-block-end: 1px solid var(--border-color);
+        }
+
+        :global(.option-card__body) {
+            display: grid;
+            grid-template-columns: auto auto minmax(0, 1fr) auto 8rem;
+            gap: var(--space-xs);
+            padding: var(--space-xs) 0;
+            border: 0;
+            background: none;
+            font-size: var(--step--1);
+        }
+
+        :global(input:checked + .option-card__body) {
+            background: none;
+        }
+
+        :global(input:focus-visible + .option-card__body) {
+            outline: 2px solid var(--highlight);
+        }
+
+        :global(input:disabled) {
+            cursor: not-allowed;
+        }
+
+        :global(input:disabled + .option-card__body) {
+            opacity: 0.5;
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .ship-picker__dot {
+        width: var(--space-s);
+        height: var(--space-s);
+        border: 1px solid var(--faded);
+        border-radius: 50%;
+
+        :global(input:checked + .option-card__body) & {
+            border-color: var(--fleet-yellow);
+            background: radial-gradient(var(--fleet-yellow) 0 45%, transparent 50%);
+        }
+    }
+
+    .ship-picker__pilot {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .ship-picker__leaves {
+        white-space: nowrap;
+    }
+
+    .ship-picker__delivered {
+        text-align: end;
+    }
+
+    .ship-picker__stuck {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        padding: var(--space-xs);
+        border: 1px solid var(--fleet-yellow);
+
+        p {
+            flex: 1 1 14rem;
+        }
+    }
+
+    .ship-picker__summary {
+        position: sticky;
+        inset-block-start: var(--space-m);
+        align-self: flex-start;
+        width: 100%;
+    }
+
+    .ship-picker__lines,
+    .ship-picker__dock {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .ship-picker__lines ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .ship-picker__lines li,
+    .ship-picker__total {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-xs);
+    }
+
+    .ship-picker__lines li {
+        padding-block: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color);
+    }
+
+    .ship-picker__total strong {
+        color: var(--highlight);
+        font-size: var(--step-1);
+    }
+
+    .ship-picker__muted {
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    @media (max-width: 48rem) {
+        .ship-picker {
+            padding-block-end: calc(var(--space-3xl) * 2);
+        }
+
+        .ship-picker__step,
+        .ship-picker__summary {
+            padding: var(--space-s);
+        }
+
+        .ship-picker__summary {
+            position: static;
+        }
+
+        .ship-picker__ships {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ship-picker__ship {
+            :global(.option-card__body) {
+                flex-direction: row;
+                align-items: center;
+                padding-inline-end: var(--space-xl);
+            }
+
+            img {
+                width: 6rem;
+                height: 4rem;
+            }
+        }
+
+        .ship-picker__tick {
+            inset-block-start: calc(50% - var(--space-s) / 2);
+        }
+
+        .ship-picker__run {
+            :global(.option-card__body) {
+                grid-template-columns: auto auto minmax(0, 1fr);
+                row-gap: 0;
+            }
+
+            img,
+            .ship-picker__dot {
+                grid-row: 1 / span 2;
+            }
+        }
+
+        .ship-picker__leaves {
+            grid-column: 3;
+        }
+
+        .ship-picker__delivered {
+            display: none;
+        }
+
+        .ship-picker__dock {
+            position: fixed;
+            inset-inline: 0;
+            inset-block-end: var(--subheader-bar-height, 0px);
+            z-index: var(--sticky-z-index);
+            gap: var(--space-2xs);
+            padding: var(--space-xs) var(--space-s);
+            background-color: var(--background);
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+    }
+</style>

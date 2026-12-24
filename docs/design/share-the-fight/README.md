@@ -1,6 +1,7 @@
 # Share the fight: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3809](https://github.com/minmatarfleet/minmatar.org/issues/3809)). The screens are
+Status: approved and built ([#3809](https://github.com/minmatarfleet/minmatar.org/issues/3809); how it works is in
+[share-the-fight.md](../../fleets/share-the-fight.md)). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 ## What changed between the first boards and the approved ones

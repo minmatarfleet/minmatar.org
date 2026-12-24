@@ -13,7 +13,8 @@ import BuybackBadge from '@components/blocks/BuybackBadge.astro';
 import BuybackUsedDialog from '@components/blocks/BuybackUsedDialog.astro';
 ---
 
-<>{item.in_demand ?
+{/* Buy lists stock without what it is used in: nothing to open there. */}
+<>{item.in_demand && item.used_in ?
     <BuybackUsedDialog item={item}>
         <BuybackBadge item={item }/>
     </BuybackUsedDialog> :

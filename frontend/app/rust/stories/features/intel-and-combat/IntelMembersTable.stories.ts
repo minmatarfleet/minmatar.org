@@ -30,7 +30,7 @@ export const Typical = {
         await expect(canvas.getByRole('columnheader', { name: 'Flying with' })).toBeVisible()
         await expect(canvas.getAllByRole('row')).toHaveLength(members_crosscheck.length + 1)
         const pilot = canvas.getByText('Auga Defender').closest('a') as HTMLElement
-        await expect(pilot).toHaveAttribute('href', '/intel/affiliations/character/2119873501/')
+        await expect(pilot).toHaveAttribute('href', '/intel/affiliations/review/character/2119873501/')
         await expect(canvas.getByText('64')).toBeVisible()
         await expect(canvas.getAllByText('2026-10', { selector: '.data-grid-muted' })).toHaveLength(3)
     },
@@ -49,7 +49,7 @@ export const BlocAndGroupLinks = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: 'Goonswarm Federation' })).toHaveAttribute('href', '/intel/affiliations/blocs/11/')
-        await expect(canvas.getAllByRole('link', { name: 'Snuffed Out' })[0]).toHaveAttribute('href', '/intel/affiliations/alliance/99010079/')
+        await expect(canvas.getAllByRole('link', { name: 'Snuffed Out' })[0]).toHaveAttribute('href', '/intel/affiliations/review/alliance/99010079/')
         await expect(canvasElement.querySelectorAll('.intel-bloc-tag--likely')).toHaveLength(1)
     },
 }

@@ -8,13 +8,19 @@ chief can also seat any member of a group in their tribe directly.
 Wireframes: https://claude.ai/artifact/4KNNTmH9Q8LS3hMWwxKF7z; the group
 seat flows: https://claude.ai/artifact/7UgQVr8dBXR2PPAHkzKtuH
 
-## Timezone seats
+## Any number of chiefs
 
-A tribe has one chief. A **tribe group** has up to two, one per timezone
-seat: **USTZ** and **EUTZ** (`tribes.TribeGroupChief`, region `US` or `EU`;
-one pilot per seat, one seat per pilot). It works like a
-corporation's directors spread across timezones: every seated chief leads
-the group.
+A tribe has one chief. A **tribe group** has any number
+(`tribes.TribeGroupChief`; one row per pilot, in the order they were seated),
+and every one of them leads the group. Nobody fills a timezone: each chief is
+shown with their own timezones, home first, from their `PilotTimezone`.
+
+`TribeGroup.chief_target` is how many chiefs the group wants (0 to 20,
+default 2). While it has fewer, the missing ones show as **open seats**: they
+are what members volunteer for and what the "Looking for" notice counts. At
+or above the target no seat is open and nobody is asked for help, but the
+tribe chief can still add more. The group's tribe chief and structure managers
+set it in the Settings tab, Chiefs section.
 
 - Every seated chief manages the group (`user_can_manage_group`) and uses the
   tribe-chief features wired to it, such as `freight.manage` for the
@@ -22,14 +28,11 @@ the group.
 - Every seated chief is pinged: new applications, the pending-application
   reminder, help tickets, and external-guild alerts.
 - Every seated chief is in the `Tribe - Chief` auth group.
-- `chief` on the API is the first seated chief (US, EU order);
-  `chiefs` lists both seats, filled or open.
-- Migration `0052` seated each group's old single chief in their
-  `PilotTimezone` home (else first bracket, else US).
-- Migration `0062` removed the AUTZ seat: AU chiefs were unseated (they stay
-  members), a pending AU offer moved to a free seat (or was closed when both
-  were filled), and decided AU offers lost their region. An AU pilot
-  volunteering lands in the first free seat.
+- `chief` on the API is the first seated chief; `chiefs` lists every chief,
+  then the open seats.
+- Until migration `0066` a group had one chief per timezone. The unused
+  `region` columns stay on `TribeGroupChief` and `TribeChiefVolunteer` so the
+  previous release keeps working during a deploy; a later release drops them.
 
 ## Who shows as chief
 
@@ -73,10 +76,8 @@ are, by `ensure_tribe_chiefs_have_group_memberships`).
   rejoining starts the count again. They also need `tribes.apply`. A newer
   member gets a 403 that says the date they can volunteer from; anyone else
   gets a 403 too, and no DM goes out.
-- Once per seat, with an optional note (500 characters). A filled seat
-  refuses offers.
-- A group offer is for one timezone seat (`region`). Without one, the pilot's
-  own timezone is used when that seat is open, else the first open seat.
+- One waiting offer per pilot and group, with an optional note (500
+  characters). A group with no open seat refuses offers.
 - **Withdraw:** the volunteer can take back a waiting offer
   (`POST /chief-volunteers/{id}/withdraw`). It becomes `closed` with
   `decided_by` the volunteer, and the executor's DM changes to say so.
@@ -86,24 +87,27 @@ are, by `ensure_tribe_chiefs_have_group_memberships`).
   page.
 - **Appoint** makes the pilot chief. For a group it also makes them an active
   member; for a tribe, `ensure_tribe_chiefs_have_group_memberships` adds them
-  to every group. The seat's other open offers become `closed`; offers for
-  the group's other timezone seats stay open.
+  to every group. Once no seat is open, the
+  other waiting offers become `closed`; until then they stay open.
 - **Not now** leaves the seat open.
 - **The tribe chief seats a member directly**, skipping the 30-day rule:
   `PUT /{tribe_id}/groups/{group_id}/chief` is open to the group's tribe
   chief as well as structure managers, for one of the group's active
-  members (`set_chief`). The seat's waiting offers are closed. They search
+  members (`set_chief`). `replaces_user_id` swaps or removes one chief; without it
+  the pilot is added. Waiting offers close once no seat is open, also when the
+  target is lowered. They search
   members with `GET /chief-candidates?q=&tribe_group_id=`.
 - The DM is edited once answered (`update_chief_volunteer_dm`): what happened,
   no buttons.
 
 ## Data model
 
-`tribes.TribeGroupChief`: `tribe_group`, `region` (`US`, `EU`),
-`user`.
+`tribes.TribeGroup.chief_target`: how many chiefs the group wants.
+
+`tribes.TribeGroupChief`: `tribe_group`, `user` (`region` is unused).
 
 `tribes.TribeChiefVolunteer`: `tribe`, `tribe_group` (empty for the tribe
-seat), `region` (a group seat's timezone), `user`, `note`, `status` (`pending`, `appointed`, `declined`,
+seat), `user`, `note`, `status` (`pending`, `appointed`, `declined`,
 `closed`), `decided_by`, `decided_at`.
 
 ## API
@@ -113,7 +117,8 @@ meaning: the real chief, or null.
 
 | Field | Meaning |
 |---|---|
-| `chiefs` (groups) | The three timezone seats: `region`, `label` (USTZ...), `chief` (null if open, or on a hidden roster the viewer can't see), `is_open`, `has_volunteered`, `offer_count` (waiting offers, only for viewers who seat chiefs) |
+| `chiefs` (groups) | Every chief, then an entry per open seat: `label` (home timezone, or empty), `timezones` (home first), `user_id`, `chief` (null if open, or on a hidden roster the viewer can't see), `is_open`, `has_volunteered`, `offer_count` (waiting offers, on the first open seat, only for viewers who seat chiefs) |
+| `chief_target` (groups) | How many chiefs the group wants |
 | `acting_chief` | Who the page shows as chief. Null if nobody. A hidden roster names its chief only to signed-in members who can see alliance rosters or that group's roster; logged-out visitors get null. An interim stand-in stays public |
 | `chief_is_interim` | The seat is open: show Help wanted |
 | `can_appoint_chief` | The viewer is the executor |
@@ -125,9 +130,10 @@ meaning: the real chief, or null.
 
 | Route | Who |
 |---|---|
-| `POST /api/tribes/{tribe_id}/chief-volunteers` `{tribe_group_id?, region?, note}` | Pilots with `tribes.apply` for the seat; a group's members of 30 days or more |
-| `GET /api/tribes/{tribe_id}/chief-volunteers?tribe_group_id=&region=` | Executor |
-| `PUT /api/tribes/{tribe_id}/groups/{group_id}/chief` `{user_id, region}` | Structure managers, and the tribe chief with a group member: fill, move or empty one seat |
+| `POST /api/tribes/{tribe_id}/chief-volunteers` `{tribe_group_id?, note}` | Pilots with `tribes.apply` for the seat; a group's members of 30 days or more |
+| `GET /api/tribes/{tribe_id}/chief-volunteers?tribe_group_id=` | Executor |
+| `PUT /api/tribes/{tribe_id}/groups/{group_id}/chief` `{user_id, replaces_user_id?}` | Structure managers, and the tribe chief with a group member: add, swap or remove one chief |
+| `PUT /api/tribes/{tribe_id}/groups/{group_id}/chief-target` `{chief_target}` | Structure managers and the tribe chief |
 | `GET /api/tribes/chief-candidates?q=&tribe_group_id=` | Structure managers; with `tribe_group_id`, the group's tribe chief, searching its members |
 | `POST /api/tribes/chief-volunteers/{id}/withdraw` | The volunteer |
 | `POST /api/tribes/chief-volunteers/{id}/appoint` and `/decline` | Executor |
@@ -140,10 +146,10 @@ meaning: the real chief, or null.
 - A tribe page's Help wanted banner sits under the tribe header: who stands
   in, and **Volunteer** (a dialog with the note).
 - A group's **Members tab** opens with **Chiefs** (`TribeGroupChiefSeats`,
-  partial `tribe_group_chief_seats_component`): a card per timezone seat.
-  A filled seat shows its chief. Open seats show only to the group's members
+  partial `tribe_group_chief_seats_component`): a card per chief with
+  their timezones, then the open seats. Open seats show only to the group's members
   and to whoever seats chiefs, with a + when the viewer can act: members of
-  30 days or more **Volunteer** for that seat, the tribe chief and structure
+  30 days or more **Volunteer**, the tribe chief and structure
   managers **Appoint** (a member search), a newer member sees the date they
   can volunteer from, and a volunteer sees their offer waiting and
   **Withdraw**. Non-members and signed-out visitors see only the chiefs.
@@ -151,7 +157,7 @@ meaning: the real chief, or null.
   while one is open to the viewer: its Members tab is the commanders in rank
   tiers instead (see [group-settings.md](group-settings.md)).
 - Members also see a one-line notice above the group tabs ("Looking for
-  chiefs in EUTZ", linking to the Members tab) and the open-seat
+  2 chiefs", linking to the Members tab) and the open-seat
   count on the Members tab. Nobody else does, and the group page has no
   Help wanted banner.
 - The executor reviews offers on the group's Settings tab, Chiefs section

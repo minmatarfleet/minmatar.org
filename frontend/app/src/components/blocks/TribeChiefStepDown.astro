@@ -14,8 +14,6 @@ interface Props {
     /** Null for the tribe's own chief seat. */
     group_id?:          number | null;
     seat_name:          string;
-    /** The seat's timezone region (US, EU). */
-    region?:            string | null;
     [propName: string]: any;
 }
 
@@ -23,7 +21,6 @@ const {
     tribe_id,
     group_id = null,
     seat_name,
-    region = null,
     ...attributes
 } = Astro.props
 
@@ -34,11 +31,10 @@ import { query_string } from '@helpers/string'
 const SWAP_PARTIAL_URL = translatePath(`/partials/tribe_chief_swap_component?${query_string({
     tribe_id,
     ...(group_id ? { group_id, members: '1' } : { tribe_members: '1' }),
-    ...(region ? { region } : {}),
     step_down: '1',
     seat_name,
 })}`)
-const seat_key = `step-down-${tribe_id}-${group_id ?? 'tribe'}${region ? `-${region}` : ''}`
+const seat_key = `step-down-${tribe_id}-${group_id ?? 'tribe'}`
 const results_id = `chief-swap-results-${seat_key}`
 
 import Flexblock from '@components/compositions/Flexblock.astro'

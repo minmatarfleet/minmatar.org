@@ -1,0 +1,80 @@
+---
+/** A grid of GuideTile, with a heading when the tiles need one. The size sets the rows and columns. */
+interface Props {
+    title?: string;
+    /** `read` and `role` are three across; `start` is four across and, like `category`, two across on a phone. */
+    size:   'read' | 'category' | 'role' | 'start';
+}
+
+const { title, size } = Astro.props
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<Flexblock gap="var(--space-s)" class="[ w-full ]">
+    {title && <h2 class="[ guide-tiles__title ]">{title}</h2>}
+    <ul class:list={['[ guide-tiles ]', `guide-tiles--${size}`]} role="list">
+        <slot />
+    </ul>
+</Flexblock>
+
+<style lang="scss">
+    .guide-tiles__title {
+        font-size: var(--step-2);
+    }
+
+    .guide-tiles {
+        --tile-columns: 1;
+        --tile-height: 7.5rem;
+
+        display: grid;
+        grid-template-columns: repeat(var(--tile-columns), minmax(0, 1fr));
+        grid-auto-rows: minmax(var(--tile-height), auto);
+        gap: var(--space-2xs);
+        width: 100%;
+        margin-block-end: 0;
+        margin-inline: 0;
+        padding: 0;
+        list-style: none;
+
+        @media (min-width: 48rem) {
+            --tile-columns: 3;
+            --tile-height: 13rem;
+
+            gap: var(--space-s);
+        }
+    }
+
+    .guide-tiles--role {
+        --tile-height: 9.5rem;
+
+        @media (min-width: 48rem) {
+            --tile-height: 16rem;
+        }
+    }
+
+    .guide-tiles--category,
+    .guide-tiles--start {
+        --tile-columns: 2;
+        --guide-tile-name: var(--step-0);
+
+        @media (min-width: 48rem) {
+            --guide-tile-name: var(--step-1);
+        }
+    }
+
+    .guide-tiles--category {
+        @media (min-width: 48rem) {
+            --tile-columns: 3;
+            --tile-height: 8.75rem;
+        }
+    }
+
+    .guide-tiles--start {
+        @media (min-width: 48rem) {
+            --tile-columns: 4;
+            --tile-height: 10.5rem;
+            --guide-tile-name: var(--step-0);
+        }
+    }
+</style>

@@ -376,12 +376,12 @@ export const private_fleet_no_thread = { ...private_fleet, discord_thread_url: n
 // --- Checklist ---------------------------------------------------------------------------
 
 export const steps_fresh: CommandStep[] = [
-    { key: 'scheduled', label: 'Scheduled', short_label: 'Scheduled', detail: '19:00 EVE', state: 'done' },
-    { key: 'ships', label: 'Ships set', short_label: 'Set ships', detail: 'Hurricane Brawl', state: 'done' },
-    { key: 'start', label: 'Form up, then start the fleet', short_label: 'Form up', detail: 'Make the fleet in game first. Starting sends the start ping and looks you up in game.', state: 'next' },
-    { key: 'advert', label: 'Fleet Finder advert', short_label: 'Advert', detail: 'Checked once the fleet is tracking.', state: 'todo' },
-    { key: 'free_move', label: 'Free move', short_label: 'Free move', detail: 'Checked once the fleet is tracking.', state: 'todo' },
-    { key: 'motd', label: 'MOTD', short_label: 'MOTD', detail: 'Checked once the fleet is tracking.', state: 'todo' },
+    { key: 'scheduled', label: 'Scheduled', detail: '19:00 EVE', state: 'done' },
+    { key: 'ships', label: 'Ships set', detail: 'Hurricane Brawl', state: 'done' },
+    { key: 'start', label: 'Form up, then start the fleet', detail: 'Make the fleet in game first. Starting sends the start ping and looks you up in game.', state: 'next' },
+    { key: 'advert', label: 'Fleet Finder advert', detail: 'Checked once the fleet is tracking.', state: 'todo' },
+    { key: 'free_move', label: 'Free move', detail: 'Checked once the fleet is tracking.', state: 'todo' },
+    { key: 'motd', label: 'MOTD', detail: 'Checked once the fleet is tracking.', state: 'todo' },
 ]
 
 export const steps_no_ships: CommandStep[] = [
@@ -393,7 +393,7 @@ export const steps_no_ships: CommandStep[] = [
 export const steps_tracking: CommandStep[] = [
     steps_fresh[0],
     steps_fresh[1],
-    { ...steps_fresh[2], label: 'Pinged and tracking', short_label: 'Tracking', detail: 'since 19:04 EVE', state: 'done' },
+    { ...steps_fresh[2], label: 'Pinged and tracking', detail: 'since 19:04 EVE', state: 'done' },
     { ...steps_fresh[3], detail: 'Posted', state: 'done' },
     { ...steps_fresh[4], detail: 'Off: turn on Free-move in the fleet window', state: 'next' },
     { ...steps_fresh[5], detail: 'Not set yet: use Refresh MOTD below', state: 'todo' },

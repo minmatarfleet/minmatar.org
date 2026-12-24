@@ -8,13 +8,21 @@
  * (the `volume_locked` field tells it the current state), so typing in the
  * free field is never interrupted, and refills the hint every time. A
  * volume over one load is quoted at the maximum, and the quote fills
- * `#freight-m3-cap` with it so the field shows the capped amount.
+ * `#freight-m3-cap` with it so the field shows the capped amount. Under a
+ * standard route's minimum fee, a gold box joined to the field says so
+ * (`minimum`); the quote refills its status region the same way.
  */
+import type { FreightMinimum } from '@helpers/fetching/freights'
+
 interface Props {
     locked?:    boolean;
     /** The full load the locked field shows. */
+    /** The volume it opens with. */
+    m3?:        number;
     max_m3?:    number | null;
     hint?:      string | null;
+    /** The haul is under the route's minimum fee: shown instead of the hint. */
+    minimum?:   FreightMinimum | null;
     /** A quote error about the volume (too large for one load). */
     error?:     string | null;
     /** Render as an htmx out-of-band swap (from the quote partial). */
@@ -23,8 +31,10 @@ interface Props {
 
 const {
     locked = false,
+    m3,
     max_m3 = null,
     hint = null,
+    minimum = null,
     error = null,
     oob = false,
 } = Astro.props
@@ -36,6 +46,7 @@ import { number_thousand_separator } from '@helpers/numbers'
 
 import Input from '@components/blocks/Input.astro'
 import LockIcon from '@components/icons/LockIcon.astro'
+import FreightVolumeMinimum from '@components/blocks/freight/FreightVolumeMinimum.astro'
 import FreightFieldHint from '@components/blocks/freight/FreightFieldHint.astro'
 import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
 ---
@@ -43,36 +54,48 @@ import FreightFieldError from '@components/blocks/freight/FreightFieldError.astr
 <div id="freight-volume" class="[ freight-amount ]" hx-swap-oob={oob ? 'true' : undefined}>
     <label for="freight-m3">{t('freight.calculator.volume')}</label>
     <input type="hidden" name="volume_locked" value={locked ? '1' : '0'} />
-    <div class="[ freight-amount__field ]">
-        {locked
-            ? (
-                <Input
-                    id="freight-m3"
-                    type="text"
-                    value={number_thousand_separator(max_m3 ?? 0)}
-                    disabled
-                    aria-describedby="freight-m3-hint"
-                />
-            )
-            : (
-                <Input
-                    id="freight-m3"
-                    name="m3"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    placeholder={t('freight.volume_placeholder')}
-                    data-freight-amount="volume"
-                    aria-describedby="freight-m3-hint"
-                />
-            )
-        }
-        <span class="[ freight-amount__unit ]">
-            {locked && <LockIcon />}
-            {locked ? t('freight.calculator.full_load_unit') : t('freight.calculator.m3_unit')}
-        </span>
+    <div class="[ freight-volume__joined ]">
+        <div class="[ freight-amount__field ]">
+            {locked
+                ? (
+                    <Input
+                        id="freight-m3"
+                        type="text"
+                        value={number_thousand_separator(max_m3 ?? 0)}
+                        disabled
+                        aria-describedby="freight-m3-hint"
+                    />
+                )
+                : (
+                    <Input
+                        id="freight-m3"
+                        name="m3"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        placeholder={t('freight.volume_placeholder')}
+                        value={m3 ? number_thousand_separator(m3) : undefined}
+                        data-freight-amount="volume"
+                        aria-describedby="freight-m3-minimum freight-m3-hint"
+                    />
+                )
+            }
+            <span class="[ freight-amount__unit ]">
+                {locked && <LockIcon />}
+                {locked ? t('freight.calculator.full_load_unit') : t('freight.calculator.m3_unit')}
+            </span>
+        </div>
+        <div id="freight-m3-minimum" role="status">{minimum && <FreightVolumeMinimum minimum={minimum} />}</div>
     </div>
     <span id="freight-m3-cap" hidden></span>
     <FreightFieldHint id="freight-m3-hint" text={hint} />
     <FreightFieldError id="freight-error-m3" title={error} />
 </div>
+
+<style lang="scss" is:global>
+    // Global: the quote partial re-renders the field. The status region holds
+    // the box; it stays rendered while empty, so its text is announced.
+    .freight-volume__joined:has(.freight-minimum) input {
+        border-color: var(--fleet-yellow);
+    }
+</style>

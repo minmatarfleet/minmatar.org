@@ -92,6 +92,10 @@ FLEET_TAIL = timedelta(minutes=30)
 # A fleet instance with no end time older than this is treated as stale.
 FLEET_MAX_AGE = timedelta(hours=12)
 INDUSTRY_INTERVAL = timedelta(hours=1)
+# Capitals carrying pilots' ships: the hauler watches contracts arrive and
+# go. Also the two characters of a ship order a supplier is working on. A
+# handful of characters at a time.
+SHIP_HAUL_INTERVAL = timedelta(minutes=15)
 ON_LEAVE_INTERVAL = timedelta(hours=72)
 PI_PLANETS_INTERVAL = timedelta(hours=72)
 PI_TRIBE_GROUP_CODES = (
@@ -358,6 +362,8 @@ class Audiences:
     members: set[int] = field(default_factory=set)
     fleet: set[int] = field(default_factory=set)
     contract_owners: set[int] = field(default_factory=set)
+    ship_haulers: set[int] = field(default_factory=set)
+    ship_orders: set[int] = field(default_factory=set)
     job_assignees: set[int] = field(default_factory=set)
     on_leave: set[int] = field(default_factory=set)
     pi: set[int] = field(default_factory=set)
@@ -370,13 +376,25 @@ class Audiences:
 
     def eligible(self) -> set[int]:
         """Every character pk the scheduler keeps fresh."""
-        return self.members | self.contract_owners | self.job_assignees
+        return (
+            self.members
+            | self.contract_owners
+            | self.ship_haulers
+            | self.ship_orders
+            | self.job_assignees
+        )
 
     def in_scope(self, section: str, pk: int) -> bool:
         if pk in self.members:
             return True
         if section == CONTRACTS:
-            return pk in self.contract_owners
+            return (
+                pk in self.contract_owners
+                or pk in self.ship_haulers
+                or pk in self.ship_orders
+            )
+        if section == CONTRACT_ITEMS:
+            return pk in self.ship_haulers or pk in self.ship_orders
         if section == INDUSTRY_JOBS:
             return pk in self.job_assignees
         return False
@@ -387,6 +405,10 @@ class Audiences:
             return self.mining_interval(pk)
         if name == KILLMAILS and pk in self.fleet:
             return FLEET_INTERVAL
+        if name in (CONTRACTS, CONTRACT_ITEMS) and (
+            pk in self.ship_haulers or pk in self.ship_orders
+        ):
+            return SHIP_HAUL_INTERVAL
         if name == CONTRACTS and pk in self.contract_owners:
             return INDUSTRY_INTERVAL
         if name == INDUSTRY_JOBS and pk in self.job_assignees:
@@ -490,6 +512,8 @@ def load_audiences(character_pks: Iterable[int] | None = None) -> Audiences:
     """Work out each audience, for every character or only ``character_pks``."""
     # pylint: disable=import-outside-toplevel
     from fleets.models import EveFleetInstanceMember
+    from freight.models import ShipBooking
+    from market.models import ShipOrder
     from groups.models import UserCommunityStatus
     from industry.models import IndustryOrder, IndustryOrderItemAssignment
     from tribes.models import TribeGroupMembership
@@ -527,6 +551,26 @@ def load_audiences(character_pks: Iterable[int] | None = None) -> Audiences:
         pks,
     )
 
+    # The hauler's own contract list holds both sides of every haul.
+    ship_haulers = _character_pks(
+        EveCharacter.objects.filter(
+            ship_runs__bookings__status__in=ShipBooking.HOLDING
+        ),
+        pks,
+    )
+
+    # The supplier's contract shows in both characters' lists.
+    with_supplier = ShipOrder.objects.filter(
+        status__in=ShipOrder.WITH_SUPPLIER
+    )
+    ship_orders = _character_pks(
+        EveCharacter.objects.filter(
+            Q(pk__in=with_supplier.values("character_id"))
+            | Q(pk__in=with_supplier.values("supplier_character_id"))
+        ),
+        pks,
+    )
+
     assigned = IndustryOrderItemAssignment.objects.filter(
         order_item__order__fulfilled_at__isnull=True,
         delivered_at__isnull=True,
@@ -558,6 +602,8 @@ def load_audiences(character_pks: Iterable[int] | None = None) -> Audiences:
         members=members,
         fleet=fleet,
         contract_owners=contract_owners,
+        ship_haulers=ship_haulers,
+        ship_orders=ship_orders,
         job_assignees=job_assignees,
         on_leave=on_leave,
         pi=pi,

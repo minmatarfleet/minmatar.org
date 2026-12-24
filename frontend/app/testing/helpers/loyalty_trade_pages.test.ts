@@ -15,7 +15,6 @@ import {
     post_loyalty_sell_order,
 } from '@helpers/api.minmatar.org/loyalty'
 import { fetch_buy_page, fetch_sell_page } from '@helpers/fetching/loyalty_trade'
-import { loyalty_change_tier } from '@helpers/market_settings'
 import { loyalty_buy_options, loyalty_purchase, loyalty_sale, loyalty_trade_currency } from '../../rust/fixtures/features/industry'
 
 const API = '/api/industry/loyalty'
@@ -78,8 +77,8 @@ describe('fetch_buy_page', () => {
         expect(await fetch_buy_page('token')).toMatchObject({ purchase: loyalty_purchase, options: null })
     })
 
-    it('sells nothing when buying is off or no price is set', async () => {
-        for (const changes of [{ allow_buy: false }, { default_isk_per_lp: 0 }]) {
+    it('sells nothing when buying is off or no selling price is set', async () => {
+        for (const changes of [{ allow_buy: false }, { sell_isk_per_lp: null }]) {
             answers[`${API}/currencies`] = [{ ...loyalty_trade_currency, ...changes }]
             expect((await fetch_buy_page('token'))?.options).toBeNull()
         }
@@ -110,11 +109,5 @@ describe('the loyalty trade API', () => {
             [`${API}/purchases`, undefined, 'token', undefined],
             [`${API}/my-lp?loyalty_point_id=1`, undefined, 'token', undefined],
         ])
-    })
-})
-
-describe('loyalty_change_tier', () => {
-    it('names what changed, the standard price when unsure', () => {
-        expect(['standard', 'express', 'conversion_fee', 'other'].map(loyalty_change_tier)).toEqual(['standard', 'express', 'conversion_fee', 'standard'])
     })
 })

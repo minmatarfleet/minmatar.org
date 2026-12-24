@@ -1,0 +1,48 @@
+---
+/** What the triangles on buyback items mean. `with_tips` adds the line under each, except on phones. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    with_tips?: boolean;
+}
+
+const { with_tips = false } = Astro.props
+
+const entries = [
+    { mark: '▲', mark_class: 'text-green green-glow', label: t('buyback.info.in_demand'), tip: t('buyback.info.in_demand_tip') },
+    { mark: '▼', mark_class: 'text-muted', label: t('buyback.info.surplus'), tip: t('buyback.info.surplus_tip') },
+]
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+<FlexInline gap="var(--space-2xs) var(--space-m)" class="[ buyback-key ]">
+    {entries.map(({ mark, mark_class, label, tip }) =>
+        <span class="[ buyback-key__entry ]" data-tippy-content={with_tips ? undefined : tip}>
+            <span class={mark_class} aria-hidden="true">{mark}</span>
+            <span>
+                <span class:list={[{ 'text-highlight': with_tips }]}>{label}</span>
+                {with_tips && <small class="[ buyback-key__tip ]">{tip}</small>}
+            </span>
+        </span>
+    )}
+</FlexInline>
+
+<style lang="scss">
+    .buyback-key__entry {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .buyback-key__tip {
+        display: block;
+    }
+
+    @media (max-width: 48rem) {
+        .buyback-key__tip {
+            display: none;
+        }
+    }
+</style>

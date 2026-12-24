@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
-from notifications.models import NotificationChannel
+from notifications.models import NotificationChannel, NotificationDelivery
 
 ChannelName = str
 RenderFn = Callable[[dict], dict]
@@ -34,6 +34,15 @@ class NotificationType:
     # buttons replace Mark as read, and the answer is a NotificationFeedback
     # row whose `helpful` holds yes or no (docs/notifications/README.md).
     ask_yes_no: bool = False
+    # What the two buttons say, when Yes and No don't.
+    yes_no_labels: tuple[str, str] = ("Yes", "No")
+    # Called with (delivery, answer) when the recipient answers, each time
+    # they do. Returns what the bot tells them privately.
+    on_answer: Callable[[NotificationDelivery, bool], str] | None = None
+    # If True, Discord deliveries carry a form: an Answer button replaces
+    # Mark as read and opens the questions in the payload's `form`; the
+    # answers are a NotificationFormResponse row (docs/notifications/README.md).
+    ask_form: bool = False
 
     def allowed_channels(self) -> tuple[ChannelName, ...]:
         return self.channels

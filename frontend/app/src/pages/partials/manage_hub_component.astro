@@ -1,5 +1,5 @@
 ---
-/** The Manage hub's queues and settings tiles: the retry target when /manage/ could not load them. */
+/** What waits on this person, beside Admin's list on /admin/. */
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
 
@@ -15,7 +15,6 @@ const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
-const show_waiting = Astro.url.searchParams.get('waiting') !== '0'
 let summary: ManageSummary | null = null
 let error: Error | null = null
 try {
@@ -26,9 +25,9 @@ try {
 ---
 
 {summary
-    ? <ManageHubBody summary={summary} show_waiting={show_waiting} />
+    ? <ManageHubBody summary={summary} />
     : <ErrorRefetch args={{
-        partial: translatePath(`/partials/manage_hub_component/${show_waiting ? '' : '?waiting=0'}`),
+        partial: translatePath('/partials/manage_hub_component/'),
         error: error ?? new Error('Error fetching the manage summary'),
         delay,
     }} />

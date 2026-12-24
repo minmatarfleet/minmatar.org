@@ -1,0 +1,36 @@
+---
+/** The fleet role cards again, after the page couldn't load them. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user || !auth_token || !can(await get_gates(Astro), 'srp.view'))
+    return HTTP_403_Forbidden()
+
+import type { SrpRole } from '@dtypes/api.minmatar.org'
+import { get_srp_roles } from '@helpers/api.minmatar.org/srp'
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let roles: SrpRole[] = []
+let fetch_error: Error | false = false
+
+try {
+    roles = await get_srp_roles(auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SrpOverview from '@components/blocks/SrpOverview.astro'
+---
+
+{fetch_error ?
+    <ErrorRefetch args={{ partial: translatePath('/partials/srp_overview_component/'), error: fetch_error, delay }} /> :
+    <SrpOverview roles={roles} />
+}

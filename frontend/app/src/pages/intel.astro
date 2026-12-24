@@ -3,15 +3,13 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { get_gates, can } from '@helpers/gates'
-import { can_manage_intel_tasks } from '@helpers/intel_tasks_access'
 const gates = await get_gates(Astro)
 
 const can_view_timers = can(gates, 'structures.timers.view#strict')
 const can_add_timers = can(gates, 'structures.timers.manage')
 const can_add_moons = can(gates, 'moons.manage#strict')
 const can_view_moons = can(gates, 'moons.view#strict')
-const can_view_affiliations = can(gates, 'intel.affiliations')
-const can_view_tasks = can(gates, 'intel.tasks') || can_manage_intel_tasks(gates)
+const can_view_affiliations = can(gates, 'intel.standings') || can(gates, 'intel.affiliations')
 const can_view_capitals = can(gates, 'intel.capitals')
 
 import Viewport from '@layouts/Viewport.astro';
@@ -61,7 +59,6 @@ const leading_text = t('intel.leading_text');
                 can_add_moons={can_add_moons}
                 can_view_moons={can_view_moons}
                 can_view_affiliations={can_view_affiliations}
-                can_view_tasks={can_view_tasks}
                 can_view_capitals={can_view_capitals}
             />
         </Flexblock>

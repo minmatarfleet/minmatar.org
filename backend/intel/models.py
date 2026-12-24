@@ -3,6 +3,8 @@ import secrets
 from django.contrib.auth.models import User
 from django.db import models
 
+from app.models import MinmatarSoftDeleteModel
+
 
 def new_public_id() -> str:
     return secrets.token_urlsafe(8)
@@ -353,140 +355,109 @@ class CapitalSighting(models.Model):
         return f"{self.pilot_id} {self.killmail_id}"
 
 
-class IntelTask(models.Model):
-    """Scouting a Strategic FC asked the Intel Scouts for.
+class IntelStanding(models.Model):
+    """Where the alliance stands with one group (/intel/affiliations/)."""
 
-    The rules for who may move a task live in intel.services.tasks.
-    """
+    class Standing(models.TextChoices):
+        FRIEND = "friend", "Friend"
+        FRENEMY = "frenemy", "Frenemy"
+        DEVELOPING = "developing", "Developing"
+        ENEMY = "enemy", "Enemy"
+        NEUTRAL = "neutral", "Neutral"
 
-    class Kind(models.TextChoices):
-        SCAN_SYSTEM = "scan_system", "Scan system"
-        CHECK_STRUCTURE = "check_structure", "Check structure"
-        OTHER = "other", "Other"
-
-    class Urgency(models.TextChoices):
-        NORMAL = "normal", "Normal"
-        URGENT = "urgent", "Urgent"
-
-    class Status(models.TextChoices):
-        OPEN = "open", "Open"
-        TAKEN = "taken", "Taken"
-        DONE = "done", "Done"
-        CANCELLED = "cancelled", "Cancelled"
-        EXPIRED = "expired", "Expired"
-
-    kind = models.CharField(max_length=16, choices=Kind.choices)
-    solar_system_id = models.BigIntegerField()
-    system_name = models.CharField(max_length=255)
-    structure = models.ForeignKey(
-        "structures.EveStructure",
+    entity = models.OneToOneField(
+        IntelEntity, on_delete=models.CASCADE, related_name="standing"
+    )
+    standing = models.CharField(max_length=16, choices=Standing.choices)
+    set_by = models.ForeignKey(
+        User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="+",
     )
-    instructions = models.CharField(max_length=500, blank=True, default="")
-    urgency = models.CharField(
-        max_length=8, choices=Urgency.choices, default=Urgency.NORMAL
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.entity}: {self.standing}"
+
+
+class IntelRecord(MinmatarSoftDeleteModel):
+    """One thing we wrote down about a group, and who may see it.
+
+    A structure, staging, ship cache, contact or note. They share a table so
+    that who can see them is decided once
+    (``intel.standings.access.visible_records``): read them through that,
+    never through ``objects``, in anything that answers a pilot.
+    """
+
+    class Kind(models.TextChoices):
+        STRUCTURE = "structure", "Structure"
+        STAGING = "staging", "Staging"
+        SHIP_CACHE = "ship_cache", "Ship cache"
+        CONTACT = "contact", "Contact"
+        NOTE = "note", "Note"
+
+    class Audience(models.TextChoices):
+        ALLIANCE = "alliance", "Everyone in the alliance"
+        FLEET_COMMANDERS = "fleet_commanders", "Fleet Commanders"
+        DIPLOMATS = "diplomats", "Diplomats"
+
+    class Purpose(models.TextChoices):
+        MAIN = "main", "Main staging"
+        CAPITALS = "capitals", "Capitals"
+        MILITIA = "militia", "Militia fleets"
+        OTHER = "other", "Other"
+
+    entity = models.ForeignKey(
+        IntelEntity, on_delete=models.CASCADE, related_name="records"
     )
-    status = models.CharField(
-        max_length=16, choices=Status.choices, default=Status.OPEN
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    audience = models.CharField(max_length=20, choices=Audience.choices)
+    # Structures, stagings and ship caches.
+    solar_system_id = models.BigIntegerField(null=True, blank=True)
+    system_name = models.CharField(max_length=64, blank=True, default="")
+    place = models.CharField(max_length=100, blank=True, default="")
+    # Structures.
+    type_id = models.BigIntegerField(null=True, blank=True)
+    # Stagings.
+    purpose = models.CharField(
+        max_length=16, choices=Purpose.choices, blank=True, default=""
     )
-    # Tasks created together share one Discord post.
-    batch = models.CharField(
-        max_length=16, blank=True, default="", db_index=True
+    # Ship caches: [{"type_id", "name", "count"}], biggest ships first.
+    ships = models.JSONField(default=list, blank=True)
+    # Notes.
+    text = models.TextField(blank=True, default="")
+    # Contacts: their pilot, what they do, and who on our side talks to them.
+    character_id = models.BigIntegerField(null=True, blank=True)
+    character_name = models.CharField(max_length=64, blank=True, default="")
+    role = models.CharField(max_length=100, blank=True, default="")
+    discord_name = models.CharField(max_length=100, blank=True, default="")
+    our_character_id = models.BigIntegerField(null=True, blank=True)
+    our_character_name = models.CharField(
+        max_length=64, blank=True, default=""
     )
     created_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="intel_tasks_created",
+        related_name="+",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
-    taken_by = models.ForeignKey(
+    updated_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="intel_tasks_taken",
-    )
-    taken_at = models.DateTimeField(null=True, blank=True)
-    done_at = models.DateTimeField(null=True, blank=True)
-    expires_at = models.DateTimeField()
-
-    class Meta:
-        ordering = ["-created_at"]
-        indexes = [models.Index(fields=["status", "expires_at"])]
-
-    def __str__(self) -> str:
-        return f"{self.get_kind_display()} {self.system_name} ({self.status})"
-
-
-class IntelTaskPost(models.Model):
-    """The Discord message for one batch of tasks.
-
-    Only the post sync locks these rows, briefly; pilots' actions never do.
-    """
-
-    batch = models.CharField(max_length=16, unique=True)
-    channel_id = models.BigIntegerField()
-    message_id = models.BigIntegerField(null=True, blank=True)
-    # Never post it again: the message was deleted in Discord, or the first
-    # post was refused or may have gone through.
-    gone = models.BooleanField(default=False)
-    # Set while a sync is calling Discord, so only one sends at a time.
-    sending_at = models.DateTimeField(null=True, blank=True)
-
-
-class IntelTaskDelivery(models.Model):
-    """One thing a scout brought back for a task."""
-
-    class Kind(models.TextChoices):
-        STRUCTURE = "structure", "Structure"
-        TIMER = "timer", "Timer"
-        REPORT = "report", "Intel report"
-        NOTE = "note", "Note"
-
-    task = models.ForeignKey(
-        IntelTask, on_delete=models.CASCADE, related_name="deliveries"
-    )
-    user = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="intel_task_deliveries",
+        related_name="+",
     )
     created_at = models.DateTimeField(auto_now_add=True)
-    # The submitter's own system, type and name as typed.
-    label = models.CharField(max_length=255, blank=True, default="")
-    kind = models.CharField(max_length=16, choices=Kind.choices)
-    structure = models.ForeignKey(
-        "structures.EveStructure",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
-    timer = models.ForeignKey(
-        "structures.EveStructureTimer",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
-    report = models.ForeignKey(
-        IntelReport,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
-    note = models.CharField(max_length=500, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["created_at"]
+        ordering = ["-updated_at"]
+        indexes = [models.Index(fields=["entity", "kind"])]
 
     def __str__(self) -> str:
-        return f"{self.get_kind_display()} for task {self.task_id}"
+        return f"{self.get_kind_display()} of {self.entity}"

@@ -78,6 +78,15 @@ class EveCorporationApplication(models.Model):
         ),
     )
 
+    # The recruitment link they came through, kept from the corporation quiz.
+    outreach = models.ForeignKey(
+        "recruitment.ScoutOutreach",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="applications",
+    )
+
     def __str__(self):
         primary_character = user_primary_character(self.user)
         corp_name = corporation_name_for_application(self)

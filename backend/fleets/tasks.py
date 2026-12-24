@@ -852,3 +852,14 @@ def sync_fleet_aar_post(self, aar_id: int) -> None:
             return
         # 1, 2, 4, 8, 16 minutes.
         raise self.retry(exc=error, countdown=60 * 2**self.request.retries)
+
+
+# Queued when the fleet ends, to run ten minutes later, and once more if no
+# killmail had arrived by then (media_ask.WAIT, LAST_LOOK).
+@app.task(expires=2 * 60 * 60, ignore_result=True)
+def ask_fleet_for_media(fleet_id: int, last_look: bool = False) -> str:
+    """Ask the fleet's channel for videos, combat logs and screenshots."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers import media_ask
+
+    return media_ask.ask(fleet_id, last_look)

@@ -22,7 +22,7 @@ vi.mock("@helpers/gates", async (original) => ({
     legacy_permissions: [],
     is_superuser: false,
     gate_source: "features",
-    led_corporations: [],
+    led_corporations: [], led_tribe_groups: [],
   }),
 }));
 vi.mock("@helpers/api.minmatar.org/srp", async (original) => ({

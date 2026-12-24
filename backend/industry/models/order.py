@@ -351,3 +351,44 @@ class IndustryOrderPiCoordinator(models.Model):
             f"Order #{self.order_id} PI coordinator "
             f"{self.character.character_name}"
         )
+
+
+class IndustryOrderLpOffer(models.Model):
+    """
+    LP a pilot says they can put into an order's navy blueprints.
+
+    A promise, not a sale: the pilot and the contractor agree the price and
+    move the LP between themselves. One row per pilot and currency.
+    """
+
+    order = models.ForeignKey(
+        IndustryOrder,
+        on_delete=models.CASCADE,
+        related_name="lp_offers",
+    )
+    character = models.ForeignKey(
+        "eveonline.EveCharacter",
+        on_delete=models.CASCADE,
+        related_name="industry_order_lp_offers",
+    )
+    corporation_id = models.BigIntegerField(
+        help_text="Corporation whose loyalty points are offered."
+    )
+    quantity = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-quantity", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["order", "character", "corporation_id"],
+                name="uniq_order_lp_offer_character_corporation",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Order #{self.order_id} {self.quantity:,} LP from "
+            f"{self.character.character_name}"
+        )

@@ -244,12 +244,10 @@ test('learning management skillsets and doctrine plans', async () => {
     ])
 })
 
-test('skill plans are read for a doctrine and for a fitting', async () => {
-    await plans.get_my_doctrine_skill_plans('tok', 8)
+test('a skill plan is read for a fitting', async () => {
     await plans.get_my_fitting_skill_plan('tok', 21)
 
     expect(calls()).toEqual([
-        ['GET', '/api/learning/skill-plans/doctrines/8', 'tok', undefined],
         ['GET', '/api/learning/skill-plans/fittings/21', 'tok', undefined],
     ])
 })
@@ -275,7 +273,7 @@ describe('SRP reads', () => {
 describe('the fittings.admin gate', () => {
     const context = (over: Partial<GateContext>): GateContext => ({
         user_id: 1, features: [], legacy_permissions: [], is_superuser: false,
-        gate_source: 'features', led_corporations: [], ...over,
+        gate_source: 'features', led_corporations: [], led_tribe_groups: [], ...over,
     })
 
     test('opens for a pilot holding the feature and shuts for one without', () => {

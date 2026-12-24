@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 import jwt
 import requests
 from django.conf import settings
+from django.core.cache import cache
 from django.contrib.auth.models import Group, User
 from django.db.models import signals as django_signals
 from django.test import TestCase, override_settings
@@ -643,6 +644,83 @@ class ExternalGuildSeatTestCase(TestCase):
         client.update_user.assert_not_called()
         seat.refresh_from_db()
         self.assertEqual(seat.discord_nickname, "[FL33T] Gray Vixen")
+
+    def _seat_in_guild(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self._set_primary()
+        return TribeExternalGuildSeat.objects.create(
+            binding=self.binding,
+            user=self.user,
+            discord_user_id=self.discord_user.id,
+            discord_username="bearthatcares",
+            eve_name="Gray Vixen",
+            status=TribeExternalGuildSeat.STATUS_PRESENT,
+        )
+
+    def _member(self, roles):
+        return {
+            "user": {
+                "id": str(self.discord_user.id),
+                "username": "bearthatcares",
+            },
+            "nick": "Bear",
+            "roles": roles,
+        }
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_apply_seat_grants_the_role_only_when_missing(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        seat = self._seat_in_guild()
+
+        client.get_user.return_value = self._member(
+            [str(self.binding.member_role_id)]
+        )
+        apply_seat(seat, entitled=True)
+        client.add_user_role.assert_not_called()
+
+        client.get_user.return_value = self._member(["1"])
+        apply_seat(seat, entitled=True)
+        client.add_user_role.assert_called_once_with(
+            self.discord_user.id, self.binding.member_role_id
+        )
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_a_refused_nickname_waits_a_day_or_a_new_name(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.update_user.side_effect = _missing_permissions_error()
+        seat = self._seat_in_guild()
+        client.get_user.return_value = self._member([])
+
+        apply_seat(seat, entitled=True)
+        apply_seat(seat, entitled=True)
+        self.assertEqual(client.update_user.call_count, 1)
+        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_PRESENT)
+
+        # A new main is a new name: ask again.
+        with patch(
+            "tribes.helpers.external_guild._refresh_eve_name",
+            side_effect=lambda seat: setattr(seat, "eve_name", "Red Vixen"),
+        ):
+            apply_seat(seat, entitled=True)
+        self.assertEqual(client.update_user.call_count, 2)
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_a_nickname_error_that_may_pass_is_tried_again(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.update_user.side_effect = requests.ConnectionError("down")
+        seat = self._seat_in_guild()
+        client.get_user.return_value = self._member([])
+
+        apply_seat(seat, entitled=True)
+        apply_seat(seat, entitled=True)
+        self.assertEqual(client.update_user.call_count, 2)
 
     @patch("tribes.helpers.external_guild.send_pending_join_dm")
     @patch("tribes.helpers.external_guild.client_for_binding")

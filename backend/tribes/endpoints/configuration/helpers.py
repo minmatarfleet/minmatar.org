@@ -8,7 +8,6 @@ from groups.models import AffiliationType
 from tribes.endpoints.configuration import schemas
 from tribes.endpoints.structure_errors import run
 from tribes.helpers import config
-from tribes.helpers.chief_regions import clean_region
 from tribes.helpers.chief_step_down import step_down
 from tribes.helpers.chiefs import ChiefVolunteerError
 from tribes.models import Tribe, TribeGroup
@@ -70,15 +69,8 @@ def _step_down(request, tribe: Tribe, group, payload):
         ).first()
         if successor is None:
             return 404, ErrorResponse(detail="Pilot not found.")
-    region = None
-    if payload.region:
-        region = clean_region(payload.region)
-        if region is None:
-            return 400, ErrorResponse(detail="Pick the US or EU seat.")
     try:
-        offer = step_down(
-            request.user, tribe, group, successor=successor, region=region
-        )
+        offer = step_down(request.user, tribe, group, successor=successor)
     except ChiefVolunteerError as exc:
         return exc.status_code, ErrorResponse(detail=str(exc))
     return 200, {

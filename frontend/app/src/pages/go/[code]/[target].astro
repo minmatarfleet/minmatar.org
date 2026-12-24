@@ -7,7 +7,7 @@ import { is_scout_link_target, scout_link_destination } from '@helpers/scout_lin
 
 const code = Astro.params.code ?? ''
 const target = Astro.params.target ?? ''
-const destination = scout_link_destination(target)
+const destination = scout_link_destination(target, code)
 
 if (is_scout_link_target(target)) {
     await record_scout_click(

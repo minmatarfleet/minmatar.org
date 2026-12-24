@@ -7,33 +7,29 @@ import type { CorporationInfo } from '@dtypes/api.minmatar.org'
 import type { CorporationObject } from '@dtypes/layout_components'
 import { get_corporation_logo } from '@helpers/eve_image'
 import { month_year } from '@helpers/date'
-import { CORPORATION_APPLY_ID } from '@helpers/corporations/detail'
-
-interface Props {
-    corporation: CorporationInfo
-    // The viewer's application state for this corporation.
-    apply_corporation: CorporationObject
-    is_user_corporation?: boolean
-    [propName: string]: any
-}
-
-const {
-    corporation,
-    apply_corporation,
-    is_user_corporation = false,
-} = Astro.props
 
 import Hero from '@components/blocks/Hero.astro'
 import Button from '@components/blocks/Button.astro'
-import CorporationApplyStatus from '@components/blocks/CorporationApplyStatus.astro'
+import ButtonCeoToken from '@components/blocks/ButtonCeoToken.astro'
 
+interface Props {
+    corporation: CorporationInfo
+    /** The page with the pilot's open application, when it is with another corporation. */
+    application_href?: string | null
+}
+
+const { corporation, application_href = null } = Astro.props
+
+const token_corporation: CorporationObject = {
+    corporation_id: corporation.corporation_id,
+    corporation_name: corporation.corporation_name,
+    alliance_id: corporation.alliance_id,
+    alliance_name: corporation.alliance_name,
+    corporation_type: corporation.type,
+    active: corporation.active,
+}
 const alliance_name = corporation.alliance_name || corporation.faction_name
 const founded = month_year(corporation.about?.founded, lang)
-const home = corporation.about?.home_system?.name
-const meta = [
-    founded && t('corporations.detail.founded').replace('~DATE', founded),
-    home && t('corporations.detail.home').replace('~SYSTEM', home),
-].filter(Boolean)
 ---
 
 <Hero
@@ -43,11 +39,10 @@ const meta = [
     meta_gap="var(--space-3xs) var(--space-2xs)"
     meta_size="inherit"
     actions_align="flex-start"
-    actions_id={CORPORATION_APPLY_ID}
 >
     <Fragment slot="meta">
         {alliance_name && <small class="meta-item alliance">{alliance_name}</small>}
-        {meta.map((item) => <small class="meta-item">{item}</small>)}
+        {founded && <small class="meta-item">{t('corporations.detail.founded').replace('~DATE', founded)}</small>}
     </Fragment>
     <Fragment slot="actions">
         {safe_href(corporation.discord_invite_url) &&
@@ -60,10 +55,16 @@ const meta = [
                 {t('corporations.detail.discord')}
             </Button>
         }
-        <CorporationApplyStatus
-            corporation={apply_corporation}
-            is_user_corporation={is_user_corporation}
-        />
+        {application_href &&
+            <span class="[ see-application ]">
+                <Button variant="primary" href={application_href}>{t('corporations.application.see_yours')}</Button>
+            </span>
+        }
+        {!corporation.active &&
+            <ButtonCeoToken corporation={token_corporation} dialog_title={t('add_ceo_token_dialog_title')}>
+                {t('add_ceo_token')}
+            </ButtonCeoToken>
+        }
     </Fragment>
 </Hero>
 
@@ -73,10 +74,6 @@ const meta = [
     }
 
     @media (max-width: 890px) {
-        :root {
-            --corporation-apply-height: calc(var(--space-2xl) + var(--space-xs) + env(safe-area-inset-bottom));
-        }
-
         // The logo beside the name, the facts on their own line under both.
         .corporation-hero {
             display: grid;
@@ -95,24 +92,6 @@ const meta = [
                 grid-column: 1 / -1;
             }
         }
-
-        // Always within reach, under the logo row. With a reason it can't be
-        // pressed, it stays with the header and the reason stays readable.
-        .corporation-hero .apply-status.can-apply {
-            position: fixed;
-            inset-inline: 0;
-            inset-block-end: 0;
-            z-index: var(--sticky-z-index);
-            align-items: stretch;
-            height: var(--corporation-apply-height);
-            padding: var(--space-3xs) var(--space-2xs) max(var(--space-xs), env(safe-area-inset-bottom));
-            background: var(--background);
-
-            > *,
-            button {
-                width: 100%;
-            }
-        }
     }
 </style>
 
@@ -120,6 +99,11 @@ const meta = [
     @media (max-width: 890px) {
         .alliance,
         .alliance + .meta-item::before {
+            display: none;
+        }
+
+        // The panel under the name has this button on a phone.
+        .see-application {
             display: none;
         }
     }

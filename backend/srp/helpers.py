@@ -10,6 +10,7 @@ from django.utils import timezone
 from eveuniverse.models import EveSolarSystem, EveType
 from pydantic import BaseModel, Field
 
+from app.cache import cache_get, cache_set
 from app.errors import ErrorResponse
 from eveonline.client import EsiClient
 from eveonline.models import EveCharacter, EveCharacterKillmail
@@ -423,8 +424,33 @@ def is_valid_for_reimbursement(
     return True, None
 
 
+# ESI's name for EVE refusing a sender who mails too much, too fast.
+MAIL_SPAM_ERROR = "MailStopSpamming"
+ESI_RATE_LIMITED = (420, 429)
+# When a claim's decision mail last went out, so a blocked mail waiting to be
+# sent again is dropped if the pilot has been mailed since it was queued.
+DECISION_MAILED_KEY = "srp:decision_mailed:v1:{reimbursement_id}"
+DECISION_MAILED_TTL = 24 * 60 * 60
+
+
 class DecisionMailFailed(Exception):
-    """ESI refused the SRP decision mail. The message is ESI's error text."""
+    """ESI refused the SRP decision mail. The message is ESI's error text.
+
+    ``held_back``: EVE's limit on mails per sender, or ESI's rate limit,
+    refused it, so nothing was sent and the same mail goes through later.
+    """
+
+    def __init__(self, message: str, *, held_back: bool = False):
+        super().__init__(message)
+        self.held_back = held_back
+
+
+def decision_mailed_since(reimbursement_id: int, moment: float) -> bool:
+    """True when a decision mail for this claim went out after ``moment``."""
+    mailed_at = cache_get(
+        DECISION_MAILED_KEY.format(reimbursement_id=reimbursement_id)
+    )
+    return mailed_at is not None and mailed_at >= moment
 
 
 def send_decision_notification(
@@ -439,8 +465,18 @@ def send_decision_notification(
     if not response.success():
         # results() would raise "Cannot return data for failed ESI call
         # (906)", which hides what ESI said (MINMATAR-REST-API-P5).
-        raise DecisionMailFailed(response.error_text())
+        error = response.error_text()
+        raise DecisionMailFailed(
+            error,
+            held_back=MAIL_SPAM_ERROR in error
+            or response.response_code in ESI_RATE_LIMITED,
+        )
     result = response.data
+    cache_set(
+        DECISION_MAILED_KEY.format(reimbursement_id=reimbursement.pk),
+        timezone.now().timestamp(),
+        DECISION_MAILED_TTL,
+    )
 
     logger.info(
         f"Mail sent to {reimbursement.primary_character_id} for reimbursement"
@@ -687,7 +723,7 @@ def notify_fleet_denial(reimbursement: EveFleetShipReimbursement) -> None:
                 "fleet_id": reimbursement.fleet_id,
                 "ship_name": reimbursement.ship_name,
                 "reason": reimbursement.denial_reason,
-                "url": site_url("/ships/srp/killmails"),
+                "url": site_url("/ships/srp/losses/"),
             },
             idempotency_key=(
                 f"srp.fleet_denied:{reimbursement.pk}:"

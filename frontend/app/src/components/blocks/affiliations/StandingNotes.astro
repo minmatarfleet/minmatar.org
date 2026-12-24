@@ -1,0 +1,98 @@
+---
+/** Notes, each with its writer and who can see it. */
+import type { IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    records:    IntelRecord[];
+    can_edit:   boolean;
+    standing:   IntelStandingValue | null;
+    url:        string;
+}
+
+const { records, can_edit, standing, url } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { get_player_icon } from '@helpers/eve_image'
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+---
+
+{records.length === 0
+    ? <EmptyState prominent title={t('intel.standings.no_notes')} />
+    : (
+        <ul class="[ standing-notes ]" role="list">
+            {records.map((record) => (
+                <li>
+                    <img src={get_player_icon(record.writer_id ?? 1, 64)} alt="" width="48" height="48" loading="lazy" />
+                    <div>
+                        <header>
+                            <strong>{record.writer_name || t('intel.standings.unknown_writer')}</strong>
+                            <small>{eve_day_short(lang, record.created_at)}</small>
+                            {record.audience !== 'alliance' &&
+                                <small class="[ standing-notes__audience ]"><LockIcon size={14} aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
+                            }
+                            {can_edit &&
+                                <DialogButton styless max_width="34rem" class="[ standing-link ]">
+                                    {t('intel.standings.change')}
+                                    <StandingRecordForm slot="dialog" kind="note" url={url} standing={standing} record={record} />
+                                </DialogButton>
+                            }
+                        </header>
+                        <p>{record.text}</p>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+<style lang="scss">
+    .standing-notes {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            gap: var(--space-s);
+            padding-block: var(--space-s);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        li > div { flex: 1; min-width: 0; }
+
+        img {
+            flex: none;
+            height: 3rem;
+            border-radius: 50%;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0 var(--space-s);
+        }
+
+        strong { color: var(--highlight); }
+        small { color: var(--neutral-400); }
+
+        p {
+            margin: var(--space-3xs) 0 0;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .standing-notes__audience {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+</style>

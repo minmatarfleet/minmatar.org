@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import re
 
+from app.links import fleet_scouting_url
 from feed.rollups.fleet_kills import format_isk
 from fleets.helpers.invite_feedback_discord import (
     answer_button,
@@ -372,6 +373,53 @@ FLEET_SHIPS_PICKED = register(
 )
 
 
+def _render_media_dm(ctx: dict) -> dict:
+    return {
+        "title": ctx["title"],
+        "body": ctx["message"][:200],
+        "url": ctx["url"],
+        "discord_message": f"**{ctx['title']}**\n{ctx['message']}\n{ctx['url']}",
+    }
+
+
+# To the pilot who shared a video, the fleet's FC and the media team
+# (fleets.helpers.media.ask_for_change).
+FLEET_MEDIA_REQUEST = register(
+    NotificationType(
+        key="fleets.media_request",
+        feature="fleets",
+        label="When someone asks to be cut from a fleet video",
+        description=(
+            "A Discord DM when a pilot asks to be muted in, or removed from, "
+            "a video you shared or look after."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=_render_media_dm,
+        supports_topic_subscription=False,
+    )
+)
+
+
+# Only when the pilot presses the button for it on a phone
+# (fleets.helpers.media.send_log_link).
+FLEET_LOG_LINK = register(
+    NotificationType(
+        key="fleets.log_link",
+        feature="fleets",
+        label="Combat log links I send myself",
+        description=(
+            "A Discord DM with the link to a fleet's combat log form, when "
+            "you press the button for it on your phone."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=_render_media_dm,
+        supports_topic_subscription=False,
+    )
+)
+
+
 # Not delivered through notify_user: the invite DM carries its own buttons
 # (fleets.helpers.private_fleet_discord). The preference is the pilot's
 # "Stop fleet invites"; private fleet invites ignore it.
@@ -426,6 +474,56 @@ SRP_FLEET_DENIED = register(
             NotificationChannel.DISCORD: False,
         },
         render=render_srp_fleet_denied,
+        supports_topic_subscription=False,
+    )
+)
+
+
+def _scout_report_title(ctx: dict) -> str:
+    target, system = ctx["target"], ctx["system"]
+    if ctx["watched"] is not None:
+        if not ctx["watched"]:
+            return f"{target}: no sign of them"
+        return f"{target}: {ctx['watched']} in {system}"
+    if not ctx["pilots"]:
+        return f"{target}: nobody there"
+    if not ctx["resolved"]:
+        where = "Local" if system == target else f"{system}'s Local"
+        return f"{target}: {ctx['pilots']} in {where}, sides unknown"
+    return f"{target}: {ctx['hostile']} hostile"
+
+
+def render_scout_report(ctx: dict) -> dict:
+    lines = [f"{row['count']} {row['name']}" for row in ctx["groups"][:3]]
+    parts = ["\n".join(lines)] if lines else []
+    if ctx["note"]:
+        parts.append(f"“{ctx['note']}”")
+    title, body = _scout_report_title(ctx), "\n\n".join(parts)
+    url = fleet_scouting_url(ctx["fleet_id"])
+    return {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_embed": {
+            "title": title,
+            "url": url,
+            "description": body,
+            "color": 0xB7321E,
+        },
+        "discord_components": link_button_components("Open scouting", url),
+    }
+
+
+# What Recon saw for a fleet, to its FC (docs/fleets/scouting.md).
+FLEET_SCOUT_REPORT = register(
+    NotificationType(
+        key="fleets.scout_report",
+        feature="fleets",
+        label="Scouting reports",
+        description="A Discord DM when Recon reports on a fleet you command.",
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_scout_report,
         supports_topic_subscription=False,
     )
 )

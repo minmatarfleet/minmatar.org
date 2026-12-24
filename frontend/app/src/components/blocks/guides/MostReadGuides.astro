@@ -1,0 +1,24 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { cover_tile_image, getGuideCoverImage, guide_tile_ship } from '@/data/guides/covers'
+import { guide_name, most_read_guides } from '@/data/guides/front'
+import { guidePath } from '@/data/guides/urls'
+
+import GuideTile from '@components/blocks/guides/GuideTile.astro'
+import GuideTiles from '@components/blocks/guides/GuideTiles.astro'
+---
+
+<GuideTiles size="read" title={t('learning.most_read')}>
+    {most_read_guides().map((guide) => (
+        <li>
+            <GuideTile
+                href={translatePath(guidePath(guide.slug))}
+                name={guide_name(guide)}
+                image={cover_tile_image(getGuideCoverImage(guide))}
+                ship_id={guide_tile_ship(guide.slug)}
+            />
+        </li>
+    ))}
+</GuideTiles>

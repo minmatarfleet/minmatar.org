@@ -27,7 +27,6 @@ import {
 } from '@helpers/api.minmatar.org/loyalty'
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { format_close_time, tlf_currency } from '@helpers/loyalty_order_stats'
-import { loyalty_tabs } from '@helpers/page_tabs'
 import { desk_lanes, order_payout, send_lp_deadline } from '@helpers/loyalty_desk'
 import { format_number } from '@helpers/numbers'
 import { get_player_icon } from '@helpers/eve_image'
@@ -108,9 +107,7 @@ const orders_label = (count: number) => count === 1
     ? t('industry.loyalty.desk.kpi.orders_singular')
     : t('industry.loyalty.desk.kpi.orders').replace('{count}', String(count))
 
-import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageHeading from '@components/page/PageHeading.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FluidFixed from '@components/compositions/FluidFixed.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -119,6 +116,7 @@ import LoyaltyDeskActivity from '@components/blocks/LoyaltyDeskActivity.astro'
 import Button from '@components/blocks/Button.astro'
 import DataTable from '@components/blocks/DataTable.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import OpenPrices from '@components/blocks/loyalty/OpenPrices.astro'
 import DeskPurchases from '@components/blocks/loyalty/DeskPurchases.astro'
 // Statically imported so its styles are on the page before the history arrives.
 import LoyaltyOrderCard from '@components/blocks/LoyaltyOrderCard.astro'
@@ -137,166 +135,146 @@ try {
 }
 ---
 
-<Viewport
-    title={page_title}
+<AdminPage
+    screen="lp_desk"
+    page_title={page_title}
     meta_description={t('industry.loyalty.desk.meta_description')}
-    components={{
-        alert_dialog: true,
-    }}
+    components={{ alert_dialog: true, modal: true }}
 >
-    <PageWide
-        cover={{
-            image: '/images/loyalty-points-cover.webp',
-            image_990: '/images/loyalty-points-cover.webp',
-            overlay: true,
-            scrollable: true,
-        }}
-        sticky={true}
-        breadcrumbs={breadcrumbs}
-        breadcrumb_page_title={page_title}
-    >
-        <PageHeading
-            slot="header"
-            title={page_title}
-            tabs={loyalty_tabs(t, translatePath, { can_manage, can_edit_settings })}
-            tabs_label={t('page_tabs.loyalty_label')}
-            active_tab="desk"
-        >
-            {can_post_buy && (
-                <Button slot="primary" variant="primary" x-data="{}" x-on:click="$dispatch('loyalty-open-buy')">
-                    {t('industry.loyalty.post_buy')}
-                </Button>
-            )}
-        </PageHeading>
+    {can_post_buy &&
+        <Button slot="actions" size="sm" variant="primary" x-data="{}" x-on:click="$dispatch('loyalty-open-buy')">
+            {t('industry.loyalty.post_buy')}
+        </Button>
+    }
 
-        {fetching_error ? (
-            <ErrorRefetch
-                args={{
-                    partial: translatePath('/industry/loyalty/desk/'),
-                    error: fetching_error,
-                    delay: 0,
-                }}
-            />
-        ) : (
-            <Flexblock gap="var(--space-2xl)">
-                <dl class="[ loyalty-desk__kpis ]">
-                    <div>
-                        <dt>{t('industry.loyalty.desk.kpi.claim')}</dt>
-                        <dd class="[ tabular-nums ]">{format_number(lane_lp(lanes.claim))} <small>LP</small></dd>
+    <OpenPrices can_edit={can_edit_settings} />
+    {fetching_error ? (
+        <ErrorRefetch
+            args={{
+                partial: translatePath('/industry/loyalty/desk/'),
+                error: fetching_error,
+                delay: 0,
+            }}
+        />
+    ) : (
+        <Flexblock gap="var(--space-2xl)">
+            <dl class="[ loyalty-desk__kpis ]">
+                <div>
+                    <dt>{t('industry.loyalty.desk.kpi.claim')}</dt>
+                    <dd class="[ tabular-nums ]">{format_number(lane_lp(lanes.claim))} <small>LP</small></dd>
+                    <span>
+                        {lanes.claim.length === 0
+                            ? t('industry.loyalty.desk.kpi.clear')
+                            : orders_label(lanes.claim.length)}
+                    </span>
+                </div>
+                <div>
+                    <dt>{t('industry.loyalty.desk.kpi.send_lp')}</dt>
+                    <dd class="[ tabular-nums ]">{format_number(lane_lp(lanes.send_lp))} <small>LP</small></dd>
+                    <span class:list={{ 'is-late': stalled > 0 }}>
+                        {stalled > 0
+                            ? t('industry.loyalty.desk.kpi.stalled').replace('{count}', String(stalled))
+                            : orders_label(lanes.send_lp.length)}
+                    </span>
+                </div>
+                <div>
+                    <dt>{t('industry.loyalty.desk.kpi.pay_isk')}</dt>
+                    <dd class="[ tabular-nums ]">{format_number(isk_owed)} <small>ISK</small></dd>
+                    <span>{orders_label(lanes.pay_isk.length)}</span>
+                </div>
+                <div>
+                    <dt>{t('industry.loyalty.desk.kpi.claim_wait')} · {t('industry.loyalty.desk.kpi.week')}</dt>
+                    <dd class="[ tabular-nums ]">
+                        {format_close_time(week_stats?.median_claim_seconds)}
+                    </dd>
+                    {stats && (
                         <span>
-                            {lanes.claim.length === 0
-                                ? t('industry.loyalty.desk.kpi.clear')
-                                : orders_label(lanes.claim.length)}
+                            {t('industry.loyalty.desk.kpi.claim_wait_note')
+                                .replace('{time}', format_close_time(stats.median_claim_seconds))
+                                .replace('{days}', String(stats.days))
+                                .replace('{settle}', format_close_time(stats.median_settle_seconds))}
                         </span>
-                    </div>
-                    <div>
-                        <dt>{t('industry.loyalty.desk.kpi.send_lp')}</dt>
-                        <dd class="[ tabular-nums ]">{format_number(lane_lp(lanes.send_lp))} <small>LP</small></dd>
-                        <span class:list={{ 'is-late': stalled > 0 }}>
-                            {stalled > 0
-                                ? t('industry.loyalty.desk.kpi.stalled').replace('{count}', String(stalled))
-                                : orders_label(lanes.send_lp.length)}
-                        </span>
-                    </div>
-                    <div>
-                        <dt>{t('industry.loyalty.desk.kpi.pay_isk')}</dt>
-                        <dd class="[ tabular-nums ]">{format_number(isk_owed)} <small>ISK</small></dd>
-                        <span>{orders_label(lanes.pay_isk.length)}</span>
-                    </div>
-                    <div>
-                        <dt>{t('industry.loyalty.desk.kpi.claim_wait')} · {t('industry.loyalty.desk.kpi.week')}</dt>
-                        <dd class="[ tabular-nums ]">
-                            {format_close_time(week_stats?.median_claim_seconds)}
-                        </dd>
-                        {stats && (
-                            <span>
-                                {t('industry.loyalty.desk.kpi.claim_wait_note')
-                                    .replace('{time}', format_close_time(stats.median_claim_seconds))
-                                    .replace('{days}', String(stats.days))
-                                    .replace('{settle}', format_close_time(stats.median_settle_seconds))}
-                            </span>
-                        )}
-                    </div>
-                </dl>
+                    )}
+                </div>
+            </dl>
 
-                <DeskPurchases purchases={purchases} />
+            <DeskPurchases purchases={purchases} />
 
-                <section aria-labelledby="loyalty-desk-queue">
-                    <Flexblock gap="var(--space-s)">
-                        <h2 id="loyalty-desk-queue">{t('industry.loyalty.desk.queue')}</h2>
-                        <LoyaltyOrderBook
-                            orders={orders}
-                            currency={currency}
-                            is_logged_in={true}
-                            current_user_id={Number(user.user_id)}
-                            can_manage_buyback={true}
-                            claim_characters={claim_characters}
-                            claim_corporations={claim_corporations}
-                            default_claim_character={primary?.character_name ?? ''}
-                            default_claim_corporation={primary?.corp_name || claim_corporations[0] || ''}
-                        />
-                    </Flexblock>
+            <section aria-labelledby="loyalty-desk-queue">
+                <Flexblock gap="var(--space-s)">
+                    <h2 id="loyalty-desk-queue">{t('industry.loyalty.desk.queue')}</h2>
+                    <LoyaltyOrderBook
+                        orders={orders}
+                        currency={currency}
+                        is_logged_in={true}
+                        current_user_id={Number(user.user_id)}
+                        can_manage_buyback={true}
+                        claim_characters={claim_characters}
+                        claim_corporations={claim_corporations}
+                        default_claim_character={primary?.character_name ?? ''}
+                        default_claim_corporation={primary?.corp_name || claim_corporations[0] || ''}
+                    />
+                </Flexblock>
+            </section>
+
+            {stats && (
+                <section class="[ loyalty-desk__team ]" aria-labelledby="loyalty-desk-team">
+                    <h2 id="loyalty-desk-team">
+                        {t('industry.loyalty.desk.team.title').replace('{days}', String(stats.days))}
+                    </h2>
+                    <FluidFixed width="24rem" gap="var(--space-m)" class="[ loyalty-desk__team-layout ]">
+                        <div>
+                            {(stats.converters ?? []).length === 0 ? (
+                                <p>{t('industry.loyalty.desk.team.empty')}</p>
+                            ) : (
+                                <div class="[ loyalty-desk__table-wrap ]">
+                                    <DataTable
+                                        density="dense"
+                                        class="[ tabular-nums ]"
+                                        style="min-width: 44rem"
+                                        columns={[
+                                            { key: 'converter', label: t('industry.loyalty.desk.team.col.converter') },
+                                            { key: 'orders', label: t('industry.loyalty.desk.team.col.orders'), numeric: true },
+                                            { key: 'lp', label: t('industry.loyalty.desk.team.col.lp'), numeric: true },
+                                            { key: 'share', label: t('industry.loyalty.desk.team.col.share') },
+                                            { key: 'isk', label: t('industry.loyalty.desk.team.col.isk'), numeric: true },
+                                            { key: 'settle', label: t('industry.loyalty.desk.team.col.settle'), numeric: true },
+                                        ]}
+                                    >
+                                            {(stats.converters ?? []).map((member) => (
+                                                <tr>
+                                                    <th scope="row">
+                                                        <span class="[ loyalty-desk__member ]">
+                                                            {member.character_id && (
+                                                                <img src={get_player_icon(member.character_id, 64)} alt="" width="32" height="32" loading="lazy" />
+                                                            )}
+                                                            {member.name}
+                                                        </span>
+                                                    </th>
+                                                    <td class="data-table__numeric">{member.orders}</td>
+                                                    <td class="data-table__numeric">{format_number(member.lp)}</td>
+                                                    <td>
+                                                        <span class="[ loyalty-desk__share ]" aria-hidden="true">
+                                                            <span style={`width: ${Math.max(1, Math.round((member.lp / team_lp) * 100))}%`}></span>
+                                                        </span>
+                                                    </td>
+                                                    <td class="[ data-table__numeric loyalty-desk__isk ]">{format_number(member.isk)}</td>
+                                                    <td class="data-table__numeric">{format_close_time(member.median_settle_seconds)}</td>
+                                                </tr>
+                                            ))}
+                                    </DataTable>
+                                </div>
+                            )}
+                        </div>
+                        <LoyaltyDeskActivity stats={stats} week_stats={week_stats} />
+                    </FluidFixed>
                 </section>
+            )}
 
-                {stats && (
-                    <section class="[ loyalty-desk__team ]" aria-labelledby="loyalty-desk-team">
-                        <h2 id="loyalty-desk-team">
-                            {t('industry.loyalty.desk.team.title').replace('{days}', String(stats.days))}
-                        </h2>
-                        <FluidFixed width="24rem" gap="var(--space-m)" class="[ loyalty-desk__team-layout ]">
-                            <div>
-                                {(stats.converters ?? []).length === 0 ? (
-                                    <p>{t('industry.loyalty.desk.team.empty')}</p>
-                                ) : (
-                                    <div class="[ loyalty-desk__table-wrap ]">
-                                        <DataTable
-                                            density="dense"
-                                            class="[ tabular-nums ]"
-                                            style="min-width: 44rem"
-                                            columns={[
-                                                { key: 'converter', label: t('industry.loyalty.desk.team.col.converter') },
-                                                { key: 'orders', label: t('industry.loyalty.desk.team.col.orders'), numeric: true },
-                                                { key: 'lp', label: t('industry.loyalty.desk.team.col.lp'), numeric: true },
-                                                { key: 'share', label: t('industry.loyalty.desk.team.col.share') },
-                                                { key: 'isk', label: t('industry.loyalty.desk.team.col.isk'), numeric: true },
-                                                { key: 'settle', label: t('industry.loyalty.desk.team.col.settle'), numeric: true },
-                                            ]}
-                                        >
-                                                {(stats.converters ?? []).map((member) => (
-                                                    <tr>
-                                                        <th scope="row">
-                                                            <span class="[ loyalty-desk__member ]">
-                                                                {member.character_id && (
-                                                                    <img src={get_player_icon(member.character_id, 64)} alt="" width="32" height="32" loading="lazy" />
-                                                                )}
-                                                                {member.name}
-                                                            </span>
-                                                        </th>
-                                                        <td class="data-table__numeric">{member.orders}</td>
-                                                        <td class="data-table__numeric">{format_number(member.lp)}</td>
-                                                        <td>
-                                                            <span class="[ loyalty-desk__share ]" aria-hidden="true">
-                                                                <span style={`width: ${Math.max(1, Math.round((member.lp / team_lp) * 100))}%`}></span>
-                                                            </span>
-                                                        </td>
-                                                        <td class="[ data-table__numeric loyalty-desk__isk ]">{format_number(member.isk)}</td>
-                                                        <td class="data-table__numeric">{format_close_time(member.median_settle_seconds)}</td>
-                                                    </tr>
-                                                ))}
-                                        </DataTable>
-                                    </div>
-                                )}
-                            </div>
-                            <LoyaltyDeskActivity stats={stats} week_stats={week_stats} />
-                        </FluidFixed>
-                    </section>
-                )}
-
-                <LazyPartial url={translatePath('/partials/loyalty_order_history_component/')} trigger="reveal" />
-            </Flexblock>
-        )}
-    </PageWide>
-</Viewport>
+            <LazyPartial url={translatePath('/partials/loyalty_order_history_component/')} trigger="reveal" />
+        </Flexblock>
+    )}
+</AdminPage>
 
 <style lang="scss">
     h2 {

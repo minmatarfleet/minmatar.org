@@ -1,0 +1,36 @@
+---
+/** What SRP has paid the pilot, after the page couldn’t load it. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user || !auth_token || !can(await get_gates(Astro), 'srp.resolve'))
+    return HTTP_403_Forbidden()
+
+import type { SrpMyTotals } from '@dtypes/api.minmatar.org'
+import { get_my_srp_totals } from '@helpers/api.minmatar.org/srp'
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let totals: SrpMyTotals | null = null
+let fetch_error: Error | false = false
+
+try {
+    totals = await get_my_srp_totals(auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SrpTotals from '@components/blocks/SrpTotals.astro'
+---
+
+{totals ?
+    <SrpTotals totals={totals} /> :
+    fetch_error && <ErrorRefetch args={{ partial: translatePath('/partials/srp_totals_component/'), error: fetch_error, delay }} />
+}

@@ -1,10 +1,17 @@
-from app.links import fleet_url, new_player_fleet_guide_url, site_url
+from app.links import (
+    fleet_scouting_url,
+    fleet_share_url,
+    fleet_url,
+    new_player_fleet_guide_url,
+    site_url,
+)
 
 # The bot answers this button (bot/app/fleet_coming/views.py): its prefix
 # must match bot/app/custom_ids.py, which discord/test_bot_custom_ids.py
 # checks.
 FLEET_COMING_CUSTOM_ID_PREFIX = "fleet_coming:"
 COMING = "I'm coming"
+RECORDING_NOTICE = "Fleet comms may be recorded and posted publicly."
 
 
 def fleet_coming_custom_id(fleet_id: int) -> str:
@@ -81,6 +88,11 @@ def get_fleet_discord_notification(
     if fleet_description:
         description += f"\n**BRIEFING**: {fleet_description}\n"
 
+    description += (
+        "\n**CAPTURE**: Video with fleet voice, combat log, screenshots\n"
+        f"{RECORDING_NOTICE}\n"
+    )
+
     if is_pre_ping:
         title = "FLEET PRE-PING"
     else:
@@ -144,3 +156,85 @@ def get_fleet_discord_notification(
         ],
     }
     return payload
+
+
+def get_share_fight_notification(
+    fleet_id: int,
+    title: str,
+    fleet_commander_name: str,
+    fleet_commander_id: int,
+) -> dict:
+    """Asks the pilots of a finished fleet for what they captured. Each
+    button opens its form on the fleet page; nobody is mentioned."""
+    return {
+        "content": "",
+        "allowed_mentions": {"parse": []},
+        "embeds": [
+            {
+                "type": "rich",
+                "title": title,
+                "url": fleet_url(fleet_id, ended=True),
+                "description": "Fleet over. Share the fight.",
+                "color": 0xB7321E,
+                "author": {
+                    "name": fleet_commander_name,
+                    "icon_url": f"https://images.evetech.net/characters/{fleet_commander_id}/portrait?size=32",
+                },
+            }
+        ],
+        "components": [
+            {
+                "type": 1,
+                "components": [
+                    {
+                        "type": 2,
+                        "style": 5,
+                        "label": label,
+                        "url": fleet_share_url(fleet_id, form),
+                    }
+                    for label, form in (
+                        ("Video", "video"),
+                        ("Combat log", "log"),
+                        ("Screenshots", "screenshots"),
+                    )
+                ],
+            }
+        ],
+    }
+
+
+def get_scouting_notification(
+    fleet, names: list[str], fc_name: str, mention: str
+) -> dict:
+    """Tells Recon what an FC wants watched. Only names: never a structure,
+    which some of the channel may not see."""
+    title = " ".join(fleet.objective.split()) or f"fleet {fleet.pk}"
+    when = f"{fleet.start_time:%a %H:%M} EVE"
+    allowed: dict = {"parse": []}
+    if mention:
+        allowed["roles"] = [mention[3:-1]]
+    url = fleet_scouting_url(fleet.pk)
+    listed = "\n".join(f"**{name}**" for name in names)
+    return {
+        "content": mention,
+        "allowed_mentions": allowed,
+        "embeds": [
+            {
+                "type": "rich",
+                "title": f"Scouting for {title}"[:256],
+                "url": url,
+                "description": (
+                    f"{listed}\n\n{', '.join(filter(None, (fc_name, when)))}"
+                ),
+                "color": 0xB7321E,
+            }
+        ],
+        "components": [
+            {
+                "type": 1,
+                "components": [
+                    {"type": 2, "style": 5, "label": "Take one", "url": url}
+                ],
+            }
+        ],
+    }

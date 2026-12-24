@@ -68,3 +68,11 @@ test("a month with no activity is called quiet", async () => {
     expect(result).toContain("Nothing built, sold or lost in the last 30 days.");
     expect(result).toContain("Nobody has finished a job for this in the window.");
 });
+
+test("a capital hull shows how many there are and no places", async () => {
+    const result = await render({ insights: insights({ hangars: { units: 4, pilots: 3, locations: [] } }) });
+
+    expect(result).toContain("Where they are");
+    expect(result).not.toContain("location-name");
+    expect(result).not.toContain("None in alliance hangars");
+});

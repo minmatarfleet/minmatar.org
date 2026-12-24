@@ -36,6 +36,7 @@ from groups.helpers.feature_access import clear_feature_cache
 from manage_hub.screens import GATES, SCREENS
 from manage_hub.summary import QUEUES
 from reddit.models import RedditPostChangeRequest, RedditPostTemplate
+from taskboard.teams import Membership
 from users.helpers import add_user_permission
 
 SCREENS_JSON = (
@@ -148,7 +149,19 @@ class SummaryTestCase(ManageApiTestCase):
         user = self.grant(self.user, "tribes.change_tribe")
         body = self.get("/summary", user).json()
         self.assertEqual(
-            [{"key": "tribes", "group": "people"}], body["screens"]
+            [{"key": "tribes", "group": "tribes"}], body["screens"]
+        )
+
+    def test_order_managers_reach_the_industry_screen_but_are_no_team(self):
+        """Assigning tasks widely comes with a team's screen only."""
+        user = self.grant(self.user, "industry.change_industryorder")
+        self.assertEqual(
+            [{"key": "industry_settings", "group": "industry"}],
+            self.get("/summary", user).json()["screens"],
+        )
+        self.assertEqual(set(), Membership(user).staff_screens)
+        self.assertEqual(
+            403, self.get("/search?kind=character&q=abc", user).status_code
         )
 
     @override_settings(FRONTEND_GATE_SOURCE="features")

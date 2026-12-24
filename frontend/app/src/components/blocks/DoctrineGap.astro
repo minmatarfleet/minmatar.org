@@ -1,0 +1,82 @@
+---
+/** What keeps the pilot from being ready for a doctrine: one sentence and the one button that fixes it. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { DoctrineGapNotice } from '@helpers/doctrine_gap'
+import { get_type_render } from '@helpers/eve_image'
+
+interface Props {
+    notice: DoctrineGapNotice;
+}
+
+const { notice } = Astro.props
+
+import Button from '@components/blocks/Button.astro'
+import FittingViewLink from '@components/blocks/FittingViewLink.astro'
+---
+
+<div class="[ doctrine-gap ]">
+    <div class="[ doctrine-gap__ships ]" aria-hidden="true">
+        {notice.ship_ids.map((ship_id) => <img src={get_type_render(ship_id, 256)} alt="" width="256" height="256" />)}
+    </div>
+    <p>{notice.text}</p>
+    {notice.link && <Button href={notice.link.href} variant="primary" size="sm">{notice.link.label}</Button>}
+    {notice.train &&
+        <FittingViewLink fitting_id={notice.train.fitting_id} fitting_name={notice.train.fitting_name} view="skills" variant="primary">
+            {t('fitting_view.view_skill_plan')}
+        </FittingViewLink>
+    }
+</div>
+
+<style lang="scss">
+    .doctrine-gap {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-height: 4.5rem;
+        padding-inline-end: var(--space-s);
+        border: 1px solid var(--border-color);
+        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+
+        p {
+            flex: 1 1 auto;
+            min-width: 0;
+            color: var(--highlight);
+            font-size: var(--step--1);
+            text-wrap: pretty;
+        }
+
+        > :global(:last-child) {
+            flex: none;
+            white-space: nowrap;
+        }
+    }
+
+    .doctrine-gap__ships {
+        display: flex;
+        flex: none;
+        align-self: stretch;
+
+        img {
+            width: 6.5rem;
+            height: 4.5rem;
+            object-fit: cover;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .doctrine-gap {
+            flex-direction: column;
+            align-items: stretch;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+        }
+
+        .doctrine-gap__ships {
+            display: none;
+        }
+    }
+</style>

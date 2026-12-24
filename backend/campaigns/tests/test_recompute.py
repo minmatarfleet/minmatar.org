@@ -11,7 +11,6 @@ from campaigns.models import (
     CampaignAward,
     CampaignEnlistmentCharacter,
     CampaignComplexCompletion,
-    CampaignEvent,
     CampaignKillmail,
     CampaignParticipantDay,
     CampaignParticipantStat,
@@ -392,7 +391,7 @@ class LatePayoutTests(TestCase):
 
 
 class AwardTests(TestCase):
-    """Something to win every week, not only at the end."""
+    """The three awards at the end of a campaign."""
 
     def setUp(self):
         self.campaign = make_campaign()
@@ -419,49 +418,20 @@ class AwardTests(TestCase):
             active=True,
         )
 
-    def test_the_week_picks_a_winner_per_award(self):
-        awarded = awards.close_week(self.campaign, self.week_start)
-        self.assertGreaterEqual(awarded, 2)
-
-        top_gun = CampaignAward.objects.get(
-            campaign=self.campaign, code="top_gun"
-        )
-        self.assertEqual(top_gun.user_id, self.hunter.id)
-
-        marathon = CampaignAward.objects.get(
-            campaign=self.campaign, code="plex_marathon"
-        )
-        self.assertEqual(marathon.user_id, self.plexer.id)
-
-    def test_nobody_wins_an_award_on_zero(self):
-        awards.close_week(self.campaign, self.week_start)
-        self.assertFalse(
-            CampaignAward.objects.filter(
-                campaign=self.campaign, code="iron_wall"
-            ).exists()
-        )
-
-    def test_closing_the_week_twice_awards_once(self):
-        awards.close_week(self.campaign, self.week_start)
-        before = CampaignAward.objects.count()
-        awards.close_week(self.campaign, self.week_start)
-        self.assertEqual(CampaignAward.objects.count(), before)
-
-    def test_a_win_is_announced_on_the_timeline(self):
-        awards.close_week(self.campaign, self.week_start)
-        self.assertTrue(
-            CampaignEvent.objects.filter(
-                campaign=self.campaign, kind=CampaignEvent.Kind.AWARD
-            ).exists()
-        )
-
     def test_campaign_awards_are_decided_from_the_roll_ups(self):
         stats.rebuild_stats(self.campaign)
         self.assertGreaterEqual(awards.close_campaign(self.campaign), 1)
-        warlord = CampaignAward.objects.get(
-            campaign=self.campaign, code="warlord"
-        )
-        self.assertEqual(warlord.user_id, self.hunter.id)
+        winners = {
+            award.label: award.user_id
+            for award in CampaignAward.objects.filter(campaign=self.campaign)
+        }
+        self.assertEqual(winners["Top Scorer"], self.hunter.id)
+        self.assertEqual(winners["Plexer"], self.plexer.id)
+
+    def test_closing_twice_awards_once(self):
+        stats.rebuild_stats(self.campaign)
+        awards.close_campaign(self.campaign)
+        self.assertEqual(awards.close_campaign(self.campaign), 0)
 
 
 class ZeroOutTests(TestCase):

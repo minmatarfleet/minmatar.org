@@ -1,0 +1,47 @@
+---
+/** A corporation's slide: its own when it has art, silhouettes when it doesn't. */
+import type { CorporationObject } from '@dtypes/layout_components'
+
+interface Props {
+    corporation:    CorporationObject;
+    /** Art on the right. */
+    mirrored?:      boolean;
+}
+
+const { corporation, mirrored = false } = Astro.props
+
+import CorporationSilhouetteSlide from '@components/blocks/CorporationSilhouetteSlide.astro';
+import RattiniSlide from '@components/blocks/RattiniSlide.astro';
+import L34RnSlide from '@components/blocks/L34rnSlide.astro';
+import SoltechArmadaSlide from '@components/blocks/SoltechArmadaSlide.astro';
+import StraylightSystemsSlide from '@components/blocks/StraylightSystemsSlide.astro';
+import TheDarkTribeSlide from '@components/blocks/TheDarkTribeSlide.astro';
+import TheMinistryOfUngentlemanlyWarfareincSlide from '@components/blocks/TheMinistryOfUngentlemanlyWarfareincSlide.astro';
+import BansheeSquadronSlide from '@components/blocks/BansheeSquadronSlide.astro';
+import SolarisExpeditionaryCorps from '@components/blocks/SolarisExpeditionaryCorps.astro';
+import MinmatarExtractionCompany from '@components/blocks/MinmatarExtractionCompany.astro';
+import EveryLittleHelpSlide from '@components/blocks/EveryLittleHelpSlide.astro';
+import WizardsAndWarlocksSlide from '@components/blocks/WizardsAndWarlocksSlide.astro';
+
+// A corporation with its own art has its own slide; the rest get silhouettes.
+const SLIDES = {
+    'Rattini Tribe': RattiniSlide,
+    'Minmatar Fleet Academy': L34RnSlide,
+    'Soltech Armada': SoltechArmadaSlide,
+    'Straylight Systems': StraylightSystemsSlide,
+    'The Dark Tribe': TheDarkTribeSlide,
+    'The Ministry Of Ungentlemanly Warfare inc.': TheMinistryOfUngentlemanlyWarfareincSlide,
+    'Every Little Helps.': EveryLittleHelpSlide,
+    'Banshee Squadron': BansheeSquadronSlide,
+    'Solaris Expeditionary Corps': SolarisExpeditionaryCorps,
+    'Wizards And Warlocks': WizardsAndWarlocksSlide,
+    'Minmatar Extraction Company': MinmatarExtractionCompany,
+}
+
+const Slide = SLIDES[corporation.corporation_name as keyof typeof SLIDES]
+---
+
+{Slide
+    ? <Slide corporation={corporation} picture_placement={mirrored ? 'right' : 'left'} />
+    : <CorporationSilhouetteSlide corporation={corporation} mirror_slide={mirrored} />
+}

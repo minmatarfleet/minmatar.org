@@ -51,12 +51,14 @@ from industry.models import (
     IndustryLoyaltyPointContact,
     IndustryLoyaltyPointLedgerEntry,
     IndustryLoyaltyPointPriceHistory,
+    IndustryLoyaltyPointVolumeDiscount,
     IndustryManageAudit,
     IndustryOrder,
     IndustryOrderBlueprintCoordinator,
     IndustryOrderItem,
     IndustryOrderItemAssignment,
     IndustryOrderMineralCoordinator,
+    IndustryOrderLpOffer,
     IndustryOrderPiCoordinator,
     IndustryProduct,
     IndustrySystemCostBonus,
@@ -64,6 +66,11 @@ from industry.models import (
 from tribes.models import TribeGroup
 
 logger = logging.getLogger(__name__)
+
+
+class IndustryLoyaltyPointVolumeDiscountInline(admin.TabularInline):
+    model = IndustryLoyaltyPointVolumeDiscount
+    extra = 0
 
 
 class IndustryLoyaltyPointAccountInline(admin.TabularInline):
@@ -260,6 +267,7 @@ class IndustryLoyaltyPointAdmin(admin.ModelAdmin):
     list_filter = ("is_active", "allow_buy", "allow_sell")
     search_fields = ("name", "corporation_id")
     inlines = (
+        IndustryLoyaltyPointVolumeDiscountInline,
         IndustryLoyaltyPointAccountInline,
         IndustryLoyaltyPointPriceHistoryInline,
     )
@@ -273,7 +281,7 @@ class IndustryLoyaltyPointAdmin(admin.ModelAdmin):
                     ("default_isk_per_lp", "express_isk_per_lp"),
                     "is_active",
                     ("allow_buy", "allow_sell"),
-                    ("conversion_fee_percent", "lp_for_sale"),
+                    ("sell_isk_per_lp", "conversion_fee_percent"),
                     "purchase_contract_to",
                     "notes",
                 ),
@@ -802,6 +810,15 @@ class IndustryOrderPiCoordinatorInline(admin.TabularInline):
     readonly_fields = ("created_at",)
 
 
+class IndustryOrderLpOfferInline(admin.TabularInline):
+    """LP pilots said they can put into this order."""
+
+    model = IndustryOrderLpOffer
+    extra = 0
+    autocomplete_fields = ("character",)
+    readonly_fields = ("created_at",)
+
+
 @admin.register(IndustrySystemCostBonus)
 class IndustrySystemCostBonusAdmin(admin.ModelAdmin):
     """Faction warfare facility pricing the planner costs with."""
@@ -840,6 +857,7 @@ class IndustryOrderAdmin(admin.ModelAdmin):
         IndustryOrderBlueprintCoordinatorInline,
         IndustryOrderMineralCoordinatorInline,
         IndustryOrderPiCoordinatorInline,
+        IndustryOrderLpOfferInline,
     ]
     readonly_fields = (
         "created_at",

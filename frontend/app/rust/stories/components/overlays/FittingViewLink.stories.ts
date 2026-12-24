@@ -79,7 +79,7 @@ export const PlainClickOpens = {
         try {
             const plain = click(a)
             await expect(plain.defaultPrevented).toBe(true)
-            await expect(events.seen.at(-1)).toMatchObject({ title: '[FL33T] Disruptive Exequror Navy Issue', subtitle: 'Fleet Disruption · Anchor tackle' })
+            await expect(events.seen.at(-1)).toMatchObject({ title: 'Disruptive Exequror Navy Issue', subtitle: 'Fleet Disruption · Anchor tackle' })
             const count = events.seen.length
             const modified = click(a, { ctrlKey: true })
             await expect(modified.defaultPrevented).toBe(false)

@@ -2,11 +2,12 @@ import type { ui } from '@i18n/ui'
 
 type UiKey = keyof typeof ui['en']
 
-export const PAGE_TEXT_FIELDS = ['tagline', 'introduction', 'biography', 'highlights', 'activity_summary'] as const
+export const PAGE_TEXT_FIELDS = ['tagline', 'new_pilots_line', 'introduction', 'biography', 'highlights', 'activity_summary'] as const
 export type PageTextField = typeof PAGE_TEXT_FIELDS[number]
 
 const FIELD_LABELS: Record<PageTextField, UiKey> = {
     tagline: 'corporations.page_text.tagline',
+    new_pilots_line: 'corporations.page_text.new_pilots_line',
     introduction: 'corporations.page_text.introduction',
     biography: 'corporations.page_text.biography',
     highlights: 'corporations.page_text.highlights',

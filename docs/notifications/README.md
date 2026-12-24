@@ -36,6 +36,7 @@ Web push is off until `VAPID_PRIVATE_KEY` is set: the web channel is not enqueue
 - `POST/DELETE /api/notifications/topics/{type_key}`
 - `POST /api/notifications/deliveries/{id}/ack` — Mark as read (body: `{ "discord_user_id": <snowflake> }`). Delivery owners or staff/bot service tokens only.
 - `POST /api/notifications/deliveries/{id}/feedback` — Was this helpful?, or Yes / No (body: `{ "discord_user_id", "helpful", "comment" }`). Same rules as ack; answering again replaces the answer.
+- `GET/POST /api/notifications/deliveries/{id}/form` — the questions on a form DM with the saved answers, and saving them (`discord_user_id` in the query, or body `{ "discord_user_id", "answers" }`). Same rules as ack.
 
 ## Discord Mark as read
 
@@ -66,8 +67,22 @@ buttons (`custom_id`: `notif_yes:{delivery_id}`, `notif_no:{delivery_id}`) inste
 isn't deleted unanswered (`yes_no_components` in `backend/notifications/discord_buttons.py`). On click the bot
 (`bot/app/notifications/yes_no.py`) saves the answer through the same `POST /api/notifications/deliveries/{id}/feedback`
 (no comment) and answers privately; clicking the other button changes it. The answer is the delivery's
-`NotificationFeedback` row, with `helpful` holding yes or no. The alliance assistant reads it with `get_dm_answer`
+`NotificationFeedback` row, with `helpful` holding yes or no. A type can name its buttons (`yes_no_labels`) and act on
+each answer (`on_answer(delivery, says_yes)`, which returns what the bot tells the pilot): cyno requests do both
+(`backend/notifications/types/jumps.py`). The alliance assistant reads it with `get_dm_answer`
 (`docs/auth/agent-discord-access.md`).
+
+## Forms
+
+A type registered with `ask_form=True` asks up to five written questions. Its DMs carry an **Answer** button
+(`custom_id`: `notif_form:{delivery_id}`) instead of Mark as read (`form_components` in
+`backend/notifications/discord_buttons.py`). The questions are in the delivery's payload as
+`form: [{"label", "description"}]`, within Discord's limits (45 and 100 characters). On click the bot
+(`bot/app/notifications/forms.py`) loads them with `GET /api/notifications/deliveries/{id}/form`, opens a pop-up with
+one text box each (1,000 characters, filled with any saved answer), and saves with a `POST` to the same path. Every
+question can be skipped, but not all of them. Each delivery keeps one `NotificationFormResponse`; answering again
+replaces it. Answers are in the admin under **Notification form responses**, and the alliance assistant reads them
+with `get_dm_answer` (`docs/auth/agent-discord-access.md`).
 
 ## Link button
 
@@ -86,6 +101,15 @@ instead.
 | `fleets.closed` | The FC, when tracking stops | Web (on), Eve mail (on) |
 | `fleets.cancelled` | Each pilot who signed up for a fleet on the site, once, when the FC cancels it (`fleets/helpers/cancel_notice.py`, Fleet page button). Never sent before a fleet | Discord (on) |
 | `fleets.ships_picked` | Each pilot who said I'm coming before the fleet had ships, once, when the FC picks them (`fleets/helpers/coming.py`, Pick your ship button) | Discord (on) |
+| `fleets.media_request` | The pilot who shared a fleet video, the FC and the media team, when a pilot in it asks to be muted or removed (`fleets/helpers/media.py`) | Discord (on) |
+| `fleets.scout_report` | The fleet's FC, for each report Recon sends on what the FC asked them to watch (`fleets/helpers/scouting.py`, [scouting](../fleets/scouting.md)) | Discord (on) |
+| `fleets.log_link` | A pilot on a phone who asks for the link to a fleet's combat log form, to open on their PC | Discord (on) |
+| `freight.ships.moving` | The pilot whose ships move by capital ([ships](../freight/ships.md)): booked, send it again, not sent, moved or cancelled run, accept it there, room again | Discord (on) |
+| `freight.ships.run` | A hauler: their offer was approved or declined, a pilot booked | Discord (on) |
+| `freight.ships.wanted` | Capital pilots on the Ships list, when a pilot waits for a hauler, at most once a day for each route | Discord (on) |
+| `freight.ships.check` | Freight managers, when a new hauler's first offer waits for them | Discord (on) |
+| `market.ship_orders.buyer` | A pilot who ordered ships ([ship orders](../ship-orders.md)): taken, given back, ready to accept, released, nobody took it | Discord (on) |
+| `market.ship_orders.supplier` | Pilots who can supply, when ships are ordered; and an order's supplier: contract problem, accepted, cancelled, released | Discord (on) |
 | `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.membership_approved` | The pilot, when a chief approves their application, with the chief's note (the group's default unless edited); Open group button before Mark as read. On by default: it answers what the pilot asked ([membership review](../tribes/membership-review.md)) | Discord (on), Web (off) |
@@ -94,6 +118,7 @@ instead.
 | `tribes.invite_answered` | The inviter, when the pilot joins or declines | Discord (on), Web (off) |
 | `agent.direct_message` | A member an officer messages through the alliance assistant (`docs/auth/agent-discord-access.md`) | Discord (on) |
 | `agent.permission_request` | A member an officer asks a yes or no question through the alliance assistant, such as permission to share their clip (Yes / No) | Discord (on) |
+| `agent.feedback_form` | A member an officer sends a few written questions through the alliance assistant (Answer opens a Discord form) | Discord (on) |
 | `agent.sign_in` | The pilot, every time an AI assistant signs in as them ([agent-pilot-sign-in](../auth/agent-pilot-sign-in.md)) | Discord (on) |
 | `recruitment.lead` | A corporation's CEO, when the recruitment scout routes a pilot to them and the person running it says send (Was this helpful?) | Discord (on) |
 | `community.status_changed` | A pilot, when an officer on their corp's Members tab promotes them off trial, puts them on leave (names the CEO; says the trial is paused when it was one) or takes them off leave (`alliance/helpers/status_notice.py`). Every notice names the pilot's own alliance corp, even when another corp's tab made the change, and falls back to the tab's corp when their main isn't in one. Once per status history row. Alumni keep their own DM; the admin CSV upload and automatic affiliation changes send nothing | Discord (on) |

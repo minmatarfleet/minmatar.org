@@ -97,10 +97,10 @@ describe('session API route', () => {
 
     it('is 415 for a body that is not JSON', async () => {
         const fetch = stub_upstream()
-        const response = await call('learning/persona', {
+        const response = await call('notifications/preferences', {
             method: 'PUT',
             headers: { 'Content-Type': 'text/plain', Origin: 'http://localhost' },
-            body: 'persona=alliance',
+            body: 'fleet_starting=true',
         })
         expect(response.status).toBe(415)
         expect(fetch).not.toHaveBeenCalled()
@@ -112,7 +112,6 @@ describe('session API route', () => {
             ['PUT', 'notifications/preferences'],
             ['POST', 'notifications/topics/fleet_starting'],
             ['DELETE', 'notifications/topics/fleet_starting'],
-            ['PUT', 'learning/persona'],
             ['POST', 'learning/import'],
             ['POST', 'learning/learnings/fw-plexing/complete'],
             ['POST', 'page-progress/import'],
@@ -125,7 +124,7 @@ describe('session API route', () => {
         const refused: [string, string][] = [
             ['GET', 'users/me'],
             ['POST', 'notifications/preferences'],
-            ['GET', 'learning/persona'],
+            ['PUT', 'learning/persona'],
             ['DELETE', 'page-progress/alliance/values'],
             ['POST', 'notifications/topics/a/b'],
         ]

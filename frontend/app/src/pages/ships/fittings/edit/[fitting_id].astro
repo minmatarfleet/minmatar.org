@@ -19,8 +19,6 @@ if (!can_admin_fittings(gates) && !await can_edit_doctrines(gates))
 
 import type { Fitting } from '@dtypes/api.minmatar.org'
 import { get_fitting_by_id } from '@helpers/api.minmatar.org/ships'
-import { fitting_tag_label } from '@helpers/fitting_tags'
-import { FITTING_TAG_SLUGS } from '@helpers/doctrine_editor'
 
 const fitting_id = parseInt(Astro.params.fitting_id ?? '0')
 
@@ -52,7 +50,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Textarea from '@components/blocks/Textarea.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import FittingTagInputs from '@components/blocks/FittingTagInputs.astro'
 
 const page_title = `${t('doctrine_changes.edit_fitting')}${fitting ? `: ${fitting.name}` : ''}`
 ---
@@ -104,20 +102,13 @@ const page_title = `${t('doctrine_changes.edit_fitting')}${fitting ? `: ${fittin
                             <label for="description">{t('doctrine_changes.description')}</label>
                             <Textarea id="description" name="description" rows="4">{fitting.description}</Textarea>
                         </Flexblock>
-                        <fieldset>
-                            <legend>{t('doctrine_changes.tags')}</legend>
-                            <FlexInline gap="var(--space-s)">
-                                {FITTING_TAG_SLUGS.map((slug) =>
-                                    <RadioCheckInput type="checkbox" name="tags" value={slug} checked={fitting.tags.includes(slug)} label={fitting_tag_label(slug, t)} />
-                                )}
-                            </FlexInline>
-                        </fieldset>
+                        <FittingTagInputs selected={fitting.tags} />
                         <FlexInline gap="var(--space-xs)">
                             <Button type="submit" name="intent" value="preview">
                                 {t('doctrine_changes.preview')}
                             </Button>
                             <Button type="submit" name="intent" value="submit" variant="primary">
-                                {t('doctrine_changes.submit')}
+                                {t('doctrine_changes.submit_edit')}
                             </Button>
                         </FlexInline>
                     </Flexblock>

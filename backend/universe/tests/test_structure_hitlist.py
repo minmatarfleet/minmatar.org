@@ -1,15 +1,11 @@
 """Universe: the structure hitlist and the condition scouts observed."""
 
-from datetime import timedelta
 from unittest.mock import patch
 
-from django.utils import timezone
-
-from intel.models import IntelTask, IntelTaskDelivery
 from structures.models import EveStructure
 from structures.reported import absorb_reported_structure
 
-from .test_universe import AMAMAKE, UniverseFixture
+from .test_universe import UniverseFixture
 
 URL = "/api/universe/structures"
 # Who holds which intel feature here: "member" is a Strategic FC and
@@ -37,7 +33,7 @@ class StructureHitlistTests(UniverseFixture):
         super().setUp()
         # Each module imports the check under its own name.
         for module in (
-            "intel.services.tasks",
+            "universe.access",
             "universe.router",
             "universe.endpoints.put_structure_condition",
             "universe.endpoints.put_structure_target",
@@ -59,13 +55,13 @@ class StructureHitlistTests(UniverseFixture):
             {"is_target": is_target, "note": note},
         )
 
-    def observe(self, user, condition, structure=None, task_id=None):
+    def observe(self, user, condition, structure=None):
         structure = structure or self.target
         return self.send(
             user,
             "put",
             f"{URL}/{structure.id}/condition",
-            {"condition": condition, "task_id": task_id},
+            {"condition": condition},
         )
 
     def read(self, user, structure=None):
@@ -162,54 +158,6 @@ class StructureHitlistTests(UniverseFixture):
             self.assertEqual(
                 {key: row[key] for key in HIDDEN_FIELDS}, HIDDEN_FIELDS
             )
-
-    def test_condition_is_delivered_to_the_taken_task(self):
-        task = IntelTask.objects.create(
-            kind=IntelTask.Kind.CHECK_STRUCTURE,
-            solar_system_id=AMAMAKE,
-            system_name="Amamake",
-            structure=self.target,
-            batch="batch",
-            status=IntelTask.Status.TAKEN,
-            taken_by=self.scout,
-            taken_at=timezone.now(),
-            expires_at=timezone.now() + timedelta(days=1),
-        )
-        response = self.observe(self.scout, "abandoned", task_id=task.id)
-        self.assertEqual(response.status_code, 200)
-        delivery = task.deliveries.get()
-        self.assertEqual(delivery.kind, IntelTaskDelivery.Kind.STRUCTURE)
-        self.assertEqual(delivery.structure_id, self.target.id)
-        self.target.refresh_from_db()
-        self.assertEqual(self.target.condition_by, self.scout)
-
-    def test_esi_sync_moves_intel_tasks_to_the_esi_row(self):
-        task = IntelTask.objects.create(
-            kind=IntelTask.Kind.CHECK_STRUCTURE,
-            solar_system_id=self.reported.system_id,
-            system_name=self.reported.system_name,
-            structure=self.reported,
-            expires_at=timezone.now() + timedelta(days=1),
-        )
-        delivery = IntelTaskDelivery.objects.create(
-            task=task,
-            kind=IntelTaskDelivery.Kind.STRUCTURE,
-            structure=self.reported,
-        )
-        esi = EveStructure.objects.create(
-            id=2000,
-            system_id=self.reported.system_id,
-            system_name=self.reported.system_name,
-            type_id=self.reported.type_id,
-            type_name=self.reported.type_name,
-            name="TU-O0T - Cerulean Cave",
-            corporation=self.corp,
-        )
-        self.assertEqual(absorb_reported_structure(esi), 1)
-        task.refresh_from_db()
-        delivery.refresh_from_db()
-        self.assertEqual(task.structure_id, esi.pk)
-        self.assertEqual(delivery.structure_id, esi.pk)
 
     def test_esi_sync_keeps_what_was_said_about_a_reported_row(self):
         self.mark(self.fc, structure=self.reported)

@@ -1,0 +1,64 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { can, get_gates } from '@helpers/gates'
+import { login_redirect } from '@helpers/http_responses'
+import { freight_tabs } from '@helpers/page_tabs'
+import { get_request_user } from '@helpers/request_user'
+
+const { user } = get_request_user(Astro)
+if (!user) return login_redirect(Astro)
+
+let can_manage = false
+try {
+    can_manage = can(await get_gates(Astro), 'freight.manage')
+} catch (error) {
+    console.log(error)
+}
+
+// The partial decides who sees what: a pilot taken off the list still has
+// the ships they already booked here.
+const offer = Astro.url.searchParams.get('offer') === '1'
+const PARTIAL_URL = translatePath(`/partials/freight_ships_component/${offer ? '?offer=1' : ''}`)
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('freight.title'), accumulated_path: Astro.url.pathname },
+]
+---
+
+<Viewport
+    title={t('ships_tab.page_title')}
+    meta_description={t('ships_tab.meta_description')}
+    components={{
+        confirm_dialog: true,
+    }}
+>
+    <PageWide
+        cover={{
+            image: '/images/freight-service-cover.jpg',
+            image_990: '/images/freight-service-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        sticky={true}
+        breadcrumbs={breadcrumbs}
+    >
+        <PageHeading
+            slot="header"
+            title={t('freight.title')}
+            tabs={freight_tabs(t, translatePath, can_manage, true)}
+            tabs_label={t('page_tabs.freight_label')}
+            active_tab="ships"
+        />
+
+        <LazyPartial id="ship-hauls-slot" url={PARTIAL_URL} />
+    </PageWide>
+</Viewport>

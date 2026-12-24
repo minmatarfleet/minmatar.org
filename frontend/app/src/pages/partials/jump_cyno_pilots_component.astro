@@ -1,0 +1,40 @@
+---
+/** Which of the pilot's characters may be asked for a cyno (GET), and switching one (POST, with `can_be_asked` when on). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { JumpCynoPilot } from '@dtypes/api.minmatar.org'
+import { get_cyno_pilots, set_cyno_pilot } from '@helpers/api.minmatar.org/universe'
+import { login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return login_redirect(Astro)
+
+const params = Astro.url.searchParams
+let failed = ''
+if (Astro.request.method === 'POST') {
+    try {
+        const form = await Astro.request.formData()
+        await set_cyno_pilot(auth_token, Number(params.get('character_id')), form.has('can_be_asked'))
+    } catch (error) {
+        failed = error instanceof Error ? error.message : t('jump_planner.failed')
+    }
+}
+
+let pilots: JumpCynoPilot[] | null = null
+let fetch_error: Error | null = null
+try {
+    pilots = await get_cyno_pilots(auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import JumpCynoPilots from '@components/blocks/jump_planner/JumpCynoPilots.astro'
+---
+
+{pilots ?
+    <JumpCynoPilots pilots={pilots} failed={failed} /> :
+    <ErrorRefetch args={{ partial: translatePath('/partials/jump_cyno_pilots_component/'), error: fetch_error as Error, delay: parseInt(params.get('delay') ?? '0') || 0 }} />
+}

@@ -51,7 +51,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     {error_message && <p role="alert">⚠️ {error_message}</p>}
     {result &&
         <>
-            {result.request ?
+            {result.applied ?
+                <p>✅ {t('doctrine_changes.tags_saved')}</p>
+            : result.request ?
                 <p>
                     ✅ {t('doctrine_changes.submitted')}
                     <a href={translatePath('/ships/doctrines/review/')}>{t('doctrine_changes.review_queue')}</a>

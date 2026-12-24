@@ -159,6 +159,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="structures.view_evestructure",
         default_affiliation_names=_aff("Alliance", "Associate"),
     ),
+    "jumps.ask_cynos": FeatureDefinition(
+        code="jumps.ask_cynos",
+        label="Ask for cynos",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Ask the pilots who light cynos for others to light the ones of "
+            "a planned jump."
+        ),
+        default_tribe_group_codes=_tribe_codes(
+            "capitals.dreads", "capitals.faxes", "pulse.fleet-commanders"
+        ),
+    ),
     "structures.locations.manage": FeatureDefinition(
         code="structures.locations.manage",
         label="Manage alliance locations",
@@ -361,8 +373,8 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         label="Configure LP buyback",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
         description=(
-            "Edit the LP corps we buy, standard and express pricing, "
-            "accounts and contacts on the LP desk Settings view."
+            "Set what we buy and sell LP for, the volume discounts and the "
+            "blueprint fee."
         ),
         legacy_permission="industry.change_industryloyaltypoint",
         default_tribe_group_codes=_tribe_codes("supply.loyalty-points"),
@@ -481,6 +493,29 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
             "tool. Superusers only: wire no group."
         ),
         deny_community_statuses=(),
+    ),
+    "freight.ships": FeatureDefinition(
+        code="freight.ships",
+        label="Ships",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "See Freight's Ships tab: moving fitted ships by capital. In "
+            "testing, so only the Ships Testers group; to open it, give it "
+            "the affiliation scope and Alliance (docs/freight/ships.md)."
+        ),
+        default_auth_group_names=_aff("Ships Testers"),
+    ),
+    "market.ship_orders": FeatureDefinition(
+        code="market.ship_orders",
+        label="Ship orders",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Order fitted ships to a place, and supply such orders. In "
+            "testing, so only the Ship Orders Testers group; to open it, "
+            "give it the affiliation scope and Alliance "
+            "(docs/ship-orders.md)."
+        ),
+        default_auth_group_names=_aff("Ship Orders Testers"),
     ),
     "publishing.submit": FeatureDefinition(
         code="publishing.submit",
@@ -655,22 +690,48 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         staff_permission="intel.change_intelaffiliation",
         legacy_permission="intel.change_intelaffiliation",
     ),
+    "intel.standings": FeatureDefinition(
+        code="intel.standings",
+        label="View affiliations",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "See where we stand with other groups, and what is saved about "
+            "them for everyone in the alliance."
+        ),
+        default_affiliation_names=_aff("Alliance"),
+    ),
+    "intel.standings.fleet_commanders": FeatureDefinition(
+        code="intel.standings.fleet_commanders",
+        label="Affiliations, as a Fleet Commander",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Set standings, add what we know about a group, and see what is "
+            "saved for Fleet Commanders."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
+    ),
+    "intel.standings.diplomats": FeatureDefinition(
+        code="intel.standings.diplomats",
+        label="Affiliations, as a Diplomat",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Everything a Fleet Commander can do on Affiliations, and see "
+            "what is saved for Diplomats."
+        ),
+        default_tribe_group_codes=_tribe_codes("support.diplomacy"),
+    ),
     "intel.tasks": FeatureDefinition(
         code="intel.tasks",
-        label="Work on intel tasks",
+        label="Scout for fleets",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
-        description="See, take and deliver intel scouting tasks.",
-        legacy_permission="intel.view_inteltask",
+        description="Take what FCs ask Recon to watch, and record a structure's condition.",
         default_tribe_group_codes=_tribe_codes("intel.scouts"),
     ),
     "intel.tasks.manage": FeatureDefinition(
         code="intel.tasks.manage",
-        label="Post intel tasks",
+        label="Mark target structures",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
-        description=(
-            "Post and cancel intel scouting tasks, and mark structures for "
-            "the hitlist."
-        ),
+        description=("Mark structures as targets on the hitlist."),
         default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
     ),
     "intel.capitals": FeatureDefinition(

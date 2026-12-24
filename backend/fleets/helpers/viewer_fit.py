@@ -13,8 +13,7 @@ def viewer_fits(user, composition) -> dict[str, ViewerFit]:
 
     Members leave the Academy's fits to its pilots. An Academy pilot leaves
     the ships none of their characters can fly yet; a ship nobody has been
-    rated for stays open. The website's doctrine page says the same
-    (viewer_fit in doctrine_groups.ts).
+    rated for stays open.
     """
     if not is_academy(user):
         for_all = {entry.key for entry in composition if not entry.is_academy}

@@ -292,13 +292,13 @@ class RestockTestCase(RestockFixtures):
             ],
         )
 
-        self._sell(self.modules[0], *[5] * 12)
+        # The fits that didn't sell this month are folded away on the page.
         self.assertEqual(
             self.client.get(f"{BASE_URL}/count").json(),
             {
                 "location_id": 99,
                 "location_name": "Amamake",
-                "items": 1,
+                "items": 0,
                 "ships": 2,
             },
         )

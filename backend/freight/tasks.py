@@ -12,6 +12,9 @@ from freight.helpers.system_bank import (
     sync_freight_systems as sync_bank,
 )
 
+from freight.ships.follow import follow_ships
+from freight.ships.tickets import open_ticket
+
 logger = logging.getLogger(__name__)
 
 
@@ -37,3 +40,24 @@ def post_daily_freight_summary() -> int:
 def sync_freight_systems() -> dict:
     """Keep the freight system bank's details, gate exits and stations."""
     return sync_bank()
+
+
+@app.task(expires=10 * 60, exclusive=10 * 60)
+def follow_ship_hauls() -> int:
+    """Read the contracts of ships on the way and tell their pilots.
+    Database only: the character sync fetches the contracts."""
+    return follow_ships()
+
+
+@app.task(bind=True, max_retries=3, exclusive=5 * 60)
+def open_ship_haul_ticket(self, booking_id: int):
+    """Open the help ticket of a haul that went wrong. A retry carries on
+    where the last try stopped."""
+    try:
+        open_ticket(booking_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Could not open the ticket of ship booking %s", booking_id
+        )
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=exc, countdown=15 * 2**self.request.retries)

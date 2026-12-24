@@ -1,11 +1,16 @@
 import contextvars
 import logging
+import time
 from contextlib import contextmanager
 from typing import Any, List
 
 from django.conf import settings
 
 from app.dev_switches import mock_esi_enabled
+from aiopenapi3.errors import (
+    HTTPServerError as BaseHTTPServerError,
+    RequestError as OpenApiRequestError,
+)
 from esi.errors import TokenInvalidError
 from esi.exceptions import (
     ESIBucketLimitException,
@@ -21,6 +26,7 @@ from eveonline.esi_http import (  # noqa: F401 - re-exported constants
     ESI_BASE_URL,
     ESI_COMPATIBILITY_DATE,
     ESI_HOST_URL,
+    MAX_PAGES,
     EsiHttpResult,
     esi_request,
 )
@@ -955,11 +961,13 @@ class EsiClient:
         """
         Yields all market orders for the structure in one chunk (requires
         character with esi-markets.structure_markets.v1 and docking access).
-        Uses django-esi's results(), which fetches all pages internally.
-        Yields None once if token is invalid.
+        Fetches page by page and retries a page that times out or gets a
+        502/503/504 (see ``_structure_orders_page``), so one bad page no
+        longer throws the whole book away. Yields None once if token is
+        invalid; raises if a page still fails after its retries.
         """
         logger.info(
-            "get_structure_market_orders_pages: structure_id=%s character_id=%s — fetching all pages via results()",
+            "get_structure_market_orders_pages: structure_id=%s character_id=%s — fetching pages",
             structure_id,
             self.character_id,
         )
@@ -973,16 +981,26 @@ class EsiClient:
             yield None
             return
 
-        operation = esi_provider.client.Market.GetMarketsStructuresStructureId(
-            structure_id=structure_id,
-            token=token,
-        )
-        all_orders = _esi_to_python(operation.results(use_etag=False))
-        count = len(all_orders) if all_orders else 0
+        all_orders: list = []
+        page = 1
+        total_pages = 1
+        retry_until = time.monotonic() + STRUCTURE_ORDERS_RETRY_WINDOW_SECONDS
+        while page <= total_pages:
+            data, headers = _structure_orders_page(
+                structure_id, token, page, retry_until
+            )
+            all_orders.extend(_esi_to_python(data) or [])
+            try:
+                total_pages = int((headers or {}).get("X-Pages", 1) or 1)
+            except (TypeError, ValueError):
+                total_pages = 1
+            total_pages = min(total_pages, MAX_PAGES)
+            page += 1
         logger.info(
-            "get_structure_market_orders_pages: structure_id=%s — received all pages, orders_count=%s",
+            "get_structure_market_orders_pages: structure_id=%s — received %s page(s), orders_count=%s",
             structure_id,
-            count,
+            total_pages,
+            len(all_orders),
         )
         if all_orders:
             yield all_orders
@@ -1230,12 +1248,46 @@ class EsiClient:
             return EsiResponse(response_code=SUCCESS)
         return EsiResponse(response_code=result.status)
 
+    def open_contract_window(self, contract_id: int) -> EsiResponse:
+        """Opens a contract in the character's EVE client
+        (POST /ui/openwindow/contract/).
+
+        A UI write: callers send it only on the pilot's own click.
+        """
+        token, status = self._valid_token(["esi-ui.open_window.v1"])
+        if status > 0:
+            return EsiResponse(status)
+
+        result = esi_request(
+            "POST",
+            "/ui/openwindow/contract/",
+            access_token=token.valid_access_token(),
+            params={"contract_id": int(contract_id)},
+            timeout=15,
+        )
+        if result.status is None:
+            return EsiResponse(
+                response_code=ERROR_CALLING_ESI, response=result.error
+            )
+        if result.status == 204:
+            return EsiResponse(response_code=SUCCESS)
+        return EsiResponse(response_code=result.status)
+
     def get_character_location(self) -> EsiResponse:
         """Where the character is: solar_system_id, plus station_id or
         structure_id when docked (GET /characters/{id}/location/)."""
         return self._raw_get(
             f"/characters/{self.character_id}/location/",
             ["esi-location.read_location.v1"],
+        )
+
+    def get_character_fatigue(self) -> EsiResponse:
+        """Jump fatigue: last_jump_date, jump_fatigue_expire_date and
+        last_update_date, all absent for a pilot who never jumped
+        (GET /characters/{id}/fatigue/)."""
+        return self._raw_get(
+            f"/characters/{self.character_id}/fatigue/",
+            ["esi-characters.read_fatigue.v1"],
         )
 
     def get_character_planets(self) -> EsiResponse:
@@ -1579,6 +1631,88 @@ class EsiClient:
             id=station_id,
         )
         return station
+
+
+# ESI answers a structure market page with a 502/503/504, or times out
+# before any response, now and then. django-esi retries httpx errors (such as
+# a timeout while reading the body), but not the aiopenapi3 HTTPServerError
+# and RequestError its client raises for those, so one bad page failed the
+# whole order book (Amamake, Dec 2026). Attempts are kept low: each 5xx counts
+# against ESI's error limit, so it is reported to esi_budget and no retry is
+# made while the app-wide budget is low or paused. The sync holds a 10-minute
+# lock, so retries stop once a walk has run for
+# STRUCTURE_ORDERS_RETRY_WINDOW_SECONDS.
+STRUCTURE_ORDERS_PAGE_ATTEMPTS = 3
+STRUCTURE_ORDERS_RETRY_WAIT_SECONDS = (2, 5)
+STRUCTURE_ORDERS_RETRY_WINDOW_SECONDS = 300
+RETRYABLE_ESI_STATUSES = frozenset({502, 503, 504})
+
+
+def _is_retryable_page_error(error: Exception) -> bool:
+    if isinstance(error, OpenApiRequestError):
+        return True  # timeout or connection error, no response
+    if isinstance(error, BaseHTTPServerError):
+        return getattr(error, "status_code", None) in RETRYABLE_ESI_STATUSES
+    return False
+
+
+def _may_retry_page(retry_until: float | None) -> bool:
+    """False past the walk's retry window or while the ESI budget is short."""
+    if retry_until is not None and time.monotonic() >= retry_until:
+        return False
+    if esi_budget.pause_remaining() > 0:
+        return False
+    return esi_budget.error_budget() >= esi_budget.ERROR_BUDGET_FLOOR
+
+
+def _structure_orders_page(
+    structure_id: int, token, page: int, retry_until: float | None = None
+):
+    """One page of a structure's market orders: (data, headers).
+
+    Retries a page that timed out or got a 502/503/504, up to
+    ``STRUCTURE_ORDERS_PAGE_ATTEMPTS`` tries, then raises the last error.
+    No retry once ``time.monotonic()`` passes ``retry_until`` or while
+    esi_budget is paused or below its floor.
+    """
+    for attempt in range(1, STRUCTURE_ORDERS_PAGE_ATTEMPTS + 1):
+        operation = esi_provider.client.Market.GetMarketsStructuresStructureId(
+            structure_id=structure_id,
+            token=token,
+            page=page,
+        )
+        try:
+            data, response = operation.result(
+                use_etag=False, return_response=True
+            )
+            return data, getattr(response, "headers", None)
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            if isinstance(e, BaseHTTPServerError):
+                esi_budget.observe_response(
+                    getattr(e, "status_code", 500), _error_headers(e)
+                )
+            elif isinstance(e, OpenApiRequestError):
+                esi_budget.record_error()
+            if (
+                not _is_retryable_page_error(e)
+                or attempt == STRUCTURE_ORDERS_PAGE_ATTEMPTS
+                or not _may_retry_page(retry_until)
+            ):
+                raise
+            wait = STRUCTURE_ORDERS_RETRY_WAIT_SECONDS[
+                min(attempt, len(STRUCTURE_ORDERS_RETRY_WAIT_SECONDS)) - 1
+            ]
+            logger.info(
+                "Structure orders page failed, retrying: structure_id=%s page=%s attempt=%s/%s wait=%ss error=%s",
+                structure_id,
+                page,
+                attempt,
+                STRUCTURE_ORDERS_PAGE_ATTEMPTS,
+                wait,
+                getattr(e, "status_code", type(e).__name__),
+            )
+            time.sleep(wait)
+    raise RuntimeError("unreachable")  # pragma: no cover
 
 
 def get_region_market_orders_pages(region_id: int, type_id: int | None = None):

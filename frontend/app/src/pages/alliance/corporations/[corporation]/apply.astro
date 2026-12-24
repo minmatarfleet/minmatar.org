@@ -1,0 +1,404 @@
+---
+/**
+ * Applying to a corporation: 1. Our requirements, then 2. About you (#3815).
+ * One address for both; #about-you opens the second. Answers are kept in the
+ * browser until they are sent.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import type { CorporationInfo } from '@dtypes/api.minmatar.org'
+import { get_request_user } from '@helpers/request_user'
+import { login_url } from '@helpers/http_responses'
+import { get_corporation_id_by_slug, get_corporation_info } from '@helpers/api.minmatar.org/corporations'
+import { get_corporation_requirements, get_my_corporation_application, get_my_corporation_requirements } from '@helpers/api.minmatar.org/applications'
+import { corporation_apply_path, corporation_path } from '@helpers/corporations/detail'
+import { link_code, with_link_code } from '@helpers/corporations/quiz'
+import { apply_state, blocking_checks, rules_as_checks } from '@helpers/corporations/requirements'
+import { APPLICATION_SENT_HEADER, applicationAlpineState, CORPORATION_APPLICATION_FORM, L3ARN_APPLICATION_FORM } from '@helpers/corporations/application_form'
+import { filterL3arnApplicationAllianceCorporations, isL3arnCorporation } from '@helpers/corporations/l3arn_application'
+import { get_corporations_list, get_user_corporation_id } from '@helpers/fetching/corporations'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { semantic_list } from '@helpers/array'
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ButtonAddPrimary from '@components/blocks/ButtonAddPrimary.astro'
+import CorporationRequirementChecks from '@components/blocks/CorporationRequirementChecks.astro'
+import CorporationApplicationForm from '@components/blocks/CorporationApplicationForm.astro'
+
+const { auth_token, user } = get_request_user(Astro)
+
+const segment = Astro.params.corporation ?? ''
+const via = link_code(Astro.url.searchParams)
+const corporation_id = /^\d+$/.test(segment)
+    ? Number(segment)
+    : (await get_corporation_id_by_slug(segment.toLowerCase()).catch(() => null))?.corporation_id ?? Number.NaN
+const corporation = Number.isNaN(corporation_id)
+    ? null
+    : await get_corporation_info(corporation_id, auth_token) as CorporationInfo | null
+if (!corporation)
+    return Astro.redirect(translatePath('/404'))
+
+const name = corporation.corporation_name
+const page_path = translatePath(corporation_path(corporation_id, name))
+const apply_path = translatePath(corporation_apply_path(corporation_id, name))
+if (Astro.url.pathname !== apply_path)
+    return Astro.redirect(with_link_code(apply_path, via), 301)
+// Signing in or adding a main comes back here with the recruitment link's code.
+const return_path = with_link_code(apply_path, via)
+
+const academy = isL3arnCorporation(corporation)
+const signed_in = Boolean(auth_token && user)
+const [requirements, mine, application, user_corporation_id, other_corporations] = await Promise.all([
+    get_corporation_requirements(corporation_id).catch(() => undefined),
+    auth_token ? get_my_corporation_requirements(auth_token, corporation_id).catch(() => undefined) : null,
+    // The site refuses a second application anyway, so a failed check doesn't stop the page.
+    auth_token ? get_my_corporation_application(auth_token, corporation_id).catch(() => null) : null,
+    user ? get_user_corporation_id(user.user_id).catch(() => null) : null,
+    academy && signed_in
+        ? get_corporations_list('alliance').then(filterL3arnApplicationAllianceCorporations, () => [])
+        : [],
+])
+
+// Its own members see the requirements as a preview, and can't apply.
+const is_member = user_corporation_id === corporation_id
+// Nothing to apply for: the corporation's page says where things stand.
+if ((!corporation.active && !is_member) || !['none', 'rejected'].includes(application?.state ?? 'none'))
+    return Astro.redirect(page_path)
+
+// The checks didn't load: don't guess that they can apply.
+const failed = requirements === undefined || mine === undefined
+const checks = mine?.checks ?? rules_as_checks(requirements?.rules ?? [])
+const topics = mine?.interview_topics ?? requirements?.interview_topics ?? []
+const blockers = blocking_checks(checks)
+const state = apply_state(signed_in, mine?.can_apply ?? true)
+const trainable = blockers.some((check) => check.status === 'training')
+const has_main = Astro.cookies.has('primary_pilot')
+const can_answer = signed_in && has_main && !is_member && !failed
+
+const heading = () => {
+    if (failed) return t('corporations.requirements.load_error')
+    if (state === 'signed_out' || is_member) return t('corporations.application.heading_signed_out')
+    if (state !== 'blocked') return t('corporations.requirements.heading_ready')
+    return blockers.length === 1
+        ? t('corporations.requirements.heading_blocked_one')
+        : t('corporations.requirements.heading_blocked_many').replace('COUNT', String(blockers.length))
+}
+
+// The one button to press next. Blocked with nothing to train, there is none: only "Apply anyway".
+const next = () => {
+    if (failed) return { label: t('corporations.requirements.load_again'), attributes: { href: return_path } }
+    if (is_member) return null
+    if (!signed_in) return { label: t('corporations.application.sign_in'), attributes: { href: login_url(Astro, return_path) } }
+    if (!has_main) return null
+    if (state !== 'blocked') return { label: t('corporations.application.continue'), attributes: { type: 'button', 'x-on:click': 'go(2)' } }
+    return trainable ? { label: t('corporations.application.training_plan'), attributes: { href: translatePath('/account/#training') } } : null
+}
+const next_step = next()
+const needs_main = signed_in && !has_main && !is_member && !failed
+
+const steps = [t('corporations.application.step_requirements'), t('corporations.application.step_about_you')]
+const send_url = translatePath(`/partials/corporation_application_send_component/?corporation_id=${corporation_id}`)
+const form_state = can_answer && user
+    ? applicationAlpineState(academy ? L3ARN_APPLICATION_FORM : CORPORATION_APPLICATION_FORM, { user_id: user.user_id, corporation_id })
+    : null
+
+// Coming from a link on the site, the address changes after this has started,
+// so the hash is read again once the page has loaded.
+const step_state = `{
+    step: 1,
+    can_answer: ${can_answer},
+    init() {
+        this.follow_hash()
+    },
+    follow_hash() {
+        this.step = this.can_answer && location.hash === '#about-you' ? 2 : 1
+    },
+    go(step) {
+        this.step = step
+        history.replaceState(history.state, '', step === 2 ? '#about-you' : location.pathname + location.search)
+        this.$nextTick(() => {
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            this.$refs['step_' + step]?.focus({ preventScroll: true })
+        })
+    },
+}`
+
+const breadcrumbs = [
+    { page_title: t('alliance.page_title'), accumulated_path: translatePath('/alliance/') },
+    { page_title: t('corporations.page_title'), accumulated_path: translatePath('/alliance/corporations/') },
+    { page_title: name, accumulated_path: page_path },
+]
+const title = t('corporations.about.apply_to').replace('~NAME', name)
+---
+
+<Viewport
+    title={title}
+    meta_description={t('corporations.application.meta_description').replace('~NAME', name)}
+    components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
+>
+<PageLanding wide={true} lang={lang} fullscreen={true}>
+    <div class="[ application-page ]">
+        <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
+        <div class="[ application ]" x-data={step_state} x-on:hashchange.window="follow_hash()" x-on:astro:page-load.document="follow_hash()">
+            <header class="[ head ]">
+                <img src={get_corporation_logo(corporation_id, 128)} alt="" width="64" height="64" />
+                <h1>{title}</h1>
+                <a class="[ close ]" href={page_path} aria-label={t('close')}>
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.6" /></svg>
+                </a>
+            </header>
+
+            <ol class="[ steps ]" role="list">
+                {steps.map((label, index) =>
+                    <li
+                        class="[ step ]"
+                        data-state={index === 0 ? 'now' : 'todo'}
+                        x-bind:data-state={`step === ${index + 1} ? 'now' : step > ${index + 1} ? 'done' : 'todo'`}
+                        x-bind:aria-current={`step === ${index + 1} ? 'step' : null`}
+                    >
+                        {index === 0
+                            ? <StylessButton type="button" x-on:click="go(1)" x-bind:disabled="step === 1">{`${index + 1}. ${label}`}</StylessButton>
+                            : <span>{`${index + 1}. ${label}`}</span>
+                        }
+                    </li>
+                )}
+            </ol>
+
+            <section class="[ panel ]" aria-labelledby="application-requirements" x-show="step === 1">
+                <h2 id="application-requirements" tabindex="-1" x-ref="step_1">{heading()}</h2>
+                {checks.length > 0 && <CorporationRequirementChecks checks={checks} />}
+                {topics.length > 0 &&
+                    <div class="[ topics ]">
+                        <h3>{t('corporations.requirements.group_interview')}</h3>
+                        <p>{semantic_list(lang, topics)}</p>
+                    </div>
+                }
+
+                <div class="[ actions ]">
+                    {needs_main && <ButtonAddPrimary dialog_title={title} redirect={return_path}>{t('corporations.application.add_main')}</ButtonAddPrimary>}
+                    {next_step && <Button variant="primary" {...next_step.attributes}>{next_step.label}</Button>}
+                    {can_answer && state === 'blocked' && <Button type="button" x-on:click="go(2)">{t('corporations.requirements.apply_anyway')}</Button>}
+                </div>
+                {can_answer && state === 'blocked' && <p class="[ note ]">{t('corporations.application.anyway_note')}</p>}
+            </section>
+
+            {form_state &&
+                <section class="[ panel ]" aria-labelledby="application-about-you" x-show="step === 2" x-cloak>
+                    <h2 id="application-about-you" class="[ visually-hidden ]" tabindex="-1" x-ref="step_2">{steps[1]}</h2>
+                    <form
+                        class="[ form ]"
+                        novalidate
+                        hx-post={send_url}
+                        hx-trigger="send-application"
+                        hx-target="find .application-error"
+                        hx-swap="innerHTML"
+                        x-data={form_state}
+                        x-on:submit.prevent="send($el)"
+                        x-on:htmx:before-on-load={`if ($event.detail.xhr.getResponseHeader('${APPLICATION_SENT_HEADER}')) sent()`}
+                        x-on:htmx:after-request.self="answered($event)"
+                    >
+                        <CorporationApplicationForm
+                            corporation_name={name}
+                            academy={academy}
+                            other_corporations={other_corporations.map((other) => other.corporation_name)}
+                        />
+                        {state === 'blocked' && <input type="hidden" name="override_requirements" value="1" />}
+                        {via && <input type="hidden" name="via" value={via} />}
+                    </form>
+                </section>
+            }
+        </div>
+    </div>
+</PageLanding>
+</Viewport>
+
+<style lang="scss">
+    // On a phone the referral button lands on the close button.
+    @media (max-width: 890px) {
+        :global(#content:has(.application-page) > .referral-wrapper) {
+            display: none;
+        }
+    }
+
+    .application-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        width: 100%;
+        max-width: 72rem;
+        margin-inline: auto;
+        padding-block: 0 var(--space-2xl);
+    }
+
+    .application {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        width: 100%;
+        max-width: 50rem;
+        margin-inline: auto;
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+
+        img {
+            flex: none;
+            width: var(--space-xl);
+            height: var(--space-xl);
+        }
+
+        h1 {
+            flex: 1;
+            min-width: 0;
+            margin: 0;
+            font-size: var(--step-3);
+            line-height: 1.05;
+        }
+    }
+
+    .close {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        margin-inline-end: calc(-1 * var(--space-2xs));
+        color: var(--highlight);
+
+        svg {
+            width: var(--space-xs);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+        }
+    }
+
+    .steps {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .step {
+        padding-block-start: var(--space-3xs);
+        border-block-start: 3px solid var(--border-color-hover);
+        font-size: var(--step--1);
+        font-weight: 500;
+        color: var(--faded);
+
+        :global(button) {
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+
+            &:disabled {
+                cursor: default;
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--fleet-yellow);
+                outline-offset: 2px;
+            }
+        }
+
+        &[data-state='now'],
+        &[data-state='done'] {
+            border-color: var(--fleet-yellow);
+        }
+
+        &[data-state='now'] {
+            color: var(--highlight);
+        }
+    }
+
+    .panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+
+        > h2 {
+            margin: 0;
+            font-size: var(--step-2);
+        }
+
+        > h2:focus {
+            outline: none;
+        }
+    }
+
+    .topics {
+        h3 {
+            margin: 0;
+            padding-block-end: var(--space-2xs);
+            font-size: var(--step-0);
+            color: var(--fleet-yellow);
+            border-block-end: 1px solid var(--border-color-hover);
+        }
+
+        p {
+            margin: var(--space-xs) 0 0;
+            color: var(--highlight);
+        }
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+    }
+
+    .note {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--highlight);
+    }
+
+    .form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
+
+    @media (max-width: 890px) {
+        // Room for the bar with the logo and menu at the top.
+        .application-page {
+            padding-block-start: var(--space-xl);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .head {
+            gap: var(--space-2xs);
+
+            img {
+                width: var(--space-l);
+                height: var(--space-l);
+            }
+
+            h1 {
+                font-size: var(--step-2);
+            }
+        }
+
+        .actions {
+            flex-direction: column;
+            align-items: stretch;
+
+            :global(> *) {
+                width: 100%;
+            }
+        }
+    }
+</style>

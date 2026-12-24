@@ -20,7 +20,7 @@ test('one press on a popular route fills in From and To', async ({ visit, allow 
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('member', '/market/freight/calculator/', { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Freight', exact: true }).waitFor()
-        assert.deepEqual(await tab_labels(page), ['calculator', 'contracts', 'history'])
+        assert.deepEqual(await tab_labels(page), ['calculator', 'ships', 'contracts', 'history'])
         const popular = page.getByRole('group', { name: 'Popular routes' })
         assert.deepEqual(
             (await popular.getByRole('button').allTextContents()).map((label) => label.trim()),
@@ -34,11 +34,47 @@ test('one press on a popular route fills in From and To', async ({ visit, allow 
     }
 })
 
+test('a haul under the minimum fee says how much more fits for it', async ({ visit, allow }) => {
+    allow(/htmx:(sendAbort|afterRequest)/)
+    for (const width of ['desktop', 'phone']) {
+        const { page } = await visit('member', '/market/freight/calculator/', { width, expect_status: 200 })
+        const popular = page.getByRole('group', { name: 'Popular routes' })
+        await popular.getByRole('button', { name: 'Jita → Amamake' }).click()
+        await popular.locator('[aria-pressed="true"]').getByText('Jita → Amamake').waitFor()
+        await page.locator('#freight-m3').fill('10000')
+        await page.locator('#freight-collateral').fill('1b')
+
+        // The seeded route: 20M at 500 ISK/m³ is 40,000 m³.
+        const box = page.locator('#freight-volume').getByRole('status')
+        await box.getByText('Paying the 40,000 m³ minimum').waitFor()
+        await box.getByText('Add 30,000 m³ for the same fee.').waitFor()
+        await page.locator('#freight-quote').getByRole('button', { name: 'Minimum fee, 40,000 m³' }).waitFor()
+        assert.equal(await page.locator('#freight-m3-hint').isVisible(), false)
+        // The field's border fades to the box's colour.
+        await page.waitForFunction(() =>
+            getComputedStyle(document.querySelector('#freight-m3')).borderTopColor
+            === getComputedStyle(document.querySelector('#freight-volume .freight-minimum')).borderBottomColor)
+        // Each sentence and each saving stays on one line.
+        for (const line of await box.locator('p').all())
+            assert.ok((await line.boundingBox()).height < 32, 'the box wraps')
+        const savings = page.locator('.freight-summary__savings > div')
+        for (const row of await savings.all())
+            assert.ok((await row.boundingBox()).height < 40, 'a savings line wraps')
+        await no_sideways_scroll(page)
+
+        // At the minimum the box goes and the hint comes back.
+        await page.locator('#freight-m3').fill('40000')
+        await page.locator('#freight-quote').getByRole('button', { name: 'Cargo size' }).waitFor()
+        assert.equal(await box.innerText(), '')
+        await page.locator('#freight-m3-hint').getByText(/^Maximum of /).waitFor()
+    }
+})
+
 test('a hauler opens a contract in the queue to its reward and collateral', async ({ visit }) => {
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('admin', CONTRACTS, { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Current queue' }).waitFor()
-        assert.deepEqual(await tab_labels(page), ['calculator', 'contracts', 'history', 'freight settings'])
+        assert.deepEqual(await tab_labels(page), ['calculator', 'ships', 'contracts', 'history', 'freight settings'])
         await page.getByText(/^Last updated /).waitFor()
         assert.equal(await rows(page).count(), 2)
         const first = rows(page).first()
@@ -133,10 +169,10 @@ test('history has no arrows, routes or amounts for any other pilot', async ({ vi
     }
 })
 
-test('the gear opens Freight settings under the same tabs', async ({ visit }) => {
+test('the gear opens Freight settings in Admin', async ({ visit }) => {
     const { page } = await visit('admin', CONTRACTS, { expect_status: 200 })
     await page.getByRole('link', { name: 'Freight settings' }).click()
     await page.waitForURL('**/market/freight/routes/')
-    await page.locator('.section-tab[aria-current="page"]').getByText('Freight settings').waitFor({ state: 'attached' })
-    await page.getByRole('link', { name: 'History' }).first().waitFor()
+    await page.getByRole('heading', { name: 'Freight', level: 2 }).waitFor()
+    assert.equal(await page.locator('.admin-nav [aria-current="page"]').innerText(), 'Freight')
 })

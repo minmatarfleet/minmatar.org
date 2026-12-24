@@ -29,9 +29,12 @@ volume.
 
 A core route's minimum fee is a floor under the volume price: below
 `min_fee / isk_per_m3` m³ (60M at 450 ISK/m³ is 133,334 m³) every cargo costs
-the same. The quote returns it as `breakdown.min_fee` (ISK, 0 for none), and
-checkout's Cargo size tooltip shows it with that threshold, so a pilot who
-changes the volume and sees no change knows why.
+the same. The quote returns it as `breakdown.min_fee` (ISK, 0 for none). Under
+it, a gold box joined to checkout's Volume field says "Paying the 133,334 m³
+minimum" and how much more fits for the same fee (`freight_minimum`, never
+past one full load; collateral is still charged on top), and "Your haul" shows
+"Minimum fee, 133,334 m³" in place of "Cargo size". The row's tooltip has the
+rate, the fee and the threshold.
 
 Seeded with Rattini Tribe and Minmatar Fleet Holdings (when the database knows
 them). Alliance logistics is for CEOs: a pilot can pick it only when one of
@@ -43,7 +46,7 @@ and ticking one unticks the others.
 **Express** (anyone): adds `express_fee_millions` (150M) to the reward and
 sets the contract windows to `express_expiration_days` /
 `express_days_to_complete` (1 / 1), so a late contract expires instead of
-paying the bonus. On an Express quote the "Saved vs" rows add the
+paying the bonus. On an Express quote the "Cheaper than" rows add the
 competitors' rush fees to their prices (`pushx_express_millions`, 200M: PushX's
 flat rush fee, read from pushx.net/rates.php 2026-12-01, with no time
 guarantee; `blackfrog_express_millions`, 0 until a chief sets it: Black Frog's
@@ -71,6 +74,9 @@ Discord post. A description is free text, so a word alone isn't enough:
   reward covers `express_fee_millions`, less any discount code the
   contract's reward check honoured. The post is "Express courier contract"
   and pings the Freighters role.
+
+On a shadow route these two still ping, without the contract's details;
+other contracts there aren't posted.
 
 A [discount code](#discount-codes) goes in the same description.
 
@@ -219,7 +225,7 @@ row can't give a shadow route away.
    its alliance price and collateral rule), and the quote is whichever
    reward is lower. If only one of them can quote, that one is used.
 4. The quote carries `pushx_estimate`, `blackfrog_estimate` and
-   `show_savings` for the "Saved vs" rows, and `isotope_price`,
+   `show_savings` for the "Cheaper than" rows, and `isotope_price`,
    `fuel_per_ly` and `return_ly` for the Fuel line's breakdown.
 
 Failures return 400 with a `code`: `unknown_location`, `same_system`,

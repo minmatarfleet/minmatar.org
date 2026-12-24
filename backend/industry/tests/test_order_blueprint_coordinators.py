@@ -1,4 +1,4 @@
-"""Tests for order LP stockpiles and blueprint coordinators."""
+"""Tests for order blueprint coordinators."""
 
 import json
 import uuid
@@ -7,26 +7,19 @@ from unittest.mock import patch
 
 from django.utils import timezone
 from eveonline.helpers.characters import set_primary_character
-from eveonline.models import EveCharacter, EveCorporation
+from eveonline.models import EveCharacter
 from eveuniverse.models import (
     EveCategory,
     EveGroup,
-    EveIndustryActivityProduct,
     EveType,
 )
 
 from app.test import TestCase as AppTestCase
 from app.testing import make_community_member
-from industry.helpers.lp_ledger import post_ledger_entry
-from industry.helpers.order_lp_stockpiles import (
-    resolve_order_lp_stockpiles,
+from industry.helpers.order_coordinator_materials import (
     validate_coordinator_eve_type_ids,
 )
 from industry.models import (
-    IndustryLoyaltyPoint,
-    IndustryLoyaltyPointAccount,
-    IndustryLoyaltyPointContact,
-    IndustryLpStoreOffer,
     IndustryOrderBlueprintCoordinator,
     IndustryOrderItem,
 )
@@ -51,205 +44,6 @@ def _acknowledge_orders_onboarding(user):
         program=program,
         defaults={"acknowledged_version": program.version},
     )
-
-
-class OrderLpStockpileHelperTestCase(AppTestCase):
-    """resolve_order_lp_stockpiles matches navy BPC corps to stockpile accounts."""
-
-    def setUp(self):
-        super().setUp()
-        self.ship_cat, _ = EveCategory.objects.get_or_create(
-            id=6, defaults={"name": "Ship", "published": True}
-        )
-        self.bs_group, _ = EveGroup.objects.get_or_create(
-            id=27,
-            defaults={
-                "name": "Battleship",
-                "published": True,
-                "eve_category": self.ship_cat,
-            },
-        )
-        self.bp_group, _ = EveGroup.objects.get_or_create(
-            id=105,
-            defaults={
-                "name": "Blueprint",
-                "published": True,
-                "eve_category": self.ship_cat,
-            },
-        )
-        self.navy = EveType.objects.create(
-            id=910001,
-            name="Tempest Fleet Issue",
-            published=True,
-            eve_group=self.bs_group,
-        )
-        self.navy_bp = EveType.objects.create(
-            id=910002,
-            name="Tempest Fleet Issue Blueprint",
-            published=True,
-            eve_group=self.bp_group,
-        )
-        EveIndustryActivityProduct.objects.create(
-            eve_type=self.navy_bp,
-            activity_id=1,
-            product_eve_type=self.navy,
-            quantity=1,
-        )
-        self.mineral_cat, _ = EveCategory.objects.get_or_create(
-            id=4, defaults={"name": "Material", "published": True}
-        )
-        self.mineral_group, _ = EveGroup.objects.get_or_create(
-            id=18,
-            defaults={
-                "name": "Mineral",
-                "published": True,
-                "eve_category": self.mineral_cat,
-            },
-        )
-        self.mineral = EveType.objects.create(
-            id=910003,
-            name="Tritanium",
-            published=True,
-            eve_group=self.mineral_group,
-        )
-        self.currency, _ = IndustryLoyaltyPoint.objects.update_or_create(
-            corporation_id=TLIB_CORP_ID,
-            defaults={
-                "name": "Tribal Liberation Force",
-                "default_isk_per_lp": 800,
-                "is_active": True,
-            },
-        )
-        IndustryLpStoreOffer.objects.update_or_create(
-            corporation_id=TLIB_CORP_ID,
-            offer_id=910100,
-            defaults={
-                "type_id": self.navy_bp.id,
-                "lp_cost": 10000,
-                "isk_cost": 1_000_000,
-                "quantity": 1,
-            },
-        )
-        self.stockpile = IndustryLoyaltyPointAccount.objects.create(
-            loyalty_point=self.currency,
-            name="FL33T TLIB pot",
-            role=IndustryLoyaltyPointAccount.Role.STOCKPILE,
-        )
-        self.seller = IndustryLoyaltyPointAccount.objects.create(
-            loyalty_point=self.currency,
-            name="External seller",
-            role=IndustryLoyaltyPointAccount.Role.SELLER,
-        )
-        IndustryLoyaltyPointContact.objects.create(
-            account=self.stockpile,
-            character_name="LP Contact",
-            discord_username="lpcontact",
-            is_active=True,
-        )
-        post_ledger_entry(self.stockpile, 50_000, 825)
-        self.character = EveCharacter.objects.get_or_create(
-            character_id=910100,
-            defaults={"character_name": "Order Owner", "user": self.user},
-        )[0]
-
-    @patch("industry.helpers.loyalty_store.sync_loyalty_store_offers")
-    def test_navy_order_returns_active_stockpile(self, mock_sync):
-        order = create_industry_order(
-            needed_by=(timezone.now() + timedelta(days=7)).date(),
-            character=self.character,
-        )
-        IndustryOrderItem.objects.create(
-            order=order, eve_type=self.navy, quantity=2
-        )
-        rows = resolve_order_lp_stockpiles(order)
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].account_id, self.stockpile.pk)
-        self.assertEqual(rows[0].balance, 50_000)
-        self.assertEqual(rows[0].corporation_id, TLIB_CORP_ID)
-        self.assertEqual(len(rows[0].contacts), 1)
-        self.assertEqual(rows[0].contacts[0].character_name, "LP Contact")
-
-    @patch("industry.helpers.loyalty_store.sync_loyalty_store_offers")
-    def test_stockpile_exposes_character_and_corp_holder_ids(self, mock_sync):
-        holder = EveCharacter.objects.get_or_create(
-            character_id=910200,
-            defaults={"character_name": "BearThatCares", "user": self.user},
-        )[0]
-        self.stockpile.eve_character = holder
-        self.stockpile.save(update_fields=["eve_character"])
-
-        EveCorporation.objects.create(
-            corporation_id=98735318,
-            name="Minmatar Fleet Holdings",
-        )
-        # Explicit corporation_name field.
-        corp_stockpile = IndustryLoyaltyPointAccount.objects.create(
-            loyalty_point=self.currency,
-            name="MFH pot",
-            role=IndustryLoyaltyPointAccount.Role.STOCKPILE,
-            corporation_name="Minmatar Fleet Holdings",
-        )
-        # Production-style: corp wallet named after the corp, corporation_name blank.
-        corp_stockpile_by_name = IndustryLoyaltyPointAccount.objects.create(
-            loyalty_point=self.currency,
-            name="Minmatar Fleet Holdings",
-            role=IndustryLoyaltyPointAccount.Role.STOCKPILE,
-            corporation_name="",
-        )
-        post_ledger_entry(corp_stockpile, 10_000, 825)
-        post_ledger_entry(corp_stockpile_by_name, 5_000, 825)
-
-        order = create_industry_order(
-            needed_by=(timezone.now() + timedelta(days=7)).date(),
-            character=self.character,
-        )
-        IndustryOrderItem.objects.create(
-            order=order, eve_type=self.navy, quantity=1
-        )
-        rows = {r.account_id: r for r in resolve_order_lp_stockpiles(order)}
-
-        char_row = rows[self.stockpile.pk]
-        self.assertEqual(char_row.character_id, 910200)
-        self.assertIsNone(char_row.account_corporation_id)
-
-        corp_row = rows[corp_stockpile.pk]
-        self.assertIsNone(corp_row.character_id)
-        self.assertEqual(corp_row.account_corporation_id, 98735318)
-
-        name_only_row = rows[corp_stockpile_by_name.pk]
-        self.assertIsNone(name_only_row.character_id)
-        self.assertEqual(name_only_row.account_corporation_id, 98735318)
-
-    @patch("industry.helpers.loyalty_store.sync_loyalty_store_offers")
-    def test_non_navy_order_returns_empty(self, mock_sync):
-        order = create_industry_order(
-            needed_by=(timezone.now() + timedelta(days=7)).date(),
-            character=self.character,
-        )
-        IndustryOrderItem.objects.create(
-            order=order, eve_type=self.mineral, quantity=100
-        )
-        self.assertEqual(resolve_order_lp_stockpiles(order), [])
-
-    @patch("industry.helpers.loyalty_store.sync_loyalty_store_offers")
-    def test_inactive_and_seller_accounts_excluded(self, mock_sync):
-        IndustryLoyaltyPointAccount.objects.create(
-            loyalty_point=self.currency,
-            name="Inactive pot",
-            role=IndustryLoyaltyPointAccount.Role.STOCKPILE,
-            is_active=False,
-        )
-        order = create_industry_order(
-            needed_by=(timezone.now() + timedelta(days=7)).date(),
-            character=self.character,
-        )
-        IndustryOrderItem.objects.create(
-            order=order, eve_type=self.navy, quantity=1
-        )
-        rows = resolve_order_lp_stockpiles(order)
-        account_ids = {r.account_id for r in rows}
-        self.assertEqual(account_ids, {self.stockpile.pk})
-        self.assertNotIn(self.seller.pk, account_ids)
 
 
 class BlueprintCoordinatorApiTestCase(AppTestCase):
@@ -451,9 +245,7 @@ class BlueprintCoordinatorApiTestCase(AppTestCase):
         )
 
     @patch("industry.helpers.loyalty_store.sync_loyalty_store_offers")
-    def test_order_detail_includes_coordinators_and_stockpiles(
-        self, mock_sync
-    ):
+    def test_order_detail_includes_coordinators(self, mock_sync):
         coordinator = IndustryOrderBlueprintCoordinator.objects.create(
             order=self.order, character=self.character
         )
@@ -461,7 +253,6 @@ class BlueprintCoordinatorApiTestCase(AppTestCase):
         response = self.client.get(f"/api/industry/orders/{self.order.pk}")
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertIn("lp_stockpiles", data)
         self.assertIn("blueprint_coordinators", data)
         self.assertEqual(len(data["blueprint_coordinators"]), 1)
         self.assertEqual(

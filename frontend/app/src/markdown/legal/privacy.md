@@ -4,7 +4,7 @@ excerpt: >
   How Minmatar Fleet Alliance collects, uses, and shares information on minmatar.org — including Discord login, EVE Online ESI data, cookies, and analytics.
 ---
 
-**Last updated: 22 December 2026**
+**Last updated: 23 December 2026**
 
 This Privacy Policy explains how Minmatar Fleet Alliance (“**FL33T**”, “**we**”, “**us**”) handles information when you use [minmatar.org](https://minmatar.org/) and the related websites, apps, voice server, API and AI-assistant connection (the “**Site**”).
 
@@ -71,7 +71,7 @@ If you support the alliance on Patreon or buy from our store, those platforms ta
 
 ### Technical data
 
-Our servers and the companies that host them log technical data (for example IP address, timestamps, user agent, and referring URL). Referral links record the page, the member who referred you, and a hash of your IP address. Recruitment links (`/go/` URLs in our recruiting replies) record which link was followed, the user agent, and a keyed hash of the IP address. Error reports may include details of the request that failed.
+Our servers and the companies that host them log technical data (for example IP address, timestamps, user agent, and referring URL). Referral links record the page, the member who referred you, and a hash of your IP address. Recruitment links (`/go/` URLs in our recruiting replies, posts and messages) record which link was followed, the user agent, and a keyed hash of the IP address. If you take the corporation quiz, we keep your four answers, the corporation it matched you with, the link you came through and a keyed hash of your IP address, but not your name. If you go on to apply, we keep the link you came through with your application. Some of these links are made for one person, who is told so in the message that carries the link. Error reports may include details of the request that failed.
 
 ### Cookies and similar storage
 
@@ -79,7 +79,7 @@ We use cookies and local browser storage, including:
 
 - **Necessary:** sign-in and session cookies for the Site, guest access and voice, redirect cookies, your avatar and primary character, a notification subscription id, and similar items required to keep you signed in and the Site working
 - **Preferences:** UI settings such as colour-blind mode, scaling, staging, learning persona, home system, drafts of forms you have started, and “don’t show this again” choices
-- **Analytics and error reporting:** Google Analytics, PostHog and Sentry (see below)
+- **Analytics and error reporting:** Google Analytics, PostHog and Sentry (see below), and your analytics choice, which is kept in your browser’s local storage on that device
 
 Videos and posts embedded from other services (such as YouTube, TikTok, Twitch and Reddit) may set their own cookies.
 
@@ -94,17 +94,20 @@ We use information to:
 - Run the alliance: recruitment, membership and leadership decisions, and protecting the alliance against spying and abuse in the game
 - Improve the Site, diagnose errors, and prevent abuse
 - Measure how the Site is used with Google Analytics and PostHog
+- Ask you for feedback, for example in a Discord message. We may use the pages you viewed and what you did on the Site to choose whom to ask. Tell us to stop and we won’t ask you again
 - Comply with law and protect the alliance, members, and the Site
 
-Where the law asks for a legal basis, we rely on your consent (for example when you link a character or connect an assistant), on what is needed to provide the Site you asked to use, and on our legitimate interest in running and protecting a gaming community.
+Where the law asks for a legal basis, we rely on your consent (for example when you link a character, connect an assistant, or allow analytics from Europe), on what is needed to provide the Site you asked to use, and on our legitimate interest in running and protecting a gaming community.
 
 ## 4. Analytics and error reporting
+
+If your browser’s time zone is in Europe, the Site asks before Google Analytics, PostHog or Sentry replays start, and none of them runs until you press **Allow**. Elsewhere they run by default. Anyone can turn them on or off for their device with the **Analytics on this device** switch in section 8. Sentry error reports without a replay are sent from every visit, so we can find and fix what breaks.
 
 **Google Analytics** runs on the Site and may set cookies and collect usage data (pages viewed, device/browser information, and approximate location derived by Google). See [Google’s privacy policy](https://policies.google.com/privacy). You can use browser controls or Google’s opt-out tools to limit this.
 
 **PostHog** records pages viewed, what you click, and device/browser information so we can see how the tools are used. We give PostHog your Site user id when you are signed in. What it records about a click can include the text or link you clicked. See [PostHog’s privacy policy](https://posthog.com/privacy).
 
-**Sentry** receives application error reports so we can fix bugs, and **records a replay of some visits** (a sample of all visits, and visits where an error happened) that shows how the page was used. Reports from your browser pass through the Site’s own server on their way to Sentry. We give Sentry your Site user id when you are signed in. Error details from our servers can include Discord usernames and character names. See [Sentry’s privacy policy](https://sentry.io/privacy/).
+**Sentry** receives application error reports so we can fix bugs, and, where analytics are allowed, **records a replay of some visits** (a sample of all visits, and visits where an error happened) that shows how the page was used. Reports from your browser pass through the Site’s own server on their way to Sentry. We give Sentry your Site user id when you are signed in. Error details from our servers can include Discord usernames and character names. See [Sentry’s privacy policy](https://sentry.io/privacy/).
 
 ## 5. When we share information
 
@@ -155,7 +158,7 @@ We try to protect the Site with access controls, encrypted transport (HTTPS), an
 - Disconnect AI assistants from your account page
 - Delete your account from your account page, or leave the Minmatar Fleet Discord server
 - Control cookies in your browser (blocking necessary cookies will break login)
-- Limit Analytics via browser or Google opt-out tools
+- Turn analytics (Google Analytics, PostHog and Sentry replays) on or off for this device with the switch below; you can also limit Google Analytics with browser or Google opt-out tools
 - Contact us to access, correct, or delete personal data we hold, subject to alliance operational needs and law
 
 If you are in a region with data-protection rights (for example the EEA/UK), you may also have rights to access, rectification, erasure, restriction, objection, and portability, and to complain to a supervisory authority. We will respond to reasonable requests.

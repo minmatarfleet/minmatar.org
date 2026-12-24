@@ -1,6 +1,6 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath, lang } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -14,67 +14,44 @@ const can_learning = can(gates, 'learning.manage')
 const can_skillsets = can(gates, 'skillsets.manage')
 if (!can_learning && !can_skillsets) return HTTP_403_Forbidden()
 
-const page_title = t('learning_manage.page_title')
 // "New guide" in the hero opens a blank guide row at the top of Guides.
 const new_guide = Astro.url.searchParams.get('new_guide') === '1'
 
-// Tabs follow SectionTabs: /learning/manage/#certificates opens that tab.
-const panels = [
+// One screen at a time: ?screen=certificates. The old tabs were hashes
+// (/learning/manage/#certificates), which only the browser sees.
+const screens = [
     ...(can_learning ? [
-        { id: 'guides', partial: `/partials/learning_manage_guides_component/${new_guide ? '?new=1' : ''}` },
-        { id: 'certificates', partial: '/partials/learning_manage_certificates_component/' },
-        { id: 'onboarding', partial: '/partials/learning_manage_onboarding_component/' },
+        { id: 'guides' as const, partial: `/partials/learning_manage_guides_component/${new_guide ? '?new=1' : ''}` },
+        { id: 'certificates' as const, partial: '/partials/learning_manage_certificates_component/' },
+        { id: 'onboarding' as const, partial: '/partials/learning_manage_onboarding_component/' },
     ] : []),
     ...(can_skillsets ? [
-        { id: 'skillsets', partial: '/partials/learning_manage_skillsets_component/' },
+        { id: 'skillsets' as const, partial: '/partials/learning_manage_skillsets_component/' },
     ] : []),
 ]
-const tabs = panels.map((panel) => ({ id: panel.id, label: t(t_key("learning_manage.tab_", panel.id)) }))
+const requested = Astro.url.searchParams.get('screen')
+const screen = screens.find(({ id }) => id === requested) ?? screens[0]
+const page_title = t(t_key('learning_manage.tab_', screen.id))
 
-const breadcrumbs = [
-    { page_title: t('learning_admin.crumb_learning'), accumulated_path: translatePath('/learning/') },
-    { page_title: t('learning_admin.crumb_manage'), accumulated_path: translatePath('/learning/manage/') },
-]
-
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
-import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import Button from '@components/blocks/Button.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('learning_manage.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero
-                title={page_title}
-                role={can_learning ? t('learning_admin.role') : t('learning_admin.role_skillsets')}
-                fact={t('learning_admin.fact')}
-            >
-                <Fragment slot="actions">
-                    <Button color="transparent" href={translatePath('/learning/')}>{t('learning_manage.back')}</Button>
-                    {can_learning &&
-                        <Button href={`${translatePath('/learning/manage/')}?new_guide=1#guides`}>{t('learning_manage.guides_new')}</Button>
-                    }
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
+<AdminPage screen={screen.id} page_title={page_title} meta_description={t('learning_manage.description')}>
+    {screen.id === 'guides' &&
+        <Button slot="actions" size="sm" href={`${translatePath('/learning/manage/')}?screen=guides&new_guide=1`}>{t('learning_manage.guides_new')}</Button>
+    }
 
-        <SectionTabs aria_label={t('learning_manage.tabs_label')} id_prefix="learning-manage" tabs={tabs}>
-            {panels.map((panel, index) =>
-                <SectionTabPanel id={panel.id} id_prefix="learning-manage" is_default={index === 0}>
-                    <LazyPartial url={translatePath(panel.partial)} trigger="reveal" swap="outerHTML">
-                        <p class="[ loading ]">{t('loading')}</p>
-                    </LazyPartial>
-                </SectionTabPanel>
-            )}
-        </SectionTabs>
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    <LazyPartial url={translatePath(screen.partial)} swap="outerHTML">
+        <p class="[ loading ]">{t('loading')}</p>
+    </LazyPartial>
+</AdminPage>
+
+<script is:inline data-astro-rerun define:vars={{ screens: screens.map(({ id }) => id) }}>
+    {
+        const screen = window.location.hash.slice(1)
+        if (screens.includes(screen) && !new URLSearchParams(window.location.search).has('screen'))
+            window.location.replace(`${window.location.pathname}?screen=${screen}`)
+    }
+</script>

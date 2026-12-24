@@ -1,0 +1,162 @@
+---
+/**
+ * One video or screenshot from a fleet's Media tab, in a dialog: play it,
+ * ask to be muted or removed, or take it off the fleet
+ * (docs/fleets/share-the-fight.md).
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !can(await get_gates(Astro), 'fleets.view'))
+    return HTTP_403_Forbidden()
+
+import { ask_fleet_media_change, get_fleet_media, remove_fleet_media, type FleetMediaItem } from '@helpers/api.minmatar.org/fleets'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { get_player_icon } from '@helpers/eve_image'
+import { media_error, media_item_url } from '@helpers/fleet_media'
+
+const token = auth_token as string
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '') || 0
+const media_id = parseInt(Astro.url.searchParams.get('media_id') ?? '') || 0
+if (fleet_id <= 0 || media_id <= 0)
+    return HTTP_404_Not_Found()
+
+const posted = Astro.request.method === 'POST'
+let item:FleetMediaItem | undefined
+let failure = ''
+let fetch_error:Error | false = false
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+try {
+    if (posted) {
+        const data = await Astro.request.formData()
+        if (data.get('action') === 'remove') {
+            await remove_fleet_media(token, fleet_id, media_id)
+            Astro.response.headers.set('HX-Refresh', 'true')
+        } else {
+            await ask_fleet_media_change(token, fleet_id, media_id, String(data.get('note') ?? '').trim().slice(0, 500))
+        }
+    } else {
+        const media = await get_fleet_media(token, fleet_id)
+        item = [...(media?.videos ?? []), ...(media?.screenshots ?? [])].find(({ id }) => id === media_id)
+        if (!item) failure = t('fleets.media.gone')
+    }
+} catch (error) {
+    if (!posted) fetch_error = error
+    failure = error.cause === 404 ? t('fleets.media.gone') : media_error(t, error)
+}
+
+const url = media_item_url(translatePath, fleet_id, media_id)
+const video = Boolean(item?.video_id)
+const remove = t(video ? 'fleets.media.remove_video' : 'fleets.media.remove_screenshot')
+
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import YTVideoWidget from '@components/blocks/YTVideoWidget.astro'
+---
+
+{fetch_error ?
+    <ErrorRefetch args={{ partial: url, error: fetch_error, delay }} /> :
+posted || !item ?
+    <p class="[ media-item__answer ]" role="status">{failure || t('fleets.media.asked')}</p> :
+    <SrpDialog title={item.pilot.character_name} line={item.pilot.ship_name || undefined} picture={get_player_icon(item.pilot.character_id, 128)}>
+        <div class="[ media-item ]" x-data="{ asking: false }">
+            {video ?
+                <YTVideoWidget videoid={item.video_id} videotitle={item.title || undefined} /> :
+                <a href={item.url} target="_blank" rel="noopener"><img src={item.url} alt={t('fleets.media.screenshot_from').replace('{name}', item.pilot.character_name)} /></a>
+            }
+            <div class="[ media-item__links ]" x-show="!asking">
+                {video && <a href={`https://youtu.be/${item.video_id}`} target="_blank" rel="noopener">{t('fleets.media.watch_youtube')}</a>}
+                {video && !item.mine && (item.asked ?
+                    <span>{t('fleets.media.asked')}</span> :
+                    <StylessButton type="button" x-on:click="asking = true; $nextTick(() => $refs.ask.querySelector('textarea').focus())">{t('fleets.media.ask')}</StylessButton>
+                )}
+                {item.can_remove &&
+                    <StylessButton
+                        type="button"
+                        hx-post={url}
+                        hx-vals='{"action": "remove"}'
+                        hx-target="closest .media-item__links"
+                        hx-swap="innerHTML"
+                        {...destructive_confirm_attributes({
+                            action_label: remove,
+                            target: t('fleets.media.remove_target').replace('{name}', item.pilot.character_name),
+                            consequence: t('fleets.media.remove_sure'),
+                        })}
+                    >{remove}</StylessButton>
+                }
+            </div>
+
+            {video && !item.mine && !item.asked &&
+                <form x-ref="ask" x-show="asking" style="display: none" hx-post={url} hx-target="this" hx-swap="innerHTML" hx-indicator=".loader" hx-disabled-elt="find button[type='submit']">
+                    <p>{t('fleets.media.ask_who').replace('{name}', item.pilot.character_name)}</p>
+                    <label for="fleet-media-note">{t('fleets.media.ask_note')}</label>
+                    <Textarea id="fleet-media-note" name="note" rows="2" maxlength="500" />
+                    <Button type="submit" variant="primary">{t('fleets.media.ask_submit')}</Button>
+                </form>
+            }
+        </div>
+    </SrpDialog>
+}
+
+<style lang="scss">
+    .media-item__answer {
+        margin: 0;
+        padding: var(--space-m);
+        color: var(--highlight);
+    }
+
+    .media-item {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs);
+        }
+
+        form .media-item__answer {
+            padding: 0;
+        }
+
+        label {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+    }
+
+    .media-item__links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 var(--space-m);
+        font-size: var(--step--1);
+
+        :global(:is(a, .styless-button)) {
+            display: inline-flex;
+            align-items: center;
+            min-height: 2.75rem;
+            color: var(--fleet-yellow);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+</style>

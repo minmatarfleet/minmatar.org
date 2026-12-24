@@ -9,10 +9,10 @@ import { get_gates } from '@helpers/gates'
 import { get_request_user } from '@helpers/request_user'
 import { can_edit_doctrines } from '@helpers/doctrine_editor'
 const can_edit = await can_edit_doctrines(await get_gates(Astro))
-// Signed-in pilots see which of their characters can fly the fit.
+// Signed in, the check uses the pilot's own skills.
 const { auth_token } = get_request_user(Astro)
 
-import type { FittingGroup, CargoItem } from '@dtypes/layout_components';
+import type { FittingGroup } from '@dtypes/layout_components';
 import { get_fitting_by_id } from '@helpers/api.minmatar.org/ships'
 import type { Fitting } from '@dtypes/api.minmatar.org'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
@@ -37,13 +37,14 @@ const canonical_path = translatePath(fitting_path(fitting.id, fitting.name))
 if (Astro.url.pathname !== canonical_path)
     return Astro.redirect(`${canonical_path}${Astro.url.search}`, 301)
 
-import { get_item_icon } from '@helpers/eve_image';
-import { parse_eft_for_render, parse_pod } from '@helpers/fit_parser.ts';
+import { get_item_icon, get_type_render } from '@helpers/eve_image';
+import { short_fit_name } from '@helpers/doctrine_groups'
+import { fitting_lead, load_fitting_details } from '@helpers/fitting_details'
+import { parse_eft_for_render } from '@helpers/fit_parser.ts';
 import { fitting_render_groups } from '@helpers/fitting_render_groups';
 import { get_item_id } from '@helpers/sde/items'
 import { get_ship_info } from '@helpers/sde/ships'
 import { strip_markdown } from '@helpers/string'
-import { format_date_short } from '@helpers/date';
 import { format_fitting_tags_line } from '@helpers/fitting_tags'
 import {
     buildFittingDetailJsonLd,
@@ -57,10 +58,11 @@ const ship_id = await get_item_id(fitting_parsed?.ship_name as string)
 // A structure is told apart by its picture and hull name (Fortizar, Astrahus).
 const is_structure = (await get_ship_info(fitting.ship_id).catch(() => null))?.is_structure ?? false
 
-const fitting_groups:FittingGroup[] = await fitting_render_groups(fitting, t)
-
-const minimum_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.minimum_pod) : []
-const recommended_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.recommended_pod) : []
+const [fitting_groups, details, lead]:[FittingGroup[], Awaited<ReturnType<typeof load_fitting_details>>, { short:string, long:string }] = await Promise.all([
+    fitting_render_groups(fitting, t),
+    load_fitting_details(fitting.id, auth_token),
+    fitting_lead(fitting.description),
+])
 
 import { marked } from 'marked';
 import { sanitize_html } from '@helpers/safe_html'
@@ -68,27 +70,20 @@ import { sanitize_html } from '@helpers/safe_html'
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageHeading from '@components/page/PageHeading.astro';
 import PageFoot from '@components/page/PageFoot.astro';
+import PageTitle from '@components/page/PageTitle.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
-import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astro';
-import Flexblock from '@components/compositions/Flexblock.astro';
-
-import Fit from '@components/blocks/Fit.astro';
 import Button from '@components/blocks/Button.astro';
-import ClipboardButton from '@components/blocks/ClipboardButton.astro';
+import FittingCopy from '@components/blocks/FittingCopy.astro';
+import FittingDetails from '@components/blocks/FittingDetails.astro';
 import FittingShareButton from '@components/blocks/FittingShareButton.astro';
-import CopyPodButton from '@components/blocks/CopyPodButton.astro';
-import ItemBadge from '@components/blocks/ItemBadge.astro';
-import ComponentBlock from '@components/blocks/ComponentBlock.astro';
-import LazyPartial from '@components/blocks/LazyPartial.astro';
 
 const render_view = translatePath(fitting_render_path(fitting.id, fitting.name))
 
 const fitting_display_name = fitting?.name ?? fitting_parsed?.name
-const page_title = fitting_display_name
+const short_name = short_fit_name(fitting_display_name)
 const ship_display_name = fitting_parsed?.ship_name ?? ''
 const site_name = t('index.page_title')
 const tag_labels = format_fitting_tags_line(fitting?.tags, t)
@@ -140,7 +135,7 @@ const canonical_url = seo_input.canonicalUrl
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
     <PageDefault
-        breadcrumb_page_title={fitting_display_name}
+        breadcrumb_page_title={short_name}
         cover={{
             image: "/images/fits-cover.jpg",
             image_990: "/images/fits-cover.jpg",
@@ -154,92 +149,45 @@ const canonical_url = seo_input.canonicalUrl
             show_rendering_options: $persist(true),
         }`}
     >
-        <PageHeading slot="header" title={page_title}>
-            {ship_id && Number(ship_id) > 0 &&
-                <img slot="media" loading="lazy" height="64" width="64" src={get_item_icon(ship_id as number, is_structure ? 128 : 64)} alt={fitting_parsed?.ship_name} />
-            }
-            <span slot="count">{is_structure && `${ship_display_name} · `}{t('last_updated')} {format_date_short(lang, fitting?.updated_at ?? '')}</span>
-
-            <ClipboardButton
-                slot="primary"
-                variant="primary"
-                id="fit-clipboard"
-                text={t('copy_eft')}
-                source="fitting"
-            >
-                {fitting?.eft_format as string}
-            </ClipboardButton>
-
-            <FittingShareButton slot="toolbar" fitting_id={fitting.id} fitting_name={fitting.name} />
-
-            {minimum_pod.length > 0 &&
-                <CopyPodButton
-                    slot="toolbar"
-                    pod={minimum_pod}
-                    text={t('copy_minimun_pod')}
-                    id="minumun-pod"
-                />
-            }
-
-            {recommended_pod.length > 0 &&
-                <CopyPodButton
-                    slot="toolbar"
-                    pod={recommended_pod}
-                    text={t('copy_recommended_pod')}
-                    id="recommended-pod"
-                />
-            }
-
-            <div
-                slot="toolbar"
-                x-show="window.innerWidth > 1820"
-                style="display: none"
-            >
-                <Button
-                    size="sm"
-                    class="[ animate-fade-in ]"
-                    x-on:click=`render_enabled = true; show_rendering_options = true; window.location.href = '${render_view}'`
-                >
-                    {t('enable_rendering')}
-                </Button>
+        <div slot="header" class="[ fitting-hero ]">
+            <img src={get_type_render(fitting.ship_id, 512)} width="262" height="188" alt={ship_display_name} />
+            <div class="[ fitting-hero__text ]">
+                <PageTitle>{short_name}</PageTitle>
+                {lead.short && <p>{lead.short}</p>}
+                <div class="[ fitting-hero__actions ]">
+                    <FittingCopy place="header" eft={fitting.eft_format} check={details.check} />
+                    <FittingShareButton fitting_id={fitting.id} fitting_name={fitting.name} />
+                    <div
+                        x-show="window.innerWidth > 1820"
+                        style="display: none"
+                    >
+                        <Button
+                            variant="secondary"
+                            class="[ animate-fade-in ]"
+                            x-on:click=`render_enabled = true; show_rendering_options = true; window.location.href = '${render_view}'`
+                        >
+                            {t('enable_rendering')}
+                        </Button>
+                    </div>
+                </div>
             </div>
-        </PageHeading>
+        </div>
 
-        <Flexblock gap="var(--space-xl)">
-            <TextBox>
-                <Flexblock set:html={sanitize_html(marked.parse(fitting?.description ?? '') as string)} />
-            </TextBox>
-            
-            <Fit fitting_groups={fitting_groups} />
-
-            {auth_token && !is_structure &&
-                <LazyPartial url={`${translatePath('/partials/skill_readiness_component/')}?fitting_id=${fitting.id}`} />
+        <div class="[ fitting-page ]">
+            {lead.long &&
+                <TextBox>
+                    <div class="[ fitting-page__guide ]" set:html={sanitize_html(marked.parse(lead.long) as string)} />
+                </TextBox>
             }
-
-            {fitting && fitting?.refits.length > 0 &&
-                <ComponentBlock width='narrow'>
-                    <Flexblock gap='var(--space-m)'>
-                        <h2>{t('refits')}</h2>
-                        <Flexblock gap='var(--space-3xs)'>
-                            {fitting?.refits.map(refit =>
-                                <FlexInlineSiblings
-                                    min-shink-width='250px'
-                                    shrinkable-sibbling='first'
-                                >
-                                    <ItemBadge
-                                        item_name={refit.name}
-                                        type_id={fitting.ship_id}
-                                    >
-                                        <small>{refit.description}</small>
-                                    </ItemBadge>
-                                    <ClipboardButton id={`refit-${refit.id}`} source="fitting">{refit.eft_format}</ClipboardButton>
-                                </FlexInlineSiblings>
-                            )}
-                        </Flexblock>
-                    </Flexblock>
-                </ComponentBlock>
-            }
-        </Flexblock>
+            <FittingDetails
+                fitting={fitting}
+                fitting_groups={fitting_groups}
+                details={details}
+                signed_in={Boolean(auth_token)}
+                is_structure={is_structure}
+                page_url={canonical_url}
+            />
+        </div>
 
         <PageFoot>
             {can_edit &&
@@ -250,7 +198,61 @@ const canonical_url = seo_input.canonicalUrl
 </Viewport>
 
 <style lang="scss">
-    #fit-clipboard {
-        display: none;
+    .fitting-hero {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-m);
+
+        > img {
+            flex: none;
+            object-fit: cover;
+        }
+
+        p {
+            max-width: 32rem;
+            margin: 0;
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .fitting-hero__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    .fitting-hero__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+        margin-top: var(--space-2xs);
+    }
+
+    .fitting-page {
+        --fitting-side: 28.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+        width: 100%;
+        max-width: 70rem;
+    }
+
+    .fitting-page__guide {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    @media (max-width: 60rem) {
+        .fitting-hero {
+            flex-direction: column;
+            gap: var(--space-s);
+
+            > img {
+                width: 100%;
+                height: 10rem;
+            }
+        }
     }
 </style>

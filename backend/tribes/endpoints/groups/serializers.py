@@ -1,6 +1,5 @@
 """Serialize TribeGroup rows for list/detail endpoints."""
 
-from django.db.models import Count
 from django.utils import timezone
 
 from groups.helpers.feature_access import (
@@ -8,6 +7,8 @@ from groups.helpers.feature_access import (
     tribe_group_effective_affiliation_ids,
 )
 from groups.models import AffiliationType
+from timezones.schemas import TimezoneTag
+from timezones.services import timezone_tags_for
 from tribes.helpers.structure import can_manage_structure
 from tribes.endpoints.groups.rank_serializers import (
     serialize_tribe_group_ranks,
@@ -22,7 +23,6 @@ from tribes.endpoints.groups.schemas import (
 )
 from tribes.endpoints.serialization import user_to_character_ref
 from tribes.helpers import user_can_manage_group
-from tribes.helpers.chief_regions import LABELS as REGION_LABELS, REGIONS
 from tribes.helpers.permissions import (
     user_can_view_alliance_rosters,
     user_can_view_group_roster,
@@ -31,6 +31,7 @@ from tribes.helpers.chiefs import (
     ChiefResolver,
     can_seat_group_chief,
     group_seats,
+    open_seat_count,
     user_is_executor,
     volunteer_from,
 )
@@ -48,29 +49,32 @@ from tribes.models import (
 )
 
 
-def _pending_offer(request_user, tg: TribeGroup) -> tuple[int, str] | None:
-    """The viewer's pending offer for the group: (id, seat region)."""
+def _pending_offer_id(request_user, tg: TribeGroup) -> int | None:
+    """The viewer's pending offer to lead the group."""
     return (
         TribeChiefVolunteer.objects.filter(
             tribe_group=tg,
             user_id=request_user.pk,
             status=TribeChiefVolunteer.STATUS_PENDING,
         )
-        .values_list("pk", "region")
+        .values_list("pk", flat=True)
         .first()
     )
 
 
-def _offer_counts(tg: TribeGroup) -> dict[str, int]:
-    """Waiting offers per seat region."""
-    rows = (
-        TribeChiefVolunteer.objects.filter(
-            tribe_group=tg, status=TribeChiefVolunteer.STATUS_PENDING
-        )
-        .values("region")
-        .annotate(count=Count("id"))
-    )
-    return {row["region"]: row["count"] for row in rows}
+def _offer_count(tg: TribeGroup) -> int:
+    return TribeChiefVolunteer.objects.filter(
+        tribe_group=tg, status=TribeChiefVolunteer.STATUS_PENDING
+    ).count()
+
+
+def chief_timezones(tag: TimezoneTag | None) -> list[str]:
+    """The timezones a chief plays in, home first. The late-night brackets
+    (USTZ+) count as their timezone (USTZ)."""
+    if tag is None:
+        return []
+    home_first = sorted(tag.brackets, key=lambda code: code in tag.secondary)
+    return list(dict.fromkeys(code.rstrip("+") for code in home_first))
 
 
 def viewer_sees_chiefs(
@@ -98,31 +102,43 @@ def viewer_sees_chiefs(
 
 def serialize_chief_seats(
     tg: TribeGroup,
-    pending_region: str | None = None,
-    offer_counts: dict[str, int] | None = None,
+    has_volunteered: bool = False,
+    offer_count: int = 0,
     show_chiefs: bool = True,
+    timezone_tags: dict[int, TimezoneTag] | None = None,
 ) -> list[TribeGroupChiefSeatSchema]:
-    """Every timezone seat, US, EU, filled or open. ``show_chiefs`` is
-    False when a hidden roster's viewer may not see names."""
-    by_region = {seat.region: seat for seat in group_seats(tg)}
-    offer_counts = offer_counts or {}
+    """The group's chiefs, then a seat for each it still wants.
+    ``show_chiefs`` is False when a hidden roster's viewer may not see
+    names. ``timezone_tags``: the chiefs' tags, when a list endpoint already
+    loaded them."""
+    seats = group_seats(tg)
+    if timezone_tags is None:
+        timezone_tags = (
+            timezone_tags_for(seat.user_id for seat in seats)
+            if show_chiefs
+            else {}
+        )
     out = []
-    for region in REGIONS:
-        seat = by_region.get(region)
+    for seat in seats:
+        if not show_chiefs:
+            out.append(TribeGroupChiefSeatSchema(is_open=False))
+            continue
+        timezones = chief_timezones(timezone_tags.get(seat.user_id))
         out.append(
             TribeGroupChiefSeatSchema(
-                region=region,
-                label=REGION_LABELS[region],
-                # A hidden roster names its chiefs to signed-in members
-                # only (viewer_sees_chiefs).
-                chief=(
-                    user_to_character_ref(seat.user)
-                    if seat is not None and show_chiefs
-                    else None
-                ),
-                is_open=seat is None,
-                has_volunteered=pending_region == region and seat is None,
-                offer_count=offer_counts.get(region, 0) if seat is None else 0,
+                label=timezones[0] if timezones else "",
+                timezones=timezones,
+                user_id=seat.user_id,
+                chief=user_to_character_ref(seat.user),
+                is_open=False,
+            )
+        )
+    for index in range(open_seat_count(tg)):
+        out.append(
+            TribeGroupChiefSeatSchema(
+                is_open=True,
+                has_volunteered=has_volunteered and index == 0,
+                offer_count=offer_count if index == 0 else 0,
             )
         )
     return out
@@ -262,6 +278,7 @@ def serialize_tribe_group(
     member_group_ids=None,
     resolver: ChiefResolver | None = None,
     affiliation_names: dict[int, str | None] | None = None,
+    timezone_tags: dict[int, TimezoneTag] | None = None,
 ) -> TribeGroupSchema:
     """``member_group_ids``: the viewer's active group ids, when a list
     endpoint already loaded them. ``affiliation_names``: a dict the list
@@ -288,10 +305,9 @@ def serialize_tribe_group(
     can_apply = False
     can_manage = False
     can_appoint_chief = False
-    has_volunteered = False
-    pending_region = None
+    pending = None
     chief = _viewer_chief_flags(request_user, tg)
-    offer_counts = None
+    offer_count = 0
     if request_user is not None and getattr(
         request_user, "is_authenticated", False
     ):
@@ -299,16 +315,13 @@ def serialize_tribe_group(
             request_user, "tribes.apply", tribe_group=tg
         )
         can_manage = user_can_manage_group(request_user, tg)
-        # A seat is open while any of its timezones has no chief.
-        if len(acting.users) < len(REGIONS) or acting.is_interim:
+        if open_seat_count(tg):
             can_appoint_chief = user_is_executor(request_user, resolver)
-            pending = _pending_offer(request_user, tg)
-            pending_region = pending[1] if pending else None
-            has_volunteered = pending is not None
-            chief["chief_offer_id"] = pending[0] if pending else None
+            pending = _pending_offer_id(request_user, tg)
+            chief["chief_offer_id"] = pending
             chief.update(_volunteer_flags(request_user, tg, pending))
             if can_appoint_chief or chief["can_seat_chief"]:
-                offer_counts = _offer_counts(tg)
+                offer_count = _offer_count(tg)
 
     return TribeGroupSchema(
         id=tg.pk,
@@ -321,13 +334,18 @@ def serialize_tribe_group(
         discord_channel_id=tg.discord_channel_id,
         chief=chief_ref,
         chiefs=serialize_chief_seats(
-            tg, pending_region, offer_counts, show_chiefs=show_chiefs
+            tg,
+            pending is not None,
+            offer_count,
+            show_chiefs=show_chiefs,
+            timezone_tags=timezone_tags,
         ),
+        chief_target=tg.chief_target,
         acting_chief=acting_ref,
         chief_is_interim=acting.is_interim,
         can_appoint_chief=can_appoint_chief,
         can_set_chief=can_manage_structure(request_user),
-        has_volunteered=has_volunteered,
+        has_volunteered=pending is not None,
         **chief,
         is_active=tg.is_active,
         member_count=member_count,

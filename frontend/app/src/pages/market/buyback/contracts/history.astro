@@ -1,5 +1,7 @@
 ---
-import BuybackContractsPageShell from '@components/blocks/BuybackContractsPageShell.astro'
----
+// Moved to the History tab of Buyback (#3817). Discord messages and bookmarks still open this address.
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
 
-<BuybackContractsPageShell is_history={true} />
+return Astro.redirect(translatePath('/market/buyback/history/') + Astro.url.search, 301)
+---

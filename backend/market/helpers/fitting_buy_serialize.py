@@ -10,6 +10,7 @@ from eveuniverse.models import EveType
 
 from fittings.models import EveFittingModuleSubstitution
 from eveonline.helpers.characters import user_primary_character
+from industry.helpers.delivery_location import shown_location
 from market.helpers.fitting_buy_allocations import (
     ALTERNATE_LIMIT,
     cached_jita_depth,
@@ -230,6 +231,13 @@ class FittingBuyContractPriceSchema(Schema):
     industry_sources: list[FittingBuyIndustrySourceSchema] = []
 
 
+class FittingBuyIndustryOrderSchema(Schema):
+    id: int
+    # Where the order delivers. Empty for a viewer who may not see the place.
+    location_id: int | None = None
+    location_name: str = ""
+
+
 class FittingBuyOrderDetailSchema(Schema):
     id: int
     status: str
@@ -260,6 +268,8 @@ class FittingBuyOrderDetailSchema(Schema):
     multibuy_blocked: bool = False
     multibuy_block_reason: str = ""
     shopping_landed_complete: bool = False
+    # Set when it was made on an industry order's Fittings tab.
+    industry_order: FittingBuyIndustryOrderSchema | None = None
 
 
 def _iso(dt) -> str | None:
@@ -287,6 +297,20 @@ def _is_owner(order: FittingBuyOrder, request_user) -> bool:
         and request_user.is_authenticated
         and (request_user.id == order.owner_id or request_user.is_staff)
     )
+
+
+def _industry_order(order: FittingBuyOrder, request_user) -> dict | None:
+    industry_order = order.industry_order
+    if industry_order is None:
+        return None
+    location = shown_location(request_user, industry_order.location)
+    return {
+        "id": industry_order.pk,
+        "location_id": location.location_id if location else None,
+        "location_name": (
+            (location.short_name or location.location_name) if location else ""
+        ),
+    }
 
 
 def serialize_jita_check(check: FittingBuyJitaCheck) -> dict:
@@ -764,4 +788,5 @@ def serialize_order_detail(  # noqa: C901
         "multibuy_blocked": blocked,
         "multibuy_block_reason": block_reason,
         "shopping_landed_complete": landed_done,
+        "industry_order": _industry_order(order, request_user),
     }

@@ -14,10 +14,12 @@ from app.test import TestCase
 from buyback.models import BUYBACK_CONTRACT_TYPE, BUYBACK_CORPORATION_ID
 from eveonline.helpers.corporations import stats_cache
 from eveonline.helpers.corporations.about import (
+    activity_pilots,
     corporation_about,
     member_facts,
     prime_windows,
 )
+from eveonline.helpers.corporations.kills import RecentKills
 from eveonline.models import (
     EveCharacter,
     EveCharacterMiningEntry,
@@ -130,8 +132,6 @@ class CorporationAboutTestCase(TestCase):
         )
 
         about = self._about()
-        # The FC and their alt are one person in the 18:00 Saturday cell.
-        self.assertEqual(3, about["heatmap"][5][18])
         self.assertEqual(
             [{"type_id": battleship, "name": "Battleship", "pilots": 3}],
             about["hulls"],
@@ -201,16 +201,136 @@ class CorporationAboutTestCase(TestCase):
         self.assertEqual(expected, leaderboards["kills"])
         self.assertEqual(expected, leaderboards["fleets_led"])
 
-    def test_tribe_groups_count_people_once(self):
-        pilot = self._user("tribal")
-        self._character(501, "Tribal", pilot, main=True)
-        tribe = Tribe.objects.create(name="Capitals", slug="capitals")
-        dreads = TribeGroup.objects.create(tribe=tribe, name="Dreads")
-        TribeGroupMembership.objects.create(
-            user=pilot, tribe_group=dreads, status="active"
+    def test_heatmap_counts_each_kill_once_at_its_hour(self):
+        pilot = self._user("pilot")
+        main = self._character(501, "Main", pilot, main=True)
+        alt = self._character(502, "Alt", pilot)
+        # Saturday 18:59 and 19:00 fall in different hours.
+        saturday = datetime(2026, 9, 19, 18, 59, tzinfo=dt_timezone.utc)
+        self._kill(51, [main, alt], saturday)
+        self._kill(52, [alt], saturday + timedelta(minutes=1))
+        self._kill(53, [main], NOW - timedelta(days=91))
+        # A fleet with no kills is no combat.
+        fleet = self._fleet(5, pilot, saturday - timedelta(days=1), "Roam")
+        self._attend(
+            main, fleet, self.types["battleship"], saturday - timedelta(days=1)
         )
+        heatmap = self._about()["heatmap"]
+        self.assertEqual(1, heatmap[5][18])
+        self.assertEqual(1, heatmap[5][19])
+        self.assertEqual(2, sum(sum(row) for row in heatmap))
+
+    def test_typical_month_is_the_median_of_each_full_month(self):
+        pilots = self._active_pilots(5)
+        battleship = self.types["battleship"]
+        # NOW is September 21: the full months are June, July and August.
+        august = datetime(2026, 8, 10, 19, 0, tzinfo=dt_timezone.utc)
+        july = datetime(2026, 7, 31, 23, 59, tzinfo=dt_timezone.utc)
+        for index, main in enumerate(pilots[:3]):
+            for number in range(3 * (index + 1)):
+                self._kill(1000 + index * 100 + number, [main], august)
+            fleet = self._fleet(60 + index, main.user, july, "Ops")
+            self._attend(main, fleet, battleship, july)
+            # The running month and months before June never count.
+            self._kill(2000 + index, [main], NOW)
+            self._kill(
+                3000 + index,
+                [main],
+                datetime(2026, 5, 31, 23, 59, tzinfo=dt_timezone.utc),
+            )
+        # An alt on the same mail and fleet adds nothing.
+        alt = self._character(690, "Alt", pilots[0].user)
+        self._stint(alt, NOW - timedelta(days=500))
+        self._attend(
+            alt,
+            EveFleetInstance.objects.get(id=60),
+            battleship,
+            july,
+        )
+
+        # August kills per pilot are 3, 6, 9, 0 and 0: the median is 3.
         self.assertEqual(
-            [{"name": "Dreads", "members": 1}], self._about()["tribe_groups"]
+            {
+                "fleets": 0,
+                "kills": 1,
+                "months": [
+                    {"month": "2026-06", "fleets": 0, "kills": 0},
+                    {"month": "2026-07", "fleets": 1, "kills": 0},
+                    {"month": "2026-08", "fleets": 0, "kills": 3},
+                ],
+            },
+            self._about()["typical_month"],
+        )
+
+    def test_typical_month_leaves_out_who_is_not_an_active_member(self):
+        august = datetime(2026, 8, 10, 19, 0, tzinfo=dt_timezone.utc)
+        pilots = self._active_pilots(5)
+        for index, main in enumerate(pilots):
+            for number in range(3):
+                self._kill(1000 + index * 10 + number, [main], august)
+        # Six who did nothing would pull the median to 0 if they counted.
+        for index, status in enumerate(
+            ("trial", "trial", "on_leave", "on_leave", "alumni", "alumni")
+        ):
+            away = self._user(f"away{index}")
+            self._status(user=away, status=status)
+            main = self._character(700 + index, f"Away {index}", away, True)
+            self._stint(main, NOW - timedelta(days=500))
+        # Nor do pilots who joined during the month.
+        for index in range(6):
+            new = self._user(f"new{index}")
+            self._status(user=new, status="active")
+            main = self._character(720 + index, f"New {index}", new, True)
+            self._stint(main, august)
+        self.assertEqual(
+            3, self._about()["typical_month"]["months"][2]["kills"]
+        )
+
+    def test_typical_month_skips_private_fleets(self):
+        august = datetime(2026, 8, 10, 19, 0, tzinfo=dt_timezone.utc)
+        for index, main in enumerate(self._active_pilots(5)):
+            fleet = self._fleet(80 + index, main.user, august, "Secret")
+            fleet.eve_fleet.invite_only = True
+            fleet.eve_fleet.save()
+            self._attend(main, fleet, self.types["battleship"], august)
+        self.assertIsNone(self._about()["typical_month"])
+
+    def test_typical_month_needs_five_pilots(self):
+        august = datetime(2026, 8, 10, 19, 0, tzinfo=dt_timezone.utc)
+        for index, main in enumerate(self._active_pilots(4)):
+            self._kill(1000 + index, [main], august)
+            self._kill(1100 + index, [main], august)
+        self.assertIsNone(self._about()["typical_month"])
+
+    def test_activity_pilots_count_people_once(self):
+        pilot = self._user("tribal")
+        main = self._character(501, "Tribal", pilot, main=True)
+        alt = self._character(502, "Tribal Alt", pilot)
+        other = self._character(503, "Unlinked", None)
+        tribe = Tribe.objects.create(name="Combat", slug="combat-quiz")
+        for name in ("Dreads", "Carriers"):
+            TribeGroupMembership.objects.create(
+                user=pilot,
+                tribe_group=TribeGroup.objects.create(tribe=tribe, name=name),
+                status="active",
+            )
+        group = EveGroup.objects.create(
+            id=898,
+            name="Black Ops",
+            published=True,
+            eve_category=EveCategory.objects.first(),
+        )
+        panther = EveType.objects.create(
+            id=22440, name="Panther", published=True, eve_group=group
+        )
+        self._kill(1, [main, alt], NOW - timedelta(days=5))
+        self._kill(2, [other], NOW - timedelta(days=200))
+        EveCharacterKillmailAttacker.objects.update(ship_type_id=panther.id)
+        characters = [main, alt, other]
+        kills = RecentKills([c.character_id for c in characters], now=NOW)
+        self.assertEqual(
+            {"mining": 0, "capitals": 1, "black_ops": 1},
+            activity_pilots(characters, kills),
         )
 
     def test_member_facts_weekly_last_fleet_and_top_hull(self):
@@ -424,6 +544,23 @@ class CorporationAboutTestCase(TestCase):
                 },
             )
         return character
+
+    def _status(self, user, status):
+        # In bulk: a status saved alone syncs groups to Discord.
+        UserCommunityStatus.objects.bulk_create(
+            [UserCommunityStatus(user=user, status=status)]
+        )
+
+    def _active_pilots(self, count):
+        """Mains of Active members who joined long ago."""
+        mains = []
+        for index in range(count):
+            user = self._user(f"active{index}")
+            self._status(user=user, status="active")
+            main = self._character(600 + index, f"Active {index}", user, True)
+            self._stint(main, NOW - timedelta(days=500))
+            mains.append(main)
+        return mains
 
     def _stint(self, character, start):
         self.history_id += 1

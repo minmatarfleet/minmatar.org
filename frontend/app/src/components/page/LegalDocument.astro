@@ -14,6 +14,8 @@ interface Props {
     page_description: string
     html: string
     current: 'privacy' | 'terms'
+    /** The id of a section (section-N) whose first list the default slot follows, such as a setting the section describes. */
+    slot_after_list_in?: string
 }
 
 const {
@@ -21,6 +23,7 @@ const {
     page_description,
     html,
     current,
+    slot_after_list_in,
 } = Astro.props
 
 const { t, translatePath } = i18n(Astro.url)
@@ -35,6 +38,19 @@ const html_with_ids = html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (heading, att
     toc.push({ id, html: inner })
     return existing ? heading : `<h2${attrs} id="${id}">${inner}</h2>`
 })
+
+// Where the slot goes: after the first list of the named section. With no
+// such section, all the prose comes first and the slot follows it.
+function split_after_list(document_html: string, section_id: string | undefined): [string, string] {
+    if (!section_id) return [document_html, '']
+    const heading = document_html.indexOf(`id="${section_id}"`)
+    if (heading === -1) return [document_html, '']
+    const list_end = document_html.indexOf('</ul>', heading)
+    if (list_end === -1) return [document_html, '']
+    const cut = list_end + '</ul>'.length
+    return [document_html.slice(0, cut), document_html.slice(cut)]
+}
+const [prose_before, prose_after] = split_after_list(html_with_ids, slot_after_list_in)
 
 const privacy_href = translatePath('/legal/privacy/')
 const terms_href = translatePath('/legal/terms/')
@@ -104,7 +120,9 @@ function legal_nav_current(page: 'privacy' | 'terms'): 'page' | undefined {
             </Wrapper>
 
             <TextBox>
-                <div class="[ prose legal-prose ]" set:html={html_with_ids} />
+                <div class="[ prose legal-prose ]" set:html={prose_before} />
+                <slot />
+                {prose_after && <div class="[ prose legal-prose ]" set:html={prose_after} />}
             </TextBox>
         </Flexblock>
     </PageLanding>

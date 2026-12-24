@@ -12,7 +12,7 @@ Redis is an accelerator, not a dependency. `cache_get`, `cache_set`, `cache_add`
 
 ```python
 STATS = CachedRollup(
-    key="corporation_profile_stats:v3:{corporation_id}",
+    key="corporation_profile_stats:v6:{corporation_id}",
     ttl=6 * 60 * 60,
     lock_key="corporation_profile_stats:refreshing:{corporation_id}",
     lock_ttl=10 * 60,
@@ -37,13 +37,18 @@ Users today:
 | Tribe group Activity tab | `tribes/helpers/showcase.py` | queue | `warm_tribe_group_showcases`, twice an hour |
 | Inferred monthly sales and volume | `market/helpers/inferred_sales_monthly.py`, `market/helpers/inferred_sales_monthly_volume.py` | compute | On request |
 | Corporation timezone pilots (logo row order) | `eveonline/helpers/corporations/prime_timezones.py` | compute | On request |
+| Corporation quiz candidates | `recruitment/quiz_corporations.py` | compute, 5 minutes | On request |
 | Market endpoint responses | `market/endpoints/cache.py` | compute | On request |
 | Build planner profit | `industry/helpers/build_profit.py` | compute, 5 minutes | On request |
 | Build planner decryptors | `industry/helpers/build_profit.py` | compute, 5 minutes | On request, from the Invention tab |
 | Build planner refiners | `industry/helpers/build_profit.py` | compute, 5 minutes | On request, from the Refining tab and the header's hint |
+| Materials of an order's ship | `industry/helpers/order_supply.py` | compute, 24 hours | On request, from an order's Coordinators tab |
 | Build planner batch sizes | `industry/helpers/build_profit.py` | compute, 5 minutes | On request, from the header's hint |
 | Ships worth building | `industry/helpers/build_ideas.py` | queue | `refresh_build_ideas_task`, every hour |
 | What to restock in Amamake (items and contracts) | `market/helpers/restock.py` | compute, 5 minutes | On request |
+| Market seeding: items and fits | `market/helpers/seeding/items.py`, `fits.py` | compute, 5 minutes | On request |
+| Market seeding: the live report (30 full days) | `market/helpers/seeding/report.py` | compute, 1 hour | On request |
+| Buyback wallet balance and 30-day turnover | `buyback/helpers/stock_stats.py` | compute, 5 minutes | On request |
 
 ## Conventions
 

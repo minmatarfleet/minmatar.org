@@ -1,0 +1,65 @@
+---
+/** The groups a search found, each with where we stand. */
+import type { IntelStandingResult } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    results:    IntelStandingResult[];
+    query:      string;
+}
+
+const { results, query } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { standing_group_path } from '@helpers/intel_standings'
+---
+
+{query.length >= 3 &&
+    <div class="[ standing-find__results ]">
+        {results.length === 0 && <p>{t('intel.standings.find_nothing')}</p>}
+        {results.map((group) => (
+            <a href={translatePath(standing_group_path(group.kind, group.id))}>
+                <img src={intel_entity_image(group.kind, group.id, 64)} alt="" width="32" height="32" />
+                <strong>{group.name}</strong>
+                <small>{group.standing ? t(t_key('intel.standings.standing.', group.standing)) : t('intel.standings.find_unsaved')}</small>
+            </a>
+        ))}
+    </div>
+}
+
+<style lang="scss">
+    .standing-find__results {
+        position: absolute;
+        z-index: 1;
+        inset: 100% 0 auto;
+        max-height: 60vh;
+        overflow-y: auto;
+        border: 1px solid var(--border-color);
+        background: var(--component-background);
+
+        p {
+            margin: 0;
+            padding: var(--space-xs);
+            font-size: var(--step--1);
+        }
+
+        a {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding: var(--space-2xs) var(--space-xs);
+            color: var(--highlight);
+            text-decoration: none;
+
+            &:is(:hover, :focus-visible) { background: var(--neutral-800); }
+        }
+
+        small {
+            flex: none;
+            margin-left: auto;
+            color: var(--neutral-400);
+        }
+    }
+</style>

@@ -1,0 +1,99 @@
+---
+/**
+ * What a pilot can do with one ship of an order: claim it, contract or revert
+ * their delivery, find blueprints, open the planner. The Actions menu on a
+ * desktop, buttons in the opened row on a phone (#3817).
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { OrderClaimCharacters, RootSingleItem } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    order_id:               number;
+    item:                   RootSingleItem;
+    user_assignment?:       RootSingleItem['assignments'][number];
+    claim_character_id:     number;
+    claim_disabled_reason:  string | null;
+    dock_characters:        OrderClaimCharacters['characters'] | null;
+    deliver_to?:            string | null;
+    swap_target_id:         string;
+    claim_render:           'order_item' | 'breakdown';
+    /** The phone's row draws a second set: keeps its field ids apart. */
+    phone?:                 boolean;
+}
+
+const {
+    order_id, item, user_assignment, claim_character_id, claim_disabled_reason,
+    dock_characters, deliver_to, swap_target_id, claim_render, phone = false,
+} = Astro.props
+
+import { query_string } from '@helpers/string'
+
+const REVERT_URL = user_assignment && `${translatePath('/partials/order_item_component')}?${query_string({
+    order_id,
+    item_id: item.id,
+    assignment_id: user_assignment.id,
+    delivery: false,
+    ...(claim_render === 'breakdown' ? { render: 'breakdown' } : {}),
+})}`
+
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import ButtonClaimOrder from '@components/blocks/ButtonClaimOrder.astro'
+import ButtonFindBlueprint from '@components/blocks/ButtonFindBlueprint.astro'
+---
+
+{(item.unassigned_quantity > 0 || user_assignment) && (claim_disabled_reason ?
+    <span class="[ block w-full ]" data-tippy-content={claim_disabled_reason}>
+        <ActionMenuItem variant="success" disabled>{t('claim')}</ActionMenuItem>
+    </span>
+    :
+    <div class:list={['[ action-menu-item-host ]', { 'action-menu-item-host--success': !user_assignment }]}>
+        <ButtonClaimOrder
+            styless={true}
+            target_id={swap_target_id}
+            reclaim={Boolean(user_assignment)}
+            order_id={order_id}
+            claimed={user_assignment?.quantity ?? 0}
+            item={item}
+            character_id={user_assignment?.character_id ?? claim_character_id}
+            characters={dock_characters}
+            deliver_to={deliver_to}
+            has_blueprints={user_assignment?.has_blueprints ?? false}
+            render={claim_render}
+            id_prefix={phone ? 'phone-' : ''}
+        />
+    </div>
+)}
+
+{user_assignment && (user_assignment.delivered_at ?
+    <ActionMenuItem
+        confirm_label={t('confirm')}
+        hx-patch={REVERT_URL}
+        hx-target={`#${swap_target_id}`}
+        hx-indicator=".loader"
+        hx-swap="outerHTML transition:true"
+        x-on:click="$el.setAttribute('disabled','')"
+    >
+        {t('revert_delivery')}
+    </ActionMenuItem>
+    :
+    <ActionMenuItem
+        variant="success"
+        href={translatePath(`/industry/orders/contract?${query_string({
+            order_id,
+            item_id: item.id,
+            assignment_id: user_assignment.id,
+        })}`)}
+    >
+        {t('delivery_contract')}
+    </ActionMenuItem>
+)}
+
+<div class="[ action-menu-item-host ]">
+    <ButtonFindBlueprint styless={true} item_name={item.eve_type_name} />
+</div>
+
+<ActionMenuItem href={translatePath(`/industry/orders/planner?${query_string({ order_id, item_id: item.id })}`)}>
+    {t('planner')}
+</ActionMenuItem>

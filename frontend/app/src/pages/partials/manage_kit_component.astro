@@ -104,7 +104,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             legend={t('manage.kit.demo_views')}
             views={[
                 { value: 'all', label: t('manage.kit.demo_all'), count: searched.length },
-                ...groups.map((group) => ({ value: group, label: t(t_key('manage.group_', group)), count: searched.filter((s) => s.group === group).length })),
+                ...groups.map((group) => ({ value: group, label: t(t_key('admin.area_', group)), count: searched.filter((s) => s.group === group).length })),
             ]}
             attention={[{ value: 'waiting', label: t('manage.waiting'), count: searched.filter((s) => waiting.has(s.key)).length, tone: 'warn' }]}
         >
@@ -132,7 +132,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         </span>
                                     </StylessButton>
                                 </td>
-                                <td class="[ is-wide ]">{t(t_key('manage.group_', screen.group))}</td>
+                                <td class="[ is-wide ]">{t(t_key('admin.area_', screen.group))}</td>
                                 <td class:list={['num', { 'manage-warn': waiting.has(screen.key) }]}>{waiting.get(screen.key)?.count ?? 0}</td>
                             </ExpandRow>
                         ))}
@@ -157,7 +157,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <RowSwapFrame>
                 <ExpandRow id={`kit-row-${row_screen.key}`} colspan={COLUMNS.length + 1} label={label_of(row_screen.key)} dim={true}>
                     <td><span class="[ manage-who__name ]">{label_of(row_screen.key)}</span></td>
-                    <td class="[ is-wide ]">{t(t_key('manage.group_', row_screen.group))}</td>
+                    <td class="[ is-wide ]">{t(t_key('admin.area_', row_screen.group))}</td>
                     <td class="num"><span class="[ manage-saved ]">{t('manage.kit.demo_removed')}</span></td>
                     <p slot="detail" class="[ manage-muted ]">{t('manage.kit.demo_removed')}</p>
                 </ExpandRow>

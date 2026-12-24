@@ -1,0 +1,348 @@
+/**
+ * An industry order's tabs (#3817). Here, not in the components: htmx swaps
+ * them in, and a partial's own <style> never reaches the page.
+ */
+.order-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+}
+
+.order-header__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-m);
+    margin: 0;
+    font-size: var(--step--1);
+
+    dt {
+        color: var(--foreground);
+        font-weight: 400;
+    }
+
+    dd {
+        margin: 0;
+        font-weight: 600;
+    }
+
+    dd small {
+        display: block;
+    }
+}
+
+.order-row {
+    padding-block: var(--space-2xs);
+    margin-block-start: 0;
+}
+
+.order-row__wide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(4rem, 10rem) 4ch auto;
+    align-items: center;
+    gap: var(--space-s);
+
+    .order-row__menu {
+        background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+        border: solid 1px var(--neutral-700);
+    }
+}
+
+.order-row__producers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3xs);
+}
+
+.order-row__percent {
+    text-align: right;
+}
+
+.order-row__phone {
+    display: none;
+}
+
+@media (max-width: 48rem) {
+    .order-row {
+        padding-block: var(--space-s);
+        border-block-end: 1px solid var(--border-color);
+    }
+
+    .order-row__wide {
+        display: none;
+    }
+
+    .order-row__phone {
+        --order-row-indent: calc(1rem + 32px + 2 * var(--space-2xs));
+
+        display: block;
+    }
+
+    .order-row__phone .order-row__toggle {
+        display: grid;
+        grid-template-columns: 1rem 32px minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-2xs);
+        width: 100%;
+        min-height: 44px;
+        text-align: start;
+
+        > svg {
+            width: 1rem;
+            transform: rotate(-90deg);
+            transition: transform var(--fast-transition);
+        }
+
+        &[aria-expanded='true'] > svg {
+            transform: none;
+        }
+    }
+
+    .order-row__lines {
+        display: grid;
+    }
+
+    .order-row__phone .order-row__producers {
+        padding-inline-start: var(--order-row-indent);
+        padding-block-start: var(--space-3xs);
+    }
+
+    .order-row__actions {
+        padding-inline-start: var(--order-row-indent);
+
+        > * {
+            display: block;
+            margin-block-start: var(--space-2xs);
+        }
+
+        > a.action-menu-item {
+            margin-block-start: var(--space-2xs);
+        }
+
+        .action-menu-item-host > .flex {
+            display: block;
+        }
+
+        /* Doubled class: beats the scoped reset of the plain buttons inside. */
+        &.order-row__actions :is(button, a) {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 44px;
+            padding: var(--space-3xs) var(--space-s);
+            background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            border: solid 1px var(--neutral-700);
+            color: var(--highlight);
+            font-family: var(--button-font);
+            font-size: var(--step--1);
+            font-weight: 600;
+            text-decoration: none;
+
+            &[disabled] {
+                color: var(--faded);
+            }
+        }
+    }
+}
+
+.order-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-s);
+
+    & + & {
+        margin-block-start: var(--space-m);
+    }
+
+    @media (max-width: 64rem) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.order-cards--lp {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+
+    @media (max-width: 48rem) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.order-cards__note,
+.order-card__note {
+    margin: 0 0 var(--space-s);
+    color: var(--faded);
+    font-size: var(--step--1);
+}
+
+.order-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    min-width: 0;
+    padding: var(--space-s);
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
+
+    .order-card__note {
+        margin: 0;
+    }
+}
+
+.order-card__title {
+    font-size: var(--step-1);
+}
+
+.order-card__figure {
+    font-size: var(--step-2);
+}
+
+.order-card .order-card__description {
+    margin: 0;
+    font-size: var(--step--1);
+    line-height: 1.4;
+}
+
+.order-card__lp {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-s);
+}
+
+.order-card__rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.order-card__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-height: 44px;
+    padding-block: var(--space-3xs);
+    border-block-start: 1px solid var(--border-color);
+    font-size: var(--step--1);
+
+    /* The picture keeps its size, also while it loads. */
+    > :first-child {
+        flex: 0 0 32px;
+        overflow: hidden;
+    }
+}
+
+.order-card__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--highlight);
+}
+
+.order-card__people {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3xs);
+}
+
+.order-card__need {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: var(--space-3xs) var(--space-2xs);
+
+    .order-bar {
+        grid-column: 1 / -1;
+    }
+}
+
+.order-card__foot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    margin-block-start: auto;
+}
+
+.order-card .order-card__foot .order-card__actions {
+    display: flex;
+    gap: var(--space-2xs);
+
+    > * {
+        flex: 1 1 auto;
+    }
+
+    button,
+    a {
+        width: 100%;
+    }
+
+    /* Doubled class and [data-size]: beats the button's own size, so two fit on one line. */
+    &.order-card__actions :is(button, a)[data-size] {
+        padding-inline: var(--space-2xs);
+        white-space: nowrap;
+    }
+}
+
+.order-bar {
+    block-size: 3px;
+    background: var(--neutral-700);
+
+    > span {
+        display: block;
+        block-size: 100%;
+        background: var(--fleet-yellow);
+    }
+}
+
+.order-lp-form {
+    display: grid;
+    gap: var(--space-s);
+
+    label {
+        color: var(--foreground);
+        font-size: var(--step--1);
+        font-weight: 600;
+    }
+}
+
+.order-settings {
+    display: grid;
+    gap: var(--space-m);
+    justify-items: start;
+    max-width: 48rem;
+}
+
+.order-settings__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--space-s);
+    width: 100%;
+    padding-block-end: var(--space-m);
+    border-block-end: 1px solid var(--border-color);
+
+    > button {
+        justify-self: end;
+    }
+
+    @media (max-width: 48rem) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > button {
+            justify-self: stretch;
+        }
+    }
+}
+
+.order-settings__field {
+    display: grid;
+    gap: var(--space-3xs);
+    font-size: var(--step--1);
+}
+
+.order-settings__status {
+    grid-column: 1 / -1;
+}

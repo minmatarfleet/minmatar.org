@@ -1,0 +1,191 @@
+"""The corporation quiz's matching rule (#3838).
+
+Four answers and what each corporation looks like go in; one corporation, a
+line per answer and up to two others come out. Nothing here reads the
+database: ``quiz_corporations`` loads the corporations.
+See docs/applications/corporation-quiz.md.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+SMALL_GANGS = "small_gangs"
+BIG_FLEETS = "big_fleets"
+BLACK_OPS = "black_ops"
+CAPITALS = "capitals"
+MINING = "mining"
+EVERYTHING = "everything"
+
+NEW_TO_EVE = "new_to_eve"
+NEW_TO_PVP = "new_to_pvp"
+EXPERIENCED = "experienced"
+
+SMALL = "small"
+BIG = "big"
+EITHER = "either"
+
+# Points for an answer that fits. The most points come first.
+EXPERIENCE_POINTS = 5
+ACTIVITY_POINTS = 4
+REGION_POINTS = 3
+SIZE_POINTS = 1
+
+# Percent of the corporation's kills in fights of that size.
+KILL_SHARES = {SMALL_GANGS: 45, BIG_FLEETS: 50}
+# Black ops, capitals and mining: this many pilots, and one in four.
+MIN_ACTIVITY_PILOTS = 3
+ACTIVITY_PILOTS_ONE_IN = 4
+BIG_FROM_PILOTS = 40
+
+MAX_OTHERS = 2
+
+NEED_KILLS = "kills"
+NEED_SKILL_POINTS = "skill_points"
+NEED_SHIPS = "ships"
+
+REASON_NEED = "need"
+REASON_AFTER_ACADEMY = "after_academy"
+REASON_REGION = "region"
+REASON_ALSO_FITS = "also_fits"
+
+
+@dataclass(frozen=True)
+class Answers:
+    activity: str
+    region: str
+    experience: str
+    size: str
+
+
+@dataclass(frozen=True)
+class Need:
+    """The required rule that stops a pilot who is new to PvP."""
+
+    kind: str
+    amount: int | None = None
+
+
+@dataclass(frozen=True)
+class Candidate:
+    corporation_id: int
+    name: str
+    academy: bool = False
+    # Everyone in it, alts folded; None until its stats are computed.
+    pilots: int | None = None
+    # SMALL_GANGS / BIG_FLEETS -> percent of kills.
+    kill_shares: dict[str, int] = field(default_factory=dict)
+    # BLACK_OPS / CAPITALS / MINING -> pilots who do it.
+    activity_pilots: dict[str, int] = field(default_factory=dict)
+    regions: list[str] = field(default_factory=list)
+    region_pilots: dict[str, int] = field(default_factory=dict)
+    need: Need | None = None
+    # Its own few words for new pilots; may be empty.
+    new_pilots: str = ""
+
+    def activity_measure(self, activity: str) -> int:
+        """Percent of kills, or pilots who do it: how much it does this."""
+        if activity in KILL_SHARES:
+            return self.kill_shares.get(activity, 0)
+        return self.activity_pilots.get(activity, 0)
+
+    def fits_activity(self, activity: str) -> bool:
+        if activity == EVERYTHING:
+            return True
+        measure = self.activity_measure(activity)
+        if activity in KILL_SHARES:
+            return measure >= KILL_SHARES[activity]
+        return (
+            measure >= MIN_ACTIVITY_PILOTS
+            and measure * ACTIVITY_PILOTS_ONE_IN >= (self.pilots or 0)
+        )
+
+    def fits_region(self, region: str) -> bool:
+        return region in self.regions
+
+    def fits_experience(self, experience: str) -> bool:
+        if experience == NEW_TO_EVE:
+            return self.academy
+        if self.academy:
+            return False
+        return experience == EXPERIENCED or self.need is None
+
+    def fits_size(self, size: str) -> bool:
+        if size == EITHER:
+            return True
+        if self.pilots is None:
+            return False
+        return (self.pilots >= BIG_FROM_PILOTS) == (size == BIG)
+
+    def points(self, answers: Answers) -> int:
+        return (
+            EXPERIENCE_POINTS * self.fits_experience(answers.experience)
+            + ACTIVITY_POINTS * self.fits_activity(answers.activity)
+            + REGION_POINTS * self.fits_region(answers.region)
+            + SIZE_POINTS * self.fits_size(answers.size)
+        )
+
+
+@dataclass(frozen=True)
+class Other:
+    candidate: Candidate
+    reason: str
+
+
+@dataclass(frozen=True)
+class Match:
+    best: Candidate
+    # What they want to do and when they play both fit.
+    fits: bool
+    others: list[Other]
+
+
+def _ranked(candidates: list[Candidate], answers: Answers) -> list[Candidate]:
+    """Most points first. A tie goes to the corporation that does more of
+    what they want, then to the one with more pilots when they play."""
+    return sorted(
+        candidates,
+        key=lambda c: (
+            -c.points(answers),
+            -c.activity_measure(answers.activity),
+            -c.region_pilots.get(answers.region, 0),
+            c.name,
+        ),
+    )
+
+
+def _reason(other: Candidate, best: Candidate, answers: Answers) -> str:
+    if answers.experience != EXPERIENCED and other.need:
+        return REASON_NEED
+    if best.academy:
+        return REASON_AFTER_ACADEMY
+    if not best.fits_region(answers.region) or not other.fits_activity(
+        answers.activity
+    ):
+        return REASON_REGION
+    return REASON_ALSO_FITS
+
+
+def match(candidates: list[Candidate], answers: Answers) -> Match | None:
+    """None when there is no corporation to offer."""
+    academy = next((c for c in candidates if c.academy), None)
+    # The Academy is only for pilots new to EVE, and always their answer.
+    rest = [c for c in candidates if not c.academy]
+    ranked_as = answers
+    if answers.experience == NEW_TO_EVE:
+        # Where they could go next, or first when the Academy is closed.
+        ranked_as = replace(answers, experience=NEW_TO_PVP)
+    ranked = _ranked(rest, ranked_as)
+    if answers.experience == NEW_TO_EVE and academy:
+        best = academy
+    elif ranked:
+        best = ranked.pop(0)
+    else:
+        return None
+    others = [c for c in ranked if c.fits_region(answers.region)][:MAX_OTHERS]
+    return Match(
+        best=best,
+        fits=best.fits_activity(answers.activity)
+        and best.fits_region(answers.region),
+        others=[Other(c, _reason(c, best, answers)) for c in others],
+    )

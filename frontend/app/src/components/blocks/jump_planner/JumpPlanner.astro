@@ -1,0 +1,419 @@
+---
+/**
+ * The jump planner (docs/universe/jump-planner.md): the ship, where to and
+ * when, the plans, the map and the stops. Every change asks
+ * `jump_planner_component` for the whole block again, because one stop moves
+ * every timer after it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { opens_modal } from '@helpers/fleet_coming'
+import {
+    JUMP_PLANNER_ID,
+    JUMP_PLANNER_PATH,
+    eve_clock,
+    format_minutes,
+    format_red,
+    jump_query,
+    plan_label,
+    type JumpPage,
+} from '@helpers/jump_planner'
+
+interface Props {
+    page: JumpPage;
+}
+
+const { choice, ships, route, failed = '' } = Astro.props.page
+const owned = ships.owned.find(ship =>
+    ship.type_id === choice.ship && ship.character_id === choice.pilot
+    && (!choice.from || !ship.system || ship.system.system_id === choice.from))
+const final_stop = route?.stops.at(-1)
+const problem = route?.problem
+    ? t(`jump_planner.problem.${route.problem}`)
+        .replaceAll('~SYSTEM', route.destination?.system_name ?? '')
+        .replace('~RANGE', String(route.range_ly))
+    : ''
+const no_keepstar = !!route?.needs_keepstar && final_stop?.dock === 'nowhere'
+
+// Attributes of a control that plans again. The form around it says everything else.
+const live = {
+    'hx-get':     translatePath('/partials/jump_planner_component/'),
+    'hx-include': 'closest form',
+    'hx-target':  `#${JUMP_PLANNER_ID}`,
+    'hx-swap':    'outerHTML',
+    'hx-sync':    `#${JUMP_PLANNER_ID}:replace`,
+}
+const FATIGUE_LINK = `${translatePath('/redirects/add_character_init')}?with=Desktop&redirect=${encodeURIComponent(translatePath(JUMP_PLANNER_PATH))}`
+const fatigue_text = !route || route.fatigue.minutes === 0 ? (route?.fatigue.source === 'unknown' ? '' : t('jump_planner.none')) : format_minutes(route.fatigue.minutes)
+
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
+import JumpAsk from '@components/blocks/jump_planner/JumpAsk.astro'
+import JumpMap from '@components/blocks/jump_planner/JumpMap.astro'
+import JumpShipMenu from '@components/blocks/jump_planner/JumpShipMenu.astro'
+import JumpStops from '@components/blocks/jump_planner/JumpStops.astro'
+import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
+---
+
+<div id={JUMP_PLANNER_ID} class="[ jump-planner ]" x-data={`{ open: ${choice.open} }`}>
+    {!route ?
+        <JumpTryOn others={ships.others} owns_one={ships.owned.length > 0} />
+        :
+        <>
+            <div class="[ jump-planner__top ]">
+                <ComponentBlock padding_block="0" padding_inline="0" class="[ jump-planner__panel ]">
+                    <JumpShipMenu ship={route.ship} owned={owned} ships={ships.owned} />
+
+                    {route.stuck ?
+                        <div class="[ jump-planner__stuck ]">
+                            <h2>{t('jump_planner.stuck.title').replace('~SYSTEM', route.origin?.system_name ?? '')}</h2>
+                            <p>{t('jump_planner.stuck.hint').replace('~SYSTEM', route.origin?.system_name ?? '')}</p>
+                            {route.watching_undock ?
+                                <p role="status">{t('jump_planner.stuck.watching')}</p>
+                                :
+                                <form
+                                    hx-post={`${translatePath('/partials/jump_planner_component/')}?${jump_query({ ...choice, from: route.origin?.system_id ?? 0 })}`}
+                                    hx-target={`#${JUMP_PLANNER_ID}`}
+                                    hx-swap="outerHTML"
+                                    hx-disabled-elt="find button"
+                                >
+                                    <input type="hidden" name="action" value="watch" />
+                                    <Button type="submit" color="fleet-red" size="sm" class="[ w-full ]">{t('jump_planner.stuck.watch')}</Button>
+                                </form>
+                            }
+                        </div>
+                        :
+                        <form class="[ jump-planner__form ]" action={translatePath(JUMP_PLANNER_PATH)}>
+                            <input type="hidden" name="ship" value={choice.ship} />
+                            {choice.pilot > 0 && <input type="hidden" name="pilot" value={choice.pilot} />}
+                            {choice.stops.length > 0 && <input type="hidden" name="stops" value={choice.stops.join(',')} />}
+                            <input type="hidden" name="open" value={choice.open} x-bind:value="open" />
+
+                            {/* Another end of the route: the stops picked for the old one don't count. */}
+                            {owned?.system ?
+                                <input type="hidden" name="from" value={owned.system.system_id} />
+                                :
+                                <div {...live} hx-trigger="combobox:select" hx-params="not stops,open">
+                                    <SolarSystemSearch
+                                        name="from"
+                                        label={t('jump_planner.from')}
+                                        placeholder={t('jump_planner.pick_system')}
+                                        wormholes={false}
+                                        allow_clear={false}
+                                        selected={route.origin}
+                                    />
+                                </div>
+                            }
+                            <div {...live} hx-trigger="combobox:select" hx-params="not stops,open">
+                                <SolarSystemSearch
+                                    name="to"
+                                    label={t('jump_planner.to')}
+                                    placeholder={t('jump_planner.pick_system')}
+                                    wormholes={false}
+                                    allow_clear={false}
+                                    selected={route.destination}
+                                />
+                            </div>
+                            <div class="[ jump-planner__when ]">
+                                <label>
+                                    {t('jump_planner.leaving')}
+                                    {/* Text: a time field shows 7:20 PM to half our pilots, and EVE time is 24 hours. */}
+                                    <Input id="jump-at" type="text" name="at" size="sm" autocomplete="off" maxlength="5" placeholder="19:20" value={eve_clock(route.leaving)} {...live} hx-trigger="change" />
+                                </label>
+                                <label>
+                                    {t('jump_planner.fatigue')}
+                                    <Input
+                                        id="jump-fatigue"
+                                        size="sm"
+                                        type="text"
+                                        name="fatigue"
+                                        autocomplete="off"
+                                        value={fatigue_text}
+                                        placeholder="0:00"
+                                        aria-describedby={route.fatigue.source === 'unknown' ? 'jump-fatigue-hint' : undefined}
+                                        {...live}
+                                        hx-trigger="change"
+                                    />
+                                </label>
+                                {route.fatigue.source === 'eve' && <input type="hidden" name="fatigue_eve" value={fatigue_text} />}
+                            </div>
+                            {route.fatigue.source === 'unknown' && choice.pilot > 0 &&
+                                <div id="jump-fatigue-hint" class="[ jump-planner__hint ]">
+                                    <span>{t('jump_planner.cant_see_fatigue')}</span>
+                                    <a href={FATIGUE_LINK}>{t('jump_planner.read_fatigue')}</a>
+                                </div>
+                            }
+                            {problem && <p class="[ jump-planner__problem ]" role="alert">{problem}</p>}
+                            {no_keepstar &&
+                                <p class="[ jump-planner__problem ]">
+                                    {t('jump_planner.no_keepstar').replace('~SYSTEM', final_stop?.system_name ?? '').replace('~SHIP', route.ship.type_name)}
+                                </p>
+                            }
+
+                            {route.plans.length > 0 &&
+                                <fieldset class="[ jump-plans ]">
+                                    <legend class="[ visually-hidden ]">{t('jump_planner.plans')}</legend>
+                                    <div class="[ jump-plans__head ]" aria-hidden="true">
+                                        <span></span>
+                                        <span>{t('jump_planner.takes')}</span>
+                                        <span>{t('jump_planner.last_red')}</span>
+                                        <span>{t('jump_planner.fatigue_after')}</span>
+                                    </div>
+                                    {route.plans.map((plan) =>
+                                        <div class:list={['[ jump-plans__row ]', { 'jump-plans__row--chosen': plan.key === route.plan && route.plans.length > 1 }]}>
+                                            {route.plans.length > 1 ?
+                                                <RadioCheckInput
+                                                    type="radio"
+                                                    bare={true}
+                                                    id={`jump-plan-${plan.key}`}
+                                                    name="plan"
+                                                    value={plan.key}
+                                                    checked={plan.key === route.plan}
+                                                    {...live}
+                                                    hx-trigger="change"
+                                                    >
+                                                    <span class="[ jump-plans__name ]">{plan_label(plan, route.stops.length, t)}</span>
+                                                </RadioCheckInput> :
+                                                <span>{plan_label(plan, route.stops.length, t)}</span>
+                                            }
+                                            <span><span class="[ visually-hidden ]">{t('jump_planner.takes')} </span>{format_minutes(plan.takes_minutes)}</span>
+                                            <span title={format_red(plan.last_red_seconds)}><span class="[ visually-hidden ]">{t('jump_planner.last_red')} </span>{format_minutes(Math.floor(plan.last_red_seconds / 60))}</span>
+                                            <span><span class="[ visually-hidden ]">{t('jump_planner.fatigue_after')} </span>{format_minutes(plan.fatigue_minutes)}</span>
+                                        </div>
+                                    )}
+                                </fieldset>
+                            }
+                            {route.assumed_skills && <p class="[ jump-planner__hint ]">{t('jump_planner.assumed_skills')}</p>}
+                        </form>
+                    }
+                    {(failed || (route.can_ask && route.stops.length > 0) || route.ask || route.other_ask) &&
+                        <div class="[ jump-planner__ask ]">
+                            {failed && <p class="[ jump-planner__problem ]" role="alert">{failed}</p>}
+                            <JumpAsk route={route} choice={choice} />
+                        </div>
+                    }
+                </ComponentBlock>
+
+                <JumpMap route={route} />
+            </div>
+
+            {route.stops.length > 0 && <JumpStops route={route} choice={choice} />}
+        </>
+    }
+
+    <div class="[ jump-planner__links ]">
+        <StylessButton type="button" class="[ jump-planner__how ]" {...opens_modal(translatePath('/partials/jump_cyno_pilots_component/'))}>{t('jump_planner.light.title')}</StylessButton>
+        <DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ jump-planner__how ]">
+            {t('jump_planner.how.title')}
+            <div slot="dialog" class="[ jump-how ]">
+                <h2>{t('jump_planner.how.title')}</h2>
+                <dl>
+                    {(['red', 'fatigue', 'dock', 'lost', 'cyno'] as const).map((topic) =>
+                        <div>
+                            <dt>{t(`jump_planner.how.${topic}_title`)}</dt>
+                            <dd>{t(`jump_planner.how.${topic}`)}</dd>
+                        </div>
+                    )}
+                </dl>
+            </div>
+        </DialogButton>
+    </div>
+</div>
+
+<style lang="scss">
+    .jump-planner {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-s);
+    }
+
+    .jump-planner__top {
+        display: grid;
+        grid-template-columns: minmax(20rem, 0.57fr) minmax(0, 1fr);
+        gap: var(--space-s);
+    }
+
+    .jump-planner :global(.jump-planner__panel) {
+        min-width: 0;
+    }
+
+    .jump-planner__form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+    }
+
+    .jump-planner__when {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-xs);
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+    }
+
+    .jump-planner__hint {
+        display: flex;
+        color: var(--faded);
+        justify-content: space-between;
+        gap: var(--space-s);
+        margin: 0;
+        font-size: var(--step--1);
+
+        a {
+            flex-shrink: 0;
+            text-decoration: underline;
+            color: var(--highlight);
+        }
+    }
+
+    .jump-planner__problem {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--fleet-red-text);
+    }
+
+    .jump-planner__stuck {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .jump-planner__ask {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: 0 var(--space-s) var(--space-s);
+    }
+
+    .jump-planner__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-m);
+    }
+
+    .jump-plans {
+        margin: var(--space-2xs) calc(var(--space-s) * -1) 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    .jump-plans__head,
+    .jump-plans__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, 4.2em);
+        align-items: center;
+        gap: var(--space-2xs);
+        padding: var(--space-2xs) var(--space-s);
+        font-size: var(--step--1);
+
+        > :nth-child(n + 2) {
+            text-align: end;
+            white-space: nowrap;
+        }
+    }
+
+    .jump-plans__head {
+        color: var(--faded);
+    }
+
+    .jump-plans__row {
+        position: relative;
+        color: var(--highlight);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .jump-plans__name {
+        display: grid;
+        grid-template-columns: 0.9em minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-2xs);
+
+        &::before {
+            content: '';
+            width: 0.9em;
+            height: 0.9em;
+            border: 2px solid var(--faded);
+            border-radius: 50%;
+        }
+
+        /* The whole row picks it. */
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            cursor: pointer;
+        }
+    }
+
+    :global(:checked) ~ .jump-plans__name::before {
+        border: 0.27em solid var(--fleet-yellow);
+    }
+
+    .jump-plans__row--chosen {
+        font-weight: bold;
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+    }
+
+    .jump-planner :global(.jump-planner__how) {
+        text-decoration: underline;
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+
+    .jump-how {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        dl {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-s);
+            margin: 0;
+        }
+
+        dt {
+            font-weight: bold;
+            color: var(--highlight);
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    @media (max-width: 62rem) {
+        .jump-planner__top {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        /* Room for the button that stays at the bottom. */
+        .jump-planner:has(:global(.jump-ask)) {
+            padding-bottom: var(--space-2xl);
+        }
+    }
+</style>

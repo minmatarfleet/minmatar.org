@@ -62,7 +62,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -862,7 +862,17 @@ def plan(
                 Check(
                     "rust-browser",
                     app,
-                    [["bash", "-c", RUST_BROWSER]],
+                    [
+                        [
+                            "env",
+                            # --rust and --all play every story, as CI does.
+                            "RUST_STORIES="
+                            + ("" if rust or run_all else f"--changed={base}"),
+                            "bash",
+                            "-c",
+                            RUST_BROWSER,
+                        ]
+                    ],
                     "--rust" if rust else f"{len(stories)} story or component files",
                 )
             )
@@ -875,7 +885,7 @@ def plan(
                 "frontend/app",
                 [
                     *_node_ready("frontend/app"),
-                    ["npx", "playwright", "install", "chromium"],
+                    ["node", "testing/helpers/ensure_chromium.mjs"],
                     ["node", "testing/e2e/run.mjs"],
                 ],
                 "--e2e",
@@ -931,18 +941,22 @@ RUST_PATHS = (
     "frontend/app/src/components/",
 )
 
+# The checks that need Node alone. scripts/open_pull_request.py runs them.
+FRONTEND_CHECKS = {"frontend-tests", "frontend-types", "rust-browser"}
+
 RUST_BROWSER = """
 set -e
-npx playwright install chromium >/dev/null
+node testing/helpers/ensure_chromium.mjs >/dev/null
 npm run rust:build
-PORT=6017 npm run rust:serve-local > /tmp/ci_local_rust.log 2>&1 &
+# Not through npm: killing npm leaves the server running, and the next run then fails on its port.
+(export $(cat .env.BUILDONLY); PORT=6017 RUST_SERVE_PUBLIC=1 exec node rust/server.mjs) > /tmp/ci_local_rust.log 2>&1 &
 server=$!
 trap 'kill $server' EXIT
 for i in $(seq 1 90); do
   curl -fsS http://127.0.0.1:6017/rust/health > /dev/null && break
   sleep 2
 done
-npm run rust:test-browser -- http://127.0.0.1:6017/rust/
+npm run rust:test-browser -- http://127.0.0.1:6017/rust/ --retry $RUST_STORIES
 """
 
 # The same gate as .github/workflows/desktop.yml's "Version check".
@@ -1023,18 +1037,30 @@ def run_check(check: Check, log_dir: Path) -> Result:
     return Result(check, not failed, time.monotonic() - started, text, failed)
 
 
-def run(checks: list[Check], log_dir: Path) -> list[Result]:
-    """Run the checks side by side; a check named in `before` goes first."""
+def run(checks: list[Check], log_dir: Path, tree: str = "") -> list[Result]:
+    """Run the checks side by side; a check named in `before` goes first.
+
+    Each pass is recorded for `tree` as it ends, so a run cut off by a client's
+    time limit carries on where it stopped.
+    """
+
+    def record(result: Result) -> None:
+        if tree and result.ok:
+            _save_cache(tree, [result.check.cache_key])
+
     results: dict[str, Result] = {}
     first = [c for c in checks if not isinstance(c.before, str)]
     later = [c for c in checks if isinstance(c.before, str)]
     with ThreadPoolExecutor(max_workers=max(len(first), 1)) as pool:
         futures = {c.name: pool.submit(run_check, c, log_dir) for c in first}
-        for name, future in futures.items():
-            results[name] = future.result()
+        for future in as_completed(futures.values()):
+            result = future.result()
+            results[result.check.name] = result
+            record(result)
         for check in later:
             check.before = None
             results[check.name] = run_check(check, log_dir)
+            record(results[check.name])
     return [results[c.name] for c in checks]
 
 
@@ -1073,6 +1099,11 @@ def report(results: list[Result], log_dir: Path) -> str:
     return "\n".join(lines)
 
 
+def only_frontend(only: str | None) -> bool:
+    """Whether --only names website checks alone, which need no virtualenv."""
+    return bool(only) and set(only.split(",")) <= FRONTEND_CHECKS
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--base", default="origin/main")
@@ -1099,7 +1130,7 @@ def main(argv: list[str] | None = None) -> int:
         p.startswith("backend/") or _matches(p, BACKEND_READS) for p in changed
     )
     venvs = {}
-    if not args.list:
+    if not args.list and not only_frontend(args.only):
         if needs_backend or any(p.startswith("bot/") for p in changed):
             venvs["backend"] = pipenv_bin("backend")
         if args.all or any(p.startswith("bot/") for p in changed):
@@ -1153,8 +1184,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
     log_dir = _state_dir() / "logs"
-    results = run(checks, log_dir)
-    _save_cache(tree, [r.check.cache_key for r in results if r.ok])
+    results = run(checks, log_dir, tree)
     failed = [r for r in results if not r.ok]
     header = "failed" if failed else "passed"
     print(f"ci_local: {header} ({len(changed)} changed files)")

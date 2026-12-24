@@ -487,6 +487,15 @@ class DiscordChannel(models.Model):
             "applicant can see. Only one channel should have this enabled."
         ),
     )
+    receive_ship_haul_requests = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=(
+            "When enabled, capital pilots are asked here to carry ships "
+            "pilots want moved (the Freight page's Ships tab). Only one "
+            "channel should have this enabled."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -511,6 +520,10 @@ class DiscordChannel(models.Model):
             type(self).objects.filter(receive_recruiter_alerts=True).exclude(
                 pk=self.pk
             ).update(receive_recruiter_alerts=False)
+        if self.receive_ship_haul_requests:
+            type(self).objects.filter(receive_ship_haul_requests=True).exclude(
+                pk=self.pk
+            ).update(receive_ship_haul_requests=False)
 
     def __str__(self) -> str:
         return f"{self.name} ({self.get_channel_type_display()})"

@@ -3,8 +3,10 @@
 from typing import List
 
 from authentication import AuthBearer
-from groups.helpers.feature_access import can_use_feature
 from eveonline.endpoints.characters.schemas import CharacterAssetResponse
+from eveonline.helpers.corporations.permissions import (
+    can_view_character_assets,
+)
 from eveonline.models import EveCharacter, EveCharacterAsset
 
 PATH = "{int:character_id}/assets"
@@ -20,10 +22,7 @@ def get_assets_for_character_by_id(request, character_id: int):
     if not EveCharacter.objects.filter(character_id=character_id).exists():
         return 404, {"detail": "Character not found."}
     character = EveCharacter.objects.get(character_id=character_id)
-    if not (
-        can_use_feature(request.user, "characters.view_staff")
-        or (character.token and character.token.user == request.user)
-    ):
+    if not can_view_character_assets(request.user, character):
         return 403, {
             "detail": "You do not have permission to view this character."
         }

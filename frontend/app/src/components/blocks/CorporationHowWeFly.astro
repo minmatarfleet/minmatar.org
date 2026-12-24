@@ -1,0 +1,398 @@
+---
+/** How a corporation flies: its ships, a typical pilot's month, the size of its fights and the roles its pilots fill. */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { CorporationInfo } from '@dtypes/api.minmatar.org'
+import { percent_of, ranked_mix_rows } from '@helpers/corporations/about'
+import { get_type_render } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+import CorporationSection from '@components/blocks/CorporationSection.astro'
+import CorporationPhoneTabs from '@components/blocks/CorporationPhoneTabs.astro'
+
+interface Props {
+    corporation: CorporationInfo
+}
+
+const { corporation } = Astro.props
+
+const SHIPS_SHOWN = 6
+const ships = (corporation.about?.hulls ?? []).slice(0, SHIPS_SHOWN)
+
+// A figure of nothing says nothing, so a month without any is left out.
+const typical = corporation.about?.typical_month
+const metrics = typical
+    ? ([
+        { key: 'fleets', label: t('corporations.about.fleets') },
+        { key: 'kills', label: t('corporations.about.kills') },
+    ] as const).filter(({ key }) => typical[key] > 0).map(({ key, label }) => {
+        const peak = Math.max(1, ...typical.months.map((month) => month[key]))
+        return {
+            label,
+            value: typical[key],
+            months: typical.months.map((month) => ({
+                name: new Date(month.month).toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' }),
+                value: month[key],
+                share: month[key] / peak,
+            })),
+        }
+    })
+    : []
+
+const fight_label = (key: string) => {
+    switch (key) {
+        case 'small_gang': return t('corporations.about.fight_small_gang')
+        case 'fleet': return t('corporations.about.fight_fleet')
+        case 'solo': return t('corporations.about.fight_solo')
+        default: return key
+    }
+}
+const role_label = (key: string) => {
+    switch (key) {
+        case 'dps': return t('corporations.detail.ship_dps')
+        case 'logistics': return t('corporations.about.role_repair')
+        case 'support': return t('corporations.detail.ship_support')
+        case 'capital': return t('corporations.detail.ship_capital')
+        default: return key
+    }
+}
+
+const summary = corporation.public_summary
+// Each role is the share of pilots who flew it, so a pilot with several counts in each.
+const role_pilots = summary?.fleet_ships.pilots ?? 0
+const panels = [
+    {
+        title: t('corporations.about.fight_size'),
+        tab: t('corporations.about.kills_column'),
+        rows: ranked_mix_rows(summary?.kills.slices, ['small_gang', 'fleet', 'solo'])
+            .map((row) => ({ label: fight_label(row.key), percent: row.percent })),
+    },
+    {
+        title: t('corporations.about.ship_roles'),
+        tab: t('corporations.about.roles_tab'),
+        rows: role_pilots > 0
+            ? ranked_mix_rows(summary?.fleet_ships.slices, ['dps', 'support', 'capital', 'logistics'])
+                .map((row) => ({ label: role_label(row.key), percent: percent_of(row.count, role_pilots) }))
+            : [],
+    },
+].filter((panel) => panel.rows.length > 0)
+---
+
+{(ships.length > 0 || metrics.length > 0 || panels.length > 0) &&
+    <CorporationSection title={t('corporations.detail.how_we_fly')} caption={t('corporations.about.last_90_days_caption')}>
+        {ships.length > 0 &&
+            <XFadeScroll class="[ ships-row ]" below="48rem">
+                <ul class="[ ships ]" role="list">
+                    {ships.map((ship) =>
+                        <li class="[ ship ]">
+                            <img src={get_type_render(ship.type_id, 256)} alt="" width="256" height="256" loading="lazy" />
+                            <span class="[ ship-name ]" title={ship.name}>{ship.name}</span>
+                            <span class="[ ship-pilots ]">
+                                {(ship.pilots === 1 ? t('corporations.about.count_pilot') : t('corporations.about.count_pilots')).replace('~COUNT', String(ship.pilots))}
+                            </span>
+                        </li>
+                    )}
+                </ul>
+            </XFadeScroll>
+        }
+
+        {metrics.length > 0 &&
+            <section class="[ panel month ]">
+                <h3>{t('corporations.about.typical_month')}</h3>
+                <div class="[ metrics ]">
+                    {metrics.map((metric) =>
+                        <div class="[ metric ]">
+                            <p class="[ figure ]">
+                                <strong>{number_thousand_separator(metric.value, lang)}</strong>
+                                <span>{metric.label}</span>
+                            </p>
+                            <ol class="[ chart ]" role="list">
+                                {metric.months.map((month) =>
+                                    <li>
+                                        <span class="[ bar-value ]">{number_thousand_separator(month.value, lang)}</span>
+                                        <span class="[ bar ]" style={`--share: ${month.share.toFixed(3)}`}></span>
+                                        <span class="[ bar-month ]">{month.name}</span>
+                                    </li>
+                                )}
+                            </ol>
+                        </div>
+                    )}
+                </div>
+            </section>
+        }
+
+        {panels.length > 0 &&
+            <div class="[ mixes ]" x-data="{ shown: 0 }">
+                {panels.length > 1 &&
+                    <CorporationPhoneTabs labels={panels.map((panel) => panel.tab)} aria_label={t('corporations.detail.how_we_fly')} />
+                }
+                {panels.map((panel, index) =>
+                    <section
+                        class="[ panel mix ]"
+                        data-shown={index === 0 ? 'true' : 'false'}
+                        x-bind:data-shown={`shown === ${index} ? 'true' : 'false'`}
+                    >
+                        <h3>{panel.title}</h3>
+                        <ul role="list">
+                            {panel.rows.map((row) =>
+                                <li>
+                                    <span class="[ mix-line ]">
+                                        <span>{row.label}</span>
+                                        <strong>{row.percent}%</strong>
+                                    </span>
+                                    <span class="[ track ]" aria-hidden="true"><span style={`width: ${Math.max(row.percent, 1)}%`}></span></span>
+                                </li>
+                            )}
+                        </ul>
+                    </section>
+                )}
+            </div>
+        }
+    </CorporationSection>
+}
+
+<style lang="scss">
+    ul,
+    ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    h3 {
+        margin: 0;
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    .panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+        padding: var(--space-m);
+        background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .ships {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: var(--space-xs);
+    }
+
+    .ship {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding-block-end: var(--space-xs);
+        background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+
+        img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1;
+            object-fit: cover;
+        }
+    }
+
+    .ship-name,
+    .ship-pilots {
+        padding-inline: var(--space-2xs);
+    }
+
+    .ship-name {
+        margin-block-start: var(--space-2xs);
+        font-family: var(--heading-font);
+        font-size: var(--step--1);
+        line-height: 1.2;
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .ship-pilots {
+        font-size: var(--step--1);
+        color: var(--fleet-yellow);
+    }
+
+    .metrics {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+    }
+
+    .metric {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-m);
+
+        // The line falls where the panels under it part.
+        &:not(:last-child) {
+            padding-inline-end: calc(var(--space-m) + var(--space-xs) / 2);
+            border-inline-end: 1px solid var(--border-color-hover);
+        }
+
+        &:not(:first-child) {
+            padding-inline-start: calc(var(--space-m) + var(--space-xs) / 2);
+        }
+    }
+
+    .figure {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        color: var(--fleet-yellow);
+
+        strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-3);
+            font-weight: 500;
+            line-height: 1.1;
+            color: var(--highlight);
+        }
+    }
+
+    .chart {
+        --bar_height: 4.75rem;
+
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        flex: 0 1 11.25rem;
+
+        li {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            font-size: var(--step--2);
+        }
+    }
+
+    .bar {
+        width: 100%;
+        height: calc(var(--bar_height) * var(--share));
+        min-height: 1px;
+        background: var(--fleet-yellow);
+    }
+
+    .bar-value {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .bar-month {
+        margin-block-start: var(--space-3xs);
+        color: var(--faded);
+    }
+
+    .mixes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+        gap: var(--space-xs);
+
+        &:has(.mix + .mix) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .mix ul {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .mix-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: var(--step--1);
+        color: var(--highlight);
+
+        strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-weight: 500;
+        }
+    }
+
+    .track {
+        display: block;
+        height: 3px;
+        background: var(--border-color-hover);
+
+        span {
+            display: block;
+            height: 100%;
+            background: var(--fleet-yellow);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .panel {
+            padding: var(--space-xs);
+        }
+
+        // Slides sideways; the ship cut off at the edge says there are more.
+        .ships-row {
+            margin-inline-end: calc(-1 * var(--space-2xs));
+            scroll-snap-type: x proximity;
+            scrollbar-width: none;
+        }
+
+        .ships {
+            display: flex;
+        }
+
+        .ship {
+            flex: 0 0 44%;
+            scroll-snap-align: start;
+        }
+
+        .metric {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--space-2xs);
+
+            &:not(:last-child) {
+                padding-inline-end: var(--space-xs);
+            }
+
+            &:not(:first-child) {
+                padding-inline-start: var(--space-xs);
+            }
+        }
+
+        .chart {
+            --bar_height: 2.5rem;
+
+            flex-basis: auto;
+        }
+
+        .mixes,
+        .mixes:has(.mix + .mix) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+            background: var(--component-background);
+            border: 1px solid var(--border-color-hover);
+        }
+
+        .mix {
+            border: 0;
+        }
+
+        // The button above names it.
+        .mix:has(~ .mix) h3,
+        .mix ~ .mix h3 {
+            display: none;
+        }
+
+        .mix[data-shown='false'] {
+            display: none;
+        }
+    }
+</style>

@@ -227,6 +227,9 @@ class EveFleet(models.Model):
     aar_link = models.CharField(max_length=120, null=True)
     roam_report_url = models.CharField(max_length=255, null=True, blank=True)
 
+    # When the bot asked the fleet to share the fight, so it asks once.
+    share_asked_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
     # When the fleet was cancelled; the fleet board shows a cancelled fleet
@@ -1042,6 +1045,173 @@ class EveFleetAarImage(models.Model):
         return f"Screenshot {self.pk} on AAR {self.aar_id}"
 
 
+class EveFleetMedia(models.Model):
+    """A YouTube video or a screenshot a pilot shared from a fleet.
+
+    Everyone who can see the fleet sees it, and nobody approves it. A
+    screenshot shows once it is ``attached``; one never attached is swept
+    with the bucket's other orphans. See docs/fleets/share-the-fight.md.
+    """
+
+    class Kind(models.TextChoices):
+        VIDEO = "video", "Video"
+        SCREENSHOT = "screenshot", "Screenshot"
+
+    eve_fleet = models.ForeignKey(
+        EveFleet, on_delete=models.CASCADE, related_name="media"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="fleet_media"
+    )
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    # A video: its id on YouTube, and its title when it was shared.
+    video_id = models.CharField(max_length=11, blank=True, default="")
+    title = models.CharField(max_length=200, blank=True, default="")
+    # A screenshot: a JPEG in the private bucket.
+    object_key = models.CharField(max_length=200, blank=True, default="")
+    size_bytes = models.PositiveIntegerField(default=0)
+    attached = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["eve_fleet", "video_id"],
+                condition=~models.Q(video_id=""),
+                name="fleet_media_video_once",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.pk} of fleet {self.eve_fleet_id}"
+
+
+class EveFleetMediaRequest(models.Model):
+    """A pilot asked to be muted in, or removed from, a shared video."""
+
+    media = models.ForeignKey(
+        EveFleetMedia, on_delete=models.CASCADE, related_name="requests"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="fleet_media_requests"
+    )
+    note = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["media", "user"], name="fleet_media_request_once"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} asked about media {self.media_id}"
+
+
+class EveFleetScoutRequest(models.Model):
+    """A location or an alliance the FC asked Recon to watch for a fleet.
+
+    One scout holds it at a time; ``fleets.helpers.scouting`` has the rules.
+    """
+
+    eve_fleet = models.ForeignKey(
+        EveFleet, on_delete=models.CASCADE, related_name="scout_requests"
+    )
+    # Exactly one of the two is set.
+    solar_system_id = models.BigIntegerField(null=True, blank=True)
+    alliance_id = models.BigIntegerField(null=True, blank=True)
+    # The system's or the alliance's.
+    name = models.CharField(max_length=255)
+    # Why this system, shown only to pilots who may see it.
+    timer = models.ForeignKey(
+        "structures.EveStructureTimer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    structure = models.ForeignKey(
+        "structures.EveStructure",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    taken_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="scout_requests_taken",
+    )
+    # When it was taken or last reported on: the claim lapses a day later.
+    active_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["eve_fleet", "solar_system_id"],
+                name="fleet_scout_system_once",
+            ),
+            models.UniqueConstraint(
+                fields=["eve_fleet", "alliance_id"],
+                name="fleet_scout_alliance_once",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Scouting {self.name} for fleet {self.eve_fleet_id}"
+
+
+class EveFleetScoutReport(models.Model):
+    """What a scout saw: one Local list, counted when it was sent."""
+
+    request = models.ForeignKey(
+        EveFleetScoutRequest, on_delete=models.CASCADE, related_name="reports"
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="scout_reports",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Empty when a watched alliance was nowhere to be seen.
+    solar_system_id = models.BigIntegerField(null=True, blank=True)
+    system_name = models.CharField(max_length=255, blank=True, default="")
+    note = models.CharField(max_length=500, blank=True, default="")
+    pilots = models.PositiveIntegerField(default=0)
+    # False when ESI couldn't say who they are: only ``pilots`` counts then.
+    resolved = models.BooleanField(default=True)
+    hostile = models.PositiveIntegerField(default=0)
+    neutral = models.PositiveIntegerField(default=0)
+    friendly = models.PositiveIntegerField(default=0)
+    # The hostile groups, biggest first: [{kind, id, name, count}].
+    groups = models.JSONField(default=list, blank=True)
+    # Pilots of every alliance seen: {alliance id: count}.
+    alliances = models.JSONField(default=dict, blank=True)
+    # Every pilot: [{id, name, group, standing}]. Large, so lists defer it.
+    characters = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"Report {self.pk} on request {self.request_id}"
+
+
 class EveFleetInstanceMemberRole(models.Model):
     """
     Optional role assigned to a fleet instance member for critical fleet positions.
@@ -1561,6 +1731,10 @@ def close_fleet_cleanup(eve_fleet) -> None:
         from voice.leases import schedule_release
 
         schedule_release(eve_fleet)
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers.media_ask import queue_ask
+
+    queue_ask(eve_fleet)
     from fleets.helpers.esi_fittings import (  # pylint: disable=import-outside-toplevel
         cleanup_fleet_esi_fittings,
     )

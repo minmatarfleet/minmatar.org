@@ -51,6 +51,18 @@ describe('before_send', () => {
 	})
 })
 
+describe('headless browser', () => {
+	it('drops an event with the headless browser\'s own script in its stack', () => {
+		expect(before_send(error_from('<obscura:bootstrap>', 'https://my.minmatar.org/_astro/page.js'), CHROME)).toBeNull()
+		expect(before_send(error_from('https://my.minmatar.org/_astro/page.js', '<obscura:bootstrap>'), CHROME)).toBeNull()
+	})
+
+	it('keeps errors with other unnamed frames', () => {
+		const event = error_from('<anonymous>', 'https://my.minmatar.org/_astro/page.js')
+		expect(before_send(event, CHROME)).toBe(event)
+	})
+})
+
 describe('is_crawler', () => {
 	it('knows crawlers from people', () => {
 		expect(is_crawler('Mozilla/5.0 (compatible; bingbot/2.0)')).toBe(true)

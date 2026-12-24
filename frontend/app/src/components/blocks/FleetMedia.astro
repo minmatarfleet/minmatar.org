@@ -1,0 +1,279 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetCombatLog } from '@dtypes/layout_components'
+import type { FleetMedia, FleetMediaItem } from '@helpers/api.minmatar.org/fleets'
+import { get_player_icon } from '@helpers/eve_image'
+import { opens_modal } from '@helpers/fleet_coming'
+import { counted, logs_title, media_item_url, share_url } from '@helpers/fleet_media'
+
+/**
+ * The Media tab of a finished fleet: videos, then screenshots, then how many
+ * combat logs, with the ones the viewer may read inside
+ * (docs/fleets/share-the-fight.md).
+ */
+interface Props {
+    media:              FleetMedia;
+    /** The combat logs the viewer may read. */
+    logs?:              FleetCombatLog[];
+}
+
+const { media, logs = [] } = Astro.props
+const { videos, screenshots } = media
+
+const opens = (item: FleetMediaItem) => opens_modal(media_item_url(translatePath, media.fleet_id, item.id))
+const adds = (view: 'video' | 'screenshots') => opens_modal(share_url(translatePath, media.fleet_id, view))
+const can_add_screenshots = media.can_share && media.can_add_screenshots
+
+import FleetCombatLogCard from '@components/blocks/FleetCombatLogCard.astro'
+import FleetPlayMark from '@components/blocks/FleetPlayMark.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Grid from '@components/compositions/Grid.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<div class="[ fleet-media ]">
+    {videos.length > 0 &&
+        <section aria-labelledby="fleet-media-videos" x-data="{ all: false }" x-bind:class="{ 'fleet-media--all': all }">
+            <header>
+                <h2 id="fleet-media-videos">{counted(t, 'videos', videos.length)}</h2>
+                {media.can_share && <StylessButton type="button" aria-label={t('fleets.media.add_video')} {...adds('video')}>{t('fleets.media.add_yours')}</StylessButton>}
+                {videos.length > 3 &&
+                    <StylessButton type="button" class:list={[{ 'fleet-media__phone-only': videos.length <= 6 }]} x-show="!all" x-on:click="all = true">{t('fleets.media.show_all')}</StylessButton>
+                }
+            </header>
+            <ul class="[ fleet-media__videos ]" role="list">
+                {videos.map((video) =>
+                    <li>
+                        <StylessButton type="button" class="[ fleet-media__video ]" aria-label={t('fleets.media.play_from').replace('{name}', video.pilot.character_name)} {...opens(video)}>
+                            <span class="[ fleet-media__picture ]">
+                                <img src={`https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`} alt="" width="480" height="270" loading="lazy" />
+                                <FleetPlayMark />
+                            </span>
+                            <span class="[ fleet-media__pilot ]">
+                                <img src={get_player_icon(video.pilot.character_id, 64)} alt="" width="32" height="32" loading="lazy" />
+                                <span>
+                                    <b>{video.pilot.character_name}</b>
+                                    {video.pilot.ship_name && <small>{video.pilot.ship_name}</small>}
+                                </span>
+                            </span>
+                        </StylessButton>
+                    </li>
+                )}
+            </ul>
+        </section>
+    }
+
+    {screenshots.length > 0 &&
+        <section aria-labelledby="fleet-media-screenshots" x-data="{ all: false }" x-bind:class="{ 'fleet-media--all': all }">
+            <header>
+                <h2 id="fleet-media-screenshots">{counted(t, 'screenshots', screenshots.length)}</h2>
+                {can_add_screenshots && <StylessButton type="button" aria-label={t('fleets.media.add_screenshots')} {...adds('screenshots')}>{t('fleets.media.add_yours')}</StylessButton>}
+                {screenshots.length > 3 &&
+                    <StylessButton type="button" class:list={[{ 'fleet-media__desktop-only': screenshots.length <= 4 }]} x-show="!all" x-on:click="all = true">{t('fleets.media.show_all')}</StylessButton>
+                }
+            </header>
+            <ul class="[ fleet-media__screenshots ]" role="list">
+                {screenshots.map((shot) =>
+                    <li>
+                        <StylessButton type="button" class="[ fleet-media__picture ]" {...opens(shot)}>
+                            <img src={shot.url} alt={t('fleets.media.screenshot_from').replace('{name}', shot.pilot.character_name)} width="480" height="270" loading="lazy" />
+                        </StylessButton>
+                    </li>
+                )}
+            </ul>
+        </section>
+    }
+
+    {media.combat_logs > 0 && (logs.length > 0 ?
+        <details class="[ fleet-media__logs ]">
+            <summary class="[ fleet-media__logs-row ]">
+                <img src="/images/combatlog-cover-990.jpg" alt="" width="152" height="80" loading="lazy" />
+                <b>{logs_title(t, media)}</b>
+                <CaretIcon aria-hidden="true" />
+            </summary>
+            <Grid class="[ w-full grid-fill ]" row_gap="var(--space-3xs)" column_gap="var(--space-3xs)" min_item_width="min(100%, 15rem)">
+                {logs.map((log) => <FleetCombatLogCard log={log} />)}
+            </Grid>
+        </details> :
+        <p class="[ fleet-media__logs fleet-media__logs-row ]">
+            <img src="/images/combatlog-cover-990.jpg" alt="" width="152" height="80" loading="lazy" />
+            <b>{logs_title(t, media)}</b>
+        </p>
+    )}
+</div>
+
+<style lang="scss">
+    .fleet-media {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+        max-width: var(--max-col-width);
+
+        header {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0 var(--space-m);
+            margin-block-end: var(--space-2xs);
+
+            :global(.styless-button) {
+                min-height: 2.75rem;
+                color: var(--fleet-yellow);
+                font-size: var(--step--1);
+                text-decoration: underline;
+                text-underline-offset: 0.2em;
+                white-space: nowrap;
+            }
+        }
+
+        h2 {
+            white-space: nowrap;
+            margin-inline-end: auto;
+            font-size: var(--step-1);
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .fleet-media :global(.fleet-media__picture) {
+        position: relative;
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background-color: var(--component-background);
+    }
+
+    .fleet-media :global(.fleet-media__picture > img) {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .fleet-media :global(:is(.fleet-media__video, button.fleet-media__picture):focus-visible) {
+        outline: 2px solid var(--fleet-yellow);
+        outline-offset: -2px;
+    }
+
+    .fleet-media :global(.fleet-media__video) {
+        display: block;
+        width: 100%;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .fleet-media__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: 3.5rem;
+        padding: var(--space-2xs) var(--space-xs);
+
+        span {
+            min-width: 0;
+        }
+
+        b,
+        small {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        b {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .fleet-media__logs-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        margin: 0;
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        img {
+            width: 7.5rem;
+            height: 4rem;
+            object-fit: cover;
+        }
+
+        b {
+            flex: 1;
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        :global(svg) {
+            flex: none;
+            margin-inline-end: var(--space-m);
+            color: var(--highlight);
+            transform: rotate(-90deg);
+        }
+    }
+
+    summary.fleet-media__logs-row {
+        cursor: pointer;
+    }
+
+    .fleet-media__logs[open] summary {
+        margin-block-end: var(--space-2xs);
+
+        :global(svg) {
+            transform: none;
+        }
+    }
+
+    // The rest waits for Show all.
+    @media (min-width: 48.01rem) {
+        section:not(.fleet-media--all) .fleet-media__videos > :nth-child(n + 7),
+        section:not(.fleet-media--all) .fleet-media__screenshots > :nth-child(n + 4),
+        .fleet-media :global(.fleet-media__phone-only) {
+            display: none;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-media {
+            header {
+                column-gap: var(--space-s);
+            }
+
+            .fleet-media__videos {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .fleet-media__screenshots {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        section:not(.fleet-media--all) .fleet-media__videos > :nth-child(n + 4),
+        section:not(.fleet-media--all) .fleet-media__screenshots > :nth-child(n + 5),
+        .fleet-media :global(.fleet-media__desktop-only) {
+            display: none;
+        }
+    }
+</style>

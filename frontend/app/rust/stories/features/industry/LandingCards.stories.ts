@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import LandingCards from '@components/blocks/LandingCards.astro'
-import { industry_landing, market_landing, ships_landing_without_srp } from '../../../fixtures/features/landing'
+import { industry_landing, market_landing, market_landing_with_ship_orders, ships_landing, ships_landing_without_srp } from '../../../fixtures/features/landing'
 
 type PlayArgs = { canvasElement: HTMLElement }
 
@@ -15,7 +15,7 @@ export default {
         },
     },
     argTypes: {
-        cards: { control: 'object', description: 'Two to five cards. More than three make a row of two, then the rest.' },
+        cards: { control: 'object', description: 'Two to six cards. Five make a row of two, then three; six make two rows of three.' },
     },
     args: { cards: market_landing },
 }
@@ -28,8 +28,22 @@ export const Market = {
     },
 }
 
-export const ThreeCards = {
+export const SixCards = {
+    args: { cards: market_landing_with_ship_orders },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(within(canvasElement).getAllByRole('link')).toHaveLength(6)
+    },
+}
+
+export const FourCards = {
     args: { cards: industry_landing },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(within(canvasElement).getAllByRole('link')).toHaveLength(4)
+    },
+}
+
+export const ThreeCards = {
+    args: { cards: ships_landing },
     play: async ({ canvasElement }: PlayArgs) => {
         await expect(within(canvasElement).getAllByRole('link')).toHaveLength(3)
     },

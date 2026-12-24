@@ -38,24 +38,6 @@
         "description": "page_finder.alliance.description"
     },
     {
-        "slug": "learning_center",
-        "alt": "icon.skills.alt",
-        "path": "/learning-center/",
-        "icon": "/images/icons/48px-Skills.png",
-        "publish": true,
-        "sitemap": false,
-        "description": "page_finder.learning_center.description",
-        "keywords": [
-            "learning",
-            "guides",
-            "AIR",
-            "certificates",
-            "onboarding",
-            "readiness",
-            "pilot readiness"
-        ]
-    },
-    {
         "slug": "learning",
         "alt": "icon.skills.alt",
         "path": "/learning/",
@@ -64,7 +46,9 @@
         "description": "page_finder.learning.description",
         "keywords": [
             "learning",
+            "learning center",
             "guides",
+            "fleet roles",
             "certificates",
             "onboarding",
             "readiness",
@@ -733,6 +717,16 @@
         "keywords": ["universe", "map", "structures", "locations", "timers", "moons", "wormholes"]
     },
     {
+        "slug": "universe.jump-planner",
+        "path": "/universe/jump-planner/",
+        "publish": true,
+        "description": "page_finder.universe.jump-planner.description",
+        "permissions": {
+            "gate": "universe.structures"
+        },
+        "keywords": ["jump", "capital", "dreadnought", "carrier", "freighter", "cyno", "fatigue", "route", "dotlan", "fuel"]
+    },
+    {
         "slug": "structures",
         "path": "/structures/",
         "publish": true,
@@ -817,10 +811,24 @@
         }
     },
     {
-        "slug": "ships.srp.killmails",
-        "path": "/ships/srp/killmails/",
+        "slug": "ships.srp.losses",
+        "path": "/ships/srp/losses/",
         "publish": true,
-        "description": "page_finder.ships.srp.killmails.description",
+        "description": "page_finder.ships.srp.losses.description",
+        "keywords": [
+            "srp",
+            "claim",
+            "killmail"
+        ],
+        "permissions": {
+            "gate": "srp.resolve"
+        }
+    },
+    {
+        "slug": "ships.srp.queue",
+        "path": "/ships/srp/queue/",
+        "publish": true,
+        "description": "page_finder.ships.srp.queue.description",
         "keywords": [
             "srp",
             "ship",
@@ -907,6 +915,39 @@
         "description": "page_finder.market.calculator.description"
     },
     {
+        "slug": "ship_orders",
+        "path": "/market/ship-orders/",
+        "publish": false,
+        "description": "page_finder.ship_orders.description",
+        "permissions": {
+            "gate": "market.ship_orders"
+        }
+    },
+    {
+        "slug": "ship_orders_yours",
+        "path": "/market/ship-orders/yours/",
+        "publish": false,
+        "description": "page_finder.ship_orders_yours.description",
+        "permissions": {
+            "gate": "market.ship_orders"
+        }
+    },
+    {
+        "slug": "ship_orders_supply",
+        "path": "/market/ship-orders/supply/",
+        "publish": false,
+        "description": "page_finder.ship_orders_supply.description",
+        "permissions": {
+            "gate": "market.ship_orders"
+        }
+    },
+    {
+        "slug": "freight_ships",
+        "path": "/market/freight/ships/",
+        "publish": false,
+        "description": "page_finder.freight_ships.description"
+    },
+    {
         "slug": "freight_contracts",
         "path": "/market/freight/contracts/",
         "publish": true,
@@ -927,29 +968,16 @@
         "description": "page_finder.buyback.description"
     },
     {
-        "slug": "buyback_contracts",
-        "path": "/market/buyback/contracts/",
-        "publish": true,
-        "description": "page_finder.buyback_contracts.description"
-    },
-    {
         "slug": "buyback_stocks",
-        "path": "/market/buyback/stocks/",
+        "path": "/market/buyback/buy/",
         "publish": true,
         "description": "page_finder.buyback_stocks.description"
     },
     {
-        "slug": "buyback_orders",
-        "path": "/market/buyback/orders/",
+        "slug": "buyback_history",
+        "path": "/market/buyback/history/",
         "publish": true,
-        "sitemap": false,
-        "description": "page_finder.buyback_orders.description"
-    },
-    {
-        "slug": "buyback_contracts.history",
-        "path": "/market/buyback/contracts/history/",
-        "publish": true,
-        "description": "page_finder.buyback_contracts.history.description"
+        "description": "page_finder.buyback_history.description"
     },
     {
         "slug": "staging_supply.ops",
@@ -969,6 +997,19 @@
             "understocked",
             "fittings",
             "stock"
+        ]
+    },
+    {
+        "slug": "staging_supply.ops.report",
+        "path": "/market/ops/report/",
+        "publish": true,
+        "description": "page_finder.staging_supply.ops.report.description",
+        "keywords": [
+            "market",
+            "sales",
+            "sold",
+            "report",
+            "volume"
         ]
     },
     {
@@ -1208,12 +1249,14 @@
         "description": "page_finder.intel.affiliations.description",
         "keywords": [
             "intel",
-            "blocs",
-            "pets",
-            "alts"
+            "standings",
+            "diplomacy",
+            "friends",
+            "enemies",
+            "blocs"
         ],
         "permissions": {
-            "gate": "intel.affiliations"
+            "gate": "intel.standings"
         }
     },
     {

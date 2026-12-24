@@ -42,11 +42,78 @@ of the capitals loses its place.
 
 `academy` in `GET /api/learning/skill-plans/doctrines/{id}` says whether the viewer flies with the academy.
 
-The doctrine page and a fleet's ships look the same to everyone, with the ships that aren't the viewer's to bring faded:
-the Academy's fits for members, and for academy pilots the ships none of their characters can fly yet. A ship nobody has
-been rated for stays open. The website works it out from the skill plan endpoint above (`viewer_fit` in
-`frontend/app/src/helpers/doctrine_groups.ts`); a fleet's composition carries it (`viewer_fit`, from
-`backend/fleets/helpers/viewer_fit.py`).
+The doctrine page looks the same to everyone; the Academy's ships are grey for pilots outside it, and only the ships a pilot
+is ready for are marked. A fleet's ships are faded when they aren't the viewer's to bring: the Academy's fits for members,
+and for academy pilots the ships none of their characters can fly yet. A ship nobody has been rated for stays open
+(`viewer_fit` in the fleet's composition, from `backend/fleets/helpers/viewer_fit.py`).
+
+## Where a doctrine is flown, and who is ready
+
+`GET /api/doctrines/board` groups the doctrines by place for the list and the row at the foot of a doctrine's page:
+deployments first, then the home staging, then elsewhere, each doctrine once (`backend/fittings/helpers/doctrine_places.py`).
+A deployment the viewer may not know about has no name; the rules are those of `GET /api/structures/locations/stagings`
+(`backend/structures/stagings.py`). Signed in, it also says whether the pilot is ready.
+The doctrines themselves (`GET /api/doctrines` and `/api/doctrines/{id}`) follow the same rules: `location_ids` leaves out
+every location the viewer may not know about.
+
+`GET /api/doctrines/{id}/readiness` has the detail for the signed-in pilot: which ships are ready, and the one thing to
+fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
+
+- **Ready** is one ship of the doctrine that one of their characters can fly (`doctrine_ready` in the
+  [capability engine](capabilities/capability-engine-design.md)) and that any of them has at one of the doctrine's locations. The Academy's
+  ships count only for its pilots; capitals and alts don't count.
+- **Not ready** gives the first of these that is true: a ship they can fly is somewhere else, they have no such ship, or
+  their skills are short.
+- **Unknown** (no state on the page) is when the site hasn't read the main character's assets and skills in the last
+  seven days, or hasn't rated the pilot for any ship that counts. An alt not read in seven days is left out.
+
+## Where a fit is listed
+
+A fit's tags say what a pilot does with it and how it is flown; nothing else places it. The vocabulary is `FittingTag`
+(`backend/fittings/models.py`), and tags are set on the fitting's edit page, in the Django admin or through the
+MCP. An edit to the tags alone applies at once, on the edit page and with the MCP's `set_fitting_tags`, with no change request (BearThatCares, December 2026: "Updating
+categories shouldn't require a approval flow"), for whoever may propose or review fits; it is in the fit's history like
+any other edit. A change request waiting on the fit gets the new tags too, so approving it doesn't bring the old ones back.
+
+- **Areas** (`FITTING_AREAS`): Solo, Faction warfare, Small gang, Fleets (the Fleet Composition tag), Capitals, Industry,
+  Exploration and PVE. A fit can be in several. A structure's fit needs no tag: its hull says so.
+- **Style** (`FITTING_STYLES`): Brawl, Kite, Tackle, Remote repair and so on. A fit shows one, the first it has.
+- Highsec, Nullsec, Nanogang and New Player Friendly are neither.
+
+`GET /api/fittings` gives them as `areas` and `style`. Every tag can also be a market category of a location
+(`market_categories`), which decides what its sell orders cover, so tagging fits can change that.
+
+## What an opened fit answers
+
+| Question | Endpoint | Who | Code |
+| --- | --- | --- | --- |
+| Does it fit me? | `GET /api/fittings/{id}/check` | Everyone. Signed out, or with no skills read yet, every skill is at V | `backend/fittings/helpers/pilot_fit.py`, rules in `backend/capabilities/engine/pilot_fit.py` |
+| Can I buy it? | `GET /api/fittings/{id}/supply` | Everyone, but a deployment only shows to those who may know about it (`backend/structures/stagings.py`) | `backend/fittings/helpers/fitting_supply.py` |
+| Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
+
+The `FittingView` and the fitting page show the same `FittingDetails`; each part that fails is left out and the fit still
+opens. Red is the button that works: Copy when it fits, "Copy with swaps" when only the swaps do. Picking another character
+asks `fitting_check_component` again, which sends the Copy buttons back with it.
+
+- **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
+  and drones they can't use yet don't count: those are the skill plan's.
+- **Swaps** are the fewest modules to change so it fits now, three kinds at most. A module may become what is recorded
+  for it on the fit (module swaps), or else its Compact version. A module the character can't use has to change.
+- **Who flies it** counts the hull, not the exact fit: the five with the most kills in it over 90 days.
+
+## Restocking deployed ships
+
+The asset sync reads what is inside every ship. For assembled doctrine hulls at a deployment (a location with `deployment_active`, listed on the doctrine) it is kept in `DeployedShip` (`backend/fittings/helpers/deployed_ships.py`), at no extra ESI call. `backend/fittings/helpers/restock.py` compares each ship with the closest doctrine fit for its hull, and the `restock_ships` rule makes one suggestion per pilot and deployment on `/tasks/` ([Tasks](tasks/README.md)). It never messages anyone.
+
+- **Counted as the same:** a sibling (another meta level or faction; ammo, drones and rigs must also be the same kind), and a fitted module that sits in the hold, as after a refit.
+- **Missing module:** only when a slot of its kind is empty (`DeployedShip.slots`, from the ESI slot flags). A slot holding another module is the pilot's choice, and when more modules are missing than slots are empty, none is named.
+- **Running low:** paste, ammo and fighters at a quarter or less of what the fit carries. Drones count together, whatever the mix, and so does ammo of one weapon and size: a ship full of Hail S isn't asked for EMP S. Paste, cap boosters, probes and command burst charges count one by one.
+- **Not asked for:** boosters, and the spare modules, scripts and mobile depots the fit carries for refits.
+- **Left alone:** packaged ships, ships holding less than 70% of a doctrine fit's modules (somebody's own fit), assets not read for 7 days, and deployments the pilot may not be told about.
+- A hull with several fits is compared with the one it shares most modules with, then most exact modules, then least missing.
+- After "Not now", or 30 days, the pilot isn't asked again until the place has a new campaign.
+- The list is as old as the last asset sync, normally up to 4 hours. A ship out in space isn't in a hangar, so it is off the list until it docks.
+- The opened task shows what to buy, to copy for multibuy, then which ship gets what (`TaskRestockList.astro`). It is worked out when opened (`restock` on `GET /api/tasks/{task_id}`), so it can be newer than the row. Design: [Restock task](design/restock-task/README.md).
 
 ## Change history
 

@@ -15,6 +15,10 @@ signs in as:
 - applicant: Teo Harrowind, an invented pilot whose application to
   Capitals / Dreads waits for the chief's membership review; the group's
   other applicants, members and a former member are in _membership_review.py.
+- joiner: a pilot with a main and no corporation of ours, who can apply to
+  one (_corporation_applying.py).
+- leader: a director of the member corporation and a chief of one tribe
+  group, with no other right (_admin_leader.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -58,8 +62,11 @@ from fittings.helpers.fitting_changes import (
 from fittings.models import (
     PROTECTION_TIER_NON_STRATEGIC,
     ChangeRequestSource,
+    EveDoctrine,
+    EveDoctrineFitting,
     EveFitting,
     EveFittingChangeRequest,
+    EveFittingModuleSubstitution,
 )
 from fleets.models import EveFleet, EveFleetFitting
 from intel.models import (
@@ -76,11 +83,25 @@ from groups.management.commands.sync_pilot_features import (
 )
 from tech import testdata
 
+from ._achievements import seed_achievements
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
+from ._ship_hauling import seed_ship_hauling
+from ._ship_orders import seed_ship_orders
+from ._buyback import seed_buyback
+from ._admin_leader import seed_admin_leader
+from ._corporation_applying import seed_corporation_applying
+from ._industry_order import (
+    seed_order_with_fittings,
+    seed_order_with_navy_ship,
+)
 from ._lp_purchases import seed_lp_purchases
+from ._affiliations import seed_standings
+from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
+from ._fleet_media import seed_fleet_media
+from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
 
@@ -107,6 +128,9 @@ TRIBE_GROUP_ID = 902
 PULSE_TRIBE_ID = 960
 FLEET_COMMANDERS_GROUP_ID = 961
 COORDINATOR_ID = 4
+# Whose main can't fit the Brutix Navy Issue and whose alt can (#3802).
+FITTER_ID = 3802
+FITTER_CHARACTER_ID = 380200
 # The planner specs' order and its one item (#3531).
 ORDER_ID = 3531
 MEMBER_CHARACTER_ID = 123458
@@ -289,7 +313,7 @@ class Command(BaseCommand):
         seed_industry_product()
         seed_freight(user_primary_character(admin).character_id)
         seed_lp_store()
-        seed_market_restock()
+        seed_market_restock(fc)
         seed_industry_structure()
         seed_build_planner()
         seed_refiners(member, fc)
@@ -303,10 +327,31 @@ class Command(BaseCommand):
             update_affiliation(user.id)
         join_fleet_commanders(fc, admin)
         review_personas = seed_membership_review(admin)
+        fitter = seed_opened_fit(corp)
+        seed_ship_hauling(member, fc)
         seed_srp_losses(admin, member, others=[fc, coordinator])
         seed_fleet_aars([admin, member, fc])
+        seed_fleet_media([admin, member, fc])
+        scout = seed_scouting(fc, corp)
         seed_associates(admin, [member, coordinator])
         seed_lp_purchases(admin, member, fc)
+        joiner = seed_corporation_applying(
+            EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
+        )
+        leader = seed_admin_leader(corp, TRIBE_ID)
+        seed_buyback(admin, member, MEMBER_CHARACTER_ID)
+        seed_achievements(admin, member)
+        seed_order_with_navy_ship(
+            user_primary_character(admin),
+            [admin, member, outsider, coordinator, fc],
+        )
+        seed_order_with_fittings(
+            user_primary_character(admin), user_primary_character(member)
+        )
+        seed_ship_orders(member, fc)
+
+        seed_standings(admin, fc)
+        seed_jump_planner(member, cyno_pilots=[fc, admin])
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -321,6 +366,10 @@ class Command(BaseCommand):
                 ("coordinator", coordinator),
                 ("fc", fc),
                 ("applicant", review_personas["applicant"]),
+                ("joiner", joiner),
+                ("fitter", fitter),
+                ("scout", scout),
+                ("leader", leader),
             )
         }
 
@@ -577,6 +626,7 @@ def seed_freight(admin_character_id):
         origin_location=ends[0],
         destination_location=ends[1],
         isk_per_m3=500,
+        min_fee_millions=20,
     )
     jita, amamake = (end.location_id for end in ends)
     now = timezone.now()
@@ -717,12 +767,13 @@ def seed_lp_store():
         )
 
 
-def seed_market_restock():
-    """Market ops at Amamake Freeport, with production amounts of Dec 2026.
+def seed_market_restock(pilot: User):
+    """Market seeding at Amamake Freeport, with production amounts of Dec 2026.
 
     Eleven modules sell every week and run out within one: ten show, the last
     is folded. A twelfth is well stocked. Of the fits wanted on contract, one
-    is up, two sold this month, and one didn't sell.
+    is up, two sold this month, and one didn't sell. The given pilot has a
+    seeding order on its way: an item and a fit.
     """
     # pylint: disable=import-outside-toplevel
     from eveonline.models import EveLocation
@@ -734,6 +785,8 @@ def seed_market_restock():
         EveMarketItemHistory,
         EveMarketItemOrder,
         EveMarketOrderBookSync,
+        MarketSeedingOrder,
+        MarketSeedingOrderLine,
     )
 
     now = timezone.now()
@@ -768,7 +821,7 @@ def seed_market_restock():
                 location=location,
                 item_id=type_id,
                 quantity=quantity,
-                price=jita,
+                price=cheapest or jita,
                 inferred_at=now - timedelta(days=7 * number + 1),
                 reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
             )
@@ -805,13 +858,14 @@ def seed_market_restock():
         fitting=fit("Archon", 23757, [item[1] for item in items]),
     )
     number = 9_000_000
+    fits = {}
     for name, ship_id, sold, listed in (
         ("Pointrunner Vexor", 626, 22, 0),
         ("AC Wolf", 11371, 12, 0),
         ("Bhaalgorn", 17920, 0, 0),
         ("Tackle Slasher", 585, 9, 1),
     ):
-        wanted = fit(name, ship_id)
+        wanted = fits[name] = fit(name, ship_id)
         EveMarketContractExpectation.objects.create(
             location=location, fitting=wanted, quantity=1
         )
@@ -822,7 +876,7 @@ def seed_market_restock():
                     id=number,
                     status=status,
                     title=wanted.name,
-                    price=1,
+                    price=32_000_000,
                     issuer_external_id=1,
                     location=location,
                     fitting=wanted,
@@ -833,6 +887,20 @@ def seed_market_restock():
                         else None
                     ),
                 )
+
+    order = MarketSeedingOrder.objects.create(
+        owner=pilot,
+        location=location,
+        expires_at=now + timedelta(days=2),
+    )
+    MarketSeedingOrderLine.objects.create(
+        order=order, item_id=9944, quantity=25
+    )
+    MarketSeedingOrderLine.objects.create(
+        order=order,
+        fitting=fits["Pointrunner Vexor"],
+        quantity=1,
+    )
 
 
 def seed_eve_type(type_id: int, name: str):
@@ -976,6 +1044,115 @@ def seed_structure_fit():
             ),
         },
     )
+
+
+def seed_opened_fit(corp: EveCorporation) -> User:
+    """A Brutix Navy Issue fit that is over on CPU for the pilot's main and
+    fits their alt, two of them for sale, and pilots who fly the hull. The
+    site's static data is the capability tests' subset."""
+    # pylint: disable=import-outside-toplevel
+    from capabilities.tests.helpers import (
+        all_skills_at,
+        fixture_eft,
+        fixture_sde,
+        store_fixture_snapshot,
+    )
+    from eveonline.models import (
+        EveCharacterKillmail,
+        EveCharacterKillmailAttacker,
+        EveCharacterSkill,
+        EveLocation,
+    )
+    from market.models import EveMarketContract
+
+    store_fixture_snapshot()
+    ship_id = fixture_sde().resolve("Brutix Navy Issue")
+    fitting = EveFitting.objects.create(
+        name="[NVY] Rail Links Brutix",
+        ship_id=ship_id,
+        description="Flies behind the fleet and keeps its links running.",
+        eft_format=fixture_eft("links_brutix_navy"),
+    )
+    for module, substitute in (
+        ("Warp Disruptor II", "Warp Scrambler II"),
+        (
+            "Multispectrum Energized Membrane II",
+            "Compact Multispectrum Energized Membrane",
+        ),
+    ):
+        ids = [fixture_sde().resolve(name) for name in (module, substitute)]
+        for type_id, name in zip(ids, (module, substitute)):
+            seed_eve_type(type_id, name)
+        EveFittingModuleSubstitution.objects.create(
+            fitting=fitting,
+            preferred_module_id=ids[0],
+            substitute_module_id=ids[1],
+        )
+    user = User.objects.create(id=FITTER_ID, username="Fitter")
+    DiscordUser.objects.create(
+        id=900000000000000000 + user.id, user=user, discord_tag="Fitter#0"
+    )
+    cpu_management = fixture_sde().resolve("CPU Management")
+    for character_id, name, cpu in (
+        (FITTER_CHARACTER_ID, "Fitter Main", 4),
+        (FITTER_CHARACTER_ID + 1, "Fitter Alt", 5),
+    ):
+        character = EveCharacter.objects.create(
+            character_id=character_id, character_name=name
+        )
+        testdata.setup_char(character, corp, user)
+        character.save()
+        EveCharacterSkill.objects.bulk_create(
+            EveCharacterSkill(
+                character=character,
+                skill_id=skill_id,
+                skill_name=str(skill_id),
+                skill_level=cpu if skill_id == cpu_management else level,
+                skill_points=0,
+            )
+            for skill_id, level in all_skills_at(fixture_sde(), 5).items()
+        )
+        if cpu == 4:
+            set_primary_character(user, character)
+
+    doctrine = EveDoctrine.objects.create(
+        name="Rail Links", type="non_strategic", description=""
+    )
+    EveDoctrineFitting.objects.create(
+        doctrine=doctrine, fitting=fitting, role="primary"
+    )
+    home = EveLocation.objects.filter(staging_active=True).first()
+    for number, price in enumerate((310_000_000, 295_000_000)):
+        EveMarketContract.objects.create(
+            id=880000 + number,
+            title=fitting.name,
+            price=price,
+            status="outstanding",
+            issuer_external_id=1,
+            location=home,
+            fitting=fitting,
+        )
+    for number in range(3):
+        mail = EveCharacterKillmail.objects.create(
+            id=3802000 + number,
+            killmail_id=3802000 + number,
+            killmail_hash="x",
+            killmail_time=timezone.now() - timedelta(days=number + 1),
+            solar_system_id=30002538,
+            ship_type_id=587,
+            victim_character_id=1,
+            attackers="[]",
+            items="[]",
+            character=character,
+        )
+        EveCharacterKillmailAttacker.objects.create(
+            killmail=mail,
+            character_id=character.character_id,
+            alliance_id=ALLIANCE_ID,
+            ship_type_id=ship_id,
+        )
+    update_affiliation(user.id)
+    return user
 
 
 def seed_change_requests(submitter):

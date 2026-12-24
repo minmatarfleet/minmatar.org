@@ -1,4 +1,4 @@
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import LoyaltyBuy from '@components/blocks/loyalty/LoyaltyBuy.astro'
 import type { BuyPage } from '@helpers/loyalty_trade'
 import { loyalty_buy_options, loyalty_purchase, loyalty_trade_currency } from '../../../fixtures/features/industry'
@@ -45,9 +45,20 @@ export const Blueprints = {
         await userEvent.click(canvas.getByRole('button', { name: 'More Stabber Fleet Issue' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Buy 118,000 LP' })).toBeEnabled())
         await userEvent.click(canvas.getByRole('radio', { name: /Blueprints/ }))
-        // 82.6M for the LP, 25M for the LP store and the 10% fee on the LP.
-        await waitFor(() => expect(canvas.getByText('115,860,000')).toBeVisible())
+        // 88.5M for the LP, 25M for the LP store and the 10% fee on the LP.
+        await waitFor(() => expect(canvas.getByText('122,350,000')).toBeVisible())
         await expect(canvas.getByRole('button', { name: 'Buy 2 blueprints' })).toBeVisible()
+    },
+}
+
+export const VolumeDiscount = {
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        const amount = canvas.getByRole('textbox', { name: 'LP' })
+        await fireEvent.change(amount, { target: { value: '5000000' } })
+        // The whole order at 740, not only the part above 5M.
+        await waitFor(() => expect(canvasElement.querySelector('.trade-panel__total b')).toHaveTextContent('3,700,000,000'))
+        await expect(canvas.getByText('5M+').closest('li')).toHaveClass('is-current')
     },
 }
 

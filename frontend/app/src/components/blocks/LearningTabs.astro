@@ -3,24 +3,57 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 /**
- * The Learning Center tabs. Each is its own URL (/learning/,
- * /learning/mentors/, /learning/guides/, /learning/skillplans/), so the tabs
- * are links and old links keep working.
+ * The Learning Center tabs. Each is its own URL, so the tabs are links and old
+ * links keep working. Phones get shorter names, so all four fit in one row.
  */
 interface Props {
-    active: 'certificates' | 'mentors' | 'guides' | 'skillplans';
+    active: LearningTab;
 }
 
 const { active } = Astro.props
 
+import type { LearningTab } from '@dtypes/layout_components'
+import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { MENTORS_PATH } from '@helpers/mentors'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 
 const tabs = [
-    { id: 'certificates', label: t('learning.tabs.certificates'), href: translatePath('/learning/') },
-    { id: 'mentors', label: t('learning.tabs.mentors'), href: translatePath('/learning/mentors/') },
-    { id: 'guides', label: t('learning.tabs.guides'), href: translatePath('/learning/guides/') },
-    { id: 'skillplans', label: t('learning.tabs.skillplans'), href: translatePath('/learning/skillplans/') },
+    { id: 'guides', label: t('learning.tabs.guides'), short: t('learning.tabs.guides'), href: translatePath(LEARNING_HUB_PATH) },
+    { id: 'roles', label: t('learning.tabs.roles'), short: t('learning.tabs.roles_short'), href: translatePath(FLEET_ROLES_PATH) },
+    { id: 'mentors', label: t('learning.tabs.mentors'), short: t('learning.tabs.mentors'), href: translatePath(MENTORS_PATH) },
+    { id: 'skillplans', label: t('learning.tabs.skillplans'), short: t('learning.tabs.skillplans_short'), href: translatePath('/learning/skillplans/') },
 ]
+const short_tabs = tabs.map((tab) => ({ ...tab, label: tab.short }))
 ---
 
-<SectionTabs tabs={tabs} aria_label={t('learning.tabs.label')} id_prefix="learning" active_tab={active} />
+<div class="[ learning-tabs learning-tabs--wide ]">
+    <SectionTabs tabs={tabs} aria_label={t('learning.tabs.label')} id_prefix="learning" active_tab={active} />
+</div>
+<div class="[ learning-tabs learning-tabs--phone ]">
+    <SectionTabs tabs={short_tabs} aria_label={t('learning.tabs.label')} id_prefix="learning-phone" active_tab={active} />
+</div>
+
+<style lang="scss">
+    .learning-tabs {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .learning-tabs--phone {
+        display: none;
+
+        :global(.section-tab) {
+            padding-inline: var(--space-xs);
+        }
+    }
+
+    @media (max-width: 47.99rem) {
+        .learning-tabs--wide {
+            display: none;
+        }
+
+        .learning-tabs--phone {
+            display: block;
+        }
+    }
+</style>

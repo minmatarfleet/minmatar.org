@@ -96,28 +96,6 @@ class OrderItemResponse(BaseModel):
     fitting: OrderFittingResponse | None = None
 
 
-class OrderLpStockpileContactResponse(BaseModel):
-    """Contact person for an LP stockpile shown on an order."""
-
-    character_name: str
-    discord_user_id: int | None = None
-    discord_username: str = ""
-
-
-class OrderLpStockpileResponse(BaseModel):
-    """Active LP stockpile matching navy BPCs on this order."""
-
-    account_id: int
-    account_name: str
-    loyalty_point_id: int
-    loyalty_point_name: str
-    corporation_id: int
-    balance: int
-    contacts: List[OrderLpStockpileContactResponse]
-    character_id: int | None = None
-    account_corporation_id: int | None = None
-
-
 class BlueprintCoordinatorEveTypeResponse(BaseModel):
     """One type a coordinator covers (ship, mineral, or PI)."""
 
@@ -155,7 +133,6 @@ class OrderDetailResponse(BaseModel):
     campaign_id: int | None = None
     location: OrderLocationResponse | None
     items: List[OrderItemResponse]
-    lp_stockpiles: List[OrderLpStockpileResponse] = []
     blueprint_coordinators: List[BlueprintCoordinatorResponse] = []
     mineral_coordinators: List[MineralCoordinatorResponse] = []
     pi_coordinators: List[PiCoordinatorResponse] = []
@@ -326,6 +303,125 @@ class OrderProfitBreakdownResponse(BaseModel):
     assumptions: List[str]
     facility_key: str
     compressed: bool
+
+
+class OrderMaterialNeedResponse(BaseModel):
+    """A mineral or PI material: what the order needs, what buyback has."""
+
+    eve_type_id: int
+    eve_type_name: str
+    needed: int
+    in_buyback: int
+
+
+class OrderFittingsAccessResponse(BaseModel):
+    """Whether the viewer has anything on the order's Fittings tab."""
+
+    available: bool
+
+
+class OrderFittingChoice(BaseModel):
+    """A fit for a ship on the Fittings tab."""
+
+    # None for the fit the order's line asks for.
+    fitting_id: int | None = None
+    name: str
+    # The fitting's Jita price for one ship, hull not counted. None while a
+    # part has no price.
+    isk: int | None = None
+
+
+class OrderFittingShip(BaseModel):
+    """A ship the viewer has to fit."""
+
+    item_id: int
+    eve_type_id: int
+    eve_type_name: str
+    # Ships the viewer claimed and hasn't delivered, or the whole line.
+    quantity: int
+    # True for a builder: the line says which fit, and they deliver it fitted.
+    fitting_included: bool
+    fits: List[OrderFittingChoice]
+
+
+class OrderPurchaseListShip(BaseModel):
+    eve_type_id: int
+    eve_type_name: str
+    quantity: int
+
+
+class OrderPurchaseList(BaseModel):
+    """A fitting order the viewer made on this tab."""
+
+    id: int
+    status: str
+    guide_step: str
+    ships: List[OrderPurchaseListShip]
+
+
+class OrderFittingsResponse(BaseModel):
+    """The Fittings tab: ships still to fit, and purchase lists made."""
+
+    # Empty for a viewer who may not see the place.
+    location_name: str = ""
+    ships: List[OrderFittingShip]
+    purchase_lists: List[OrderPurchaseList]
+
+
+class OrderFittingsLineRequest(BaseModel):
+    item_id: int
+    quantity: int
+    # For a line without a fitting: the fit its owner picked.
+    fitting_id: int | None = None
+
+
+class OrderFittingsRequest(BaseModel):
+    lines: List[OrderFittingsLineRequest]
+
+
+class OrderFittingsCreatedResponse(BaseModel):
+    id: int
+
+
+class OrderSupplyResponse(BaseModel):
+    """Minerals and PI to build every ship on an order."""
+
+    minerals: List[OrderMaterialNeedResponse]
+    pi: List[OrderMaterialNeedResponse]
+    # Ships whose build could not be worked out, so the list is short.
+    missing: List[str] = []
+
+
+class OrderLpOfferResponse(BaseModel):
+    """LP a pilot says they can put in. The pilots settle the rest."""
+
+    id: int
+    character_id: int
+    character_name: str
+    quantity: int
+
+
+class OrderLpShipResponse(BaseModel):
+    eve_type_id: int
+    eve_type_name: str
+    quantity: int
+
+
+class OrderLpNeedResponse(BaseModel):
+    """One LP currency an order's navy blueprints cost, and its offers."""
+
+    corporation_id: int
+    corporation_name: str
+    needed: int
+    offered: int
+    ships: List[OrderLpShipResponse]
+    offers: List[OrderLpOfferResponse]
+
+
+class OrderLpOfferRequest(BaseModel):
+    character_id: int
+    corporation_id: int
+    quantity: int
 
 
 class OrderMaterialOptionsResponse(BaseModel):

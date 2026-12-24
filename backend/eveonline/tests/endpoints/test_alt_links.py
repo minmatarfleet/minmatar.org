@@ -8,7 +8,8 @@ from esi.models import Token
 from app.test import TestCase
 from app.testing import make_community_member, make_token
 from eveonline.helpers.characters import set_primary_character
-from eveonline.helpers.corporations.about import _tribe_groups
+from eveonline.helpers.corporations.about import activity_pilots
+from eveonline.helpers.corporations.kills import RecentKills
 from eveonline.models import EveCharacter, EveCorporation
 from eveonline.tests.member_alliance import member_alliance
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
@@ -120,12 +121,12 @@ class AltLinksTestCase(TestCase):
     def test_a_hidden_roster_group_is_not_counted_per_corporation(self):
         tribe = Tribe.objects.create(name="Pulse", slug="pulse-alt-links")
         visible = TribeGroup.objects.create(
-            tribe=tribe, name="Miners", code="miners", is_active=True
+            tribe=tribe, name="Mining", code="mining", is_active=True
         )
         hidden = TribeGroup.objects.create(
             tribe=tribe,
-            name="Fishermen",
-            code="fishermen",
+            name="Dreads",
+            code="dreads",
             is_active=True,
             roster_hidden=True,
         )
@@ -135,5 +136,5 @@ class AltLinksTestCase(TestCase):
                 tribe_group=group,
                 status=TribeGroupMembership.STATUS_ACTIVE,
             )
-        counted = [row["name"] for row in _tribe_groups({self.owner.id})]
-        self.assertEqual(["Miners"], counted)
+        counted = activity_pilots([self.alt], RecentKills([]))
+        self.assertEqual((1, 0), (counted["mining"], counted["capitals"]))

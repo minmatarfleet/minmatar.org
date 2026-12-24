@@ -4,14 +4,12 @@ import {
     certificateProgressPercent,
     clearCompletedAfterImport,
     getCompletedSlugs,
-    getLocalPersona,
     hasSeenOpenNewTabTip,
     importPendingToServer,
     isExternalLearningUrl,
     markLearningCompleteLocal,
     markOpenNewTabTipSeen,
     openLearningWithNewTabTip,
-    setLocalPersona,
     takePendingForImport,
 } from '@helpers/learning/localStore'
 
@@ -33,37 +31,35 @@ describe('learning localStore', () => {
         vi.unstubAllGlobals()
     })
 
-    it('stores persona and completions', () => {
-        setLocalPersona('militia')
+    it('stores completions', () => {
         markLearningCompleteLocal('fw-basics')
         markLearningCompleteLocal('fw-basics')
         markLearningCompleteLocal('fw-plexing')
 
-        expect(getLocalPersona()).toBe('militia')
         expect(getCompletedSlugs()).toEqual(['fw-basics', 'fw-plexing'])
-        expect(localStorage.getItem(LOCAL_STORE_KEY)).toContain('militia')
+        expect(localStorage.getItem(LOCAL_STORE_KEY)).toContain('fw-plexing')
+    })
+
+    it('reads a store saved when it still held a persona', () => {
+        localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify({ persona: 'militia', completed: ['fw-basics'] }))
+        expect(takePendingForImport()).toEqual({ completed_learning_slugs: ['fw-basics'] })
     })
 
     it('takePendingForImport and clearCompletedAfterImport', () => {
-        setLocalPersona('alliance')
         markLearningCompleteLocal('intro')
         const pending = takePendingForImport()
-        expect(pending.persona).toBe('alliance')
         expect(pending.completed_learning_slugs).toEqual(['intro'])
 
         clearCompletedAfterImport()
         expect(getCompletedSlugs()).toEqual([])
-        expect(getLocalPersona()).toBe('alliance')
     })
 
     it('clearCompletedAfterImport preserves open_new_tab_tip_seen', () => {
-        setLocalPersona('alliance')
         markLearningCompleteLocal('intro')
         markOpenNewTabTipSeen()
         clearCompletedAfterImport()
         expect(getCompletedSlugs()).toEqual([])
         expect(hasSeenOpenNewTabTip()).toBe(true)
-        expect(getLocalPersona()).toBe('alliance')
         expect(localStorage.getItem(LOCAL_STORE_KEY)).toContain('open_new_tab_tip_seen')
     })
 
@@ -162,12 +158,11 @@ describe('learning localStore', () => {
     it('importPendingToServer posts to the same-origin session route without a token', async () => {
         markLearningCompleteLocal('fw-plexing')
         const fetch = vi.fn(async (_url: string, _init?: RequestInit) =>
-            new Response('{"completed_learning_slugs":["fw-plexing"],"persona":null}', { status: 200 }))
+            new Response('{"completed_learning_slugs":["fw-plexing"]}', { status: 200 }))
         vi.stubGlobal('fetch', fetch)
 
         const data = await importPendingToServer('/api/session/learning', {
             completed_learning_slugs: ['fw-plexing'],
-            persona: null,
         })
 
         expect(data?.completed_learning_slugs).toEqual(['fw-plexing'])

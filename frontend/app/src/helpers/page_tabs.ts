@@ -3,6 +3,7 @@
  * once here, so every page in the group shows the same tabs in the same order.
  */
 import type { PageHeadingTab } from '@dtypes/layout_components'
+import { PRICES_PARAM } from '@helpers/loyalty_prices'
 
 type Translate = (key: any) => string
 type TranslatePath = (path: string) => string
@@ -12,6 +13,18 @@ export function orders_tabs(t: Translate, translatePath: TranslatePath): PageHea
         { id: 'orders', label: t('page_tabs.orders'), href: translatePath('/industry/orders/') },
         { id: 'summary', label: t('page_tabs.summary'), href: translatePath('/industry/orders/summary/') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/industry/orders/history/') },
+    ]
+}
+
+/** One order (#3817). Fittings shows for pilots with ships to fit on it (#3891), the gear for managers. */
+export function order_tabs(t: Translate, translatePath: TranslatePath, order_id: number, can_manage: boolean, has_fittings = false): PageHeadingTab[] {
+    const path = `/industry/orders/${order_id}`
+    return [
+        { id: 'items', label: t('page_tabs.items'), href: translatePath(`${path}/`) },
+        ...(has_fittings ? [{ id: 'fittings', label: t('order_fittings.tab'), href: translatePath(`${path}/fittings/`) }] : []),
+        { id: 'coordinators', label: t('industry.orders.coordinators.title'), href: translatePath(`${path}/coordinators/`) },
+        { id: 'loyalty_points', label: t('industry.loyalty.page_title'), href: translatePath(`${path}/loyalty-points/`) },
+        ...(can_manage ? [{ id: 'settings', label: t('industry.orders.manage.title'), href: translatePath(`${path}/settings/`), icon: 'cog' as const }] : []),
     ]
 }
 
@@ -69,33 +82,70 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
     ]
 }
 
+export function ship_orders_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'order', label: t('page_tabs.order'), href: translatePath('/market/ship-orders/') },
+        { id: 'yours', label: t('page_tabs.your_orders'), href: translatePath('/market/ship-orders/yours/') },
+        { id: 'supply', label: t('page_tabs.supply'), href: translatePath('/market/ship-orders/supply/') },
+    ]
+}
+
 /** Freight settings is the gear at the end, for freight managers (`freight.manage`) only. */
-export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
+/** Ships shows for whoever "Who can see Ships" lets in (`freight.ships`), the gear for freight managers. */
+export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean, can_see_ships = false): PageHeadingTab[] {
     return [
         { id: 'calculator', label: t('page_tabs.calculator'), href: translatePath('/market/freight/calculator/') },
+        ...(can_see_ships ? [{ id: 'ships', label: t('page_tabs.ships'), href: translatePath('/market/freight/ships/') }] : []),
         { id: 'contracts', label: t('page_tabs.contracts'), href: translatePath('/market/freight/contracts/') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/freight/contracts/history/') },
         ...(can_manage ? [{ id: 'settings', label: t('freight.routes.link'), href: translatePath('/market/freight/routes/'), icon: 'cog' as const }] : []),
     ]
 }
 
-/** The LP team also gets the desk, and whoever sets the prices the gear at the end. */
+/** Buyback settings is the gear at the end, for whoever manages buyback (`buyback.manage`) only. */
+export function buyback_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
+    return [
+        { id: 'sell', label: t('page_tabs.sell'), href: translatePath('/market/buyback/') },
+        { id: 'buy', label: t('page_tabs.buy'), href: translatePath('/market/buyback/buy/') },
+        { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/buyback/history/') },
+        ...(can_manage ? [{ id: 'settings', label: t('manage.buyback.crumb'), href: translatePath('/market/buyback/settings/'), icon: 'cog' as const }] : []),
+    ]
+}
+
+/** Your losses is for whoever can claim, and SRP amounts the gear at the end, for SRP managers (`srp.programs.manage`) only. */
+export function srp_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    { can_claim = false, can_manage = false } = {},
+): PageHeadingTab[] {
+    return [
+        { id: 'overview', label: t('page_tabs.overview'), href: translatePath('/ships/srp/') },
+        ...(can_claim ? [{ id: 'losses', label: t('srp.loss.title'), href: translatePath('/ships/srp/losses/') }] : []),
+        { id: 'queue', label: t('ships.srp.queue.page_title'), href: translatePath('/ships/srp/queue/') },
+        ...(can_manage ? [{ id: 'amounts', label: t('admin_srp.page_title'), href: translatePath('/ships/srp/programs/'), icon: 'cog' as const }] : []),
+    ]
+}
+
+/** The LP team also gets the desk, and whoever sets the prices the gear at the end, which opens them over `path`. */
 export function loyalty_tabs(
     t: Translate,
     translatePath: TranslatePath,
+    path: string,
     { can_manage = false, can_edit_settings = false } = {},
 ): PageHeadingTab[] {
     return [
         { id: 'sell', label: t('page_tabs.sell_lp'), href: translatePath('/industry/loyalty/') },
         { id: 'buy', label: t('page_tabs.buy_lp'), href: translatePath('/industry/loyalty/buy/') },
         ...(can_manage ? [{ id: 'desk', label: t('page_tabs.lp_desk'), href: translatePath('/industry/loyalty/desk/') }] : []),
-        ...(can_edit_settings ? [{ id: 'settings', label: t('industry.loyalty.settings.page_title'), href: translatePath('/industry/loyalty/settings/'), icon: 'cog' as const }] : []),
+        ...(can_edit_settings ? [{ id: 'settings', label: t('industry.loyalty.prices.title'), href: `${path}?${PRICES_PARAM}=1`, icon: 'cog' as const }] : []),
     ]
 }
 
-export function market_ops_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+/** Pass a `translatePath` that adds the market and the view, so switching tabs keeps them. */
+export function market_seeding_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
-        { id: 'sell_orders', label: t('market_ops.tab.sell_orders'), href: translatePath('/market/ops/') },
-        { id: 'contracts', label: t('market_ops.tab.contracts'), href: translatePath('/market/ops/contracts/') },
+        { id: 'items', label: t('seeding.tab.items'), href: translatePath('/market/ops/') },
+        { id: 'fits', label: t('seeding.tab.fits'), href: translatePath('/market/ops/contracts/') },
+        { id: 'report', label: t('seeding.tab.report'), href: translatePath('/market/ops/report/') },
     ]
 }

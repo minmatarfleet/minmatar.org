@@ -2,7 +2,6 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, test } from "vitest";
 import AllianceMembersTabs from "@components/blocks/AllianceMembersTabs.astro";
 import CorporationApplicationItem from "@components/blocks/CorporationApplicationItem.astro";
-import CorporationApplyStatus from "@components/blocks/CorporationApplyStatus.astro";
 import CorporationItem from "@components/blocks/CorporationItem.astro";
 import CorporationAboutIntro from "@components/blocks/CorporationAboutIntro.astro";
 import CorporationLogoRow from "@components/blocks/CorporationLogoRow.astro";
@@ -201,12 +200,25 @@ describe("logo row on a corporation page", () => {
 
   test("links every corporation's page and marks the one that is open", async () => {
     const html = await render(CorporationLogoRow, { items, selected: 1 });
-    const links = html.match(/<a[^>]*>/g) ?? [];
+    const links = [...html.matchAll(/<a[^>]*>/g)].map(([link]) => link).filter((link) => link.includes("corporation-logo"));
     expect(links).toHaveLength(2);
     expect(links[0]).toContain('href="/alliance/corporations/rattini-tribe/"');
     expect(links[0]).not.toContain("aria-current");
     expect(links[1]).toContain('aria-current="page"');
-    expect(html).not.toContain("Previous slide");
+  });
+
+  test("has arrows to the corporations beside it, round the ends", async () => {
+    const three = corporation_logo_items(
+      [corporation(1, "First Corp"), corporation(2, "Second Corp"), corporation(3, "Third Corp")],
+      (path) => path,
+    );
+    const arrows = async (selected: number) =>
+      ((await render(CorporationLogoRow, { items: three, selected })).match(/<a[^>]*aria-label="[^"]*: [^"]*"[^>]*>/g) ?? [])
+        .map((link) => link.match(/corporations\/([a-z-]+)\//)?.[1]);
+    expect(await arrows(0)).toEqual(["third-corp", "second-corp"]);
+    expect(await arrows(2)).toEqual(["second-corp", "first-corp"]);
+    // An associate's page: the row doesn't have it.
+    expect(await arrows(-1)).toEqual(["third-corp", "first-corp"]);
   });
 
   test("marks nothing on the page of a corporation that isn't in the row", async () => {
@@ -228,17 +240,6 @@ describe("the start of About", () => {
   test("keeps the headline when there is no biography", async () => {
     const html = await render(CorporationAboutIntro, { corporation: info });
     expect(html).toContain("The headline");
-  });
-});
-
-describe("apply control on a corporation page", () => {
-  test("says why the button is disabled for a member, not only in a tooltip", async () => {
-    const html = await render(CorporationApplyStatus, {
-      corporation: corporation(98000101, "Rattini Tribe"),
-      is_user_corporation: true,
-    });
-    expect(html).toContain("disabled");
-    expect(html).toMatch(/<small[^>]*status-text[^>]*>You are a member<\/small>/);
   });
 });
 

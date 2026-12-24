@@ -27,6 +27,7 @@ if (auth_token) {
 import Viewport from '@layouts/Viewport.astro'
 import PageHeading from '@components/page/PageHeading.astro'
 import PageWide from '@components/page/PageWide.astro'
+import OpenPrices from '@components/blocks/loyalty/OpenPrices.astro'
 
 const title = t('industry.loyalty.page_title')
 const cover = '/images/loyalty-points-cover.webp'
@@ -35,8 +36,9 @@ const cover = '/images/loyalty-points-cover.webp'
 <Viewport
     title={`${t(active_tab === 'sell' ? 'page_tabs.sell_lp' : 'page_tabs.buy_lp')} | ${title}`}
     meta_description={meta_description}
-    components={{ alert_dialog: true }}
+    components={{ alert_dialog: true, modal: true }}
 >
+    <OpenPrices can_edit={rights.can_edit_settings} />
     <PageWide
         cover={{ image: cover, image_990: cover, overlay: true, scrollable: true }}
         breadcrumbs={[
@@ -48,7 +50,7 @@ const cover = '/images/loyalty-points-cover.webp'
         <PageHeading
             slot="header"
             title={title}
-            tabs={loyalty_tabs(t, translatePath, rights)}
+            tabs={loyalty_tabs(t, translatePath, Astro.url.pathname, rights)}
             tabs_label={t('page_tabs.loyalty_label')}
             active_tab={active_tab}
         />

@@ -32,8 +32,14 @@ for (const width of ['desktop', 'phone']) {
         await page.getByRole('link', { name: 'Buy LP' }).first().click()
         await page.waitForURL(`**${BUY}`)
         await page.getByText('You pay').waitFor()
-        await page.getByRole('button', { name: 'More LP' }).click()
-        await page.getByText('1,400,000,000').waitFor()
+        await page.getByText('750,000,000').waitFor()
+        // From 5M LP the whole order is cheaper.
+        await page.getByRole('textbox', { name: 'LP' }).fill('5000000')
+        await page.getByRole('textbox', { name: 'LP' }).blur()
+        await page.getByText('3,700,000,000').waitFor()
+        await page.locator('.is-current', { hasText: '740' }).waitFor()
+        await page.getByRole('link', { name: 'Sign in to buy' }).waitFor()
+        await no_sideways_scroll(page)
         await shot(page, `buy-signed-out-${width}`)
     })
 
@@ -87,33 +93,34 @@ test('a builder picks ships, sees LP and blueprint prices, and orders; the LP te
     await more('Tempest Fleet Issue')
     await more('Tempest Fleet Issue')
     await more('Stabber Fleet Issue')
-    // 218,000 LP at 700.
+    // 218,000 LP at 750.
     const total = page.locator('.trade-panel__total')
-    await total.getByText('152,600,000').waitFor()
+    await total.getByText('163,500,000').waitFor()
     await page.getByRole('button', { name: 'Buy 218,000 LP' }).waitFor()
 
     // Blueprints add the LP store's ISK and 10% of the LP's price.
     await page.getByRole('radio', { name: 'Blueprints' }).check()
     await page.getByRole('button', { name: 'Buy 3 blueprints' }).waitFor()
     await page.getByText('45,000,000').waitFor()
-    await page.getByText('15,260,000').waitFor()
-    await total.getByText('212,860,000').waitFor()
+    await page.getByText('16,350,000').waitFor()
+    await total.getByText('224,850,000').waitFor()
     await shot(page, 'buy-blueprints-desktop')
     await page.setViewportSize({ width: 390, height: 844 })
     await no_sideways_scroll(page)
     await shot(page, 'buy-blueprints-phone')
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    // More than we have today, less the 236,000 LP another order is waiting for, says when the rest is there.
+    // Ten million LP is the biggest discount, for all of it.
     await page.getByRole('radio', { name: 'LP', exact: true }).check()
-    await page.getByRole('textbox', { name: 'LP', exact: true }).fill('3000000')
+    await page.getByRole('textbox', { name: 'LP', exact: true }).fill('10000000')
     await page.getByRole('textbox', { name: 'LP', exact: true }).blur()
-    await page.getByText(/2\.1M LP today, all of it by/).waitFor()
+    await page.locator('.is-current', { hasText: '725' }).waitFor()
+    await total.getByText('7,250,000,000').waitFor()
     await shot(page, 'buy-lp-desktop')
-    await page.getByRole('button', { name: 'Buy 3,000,000 LP' }).click()
+    await page.getByRole('button', { name: 'Buy 10,000,000 LP' }).click()
     await heading(page, 'Send the ISK in a contract')
     await page.locator('b', { hasText: 'Harbour Conversion Desk' }).waitFor()
-    await page.locator('.copy-values b', { hasText: '2,100,000,000' }).waitFor()
+    await page.locator('.copy-values b', { hasText: '7,250,000,000' }).waitFor()
     const reference = await page.locator('.copy-values b', { hasText: /^LP \d+$/ }).innerText()
     await no_sideways_scroll(page)
     await shot(page, 'buy-tracker-desktop')
@@ -147,14 +154,49 @@ test('a buyer from outside the alliance gets a ticket', async ({ visit }) => {
     await page.getByRole('button', { name: 'More Republic Fleet Firetail' }).waitFor()
 })
 
-test('the LP team sets the conversion fee and sees the change', async ({ visit }) => {
+for (const width of ['desktop', 'phone']) {
+    test(`the gear opens the LP prices, and buyers see what was saved (${width})`, async ({ visit }) => {
+        const { page } = await visit('admin', BUY, { width, expect_status: 200 })
+        await page.getByRole('link', { name: 'Minmatar LP prices' }).click()
+        const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Minmatar LP prices' }) })
+        await dialog.getByRole('button', { name: 'Save' }).waitFor()
+        const from = dialog.getByRole('textbox', { name: 'LP or more' })
+        assert.equal(await from.nth(1).inputValue(), '10,000,000')
+        await no_sideways_scroll(page)
+        await shot(page, `prices-${width}`)
+
+        // A price below what we pay is refused, and what was typed is still there.
+        await dialog.getByLabel('We sell at').fill('650')
+        await dialog.getByRole('button', { name: 'Save' }).click()
+        await dialog.getByRole('alert').getByText(/less than we pay/).waitFor()
+        assert.equal(await dialog.getByLabel('We sell at').inputValue(), '650')
+        await dialog.getByLabel('We sell at').fill('750')
+
+        await dialog.getByRole('button', { name: 'Add a discount' }).click()
+        await from.nth(2).fill('20000000')
+        await from.nth(2).blur()
+        assert.equal(await from.nth(2).inputValue(), '20,000,000')
+        await dialog.getByRole('textbox', { name: 'ISK per LP' }).nth(2).fill('720')
+        await dialog.getByRole('button', { name: 'Save' }).click()
+        await page.waitForURL((url) => url.pathname === BUY && !url.search)
+        await page.getByText('20M+').waitFor()
+
+        // And away again.
+        await page.getByRole('link', { name: 'Minmatar LP prices' }).click()
+        await dialog.getByRole('button', { name: 'Remove this discount' }).nth(2).click()
+        await dialog.getByRole('button', { name: 'Save' }).click()
+        await page.waitForURL((url) => url.pathname === BUY && !url.search)
+        await page.getByText('10M+').waitFor()
+        assert.equal(await page.getByText('20M+').count(), 0)
+    })
+}
+
+test('only the LP team gets the prices, and the old settings page leads to them', async ({ visit }) => {
+    const { page: pilot } = await visit('member', `${BUY}?prices=1`, { expect_status: 200 })
+    await heading(pilot, 'Loyalty Points')
+    assert.equal(await pilot.getByRole('heading', { name: 'Minmatar LP prices' }).count(), 0)
+    assert.equal(await pilot.getByRole('link', { name: 'Minmatar LP prices' }).count(), 0)
+
     const { page } = await visit('admin', '/industry/loyalty/settings/', { expect_status: 200 })
-    const row = page.locator('[id^="lp-row-"]').filter({ hasText: 'Tribal Liberation Force' })
-    await row.getByRole('button', { name: 'Open Tribal Liberation Force' }).click()
-    await row.getByLabel('Conversion fee').fill('12')
-    await shot(page, 'settings-desktop')
-    await row.getByRole('button', { name: 'Save', exact: true }).click()
-    await row.getByText('Saved').waitFor()
-    await row.getByRole('button', { name: 'History' }).click()
-    await row.getByText(/Conversion fee 10%/).waitFor()
+    await page.getByRole('heading', { name: 'Minmatar LP prices' }).waitFor()
 })

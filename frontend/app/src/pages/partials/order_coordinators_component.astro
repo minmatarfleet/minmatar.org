@@ -1,92 +1,85 @@
 ---
+/** The Coordinators tab of an order. POST volunteers for a role, DELETE takes it back. */
 import { i18n } from '@helpers/i18n'
-import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
 
 import {
+    delete_order_blueprint_coordinator,
+    delete_order_mineral_coordinator,
+    delete_order_pi_coordinator,
     get_order_by_id,
     get_order_material_options,
+    get_order_supply,
+    post_order_blueprint_coordinator,
+    post_order_mineral_coordinator,
+    post_order_pi_coordinator,
 } from '@helpers/api.minmatar.org/industry'
-import {
-    resolve_primary_for_claim,
-    type PrimaryClaimAvailability,
-} from '@helpers/api.minmatar.org/characters'
-import type {
-    IndustrySingleOrder,
-    OrderBlueprintCoordinatorEveType,
-} from '@dtypes/api.minmatar.org'
-import { query_string } from '@helpers/string'
+import { HTTP_400_Bad_Request } from '@helpers/http_responses'
+import { get_order_volunteer } from '@helpers/order_page'
+import { get_request_user } from '@helpers/request_user'
+import type { Alert } from '@dtypes/layout_components'
 
-import OrderCoordinators from '@components/blocks/OrderCoordinators.astro'
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+const ROLES = {
+    blueprints: { save: post_order_blueprint_coordinator, remove: delete_order_blueprint_coordinator },
+    minerals: { save: post_order_mineral_coordinator, remove: delete_order_mineral_coordinator },
+    pi: { save: post_order_pi_coordinator, remove: delete_order_pi_coordinator },
+}
 
-const order_id = parseInt(Astro.url.searchParams.get('order_id') ?? '0')
 const { auth_token } = get_request_user(Astro)
+const params = Astro.url.searchParams
+const order_id = Number(params.get('order_id')) || 0
+if (order_id <= 0) return HTTP_400_Bad_Request()
 
-let order: IndustrySingleOrder | null = null
-let mineral_options: OrderBlueprintCoordinatorEveType[] = []
-let pi_options: OrderBlueprintCoordinatorEveType[] = []
-let primary_character_id = 0
-let claim_availability: PrimaryClaimAvailability = 'login'
-let fetching_error: Error | false = false
+const { method } = Astro.request
+let alert: Alert | null = null
 
-const claim_disabled_reason_by_availability: Record<
-    Exclude<PrimaryClaimAvailability, 'ok'>,
-    string
-> = {
-    login: t('industry.orders.coordinators.login_required'),
-    auth: t('industry.orders.coordinators.session_required'),
-    no_primary: t('industry.orders.coordinators.main_pilot_required'),
+if (method === 'POST' || method === 'DELETE') {
+    const role = ROLES[params.get('role') as keyof typeof ROLES]
+    if (!role) return HTTP_400_Bad_Request()
+
+    try {
+        if (!auth_token) throw new Error(t('industry.orders.coordinators.login_required'))
+        if (method === 'DELETE') {
+            await role.remove(auth_token, order_id, Number(params.get('coordinator_id')) || 0)
+        } else {
+            const data = await Astro.request.formData()
+            const eve_type_ids = data.getAll('eve_type_ids').map(Number).filter((id) => id > 0)
+            if (eve_type_ids.length === 0) throw new Error(t('industry.orders.coordinators.none_selected'))
+            await role.save(auth_token, order_id, { character_id: Number(data.get('character_id')) || 0, eve_type_ids })
+        }
+    } catch (error) {
+        alert = { title: t('industry.orders.coordinators.title'), content: (error as Error).message }
+    }
 }
 
-try {
-    if (isNaN(order_id) || order_id <= 0)
-        throw new Error(t('invalid_order_id'), { cause: 400 })
-
-    const [order_result, options, primary] = await Promise.all([
+const load = async () => {
+    const [order, supply, options, volunteer] = await Promise.all([
         get_order_by_id(auth_token, order_id),
+        get_order_supply(order_id),
         get_order_material_options(order_id),
-        resolve_primary_for_claim(auth_token),
+        get_order_volunteer(auth_token),
     ])
-    order = order_result
-    mineral_options = options.mineral_options ?? []
-    pi_options = options.pi_options ?? []
-    primary_character_id = primary.character_id
-    claim_availability = primary.availability
-} catch (error) {
-    fetching_error = error
+    return { order, supply, options, volunteer }
 }
 
-const claim_disabled_reason =
-    claim_availability === 'ok'
-        ? null
-        : claim_disabled_reason_by_availability[claim_availability]
+let data: Awaited<ReturnType<typeof load>> | null = null
+let fetch_error: Error | null = null
+try {
+    data = await load()
+} catch (error) {
+    fetch_error = error as Error
+}
 
-const partial_url = translatePath(
-    `/partials/order_coordinators_component?${query_string({ order_id })}`,
-)
+const partial = translatePath(`/partials/order_coordinators_component?order_id=${order_id}`)
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import OrderCoordinators from '@components/blocks/OrderCoordinators.astro'
+import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
 
-{
-    fetching_error !== false ? (
-        <ErrorRefetch
-            args={{
-                partial: partial_url,
-                error: fetching_error,
-                delay: 0,
-            }}
-        />
-    ) : order ? (
-        <OrderCoordinators
-            order_id={order.id}
-            items={order.items}
-            blueprint_coordinators={order.blueprint_coordinators ?? []}
-            mineral_coordinators={order.mineral_coordinators ?? []}
-            pi_coordinators={order.pi_coordinators ?? []}
-            mineral_options={mineral_options}
-            pi_options={pi_options}
-            primary_character_id={primary_character_id}
-            claim_disabled_reason={claim_disabled_reason}
-        />
-    ) : null
+{data ?
+    <OrderCoordinators {...data} partial={partial} />
+    :
+    <ErrorRefetch args={{ partial, error: fetch_error ?? new Error(t('invalid_order_id')), delay: 0 }} />
 }
+{alert && <ShowAlert alert={alert} />}

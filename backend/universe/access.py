@@ -158,3 +158,16 @@ def can_see_moon_contents(user) -> bool:
     if can_use_feature(user, "fleets.manage_any"):
         return True
     return manages_alliance_structures(user)
+
+
+def can_mark_targets(user) -> bool:
+    """Who marks structures as targets: fleet commanders and Strategic FCs."""
+    return can_use_feature(user, "intel.tasks.manage") or can_use_feature(
+        user, "fleets.manage_any"
+    )
+
+
+def can_record_condition(user) -> bool:
+    """Who records a structure's condition, and sees the hitlist: Recon and
+    everyone who marks targets."""
+    return can_use_feature(user, "intel.tasks") or can_mark_targets(user)

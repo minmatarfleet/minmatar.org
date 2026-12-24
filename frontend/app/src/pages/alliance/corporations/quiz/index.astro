@@ -1,0 +1,20 @@
+---
+/** The corporation quiz: four questions, then the result. No sign-in needed. */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { link_code } from '@helpers/corporations/quiz'
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import CorporationQuiz from '@components/blocks/CorporationQuiz.astro'
+---
+
+<Viewport
+    title={t('corporations.quiz.title')}
+    meta_description={t('corporations.quiz.meta_description')}
+>
+    <PageLanding wide={true} lang={lang} fullscreen={true}>
+        <CorporationQuiz via={link_code(Astro.url.searchParams)} />
+    </PageLanding>
+</Viewport>

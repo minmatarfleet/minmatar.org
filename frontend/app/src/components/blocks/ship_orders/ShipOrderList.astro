@@ -1,0 +1,230 @@
+---
+/** Open orders: a row opens to the ships, what the supplier lays out and what they make, before they take it. */
+import type { SupplyOrder } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    orders:     SupplyOrder[];
+    url:        string;
+    /** Under the orders the pilot supplies, the list needs a name of its own. */
+    titled?:    boolean;
+}
+
+const { orders, url, titled = false } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { get_player_icon, get_type_render } from '@helpers/eve_image'
+import { haul_day, short_isk } from '@helpers/ship_hauls'
+import { counted, fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<section class="[ component order-list ]" aria-label={titled ? undefined : t('ship_orders.open_orders')} aria-labelledby={titled ? 'open-ship-orders' : undefined}>
+    {titled && <h2 id="open-ship-orders">{t('ship_orders.open_orders')}</h2>}
+    <div class="[ order-list__table ]">
+        <div class="[ order-list__row order-list__labels ]" aria-hidden="true">
+            <span>{t('ship_orders.to')}</span>
+            <span class="[ order-list__wide ]">{t('ship_orders.ordered_by')}</span>
+            <span class="[ order-list__wide ]">{t('ship_orders.ready_by')}</span>
+            <span class="[ order-list__wide ]">{t('ship_orders.ships')}</span>
+            <span class="[ order-list__end ]">{t('ship_orders.you_make')}</span>
+            <span />
+        </div>
+        {orders.map((order, index) => {
+            const day = haul_day(order.ready_on, lang)
+            return (
+                <details open={index === 0}>
+                    <summary class="[ order-list__row ]">
+                        <span class="[ order-list__place ]">
+                            {order.destination.name}
+                            <small>{fill(t('ship_orders.name_by_day'), { name: order.buyer.character_name, day })}</small>
+                        </span>
+                        <span class="[ order-list__wide order-list__buyer ]">
+                            <img src={get_player_icon(order.buyer.character_id, 64)} alt="" width="24" height="24" loading="lazy" />
+                            {order.buyer.character_name}
+                        </span>
+                        <span class="[ order-list__wide ]">{day}</span>
+                        <span class="[ order-list__wide order-list__pictures ]">
+                            {order.ships.slice(0, 4).map((ship) => <img src={get_type_render(ship.ship_id, 64)} alt="" width="32" height="32" loading="lazy" />)}
+                        </span>
+                        <strong class="[ order-list__end ]">{short_isk(order.you_make)}</strong>
+                        <span class="[ order-list__caret ]" aria-hidden="true"><CaretIcon /></span>
+                    </summary>
+                    <div class="[ order-list__open ]">
+                        <div>
+                            <p class="[ order-list__line ship-orders__muted ]"><span>{counted(t, 'ship_orders.ship_count', order.ship_count)}</span><span>{t('ship_orders.price')}</span></p>
+                            <ul role="list">
+                                {order.ships.map((ship) => (
+                                    <li class="[ order-list__ship ]">
+                                        <img class="[ ship-orders__ship ]" src={get_type_render(ship.ship_id, 128)} alt="" width="48" height="48" loading="lazy" />
+                                        <span>{ship.name}</span>
+                                        <span>{ship.quantity}</span>
+                                        <span class="[ order-list__end ]">{short_isk(ship.price)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <form hx-post={url} hx-target="#ship-orders" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
+                            <input type="hidden" name="action" value="take" />
+                            <input type="hidden" name="order_id" value={order.id} />
+                            <p class="[ order-list__line ]"><span>{t('ship_orders.parts')}</span><span>{short_isk(order.parts_isk)}</span></p>
+                            <p class="[ order-list__line ]"><span>{t('ship_orders.freight')}</span><span>{short_isk(order.freight_isk)}</span></p>
+                            <p class="[ order-list__line ]"><span>{t('ship_orders.required')}</span><span>{short_isk(order.required_isk)}</span></p>
+                            <p class="[ order-list__line order-list__make ]"><span>{t('ship_orders.you_make')}</span><span>{short_isk(order.you_make)} ISK</span></p>
+                            <Button type="submit" color="fleet-red">{t('ship_orders.take')}</Button>
+                        </form>
+                    </div>
+                </details>
+            )
+        })}
+    </div>
+</section>
+
+<style lang="scss">
+    .order-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 {
+            margin: 0;
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .order-list__table {
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+
+        > details {
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+    }
+
+    .order-list__row {
+        display: grid;
+        grid-template-columns: 1.2fr 1.6fr 1.2fr 2fr 1fr var(--space-s);
+        align-items: center;
+        gap: var(--space-s);
+        min-height: 44px;
+        padding: var(--space-2xs) var(--space-s);
+    }
+
+    .order-list__labels,
+    .order-list__place small {
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    summary {
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    .order-list__place {
+        color: var(--highlight);
+        font-weight: 600;
+
+        small {
+            display: none;
+            font-weight: 400;
+        }
+    }
+
+    .order-list__buyer,
+    .order-list__pictures {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .order-list__end {
+        color: var(--highlight);
+        text-align: end;
+    }
+
+    .order-list__labels .order-list__end {
+        color: inherit;
+    }
+
+    .order-list__caret {
+        display: grid;
+        place-items: center;
+        transition: rotate var(--fast-transition);
+
+        details[open] & {
+            rotate: 180deg;
+        }
+    }
+
+    .order-list__open {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: var(--space-l);
+        padding: var(--space-2xs) var(--space-s) var(--space-m);
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+        }
+    }
+
+    .order-list__line {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    .order-list__make {
+        padding-block-start: var(--space-2xs);
+        border-block-start: 1px solid var(--border-color-hover);
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .order-list__ship {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto 5rem;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block: var(--space-2xs);
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    @media (max-width: 48rem) {
+        .order-list__row {
+            grid-template-columns: minmax(0, 1fr) auto var(--space-s);
+        }
+
+        .order-list__wide {
+            display: none;
+        }
+
+        .order-list__place small {
+            display: block;
+        }
+
+        .order-list__open {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+        }
+    }
+</style>

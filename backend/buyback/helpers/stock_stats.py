@@ -9,6 +9,7 @@ from decimal import Decimal
 from django.utils import timezone
 from eveuniverse.models import EveType
 
+from app.cache import CachedRollup
 from buyback.helpers.remaining import (
     available_stock_quantities,
     hangar_snapshot_quantities,
@@ -29,6 +30,24 @@ TURNOVER_WINDOW_DAYS = 30
 SALE_REASONS = (
     BuybackLedgerEntry.Reason.SOLD_ORDER,
     BuybackLedgerEntry.Reason.SOLD_CONTRACT,
+)
+
+# The wallet balance is a live ESI read and the turnover prices a month of
+# sales; both change slowly. The stock values stay live, so they always match
+# the stock listed beside them. The wallet is kept apart: a failed read is
+# None, which isn't kept, so the next request asks again.
+SLOW_STATS_TTL = 5 * 60
+WALLET_BALANCE = CachedRollup(
+    key="buyback:wallet_balance:v1",
+    ttl=SLOW_STATS_TTL,
+    lock_key="buyback:wallet_balance:computing",
+    lock_ttl=60,
+)
+TURNOVER_VALUE = CachedRollup(
+    key="buyback:turnover_value:v1",
+    ttl=SLOW_STATS_TTL,
+    lock_key="buyback:turnover_value:computing",
+    lock_ttl=60,
 )
 
 
@@ -127,7 +146,13 @@ def compute_stock_stats() -> dict:
     return {
         "stockpile_value": compute_stockpile_value(),
         "reserved_value": compute_reserved_value(),
-        "remaining_isk": fetch_corporation_wallet_balance(),
-        "turnover_value": compute_turnover_value(),
+        "remaining_isk": WALLET_BALANCE.get_or_compute(
+            fetch_corporation_wallet_balance,
+            # A failed read stores nothing: don't wait long for one.
+            wait_seconds=1,
+        ),
+        "turnover_value": TURNOVER_VALUE.get_or_compute(
+            compute_turnover_value
+        ),
         "window_days": TURNOVER_WINDOW_DAYS,
     }

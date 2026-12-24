@@ -2,7 +2,6 @@
 
 import { assert, test } from '../harness.mjs'
 
-const APPLY_BUTTON = '#corporation-apply button'
 // The phone top bar and the menu button sit in this strip.
 const TOP_BAR = 64
 
@@ -30,14 +29,15 @@ for (const width of ['desktop', 'phone']) {
 test('Apply on a corporation page asks to sign in to apply to it', async ({ visit }) => {
     const { page } = await visit('anonymous', '/alliance/corporations/23456/', { expect_status: 200 })
     const name = (await page.locator('main h1').first().innerText()).trim()
-    await page.locator(APPLY_BUTTON).first().click()
+    await page.locator('.corporation-apply-link').click()
+    await page.getByRole('link', { name: 'Sign in with your main character' }).click()
     await page.waitForURL(/\/redirects\/auth_init/)
     const title = await page.locator('main h1').innerText()
     assert.equal(title.toLowerCase(), `sign in to apply to ${name}`.toLowerCase())
     const logo = await page.locator('.sign-in-logo').boundingBox()
     assert.ok(logo.width <= 84, `the corporation logo is ${logo.width}px wide and pushes the button down`)
     const saved = (await page.context().cookies()).find((cookie) => cookie.name === 'redirect_after_auth')
-    assert.match(decodeURIComponent(saved.value), /^\/alliance\/corporations\/[a-z0-9-]+\/#apply$/)
+    assert.match(decodeURIComponent(saved.value), /^\/alliance\/corporations\/[a-z0-9-]+\/apply\/$/)
 
     // Discord says no: the screen still names the corporation, and the application is still where they go next.
     await page.goto('/auth/login?error=DENIED&id=abc')
@@ -47,7 +47,8 @@ test('Apply on a corporation page asks to sign in to apply to it', async ({ visi
     assert.equal(kept.value, saved.value)
 })
 
-test('coming back from sign-in opens the corporation page on Apply', async ({ visit }) => {
-    const { page } = await visit('outsider', '/alliance/corporations/megacorp/#apply', { expect_status: 200 })
-    await page.locator('#corp-apply-heading').waitFor({ state: 'visible', timeout: 15_000 })
+test('coming back from sign-in opens the application', async ({ visit }) => {
+    const { page } = await visit('outsider', '/alliance/corporations/megacorp/apply/', { expect_status: 200 })
+    // No character yet, so that comes first.
+    await page.getByRole('button', { name: 'Set your main character' }).waitFor({ timeout: 15_000 })
 })

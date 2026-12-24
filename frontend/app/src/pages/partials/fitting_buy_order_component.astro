@@ -38,7 +38,11 @@ let landed_paste = ''
 let check_id = parseInt(Astro.url.searchParams.get('check_id') ?? '', 10)
 let poll_check = Astro.url.searchParams.get('poll') === '1'
 
-const PARTIAL_BASE = translatePath(`/partials/fitting_buy_order_component?order_id=${order_id}`)
+// Set inside an industry order's Fittings tab (#3891): the box that says the
+// pilot does all of it, and where deleting goes.
+const industry_order_id = parseInt(Astro.url.searchParams.get('industry_order_id') ?? '', 10) || 0
+const in_tab = industry_order_id > 0
+const PARTIAL_BASE = translatePath(`/partials/fitting_buy_order_component?order_id=${order_id}${in_tab ? `&industry_order_id=${industry_order_id}` : ''}`)
 const token = auth_token as string
 
 const GUIDE_STEPS = ['stock', 'purchase', 'contract'] as const
@@ -54,7 +58,7 @@ async function handle_post_action(action: string, form: FormData): Promise<Respo
         }
         case 'delete_order': {
             await delete_fitting_buy_order(token, order_id)
-            return partial_redirect(Astro.request, translatePath('/market/fitting_orders/'))
+            return partial_redirect(Astro.request, translatePath(in_tab ? `/industry/orders/${industry_order_id}/fittings/` : '/market/fitting_orders/'))
         }
         case 'swap': {
             order = await apply_fitting_buy_swap(
@@ -237,6 +241,11 @@ try {
     }
 }
 
+if (in_tab && order && order.industry_order?.id !== industry_order_id) {
+    order = null
+    error_message = t('order_fittings.not_on_order')
+}
+
 import Flexblock from '@components/compositions/Flexblock.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import FittingBuyOrderShopping from '@components/blocks/FittingBuyOrderShopping.astro'
@@ -246,6 +255,7 @@ import FittingBuyOrderStock from '@components/blocks/FittingBuyOrderStock.astro'
 import FittingBuyOrderLanded from '@components/blocks/FittingBuyOrderLanded.astro'
 import FittingBuyOrderSubstitutions from '@components/blocks/FittingBuyOrderSubstitutions.astro'
 import FittingBuyOrderMeta from '@components/blocks/FittingBuyOrderMeta.astro'
+import OrderFittingsNotice from '@components/blocks/industry/OrderFittingsNotice.astro'
 import FittingBuyOrderActions from '@components/blocks/FittingBuyOrderActions.astro'
 
 const MAX_PURCHASE_TYPES = 100
@@ -333,6 +343,8 @@ const guide_steps = [
                 <p class="[ fitting-buy-notes-ro ]">{order.notes}</p>
             )}
 
+            {in_tab && order.industry_order && <OrderFittingsNotice industry_order={order.industry_order} bought={view === 'contract'} />}
+
             <FittingBuyOrderSteps
                 steps={guide_steps}
                 progress_index={progress_index}
@@ -407,7 +419,7 @@ const guide_steps = [
     )}
 </div>
 
-{order && (
+{order && !in_tab && (
     <FittingBuyOrderMeta order={order} is_owner={is_owner} />
 )}
 

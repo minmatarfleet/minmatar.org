@@ -175,9 +175,19 @@ class CorporationLeaderboards(Schema):
     fleets_led: List[CorporationLeader] = []
 
 
-class CorporationTribeGroupCount(Schema):
-    name: str
-    members: int
+class CorporationMonth(Schema):
+    # "2026-11", an EVE month.
+    month: str
+    fleets: int
+    kills: int
+
+
+class CorporationTypicalMonth(Schema):
+    """The median active pilot, averaged over the last full months."""
+
+    fleets: int
+    kills: int
+    months: List[CorporationMonth]
 
 
 class CorporationAbout(Schema):
@@ -185,13 +195,14 @@ class CorporationAbout(Schema):
 
     founded: Optional[str] = None
     home_system: Optional[CorporationHomeSystem] = None
-    # 7 rows (Monday first) x 24 EVE-time hours of people on fleets.
+    # 7 rows (Monday first) x 24 EVE-time hours of kills in 90 days.
     heatmap: List[List[int]] = []
     prime_windows: List[CorporationPrimeWindow] = []
     tenure: Optional[CorporationTenure] = None
     hulls: List[CorporationHull] = []
+    # None with too few pilots to say.
+    typical_month: Optional[CorporationTypicalMonth] = None
     leaderboards: Optional[CorporationLeaderboards] = None
-    tribe_groups: List[CorporationTribeGroupCount] = []
 
 
 class CorporationSlugResponse(Schema):
@@ -592,6 +603,8 @@ class CorporationPageText(Schema):
     corporation_id: int
     # A few words under the name on the Our corporations slides.
     tagline: str
+    # A few words for new pilots, on the corporation quiz's result.
+    new_pilots_line: str
     # The headline under the corp name; also its card and search snippet.
     introduction: str
     # About us.
@@ -601,6 +614,7 @@ class CorporationPageText(Schema):
     # How we fly (the Activity tab).
     activity_summary: str
     tagline_max: int
+    new_pilots_line_max: int
     introduction_max: int
     text_max: int
 
@@ -608,6 +622,7 @@ class CorporationPageText(Schema):
 class CorporationPageTextUpdate(Schema):
     # Fields left out stay as they are; "" clears one.
     tagline: Optional[str] = None
+    new_pilots_line: Optional[str] = None
     introduction: Optional[str] = None
     biography: Optional[str] = None
     highlights: Optional[str] = None

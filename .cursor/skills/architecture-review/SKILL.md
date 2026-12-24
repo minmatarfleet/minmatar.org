@@ -63,6 +63,9 @@ locks, stores, authorizes and renders. For each, find its row in `docs/architect
   and GitHub handle in the "Architecture review" section. The same pull request adds the row to `patterns.md` and
   documents the pattern. Without the justification the pull request isn't ready: say so.
 
+A tool that lets a pilot's assistant change something follows `docs/architecture/assistant-actions.md`. Check its starting mode against
+`docs/operations/reversibility.md`, who approves it, and that it saves through the website's own function.
+
 ## 3. Production scale
 
 Answer with numbers, not adjectives. Dev data hides the cost.

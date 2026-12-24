@@ -35,7 +35,7 @@ function isk_tip(value: number | null | undefined): string | undefined {
         row_gap="var(--space-s)"
         column_gap="var(--space-s)"
     >
-        <StatCard label={t('buyback.stocks.metrics.stockpile_value')}>
+        <StatCard variant="compact" label={t('buyback.stocks.metrics.stockpile_value')}>
             <span slot="value" data-tippy-content={isk_tip(stats.stockpile_value)}>
                 {isk_display(stats.stockpile_value)}
             </span>
@@ -46,14 +46,14 @@ function isk_tip(value: number | null | undefined): string | undefined {
             }
         </StatCard>
 
-        <StatCard label={t('buyback.stocks.metrics.remaining_isk')}>
+        <StatCard variant="compact" label={t('buyback.stocks.metrics.remaining_isk')}>
             <span slot="value" data-tippy-content={isk_tip(stats.remaining_isk)}>
                 {isk_display(stats.remaining_isk)}
             </span>
             <span slot="hint">{t('buyback.stocks.metrics.remaining_isk_hint')}</span>
         </StatCard>
 
-        <StatCard label={t('buyback.stocks.metrics.turnover')}>
+        <StatCard variant="compact" label={t('buyback.stocks.metrics.turnover')}>
             <span slot="value" data-tippy-content={isk_tip(stats.turnover_value)}>
                 {isk_display(stats.turnover_value)}
             </span>

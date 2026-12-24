@@ -1,0 +1,265 @@
+---
+/** One item or fit in SeedingList, and what it opens to (the list's `open`, loaded the first time). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { SeedingMarketKey } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+import {
+    SEEDING_DETAIL_PARTIAL,
+    days_text,
+    markup_text,
+    phone_line,
+    seeding_isk,
+    seeding_url,
+    type SeedingRow,
+    type SeedingView,
+} from '@helpers/seeding'
+import { fill } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import SeedingTick from '@components/blocks/market_seeding/SeedingTick.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+interface Props {
+    row:        SeedingRow
+    market:     SeedingMarketKey
+    view:       SeedingView
+    /** Missing fits have no supply to count. */
+    with_days:  boolean
+    /** The viewer can make a seeding order, so the row can be ticked. */
+    can_seed:   boolean
+}
+
+const { row, market, view, with_days, can_seed } = Astro.props
+
+const key = JSON.stringify(row.key)
+const detail_id = `seeding-row-${row.key}`
+const detail_url = translatePath(seeding_url(SEEDING_DETAIL_PARTIAL, { market, view }, { line: row.key }))
+const picked = `picks.includes(${key})`
+const toggle = `open = open === ${key} ? '' : ${key}`
+const markup = markup_text(row.markup)
+const days = with_days ? days_text(t, row) : ''
+// Rows with nothing to compare come last, whichever way the list is sorted.
+const sort_values = {
+    volume: row.isk || undefined,
+    markup: row.markup ?? undefined,
+    days: row.listed === 0 ? 0 : (row.days_left ?? 100_000) + 1,
+}
+---
+
+<div
+    class="[ seeding-row ]"
+    role="presentation"
+    data-seeding-row={row.key}
+    data-name={row.name.toLowerCase()}
+    data-type={row.type}
+    data-groups={JSON.stringify(row.groups)}
+    data-states={row.states.join(' ')}
+    data-volume={sort_values.volume}
+    data-markup={sort_values.markup}
+    data-days={sort_values.days}
+    data-folded={row.folded ? '' : undefined}
+    hidden={view === 'basic' && row.folded}
+    x-bind:class={`{ 'is-open': open === ${key}, 'is-picked': ${picked} }`}
+>
+    <div class="[ seeding-row__line ]" role="row" x-on:click={toggle}>
+        {can_seed &&
+            <div class="[ seeding-row__tick ]" role="cell" x-on:click.stop>
+                <SeedingTick
+                    x-bind:checked={picked}
+                    x-on:change={`toggle_pick(${key})`}
+                ><span class="[ visually-hidden ]">{fill(t('seeding.pick'), { name: row.name })}</span></SeedingTick>
+            </div>
+        }
+        <div class="[ seeding-row__name ]" role="cell">
+            <img src={row.icon} width="64" height="64" alt="" loading="lazy" />
+            <div>
+                <span class="[ seeding-row__title ]">
+                    <StylessButton
+                        type="button"
+                        aria-controls={detail_id}
+                        x-bind:aria-expanded={`(open === ${key}).toString()`}
+                        x-on:click.stop={toggle}
+                    >{row.name}</StylessButton>
+                    {row.on_the_way?.pilots.map(({ character_id, character_name }) => character_id > 0 &&
+                        <img src={get_player_icon(character_id, 32)} width="32" height="32" alt={character_name} title={character_name} loading="lazy" />
+                    )}
+                </span>
+                <small class="[ seeding-row__phone ]">
+                    <span x-show={view === 'advanced' ? `!${picked}` : undefined}>{phone_line(t, row, with_days)}</span>
+                    {view === 'advanced' && <span x-show={picked} style="display: none">{t('seeding.picked.row')}</span>}
+                </small>
+                {row.on_the_way && <small>{fill(t('seeding.on_the_way'), { count: number_thousand_separator(row.on_the_way.quantity) })}</small>}
+            </div>
+        </div>
+        <div class="[ seeding-row__number ]" role="cell">
+            {row.isk ? seeding_isk(row.isk) : <span class="[ seeding-row__unknown ]">{t('seeding.no_sales')}</span>}
+        </div>
+        <div class="[ seeding-row__number seeding-row__wide ]" role="cell">
+            {markup ?? <span class="[ seeding-row__unknown ]">{t('seeding.not_known')}</span>}
+        </div>
+        {with_days && <div class="[ seeding-row__number seeding-row__wide ]" role="cell">{days}</div>}
+        <CaretIcon aria-hidden="true" class="[ seeding-row__caret ]" />
+    </div>
+
+    <div class="[ seeding-row__detail ]" role="row" x-show={`open === ${key}`} style="display: none">
+        <div role="cell">
+            <LazyPartial id={detail_id} url={detail_url} trigger="reveal" indicator={false}>
+                <div class="[ seeding-row__loading ]" aria-hidden="true"></div>
+            </LazyPartial>
+            {can_seed && view === 'advanced' &&
+                <Button class="[ seeding-row__add ]" type="button" size="sm" x-on:click={`toggle_pick(${key})`}>
+                    <span x-show={`!${picked}`}>{t('seeding.picked.add')}</span>
+                    <span x-show={picked} style="display: none">{t('seeding.picked.remove')}</span>
+                </Button>
+            }
+        </div>
+    </div>
+</div>
+
+<style lang="scss" is:global>
+    @use '../../../styles/mixins/skeleton';
+
+    .seeding-row {
+        border-bottom: solid 1px var(--border-color);
+        color: var(--highlight);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &[hidden] {
+            display: none;
+        }
+
+        &.is-picked > .seeding-row__line {
+            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+        }
+    }
+
+    .seeding-row__line {
+        display: grid;
+        grid-template-columns: var(--data_grid_template);
+        align-items: center;
+        gap: var(--space-s);
+        min-height: 3.5rem;
+        padding: var(--space-3xs) var(--space-s);
+        cursor: pointer;
+        transition: background-color var(--fast-transition);
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            }
+        }
+    }
+
+    .seeding-row__name {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-width: 0;
+
+        > img {
+            flex: none;
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .seeding-row__title {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+
+        button {
+            font-weight: 600;
+            text-align: start;
+            color: var(--highlight);
+        }
+
+        img {
+            width: var(--space-s);
+            height: var(--space-s);
+            border-radius: 50%;
+        }
+    }
+
+    .seeding-row__number {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .seeding-row__unknown {
+        color: var(--faded);
+    }
+
+    .seeding-row__caret {
+        width: var(--space-2xs);
+        justify-self: end;
+        transition: transform var(--fast-transition);
+
+        .is-open > .seeding-row__line & {
+            transform: rotate(180deg);
+        }
+    }
+
+    .seeding-row__detail {
+        padding: var(--space-2xs) var(--space-s) var(--space-m) calc(var(--space-s) + var(--space-l));
+        background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+    }
+
+    .seeding-row__loading {
+        height: calc(var(--space-3xl) * 1.5);
+        @include skeleton.pulse(color-mix(in srgb, var(--component-background) 70%, var(--foreground)));
+    }
+
+    .seeding-row__phone,
+    .seeding-row .seeding-row__add {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .seeding-row__line {
+            gap: var(--space-2xs);
+            padding-inline: var(--space-2xs);
+        }
+
+        .seeding-row__detail {
+            padding-inline: var(--space-2xs);
+        }
+
+        .seeding-row__name {
+            gap: var(--space-2xs);
+        }
+
+        .seeding-row__wide {
+            display: none;
+        }
+
+        .seeding-row__phone {
+            display: block;
+        }
+
+        .seeding-row .seeding-row__add {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            margin-top: var(--space-s);
+        }
+    }
+</style>

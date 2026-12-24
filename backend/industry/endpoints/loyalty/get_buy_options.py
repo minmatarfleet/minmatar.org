@@ -1,4 +1,4 @@
-"""GET /buy-options - ships, LP we have and where it can go, for Buy LP."""
+"""GET /buy-options - ships and where LP can go, for Buy LP."""
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -11,8 +11,6 @@ from industry.helpers.lp_purchases import (
     currencies_for_sale,
     destinations,
     has_discord,
-    lp_available,
-    lp_per_day,
     needs_ticket,
     ship_offers,
 )
@@ -31,7 +29,6 @@ def get_buy_options(request, loyalty_point_id: int):
     if currency is None:
         return 404, ErrorResponse(detail="We aren't selling this LP.")
     corporations, characters = destinations(request.user)
-    available = lp_available(currency)
     return 200, LoyaltyBuyOptionsResponse(
         ships=[
             LoyaltyShipOffer(
@@ -42,9 +39,6 @@ def get_buy_options(request, loyalty_point_id: int):
             )
             for ship in ship_offers(currency)
         ],
-        lp_today=None if available is None else max(0, available),
-        lp_owed=max(0, -(available or 0)),
-        lp_per_day=lp_per_day(currency),
         corporations=[
             LoyaltyPurchaseDestination(id=pk, name=name)
             for pk, name in corporations

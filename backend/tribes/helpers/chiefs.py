@@ -1,8 +1,9 @@
 """Who leads a tribe or group, and filling a seat that has no chief.
 
-A tribe has one chief. A group has up to two, one per timezone seat
-(US, EU; tribes.models.TribeGroupChief), and every seated chief leads
-it. A group with no seat filled is led by its tribe chief, as interim chief. A tribe
+A tribe has one chief. A group has any number (tribes.models.
+TribeGroupChief), each shown with their own timezone, and every one leads
+it. ``TribeGroup.chief_target`` is how many it wants: while it has fewer, the
+missing ones show as open seats and members see "Looking for chiefs". A group with no seat filled is led by its tribe chief, as interim chief. A tribe
 without a chief, and any chiefless group in it, is led by the alliance
 executor (settings.ALLIANCE_EXECUTOR_CHARACTER_ID), also as interim. Pages
 show Help wanted whenever the chief shown is interim.
@@ -33,14 +34,6 @@ from eveonline.models import EveCharacter
 from groups.helpers.feature_access import can_use_feature
 from notifications.service import notify_user
 from notifications.types.tribes import TRIBE_CHIEF_VOLUNTEERED_KEY
-from timezones.services import timezone_for
-from tribes.helpers.chief_regions import (
-    LABELS as REGION_LABELS,
-    REGIONS,
-    clean_region,
-    home_region,
-    pick_region,
-)
 from tribes.models import (
     Tribe,
     TribeChiefVolunteer,
@@ -72,30 +65,17 @@ class ActingChief:
 
 
 def group_seats(tribe_group: TribeGroup) -> list[TribeGroupChief]:
-    """The group's filled seats in US, EU order (uses a prefetch).
+    """The group's chiefs, longest seated first (uses a prefetch)."""
+    return sorted(tribe_group.chief_seats.all(), key=lambda seat: seat.pk)
 
-    A seat in a retired region (AU, written by old code during a deploy)
-    is left out.
-    """
-    seats = [
-        seat
-        for seat in tribe_group.chief_seats.all()
-        if seat.region in REGIONS
-    ]
-    seats.sort(key=lambda seat: REGIONS.index(seat.region))
-    return seats
+
+def open_seat_count(tribe_group: TribeGroup) -> int:
+    """How many chiefs the group still wants."""
+    return max(0, tribe_group.chief_target - len(group_seats(tribe_group)))
 
 
 def group_chief_ids(tribe_group: TribeGroup) -> set[int]:
     return {seat.user_id for seat in group_seats(tribe_group)}
-
-
-def user_region(user) -> str | None:
-    """The pilot's timezone region, from the timezones app."""
-    if user is None:
-        return None
-    row = timezone_for(user.pk)
-    return home_region(row.home, row.brackets) if row else None
 
 
 def executor_user():
@@ -155,34 +135,19 @@ def user_is_executor(user, resolver: ChiefResolver | None = None) -> bool:
     return executor is not None and executor.pk == user.pk
 
 
-def open_regions(tribe_group: TribeGroup) -> list[str]:
-    taken = set(
-        TribeGroupChief.objects.filter(tribe_group=tribe_group).values_list(
-            "region", flat=True
-        )
-    )
-    return [region for region in REGIONS if region not in taken]
-
-
-def seat_is_open(
-    tribe: Tribe, tribe_group: TribeGroup | None, region: str | None = None
-) -> bool:
-    """A group seat is open when ``region`` (or, without one, any of its
-    two seats) has no chief."""
+def seat_is_open(tribe: Tribe, tribe_group: TribeGroup | None) -> bool:
+    """A group has an open seat while it has fewer chiefs than its target."""
     if tribe_group is not None:
-        regions = open_regions(tribe_group)
-        return region in regions if region else bool(regions)
+        # Counted fresh: callers hold the group's row lock.
+        seated = TribeGroupChief.objects.filter(
+            tribe_group=tribe_group
+        ).count()
+        return seated < tribe_group.chief_target
     return not tribe.chief_id
 
 
-def seat_label(name: str, region: str | None) -> str:
-    return f"{name} ({REGION_LABELS.get(region, region)})" if region else name
-
-
 def seat_name(offer: TribeChiefVolunteer) -> str:
-    if offer.tribe_group_id:
-        return seat_label(offer.tribe_group.name, offer.region or None)
-    return offer.tribe.name
+    return offer.tribe_group.name if offer.tribe_group_id else offer.tribe.name
 
 
 def seat_page_url(tribe: Tribe, tribe_group: TribeGroup | None) -> str:
@@ -204,20 +169,17 @@ def display_name(user) -> str:
     return user.username
 
 
-def pending_volunteers(
-    tribe: Tribe, tribe_group: TribeGroup | None, region: str | None = None
-):
-    """A seat's open offers; a group without ``region`` lists both."""
-    offers = TribeChiefVolunteer.objects.filter(
-        tribe=tribe,
-        tribe_group=tribe_group,
-        status=TribeChiefVolunteer.STATUS_PENDING,
+def pending_volunteers(tribe: Tribe, tribe_group: TribeGroup | None):
+    """The open offers to lead a tribe or group."""
+    return (
+        TribeChiefVolunteer.objects.filter(
+            tribe=tribe,
+            tribe_group=tribe_group,
+            status=TribeChiefVolunteer.STATUS_PENDING,
+        )
+        .select_related("user__eveplayer__primary_character")
+        .order_by("created_at")
     )
-    if tribe_group is not None and region:
-        offers = offers.filter(region=region)
-    return offers.select_related(
-        "user__eveplayer__primary_character"
-    ).order_by("created_at")
 
 
 def has_pending_offer(user, tribe: Tribe, tribe_group) -> bool:
@@ -229,25 +191,6 @@ def has_pending_offer(user, tribe: Tribe, tribe_group) -> bool:
         user_id=user.pk,
         status=TribeChiefVolunteer.STATUS_PENDING,
     ).exists()
-
-
-def _volunteer_region(user, tribe_group: TribeGroup, region) -> str:
-    """The group seat an offer is for: the asked one, else the pilot's own
-    timezone when free, else the first free seat."""
-    if region:
-        asked = clean_region(region)
-        if asked is None:
-            raise ChiefVolunteerError("Pick the US or EU seat.")
-        if not seat_is_open(tribe_group.tribe, tribe_group, asked):
-            raise ChiefVolunteerError(
-                f"The {REGION_LABELS[asked]} seat already has a chief."
-            )
-        return asked
-    taken = set(REGIONS) - set(open_regions(tribe_group))
-    picked = pick_region(user_region(user), taken)
-    if picked is None:
-        raise ChiefVolunteerError("Every seat already has a chief.")
-    return picked
 
 
 # Days a pilot must be an active member of a group before volunteering to
@@ -335,7 +278,6 @@ def volunteer(
     tribe: Tribe,
     tribe_group: TribeGroup | None,
     note: str = "",
-    region: str | None = None,
 ) -> TribeChiefVolunteer:
     """Offer to lead an open seat; DMs the executor."""
     note = (note or "").strip()
@@ -350,13 +292,14 @@ def volunteer(
         raise ChiefVolunteerError("That group isn't active.", status_code=404)
     if not may_volunteer(user, tribe, tribe_group):
         raise _refuse_volunteer(user, tribe_group)
-    seat_region = ""
-    if tribe_group is not None:
-        if user.pk in group_chief_ids(tribe_group):
-            raise ChiefVolunteerError("You're already a chief of this group.")
-        seat_region = _volunteer_region(user, tribe_group, region)
-    elif not seat_is_open(tribe, tribe_group):
-        raise ChiefVolunteerError("This seat already has a chief.")
+    if tribe_group is not None and user.pk in group_chief_ids(tribe_group):
+        raise ChiefVolunteerError("You're already a chief of this group.")
+    if not seat_is_open(tribe, tribe_group):
+        raise ChiefVolunteerError(
+            "This seat already has a chief."
+            if tribe_group is None
+            else f"{tribe_group.name} isn't looking for more chiefs."
+        )
     executor = executor_user()
     if executor is None:
         raise ChiefVolunteerError(
@@ -369,7 +312,6 @@ def volunteer(
         offer = TribeChiefVolunteer.objects.create(
             tribe=tribe,
             tribe_group=tribe_group,
-            region=seat_region,
             user=user,
             note=note,
         )
@@ -388,7 +330,7 @@ def _notify_executor(offer: TribeChiefVolunteer, executor) -> None:
     interim = executor
     if tribe_group is not None:
         acting = ChiefResolver().for_group(tribe_group)
-        # Another timezone's chief isn't standing in; they lead already.
+        # Another chief isn't standing in; they lead already.
         interim = acting.user if acting.is_interim else None
     try:
         notify_user(
@@ -480,13 +422,7 @@ def appoint(offer: TribeChiefVolunteer, by) -> TribeChiefVolunteer:
             if offer.tribe_group_id
             else None
         )
-        region = offer.region or None
-        if tribe_group is not None and region is None:
-            region = pick_region(
-                user_region(offer.user),
-                set(REGIONS) - set(open_regions(tribe_group)),
-            )
-        if not seat_is_open(tribe, tribe_group, region):
+        if not seat_is_open(tribe, tribe_group):
             raise ChiefVolunteerError("This seat already has a chief.")
         if tribe_group is not None:
             if offer.user_id in group_chief_ids(tribe_group):
@@ -494,9 +430,8 @@ def appoint(offer: TribeChiefVolunteer, by) -> TribeChiefVolunteer:
                     "They're already a chief of this group."
                 )
             TribeGroupChief.objects.create(
-                tribe_group=tribe_group, region=region, user=offer.user
+                tribe_group=tribe_group, user=offer.user
             )
-            offer.region = region
             _activate_membership(offer.user, tribe_group, by)
         else:
             tribe.chief = offer.user
@@ -504,24 +439,9 @@ def appoint(offer: TribeChiefVolunteer, by) -> TribeChiefVolunteer:
         offer.status = TribeChiefVolunteer.STATUS_APPOINTED
         offer.decided_at = now
         offer.decided_by = by
-        offer.save(
-            update_fields=["status", "decided_at", "decided_by", "region"]
-        )
-        # The seat's other offers, and the new chief's offers for the
-        # group's other seats.
-        others = [
-            other
-            for other in pending_volunteers(tribe, tribe_group)
-            if other.pk != offer.pk
-            and (
-                tribe_group is None
-                or other.region == offer.region
-                or other.user_id == offer.user_id
-            )
-        ]
-        _close_offers(others, by, now)
-        for changed in [offer, *others]:
-            _queue_dm_update(changed)
+        offer.save(update_fields=["status", "decided_at", "decided_by"])
+        _queue_dm_update(offer)
+        _close_answered_offers(tribe, tribe_group, offer.user, by, now)
     if tribe_group is None:
         # The chief is saved; group memberships follow. A failed Discord
         # role sync here is retried by the scheduled membership task.
@@ -538,42 +458,44 @@ def appoint(offer: TribeChiefVolunteer, by) -> TribeChiefVolunteer:
     return offer
 
 
-def _set_group_seat(by, tribe_group: TribeGroup, region: str, user):
-    """Fill or empty one group seat; returns the pilot who held it.
-
-    A pilot already in another of the group's seats moves to this one.
-    """
-    current = (
-        TribeGroupChief.objects.select_related("user")
-        .filter(tribe_group=tribe_group, region=region)
-        .first()
-    )
-    old = current.user if current else None
-    if (old.pk if old else None) == (user.pk if user else None):
-        return old, False
-    if current is not None:
-        current.delete()
+def _set_group_chief(by, tribe_group: TribeGroup, user, replaces) -> bool:
+    """Add ``user`` as a chief, in place of ``replaces`` when given; no
+    ``user`` just removes ``replaces``. Returns whether anything changed."""
+    seats = TribeGroupChief.objects.filter(tribe_group=tribe_group)
+    if replaces is not None:
+        if user is not None and user.pk == replaces.pk:
+            return False
+        if not seats.filter(user=replaces).exists():
+            raise ChiefVolunteerError(
+                f"{display_name(replaces)} isn't a chief of "
+                f"{tribe_group.name}."
+            )
+    elif user is None:
+        raise ChiefVolunteerError("Say which chief to remove.")
+    if user is not None and seats.filter(user=user).exists():
+        if replaces is None:
+            return False
+        raise ChiefVolunteerError("They're already a chief of this group.")
+    if replaces is not None:
+        seats.filter(user=replaces).delete()
     if user is not None:
-        TribeGroupChief.objects.filter(
-            tribe_group=tribe_group, user=user
-        ).delete()
-        TribeGroupChief.objects.create(
-            tribe_group=tribe_group, region=region, user=user
-        )
+        TribeGroupChief.objects.create(tribe_group=tribe_group, user=user)
         _activate_membership(user, tribe_group, by)
-    return old, True
+    return True
 
 
-def _swap_region(user, region) -> str:
-    """The group seat a superuser swap targets."""
-    seat_region = clean_region(region) if region else None
-    if region and seat_region is None:
-        raise ChiefVolunteerError("Pick the US or EU seat.")
-    if seat_region is None and user is not None:
-        seat_region = user_region(user) or REGIONS[0]
-    if seat_region is None:
-        raise ChiefVolunteerError("Say which seat to empty.")
-    return seat_region
+def _close_answered_offers(tribe, tribe_group, user, by, now) -> None:
+    """Close the offers a new chief answers: their own, and everyone's once
+    no seat is open."""
+    still_open = seat_is_open(tribe, tribe_group)
+    offers = [
+        offer
+        for offer in pending_volunteers(tribe, tribe_group)
+        if not still_open or offer.user_id == user.pk
+    ]
+    _close_offers(offers, by, now)
+    for offer in offers:
+        _queue_dm_update(offer)
 
 
 def set_chief(
@@ -581,16 +503,17 @@ def set_chief(
     tribe: Tribe,
     tribe_group: TribeGroup | None,
     user,
-    region: str | None = None,
+    replaces=None,
 ) -> object | None:
     """Override: put ``user`` in the seat, or empty it (None).
 
     Needs ``tribes.structure.manage`` (superusers always). The tribe chief
-    may also fill or empty a group seat in their tribe, with one of the
-    group's active members, whatever their time in the group.
+    may also add, swap or remove a group's chiefs in their tribe, with one
+    of the group's active members, whatever their time in the group.
 
-    A group seat is one of its timezone seats: ``region`` (US, EU),
-    defaulting to the pilot's own timezone when filling one.
+    A group takes any number of chiefs: ``user`` is added, in place of the
+    chief ``replaces`` when given. Without a ``user``, ``replaces`` is
+    removed.
 
     Unlike ``appoint`` this works on a filled seat and needs no volunteer.
     The old chief keeps their group memberships. Waiting offers are closed
@@ -616,9 +539,6 @@ def set_chief(
             raise ChiefVolunteerError(
                 f"Only members of {tribe_group.name} can be its chief."
             )
-    seat_region = (
-        _swap_region(user, region) if tribe_group is not None else None
-    )
     now = timezone.now()
     with transaction.atomic():
         tribe = Tribe.objects.select_for_update().get(pk=tribe.pk)
@@ -626,8 +546,9 @@ def set_chief(
             tribe_group = TribeGroup.objects.select_for_update().get(
                 pk=tribe_group.pk
             )
-            old, changed = _set_group_seat(by, tribe_group, seat_region, user)
-            label = seat_label(tribe_group.name, seat_region)
+            old = replaces
+            changed = _set_group_chief(by, tribe_group, user, replaces)
+            label = tribe_group.name
         else:
             old = tribe.chief
             changed = (old.pk if old else None) != (user.pk if user else None)
@@ -637,18 +558,8 @@ def set_chief(
             label = tribe.name
         if not changed:
             return user
-        others = []
         if user is not None:
-            others = [
-                offer
-                for offer in pending_volunteers(tribe, tribe_group)
-                if tribe_group is None
-                or offer.region == seat_region
-                or offer.user_id == user.pk
-            ]
-            _close_offers(others, by, now)
-            for changed_offer in others:
-                _queue_dm_update(changed_offer)
+            _close_answered_offers(tribe, tribe_group, user, by, now)
         before = display_name(old) if old else "nobody"
         after = display_name(user) if user else "nobody"
         record_audit(by, f"Chief of {label}: {before} -> {after}", "other")
@@ -662,6 +573,53 @@ def set_chief(
                 exc_info=True,
             )
     return user
+
+
+CHIEF_TARGET_MAX = 20
+
+
+def set_chief_target(by, tribe_group: TribeGroup, target: int) -> TribeGroup:
+    """How many chiefs the group wants. Lowering it so no seat is open
+    closes the waiting offers, as filling the last seat does. Raising it
+    opens seats; the chiefs a group has always stay."""
+    # pylint: disable-next=import-outside-toplevel
+    from tribes.helpers.config_log import log_change
+
+    if not can_seat_group_chief(by, tribe_group):
+        raise ChiefVolunteerError(
+            "You can't change how many chiefs this group wants.",
+            status_code=403,
+        )
+    if not 0 <= target <= CHIEF_TARGET_MAX:
+        raise ChiefVolunteerError(
+            f"Pick a number from 0 to {CHIEF_TARGET_MAX}."
+        )
+    with transaction.atomic():
+        tribe_group = (
+            TribeGroup.objects.select_for_update()
+            .select_related("tribe")
+            .get(pk=tribe_group.pk)
+        )
+        before = tribe_group.chief_target
+        if before != target:
+            tribe_group.chief_target = target
+            tribe_group.save(update_fields=["chief_target"])
+            log_change(
+                by,
+                "chief_target",
+                f"Chiefs wanted in {tribe_group.name}: {before} -> {target}",
+                group=tribe_group,
+                before={"chief_target": before},
+                after={"chief_target": target},
+            )
+            if not seat_is_open(tribe_group.tribe, tribe_group):
+                offers = list(
+                    pending_volunteers(tribe_group.tribe, tribe_group)
+                )
+                _close_offers(offers, by, timezone.now())
+                for offer in offers:
+                    _queue_dm_update(offer)
+    return tribe_group
 
 
 def decline(offer: TribeChiefVolunteer, by) -> TribeChiefVolunteer:
@@ -744,7 +702,7 @@ def answered_dm(offer: TribeChiefVolunteer) -> dict:
     if offer.status == TribeChiefVolunteer.STATUS_APPOINTED:
         return {
             "title": f"{pilot} is now chief of {seat}",
-            "description": "Appointed. The Help wanted banner is gone.",
+            "description": "Appointed.",
             "colored": True,
         }
     if was_withdrawn(offer):
@@ -753,6 +711,11 @@ def answered_dm(offer: TribeChiefVolunteer) -> dict:
             "description": "They withdrew their offer. The seat stays open.",
         }
     if offer.status == TribeChiefVolunteer.STATUS_CLOSED:
+        if offer.tribe_group_id:
+            return {
+                "title": f"{seat} isn't looking for a chief now",
+                "description": f"{pilot}'s offer was closed.",
+            }
         return {
             "title": f"{seat} has a chief now",
             "description": f"{pilot}'s offer was closed.",

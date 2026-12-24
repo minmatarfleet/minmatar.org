@@ -15,7 +15,9 @@ ROUTE_SPEC = {
 
 
 def get_currencies(request):
-    currencies = IndustryLoyaltyPoint.objects.filter(is_active=True).order_by(
-        "name"
+    currencies = (
+        IndustryLoyaltyPoint.objects.filter(is_active=True)
+        .prefetch_related("volume_discounts")
+        .order_by("name")
     )
     return [currency_response(c) for c in currencies]
