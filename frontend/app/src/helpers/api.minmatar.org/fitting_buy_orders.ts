@@ -1,5 +1,5 @@
 import { api_request } from '@helpers/api.minmatar.org/client'
-import type { FittingBuyCustomFitCheck } from '@dtypes/api.minmatar.org'
+import type { FittingBuyCustomFitCheck, FittingBuyIndustryOrder } from '@dtypes/api.minmatar.org'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/market`
 
@@ -215,6 +215,8 @@ export interface FittingBuyOrderDetail {
     multibuy_blocked: boolean
     multibuy_block_reason: string
     shopping_landed_complete: boolean
+    /** The industry order whose Fittings tab made it (#3891). */
+    industry_order: FittingBuyIndustryOrder | null
 }
 
 export async function list_fitting_buy_orders(

@@ -8,7 +8,9 @@ from market.models.fitting_buy_order import FittingBuyOrder
 
 def get_order_or_404(order_id: int):
     order = (
-        FittingBuyOrder.objects.select_related("owner")
+        FittingBuyOrder.objects.select_related(
+            "owner", "industry_order__location"
+        )
         .filter(pk=order_id)
         .first()
     )

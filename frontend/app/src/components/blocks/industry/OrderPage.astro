@@ -5,11 +5,12 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { can, get_gates } from '@helpers/gates'
 import { order_tabs } from '@helpers/page_tabs'
+import { has_order_fittings } from '@helpers/order_page'
 import { get_site_origin } from '@helpers/seo'
 
 interface Props {
     order_id:   number;
-    active_tab: 'items' | 'coordinators' | 'loyalty_points' | 'settings';
+    active_tab: 'items' | 'fittings' | 'coordinators' | 'loyalty_points' | 'settings';
 }
 
 const { order_id, active_tab } = Astro.props
@@ -20,6 +21,9 @@ try {
 } catch (error) {
     console.log(error)
 }
+
+// The tab's own pages have checked already.
+const has_fittings = active_tab === 'fittings' || await has_order_fittings(Astro, order_id)
 
 import Viewport from '@layouts/Viewport.astro'
 import PageHeading from '@components/page/PageHeading.astro'
@@ -51,7 +55,7 @@ const origin = get_site_origin(Astro.url.origin)
         <PageHeading
             slot="header"
             title={title}
-            tabs={order_tabs(t, translatePath, order_id, can_manage)}
+            tabs={order_tabs(t, translatePath, order_id, can_manage, has_fittings)}
             tabs_label={t('page_tabs.order_label')}
             active_tab={active_tab}
         />

@@ -871,7 +871,7 @@ class FittingBuyOrderAdmin(admin.ModelAdmin):
     list_display_links = ("id",)
     list_filter = ("status",)
     search_fields = ("owner__username", "notes")
-    raw_id_fields = ("owner",)
+    raw_id_fields = ("owner", "industry_order")
 
 
 @admin.register(FittingBuyOrderLine)

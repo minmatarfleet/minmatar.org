@@ -88,7 +88,10 @@ from ._ship_hauling import seed_ship_hauling
 from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
 from ._corporation_applying import seed_corporation_applying
-from ._industry_order import seed_order_with_navy_ship
+from ._industry_order import (
+    seed_order_with_fittings,
+    seed_order_with_navy_ship,
+)
 from ._lp_purchases import seed_lp_purchases
 from ._affiliations import seed_standings
 from ._jump_planner import seed_jump_planner
@@ -337,6 +340,9 @@ class Command(BaseCommand):
         seed_order_with_navy_ship(
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],
+        )
+        seed_order_with_fittings(
+            user_primary_character(admin), user_primary_character(member)
         )
         seed_ship_orders(member, fc)
 

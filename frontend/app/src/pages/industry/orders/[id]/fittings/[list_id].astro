@@ -1,0 +1,27 @@
+---
+/** One purchase list, in the order's Fittings tab: the fitting orders tool, as on its own page (#3891). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_400_Bad_Request } from '@helpers/http_responses'
+import { open_order_fittings } from '@helpers/order_page'
+
+const { order_id, response } = await open_order_fittings(Astro)
+if (response) return response
+
+const list_id = /^\d+$/.test(Astro.params.list_id ?? '') ? Number(Astro.params.list_id) : 0
+if (list_id <= 0) return HTTP_400_Bad_Request()
+
+import FittingBuyOrderTool from '@components/blocks/FittingBuyOrderTool.astro'
+import OrderPage from '@components/blocks/industry/OrderPage.astro'
+---
+
+<OrderPage order_id={order_id} active_tab="fittings">
+    <div class="[ order-fittings__tool ]">
+        <div class="[ order-fittings__bar ]">
+            <a class="[ order-fittings__back ]" href={translatePath(`/industry/orders/${order_id}/fittings/`)}>{t('order_fittings.all')}</a>
+            <div id="fitting-buy-order-actions"></div>
+        </div>
+        <FittingBuyOrderTool url={translatePath(`/partials/fitting_buy_order_component?order_id=${list_id}&industry_order_id=${order_id}`)} />
+    </div>
+</OrderPage>

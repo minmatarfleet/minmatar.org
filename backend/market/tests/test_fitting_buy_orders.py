@@ -607,7 +607,7 @@ class FittingBuyApiTestCase(TestCase):
             eft_format=f"[{self.hull.name}, Y]\n{self.mod.name}\n",
         )
 
-    @patch("market.endpoints.fitting_buy_orders.post_order.ensure_jita_check")
+    @patch("market.helpers.fitting_buy_create.ensure_jita_check")
     def test_global_list_and_owner_mutate(self, mock_ensure):
         self.assertIsNotNone(mock_ensure)
         order = FittingBuyOrder.objects.create(owner=self.owner)
@@ -1824,7 +1824,7 @@ class FittingBuyOrderAccessTestCase(TestCase):
         self.assertEqual(403, self._create(militia).status_code)
         self.assertFalse(FittingBuyOrder.objects.exists())
 
-    @patch("market.endpoints.fitting_buy_orders.post_order.ensure_jita_check")
+    @patch("market.helpers.fitting_buy_create.ensure_jita_check")
     def test_an_associate_member_can_create_an_order(self, mock_ensure):
         associate = User.objects.create_user("associate", password="x")
         grant_fitting_buy_orders(associate, name="Associate")
@@ -1832,7 +1832,7 @@ class FittingBuyOrderAccessTestCase(TestCase):
         self.assertEqual(201, self._create(associate).status_code)
         self.assertTrue(mock_ensure.called)
 
-    @patch("market.endpoints.fitting_buy_orders.post_order.ensure_jita_check")
+    @patch("market.helpers.fitting_buy_create.ensure_jita_check")
     def test_an_alliance_member_can_create_an_order(self, mock_ensure):
         member = User.objects.create_user("member", password="x")
         grant_fitting_buy_orders(member)

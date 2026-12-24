@@ -8743,6 +8743,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/orders/{order_id}/fittings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ships the viewer has to fit on an order, and their lists
+         * @description A builder gets the ships they claimed on lines with the fitting included; the order's owner gets the other ships. Needs market.fitting_buy_orders.create, like fitting orders.
+         */
+        get: operations["industry_endpoints_orders_get_order_fittings_get_order_fittings"];
+        put?: never;
+        /**
+         * Make a fitting order for the viewer's ships on an order
+         * @description The fitting order is a list the pilot buys from themselves: nothing is bought or moved for them.
+         */
+        post: operations["industry_endpoints_orders_post_order_fittings_post_order_fittings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/fittings/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the viewer has anything on an order's Fittings tab
+         * @description Every tab of the order asks, so nothing is priced here.
+         */
+        get: operations["industry_endpoints_orders_get_order_fittings_access_get_order_fittings_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/orders/{order_id}/lp-needs": {
         parameters: {
             query?: never;
@@ -28630,6 +28674,18 @@ export interface components {
             /** Unit Price */
             unit_price?: string | null;
         };
+        /** FittingBuyIndustryOrderSchema */
+        FittingBuyIndustryOrderSchema: {
+            /** Id */
+            id: number;
+            /** Location Id */
+            location_id?: number | null;
+            /**
+             * Location Name
+             * @default
+             */
+            location_name?: string;
+        };
         /** FittingBuyIndustrySourceSchema */
         FittingBuyIndustrySourceSchema: {
             /** Order Id */
@@ -28814,6 +28870,7 @@ export interface components {
             id: number;
             /** Include Hull */
             include_hull: boolean;
+            industry_order?: components["schemas"]["FittingBuyIndustryOrderSchema"] | null;
             /** Is Owner */
             is_owner: boolean;
             /** Items */
@@ -38660,6 +38717,18 @@ export interface components {
             public_short_code: string;
         };
         /**
+         * OrderFittingChoice
+         * @description A fit for a ship on the Fittings tab.
+         */
+        OrderFittingChoice: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Isk */
+            isk?: number | null;
+            /** Name */
+            name: string;
+        };
+        /**
          * OrderFittingResponse
          * @description The fitting the builder delivers with each hull of a line.
          */
@@ -38670,6 +38739,66 @@ export interface components {
             fit_name: string;
             /** Volume M3 */
             volume_m3: number;
+        };
+        /**
+         * OrderFittingShip
+         * @description A ship the viewer has to fit.
+         */
+        OrderFittingShip: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** Fits */
+            fits: components["schemas"]["OrderFittingChoice"][];
+            /** Fitting Included */
+            fitting_included: boolean;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * OrderFittingsAccessResponse
+         * @description Whether the viewer has anything on the order's Fittings tab.
+         */
+        OrderFittingsAccessResponse: {
+            /** Available */
+            available: boolean;
+        };
+        /** OrderFittingsCreatedResponse */
+        OrderFittingsCreatedResponse: {
+            /** Id */
+            id: number;
+        };
+        /** OrderFittingsLineRequest */
+        OrderFittingsLineRequest: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /** OrderFittingsRequest */
+        OrderFittingsRequest: {
+            /** Lines */
+            lines: components["schemas"]["OrderFittingsLineRequest"][];
+        };
+        /**
+         * OrderFittingsResponse
+         * @description The Fittings tab: ships still to fit, and purchase lists made.
+         */
+        OrderFittingsResponse: {
+            /**
+             * Location Name
+             * @default
+             */
+            location_name?: string;
+            /** Purchase Lists */
+            purchase_lists: components["schemas"]["OrderPurchaseList"][];
+            /** Ships */
+            ships: components["schemas"]["OrderFittingShip"][];
         };
         /**
          * OrderItemAssignmentsBreakdownResponse
@@ -38967,6 +39096,29 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ProfitSummaryRowResponse"][];
             totals: components["schemas"]["ProfitSummaryTotalsResponse"];
+        };
+        /**
+         * OrderPurchaseList
+         * @description A fitting order the viewer made on this tab.
+         */
+        OrderPurchaseList: {
+            /** Guide Step */
+            guide_step: string;
+            /** Id */
+            id: number;
+            /** Ships */
+            ships: components["schemas"]["OrderPurchaseListShip"][];
+            /** Status */
+            status: string;
+        };
+        /** OrderPurchaseListShip */
+        OrderPurchaseListShip: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /** Quantity */
+            quantity: number;
         };
         /**
          * OrderSupplyResponse
@@ -71937,6 +72089,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderClaimCharactersResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_get_order_fittings_get_order_fittings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderFittingsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_post_order_fittings_post_order_fittings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderFittingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderFittingsCreatedResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_get_order_fittings_access_get_order_fittings_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderFittingsAccessResponse"];
                 };
             };
             /** @description Not Found */

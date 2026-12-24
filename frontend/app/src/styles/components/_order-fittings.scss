@@ -1,0 +1,323 @@
+/**
+ * The Fittings tab of an industry order (#3891). Here, not in the components: htmx
+ * swaps them in, and a partial's own <style> never reaches the page.
+ */
+.order-fittings {
+    ul,
+    ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    p,
+    h2,
+    h3 {
+        margin: 0;
+    }
+}
+
+.order-fittings__form,
+.order-fittings__tool {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    min-width: 0;
+}
+
+.order-fittings__card {
+    border: solid 1px var(--border-color);
+    background-color: var(--light-transparency-background);
+}
+
+.order-fittings__error {
+    color: var(--fleet-red);
+}
+
+section.order-fittings__card {
+    padding: var(--space-m);
+
+    h2 {
+        font-size: var(--step-1);
+    }
+}
+
+.order-fittings .order-fittings__steps {
+    display: flex;
+    gap: var(--space-m);
+    margin-block-start: var(--space-xs);
+
+    li {
+        display: grid;
+        flex: 1;
+        grid-template-columns: auto 1fr;
+        align-content: start;
+        align-items: center;
+        gap: var(--space-3xs) var(--space-2xs);
+        margin: 0;
+    }
+
+    strong {
+        color: var(--highlight);
+    }
+}
+
+.order-fittings__number {
+    display: grid;
+    place-items: center;
+    width: var(--space-m);
+    height: var(--space-m);
+    border: solid 1px currentColor;
+    border-radius: 50%;
+    font-size: var(--step--2);
+}
+
+.order-fittings__what {
+    grid-column: 1 / -1;
+    font-size: var(--step--1);
+}
+
+.order-fittings__ship {
+    display: grid;
+    grid-template-columns: auto minmax(9rem, 1fr) 3fr 7rem;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-s);
+    margin: 0;
+    padding: var(--space-s) var(--space-m);
+
+    & + & {
+        border-block-start: solid 1px var(--border-color);
+    }
+}
+
+.order-fittings__name {
+    min-width: 0;
+
+    h3 {
+        font-size: var(--step-0);
+    }
+
+    p {
+        font-size: var(--step--1);
+    }
+
+    strong {
+        color: var(--highlight);
+    }
+}
+
+.order-fittings__fit,
+.order-fittings__quantity {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3xs);
+    min-width: 0;
+    font-size: var(--step--1);
+
+    strong {
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+}
+
+.order-fittings p.order-fittings__no-fit {
+    grid-column: 3 / -1;
+    font-size: var(--step--1);
+}
+
+.order-fittings__total {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-s);
+    padding-inline: var(--space-m);
+
+    p {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2xs);
+        font-size: var(--step--1);
+    }
+
+    strong {
+        color: var(--highlight);
+        font-size: var(--step-0);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.order-fittings__lists {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-m);
+
+    ul {
+        width: 100%;
+    }
+
+    li {
+        margin: 0;
+        border-block-end: solid 1px var(--border-color);
+    }
+}
+
+.order-fittings__list {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: var(--space-3xs) var(--space-s);
+    padding: var(--space-s) var(--space-2xs);
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+        content: '';
+        width: var(--space-2xs);
+        height: var(--space-2xs);
+        border: solid var(--highlight);
+        border-width: 1px 1px 0 0;
+        transform: rotate(45deg);
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--light-transparency-background);
+        }
+    }
+}
+
+.order-fittings__list-ships {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-s);
+
+    > span {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+}
+
+.order-fittings__list-step {
+    color: var(--highlight);
+}
+
+.order-fittings__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+}
+
+.order-fittings__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding-block: var(--space-2xs);
+    color: var(--highlight);
+    text-decoration: none;
+
+    &::before {
+        content: '';
+        width: var(--space-2xs);
+        height: var(--space-2xs);
+        border: solid currentColor;
+        border-width: 0 0 1px 1px;
+        transform: rotate(45deg);
+    }
+}
+
+.order-fittings__notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    padding: var(--space-s) var(--space-m);
+    border: solid 1px var(--fleet-yellow);
+
+    p {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    > :last-child {
+        flex-shrink: 0;
+    }
+
+    strong {
+        color: var(--highlight);
+    }
+}
+
+@media (max-width: 48rem) {
+    .order-fittings__form,
+    .order-fittings__tool {
+        gap: var(--space-m);
+    }
+
+    section.order-fittings__card,
+    .order-fittings__ship,
+    .order-fittings__notice {
+        padding: var(--space-s);
+    }
+
+    .order-fittings .order-fittings__steps {
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        li {
+            grid-template-columns: auto 5rem 1fr;
+            align-items: start;
+        }
+    }
+
+    .order-fittings__what {
+        grid-column: auto;
+    }
+
+    .order-fittings__ship {
+        grid-template-columns: auto 1fr;
+    }
+
+    .order-fittings__fit,
+    .order-fittings p.order-fittings__no-fit,
+    .order-fittings__quantity {
+        grid-column: 1 / -1;
+    }
+
+    .order-fittings__quantity {
+        grid-template-columns: 1fr 7rem;
+        align-items: center;
+    }
+
+    .order-fittings__total,
+    .order-fittings__notice {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .order-fittings__total {
+        padding-inline: 0;
+
+        p {
+            justify-content: space-between;
+        }
+    }
+
+    .order-fittings__lists {
+        justify-items: stretch;
+    }
+
+    .order-fittings__list {
+        grid-template-columns: 1fr auto;
+
+        &::after {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+        }
+    }
+
+    .order-fittings__list-step {
+        grid-row: 2;
+    }
+}

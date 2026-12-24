@@ -56,6 +56,11 @@ describe('page tab groups', () => {
         expect(order_tabs(t, translatePath, 57, true).at(-1)).toMatchObject({ href: '/en/industry/orders/57/settings/', icon: 'cog' })
     })
 
+    it('Fittings comes after Items, for a pilot with ships to fit on the order', () => {
+        expect(order_tabs(t, translatePath, 57, true, true).map((tab) => tab.id)).toEqual(['items', 'fittings', 'coordinators', 'loyalty_points', 'settings'])
+        expect(order_tabs(t, translatePath, 57, false, true)[1].href).toBe('/en/industry/orders/57/fittings/')
+    })
+
     it('freight settings is a gear at the end, for freight managers only', () => {
         expect(freight_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['calculator', 'contracts', 'history'])
         expect(freight_tabs(t, translatePath, true).at(-1)).toEqual({
