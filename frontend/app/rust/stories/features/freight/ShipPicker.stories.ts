@@ -55,9 +55,11 @@ export const OtherRoute = {
         const canvas = within(canvasElement)
         await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Route' }), 'Huola → Amamake')
         await waitFor(() => expect(canvas.getByText('Nobody is heading to Amamake yet')).toBeVisible())
-        // Alpine hides the ship a tick after the route's text shows.
-        await waitFor(() => expect(canvas.queryByRole('checkbox', { name: /Bhaalgorn/ })).toBeNull())
-        await expect(canvas.getByRole('checkbox', { name: /Hurricane/ })).toBeInTheDocument()
+        // Alpine hides the other place's ships one by one, after the route's text shows.
+        await waitFor(() => {
+            expect(canvas.queryByRole('checkbox', { name: /Bhaalgorn/ })).toBeNull()
+            expect(canvas.getByRole('checkbox', { name: /Hurricane/ })).toBeInTheDocument()
+        })
     },
 }
 
