@@ -663,8 +663,9 @@ def owns_blueprint(plan: BuildPlan) -> bool:
 
 
 def _navy_blueprint(eve_type: EveType, plan: BuildPlan) -> Tuple[int, bool]:
-    """(cost of a navy hull's copies, whether we know that cost)."""
-    if owns_blueprint(plan) or not is_faction_navy_hull(eve_type):
+    """(cost of a navy hull's copies, whether we know that cost). Copies the
+    pilot has count too: they cost LP that would sell too."""
+    if not is_faction_navy_hull(eve_type):
         return 0, True
     cost, _ = navy_bpc_isk_for_product(
         product_type_id=eve_type.id,

@@ -494,6 +494,8 @@ class BuildMarketChoiceSchema(Schema):
     system_name: Optional[str] = None
     # The market the rest of the answer counts with.
     picked: bool
+    # Where these sell without a choice: `sell_in` "" picks it.
+    usual: bool
     # False without a price there.
     can_sell: bool
     # Null with several items.
@@ -806,6 +808,8 @@ class PlanItemSchema(Schema):
     quantity: int
     # The staging market's system, or Jita.
     sells_in: str
+    # Null for plans saved before pilots could choose.
+    market: Optional[MarketKey] = None
     # At the pace of the last four weeks. Null without recent sales.
     days_to_sell: Optional[int] = None
 

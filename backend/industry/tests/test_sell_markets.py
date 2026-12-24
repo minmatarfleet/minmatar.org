@@ -51,6 +51,28 @@ class SellMarketsTestCase(BatchFixtures):
             data["locations"][0]["profit_isk"],
         )
 
+    def test_a_reaction_next_to_a_ship_still_goes_to_jita(self):
+        fiber = self._type(
+            900310, "Probe Fiber", "Composite", price=50_000, volume=1
+        )
+        self._recipe(fiber, [(self.trit, 100)], activity_id=11, makes=200)
+        self._list_for_sale(fiber, 60_000, order_id=78)
+        items = [
+            {"type_id": self.hull.id, "quantity": 2},
+            {"type_id": fiber.id, "quantity": 1000},
+        ]
+        usual = self._post(items, location="amamake")
+        self.assertEqual(
+            [item["market"]["key"] for item in usual["items"]],
+            ["staging", "jita"],
+        )
+        profit = usual["locations"][0]["profit_isk"]
+        for settings in ({}, IN_JITA):
+            data = self._post(items, settings=settings, location="amamake")
+            staging = self._markets(data)["staging"]
+            self.assertTrue(staging["usual"])
+            self.assertEqual(staging["profit_isk"], profit)
+
     def test_a_card_says_what_picking_it_gives(self):
         self._way_back()
         for freight in (True, False):

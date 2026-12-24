@@ -198,12 +198,26 @@ def _with_days(item: dict) -> dict:
     }
 
 
-def _picked_market(items: List[dict], sell_in: str) -> str:
-    """The market the shown profit counts with: our own one when anything
-    sells there."""
-    if any(item["market"]["key"] == STAGING for item in items):
-        return STAGING
-    return JITA_BUY if sell_in == JITA_BUY else JITA
+def _markets_for(items: List[dict], sell_in: str) -> List[SellMarket]:
+    """Where each item sells when the pilot picks ``sell_in``."""
+    return [
+        pick_market(
+            {
+                key: SellMarket(**market)
+                for key, market in item["markets"].items()
+            },
+            sell_in,
+            is_reaction=item["is_reaction"],
+        )
+        for item in items
+    ]
+
+
+def _market_key(items: List[dict], sell_in: str) -> str:
+    """The one market that stands for them all: our own when anything sells
+    there."""
+    keys = {market.key for market in _markets_for(items, sell_in)}
+    return STAGING if STAGING in keys else keys.pop()
 
 
 def _compare_markets(
@@ -214,25 +228,15 @@ def _compare_markets(
 ) -> List[dict]:
     """What the batch earns at each market when it is built at one location.
     ``rows`` are the items' own there, before they share the freight."""
-    picked = _picked_market(items, options.sell_in)
+    picked = _market_key(items, options.sell_in)
+    usual = _market_key(items, "")
     compared = []
     for key in (STAGING, JITA, JITA_BUY):
         if key not in items[0]["markets"]:
             continue
-        markets = [
-            (
-                SellMarket(**item["market"])
-                if key == picked
-                else pick_market(
-                    {
-                        name: SellMarket(**market)
-                        for name, market in item["markets"].items()
-                    },
-                    key,
-                )
-            )
-            for item in items
-        ]
+        # The usual market is what "" gives, reactions in Jita and all.
+        sell_in = "" if key == usual and options.sell_in != key else key
+        markets = _markets_for(items, sell_in)
         total = _location(
             _share_freight(
                 facility,
@@ -253,6 +257,7 @@ def _compare_markets(
                 "key": key,
                 "system_name": items[0]["markets"][key]["system_name"],
                 "picked": key == picked,
+                "usual": key == usual,
                 "can_sell": sells and total["profit_isk"] is not None,
                 "unit_price_isk": (
                     markets[0].unit_price_isk

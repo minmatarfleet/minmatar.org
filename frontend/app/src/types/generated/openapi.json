@@ -6115,6 +6115,95 @@
         "title": "BuildLocationSchema",
         "type": "object"
       },
+      "BuildMarketChoiceSchema": {
+        "description": "What everything together earns at one market, at the picked location.\nThings our staging market doesn't trade count at their Jita price.",
+        "properties": {
+          "can_sell": {
+            "title": "Can Sell",
+            "type": "boolean"
+          },
+          "days_to_sell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Sell"
+          },
+          "key": {
+            "enum": [
+              "staging",
+              "jita",
+              "jita_buy"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "picked": {
+            "title": "Picked",
+            "type": "boolean"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          },
+          "usual": {
+            "title": "Usual",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "picked",
+          "usual",
+          "can_sell"
+        ],
+        "title": "BuildMarketChoiceSchema",
+        "type": "object"
+      },
       "BuildMarketSchema": {
         "description": "Where the finished item sells, and how fast.",
         "properties": {
@@ -6132,6 +6221,15 @@
           "fees_percent": {
             "title": "Fees Percent",
             "type": "number"
+          },
+          "key": {
+            "enum": [
+              "staging",
+              "jita",
+              "jita_buy"
+            ],
+            "title": "Key",
+            "type": "string"
           },
           "sold": {
             "anyOf": [
@@ -6168,6 +6266,7 @@
           }
         },
         "required": [
+          "key",
           "fees_percent"
         ],
         "title": "BuildMarketSchema",
@@ -6515,6 +6614,13 @@
             "title": "Locations",
             "type": "array"
           },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/BuildMarketChoiceSchema"
+            },
+            "title": "Markets",
+            "type": "array"
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/BuildPartSchema"
@@ -6546,6 +6652,7 @@
         "required": [
           "items",
           "locations",
+          "markets",
           "parts",
           "inventions"
         ],
@@ -6630,7 +6737,9 @@
             "default": "",
             "enum": [
               "",
-              "jita"
+              "staging",
+              "jita",
+              "jita_buy"
             ],
             "title": "Sell In",
             "type": "string"
@@ -60356,6 +60465,22 @@
           "is_ship": {
             "title": "Is Ship",
             "type": "boolean"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "enum": [
+                  "staging",
+                  "jita",
+                  "jita_buy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
           },
           "name": {
             "title": "Name",

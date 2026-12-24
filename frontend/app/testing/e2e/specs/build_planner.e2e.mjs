@@ -181,13 +181,46 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await profit.textContent(), with_stock)
     })
 
+    test(`picking where to sell and who hauls it moves the profit @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}&location=huola`, { width, expect_status: 200 })
+        const market = (name) => page.getByRole('radio', { name })
+        const card = (name) => page.locator('.option-card').filter({ hasText: name })
+        const profit = page.locator('.build-figures dd').first()
+        const reloaded = (action) => Promise.all([
+            page.waitForResponse((response) => response.url().includes('build_profit_component')), action(),
+        ])
+        const shows = (text) => page.waitForFunction((wanted) => document.querySelector('.build-figures dd')?.textContent.trim() === wanted, text)
+        assert.equal(await market(/Amamake .*each/).isChecked(), true)
+        await fits(page)
+
+        const in_jita = (await card('Jita sell').locator('.profit-amount').textContent()).trim()
+        assert.notEqual(in_jita, (await profit.textContent()).trim())
+        await reloaded(() => card('Jita sell').click())
+        await shows(in_jita)
+        assert.equal(await market(/Jita sell/).isChecked(), true)
+
+        await reloaded(() => page.locator('.filter-chip').getByText('Me', { exact: true }).click())
+        await page.waitForFunction((alliance) => document.querySelector('.build-figures dd').textContent.trim() !== alliance, in_jita)
+        assert.equal(await market('Me').isChecked(), true)
+        await fits(page)
+
+        // They count for the next ship too, and changing its amount keeps them.
+        await page.goto(new URL(`/industry/planner/?type_id=${TYPHOON}`, page.url()).href)
+        assert.equal(await market(/Jita sell/).isChecked(), true)
+        assert.equal(await market('Me').isChecked(), true)
+        await reloaded(() => page.getByRole('button', { name: 'More Amount' }).click())
+        assert.equal(await market(/Jita sell/).isChecked(), true)
+        await reloaded(() => card('Amamake').click())
+        assert.equal(await market(/Amamake .*each/).isChecked(), true)
+    })
+
     test(`settings count for everything planned after them @${width}`, async ({ visit }) => {
         const { page } = await visit('member', `/industry/planner/?type_id=${HURRICANE}&location=huola`, { width, expect_status: 200 })
         const before = await page.locator('.build-figures dd').first().textContent()
         await page.getByRole('button', { name: 'Settings' }).click()
         const dialog = page.locator('.build-settings')
-        await dialog.getByLabel('Freight').selectOption({ label: 'I haul it' })
         await dialog.getByLabel('Blueprint ME').fill('5')
+        await dialog.getByLabel('Longest job, hours').fill('700')
         await fits(page)
         await dialog.getByRole('button', { name: 'Save' }).click()
         await page.waitForURL(/blueprint=me5-20/)

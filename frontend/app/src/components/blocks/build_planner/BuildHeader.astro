@@ -38,6 +38,7 @@ const is_ship = !!items[0]?.is_ship
 import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
 import BuildActions from '@components/blocks/build_planner/BuildActions.astro'
 import BuildForm from '@components/blocks/build_planner/BuildForm.astro'
+import BuildSell from '@components/blocks/build_planner/BuildSell.astro'
 import BuildItems from '@components/blocks/build_planner/BuildItems.astro'
 import BuildTotals from '@components/blocks/build_planner/BuildTotals.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
@@ -87,6 +88,7 @@ import PageTitle from '@components/page/PageTitle.astro'
                     <LazyPartial url={improvements_url(translatePath, { ...choice, items: shown, location: location.key })} indicator={false} class="[ build-header__hint ]" />
                 }
             </div>
+            <div class="[ build-header__sell ]"><BuildSell markets={profit.markets ?? []} freight={settings.freight} /></div>
             <BuildActions choice={{ ...choice, items: shown }} signed_in={signed_in} items={items} location={location} settings={settings} />
         </>
     }
@@ -96,7 +98,7 @@ import PageTitle from '@components/page/PageTitle.astro'
     .build-header {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-areas: 'art item plan' 'art totals totals';
+        grid-template-areas: 'art item plan' 'art totals totals' 'sell sell sell';
         align-items: center;
         gap: var(--space-xs) var(--space-s);
         width: 100%;
@@ -114,6 +116,11 @@ import PageTitle from '@components/page/PageTitle.astro'
         align-items: center;
         justify-content: space-between;
         gap: var(--space-xs) var(--space-s);
+    }
+
+    .build-header__sell {
+        grid-area: sell;
+        margin-block-start: var(--space-2xs);
     }
 
     .build-header__art {
@@ -150,7 +157,7 @@ import PageTitle from '@components/page/PageTitle.astro'
 
     .build-header--list {
         grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: 'items items' 'totals plan';
+        grid-template-areas: 'items items' 'totals plan' 'sell sell';
 
         :global(.build-form) {
             grid-area: items;
@@ -163,7 +170,7 @@ import PageTitle from '@components/page/PageTitle.astro'
         }
 
         .build-header:not(.build-header--list) {
-            grid-template-areas: 'art item plan' 'totals totals totals';
+            grid-template-areas: 'art item plan' 'totals totals totals' 'sell sell sell';
         }
 
         .build-header__art {
