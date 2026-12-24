@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import * as fixtures from '../../rust/fixtures/features/jump_planner'
-import { count_of, cyno_state, format_minutes, format_red, jump_map, jump_query, load_jump_page, parse_fatigue, parse_jump_choice, plan_label, run_jump_action, swap_stop } from '@helpers/jump_planner'
+import { count_of, cyno_state, format_minutes, format_red, jump_map, jump_query, load_jump_page, parse_fatigue, parse_jump_choice, plan_label, run_jump_action, swap_stop, jump_tab_path } from '@helpers/jump_planner'
 
 const parse = (query: string) => parse_jump_choice(new URLSearchParams(query))
 
@@ -165,5 +165,12 @@ describe('run_jump_action', () => {
 
     it('says why it was refused', async () => {
         await expect(run('ship=1', [['action', 'ask']], 400)).rejects.toThrow('That time has passed')
+    })
+})
+
+describe('jump_tab_path', () => {
+    test('opens the tab on Universe, with a choice or without', () => {
+        expect(jump_tab_path('ship=19720&to=30002537')).toBe('/universe/?ship=19720&to=30002537#jumps')
+        expect(jump_tab_path('')).toBe('/universe/#jumps')
     })
 })
