@@ -34,9 +34,7 @@ from notifications.types.tribes import (
 from tribes.helpers.chief_membership import (
     ensure_tribe_chiefs_have_group_memberships as _ensure_chief_memberships,
 )
-from tribes.helpers.offboarding import (
-    offboard_tribe_memberships_without_feature,
-)
+from tribes.helpers.offboarding import offboard_from_tribes, users_to_check
 from tribes.helpers.tribe_auth_groups import (
     remove_tribe_auth_groups_for_inactive_membership,
 )
@@ -165,25 +163,15 @@ def ensure_tribe_chiefs_have_group_memberships():
 def remove_tribe_members_without_permission():
     """
     Remove users from TribeGroups they no longer qualify to apply to
-    (e.g. affiliation change or left the alliance).
+    (e.g. affiliation change or left the alliance), and empty the chief
+    seats of anyone who can no longer join what they lead.
 
     Also fixes stale auth.Group links for inactive memberships.
     """
-    user_ids = (
-        TribeGroupMembership.objects.filter(
-            status__in=(
-                TribeGroupMembership.STATUS_ACTIVE,
-                TribeGroupMembership.STATUS_PENDING,
-            )
-        )
-        .values_list("user_id", flat=True)
-        .distinct()
-    )
-
-    for user_id in user_ids:
+    for user_id in users_to_check():
         try:
             user = User.objects.get(pk=user_id)
-            offboard_tribe_memberships_without_feature(user)
+            offboard_from_tribes(user)
         except Exception as exc:  # pylint: disable=broad-except
             logger.error(
                 "Error offboarding tribe memberships for user %s: %s",

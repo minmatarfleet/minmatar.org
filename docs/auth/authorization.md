@@ -162,7 +162,7 @@ The same people read it per type, for the affiliation types page: `GET /api/eveo
 
 ### Tribe offboarding
 
-When affiliation changes, signals re-evaluate `tribes.apply` **per membership** (`tribe_group=`). Memberships (pending or active) the user can no longer apply to are inactivated (`tribes/helpers/offboarding.py`). A Celery task (`remove_tribe_members_without_permission`) runs the same per-group check as a safety net.
+When affiliation changes, signals re-evaluate `tribes.apply` **per membership** (`tribe_group=`). Memberships (pending or active) the user can no longer apply to are inactivated (`tribes/helpers/offboarding.py`). A Celery task (`remove_tribe_members_without_permission`) runs the same per-group check as a safety net. Chief seats end under the same rule (`docs/tribes/interim-chiefs.md`, "When a seat ends by itself").
 
 `TribeGroup.allowed_affiliations` (admin M2M) overrides the `tribes.apply` affiliation list for that group when non-empty. Empty inherits the feature's affiliations (default Alliance + Associate).
 
