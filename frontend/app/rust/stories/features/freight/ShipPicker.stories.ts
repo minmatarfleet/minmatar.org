@@ -42,6 +42,7 @@ export const TooMuchForAnyone = {
         const canvas = within(canvasElement)
         for (const name of [/Bhaalgorn/, /Machariel/, /Vindicator/])
             await userEvent.click(canvas.getByRole('checkbox', { name }))
+        // Alpine updates each part a tick after the click, not all at once.
         await waitFor(() => expect(canvas.getByText('No hauler can take 3.09B.')).toBeVisible())
         await waitFor(() => expect(canvas.getByText('Maeve has room for 2.6B.')).toBeVisible())
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Book this haul' })).toBeDisabled())
