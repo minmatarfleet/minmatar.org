@@ -633,6 +633,12 @@ def seed_freight(admin_character_id):
         isk_per_m3=500,
         min_fee_millions=20,
     )
+    EveFreightRoute.objects.create(
+        origin_location=ends[1],
+        destination_location=ends[0],
+        isk_per_m3=450,
+        min_fee_millions=20,
+    )
     jita, amamake = (end.location_id for end in ends)
     now = timezone.now()
     corporation = EveCorporation.objects.get(corporation_id=23456)

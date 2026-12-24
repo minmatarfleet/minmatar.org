@@ -45,8 +45,9 @@ def seed_admin_leader(corp: EveCorporation, tribe_id: int) -> User:
 def seed_assistant_requests(asker: User) -> None:
     """A pilot's assistant asks for freight changes, three times: one request
     to approve, one to withdraw and one to look at. Superusers decide here,
-    because the seeded site has no Freighters chief."""
-    route = EveFreightRoute.objects.earliest("pk")
+    because the seeded site has no Freighters chief. They ask about the way
+    back, so approving one leaves the prices the freight tests count on."""
+    route = EveFreightRoute.objects.latest("pk")
     for step in range(1, 4):
         change_settings(
             asker,
