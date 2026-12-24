@@ -32,8 +32,8 @@ from typing import Callable
 
 from django.utils import timezone
 
+from campaigns.models import Campaign
 from eveonline.models import EveCharacter
-
 from fleets.helpers.scouting import SCOUT_FEATURE, STRATEGIC_FEATURE
 from groups.helpers.feature_access import can_use_feature, feature_batch
 from intel.endpoints.affiliations.common import can_manage as keeps_blocs
@@ -42,11 +42,14 @@ from intel.router import REPORT_FEATURE
 from intel.standings.access import viewer_for
 from structures.locations import can_manage as manages_places
 from structures.locations import can_view_alliance
+from structures.router import CORRECT_FEATURE
 from surveys.helpers.permissions import can_view_results
 from taskboard.teams import Membership
 
 from . import (
     affiliation_tools,
+    campaign_manager_tools,
+    campaign_tools,
     change_tools,
     corp_tools,
     fitting_tools,
@@ -258,6 +261,11 @@ def timer_adder(principal: Principal) -> bool:
     return can_use_feature(principal.user, "structures.timers.manage")
 
 
+def timer_corrector(principal: Principal) -> bool:
+    """Corrects structure timers on the site: Fleet Commanders."""
+    return can_use_feature(principal.user, CORRECT_FEATURE)
+
+
 def structure_viewer(principal: Principal) -> bool:
     """Sees structures on the site, and may report and suggest them there
     (`structures.view`): the Alliance and Associates."""
@@ -287,6 +295,27 @@ def intel_record_keeper(principal: Principal) -> bool:
     """Changes the intel team's records, or which alliances' capitals are
     tracked. The site checks each action."""
     return keeps_blocs(principal.user) or tracks_capitals(principal.user)
+
+
+def campaign_joiner(principal: Principal) -> bool:
+    """Joins campaigns on the site (`campaigns.enlist`): the Alliance."""
+    return can_use_feature(principal.user, "campaigns.enlist")
+
+
+def gang_starter(principal: Principal) -> bool:
+    """Starts gangs from a campaign on the site (`campaigns.form_gang`)."""
+    return can_use_feature(principal.user, "campaigns.form_gang")
+
+
+def campaign_manager(principal: Principal) -> bool:
+    """Runs a campaign on the site: every one with `campaigns.manage`, or
+    their own while they may make them. Which ones is for the site to say."""
+    if can_use_feature(principal.user, "campaigns.manage"):
+        return True
+    return (
+        can_use_feature(principal.user, "campaigns.create")
+        and Campaign.objects.filter(created_by=principal.user).exists()
+    )
 
 
 def survey_manager(principal: Principal) -> bool:
@@ -379,6 +408,8 @@ CHANGE_TOOLS = (
     *structure_tools.STRUCTURE_TOOLS,
     *location_tools.LOCATION_TOOLS,
     *intel_tools.INTEL_TOOLS,
+    *campaign_tools.CAMPAIGN_TOOLS,
+    *campaign_manager_tools.CAMPAIGN_MANAGER_TOOLS,
 )
 
 
@@ -465,6 +496,8 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_market_tracking": market_manager,
     "set_group_channel": superuser,
     "add_timer": timer_adder,
+    "change_timer": timer_corrector,
+    "set_main_alliance": affiliations_editor,
     "report_structure": structure_viewer,
     "suggest_location": structure_viewer,
     "decide_location": place_manager,
@@ -472,6 +505,15 @@ CHANGE_GATES: dict[str, Gate] = {
     "share_intel": intel_sharer,
     "work_intel_task": scouting_pilot,
     "change_intel_records": intel_record_keeper,
+    "join_campaign": campaign_joiner,
+    "report_campaign_system": campaign_joiner,
+    "start_gang": gang_starter,
+    "change_campaign_details": campaign_manager,
+    "change_campaign_plan": campaign_manager,
+    "write_commander_order": campaign_manager,
+    "publish_commander_order": campaign_manager,
+    "change_campaign_people": campaign_manager,
+    "change_campaign_status": campaign_manager,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(

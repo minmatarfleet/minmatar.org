@@ -42,6 +42,30 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "change_campaign_details": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "change_campaign_people": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "change_campaign_plan": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
+    "change_campaign_status": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
     "change_freight": {
       "admin": false,
       "area": "freight",
@@ -83,6 +107,12 @@
       "area": "structures",
       "changes": true,
       "gate": "affiliations_editor"
+    },
+    "change_timer": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "timer_corrector"
     },
     "check_readiness": {
       "admin": false,
@@ -360,6 +390,12 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "join_campaign": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_joiner"
+    },
     "list_active_threads": {
       "admin": true,
       "area": "",
@@ -570,6 +606,12 @@
       "changes": false,
       "gate": "doctrine_proposer"
     },
+    "publish_commander_order": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
+    },
     "quote_freight": {
       "admin": false,
       "area": "freight",
@@ -587,6 +629,12 @@
       "area": "",
       "changes": false,
       "gate": "admin_only"
+    },
+    "report_campaign_system": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_joiner"
     },
     "report_structure": {
       "admin": false,
@@ -660,11 +708,23 @@
       "changes": true,
       "gate": "superuser"
     },
+    "set_main_alliance": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "affiliations_editor"
+    },
     "share_intel": {
       "admin": false,
       "area": "structures",
       "changes": true,
       "gate": "intel_sharer"
+    },
+    "start_gang": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "gang_starter"
     },
     "start_upload": {
       "admin": true,
@@ -701,6 +761,12 @@
       "area": "structures",
       "changes": true,
       "gate": "scouting_pilot"
+    },
+    "write_commander_order": {
+      "admin": false,
+      "area": "campaigns",
+      "changes": true,
+      "gate": "campaign_manager"
     }
   }
 }

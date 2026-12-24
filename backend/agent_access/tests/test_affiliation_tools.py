@@ -10,7 +10,7 @@ from eveuniverse.models import (
     EveSolarSystem,
 )
 
-from agent_access import pilot
+from agent_access import affiliation_tools, pilot
 from agent_access.models import AgentChange
 from agent_access.tests.test_change_tools import ChangeCase
 from groups.helpers.feature_access import clear_feature_cache
@@ -28,6 +28,7 @@ from intel.models import (
 )
 from intel.standings import groups
 from intel.tests.test_standings_api import FOE, PET, NoEsi
+from manage_hub.models import AssistantRequest
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 FORTIZAR = 35833
@@ -584,3 +585,80 @@ class RecordTest(AffiliationCase):
             record_id=pact.pk,
             text="Again",
         )
+
+
+class MainAllianceTest(AffiliationCase):
+    """A Fleet Commander asks, a Diplomacy chief decides."""
+
+    def setUp(self):
+        super().setUp()
+        self.superuser()
+        self.main = IntelEntity.objects.create(
+            kind="alliance", eve_id=99000777, name="The Main"
+        )
+        IntelStanding.objects.create(
+            entity=self.foe, standing="developing", talking_about="A truce"
+        )
+
+    def link(self, entity, name, status="suggested"):
+        bloc = IntelBloc.objects.create(name=name, anchor=entity)
+        return IntelAffiliation.objects.create(
+            entity=self.foe,
+            bloc=bloc,
+            relation="pet",
+            status=status,
+            confidence=0.7,
+        )
+
+    def filed(self, **args):
+        preview = self.preview("set_main_alliance", **GROUP, **args)
+        data, result = self.result(
+            "set_main_alliance", **GROUP, **args, **self.confirmed(preview)
+        )
+        self.assertFalse(result["isError"], result)
+        request = AssistantRequest.objects.get(pk=data["request"])
+        self.assertEqual(request.approver_group, "support.diplomacy")
+        return preview
+
+    def test_a_group_goes_under_its_main_and_keeps_its_standing(self):
+        guess = self.link(
+            IntelEntity.objects.create(
+                kind="alliance", eve_id=99000778, name="Wrong Guess"
+            ),
+            "Wrong Guess",
+        )
+        args = {**GROUP, "action": "set", "main_alliance": "the main"}
+        preview = self.filed(action="set", main_alliance="the main")
+        self.assertIn("guesses: Wrong Guess", preview["current"])
+        self.assertEqual(preview["after"], "The Main; guesses: none")
+        self.assertTrue(IntelAffiliation.objects.filter(pk=guess.pk).exists())
+        plan = affiliation_tools._plan_set_main(self.diplomat, args)
+        plan.save()
+        self.assertEqual(plan.now(), plan.after)
+        self.assertFalse(IntelAffiliation.objects.filter(pk=guess.pk).exists())
+        standing = IntelStanding.objects.get(entity=self.foe)
+        self.assertEqual(
+            (standing.standing, standing.talking_about),
+            ("developing", "A truce"),
+        )
+
+    def test_a_likely_link_is_confirmed(self):
+        row = self.link(self.main, "The Main")
+        self.filed(action="confirm_link", affiliation_id=row.id)
+        row.refresh_from_db()
+        self.assertEqual(row.status, "suggested")
+        plan = affiliation_tools._plan_confirm_link(
+            self.diplomat, {**GROUP, "affiliation_id": row.id}
+        )
+        plan.save()
+        self.assertEqual(plan.now(), "yes; guesses: none")
+
+    def test_what_the_site_refuses_is_refused_in_the_preview(self):
+        text = self.refused(
+            "the site said no",
+            "set_main_alliance",
+            **GROUP,
+            action="set",
+            main_alliance="Foes",
+        )
+        self.assertIn("its own main alliance", text)

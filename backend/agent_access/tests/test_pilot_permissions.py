@@ -110,6 +110,10 @@ AREA_TOOLS = frozenset(
         # intel.standings is too.
         "get_affiliations",
         "get_campaign",
+        # Every pilot of the Alliance, in campaigns they joined.
+        "join_campaign",
+        "report_campaign_system",
+        "start_gang",
         "get_learning",
         "find_a_mentor",
         "get_my_tasks",
@@ -122,7 +126,9 @@ SUPERUSER_TOOLS = frozenset({"set_group_channel"})
 TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
 SURVEY_TOOLS = frozenset({"get_survey_results"})
 # Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).
-AFFILIATION_TOOLS = frozenset({"change_standing", "save_group_record"})
+AFFILIATION_TOOLS = frozenset(
+    {"change_standing", "save_group_record", "set_main_alliance"}
+)
 # Freighters chiefs, and staff who set SRP amounts.
 FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
 SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
@@ -133,6 +139,19 @@ MARKET_TOOLS = frozenset({"change_market_tracking"})
 PLACE_TOOLS = frozenset({"decide_location", "change_location"})
 # Recon, Fleet Commanders and the intel team (test_intel_tools).
 INTEL_TOOLS = frozenset({"work_intel_task", "change_intel_records"})
+# Fleet Commanders (test_structure_tools).
+TIMER_TOOLS = frozenset({"change_timer"})
+# Who runs campaigns (test_campaign_tools).
+CAMPAIGN_TOOLS = frozenset(
+    {
+        "change_campaign_details",
+        "change_campaign_plan",
+        "write_commander_order",
+        "publish_commander_order",
+        "change_campaign_people",
+        "change_campaign_status",
+    }
+)
 
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
@@ -164,6 +183,8 @@ AREA_PERMISSIONS = {
     | MARKET_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
+    | TIMER_TOOLS
+    | CAMPAIGN_TOOLS
     | SUPERUSER_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
@@ -175,6 +196,8 @@ AREA_PERMISSIONS = {
     | MARKET_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
+    | TIMER_TOOLS
+    | CAMPAIGN_TOOLS
     | SUPERUSER_TOOLS,
 }
 

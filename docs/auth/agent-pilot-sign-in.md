@@ -114,7 +114,7 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
 for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
 change them on the site (`affiliations_editor`), what market hubs keep in stock for the Market group (`market_manager`, the
-`market.manage` feature), a tribe group's Discord channel for superusers, and the structure and intel tools below are **right away**. Freight prices and SRP amounts start as **needs approval**:
+`market.manage` feature), a tribe group's Discord channel for superusers, and the structure, intel and campaign tools below are **right away** unless the table says who approves. Freight prices and SRP amounts start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -124,13 +124,21 @@ change them on the site (`affiliations_editor`), what market hubs keep in stock 
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
 | `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations |
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
+| `structures` | `set_main_alliance` | needs approval by a Diplomacy chief: puts a group under its main alliance, or confirms a likely link |
 | `structures` | `add_timer` | adds a structure timer. For `structures.timers.manage` |
+| `structures` | `change_timer` | needs approval by a Fleet Commanders chief: corrects a timer, or confirms it. For Fleet Commanders (`structures.timers.correct`) |
 | `structures` | `report_structure` | a structure pilots saw, that it still stands, its condition, a target, or a moon survey. For `structures.view`; the site checks the rest |
 | `structures` | `suggest_location` | suggests a place to dock, or its fees, to the Freighters chiefs. For `structures.view` |
 | `structures` | `decide_location`, `change_location` | decides on a suggestion; edits or retires a listed place. For the Freighters chiefs (`structures.locations.manage`) |
 | `structures` | `share_intel` | shares a D-scan or Local list. For `intel.report` |
 | `structures` | `work_intel_task` | a fleet's scouting requests: ask, take back, take, hand back, report. For Recon and Fleet Commanders (`scouting_pilot`) |
 | `structures` | `change_intel_records` | a bloc's name and notes, a wrong link, who is looked into next, tracked alliances. For the intel team; Recon and Fleet Commanders the last one |
+| `campaigns` | `join_campaign` | joins or leaves, and which of the pilot's own characters count. For `campaigns.enlist` |
+| `campaigns` | `report_campaign_system` | one reading of each side's advantage in a system. For pilots in the campaign |
+| `campaigns` | `start_gang` | the pilot approves: a gang the campaign's page tells about. For pilots in the campaign with `campaigns.form_gang` |
+| `campaigns` | `change_campaign_details`, `change_campaign_plan` | name, description, dates; systems, structures, timers, ships, posts, week targets. For the campaign's managers |
+| `campaigns` | `write_commander_order`, `publish_commander_order` | drafts the order; the pilot approves publishing it. For the campaign's managers |
+| `campaigns` | `change_campaign_people`, `change_campaign_status` | superusers approve: coordinators and role members; a new campaign, going live, pausing, closing, hiding. For the campaign's managers |
 | `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
 | `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
@@ -193,13 +201,14 @@ assistant. A fit an FC typed in is named by its hull, because its name is someon
 pilot can't see answers like one that isn't there, in previews too: read what is saved through `visible_records`. Left to a person on
 the site: removing a group or a record, undoing a decision, starting from a campaign's sides, and showing a saved record to more
 pilots than now, since a leak can't be taken back. Setting a main alliance and confirming a likely link delete the site's other guesses
-about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
+about the group, so `set_main_alliance` waits for a Diplomacy chief. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
 
 **Structures** (`structure_tools.py`, `location_tools.py`). A structure the pilot can't see answers like one that isn't there, and a
 report that lands on one gives the same preview and answer as any other. A timer under an undisclosed campaign is refused as if the
 campaign didn't exist. `decide_location` refuses a suggestion that an assistant sent (the `suggest_location` change saved just before
-it): a person decides on it under Structures, Manage. Left to the site: correcting and deleting a timer, who sees a structure or a
+it): a person decides on it under Structures, Manage. `change_timer` finds only timers on the pilot's own
+timer list. Left to the site: deleting a timer, who sees a structure or a
 listed place, the staging system, the price baseline, Market and Price tracking, and which campaign a deployment serves.
 
 **Intel** (`intel_tools.py`). `share_intel`'s preview reads the paste and shares nothing. `work_intel_task` answers for a private
@@ -209,6 +218,15 @@ stay on the site.
 
 A preview that adds something runs the site's own save in a transaction and takes it back (`trial.py`), so it is exact and refuses
 what the site refuses. Use it only where the save's effects outside the database wait for the commit.
+
+**Campaigns** (`campaign_tools.py` for pilots, `campaign_manager_tools.py` for managers). A manager is whoever has
+`campaigns.manage`, or made the campaign and still has `campaigns.create`; the site checks which campaign on every call. An
+undisclosed campaign answers like one that doesn't exist, to its managers too, and requests about it lose its name. A new start or end must be a day
+away, because the site starts and closes a campaign by itself at its dates: doing it now is `change_campaign_status`, which superusers
+approve. `add_timer` refuses a structure the campaign has already, since the site would write over it. `write_commander_order` saves a draft, which takes a published order off
+the page until the next one is published. Only whoever has `campaigns.manage` can ask for a new campaign, because the superuser who
+approves it becomes its maker. Left to the site: disclosing a campaign, what coordinators see, taking off a structure, side, area or
+doctrine, Discord servers, phases and notices, allied fleets, and payout and discount codes.
 
 **A group's Discord channel** (`tribe_tools.py`). For superusers only (the `superuser` gate), right away. BearThatCares, Dec 24, 2026: chiefs shouldn't
 be able to look into other channels, so the website keeps it for superusers too ([group-settings.md](../tribes/group-settings.md#discord-channel)). The channel is

@@ -6,6 +6,7 @@ from unittest import mock
 
 from django.utils import timezone
 
+from agent_access import structure_tools
 from agent_access.models import AgentChange
 from agent_access.tests.test_affiliation_tools import AffiliationCase
 from agent_access.tests.test_change_tools import ChangeCase
@@ -14,6 +15,7 @@ from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
 from intel.constants import INTEL_SCOUTS_CODE
+from manage_hub.models import AssistantRequest
 from moons.parser import MoonParsingResult
 from structures.models import EveStructure, EveStructureTimer
 from universe.tests.test_universe import AMAMAKE, _system
@@ -389,3 +391,78 @@ class ReportTest(StructureCase):
                 action="moons",
                 paste=MOONS,
             )
+
+
+class ChangeTimerTest(StructureCase):
+    """A Fleet Commander asks, a Fleet Commanders chief decides."""
+
+    def setUp(self):
+        super().setUp()
+        self.superuser()
+        self.tribe_member("pulse.fleet-commanders")
+        self.timer = EveStructureTimer.objects.create(
+            name="Bad Fort",
+            state="armor",
+            type="fortizar",
+            timer=self.when,
+            system_name="Amamake",
+            corporation_name="Bad Corp",
+            fitting="[Fortizar, Bad]",
+        )
+
+    def plan(self, **args):
+        plan = structure_tools._plan_change_timer(
+            self.pilot, {"timer_id": self.timer.id, **args}
+        )
+        self.timer.refresh_from_db()
+        return plan
+
+    def test_a_correction_keeps_what_is_left_out(self):
+        plan = self.plan(
+            action="correct", state="hull", time="2099-01-31 18:05"
+        )
+        self.assertEqual(self.timer.state, "armor")
+        plan.save()
+        self.assertEqual(plan.now(), plan.after)
+        self.timer.refresh_from_db()
+        self.assertEqual(
+            (self.timer.state, f"{self.timer.timer:%Y-%m-%d %H:%M}"),
+            ("hull", "2099-01-31 18:05"),
+        )
+        self.assertEqual(self.timer.corporation_name, "Bad Corp")
+        self.assertEqual(self.timer.fitting, "[Fortizar, Bad]")
+
+    def test_a_confirmed_timer_keeps_its_owner(self):
+        plan = self.plan(action="confirm")
+        self.assertEqual(plan.old["fitting"], "[Fortizar, Bad]")
+        self.assertIn("fit: [Fortizar, Bad]", plan.before)
+        self.assertIn("checked: no", plan.before)
+        plan.save()
+        self.assertIn("checked: yes", plan.now())
+        self.timer.refresh_from_db()
+        self.assertEqual(self.timer.corporation_name, "Bad Corp")
+
+    def test_it_waits_for_a_fleet_commanders_chief(self):
+        args = {
+            "timer_id": self.timer.id,
+            "action": "correct",
+            "state": "hull",
+        }
+        preview = self.preview("change_timer", **args)
+        data, result = self.result(
+            "change_timer", **args, **self.confirmed(preview)
+        )
+        self.assertFalse(result["isError"], result)
+        request = AssistantRequest.objects.get(pk=data["request"])
+        self.assertEqual(request.approver_group, "pulse.fleet-commanders")
+        self.timer.refresh_from_db()
+        self.assertEqual(self.timer.state, "armor")
+
+    def test_a_timer_that_isnt_there(self):
+        text = self.refused(
+            "the site said no",
+            "change_timer",
+            timer_id=self.timer.id + 99,
+            action="confirm",
+        )
+        self.assertIn("Not found", text)

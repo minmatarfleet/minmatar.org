@@ -15,7 +15,7 @@ import contract from '../contracts/agent_pilot_tools.json'
 const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean, area: string, changes: boolean }>
 
 // The gates every member passes once the areas are switched on.
-const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'affiliations_viewer', 'timer_adder', 'structure_viewer', 'intel_sharer']
+const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'affiliations_viewer', 'timer_adder', 'structure_viewer', 'intel_sharer', 'campaign_joiner', 'gang_starter']
 
 // The gates each role passes (backend/agent_access/pilot.py, "Gates").
 const PASSES: Record<McpPersona, string[]> = {
@@ -25,10 +25,11 @@ const PASSES: Record<McpPersona, string[]> = {
     proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
-    recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper'],
+    recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper', 'timer_corrector'],
+    campaign: [...MEMBER, 'campaign_manager'],
     pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'place_manager'],
     market: [...MEMBER, 'market_manager'],
-    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'timer_corrector', 'campaign_manager', 'place_manager', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {

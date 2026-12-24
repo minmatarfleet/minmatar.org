@@ -4,7 +4,7 @@
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#tools-that-change-something)). So are the approval and its screens
 ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)), and the first tools that use it: freight prices and SRP amounts ([#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850)).
 Today the writes an assistant has as a pilot are those actions, Affiliations for whoever may change them on the site (**right away**: #3850
-lists them so, the old value is kept, and what can't be put back has no action), a tribe group's Discord channel for superusers (`set_group_channel`, **right away**), structure timers, reports and the list of places to dock (`add_timer`, `report_structure`, `suggest_location`, `decide_location`, `change_location`, **right away**), shared scans, scouting and the intel team's records (`share_intel`, `work_intel_task`, `change_intel_records`, **right away**), the fits a market hub tracks for the Market group (`change_market_tracking`, **right away** in
+lists them so, the old value is kept, and what can't be put back has no action), a tribe group's Discord channel for superusers (`set_group_channel`, **right away**), structure timers, reports and the list of places to dock (`add_timer`, `report_structure`, `suggest_location`, `decide_location`, `change_location`, **right away**), shared scans, scouting and the intel team's records (`share_intel`, `work_intel_task`, `change_intel_records`, **right away**), a pilot's own part in a campaign and what its managers run (`join_campaign`, `report_campaign_system`, `change_campaign_details`, `change_campaign_plan`, `write_commander_order`, **right away**), the fits a market hub tracks for the Market group (`change_market_tracking`, **right away** in
 #3850 too, and Admin, Changes can undo each), doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
 away**: the old tags are kept, and @bearthatcares decided "updating categories shouldn't require a approval flow") and the Readiness chief's review
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
@@ -102,6 +102,9 @@ Rules for the code:
   their sign-in made the call.
 
 ## One-off actions
+
+Built so far: `start_gang` and `publish_commander_order` (the pilot), `change_timer` (Fleet Commanders chiefs), `set_main_alliance` (Diplomacy
+chiefs), `change_campaign_people` and `change_campaign_status` (superusers).
 
 Cancelling an event, inviting pilots or sending an application isn't a field on a row, so it isn't in `ACTIONS`. It is an ordinary
 `ChangeTool` action that names who approves (`agent_access/one_offs.py`):

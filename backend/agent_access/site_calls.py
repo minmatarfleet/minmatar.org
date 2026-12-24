@@ -71,6 +71,8 @@ WRITTEN_FIELDS = frozenset(
         "notice_title",
         "objective",
         "outline",
+        "phase_description",
+        "phase_title",
         "prologue",
         "public_notes",
         "question",

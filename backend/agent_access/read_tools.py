@@ -31,6 +31,11 @@ from buyback.endpoints.get_stock import get_stock as buyback_stock
 from buyback.endpoints.post_appraise import post_appraise
 from buyback.endpoints.schemas import MAX_PASTE_CHARS, BuybackAppraiseRequest
 from campaigns.endpoints import public as campaigns
+from campaigns.endpoints.get_content import get_content as get_campaign_posts
+from campaigns.endpoints.get_roles import get_roles as get_campaign_roles
+from campaigns.endpoints.get_settings import (
+    get_settings as get_campaign_settings,
+)
 from capabilities.endpoints.get_overview import get_overview
 from capabilities.endpoints.get_plan import get_plan
 from capabilities.endpoints.get_ships import get_ships
@@ -791,7 +796,9 @@ READ_TOOLS = (
         "Campaigns. Sections: list (default), campaign (goals and phases), "
         "week (this week's targets), now (what is happening), systems, "
         "fleets, kills, people (the roster), orders (the pilot's orders), "
-        "leaderboard, timeline. Undisclosed campaigns are never returned.",
+        "leaderboard, timeline. For its managers: settings (with the ids of "
+        "its parts and drafts), posts and roles. Undisclosed campaigns are "
+        "never returned.",
         {
             "list": Section(campaigns.list_campaigns),
             "campaign": Section(campaigns.get_campaign),
@@ -806,6 +813,16 @@ READ_TOOLS = (
             "orders": Section(campaigns.get_orders),
             "leaderboard": Section(campaigns.get_leaderboard),
             "timeline": Section(campaigns.get_timeline),
+            "settings": Section(get_campaign_settings),
+            "posts": Section(get_campaign_posts),
+            "roles": Section(
+                get_campaign_roles,
+                without=(
+                    "discord_roles",
+                    "discord_role_id",
+                    "discord_user_id",
+                ),
+            ),
         },
         {
             "slug": _text("The campaign, from the list."),
