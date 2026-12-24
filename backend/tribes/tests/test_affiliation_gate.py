@@ -11,7 +11,12 @@ from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
-from groups.models import AffiliationType, PilotFeature, UserAffiliation
+from groups.models import (
+    AffiliationType,
+    PilotFeature,
+    UserAffiliation,
+    UserCommunityStatus,
+)
 from groups.tasks import _update_affiliation_for_user
 from tribes.helpers.chief_membership import (
     ensure_tribe_chiefs_have_group_memberships,
@@ -302,6 +307,40 @@ class TribeGroupAffiliationGateTestCase(TestCase):
         self.tribe.refresh_from_db()
         self.assertIsNone(self.tribe.chief)
         self.assertEqual(self._led_group_ids(), set())
+
+    def _check_with_status(self, status):
+        UserCommunityStatus.objects.create(user=self.user, status=status)
+        self._lead(self.alliance_only)
+        Tribe.objects.filter(pk=self.tribe.pk).update(chief=self.user)
+        remove_tribe_members_without_permission()
+        self.tribe.refresh_from_db()
+
+    def test_chief_on_leave_keeps_their_seats(self):
+        self._check_with_status(UserCommunityStatus.STATUS_ON_LEAVE)
+        self.assertEqual(self.tribe.chief, self.user)
+        self.assertEqual(self._led_group_ids(), {self.alliance_only.pk})
+
+    def test_chief_who_leaves_while_on_leave_loses_their_seats(self):
+        UserAffiliation.objects.filter(user=self.user).delete()
+        self._check_with_status(UserCommunityStatus.STATUS_ON_LEAVE)
+        self.assertIsNone(self.tribe.chief)
+        self.assertEqual(self._led_group_ids(), set())
+
+    def test_alumni_lose_their_seats(self):
+        self._check_with_status(UserCommunityStatus.STATUS_ALUMNI)
+        self.assertIsNone(self.tribe.chief)
+        self.assertEqual(self._led_group_ids(), set())
+
+    def test_log_says_automatic_when_a_seat_ends_by_itself(self):
+        self._lead(self.alliance_only)
+        self._change_affiliation()
+        admin = User.objects.create_superuser(username="aff_log_admin")
+        response = self.client.get(
+            f"{BASE_URL}/config-log",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(admin)}",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('"user_name": "Automatic"', response.content.decode())
 
     def test_tribe_chief_joins_only_groups_open_to_them(self):
         Tribe.objects.filter(pk=self.tribe.pk).update(chief=self.user)

@@ -5,7 +5,13 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import (
+    can_use_feature,
+    tribe_group_effective_affiliation_ids,
+    user_affiliation,
+    user_community_status,
+)
+from groups.models import UserCommunityStatus
 from tribes.helpers.chiefs import display_name
 from tribes.helpers.config_log import log_change
 from tribes.models import (
@@ -65,7 +71,27 @@ def may_lead_group(user, tribe_group: TribeGroup) -> bool:
     return can_use_feature(user, "tribes.apply", tribe_group=tribe_group)
 
 
-def may_lead_tribe(user, tribe: Tribe) -> bool:
+def _keeps_group_seat(user, tribe_group: TribeGroup) -> bool:
+    """Leave is temporary, so a chief On Leave keeps the seat while their
+    affiliation may join the group, though they can't apply meanwhile."""
+    if may_lead_group(user, tribe_group):
+        return True
+    if (
+        not user.is_active
+        or user_community_status(user) != UserCommunityStatus.STATUS_ON_LEAVE
+    ):
+        return False
+    affiliation = user_affiliation(user)
+    return (
+        affiliation is not None
+        and affiliation.pk
+        in tribe_group_effective_affiliation_ids(
+            tribe_group, feature_code="tribes.apply"
+        )
+    )
+
+
+def _keeps_tribe_seat(user, tribe: Tribe) -> bool:
     """A tribe's chief must be able to join one of its active groups. A tribe
     without any keeps its chief: there is no group to ask."""
     groups = list(
@@ -73,7 +99,9 @@ def may_lead_tribe(user, tribe: Tribe) -> bool:
             tribe=tribe, is_active=True
         ).prefetch_related("allowed_affiliations")
     )
-    return not groups or any(may_lead_group(user, group) for group in groups)
+    return not groups or any(
+        _keeps_group_seat(user, group) for group in groups
+    )
 
 
 def empty_chief_seats_without_feature(user) -> int:
@@ -84,14 +112,14 @@ def empty_chief_seats_without_feature(user) -> int:
     )
     for seat in seats:
         group = seat.tribe_group
-        if may_lead_group(user, group):
+        if _keeps_group_seat(user, group):
             continue
         with transaction.atomic():
             seat.delete()
             _log_emptied(user, group.tribe, group)
         count += 1
     for tribe in Tribe.objects.filter(chief=user):
-        if may_lead_tribe(user, tribe):
+        if _keeps_tribe_seat(user, tribe):
             continue
         with transaction.atomic():
             # Only while they still hold it: someone may have been seated.
