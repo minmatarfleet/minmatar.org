@@ -303,6 +303,15 @@ class GraduationEndpointTestCase(TestCase):
             "graduating", self._get().json()["pilots"][0]["stage"]
         )
 
+    def test_a_closed_corporation_is_no_place_to_send_a_pilot(self):
+        self.make_superuser()
+        self.soltech.recruitment_active = False
+        self.soltech.save()
+        self.assertEqual(
+            ["A-RAT"],
+            [c["ticker"] for c in self._get().json()["corporations"]],
+        )
+
     def test_only_reviewers_record_decisions(self):
         self._pilot("Big Pilot", 2001, 200)
         response = self._post({"character_id": 2001, "decision": "keep"})

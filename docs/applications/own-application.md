@@ -38,5 +38,6 @@ The CEO and directors open or close their corporation under **Settings › Recru
 `EveCorporation.recruitment_active`, and each change is in Admin's change log. While it is off:
 
 - the API refuses new applications and moves to it, its page says "Not taking applications" and has no apply button;
-- the quiz and the suggestions after a no leave it out;
+- the quiz, the suggestions after a no and the Academy's Graduation tab leave it out;
+- its Reddit post stays in the rotation until it is paused under Settings › Reddit;
 - applications already open stay with its recruiters, and its members and roles keep syncing.
