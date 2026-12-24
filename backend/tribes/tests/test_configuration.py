@@ -4,8 +4,14 @@ and the chief tools (About edit, stepping down)."""
 import json
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.auth.models import Permission
-from django.test import Client, TestCase, override_settings
+from django.test import (
+    Client,
+    RequestFactory,
+    TestCase,
+    override_settings,
+)
 
 from audit.models import AuditEntry
 from groups.features.registry import FEATURE_DEFINITIONS
@@ -459,6 +465,23 @@ class ConfigurationTestCase(TestCase):
             {"description": "New words", "discord_channel_id": None},
         )
         self.assertEqual(saved.status_code, 200, saved.content)
+
+    def test_staff_cannot_choose_a_channel_in_the_django_admin(self):
+        for model in (Tribe, TribeGroup):
+            model_admin = admin.site._registry[model]
+            pages = [model_admin, *model_admin.get_inline_instances(None)]
+            for page in pages:
+                if getattr(page, "model", None) not in (Tribe, TribeGroup):
+                    continue
+                for user, locked in ((self.staff, True), (self.root, False)):
+                    request = RequestFactory().get("/")
+                    request.user = user
+                    with self.subTest(page=page, user=user.username):
+                        self.assertEqual(
+                            "discord_channel_id"
+                            in page.get_readonly_fields(request),
+                            locked,
+                        )
 
     def test_tribe_settings(self):
         path = f"/{self.tribe.pk}/settings"

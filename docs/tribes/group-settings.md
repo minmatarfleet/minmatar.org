@@ -65,7 +65,7 @@ On the website the tab is `TribeGroupMembersGallery`; each picker is an htmx for
 
 ## Discord channel
 
-**Only superusers choose a group's or a tribe's Discord channel**, on the site and through an assistant (`can_link_channel`, `set_group_channel`). BearThatCares, Dec 24, 2026: "I don't want tribe chiefs to be able to snoop into other channels". Chiefs see the channel's name and keep the other settings of the section. The list of text channels, which includes private ones by name, is whole for superusers and holds only their own groups' channels for chiefs. The channel search in Admin is for whoever runs the help ticket settings. Voice channels are still listed for anyone who may create an event, which picks one.
+**Only superusers choose a group's or a tribe's Discord channel**, on the site, in the Django admin and through an assistant (`can_link_channel`, `set_group_channel`). BearThatCares, Dec 24, 2026: "I don't want tribe chiefs to be able to snoop into other channels". Chiefs see the channel's name and keep the other settings of the section. The list of text channels, which includes private ones by name, is whole for superusers and holds only their own groups' channels for chiefs. The channel search in Admin is for whoever runs the help ticket settings. Voice channels are still listed for anyone who may create an event, which picks one.
 
 ## External Discord server
 

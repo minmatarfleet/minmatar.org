@@ -6,6 +6,7 @@ from ninja import Router
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import feature_batch
 from tribes.endpoints.publishing.schemas import (
     DiscordChannelKind,
     DiscordChannelSchema,
@@ -52,9 +53,14 @@ def get_discord_channels(
         }
     # Event publishers pick a voice channel for the event. The text channel
     # list (where a group's posts go) is for people who manage a group.
-    managed = [
-        group for group in groups if user_can_manage_group(request.user, group)
-    ]
+    managed = []
+    if kind == DiscordChannelKind.TEXT:
+        with feature_batch(request.user):
+            managed = [
+                group
+                for group in groups
+                if user_can_manage_group(request.user, group)
+            ]
     if kind == DiscordChannelKind.TEXT and not managed:
         return 403, {"detail": "Only group managers can list text channels."}
     try:

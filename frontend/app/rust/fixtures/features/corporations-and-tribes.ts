@@ -7,9 +7,9 @@ import type {
     CorporationObject,
     TribeEventRowUI,
     TribeGroupRefUI,
+    DiscordChannelUI,
 } from '@dtypes/layout_components'
 import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup, TribeGroupPublishing } from '@dtypes/api.minmatar.org'
-import type { DiscordChannelUI } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
