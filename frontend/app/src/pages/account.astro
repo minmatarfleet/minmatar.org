@@ -1,6 +1,6 @@
 ---
 import { i18n, query_error_html } from '@helpers/i18n'
-const { lang, t, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
 import { login_redirect } from '@helpers/http_responses'
@@ -9,16 +9,12 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!user) return login_redirect(Astro)
 
-import { semantic_list } from '@helpers/array';
-
-let roles:string[] = []
-if (user.is_superuser) roles.push(t('administrator'))
-const roles_semantic_list:string = (roles.length > 0 ? semantic_list(lang, roles) : t('default'))
-
-import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
+import type { PilotAchievements, SummaryCharacter } from '@dtypes/api.minmatar.org'
 import type { CharacterErrorUI } from '@dtypes/layout_components'
 import { get_account_characters, get_character_error_ui } from '@helpers/fetching/characters'
 import { get_my_trial_status } from '@helpers/api.minmatar.org/trial'
+import { get_my_achievements } from '@helpers/api.minmatar.org/achievements'
+import { pilot_cover } from '@/data/achievements/stamps'
 
 let pilots:SummaryCharacter[] = []
 let get_characters_error: Error | false = false
@@ -47,13 +43,19 @@ try {
     readonly = true
 }
 
-// The Trial tab shows only while the account is on trial.
+// The Trial tab shows only while the account is on trial. The stamps are in the
+// header as well as their tab, so they load with the page.
 let on_trial = false
-try {
-    on_trial = (await get_my_trial_status(auth_token as string)).on_trial
-} catch (error) {
-    console.log(error)
-}
+let achievements: PilotAchievements | null = null
+let achievements_error: Error | false = false
+const [trial_result, achievements_result] = await Promise.allSettled([
+    get_my_trial_status(auth_token as string),
+    get_my_achievements(auth_token as string),
+])
+if (trial_result.status === 'fulfilled') on_trial = trial_result.value.on_trial
+else console.log(trial_result.reason)
+if (achievements_result.status === 'fulfilled') achievements = achievements_result.value
+else achievements_error = achievements_result.reason
 
 const main_character = pilots.find((pilot) => pilot.is_primary) ?? null
 // Characters to re-add have their own block (EsiReaddBlock).
@@ -69,6 +71,7 @@ const tabs = [
             flag: 'attention' as const,
         }),
     },
+    { id: 'achievements', label: t('account.tab.achievements') },
     { id: 'training', label: t('account.tab.training') },
     ...(on_trial ? [{ id: 'trial', label: t('account.tab.trial') }] : []),
     { id: 'referrals', label: t('account.tab.referrals') },
@@ -107,6 +110,7 @@ const settings_active = settings_items.find((item) => item.id === Astro.url.sear
 
 const PILOTS_LIST_PARTIAL_URL = translatePath('/partials/pilots_list_component/')
 const ACCOUNT_REFERRALS_PARTIAL_URL = translatePath('/partials/account_referrals_component/')
+const ACHIEVEMENTS_PARTIAL_URL = translatePath('/partials/achievements_component/')
 const TRAINING_PARTIAL_URL = translatePath('/partials/training_component/')
 const TRIAL_PARTIAL_URL = translatePath('/partials/trial_component/')
 
@@ -116,11 +120,9 @@ const fix_esi_token_error_html = query_error_html(t, fix_esi_token_error)
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
 
 import Context from '@components/layout/Context.astro';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 
@@ -128,7 +130,8 @@ import SectionTabs from '@components/blocks/SectionTabs.astro';
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
 import SettingsLayout from '@components/blocks/SettingsLayout.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
-import CharacterPicture from '@components/blocks/CharacterPicture.astro';
+import AchievementSheets from '@components/blocks/achievements/AchievementSheets.astro';
+import PilotMasthead from '@components/blocks/achievements/PilotMasthead.astro';
 import PilotsList from '@components/blocks/PilotsList.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
@@ -138,6 +141,7 @@ import EsiReaddBlock from '@components/blocks/EsiReaddBlock.astro'
 import RifterIcon from '@components/icons/RifterIcon.astro';
 
 const page_title = t('account.page_title');
+const cover = pilot_cover(achievements)
 ---
 
 <Viewport
@@ -150,8 +154,8 @@ const page_title = t('account.page_title');
 >
     <PageDefault
         cover={{
-            image: "/images/account-cover.jpg",
-            image_990: "/images/account-cover.jpg",
+            image: cover,
+            image_990: cover,
             scrollable: true,
             overlay: true
         }}
@@ -163,27 +167,15 @@ const page_title = t('account.page_title');
                 : <div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{fix_esi_token_error}</div>)
         }
 
-        <!-- Masthead: the same on every tab -->
-        <FlexInline slot="header" justification='space-between' class="[ account-masthead ][ w-full ]">
-            <FlexInline gap='var(--space-m)' class="[ items-center ][ min-w-0 ]">
-                {main_character &&
-                    <div class="[ account-masthead__picture ]">
-                        <CharacterPicture
-                            character_id={main_character.character_id}
-                            character_name={main_character.character_name}
-                            size={128}
-                        />
-                    </div>
-                }
-                <Flexblock gap='var(--space-3xs)' class="[ min-w-0 ]">
-                    <small class="[ account-masthead__eyebrow ]">{t('account.eyebrow')}</small>
-                    <PageTitle>
-                        {main_character?.character_name ?? user.username}
-                    </PageTitle>
-                    <small>{user.username} · {roles_semantic_list}</small>
-                </Flexblock>
-            </FlexInline>
-        </FlexInline>
+        <!-- Masthead: the same on every tab, without the stamps where all of them show -->
+        <PilotMasthead
+            slot="header"
+            character_id={main_character?.character_id}
+            name={main_character?.character_name ?? user.username}
+            profile={achievements}
+            on_trial={on_trial}
+            stamps_href="#achievements"
+        />
 
         <div class="[ account-page ]">
             <SectionTabs
@@ -233,6 +225,13 @@ const page_title = t('account.page_title');
                             }
                         </ComponentBlock>
                     </Context>
+                </SectionTabPanel>
+
+                <SectionTabPanel id="achievements" id_prefix="account">
+                    {achievements
+                        ? <AchievementSheets profile={achievements} own can_fly={can(gates, 'fleets.view')} />
+                        : <ErrorRefetch args={{ partial: ACHIEVEMENTS_PARTIAL_URL, error: achievements_error as Error, delay: 0 }} />
+                    }
                 </SectionTabPanel>
 
                 <SectionTabPanel id="training" id_prefix="account">
@@ -303,22 +302,7 @@ const page_title = t('account.page_title');
         max-inline-size: var(--max-col-width);
     }
 
-    .account-masthead__eyebrow {
-        font-family: var(--heading-font);
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--faded);
-    }
-
-    .account-masthead__picture {
-        inline-size: var(--space-3xl);
-        block-size: var(--space-3xl);
-        flex: none;
-
-        :global(img) {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+    :global(body:has(.section-tab.is-active[data-tab="achievements"]) .pilot-masthead__stamps) {
+        display: none;
     }
 </style>

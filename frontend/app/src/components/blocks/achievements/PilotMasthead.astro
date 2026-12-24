@@ -1,0 +1,152 @@
+---
+import { i18n, dynamic_key } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+/**
+ * Who a pilot is, at the top of their page: portrait, positions, name and how
+ * long they have flown with us, with their three best stamps on the right.
+ * `stamps_href` (the account page) shows the stamps, and is where they lead.
+ */
+import type { PilotAchievements } from '@dtypes/api.minmatar.org'
+import { header_stamps, is_top, stamp_count } from '@/data/achievements/stamps'
+
+interface Props {
+    character_id?:  number | null;
+    name:           string;
+    profile?:       PilotAchievements | null;
+    on_trial?:      boolean;
+    /** Show the corporation instead of how long they have been with us. */
+    corporation?:   boolean;
+    stamps_href?:   string;
+}
+
+const { character_id, name, profile = null, on_trial = false, corporation = false, stamps_href } = Astro.props
+
+// Each position once, a chief first.
+const held = new Set(profile?.positions.map((position) => position.kind) ?? [])
+const titles = ['tribe_chief', 'group_chief', 'strategic_fc'].filter((kind) => held.has(kind as 'tribe_chief'))
+if (profile?.is_fleet_commander && !held.has('strategic_fc')) titles.push('fleet_commander')
+if (titles.length === 0) titles.push(on_trial ? 'trial' : 'pilot')
+
+const since = profile?.since
+    ? new Date(profile.since).toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : ''
+const stamps = profile && stamps_href ? header_stamps(profile) : []
+const total = profile ? stamp_count(profile) : 0
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import CorporationPicture from '@components/blocks/CorporationPicture.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import Stamp from '@components/blocks/achievements/Stamp.astro'
+---
+
+<div class="[ pilot-masthead ]">
+    <div class="[ pilot-masthead__pilot ]">
+        {character_id &&
+            <div class="[ pilot-masthead__picture ]">
+                <CharacterPicture character_id={character_id} character_name={name} size={128} />
+            </div>
+        }
+        <Flexblock gap="var(--space-3xs)" class="[ min-w-0 ]">
+            <span class="[ pilot-masthead__positions ]">
+                {titles.map((title) => t(dynamic_key(`achievements.position.${title}`))).join(' · ')}
+            </span>
+            <div class="[ pilot-masthead__name ]"><PageTitle>{name}</PageTitle></div>
+            {corporation && profile?.corporation
+                ? <FlexInline gap="var(--space-2xs)" class="[ items-center! ]">
+                    <CorporationPicture corporation_id={profile.corporation.corporation_id} corporation_name={profile.corporation.name} size={32} />
+                    <span>{profile.corporation.name}</span>
+                </FlexInline>
+                : since && <small class="[ text-foreground ]">{t('achievements.since').replace('{date}', since)}</small>
+            }
+        </Flexblock>
+    </div>
+
+    {stamps.length > 0 &&
+        <a class="[ pilot-masthead__stamps ]" href={stamps_href} aria-label={t('achievements.more_stamps_label').replace('{count}', String(total))}>
+            {stamps.map((stamp) =>
+                <Stamp src={stamp.src} alt="" mark={stamp.rank && is_top(stamp.rank) ? `#${stamp.rank}` : undefined} />
+            )}
+            {total > stamps.length &&
+                <span class="[ pilot-masthead__more ]">{t('achievements.more_stamps').replace('{count}', String(total - stamps.length))}</span>
+            }
+        </a>
+    }
+</div>
+
+<style lang="scss">
+    .pilot-masthead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--space-s);
+        inline-size: 100%;
+    }
+
+    .pilot-masthead__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-m);
+        min-inline-size: 0;
+    }
+
+    .pilot-masthead__positions {
+        font-family: var(--heading-font);
+        text-transform: uppercase;
+    }
+
+    .pilot-masthead__name :global(h1) {
+        font-size: var(--step-4);
+        line-height: 1;
+        overflow-wrap: anywhere;
+    }
+
+    .pilot-masthead__picture {
+        flex: none;
+        inline-size: var(--space-3xl);
+        block-size: var(--space-3xl);
+
+        :global(img) {
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .pilot-masthead__stamps {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+
+        :global(.stamp) {
+            inline-size: 7rem;
+        }
+    }
+
+    .pilot-masthead__more {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+    }
+
+    @media (width < 48rem) {
+        .pilot-masthead__pilot {
+            gap: var(--space-xs);
+        }
+
+        .pilot-masthead__picture {
+            inline-size: var(--space-2xl);
+            block-size: var(--space-2xl);
+        }
+
+        .pilot-masthead__name :global(h1) {
+            font-size: var(--step-2);
+        }
+
+        .pilot-masthead__stamps :global(.stamp) {
+            inline-size: 5.5rem;
+        }
+    }
+</style>

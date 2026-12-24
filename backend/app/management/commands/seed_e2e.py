@@ -81,6 +81,7 @@ from groups.management.commands.sync_pilot_features import (
 )
 from tech import testdata
 
+from ._achievements import seed_achievements
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
@@ -331,6 +332,7 @@ class Command(BaseCommand):
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
+        seed_achievements(admin, member)
         seed_order_with_navy_ship(
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],

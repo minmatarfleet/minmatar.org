@@ -1,0 +1,70 @@
+---
+/**
+ * One stamp or pile. The art is one size with the paper in the same place, so
+ * stamps line up by their boxes. `mark` is the black seal on it: a rank on a
+ * gold deployment, the wins on a pile of weekly tops.
+ */
+interface Props {
+    src:                string;
+    alt:                string;
+    mark?:              string;
+    /** The seal sits lower on a pile, whose front stamp is smaller. */
+    pile?:              boolean;
+    grey?:              boolean;
+    [propName: string]: any;
+}
+
+const { src, alt, mark, pile = false, grey = false, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<span class:list={['[ stamp ]', { 'stamp--pile': pile, 'stamp--grey': grey }, Astro.props.class]} {...attributes}>
+    <img src={src} alt={alt} width="448" height="504" loading="lazy" />
+    {mark && <span class="[ stamp__mark ]" aria-hidden="true">{mark}</span>}
+</span>
+
+<style lang="scss">
+    .stamp {
+        position: relative;
+        display: block;
+        inline-size: 100%;
+        container-type: inline-size;
+
+        img {
+            display: block;
+            inline-size: 100%;
+            block-size: auto;
+        }
+    }
+
+    .stamp--grey img {
+        filter: grayscale(1) brightness(0.6);
+    }
+
+    .stamp__mark {
+        position: absolute;
+        inset-block-start: 17%;
+        inset-inline-start: 77%;
+        translate: -50% -50%;
+        display: grid;
+        place-items: center;
+        inline-size: 25cqi;
+        aspect-ratio: 1;
+        border: 1.5cqi dotted color-mix(in srgb, var(--fleet-yellow) 80%, var(--fleet-red));
+        border-radius: 50%;
+        background-color: var(--black);
+        color: var(--fleet-yellow);
+        font-family: var(--heading-font);
+        font-size: 11cqi;
+        line-height: 1;
+    }
+
+    .stamp--pile .stamp__mark {
+        inset-block-start: 23%;
+        inset-inline-start: 70%;
+        inline-size: 19cqi;
+        border-style: solid;
+        border-color: var(--black);
+        font-size: 9cqi;
+    }
+</style>
