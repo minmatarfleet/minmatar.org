@@ -31,7 +31,6 @@ from manage_hub.settings_list import SETTINGS
 from freight.models import EveFreightRoute
 from srp.models import ShipReimbursementProgramAmount
 from taskboard.models import TaskRuleSetting
-from taskboard.rules import RULES
 
 MIN_LENGTH = 2
 ROW_LIMIT = 20
@@ -474,6 +473,10 @@ def _find_fields(words, screens) -> list[Found]:
 
 def _find_rules(words, screens) -> list[Found]:
     """Every automatic task the screen lists, saved settings or not."""
+    # The rules import the approvals, which import this module.
+    # pylint: disable=import-outside-toplevel
+    from taskboard.rules import RULES
+
     screen, area = "task_rules", "Automatic tasks"
     rest = _left_to_match(words, area)
     if screen not in screens:

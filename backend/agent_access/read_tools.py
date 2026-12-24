@@ -108,6 +108,9 @@ from industry.endpoints.products.get_products import get_products
 from intel import router as intel
 from intel.endpoints.affiliations.get_entity import get_entity
 from intel.endpoints.capitals.get_targets import get_targets
+from intel.endpoints.standings.get_group import get_standing_group
+from intel.endpoints.standings.get_search import get_standing_search
+from intel.endpoints.standings.get_standings import get_standings
 from learning.endpoints.get_certificate import get_certificate
 from learning.endpoints.get_certificates import get_certificates
 from learning.endpoints.get_me import get_me as learning_progress
@@ -203,6 +206,8 @@ class Section:
     text: tuple = ()
     # Fields left out: counts that include private fleets.
     without: tuple = ()
+    # Fields people fill in, beyond `site_calls.WRITTEN_FIELDS`.
+    written: tuple = ()
     # What the rows are, when their field names don't say ("fleets").
     rows: str = ""
     # Trims the answer first, for data the site keeps without a schema.
@@ -252,6 +257,14 @@ ABOUT_FLEETS = (
     "fleet_count",
     "highlights",
     "top_pilots",
+)
+# What editors type about another group.
+ABOUT_GROUPS = (
+    "agreed_with",
+    "discord_name",
+    "place",
+    "role",
+    "talking_about",
 )
 CHARACTER = _id("One of your own characters, from the characters section.")
 LOCATION = _id("A station or structure, from the hubs section.")
@@ -698,6 +711,33 @@ READ_TOOLS = (
             "eve_id": _id("Their EVE id."),
         },
     ),
+    ReadTool(
+        "get_affiliations",
+        AgentArea.STRUCTURES,
+        "Where the alliance stands with other alliances and corporations. "
+        "Sections: groups (default: every group with a standing, its "
+        "agreements and stagings), group (one, with what we know: "
+        "structures, stagings, agreements, contacts, notes, who it flies "
+        "with, where it fights, and recommendations for who may decide on "
+        "them), search (find a group and its id by name).",
+        {
+            # Whose sides to start from is for the site: it adds them all.
+            "groups": Section(
+                get_standings, without=("campaign",), written=ABOUT_GROUPS
+            ),
+            "group": Section(get_standing_group, written=ABOUT_GROUPS),
+            "search": Section(
+                get_standing_search,
+                names={"search": "q"},
+                needs=("search",),
+            ),
+        },
+        {
+            "kind": _choice("What eve_id is.", "alliance", "corporation"),
+            "eve_id": _id("The group's EVE id, from groups or search."),
+            "search": _text("At least 3 letters of the group's name."),
+        },
+    ),
     # Campaigns ----------------------------------------------------------
     ReadTool(
         "get_campaign",
@@ -900,7 +940,9 @@ def run(tool: ReadTool, user, args: dict):
         )
         if section.trim:
             data = section.trim(data)
-        data = site_calls.clean(data, section.rows, section.without)
+        data = site_calls.clean(
+            data, section.rows, section.without, section.written
+        )
     except SiteRefused as e:
         return None, str(e)
     except ValidationError as e:

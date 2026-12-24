@@ -39,6 +39,9 @@ class FeatureCharactersTestCase(TestCase):
         signals.post_save.disconnect(
             sender=Group, dispatch_uid="group_post_save"
         )
+        signals.m2m_changed.disconnect(
+            sender=User.groups.through, dispatch_uid="user_group_changed"
+        )
         self.alliance = AffiliationType.objects.create(
             name="Alliance",
             group=Group.objects.create(name="Alliance Group"),
@@ -181,6 +184,15 @@ class FeatureCharactersTestCase(TestCase):
         pilot = User.objects.get(pk=self.pilot.pk)
         self.assertFalse(can_use_feature(pilot, SHIPS))
         self.assertEqual(feature_denial_reason(pilot, SHIPS), "on_leave")
+        self.assertEqual(pilots_given_feature(SHIPS), set())
+
+    def test_a_wired_group_lets_nobody_in(self):
+        """The groups these features used before are ignored everywhere."""
+        testers = Group.objects.create(name="Ships Testers")
+        PilotFeature.objects.get(code=SHIPS).auth_groups.add(testers)
+        self.pilot.groups.add(testers)
+        clear_feature_cache()
+        self.assertFalse(can_use_feature(self.pilot, SHIPS))
         self.assertEqual(pilots_given_feature(SHIPS), set())
 
     def test_wiring_the_alliance_opens_it_to_everyone(self):

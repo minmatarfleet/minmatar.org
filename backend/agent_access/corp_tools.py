@@ -3,7 +3,8 @@
 Who gets them is decided by the gates here, through `pilot.authorize()`:
 
 - Alliance executors (the CEO of FL33T's or BUILD's executor corporation, as
-  ESI last said) see every member corporation and any one's members.
+  ESI last said) get the list of member corporations. Their members they see
+  for their own corporation only, as on the site.
 - CEOs and directors see their own corporation: members, trials, leave and
   applications. A member's row is the Members tab's own (`member_rows`).
 - Superusers pass every gate, as they do on the site.
@@ -67,8 +68,8 @@ def leads_a_corporation(user) -> bool:
     return user.is_superuser or led_corporations(user).exists()
 
 
-def visible_corporations(user, *, executor_sees_all: bool):
-    if user.is_superuser or (executor_sees_all and is_executor(user)):
+def visible_corporations(user):
+    if user.is_superuser:
         return member_corporations()
     return led_corporations(user)
 
@@ -77,9 +78,9 @@ class CorporationChoice(Exception):
     """The pilot needs to say which corporation (not a refusal)."""
 
 
-def pick_corporation(user, args, *, executor_sees_all: bool, refused):
+def pick_corporation(user, args, *, refused):
     """The corporation a call is about, if this pilot may see it."""
-    visible = visible_corporations(user, executor_sees_all=executor_sees_all)
+    visible = visible_corporations(user)
     raw = args.get("corporation_id")
     if raw is None:
         led = list(led_corporations(user)[:2])

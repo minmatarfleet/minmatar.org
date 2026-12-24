@@ -1,8 +1,8 @@
 """Ships tab data for the e2e site (#3883), called by seed_e2e.
 
 A deployment beside the test staging, a doctrine ship of the member's in staging,
-and the fleet commander's capital leaving for the deployment. Both are Ships
-Testers.
+and the fleet commander's capital leaving for the deployment. Both were
+added to Ships as characters.
 """
 
 from datetime import timedelta

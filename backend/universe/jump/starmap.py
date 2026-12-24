@@ -211,15 +211,62 @@ def _gates(connection) -> dict[int, set[int]]:
 def _stations(connection) -> dict:
     stations = defaultdict(list)
     systems = {}
-    for station_id, name, type_id, system_id in connection.execute(
-        "SELECT stationID, stationName, stationTypeID, solarSystemID "
-        "FROM staStations ORDER BY stationName"
+    for station_id, name, type_id, system_id in sorted(
+        _station_rows(connection), key=lambda row: row[1]
     ):
         stations[int(system_id)].append(
             Station(int(station_id), name, int(type_id))
         )
         systems[int(station_id)] = int(system_id)
     return {"stations": dict(stations), "station_systems": systems}
+
+
+def _station_rows(connection) -> list[tuple]:
+    """Id, name, type and system of each NPC station.
+
+    Older SDE files store the name. CCP's own data, which production's file
+    follows, leaves it out: the client puts it together from the orbit, the
+    owner and the operation, so we do too.
+    """
+    columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(staStations)")
+    }
+    if "stationName" in columns:
+        return connection.execute(
+            "SELECT stationID, stationName, stationTypeID, solarSystemID "
+            "FROM staStations"
+        ).fetchall()
+    rows = connection.execute(
+        "SELECT s.stationID, s.typeID, s.solarSystemID, y.solarSystemName, "
+        "s.celestialIndex, s.orbitIndex, c.corporationName, "
+        "CASE WHEN s.useOperationName THEN o.operationName END "
+        "FROM staStations s "
+        "JOIN mapSolarSystems y ON y.solarSystemID = s.solarSystemID "
+        "LEFT JOIN crpNPCCorporations c ON c.corporationID = s.ownerID "
+        "LEFT JOIN staOperations o ON o.operationID = s.operationID"
+    )
+    return [
+        (station_id, station_name(*parts), type_id, system_id)
+        for station_id, type_id, system_id, *parts in rows
+    ]
+
+
+def station_name(system, planet, moon, owner, operation) -> str:
+    """``Amamake VI - Moon 3 - Expert Distribution Warehouse``."""
+    orbit = f"{system} {_roman(int(planet))}" if planet else system
+    parts = [orbit]
+    if moon:
+        parts.append(f"Moon {int(moon)}")
+    parts.append(" ".join(filter(None, (owner, operation))) or "Station")
+    return " - ".join(parts)
+
+
+def _roman(number: int) -> str:
+    numeral = ""
+    for value, mark in ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        numeral += mark * (number // value)
+        number %= value
+    return numeral
 
 
 def _ships(connection) -> dict[int, Ship]:

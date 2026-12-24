@@ -28,6 +28,10 @@ from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from users.endpoints.get_me_gates import led_corporations
 from taskboard.models import TeamKind
 
+# The role of a group's task that only the people who answer its assistant
+# requests may take (manage_hub/assistant_requests.py).
+REQUEST_APPROVERS = "request_approvers"
+
 
 @dataclass(frozen=True)
 class TeamRef:
@@ -68,6 +72,8 @@ class Membership:
         if kind == TeamKind.CORPORATION:
             return self._corporation(team_id, role)
         if kind == TeamKind.TRIBE_GROUP:
+            if role == REQUEST_APPROVERS:
+                return self._approves_for(team_id)
             return self._group(team_id)
         return False
 
@@ -96,6 +102,16 @@ class Membership:
         if role == "recruiters":
             return can_review_applications(self.user, corporation)
         return can_manage_corporation(self.user, corporation)
+
+    def _approves_for(self, group_id: Optional[int]) -> bool:
+        """Only who can answer an assistant's request: the seated chiefs."""
+        # pylint: disable=import-outside-toplevel
+        from manage_hub.assistant_requests import approvers
+
+        group = TribeGroup.objects.filter(pk=group_id).first()
+        return bool(group) and self.user.pk in {
+            person.pk for person in approvers(group.code)
+        }
 
     def _group(self, group_id: Optional[int]) -> bool:
 

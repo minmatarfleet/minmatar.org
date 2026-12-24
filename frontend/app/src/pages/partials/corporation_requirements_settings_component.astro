@@ -88,13 +88,6 @@ if (!data) return HTTP_403_Forbidden()
 
 const rules = data.rules
 const at_max = rules.length >= data.max_rules
-const tag = (kind: string) => ({
-    ships: t('corporations.requirements.tag_ships'),
-    kills: t('corporations.requirements.tag_kills'),
-    skill_points: t('corporations.requirements.tag_skill_points'),
-    character_age: t('corporations.requirements.tag_character_age'),
-    prime_time: t('corporations.requirements.tag_prime_time'),
-} as Record<string, string>)[kind] ?? kind
 const who = (value: string, kind: string) => kind === 'prime_time'
     ? null
     : ({
@@ -102,19 +95,15 @@ const who = (value: string, kind: string) => kind === 'prime_time'
         any: t('corporations.requirements.who_any'),
         other_account: t('corporations.requirements.who_other_account'),
     } as Record<string, string>)[value] ?? value
-// One quiet line under the rule: what it checks, on whom, and how many members pass.
-const meta = (rule: typeof rules[number]) => [
-    tag(rule.kind),
-    who(rule.who, rule.kind),
-    rule.members_pass === null ? null : t('corporations.requirements.members_pass').replace('PERCENT', String(rule.members_pass)),
-].filter(Boolean).join(' · ')
-const importance_label = (value: 'required' | 'preferred') => t(value === 'required'
+// How many members pass, under the rule.
+const passing = (rule: typeof rules[number]) => rule.members_pass === null
+    ? ''
+    : t('corporations.requirements.members_pass').replace('PERCENT', String(rule.members_pass))
+const importance_label = (value: string) => t(value === 'required'
     ? 'corporations.requirements.importance_required'
     : 'corporations.requirements.importance_preferred')
 
 import Button from '@components/blocks/Button.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -127,12 +116,31 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 <div id={ROOT_ID} class="[ corp-req ]">
     <FlexInline class="[ settings-head ]" justification="space-between" gap="var(--space-2xs) var(--space-s)">
         <h2>{t('corporations.settings.requirements_section')}</h2>
-        <a class="[ corp-req__preview ]" href={translatePath(corporation_apply_path(corporation_id))}>{t('corporations.requirements.preview')}</a>
+        <FlexInline gap="var(--space-2xs) var(--space-s)">
+            <a class="[ corp-req__preview ]" href={translatePath(corporation_apply_path(corporation_id))}>{t('corporations.requirements.preview')}</a>
+            {editing !== 'new' && !at_max &&
+                <Button
+                    size="sm"
+                    hx-get={partial_url({ edit: 'new' })}
+                    hx-target={TARGET}
+                    hx-swap="outerHTML"
+                >{t('corporations.requirements.add')}</Button>
+            }
+        </FlexInline>
     </FlexInline>
 
     {error && <p class="[ corp-req__error ]" role="alert">{error}</p>}
 
     <SettingsGroup title={t('corporations.requirements.settings_checked')}>
+        {editing === 'new' && !at_max &&
+            <CorporationRequirementForm
+                options={data.options}
+                partial_url={PARTIAL_URL}
+                target={TARGET}
+                class="[ corp-req__editor corp-req__editor--new ]"
+            />
+        }
+
         {rules.length === 0 && editing !== 'new' &&
             <EmptyState
                 title={t('corporations.requirements.empty')}
@@ -145,36 +153,24 @@ import FlexInline from '@components/compositions/FlexInline.astro'
             const open = editing === String(rule.id)
             return (
                 <>
-                    <SettingRow
-                        title={rule.text}
-                        description={meta(rule)}
-                        class:list={['[ corp-req__rule ]', { 'is-open': open, 'is-attention': warn }]}
-                    >
-                        <ChipGroup
-                            variant="segmented"
-                            class="[ corp-req__importance ]"
-                            aria_label={`${t('corporations.requirements.col_importance')}: ${rule.text}`}
-                        >
-                            {(['required', 'preferred'] as const).map((value) => (
-                                <FilterChip
-                                    active={rule.importance === value}
-                                    hx-post={PARTIAL_URL}
-                                    hx-target={TARGET}
-                                    hx-swap="outerHTML"
-                                    hx-vals={JSON.stringify({ action: 'importance', rule_id: String(rule.id), importance: value })}
-                                >{importance_label(value)}</FilterChip>
-                            ))}
-                        </ChipGroup>
+                    <div class:list={['[ corp-req__rule ]', { 'is-open': open, 'is-attention': warn }]}>
+                        <span class="[ corp-req__text ]">
+                            <strong>{rule.text}</strong>
+                            {passing(rule) && <small>{passing(rule)}</small>}
+                        </span>
+                        <span class="[ corp-req__who ]">{who(rule.who, rule.kind)}</span>
+                        <span class:list={['[ corp-req__importance ]', { 'is-required': rule.importance === 'required' }]}>{importance_label(rule.importance)}</span>
                         <Button
                             size="sm"
-                            color="transparent"
+                            narrow={true}
+                            class="[ corp-req__edit ]"
                             aria-label={`${t('corporations.requirements.edit')}: ${rule.text}`}
                             aria-expanded={open ? 'true' : 'false'}
                             hx-get={open ? PARTIAL_URL : partial_url({ edit: String(rule.id) })}
                             hx-target={TARGET}
                             hx-swap="outerHTML"
-                        >{t('corporations.requirements.edit_short')}</Button>
-                    </SettingRow>
+                        ><span>{t('corporations.requirements.edit_short')}</span></Button>
+                    </div>
                     {warn &&
                         <div class="[ corp-req__nudge ]">
                             <span>{t('corporations.requirements.over_ask')}</span>
@@ -201,27 +197,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
             )
         })}
 
-        {editing === 'new' && !at_max &&
-            <CorporationRequirementForm
-                options={data.options}
-                partial_url={PARTIAL_URL}
-                target={TARGET}
-                class="[ corp-req__editor corp-req__editor--new ]"
-            />
-        }
-
-        {editing !== 'new' &&
-            <div class="[ corp-req__footer ]">
-                {at_max
-                    ? <small class="[ corp-req__muted ]">{t('corporations.requirements.max_reached').replace('COUNT', String(data.max_rules))}</small>
-                    : <Button
-                        size="sm"
-                        hx-get={partial_url({ edit: 'new' })}
-                        hx-target={TARGET}
-                        hx-swap="outerHTML"
-                    >{t('corporations.requirements.add')}</Button>
-                }
-            </div>
+        {editing !== 'new' && at_max &&
+            <small class="[ corp-req__muted ]">{t('corporations.requirements.max_reached').replace('COUNT', String(data.max_rules))}</small>
         }
     </SettingsGroup>
 
@@ -271,23 +248,92 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         color: var(--fleet-red);
     }
 
-    // The importance toggle stays one line; the row wraps it under the rule on narrow screens.
-    .corp-req :global(.corp-req__importance) {
-        flex-wrap: nowrap;
+    .corp-req__rule {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 7.5rem 6rem auto;
+        align-items: center;
+        gap: var(--space-s);
+        min-height: 3.5rem;
+        padding-block: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color);
+
+        strong,
+        small {
+            display: block;
+        }
+
+        small {
+            color: var(--faded);
+        }
+
+        // Most members fail it: the pass rate turns yellow, the nudge sits under the row.
+        &.is-attention {
+            border-block-end: 0;
+
+            small {
+                color: var(--fleet-yellow);
+            }
+        }
     }
 
-    .corp-req :global(.corp-req__importance .filter-chip) {
-        min-width: 6.5em;
-        justify-content: center;
-    }
-
-    // A rule most members fail: the pass rate line turns yellow, the nudge sits under it.
-    .corp-req :global(.corp-req__rule.is-attention small) {
+    .corp-req__who,
+    .corp-req__importance {
         color: var(--fleet-yellow);
+
+        &.is-required {
+            color: var(--highlight);
+        }
     }
 
-    .corp-req :global(.corp-req__rule.is-attention) {
-        padding-block-end: var(--space-2xs);
+    // On a phone the row itself opens the rule, with an arrow in front of it.
+    @media (max-width: 48rem) {
+        .corp-req__rule {
+            grid-template-columns: var(--space-s) minmax(0, 1fr);
+            row-gap: 0;
+
+            &::before {
+                content: '';
+                grid-area: 1 / 1 / span 2;
+                width: 0.5rem;
+                height: 0.5rem;
+                border: solid var(--highlight);
+                border-width: 0 2px 2px 0;
+                rotate: -45deg;
+            }
+
+            &.is-open::before {
+                rotate: 45deg;
+            }
+        }
+
+        .corp-req__text,
+        .corp-req__importance {
+            grid-column: 2;
+        }
+
+        .corp-req__importance {
+            font-size: var(--step--1);
+        }
+
+        .corp-req__who {
+            display: none;
+        }
+
+        // Twice the class: Button sets its own border and padding.
+        .corp-req__rule :global(.corp-req__edit.corp-req__edit) {
+            // Over the whole row, so its focus ring goes around the row.
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            background: none;
+            border-color: transparent;
+            color: transparent;
+
+            span {
+                visibility: hidden;
+            }
+        }
     }
 
     .corp-req__nudge {
@@ -296,6 +342,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         align-items: baseline;
         gap: var(--space-3xs) var(--space-xs);
         padding-block-end: var(--space-s);
+        border-block-end: 1px solid var(--border-color);
         font-size: var(--step--1);
         color: var(--foreground);
     }
@@ -318,11 +365,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
     .corp-req :global(.corp-req__editor--new) {
         margin-block-start: var(--space-s);
-    }
-
-    .corp-req__footer {
-        padding-block: var(--space-s);
-        border-block-start: 1px solid var(--border-color);
     }
 
     .corp-req__muted {

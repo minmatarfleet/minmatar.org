@@ -323,6 +323,11 @@
             "legacy": { "perms": [], "superuser": true, "or_feature": true },
             "note": "The Assets pages, hidden: superusers until a group is wired. See docs/idle-assets.md."
         },
+        "idle_assets.export": {
+            "feature": "idle_assets.export",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Freight's Exports, hidden: needs idle_assets.view too. See docs/idle-assets.md."
+        },
         "freight.contracts.view_all": {
             "feature": "freight.contracts.view_all",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },

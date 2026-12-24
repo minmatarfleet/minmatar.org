@@ -1,0 +1,202 @@
+---
+/**
+ * Buyback's three numbers, changed in place: what we pay for items in
+ * demand and in surplus, and the yield assumed for ore. Changing one opens
+ * a bar with the old and new number, what it means in ISK, Discard and
+ * Save. The bar is at the foot of the screen on a phone.
+ */
+import type { BuybackEditorSettings } from '@helpers/market_settings'
+
+interface Props {
+    settings:   Pick<BuybackEditorSettings, 'demand_jita_buy' | 'surplus_jita_buy' | 'ore_refine'>;
+    url:        string;
+    saved?:     boolean;
+    error?:     string;
+}
+
+const {
+    settings,
+    url,
+    saved = false,
+    error,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { share_to_percent } from '@helpers/market_settings'
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+
+const of_jita = t('manage.buyback.of_jita_buy')
+const rates = [
+    { name: 'demand_jita_buy', label: t('manage.buyback.rate_demand'), of: of_jita, pays: true, value: share_to_percent(settings.demand_jita_buy) },
+    { name: 'surplus_jita_buy', label: t('manage.buyback.rate_surplus'), of: of_jita, pays: true, value: share_to_percent(settings.surplus_jita_buy) },
+    { name: 'ore_refine', label: t('manage.buyback.rate_refine'), of: t('manage.buyback.of_yield'), pays: false, value: share_to_percent(settings.ore_refine) },
+]
+const changes = JSON.stringify({
+    rates: rates.map(({ name, label, pays, value }) => ({ name, label, pays, old: value })),
+    now: Object.fromEntries(rates.map(({ name, value }) => [name, value])),
+})
+const pays = JSON.stringify(t('manage.buyback.rate_pays'))
+---
+
+<form
+    id="bb-rates"
+    class="[ buyback-rates ]"
+    x-bind:class="{ 'is-changed': changed.length > 0 }"
+    hx-post={url}
+    hx-target="this"
+    hx-swap="outerHTML"
+    x-data={`{
+        ...${changes},
+        get changed() { return this.rates.filter((rate) => Number(this.now[rate.name]) !== Number(rate.old)) },
+        line(rate) { return rate.label + ': ' + rate.old + '% → ' + (this.now[rate.name] || 0) + '%' },
+        means(rate) { return rate.pays ? ${pays}.replace('~NEW', Number(this.now[rate.name])).replace('~OLD', rate.old) : '' },
+        discard() { this.rates.forEach((rate) => { this.now[rate.name] = rate.old }) },
+    }`}
+>
+    {rates.map((rate) => (
+        <div class="[ buyback-rates__row ]">
+            <label for={`bb-${rate.name}`}>{rate.label}</label>
+            <span class="[ market-unit-field buyback-rates__field ]" x-bind:class={`{ 'is-changed': changed.some((rate) => rate.name === '${rate.name}') }`}>
+                <Input id={`bb-${rate.name}`} type="number" name={rate.name} size="sm" min="0" max="100" step="0.1" inputmode="decimal" value={rate.value} x-model={`now.${rate.name}`} aria-describedby={`bb-${rate.name}-of`} required />
+                <span class="[ market-unit ]" aria-hidden="true">%</span>
+            </span>
+            <span id={`bb-${rate.name}-of`} class="[ buyback-rates__of ]">{rate.of}</span>
+        </div>
+    ))}
+    {error && <p class="[ manage-warn ]" role="alert">{error}</p>}
+    {/* Filled in after it is on the page, so a screen reader announces it. */}
+    <p
+        class="[ buyback-rates__saved ]"
+        role="status"
+        x-data="{ text: '' }"
+        x-init={saved ? `setTimeout(() => text = ${JSON.stringify(t('manage.kit.saved'))}, 100)` : undefined}
+        x-text="changed.length > 0 ? '' : text"
+    />
+    <div class="[ buyback-rates__bar ]" x-show="changed.length > 0" x-cloak>
+        <div class="[ buyback-rates__changes ]" aria-live="polite">
+            <template x-for="rate in changed" x-bind:key="rate.name">
+                <p>
+                    <strong x-text="line(rate)"></strong>
+                    <small x-show="rate.pays" x-text="means(rate)"></small>
+                </p>
+            </template>
+        </div>
+        <Button type="button" size="sm" color="transparent" x-on:click="discard()">{t('manage.kit.discard')}</Button>
+        <Button type="submit" size="sm" variant="primary">{t('manage.kit.save')}</Button>
+    </div>
+</form>
+
+<style lang="scss">
+    [x-cloak] {
+        display: none !important;
+    }
+
+    .buyback-rates__saved {
+        margin: 0;
+        color: var(--green);
+        font-size: var(--step--1);
+
+        &:not(:empty) {
+            margin-block-start: var(--space-xs);
+        }
+    }
+
+    .buyback-rates__row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: 3.5rem;
+        border-block-end: 1px solid var(--border-color);
+
+        label {
+            flex: 1 1 auto;
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .buyback-rates__field {
+        flex: 0 0 6.5rem;
+
+        // Twice the class: Input sets its own padding.
+        &.buyback-rates__field :global(input) {
+            padding-inline-end: var(--space-l);
+            text-align: end;
+        }
+
+        &.is-changed :global(input) {
+            border-color: var(--fleet-yellow);
+        }
+    }
+
+    .buyback-rates__of {
+        flex: 0 0 6rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+    }
+
+    .buyback-rates__bar {
+        position: sticky;
+        inset-block-end: var(--space-s);
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        margin-block-start: var(--space-s);
+        padding: var(--space-xs) var(--space-s);
+        background: var(--background);
+        border: 1px solid var(--border-color);
+    }
+
+    .buyback-rates__changes {
+        flex: 1 1 auto;
+
+        p + p {
+            margin-block-start: var(--space-3xs);
+        }
+
+        strong,
+        small {
+            display: block;
+        }
+
+        strong {
+            color: var(--highlight);
+            font-size: var(--step-0);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .buyback-rates__of {
+            display: none;
+        }
+
+        // Room to scroll the end of the page clear of the bar.
+        :global(body:has(.buyback-rates.is-changed)) {
+            padding-block-end: 9rem;
+        }
+
+        .buyback-rates__bar {
+            position: fixed;
+            inset-inline: 0;
+            inset-block-end: 0;
+            z-index: 2;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            border-inline: 0;
+            border-block-end: 0;
+        }
+
+        .buyback-rates__changes {
+            flex-basis: 100%;
+        }
+    }
+</style>

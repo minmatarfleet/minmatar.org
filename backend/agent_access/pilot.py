@@ -35,10 +35,12 @@ from django.utils import timezone
 from eveonline.models import EveCharacter
 
 from groups.helpers.feature_access import can_use_feature, feature_batch
+from intel.standings.access import viewer_for
 from surveys.helpers.permissions import can_view_results
 from taskboard.teams import Membership
 
 from . import (
+    affiliation_tools,
     change_tools,
     corp_tools,
     fitting_tools,
@@ -171,10 +173,6 @@ def corporation_leader(principal: Principal) -> bool:
     return corp_tools.leads_a_corporation(principal.user)
 
 
-def leader_or_executor(principal: Principal) -> bool:
-    return corporation_leader(principal) or alliance_executor(principal)
-
-
 def doctrine_proposer(principal: Principal) -> bool:
     """Proposes doctrine and fitting changes on the site: Readiness members
     by default (`fittings.doctrine.propose`), or a superuser."""
@@ -206,6 +204,17 @@ def team_leader(principal: Principal) -> bool:
 def intel_viewer(principal: Principal) -> bool:
     """Sees intel on the site (`intel.view`)."""
     return can_use_feature(principal.user, "intel.view")
+
+
+def affiliations_viewer(principal: Principal) -> bool:
+    """Reads Affiliations on the site: the alliance, not Associates."""
+    return viewer_for(principal.user).can_view
+
+
+def affiliations_editor(principal: Principal) -> bool:
+    """Changes Affiliations on the site: Fleet Commanders, Diplomats and the
+    intel team."""
+    return viewer_for(principal.user).can_edit
 
 
 def survey_manager(principal: Principal) -> bool:
@@ -289,6 +298,12 @@ def _local_tool(
     )
 
 
+CHANGE_TOOLS = (
+    *change_tools.CHANGE_TOOLS,
+    *affiliation_tools.AFFILIATION_TOOLS,
+)
+
+
 def _read_tool(tool: read_tools.ReadTool) -> PilotTool:
     return _local_tool(
         tool.name,
@@ -310,7 +325,7 @@ def _change_tool(tool: rules.ChangeTool) -> PilotTool:
         "says how to save.",
         {**tool.properties, **rules.RULE_PROPERTIES},
         list(tool.required),
-        mcp_member,
+        CHANGE_GATES.get(tool.name, mcp_member),
         lambda principal, args, meta: rules.run(tool, principal, args),
         read_only=False,
         area=str(tool.area),
@@ -322,7 +337,7 @@ def _get_rules(principal: Principal, args: dict, meta: dict):
     # pylint: disable=unused-argument
     offered = [
         tool
-        for tool in change_tools.CHANGE_TOOLS
+        for tool in CHANGE_TOOLS
         if authorize(principal, ALL_TOOLS[tool.name])
     ]
     return rules.described(offered), None
@@ -333,7 +348,13 @@ READ_GATES: dict[str, Gate] = {
     "list_group_applicants": group_chief,
     "list_team_tasks": team_leader,
     "get_intel": intel_viewer,
+    "get_affiliations": affiliations_viewer,
     "get_survey_results": survey_manager,
+}
+# Change tools that aren't for every pilot.
+CHANGE_GATES: dict[str, Gate] = {
+    "change_standing": affiliations_editor,
+    "save_group_record": affiliations_editor,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
@@ -341,16 +362,13 @@ OPEN_DOCTRINE_TOOLS = frozenset(
 )
 
 
-def _corporation_tool(handler, *, executor_sees_all: bool):
+def _corporation_tool(handler):
     """A handler for one corporation the pilot may see, picked per call."""
 
     def run(principal: Principal, args: dict, meta: dict):
         try:
             corporation = corp_tools.pick_corporation(
-                principal.user,
-                args,
-                executor_sees_all=executor_sees_all,
-                refused=Refused,
+                principal.user, args, refused=Refused
             )
         except corp_tools.CorporationChoice as e:
             return None, str(e)
@@ -394,8 +412,8 @@ PILOT_TOOLS = [
         "status (trial, active, on leave), join date, activity, timezone.",
         CORPORATION_ID,
         [],
-        leader_or_executor,
-        _corporation_tool(corp_tools.list_members, executor_sees_all=True),
+        corporation_leader,
+        _corporation_tool(corp_tools.list_members),
     ),
     _local_tool(
         "corp_trial_tasks",
@@ -404,7 +422,7 @@ PILOT_TOOLS = [
         CORPORATION_ID,
         [],
         corporation_leader,
-        _corporation_tool(corp_tools.trial_tasks, executor_sees_all=False),
+        _corporation_tool(corp_tools.trial_tasks),
     ),
     _local_tool(
         "corp_leave_tasks",
@@ -413,7 +431,7 @@ PILOT_TOOLS = [
         CORPORATION_ID,
         [],
         corporation_leader,
-        _corporation_tool(corp_tools.leave_tasks, executor_sees_all=False),
+        _corporation_tool(corp_tools.leave_tasks),
     ),
     _local_tool(
         "corp_application_tasks",
@@ -422,9 +440,7 @@ PILOT_TOOLS = [
         CORPORATION_ID,
         [],
         corporation_leader,
-        _corporation_tool(
-            corp_tools.application_tasks, executor_sees_all=False
-        ),
+        _corporation_tool(corp_tools.application_tasks),
     ),
     *(
         _local_tool(
@@ -472,7 +488,7 @@ PILOT_TOOLS = [
         _get_rules,
         changes=True,
     ),
-    *(_change_tool(tool) for tool in change_tools.CHANGE_TOOLS),
+    *(_change_tool(tool) for tool in CHANGE_TOOLS),
 ]
 
 

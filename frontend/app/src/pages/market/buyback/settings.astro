@@ -34,6 +34,7 @@ const partial_url = (values: Record<string, string>) => translatePath(`/partials
 
 import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import BuybackRates from '@components/blocks/market_settings/BuybackRates.astro'
 import SettingsSection from '@components/blocks/manage/SettingsSection.astro'
 import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
 
@@ -49,6 +50,9 @@ const page_title = t('buyback.settings.page_title')
         ? <p class="[ manage-warn ]" role="alert">{fetching_error ? fetching_error.message : t('manage.kit.confirm_failed')}</p>
         : (
             <Flexblock gap="var(--space-s)">
+                <BuybackRates settings={settings} url={partial_url({ part: 'rates' })} />
+                <SettingsSection id="bb-items" title={t('manage.buyback.section_items')} summary={summaries.items} url={partial_url({ part: 'items' })} load="open" />
+                <SettingsSection id="bb-location" title={t('manage.buyback.section_location')} summary={summaries.location} url={partial_url({ part: 'location' })} load="open" />
                 <SettingsSection id="bb-open" title={t('manage.buyback.section_open')} summary={summaries.open}>
                     <ManageSwitch
                         slot="switch"
@@ -61,9 +65,6 @@ const page_title = t('buyback.settings.page_title')
                         hx-swap="none"
                     />
                 </SettingsSection>
-                <SettingsSection id="bb-rates" title={t('manage.buyback.section_rates')} summary={summaries.rates} url={partial_url({ part: 'rates' })} load="open" />
-                <SettingsSection id="bb-location" title={t('manage.buyback.section_location')} summary={summaries.location} url={partial_url({ part: 'location' })} load="open" />
-                <SettingsSection id="bb-items" title={t('manage.buyback.section_items')} summary={summaries.items} url={partial_url({ part: 'items' })} expanded={true} />
             </Flexblock>
         )
     }

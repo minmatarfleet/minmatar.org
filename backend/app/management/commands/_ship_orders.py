@@ -1,8 +1,8 @@
 """Ship orders for the e2e site (#3882), called by seed_e2e.
 
 Two priced doctrine fits on the freight route Jita → Amamake, one of the
-member's own orders, and one of the fleet commander's to supply. Both are Ship
-Orders Testers.
+member's own orders, and one of the fleet commander's to supply. Both were
+added to Ship orders as characters.
 """
 
 from decimal import Decimal

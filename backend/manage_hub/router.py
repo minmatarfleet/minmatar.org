@@ -6,16 +6,19 @@ from typing import Any, Optional
 from ninja import Router, Schema
 
 from app.errors import ErrorResponse
+from audit.models import AuditEntry
 from authentication import AuthBearer
 from eveonline.models import EvePlayer
-from audit.models import AuditEntry
 from manage_hub import changes
 from manage_hub import search as entity_search
+from manage_hub.assistants_router import WEBSITE_ONLY
+from manage_hub.assistants_router import router as assistants_router
 from manage_hub.find import find_settings
 from manage_hub.screens import can_reach_any
 from manage_hub.summary import manage_summary
 
 router = Router(tags=["Manage"])
+router.add_router("", assistants_router)
 
 
 class ManageQueueResponse(Schema):
@@ -83,6 +86,10 @@ class ChangeResponse(Schema):
     changes: list[ChangeValueResponse]
     user_name: str
     character_id: Optional[int] = None
+    # The assistant it was made with, and who approved it when that isn't
+    # the person who asked. `user_name` is who asked.
+    assistant: str
+    approved_by: str
     can_undo: bool
     undone: bool
 
@@ -101,13 +108,23 @@ def _change_responses(entries, user) -> list[ChangeResponse]:
         player.user_id: player.primary_character
         for player in EvePlayer.objects.filter(
             user_id__in={entry.user_id for entry in entries}
+            | {entry.asked_by_id for entry in entries}
         ).select_related("primary_character")
     }
     rights = changes.SaveRights(user)
+
+    def name_of(user) -> str:
+        if user is None:
+            return ""
+        main = players.get(user.pk)
+        return main.character_name if main else user.username
+
     rows = []
     for entry in entries:
-        main = players.get(entry.user_id)
-        name = entry.user.username if entry.user else ""
+        # Someone asked an assistant, and `entry.user` approved it.
+        asker = entry.asked_by or entry.user
+        main = players.get(asker.pk) if asker else None
+        approved = asker is not None and asker.pk != entry.user_id
         rows.append(
             ChangeResponse(
                 id=entry.pk,
@@ -117,8 +134,10 @@ def _change_responses(entries, user) -> list[ChangeResponse]:
                 summary=entry.summary,
                 action=entry.action,
                 changes=entry.changes or [],
-                user_name=main.character_name if main else name,
+                user_name=name_of(asker),
                 character_id=main.character_id if main else None,
+                assistant=entry.assistant,
+                approved_by=name_of(entry.user) if approved else "",
                 can_undo=changes.can_undo(user, entry, rights),
                 undone=changes.was_undone(entry),
             )
@@ -150,7 +169,9 @@ def get_changes(request, before: Optional[int] = None):
     if before is not None:
         entries = entries.filter(pk__lt=before)
     page = list(
-        entries.select_related("user", "undone_by")[: CHANGES_PAGE + 1]
+        entries.select_related("user", "asked_by", "undone_by")[
+            : CHANGES_PAGE + 1
+        ]
     )
     rows = page[:CHANGES_PAGE]
     return ChangesResponse(
@@ -161,11 +182,19 @@ def get_changes(request, before: Optional[int] = None):
 
 @router.post(
     "/changes/{change_id}/undo",
-    response={200: ChangeResponse, 404: ErrorResponse, 409: ErrorResponse},
+    response={
+        200: ChangeResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+        409: ErrorResponse,
+    },
     auth=AuthBearer(),
     summary="Put back what a change changed; refused if it moved since",
 )
 def post_undo_change(request, change_id: int):
+    # An undo is a change too, and could turn an approval switch off again.
+    if getattr(request, "from_assistant", False):
+        return 403, ErrorResponse(detail=WEBSITE_ONLY)
     try:
         entry = changes.undo(request.user, change_id)
     except AuditEntry.DoesNotExist:

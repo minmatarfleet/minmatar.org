@@ -833,20 +833,23 @@ def pilots_given_feature(code: str, among=None) -> set[int]:
     ``can_use_feature`` decides for one pilot; superusers pass it too. Tribe
     scopes aren't read here.
     """
-    denied = FEATURE_DEFINITIONS[code].deny_community_statuses
-    users = User.objects.filter(
-        Q(groups__pilotfeature__code=code)
-        | Q(useraffiliation__affiliation__pilotfeature__code=code)
-        | Q(
+    definition = FEATURE_DEFINITIONS[code]
+    given = Q(useraffiliation__affiliation__pilotfeature__code=code)
+    if definition.scope == FeatureScope.CHARACTERS:
+        # Not the groups: can_use_feature ignores them for this scope.
+        given |= Q(
             pk__in=EveCharacter.objects.filter(
                 user__isnull=False,
                 character_id__in=FeatureCharacter.objects.filter(
                     code=code
                 ).values("character_id"),
             ).values("user_id")
-        ),
-        is_active=True,
-    ).exclude(community_status__status__in=denied)
+        )
+    else:
+        given |= Q(groups__pilotfeature__code=code)
+    users = User.objects.filter(given, is_active=True).exclude(
+        community_status__status__in=definition.deny_community_statuses
+    )
     if among is not None:
         users = users.filter(pk__in=among)
     return set(users.values_list("pk", flat=True))

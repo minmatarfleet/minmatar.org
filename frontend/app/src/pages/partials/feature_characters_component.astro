@@ -46,7 +46,7 @@ if (Astro.request.method === 'POST') {
         else if (action === 'remove' && character_id)
             characters = await remove_feature_character(auth_token, code, character_id)
         // Pilots' cached gates still hold the old answer.
-        clear_gates_cache()
+        if (characters) clear_gates_cache()
     } catch (caught) {
         error = error_text(caught, t('manage.kit.confirm_failed'))
     }

@@ -27,6 +27,11 @@ attributes, type names) from a local SQLite copy of CCP's static data export
   `campaigns/services/areas.py` takes the newest `sde-*.sqlite`
   (`EVE_SDE_SQLITE_PATH` overrides it). Campaign areas expand into systems from
   it; without the file an area matches no systems, silently.
+  The jump planner (`backend/universe/jump/starmap.py`) reads it too.
+- Two layouts are in use. Production's file has the tables in `schema.ts`,
+  where `staStations` has no `stationName`. Fuzzwork's current download, on
+  most dev machines, does. Backend SQL must work on both:
+  `backend/universe/tests/test_starmap.py` builds a file from `schema.ts`.
 
 If no usable file is found, the first SDE query throws
 `SDE snapshot missing: expected src/data/sde-<build>.sqlite ...`. Importing a

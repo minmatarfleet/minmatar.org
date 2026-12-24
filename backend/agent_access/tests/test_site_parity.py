@@ -143,7 +143,12 @@ class CorporationToolsTest(ReadCase):
 
     def test_a_leader_is_told_what_the_site_shows_them(self):
         histories = 0
-        for user in (self.ceo, self.director, self.superuser()):
+        for user in (
+            self.ceo,
+            self.director,
+            self.executor,
+            self.superuser(),
+        ):
             token = self.token(user)
             for corporation_id in (98000001, 98000002, 98000100):
                 for tool, told, shown in self.compared(
@@ -176,26 +181,6 @@ class CorporationToolsTest(ReadCase):
                 ):
                     with self.subTest(user=user.username, tool=tool):
                         self.assertIsNone(told)
-
-    def test_the_executors_member_lists_are_the_one_exception(self):
-        """Planned in #3591: member lists the site doesn't open for them,
-        without characters or ISK. Everything else is as on the site."""
-        token = self.token(self.executor)
-        for corporation_id in (98000001, 98000100):
-            for tool, told, shown in self.compared(
-                self.executor, token, corporation_id
-            ):
-                with self.subTest(corp=corporation_id, tool=tool):
-                    if (corporation_id, tool) == (
-                        98000001,
-                        "list_corporation_members",
-                    ):
-                        self.assertIsNone(shown)
-                        for row in told:
-                            self.assertTrue(row["characters_hidden"])
-                            self.assertFalse(row["has_alliance_history"])
-                    else:
-                        self.assertEqual(told is None, shown is None)
 
 
 class AnotherPilotTest(ReadCase):

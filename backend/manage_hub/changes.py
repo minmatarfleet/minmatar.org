@@ -59,7 +59,7 @@ def _model(key: str):
     return apps.get_model(key.split("#")[0])
 
 
-def _plain(value):
+def plain(value):
     """A value JSON can hold, the same for the same setting."""
     if isinstance(value, Decimal):
         return format(value.normalize(), "f")
@@ -68,14 +68,14 @@ def _plain(value):
     return value
 
 
-def _read(obj, setting: Setting, fields) -> dict:
+def read_values(obj, setting: Setting, fields) -> dict:
     values = {}
     for name in fields:
         if name in setting.extras:
             values[name] = setting.extras[name].read(obj)
         else:
             field = obj._meta.get_field(name)
-            values[name] = _plain(getattr(obj, field.attname))
+            values[name] = plain(getattr(obj, field.attname))
     return values
 
 
@@ -99,7 +99,7 @@ def _label(model, setting: Setting, name: str) -> str:
 
 
 # pylint: disable=protected-access
-def _stored(obj, lock: bool = False):
+def stored(obj, lock: bool = False):
     rows = type(obj)._base_manager.filter(pk=obj.pk)
     return (rows.select_for_update() if lock else rows).first()
 
@@ -108,7 +108,7 @@ def _snapshot(obj, setting: Setting) -> tuple[dict, dict]:
     if obj is None:
         return {}, {}
     return (
-        _read(obj, setting, setting.fields),
+        read_values(obj, setting, setting.fields),
         {name: _text(obj, setting, name) for name in setting.fields},
     )
 
@@ -162,9 +162,9 @@ def saving(user, obj, summary: str = "", *, kind: str = "", undoes=None):
     nothing when no listed field moved."""
     setting = SETTINGS[key_of(obj, kind)]
     with transaction.atomic():
-        before = _snapshot(_stored(obj, lock=True), setting)
+        before = _snapshot(stored(obj, lock=True), setting)
         yield
-        now = _stored(obj)
+        now = stored(obj)
         rows = _rows(type(obj), setting, before, _snapshot(now, setting))
         if rows:
             _record(
@@ -184,9 +184,7 @@ def added(
     user, obj, summary: str = "", *, kind: str = "", undoes=None
 ) -> AuditEntry:
     setting = SETTINGS[key_of(obj, kind)]
-    rows = _rows(
-        type(obj), setting, ({}, {}), _snapshot(_stored(obj), setting)
-    )
+    rows = _rows(type(obj), setting, ({}, {}), _snapshot(stored(obj), setting))
     return _record(
         user, obj, summary, Action.ADDED, rows, kind=kind, undoes=undoes
     )
@@ -211,8 +209,7 @@ def visible_changes(user):
     # The settings screens import this module, and these import theirs.
     # pylint: disable=import-outside-toplevel
     from manage_hub.screens import reachable_screens
-    from users.endpoints.get_me_gates import led_corporations
-    from users.endpoints.get_me_gates import led_tribe_groups
+    from users.endpoints.get_me_gates import led_corporations, led_tribe_groups
 
     entries = AuditEntry.objects.exclude(screen="").order_by("-id")
     if user.is_superuser:
@@ -268,7 +265,8 @@ class SaveRights:
         from manage_hub.screens import save_feature
 
         if screen != CORPORATION:
-            return can_use_feature(self.user, save_feature(screen))
+            feature = save_feature(screen)
+            return bool(feature) and can_use_feature(self.user, feature)
         corporation = EveCorporation.objects.filter(
             corporation_id=corporation_id
         ).first()
@@ -366,7 +364,7 @@ def _put_back(user, entry: AuditEntry) -> None:
     if obj is None:
         raise UndoRefused(GONE)
     fields = [row["field"] for row in entry.changes]
-    now = _read(obj, setting, fields)
+    now = read_values(obj, setting, fields)
     if any(now[row["field"]] != row["new"] for row in entry.changes):
         raise UndoRefused(MOVED)
     if entry.action == Action.ADDED:

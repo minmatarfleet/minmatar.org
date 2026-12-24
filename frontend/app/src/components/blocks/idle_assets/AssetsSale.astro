@@ -1,0 +1,47 @@
+---
+/** The contracts to make in game after saying yes, one for each character. */
+import type { AssetSaleContract } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    contracts:  AssetSaleContract[];
+    id:         string;
+}
+
+const { contracts, id } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { sale_contract_fields } from '@helpers/exports'
+import { fill } from '@helpers/text'
+
+import ContractFields from '@components/blocks/freight/ContractFields.astro'
+---
+
+<div id={id} class="[ assets-sale ph-no-capture ]">
+    <h2>{contracts.length === 1
+        ? fill(t('assets_page.contract.title'), { name: contracts[0].buyer_name })
+        : fill(t('assets_page.contract.title_many'), { count: contracts.length })
+    }</h2>
+    {contracts.map((contract, index) =>
+        <div>
+            {contracts.length > 1 && <h3>{fill(t('assets_page.contract.from_to'), { from: contract.character_name, to: contract.buyer_name })}</h3>}
+            <ContractFields fields={sale_contract_fields(contract, t)} id_prefix={`${id}-${index}`} />
+            <p role="status">{contract.ready ? fill(t('assets_page.contract_ready_text'), { name: contract.buyer_name }) : t('assets_page.contract_waiting')}</p>
+        </div>
+    )}
+</div>
+
+<style lang="scss">
+    .assets-sale,
+    .assets-sale > div {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        p {
+            margin: 0;
+            color: var(--faded);
+        }
+    }
+</style>

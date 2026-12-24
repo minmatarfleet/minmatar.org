@@ -68,8 +68,10 @@ export function hangar_rows(hangars: AssetHangar[], t: Translate, stations: bool
     })
 }
 
+type ItemExchange = Pick<NeededAssetsContract, 'buyer_id' | 'buyer_name' | 'station' | 'isk' | 'items'>
+
 /** An item exchange's fields, in the order the EVE client asks for them. */
-export function needed_contract_fields(contract: NeededAssetsContract, t: Translate): ContractField[] {
+export function needed_contract_fields(contract: ItemExchange, t: Translate): ContractField[] {
     const isk = number_thousand_separator(contract.isk)
     return [
         { key: 'type', label: t('assets_page.contract.type'), value: t('assets_page.contract.type_value') },

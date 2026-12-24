@@ -149,6 +149,7 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'market.ship_orders': (is_superuser) => is_superuser,
     // New gate (#3880): superusers until a group is wired; legacy mode also reads the feature (or_feature).
     'idle_assets.view': (is_superuser) => is_superuser,
+    'idle_assets.export': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
     // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.

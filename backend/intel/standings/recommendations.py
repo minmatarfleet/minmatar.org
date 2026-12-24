@@ -196,7 +196,7 @@ def recommendations(
     }
 
 
-def _audience(entity: IntelEntity, kind: str) -> str:
+def starting_audience(entity: IntelEntity, kind: str) -> str:
     """The same choice the Add form starts with."""
     if kind == Kind.STRUCTURE:
         return Audience.ALLIANCE
@@ -216,7 +216,7 @@ def _save_records(entity: IntelEntity, finding: dict, user) -> list[int]:
         record = IntelRecord.objects.create(
             entity=entity,
             kind=kind,
-            audience=_audience(entity, kind),
+            audience=starting_audience(entity, kind),
             solar_system_id=finding["system_id"],
             system_name=finding["system_name"],
             place=place,

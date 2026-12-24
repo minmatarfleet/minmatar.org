@@ -90,7 +90,7 @@ class ExecutorTest(PilotTestCase):
         self.executor_corp = self.corporation(98000100, ceo=self.executor)
         self.corporation(98000200, alliance_id=BUILD, ceo=self.member("b"))
 
-    def test_executor_lists_every_corporation_and_any_members(self):
+    def test_executor_lists_every_corporation(self):
         self.make_executor(self.executor_corp)
         token = self.sign_in(self.executor)["access_token"]
         reply = result(self.call_tool(token, "list_corporations"))
@@ -99,20 +99,20 @@ class ExecutorTest(PilotTestCase):
             for c in reply["structuredContent"]["corporations"]
         }
         self.assertEqual(ids, {98000100, 98000200})
-        members = result(
-            self.call_tool(
-                token, "list_corporation_members", {"corporation_id": 98000200}
-            )
-        )
-        self.assertFalse(members["isError"])
 
-    def test_executor_tasks_stay_with_their_own_corporation(self):
+    def test_executor_members_and_tasks_stay_with_their_own_corporation(self):
         self.make_executor(self.executor_corp)
         token = self.sign_in(self.executor)["access_token"]
-        reply = self.call_tool(
-            token, "corp_trial_tasks", {"corporation_id": 98000200}
-        ).json()
-        self.assertEqual(result_text(reply), "Not a corporation you can see")
+        for tool in ("list_corporation_members", "corp_trial_tasks"):
+            with self.subTest(tool=tool):
+                own = self.call_tool(token, tool, {"corporation_id": 98000100})
+                self.assertFalse(result(own)["isError"])
+                other = self.call_tool(
+                    token, tool, {"corporation_id": 98000200}
+                ).json()
+                self.assertEqual(
+                    result_text(other), "Not a corporation you can see"
+                )
 
     def test_a_director_of_the_executor_corporation_is_not_the_executor(self):
         self.make_executor(self.executor_corp)
@@ -124,23 +124,6 @@ class ExecutorTest(PilotTestCase):
             token, "list_corporation_members", {"corporation_id": 98000200}
         ).json()
         self.assertEqual(result_text(reply), "Not a corporation you can see")
-
-    def test_executor_sees_one_row_per_person_elsewhere(self):
-        """For a corporation they don't lead, an executor gets what the
-        Members tab shows People team staff: no characters, no ISK."""
-        self.make_executor(self.executor_corp)
-        pilot = self.member("build_pilot")
-        self.main_in(pilot, 7001, 98000200)
-        token = self.sign_in(self.executor)["access_token"]
-        members = result(
-            self.call_tool(
-                token, "list_corporation_members", {"corporation_id": 98000200}
-            )
-        )["structuredContent"]["members"]
-        self.assertTrue(members)
-        for member in members:
-            self.assertTrue(member.get("characters_hidden"))
-            self.assertNotIn("buyback_isk_90d", member)
 
     def test_no_executor_until_esi_has_said_who(self):
         token = self.sign_in(self.executor)["access_token"]

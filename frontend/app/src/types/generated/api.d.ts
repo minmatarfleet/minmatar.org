@@ -8149,6 +8149,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/idle-assets/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What stations hold in total that nobody flies */
+        get: operations["idle_assets_endpoints_get_exports_get_exports"];
+        put?: never;
+        /** Offer to buy the ships nobody flies at a station */
+        post: operations["idle_assets_endpoints_post_export_post_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A hauler's own offer, and who said yes to it */
+        get: operations["idle_assets_endpoints_get_export_get_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop buying: nobody else can say yes */
+        post: operations["idle_assets_endpoints_post_export_stop_post_export_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/idle-assets/mine": {
         parameters: {
             query?: never;
@@ -8177,6 +8229,23 @@ export interface paths {
         get: operations["idle_assets_endpoints_get_mine_everything_get_mine_everything"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sell the ticked ships to a freighter pilot */
+        post: operations["idle_assets_endpoints_post_offer_accept_post_offer_accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11281,6 +11350,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/manage/assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What assistants can change, and what needs approval */
+        get: operations["manage_hub_assistants_router_get_assistants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/assistants/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Choose whether an action needs approval, from now on */
+        patch: operations["manage_hub_assistants_router_patch_assistant_action"];
+        trace?: never;
+    };
     "/api/manage/changes": {
         parameters: {
             query?: never;
@@ -11309,6 +11412,91 @@ export interface paths {
         put?: never;
         /** Put back what a change changed; refused if it moved since */
         post: operations["manage_hub_router_post_undo_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for this person to approve */
+        get: operations["manage_hub_assistants_router_get_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One assistant request, with each value now and asked for */
+        get: operations["manage_hub_assistants_router_get_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save the ticked changes of a request, all of them or none */
+        post: operations["manage_hub_assistants_router_post_approve_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/turn-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn down a whole request */
+        post: operations["manage_hub_assistants_router_post_turn_down_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a request you asked for */
+        post: operations["manage_hub_assistants_router_post_withdraw_request"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17550,6 +17738,24 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** ActionModeBody */
+        ActionModeBody: {
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
+        /** ActionModeResponse */
+        ActionModeResponse: {
+            /** Approver */
+            approver: string;
+            /** Area */
+            area: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
         /** ActiveSurveySchema */
         ActiveSurveySchema: {
             campaign?: components["schemas"]["CampaignSchema"] | null;
@@ -18178,6 +18384,11 @@ export interface components {
              */
             video_url?: string;
         };
+        /** ApproveBody */
+        ApproveBody: {
+            /** Changes */
+            changes: components["schemas"]["SeenChange"][];
+        };
         /** AskRefinerRequestSchema */
         AskRefinerRequestSchema: {
             /** Message */
@@ -18259,7 +18470,13 @@ export interface components {
             in_asset_safety: boolean;
             /** Kinds */
             kinds: components["schemas"]["AssetKind"][];
+            offer?: components["schemas"]["AssetOffer"] | null;
             place: components["schemas"]["AssetPlace"];
+            /**
+             * Sale
+             * @default []
+             */
+            sale?: components["schemas"]["AssetSaleContract"][];
             /** Ships */
             ships: number;
             /** To Free */
@@ -18271,6 +18488,40 @@ export interface components {
         AssetKind: {
             /** Count */
             count: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * AssetOffer
+         * @description A freighter pilot's offer for the ships in one place.
+         */
+        AssetOffer: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Isk */
+            isk: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Ships */
+            ships: components["schemas"]["AssetOfferShip"][];
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** AssetOfferShip */
+        AssetOfferShip: {
+            /** Count */
+            count: number;
+            /** Isk */
+            isk: number;
             /** Type Id */
             type_id: number;
             /** Type Name */
@@ -18335,6 +18586,28 @@ export interface components {
             /** System Name */
             system_name: string | null;
         };
+        /**
+         * AssetSaleContract
+         * @description What one character contracts to the buyer, in game.
+         */
+        AssetSaleContract: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Isk */
+            isk: number;
+            /** Ready */
+            ready: boolean;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+        };
         /** AssetStaging */
         AssetStaging: {
             /** Location Id */
@@ -18394,6 +18667,8 @@ export interface components {
             alliance: boolean;
             /** Corporation */
             corporation: boolean;
+            /** Exports */
+            exports: boolean;
             /** Settings */
             settings: boolean;
         };
@@ -23027,6 +23302,10 @@ export interface components {
         ChangeResponse: {
             /** Action */
             action: string;
+            /** Approved By */
+            approved_by: string;
+            /** Assistant */
+            assistant: string;
             /** Can Undo */
             can_undo: boolean;
             /** Changes */
@@ -28818,6 +29097,128 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** ExportAcceptRequest */
+        ExportAcceptRequest: {
+            /** Type Ids */
+            type_ids: number[];
+        };
+        /** ExportOfferCreated */
+        ExportOfferCreated: {
+            /** Offer Id */
+            offer_id: number;
+        };
+        /** ExportOfferRequest */
+        ExportOfferRequest: {
+            /** Budget */
+            budget: number;
+            /** Location Id */
+            location_id: number;
+            /** Percent */
+            percent: number;
+        };
+        /** ExportOfferResponse */
+        ExportOfferResponse: {
+            /** Asked */
+            asked: number;
+            /** Budget */
+            budget: number;
+            /** Is Open */
+            is_open: boolean;
+            /** M3 */
+            m3: number;
+            /** Makes */
+            makes: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Pays */
+            pays: number;
+            /** Percent */
+            percent: number;
+            /** Sellers */
+            sellers: components["schemas"]["ExportSeller"][];
+            /** Selling */
+            selling: number;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportOfferSummary */
+        ExportOfferSummary: {
+            /** Asked */
+            asked: number;
+            /** Is Open */
+            is_open: boolean;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Selling */
+            selling: number;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportSeller */
+        ExportSeller: {
+            /** Isk */
+            isk: number;
+            /** M3 */
+            m3: number;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** Ships */
+            ships: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "said_yes" | "ready" | "bought";
+        };
+        /**
+         * ExportStation
+         * @description What a station holds in total: rounded, five pilots or more.
+         */
+        ExportStation: {
+            /** Location Id */
+            location_id: number;
+            /** M3 */
+            m3: number;
+            /** Pilots */
+            pilots: number;
+            /** Security */
+            security: number | null;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** ExportsResponse */
+        ExportsResponse: {
+            /** Offers */
+            offers: components["schemas"]["ExportOfferSummary"][];
+            /** Sales Tax */
+            sales_tax: number;
+            /** Stations */
+            stations: components["schemas"]["ExportStation"][];
+        };
         /** ExternalGuildBindingIn */
         ExternalGuildBindingIn: {
             /** Alert Channel Id */
@@ -33780,6 +34181,8 @@ export interface components {
             private: boolean;
             /** Rest */
             rest: components["schemas"]["AssetHangar"][];
+            /** Sales */
+            sales: components["schemas"]["AssetSaleContract"][];
         };
         /** IdleCapitalsResponse */
         IdleCapitalsResponse: {
@@ -44155,6 +44558,91 @@ export interface components {
             /** System Name */
             system_name: string;
         };
+        /** RequestChangeResponse */
+        RequestChangeResponse: {
+            /** Asked From */
+            asked_from?: unknown;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+            /** Id */
+            id: number;
+            /** New */
+            new?: unknown;
+            /** Now */
+            now?: unknown;
+            /** Outcome */
+            outcome: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+        };
+        /** RequestPersonResponse */
+        RequestPersonResponse: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Name */
+            name: string;
+        };
+        /** RequestResponse */
+        RequestResponse: {
+            asked_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /** Assistant */
+            assistant: string;
+            /** Can Answer */
+            can_answer: boolean;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /** Changes */
+            changes: components["schemas"]["RequestChangeResponse"][];
+            /** Count */
+            count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id?: number | null;
+            /** Screen */
+            screen: string;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+        };
+        /** RequestRowResponse */
+        RequestRowResponse: {
+            asked_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /** Assistant */
+            assistant: string;
+            /** Count */
+            count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id?: number | null;
+            /** Screen */
+            screen: string;
+            /** Title */
+            title: string;
+        };
         /** RequestsBreakdown */
         RequestsBreakdown: {
             /** Approved */
@@ -46363,6 +46851,13 @@ export interface components {
             fitting_name: string;
             /** Ship Id */
             ship_id: number;
+        };
+        /** SeenChange */
+        SeenChange: {
+            /** Id */
+            id: number;
+            /** Now */
+            now?: unknown;
         };
         /** SellOrderItemResponse */
         SellOrderItemResponse: {
@@ -71612,6 +72107,173 @@ export interface operations {
             };
         };
     };
+    idle_assets_endpoints_get_exports_get_exports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_post_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_export_get_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_stop_post_export_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     idle_assets_endpoints_get_mine_get_mine: {
         parameters: {
             query?: never;
@@ -71661,6 +72323,59 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_offer_accept_post_offer_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetSaleContract"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -80164,6 +80879,79 @@ export interface operations {
             };
         };
     };
+    manage_hub_assistants_router_get_assistants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionModeResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_patch_assistant_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionModeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionModeResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     manage_hub_router_get_changes: {
         parameters: {
             query?: {
@@ -80204,6 +80992,217 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangeResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_get_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestRowResponse"][];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_get_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_approve_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_turn_down_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_withdraw_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */

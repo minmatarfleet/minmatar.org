@@ -18,13 +18,15 @@ import AssetsAsks from '@components/blocks/idle_assets/AssetsAsks.astro'
 import AssetsHangars from '@components/blocks/idle_assets/AssetsHangars.astro'
 import AssetsNeeded from '@components/blocks/idle_assets/AssetsNeeded.astro'
 import AssetsPage from '@components/blocks/idle_assets/AssetsPage.astro'
+import AssetsSale from '@components/blocks/idle_assets/AssetsSale.astro'
 import AssetsToBring from '@components/blocks/idle_assets/AssetsToBring.astro'
 
-const nothing = assets.bring.length + assets.items.length + assets.rest.length === 0
+const nothing = assets.bring.length + assets.items.length + assets.rest.length + assets.sales.length === 0
 ---
 
 <AssetsPage seen={assets.assets_seen || !nothing} is_private={assets.private} organizers={assets.organizers}>
     {assets.asks.length > 0 && <AssetsAsks asks={assets.asks} />}
+    {assets.sales.length > 0 && <AssetsSale contracts={assets.sales} id="assets-sales" />}
     {nothing &&
         <EmptyState title={t('assets_page.nothing_idle')} hint={t('assets_page.nothing_idle_hint')}>
             <img slot="picture" {...sneak_picture('coffee')} />
