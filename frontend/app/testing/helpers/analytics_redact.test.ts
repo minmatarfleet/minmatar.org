@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 
 // public/js scripts are plain globals; load it the way the page does.
 beforeAll(() => {
@@ -32,6 +32,28 @@ describe("analytics redaction", () => {
         expect(event.properties.$elements[0].$el_text).toBe("Open Mumble");
         expect(event.properties.$external_click_url).toBe(SAFE);
         expect(event.$set.last_link).toBe(SAFE);
+    });
+
+    test("a jump planner or freight address loses the pilot, the ship and where it is", () => {
+        const event = redact({
+            properties: {
+                $current_url: "https://my.minmatar.org/universe/jump-planner/?ship=19720&pilot=2112625428&from=30002512&to=30002537",
+                elements_chain: 'a:href="/universe/jump-planner/?ship=1&amp;pilot=2112625428&amp;from=30002512"',
+            },
+        });
+        expect(event.properties.$current_url).toBe("https://my.minmatar.org/universe/jump-planner/?ship=[redacted]&pilot=[redacted]&from=[redacted]&to=30002537");
+        expect(event.properties.elements_chain).not.toMatch(/2112625428|30002512/);
+    });
+
+    test("clicks on the assets pages aren't recorded, elsewhere they are", () => {
+        const at = (pathname: string) => {
+            vi.stubGlobal("location", { pathname });
+            return redact({ event: "$autocapture", properties: { $el_text: "Hek" } });
+        };
+        expect(at("/assets/everything/")).toBeNull();
+        expect(at("/market/freight/exports/3/")).toBeNull();
+        expect(at("/fleets/")).not.toBeNull();
+        vi.unstubAllGlobals();
     });
 
     test("ordinary links, emails and page urls are left alone", () => {

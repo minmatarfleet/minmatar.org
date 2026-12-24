@@ -3175,3 +3175,11 @@ export type IntelVerdict = IntelRecommendationBody['verdict']
 export type PilotAchievements = ApiResponse<'PilotAchievements'>
 export type PilotPosition = ApiResponse<'PilotPosition'>
 export type PilotDeploymentDetail = ApiResponse<'PilotDeploymentDetail'>
+
+/** Assets nobody uses (docs/idle-assets.md). */
+export type IdleAssets = ApiResponse<'IdleAssetsResponse'>
+export type AllAssets = ApiResponse<'AllAssetsResponse'>
+export type AssetHangar = ApiResponse<'AssetHangar'>
+export type AssetToBring = ApiResponse<'AssetToBring'>
+export type NeededAsset = ApiResponse<'NeededAsset'>
+export type NeededAssetsContract = ApiResponse<'NeededAssetsContract'>

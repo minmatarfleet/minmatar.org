@@ -505,6 +505,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_auth_group_names=_aff("Ships Testers"),
     ),
+    "idle_assets.view": FeatureDefinition(
+        code="idle_assets.view",
+        label="Idle assets",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Open the Assets pages: idle ships, and items our fitting orders "
+            "need. Hidden for now, so only superusers; to try it out, wire "
+            "a group of pilots (docs/idle-assets.md)."
+        ),
+    ),
     "market.ship_orders": FeatureDefinition(
         code="market.ship_orders",
         label="Ship orders",

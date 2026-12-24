@@ -8077,6 +8077,57 @@ export interface paths {
         patch: operations["help_tickets_router_close_help_ticket"];
         trace?: never;
     };
+    "/api/idle-assets/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pilot's own ships and items that nobody uses */
+        get: operations["idle_assets_endpoints_get_mine_get_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/mine/everything": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every ship of the pilot's own, by place */
+        get: operations["idle_assets_endpoints_get_mine_everything_get_mine_everything"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the pilot's own assets to themselves, or not */
+        put: operations["idle_assets_endpoints_put_privacy_put_privacy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/blueprints/": {
         parameters: {
             query?: never;
@@ -17510,6 +17561,15 @@ export interface components {
             /** Segment Key */
             segment_key: string;
         };
+        /** AllAssetsResponse */
+        AllAssetsResponse: {
+            /** Assets Seen */
+            assets_seen: boolean;
+            /** Hangars */
+            hangars: components["schemas"]["AssetHangar"][];
+            /** Private */
+            private: boolean;
+        };
         /** AllocationEntrySchema */
         AllocationEntrySchema: {
             /** Qty */
@@ -17824,6 +17884,47 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** AssetCharacter */
+        AssetCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** AssetHangar */
+        AssetHangar: {
+            /** Characters */
+            characters: components["schemas"]["AssetCharacter"][];
+            /** In Asset Safety */
+            in_asset_safety: boolean;
+            /** Kinds */
+            kinds: components["schemas"]["AssetKind"][];
+            place: components["schemas"]["AssetPlace"];
+            /** Ships */
+            ships: number;
+            /** To Free */
+            to_free: number;
+            /** Worth */
+            worth: number;
+        };
+        /** AssetKind */
+        AssetKind: {
+            /** Count */
+            count: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** AssetPlace */
+        AssetPlace: {
+            /** Location Id */
+            location_id: number;
+            /** Station */
+            station: string | null;
+            /** System Name */
+            system_name: string | null;
+        };
         /**
          * AssetSummary
          * @description Summary of assets
@@ -17837,6 +17938,45 @@ export interface components {
             quantity: number;
             /** Total */
             total: number;
+        };
+        /** AssetToBring */
+        AssetToBring: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Count */
+            count: number;
+            /** From System */
+            from_system: string;
+            /** From System Id */
+            from_system_id: number;
+            /** Is Capital */
+            is_capital: boolean;
+            /** M3 */
+            m3: number;
+            /** To Location Id */
+            to_location_id: number;
+            /** To System */
+            to_system: string;
+            /** To System Id */
+            to_system_id: number | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** AssetsPrivacyRequest */
+        AssetsPrivacyRequest: {
+            /** Private */
+            private: boolean;
+        };
+        /** AssetsPrivacyResponse */
+        AssetsPrivacyResponse: {
+            /** Private */
+            private: boolean;
         };
         /**
          * AssignRoleVolunteerSystemRequest
@@ -33068,6 +33208,21 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** IdleAssetsResponse */
+        IdleAssetsResponse: {
+            /** Assets Seen */
+            assets_seen: boolean;
+            /** Bring */
+            bring: components["schemas"]["AssetToBring"][];
+            /** Item Contracts */
+            item_contracts: components["schemas"]["NeededAssetsContract"][];
+            /** Items */
+            items: components["schemas"]["NeededAsset"][];
+            /** Private */
+            private: boolean;
+            /** Rest */
+            rest: components["schemas"]["AssetHangar"][];
+        };
         /** ImageOut */
         ImageOut: {
             /** Alt Text */
@@ -38397,6 +38552,39 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** NeededAsset */
+        NeededAsset: {
+            /** Have */
+            have: number;
+            /** Isk */
+            isk: number;
+            /** Need */
+            need: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * NeededAssetsContract
+         * @description An item exchange that sells items to whoever ordered them.
+         */
+        NeededAssetsContract: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Isk */
+            isk: number;
+            /** Items */
+            items: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
         };
         /**
          * NestedBreakdownNode
@@ -70520,6 +70708,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HelpTicketResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_mine_get_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdleAssetsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_mine_everything_get_mine_everything: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllAssetsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_put_privacy_put_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetsPrivacyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsPrivacyResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

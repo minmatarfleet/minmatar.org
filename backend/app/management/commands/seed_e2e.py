@@ -17,6 +17,7 @@ signs in as:
   other applicants, members and a former member are in _membership_review.py.
 - joiner: a pilot with a main and no corporation of ours, who can apply to
   one (_corporation_applying.py).
+- hoarder: a superuser with ships and items nobody uses (_idle_assets.py).
 - leader: a director of the member corporation and a chief of one tribe
   group, with no other right (_admin_leader.py).
 
@@ -91,6 +92,7 @@ from ._ship_orders import seed_ship_orders
 from ._buyback import seed_buyback
 from ._admin_leader import seed_admin_leader
 from ._corporation_applying import seed_corporation_applying
+from ._idle_assets import seed_idle_assets
 from ._industry_order import (
     seed_order_with_fittings,
     seed_order_with_navy_ship,
@@ -352,6 +354,7 @@ class Command(BaseCommand):
 
         seed_standings(admin, fc)
         seed_jump_planner(member, cyno_pilots=[fc, admin])
+        hoarder = seed_idle_assets(fc)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -369,6 +372,7 @@ class Command(BaseCommand):
                 ("joiner", joiner),
                 ("fitter", fitter),
                 ("scout", scout),
+                ("hoarder", hoarder),
                 ("leader", leader),
             )
         }

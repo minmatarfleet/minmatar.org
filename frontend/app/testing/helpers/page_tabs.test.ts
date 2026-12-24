@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
     applications_tabs,
+    assets_tabs,
     blueprints_tabs,
     buyback_tabs,
     freight_tabs,
@@ -28,6 +29,7 @@ describe('page tab groups', () => {
             buyback: buyback_tabs(t, translatePath, true),
             freight: freight_tabs(t, translatePath, true),
             applications: applications_tabs(t, translatePath),
+            assets: assets_tabs(t, translatePath),
         }
         for (const tabs of Object.values(groups)) {
             expect(tabs.length).toBeGreaterThan(1)
