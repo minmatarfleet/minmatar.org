@@ -44,6 +44,9 @@ class PublishingEndpointTests(TestCase):
             tribe_group=self.group, region="US", user=self.chief
         )
         self.outsider = make_user("outsider")
+        self.root = make_user("root")
+        self.root.is_superuser = True
+        self.root.save()
 
     def call(self, method, path, user=None, data=None):
         kwargs = {}
@@ -124,8 +127,11 @@ class PublishingEndpointTests(TestCase):
             {
                 "fleet_policy": "chosen",
                 "fleet_publisher_character_ids": [character_id(self.member)],
-                "discord_channel_id": None,
             },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.call(
+            "patch", path, self.root, {"discord_channel_id": None}
         )
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
@@ -155,9 +161,53 @@ class PublishingEndpointTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
         response = self.call(
-            "patch", path, self.chief, {"discord_channel_id": "9001"}
+            "patch", path, self.root, {"discord_channel_id": "9001"}
         )
         self.assertEqual(response.status_code, 400)
+
+    @patch(
+        "tribes.helpers.discord_channels.guild_channels", return_value=CHANNELS
+    )
+    def test_only_superusers_change_the_channel(self, channels):
+        path = f"/groups/{self.group.id}/publishing"
+        self.group.tribe.chief = tribe_chief = make_user("tribe_chief")
+        self.group.tribe.save()
+        for chief in (self.chief, tribe_chief):
+            for channel in (str(TRIBE_CHANNEL_ID), None):
+                with self.subTest(chief=chief.username, channel=channel):
+                    response = self.call(
+                        "patch",
+                        path,
+                        chief,
+                        {"discord_channel_id": channel, "roundup_hour": 5},
+                    )
+                    self.assertEqual(response.status_code, 403)
+                    self.assertIn("superusers", response.json()["detail"])
+            self.assertFalse(
+                self.call("get", path, chief).json()["can_link_channel"]
+            )
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.discord_channel_id, GROUP_CHANNEL_ID)
+        self.assertNotEqual(self.group.roundup_hour, 5)
+        # The rest of the form saves, with the channel left out or as it was.
+        for sent in ({}, {"discord_channel_id": str(GROUP_CHANNEL_ID)}):
+            response = self.call(
+                "patch", path, self.chief, {**sent, "roundup_hour": 6}
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+
+        self.assertTrue(
+            self.call("get", path, self.root).json()["can_link_channel"]
+        )
+        response = self.call(
+            "patch",
+            path,
+            self.root,
+            {"discord_channel_id": str(TRIBE_CHANNEL_ID)},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.group.refresh_from_db()
+        self.assertEqual(self.group.discord_channel_id, TRIBE_CHANNEL_ID)
 
     def test_track_mining_by_default_setting(self):
         path = f"/groups/{self.group.id}/publishing"
@@ -250,10 +300,13 @@ class PublishingEndpointTests(TestCase):
         self.assertEqual(
             [c["name"] for c in voice.json()], ["Fleet Comms", "Town Hall"]
         )
-        text = self.call("get", "/discord-channels?kind=text", self.chief)
+        text = self.call("get", "/discord-channels?kind=text", self.root)
         self.assertEqual(
             [c["name"] for c in text.json()], ["capitals", "dreads"]
         )
+        # A chief reads the names of their own groups' channels only.
+        text = self.call("get", "/discord-channels?kind=text", self.chief)
+        self.assertEqual([c["name"] for c in text.json()], ["dreads"])
         # Cached: Discord was asked once.
         self.assertEqual(client.return_value.get_guild_channels.call_count, 1)
 

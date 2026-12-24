@@ -114,7 +114,7 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
 for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
 change them on the site (`affiliations_editor`), and what market hubs keep in stock for the Market group (`market_manager`, the
-`market.manage` feature), where industry orders deliver for whoever runs them, and a tribe group's Discord channel for its chiefs are **right away**. Prices (freight, SRP, buyback and LP), what buyback takes and how a product is sourced start as **needs approval**:
+`market.manage` feature), where industry orders deliver for whoever runs them, and a tribe group's Discord channel for superusers are **right away**. Prices (freight, SRP, buyback and LP), what buyback takes and how a product is sourced start as **needs approval**:
 
 | Area | Tool | What it changes |
 | --- | --- | --- |
@@ -196,7 +196,8 @@ pilots than now, since a leak can't be taken back. Setting a main alliance and c
 about the group, so they need approval and have no action yet. For an assistant, opening a group saves nothing and doesn't queue its kill history
 (`request.from_assistant`).
 
-**A group's Discord channel** (`tribe_tools.py`). For the group's chiefs, its tribe's chief and superusers, right away. The channel is
+**A group's Discord channel** (`tribe_tools.py`). For superusers only (the `superuser` gate), right away. BearThatCares, Dec 24, 2026: chiefs shouldn't
+be able to look into other channels, so the website keeps it for superusers too ([group-settings.md](../tribes/group-settings.md#discord-channel)). The channel is
 picked by name or id from the main server's text channels, the list its Discord settings page shows. It changes no rights on Discord:
 `create_channel` and `set_channel_permissions` do that, for a superuser's admin sign-in. A channel those tools make is in the list at
 once; one made on Discord can take 10 minutes.

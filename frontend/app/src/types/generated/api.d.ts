@@ -15468,7 +15468,7 @@ export interface paths {
         };
         /**
          * Discord channels for the group channel and event pickers.
-         * @description Text channels (group managers only), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
+         * @description Text channels (every one for superusers, and for group managers only the ones their groups post in), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
          */
         get: operations["tribes_endpoints_publishing_get_discord_channels_get_discord_channels"];
         put?: never;
@@ -15759,7 +15759,7 @@ export interface paths {
         head?: never;
         /**
          * Change who may publish as the group, and its channel.
-         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure.
+         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure, and the channel only for superusers.
          */
         patch: operations["tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing"];
         trace?: never;
@@ -50602,6 +50602,11 @@ export interface components {
             allow_alliance_posts: boolean;
             /** Allow Open Fleets */
             allow_open_fleets: boolean;
+            /**
+             * Can Link Channel
+             * @default false
+             */
+            can_link_channel?: boolean;
             /** Discord Channel Id */
             discord_channel_id?: string | null;
             /** Discord Role Name */

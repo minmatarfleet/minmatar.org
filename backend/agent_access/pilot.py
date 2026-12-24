@@ -206,6 +206,11 @@ def group_chief(principal: Principal) -> bool:
     return principal.user.is_superuser or bool(principal.leads.tribes)
 
 
+def superuser(principal: Principal) -> bool:
+    """What the website keeps for superusers, with any sign-in."""
+    return principal.user.is_superuser
+
+
 def team_leader(principal: Principal) -> bool:
     """Gives tasks on the site: leads a corporation, a tribe group or a
     manage screen (or a superuser)."""
@@ -437,7 +442,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_lp_price": lp_price_manager,
     "change_product_strategy": order_manager,
     "change_delivery_location": order_manager,
-    "set_group_channel": group_chief,
+    "set_group_channel": superuser,
 }
 # Doctrine tools any pilot gets once the ships area is on.
 OPEN_DOCTRINE_TOOLS = frozenset(
