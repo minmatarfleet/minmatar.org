@@ -317,6 +317,8 @@ class WhoSeesWhatTests(OthersBase):
         )
         self.read("/mine/overview", organizer)
         self.assertEqual(3, AssetsRecord.objects.count())
+        self.read("/alliance/overview?by=pilot&offset=1", organizer)
+        self.assertEqual(4, AssetsRecord.objects.count())
 
     def test_only_superusers_read_the_record(self):
         staff = self.make_pilot("Clerk", 120, is_staff=True)
@@ -470,6 +472,30 @@ class ListTests(OthersBase):
         )
         self.assertEqual(
             ["Amamake"], [row["name"] for row in page["stagings"]]
+        )
+
+    def test_who_was_asked_makes_room_for_the_next(self):
+        organizer = self.organizer()
+        path = f"/alliance/ships/ask?by=ship&key={TYPHOON}"
+        other = self.make_pilot("Second", 881)
+        for user, count in ((self.pilot, 5), (other, 1)):
+            self.own(user, TYPHOON, DAL_STATION, count)
+        self.refresh()
+        with patch("idle_assets.endpoints.get_ships_to_ask.ASKS_A_DAY", 1):
+            page = self.read(path, organizer)
+            (first,) = page["pilots"]
+            AssetAsk.objects.create(
+                pilot_id=first["user_id"],
+                asked_by=organizer,
+                kind=AssetAsk.Kind.SHIP,
+                type_id=TYPHOON,
+                count=1,
+                from_location_id=first["location_id"],
+            )
+            (second,) = self.read(path, organizer)["pilots"]
+        self.assertNotEqual(
+            (first["user_id"], first["location_id"]),
+            (second["user_id"], second["location_id"]),
         )
 
     def test_an_order_for_a_hull_shows_nobodys(self):

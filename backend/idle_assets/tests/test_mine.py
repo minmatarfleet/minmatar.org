@@ -9,6 +9,7 @@ from django.db import connection
 from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+from esi.models import Token
 from eveuniverse.models import EveDogmaAttribute, EveTypeDogmaAttribute
 
 from eveonline.models import (
@@ -252,6 +253,26 @@ class IdleShipsTests(IdleAssetsBase):
         self.assertEqual([], self.read("/mine", self.pilot)["bring"])
         (row,) = self.ships("mine", self.pilot)
         self.assertTrue(row["in_asset_safety"])
+
+    def test_a_super_in_asset_safety_is_idle(self):
+        self.own(self.pilot, AEON, DAL_STATION, in_asset_safety=True)
+        self.assertEqual({"in_safety": 1}, self.reasons())
+
+    def test_a_character_known_by_its_token_only_is_the_pilots(self):
+        character = self.pilot.evecharacter_set.first()
+        token = Token.objects.create(
+            user=self.pilot,
+            character_id=character.character_id,
+            character_name=character.character_name,
+            character_owner_hash="x",
+            access_token="x",
+        )
+        self.own(self.pilot, DRAKE, HEK_STATION)
+        self.flew(self.pilot, DRAKE, days_ago=100)
+        EveCharacter.objects.filter(pk=character.pk).update(
+            user=None, token=token
+        )
+        self.assertEqual({"not_used_lately": 1}, self.reasons())
 
     def test_a_super_is_listed_and_never_idle(self):
         self.own(self.pilot, AEON, HEK_STATION)

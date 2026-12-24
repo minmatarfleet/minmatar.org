@@ -114,10 +114,10 @@ def why_idle(
 ) -> Reason | None:
     """The first reason that fits, by what the pilot would have to do first:
     get it out, train for it, move it."""
-    if group_id in SUPER_GROUP_IDS or group_id in WORTHLESS_GROUP_IDS:
-        return None
     if in_asset_safety:
         return "in_safety"
+    if group_id in SUPER_GROUP_IDS or group_id in WORTHLESS_GROUP_IDS:
+        return None
     if use is None or (use.last_used and use.last_used >= since):
         return None
     if use.can_fly is False:

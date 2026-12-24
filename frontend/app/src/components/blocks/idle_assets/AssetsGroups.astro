@@ -16,10 +16,12 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { group_row, partial_params } from '@helpers/assets_overview'
+import { log_in_path } from '@helpers/assets_log_in'
 import { get_type_icon } from '@helpers/eve_image'
 import { assets_isk } from '@helpers/idle_assets'
 import { number_thousand_separator } from '@helpers/numbers'
-import { counted, fill } from '@helpers/text'
+import { get_request_user } from '@helpers/request_user'
+import { counted } from '@helpers/text'
 
 import Button from '@components/blocks/Button.astro'
 import LoadingBlock from '@components/blocks/LoadingBlock.astro'
@@ -28,12 +30,13 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
 
 const stale = new Set(overview.others.filter(({ is_read }) => !is_read).map(({ character_id }) => character_id))
 const PAGE = 50
+const { auth_token } = get_request_user(Astro)
 ---
 
 {overview.groups.map((group) => {
-    const row = group_row(group, query, t)
+    const row = group_row(group, query, t, overview.corporations)
     const id = `assets-group-${query.by}-${row.key}`
-    const detail = query.by === 'character' && stale.has(row.key) ? t('assets_page.unread') : row.detail
+    const old = query.by === 'character' && stale.has(row.key)
     const opens = row.href ? {} : {
         'x-on:click': 'open = !open',
         'hx-get': `${translatePath('/partials/assets_ships_component/')}?${partial_params(query, { key: row.key })}`,
@@ -52,7 +55,7 @@ const PAGE = 50
                             : <StylessButton type="button" aria-controls={id} x-bind:aria-expanded="open.toString()">{row.name}</StylessButton>
                         }
                         <small>
-                            {detail}<span class="[ assets-list__phone ]">{detail && ', '}{counted(t, 'assets_page.ships', group.ships)}</span>
+                            {old ? <>{t('assets_page.old')} <a href={log_in_path(row.key, translatePath('/assets/'), auth_token)} x-on:click.stop>{t('assets_page.log_in_again')}</a></> : row.detail}<span class="[ assets-list__phone ]">{(old || row.detail) && ', '}{counted(t, 'assets_page.ships', group.ships)}</span>
                         </small>
                     </span>
                 </div>
@@ -75,7 +78,7 @@ const PAGE = 50
                 hx-get={`${translatePath('/partials/assets_groups_component/')}?${partial_params(query, { offset: offset + overview.groups.length })}`}
                 hx-target="closest .assets-groups__more"
                 hx-swap="outerHTML"
-            >{fill(t(`assets_page.more_groups.${query.by}`), { count: Math.min(PAGE, overview.more) })}</Button>
+            >{counted(t, `assets_page.more_groups.${query.by}`, Math.min(PAGE, overview.more))}</Button>
         </div>
     </div>
 }

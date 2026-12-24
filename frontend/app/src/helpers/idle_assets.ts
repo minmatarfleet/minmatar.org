@@ -126,8 +126,12 @@ export function answer_text({ answer, count }: AssetPilot, t: Translate): string
     return t(answer === '' ? 'assets_page.answer.asked' : `assets_page.answer.${answer}${count === 1 ? '' : '_many'}`)
 }
 
+/** "Mar 4", or "Mar 4, 2024" in another year. */
+export const used_date = (last_used: string, lang: string): string =>
+    eve_day_short(lang, last_used, { year: new Date(last_used).getUTCFullYear() !== new Date().getUTCFullYear() })
+
 export const used_text = (last_used: string | null, t: Translate, lang: string): string =>
-    last_used ? fill(t('assets_page.last_used'), { date: eve_day_short(lang, last_used) }) : t('assets_page.never_used')
+    last_used ? fill(t('assets_page.last_used'), { date: used_date(last_used, lang) }) : t('assets_page.never_used')
 
 /** Where these ships can go: not the system they all are in already, whichever station it is. */
 export const ask_stagings = (stagings: AssetStaging[], pilots: AssetPilot[]): AssetStaging[] =>

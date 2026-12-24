@@ -50,6 +50,16 @@ for (const width of ['desktop', 'phone']) {
         await line(page, /^Drake/).click()
         await ships.getByText('Can’t fly it').first().waitFor()
         await fits(page)
+
+        // The reasons keep up with the list, and stay on the page while one is picked.
+        await find.fill('')
+        await page.getByText('Place', { exact: true }).first().click()
+        await page.waitForURL((url) => url.search === '?by=place')
+        await page.getByRole('link', { name: /Can’t fly it/ }).click()
+        await page.waitForURL(/by=place&reason=cannot_fly/)
+        await find.fill('stabber')
+        await page.getByText('Nothing matches “stabber”').waitFor()
+        assert.equal(await page.getByRole('link', { name: /Can’t fly it/ }).isVisible(), true)
     })
 
     test(`Assets: ships in the wrong place, and how to move them (${width})`, async ({ visit }) => {

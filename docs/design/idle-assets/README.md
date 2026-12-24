@@ -61,7 +61,7 @@ One red button on each screen. Every other button is grey.
 ## What the site has to build on, and what it lacks
 
 - **Ships:** `EveCharacterAsset` holds ships only, in hangars only. It is rewritten at every sync, so nothing says how long a ship has been
-  there. The design uses "not in one of our fleets in 90 days" instead.
+  there. The pages use when a hull was last in one of our fleets, on a kill or lost instead.
 - **Items:** `CharacterStock` holds them at build locations only. Corporation hangars aren't read.
 - **Messages:** `notify_user`, which has the preferences, rate limit and delivery record.
 - **Moving a ship:** Send by freight opens the freight calculator. Plan the jump needs the jump planner, which isn't built.

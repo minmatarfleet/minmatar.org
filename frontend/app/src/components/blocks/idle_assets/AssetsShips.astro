@@ -24,7 +24,8 @@ import { counted, fill } from '@helpers/text'
 import Button from '@components/blocks/Button.astro'
 
 const { by, tab } = query
-const alliance = tab === 'alliance' && !query.corporation
+/** More than one: say which. */
+const alliance = tab !== 'mine' && (new Set(ships.map(({ corporation_id }) => corporation_id)).size > 1 || (tab === 'alliance' && !query.corporation))
 /** The line is the ship, so each row is a person. */
 const people = by === 'ship'
 const sections: Pick<ShipSection, 'ships' | 'name' | 'role' | 'character_id'>[] = by === 'pilot' ? by_character(ships, t) : [{ character_id: 0, name: '', role: '', ships }]

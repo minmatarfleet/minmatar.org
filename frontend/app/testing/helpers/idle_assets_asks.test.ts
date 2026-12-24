@@ -1,10 +1,12 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import { answer_text, ask_stagings, ask_words, needed_item_rows, pile_key, read_pile_key, ticked_pilots, used_text } from '@helpers/idle_assets'
 import { useTranslations } from '@i18n/utils'
 import { answered_pilots, idle_pilots, lasers_ask, needed_items, revelation_ask, stagings } from '../../rust/fixtures/features/idle_assets'
 
 const t = useTranslations('en')
+// A date of this year has no year.
+vi.setSystemTime('2026-12-24T12:00:00Z')
 
 test('what our orders need of an item, and who has it', () => {
     expect(needed_item_rows(needed_items, t)[0].cells.map((cell) => cell.value)).toEqual(['600', '800', '2.4B'])

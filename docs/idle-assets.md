@@ -13,7 +13,7 @@ Django admin. Exports ask `idle_assets.export` as well, which nobody has either;
 ## The list
 
 The same on each tab: a tile for each reason a ship is idle, a search (pilot, ship or place), "Group by", and lines that open into the ships. The address keeps
-all of it, so a list can be sent to somebody who may see it. `helpers/overview.py` works it out: every ship in the viewer's scope, then the filter, then the groups.
+all of it, so a list can be sent to somebody who may see it. `backend/idle_assets/helpers/overview.py` works it out: every ship in the viewer's scope, then the filter, then the groups.
 
 | Tab | Grouped by |
 | --- | --- |
@@ -32,9 +32,10 @@ A ship has one reason, the first that fits:
 | Not used lately | Used before that |
 | Never used | No fleet or kill on record |
 
-**Used** is per hull, over all the pilot's characters: flown in one of our fleets, on a kill, or lost (`helpers/hull_use.py`). ESI doesn't say when a ship was last
+**Used** is per hull, over all the pilot's characters: flown in one of our fleets, on a kill, or lost (`backend/idle_assets/helpers/hull_use.py`). ESI doesn't say when a ship was last
 flown, or which of two Typhoons it was. A pilot's own page reads it live. The other tabs and Exports read `HullUse`, rebuilt every four hours at minute 50
-(`idle_assets.tasks.refresh_hull_uses_task`); a hull bought since has no reason until the next run.
+(`idle_assets.tasks.refresh_hull_uses_task`); a hull bought since has no reason until the next run, and neither has any after the first deploy. A loss to one of our own
+pilots can be missed.
 
 Worth is the hull alone, at the Jita guide price ([market-pricing.md](market-pricing.md)): assets don't say how a ship is fitted.
 
@@ -68,7 +69,7 @@ same 404 as for something that doesn't exist. Every list, total and ask is worke
 
 ## Asking pilots
 
-**Ask about these ships** under an open line lists its idle ships that lie outside our stagings, 60 at a time, dearest first; never those in asset safety.
+**Ask about these ships** under an open line lists its idle ships that lie outside our stagings, 60 at a time, dearest first and those asked already last; never those in asset safety.
 `POST /api/idle-assets/{scope}/asks` looks every pilot, kind and place up in what the sender may see (`backend/idle_assets/helpers/asks.py`). A pilot is asked about the same pile once in 30
 days, three times a week at most by everyone together, and one person can ask 60 a day. While the pages are hidden, pilots who can't open them get no message.
 
@@ -94,8 +95,8 @@ may send one (`Audiences.export_buyers` in `backend/eveonline/character_sync.py`
 
 ## Kept out of analytics and error reports
 
-`AssetsRoot.astro` and the dialogs carry `ph-no-capture`, so PostHog records no click there; `analytics_redact.js` takes `pilot=` out of every address.
-`scrub_whereabouts` (`backend/app/monitoring.py`) drops local variables and the request body from errors under `/api/idle-assets` or in `idle_assets`.
+`AssetsRoot.astro` and the dialogs carry `ph-no-capture`, so PostHog records no click there; `analytics_redact.js` takes `pilot=` out of every address and `find=` out of these pages'.
+`scrub_whereabouts` (`backend/app/monitoring.py`) drops local variables, the query and the request body from errors and traces under `/api/idle-assets` or in `idle_assets`.
 
 ## The record
 

@@ -1,19 +1,21 @@
 ---
-/** Why ships are idle: a tile for each reason, which filters the list. Pressing the picked one lifts it. */
+/** Why ships are idle: a tile for each reason, which filters the list. Pressing the picked one lifts it.
+ * A search or another "Group by" sends it again next to the list, so that its links keep up. */
 import type { AssetsOverview } from '@dtypes/api.minmatar.org'
 import type { AssetsQuery } from '@helpers/assets_overview'
 
 interface Props {
     reasons:    AssetsOverview['reasons'];
     query:      AssetsQuery;
+    oob?:       boolean;
 }
 
-const { reasons, query } = Astro.props
+const { reasons, query, oob = false } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { assets_path } from '@helpers/assets_overview'
+import { reason_path } from '@helpers/assets_overview'
 import { assets_isk } from '@helpers/idle_assets'
 import { number_thousand_separator } from '@helpers/numbers'
 import { counted } from '@helpers/text'
@@ -22,14 +24,21 @@ const idle = reasons.reduce((sum, { ships }) => sum + ships, 0)
 ---
 
 {idle > 0 &&
-    <section class="[ assets-reasons ]" aria-labelledby="assets-reasons" x-show="!find.trim()" style={query.find ? 'display: none' : undefined}>
-        <h3 id="assets-reasons">{counted(t, 'assets_page.idle_by_reason', idle)}</h3>
+    <section
+        id="assets-reasons"
+        class="[ assets-reasons ]"
+        aria-labelledby="assets-reasons-title"
+        hx-swap-oob={oob ? 'true' : undefined}
+        x-show={query.reason ? undefined : '!find.trim()'}
+        style={query.find && !query.reason ? 'display: none' : undefined}
+    >
+        <h3 id="assets-reasons-title">{counted(t, 'assets_page.idle_by_reason', idle)}</h3>
         <ul>
             {reasons.map(({ reason, ships, worth }) => {
                 const picked = query.reason === reason
                 const Tag = ships > 0 ? 'a' : 'div'
                 const link = ships > 0 ? {
-                    href: translatePath(assets_path({ ...query, reason: picked ? undefined : reason })),
+                    href: translatePath(reason_path(query, picked ? undefined : reason)),
                     'aria-current': picked ? 'true' as const : undefined,
                 } : {}
                 return (

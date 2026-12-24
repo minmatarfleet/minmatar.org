@@ -92,7 +92,7 @@ def get_overview(
     rows = holdings(request.user, scope, corporation_id)
     if corporation_id is not None and not rows:
         return 404, NOT_FOUND
-    if tab != "mine" and not offset:
+    if tab != "mine":
         record(
             request.user,
             AssetsRecord.Action.OPENED,

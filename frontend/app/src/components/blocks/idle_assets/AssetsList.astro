@@ -11,12 +11,13 @@ interface Props {
 const { overview, query } = Astro.props
 
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
-import { characters_without } from '@helpers/assets_overview'
+import { characters_without, reason_path } from '@helpers/assets_overview'
 import { sneak_picture } from '@helpers/sneak'
 import { counted, fill } from '@helpers/text'
 
+import Button from '@components/blocks/Button.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import AssetsGroups from '@components/blocks/idle_assets/AssetsGroups.astro'
@@ -25,7 +26,7 @@ import AssetsNoShips from '@components/blocks/idle_assets/AssetsNoShips.astro'
 import '@components/blocks/idle_assets/AssetsPilots.astro'
 import '@components/blocks/idle_assets/AssetsShips.astro'
 
-const { by, find } = query
+const { by, find, reason } = query
 const found = overview.groups.length + overview.more
 const others = characters_without(overview, query)
 const label = t(`assets_page.by.${by}`)
@@ -47,6 +48,7 @@ const label = t(`assets_page.by.${by}`)
             {others.map((character) => <AssetsNoShips character={character} />)}
         </DataGrid>
     }
+    {reason && <div><Button size="sm" href={translatePath(reason_path(query))}>{t('assets_page.show_all')}</Button></div>}
 </div>
 
 <style lang="scss" is:global>

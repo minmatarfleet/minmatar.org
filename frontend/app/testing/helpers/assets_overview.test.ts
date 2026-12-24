@@ -16,6 +16,7 @@ import {
     load_assets,
     partial_params,
     read_assets_query,
+    reason_path,
     ship_reason,
 } from '@helpers/assets_overview'
 import { useTranslations } from '@i18n/utils'
@@ -25,6 +26,8 @@ const t = useTranslations('en')
 const read = (tab: 'mine' | 'corporation' | 'alliance', params = '') => read_assets_query(tab, new URLSearchParams(params))
 const calls = () => client.api_request.mock.calls.map(([url]) => url.split('/api/idle-assets')[1])
 beforeEach(() => client.api_request.mockReset())
+// A date of this year has no year.
+vi.setSystemTime('2026-12-24T12:00:00Z')
 
 test('an address picks the grouping, reason and search, and anything unknown is the default', () => {
     expect(read('mine')).toMatchObject({ by: 'character', reason: undefined, find: '' })
@@ -41,6 +44,13 @@ test('a list’s address reads back, without what goes without saying', () => {
     expect(assets_path(query)).toBe('/assets/alliance/?corporation=5&by=ship&reason=cannot_fly&find=naga')
     expect(read('alliance', assets_path(query).split('?')[1])).toEqual(query)
     expect(partial_params(read('mine'), { key: 7 })).toBe('tab=mine&key=7')
+})
+
+test('a reason keeps the search and the groups, except the ships to bring on Mine', () => {
+    expect(reason_path(read('mine', 'by=place&find=hek'), 'never_used')).toBe('/assets/?by=place&reason=never_used&find=hek')
+    expect(reason_path(read('mine', 'by=place&find=hek'), 'wrong_place')).toBe('/assets/?reason=wrong_place')
+    expect(reason_path(read('mine', 'reason=wrong_place&find=hek'))).toBe('/assets/')
+    expect(reason_path(read('alliance', 'by=place&find=hek'), 'wrong_place')).toBe('/assets/alliance/?by=place&reason=wrong_place&find=hek')
 })
 
 test('one corporation isn’t grouped by corporation', () => {
@@ -84,6 +94,12 @@ test('other lines open, with a face for a person', () => {
     expect(group_row(mira, read('mine', 'by=ship'), t).picture?.face).toBe(false)
 })
 
+test('a pilot’s line names the corporation only where there are more', () => {
+    const [mira] = my_overview.groups
+    expect(group_row(mira, read('corporation'), t).detail).toBe('1 character')
+    expect(group_row(mira, read('corporation'), t, 2).detail).toBe('Rattini Tribe')
+})
+
 test('whose a character is', () => {
     expect(hull_ships.map((ship) => character_role(ship, t))).toEqual(['Main', 'Teo Harrow’s alt'])
     expect(character_role({ ...hull_ships[0], pilot_id: 0 }, t)).toBe('')
@@ -97,6 +113,7 @@ test('why a ship is idle, and when it was used', () => {
     const say = (reason: Parameters<typeof ship_reason>[0]['reason'], last_used: string | null) => Object.values(ship_reason({ reason, last_used }, t, 'en'))
     expect(say('wrong_place', '2026-03-04')).toEqual(['Wrong place', 'Last used Mar 4'])
     expect(say('wrong_place', null)).toEqual(['Wrong place', 'Never used'])
+    expect(say('not_used_lately', '2019-03-04')[1]).toBe('Last used Mar 4, 2019')
     expect(say('never_used', null)).toEqual(['Never used', 'No fleet or kill'])
     expect(say(null, '2026-12-19')).toEqual(['', 'Used Dec 19'])
     expect(say(null, null)).toEqual(['', ''])

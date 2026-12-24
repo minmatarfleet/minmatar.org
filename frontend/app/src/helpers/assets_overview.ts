@@ -1,8 +1,8 @@
 /** The list on every Assets tab: what the address picks, and how a group and its ships read (docs/idle-assets.md). */
 import type { AssetGroup, AssetReason, AssetsCharacter, AssetShip, AssetsOverview, IdleAssets, NeededItems } from '@dtypes/api.minmatar.org'
 import { get_assets_overview, get_idle_assets, get_needed_items } from '@helpers/api.minmatar.org/idle_assets'
-import { eve_day_short } from '@helpers/date'
 import { get_corporation_logo, get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { used_date } from '@helpers/idle_assets'
 import { counted, fill } from '@helpers/text'
 
 type Translate = (key: any) => string
@@ -63,6 +63,12 @@ export function assets_path(query: AssetsQuery): string {
     return `/assets/${query.tab === 'mine' ? '' : `${query.tab}/`}${params ? `?${params}` : ''}`
 }
 
+/** The list with another reason, or none. The ships to bring on Mine have no search or groups to keep. */
+export const reason_path = (query: AssetsQuery, reason?: AssetReason): string =>
+    assets_path(query.tab === 'mine' && [reason, query.reason].includes('wrong_place')
+        ? { ...query, reason, by: GROUPS.mine[0], find: '' }
+        : { ...query, reason })
+
 /** The same list for a partial, which needs the tab too. */
 export function partial_params(query: AssetsQuery, extra: Record<string, string | number> = {}): string {
     const params = assets_params(query)
@@ -105,8 +111,9 @@ export interface GroupRow {
 
 const face = (character_id: number): AssetPicture => ({ src: get_player_icon(character_id, 64), face: true })
 
-/** A corporation's row leads to its pilots; the others open into their ships. */
-export function group_row(group: AssetGroup, query: AssetsQuery, t: Translate): GroupRow {
+/** `corporations`: how many the list has, to say whose a pilot is.
+ * A corporation's row leads to its pilots; the others open into their ships. */
+export function group_row(group: AssetGroup, query: AssetsQuery, t: Translate, corporations = 1): GroupRow {
     const { key, name, detail, character_id, corporation_name } = group
     if (query.by === 'corporation') return {
         key,
@@ -118,7 +125,7 @@ export function group_row(group: AssetGroup, query: AssetsQuery, t: Translate): 
     if (query.by === 'place') return { key, name: name || t('assets_page.unknown_place'), detail }
     if (query.by === 'ship') return { key, name, detail, picture: { src: get_type_icon(key, 64), face: false } }
     const characters = counted(t, 'assets_page.characters', group.characters)
-    const whose = query.tab === 'corporation' || query.corporation ? characters : corporation_name || characters
+    const whose = query.tab !== 'mine' && corporations === 1 ? characters : corporation_name || characters
     return { key, name, detail: whose, picture: character_id ? face(character_id) : undefined }
 }
 
@@ -136,7 +143,7 @@ export interface ShipReason {
 
 /** "Wrong place" with "Last used Mar 4", or "Used Dec 19" for a ship in use. */
 export function ship_reason({ reason, last_used }: Pick<AssetShip, 'reason' | 'last_used'>, t: Translate, lang: string): ShipReason {
-    const date = last_used ? eve_day_short(lang, last_used) : ''
+    const date = last_used ? used_date(last_used, lang) : ''
     if (!reason) return { reason: '', used: date ? fill(t('assets_page.used'), { date }) : '' }
     return {
         reason: t(`assets_page.reason.${reason}`),

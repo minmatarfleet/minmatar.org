@@ -6,7 +6,7 @@ from idle_assets.endpoints.common import NOT_FOUND, pilot_row, staging_rows
 from idle_assets.endpoints.schemas import ShipsToAskResponse
 from idle_assets.helpers.access import denied
 from idle_assets.helpers.asks import ASKS_A_DAY
-from idle_assets.helpers.others import pilot_rows
+from idle_assets.helpers.others import latest_answers, pilot_rows
 from idle_assets.helpers.overview import (
     GroupBy,
     Reason,
@@ -50,10 +50,13 @@ def get_ships_to_ask(
     rows = filtered(
         holdings(request.user, scope, corporation_id, {by: key}), reason, find
     )
-    # Dearest first, so that what doesn't fit matters least.
     piles = list(askable(rows, stagings).values())
     if not piles:
         return 404, NOT_FOUND
+    # Dearest first, and whoever was asked already last: asking the ones that
+    # fit brings up the next.
+    asked = latest_answers(piles)
+    piles.sort(key=lambda pile: pile.key in asked)
     record(
         request.user,
         AssetsRecord.Action.OPENED,

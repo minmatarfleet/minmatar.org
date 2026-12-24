@@ -89,7 +89,7 @@ def _piles(rows, location: str, units: str, scope: Scope) -> list[Pile]:
     ]
 
 
-def _latest_answers(piles: list[Pile]) -> dict[tuple[int, int, int], str]:
+def latest_answers(piles: list[Pile]) -> dict[tuple[int, int, int], str]:
     asks = AssetAsk.objects.filter(
         pilot_id__in={pile.user_id for pile in piles},
         created_at__gte=timezone.now() - ASK_LASTS,
@@ -118,7 +118,7 @@ def pilot_rows(
         ).values_list("id", "name")
     )
     found = places({pile.location_id for pile in piles})
-    answers = _latest_answers(piles)
+    answers = latest_answers(piles)
     rows = [
         PilotRow(
             pile=pile,

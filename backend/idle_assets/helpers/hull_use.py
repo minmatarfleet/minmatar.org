@@ -16,6 +16,7 @@ from django.db.models import F, Max
 from django.db.models.functions import Coalesce
 from eveuniverse.models import EveTypeDogmaAttribute
 
+from capabilities.engine.sde import REQUIRED_SKILL_ATTRS
 from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
 from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.helpers.db_sync import replace_with_bulk_create
@@ -30,14 +31,7 @@ from idle_assets.helpers.ships import last_flown
 from idle_assets.models import HullUse
 
 # Dogma attributes: the skill a hull asks for, and its level.
-REQUIRED_SKILL_ATTRIBUTES = {
-    182: 277,
-    183: 278,
-    184: 279,
-    1285: 1286,
-    1289: 1287,
-    1290: 1288,
-}
+REQUIRED_SKILL_ATTRIBUTES = dict(REQUIRED_SKILL_ATTRS)
 USERS_AT_A_TIME = 50
 
 
@@ -78,7 +72,8 @@ def _on_killmails(
     character_ids: list[int], type_ids: list[int]
 ) -> list[tuple[int, int, datetime]]:
     """(character, hull, when) for the kills they were on and the ships they
-    lost."""
+    lost. A loss to one of our own can be saved under the other pilot and is
+    missed: the victim has no index."""
     return [
         *EveCharacterKillmailAttacker.objects.filter(
             character_id__in=character_ids, ship_type_id__in=type_ids

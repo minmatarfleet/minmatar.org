@@ -32,11 +32,15 @@ const delay = parseInt(params.get('delay') ?? '0') || 0
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AssetsGroups from '@components/blocks/idle_assets/AssetsGroups.astro'
 import AssetsList from '@components/blocks/idle_assets/AssetsList.astro'
+import AssetsReasons from '@components/blocks/idle_assets/AssetsReasons.astro'
 
 const id = offset ? `assets-more-${offset}` : 'assets-list'
 ---
 
-{overview && (offset ? <AssetsGroups overview={overview} query={query} offset={offset} /> : <AssetsList overview={overview} query={query} />)}
+{overview && (offset ? <AssetsGroups overview={overview} query={query} offset={offset} /> : <>
+    <AssetsList overview={overview} query={query} />
+    <AssetsReasons reasons={overview.reasons} query={query} oob />
+</>)}
 {fetching_error &&
     <div id={id}>
         <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_groups_component/')}?${partial_params(query, offset ? { offset } : {})}`, error: fetching_error, delay, target: `#${id}` }} />
