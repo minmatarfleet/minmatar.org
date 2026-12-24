@@ -236,7 +236,11 @@ class ReportTest(RequestCase):
         self.sync = mock.patch("fleets.helpers.aar_post.queue_sync").start()
         EveFleet.objects.filter(pk=self.op.pk).update(
             status="complete",
-            start_time=timezone.now() - timedelta(hours=3),
+            # A fixed time of day: moments are typed as EVE times, and one
+            # long before the fleet's start is on the next day.
+            start_time=(timezone.now() - timedelta(days=1)).replace(
+                hour=19, minute=0, second=0, microsecond=0
+            ),
         )
         self.op.refresh_from_db()
 
