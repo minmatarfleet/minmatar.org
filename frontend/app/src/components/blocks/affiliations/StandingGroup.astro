@@ -60,7 +60,7 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
             <h1>{group.name}</h1>
             <p>
                 <strong data-standing={standing}>{standing ? t(t_key('intel.standings.standing.', standing)) : t('intel.standings.no_standing')}</strong>
-                <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon width="16" height="16" aria-hidden="true" /></ExternalLink>
+                <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon size={16} /></ExternalLink>
             </p>
         </div>
         {can_edit &&

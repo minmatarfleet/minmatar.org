@@ -2,8 +2,8 @@
 /**
  * The form of one thing we know about a group: new, or an existing record to
  * change or remove. A refusal is shown in the form, which keeps what was
- * typed; anything saved redraws the group's page. Only the form's own request
- * closes the dialog: the system search inside sends requests that bubble up.
+ * typed; anything saved redraws the group's page. Only a save or
+ * a removal closes the dialog: the system search inside sends requests too.
  */
 import type { IntelRecord, IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
@@ -19,6 +19,7 @@ const { kind, url, standing, record } = Astro.props
 import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { PURPOSES, STRUCTURE_TYPES, default_audience, ships_text } from '@helpers/intel_standings'
 
 const id = `record-${record?.id ?? 'new'}-${kind}`
@@ -40,7 +41,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
     hx-target="#standing-group"
     hx-swap="outerHTML"
     hx-disabled-elt="find button[type='submit']"
-    {...{ 'x-on:htmx:after-request': "$event.detail.elt === $el && $event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && close_dialog()" }}
+    {...{ 'x-on:htmx:after-request': "$event.detail.target?.id === 'standing-group' && $event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && close_dialog()" }}
 >
     <h2>{t(t_key('intel.standings.kind.', kind))}</h2>
     <input type="hidden" name="kind" value={kind} />
@@ -135,7 +136,23 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
             <Button type="submit" name="action" value="save_another">{t('intel.standings.save_another')}</Button>
         }
         {record &&
-            <Button type="submit" variant="tertiary" name="action" value="delete" formnovalidate>{t('intel.standings.remove')}</Button>
+            <Button
+                type="button"
+                variant="tertiary"
+                hx-post={url}
+                hx-target="#standing-group"
+                hx-swap="outerHTML"
+                hx-vals={JSON.stringify({ action: 'delete' })}
+                hx-disabled-elt="this"
+                {...destructive_confirm_attributes({
+                    action_label: t('intel.standings.remove'),
+                    target: [t(t_key('intel.standings.kind.', kind)), record.character_name || record.system_name].filter(Boolean).join(', '),
+                    consequence: t('intel.standings.remove_consequence'),
+                    cancel_label: t('intel.standings.keep'),
+                })}
+            >
+                {t('intel.standings.remove')}
+            </Button>
         }
     </div>
 </form>

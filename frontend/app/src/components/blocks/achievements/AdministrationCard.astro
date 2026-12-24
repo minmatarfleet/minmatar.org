@@ -1,0 +1,90 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** An ID card for a position held: given, not earned, so it isn't a stamp. */
+import type { PilotPosition } from '@dtypes/api.minmatar.org'
+import { card_image } from '@/data/achievements/stamps'
+
+interface Props {
+    position: PilotPosition;
+}
+
+const { position } = Astro.props
+
+const is_fc = position.kind === 'strategic_fc'
+const title = is_fc ? t('achievements.position.strategic_fc') : position.name
+const subtitle = is_fc
+    ? t('achievements.card.fleet_command')
+    : t(position.kind === 'tribe_chief' ? 'achievements.position.tribe_chief' : 'achievements.position.group_chief')
+---
+
+<li class="[ administration-card ]">
+    <span class="[ administration-card__header ]">{t('achievements.card.header')}</span>
+    <img src={card_image(position)} alt="" width="640" height="603" loading="lazy" />
+    <span class="[ administration-card__label ]">
+        <strong>{title}</strong>
+        <span>{subtitle}</span>
+    </span>
+</li>
+
+<style lang="scss">
+    .administration-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        container-type: inline-size;
+        border-radius: 7%/4%;
+        background-color: color-mix(in srgb, var(--fleet-yellow) 70%, var(--highlight));
+        color: var(--black);
+        font-family: var(--heading-font);
+        line-height: 1.1;
+        text-align: center;
+        text-transform: uppercase;
+
+        img {
+            inline-size: 100%;
+            block-size: auto;
+        }
+    }
+
+    .administration-card__header {
+        padding-block: 4cqi 5cqi;
+        background-color: var(--fleet-red);
+        color: color-mix(in srgb, var(--fleet-yellow) 60%, var(--highlight));
+        font-size: 9cqi;
+
+        // The slot a lanyard goes through.
+        &::before {
+            content: '';
+            display: block;
+            inline-size: 22%;
+            block-size: 4cqi;
+            margin: 0 auto 5cqi;
+            border-radius: 2cqi;
+            background-color: var(--black);
+        }
+    }
+
+    .administration-card__label {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1cqi;
+        min-block-size: 42cqi;
+        padding: 4cqi;
+        font-size: 8cqi;
+
+        strong {
+            font-size: 13cqi;
+            font-weight: normal;
+            text-wrap: balance;
+            overflow-wrap: anywhere;
+        }
+
+        > span {
+            color: var(--fleet-red);
+        }
+    }
+</style>

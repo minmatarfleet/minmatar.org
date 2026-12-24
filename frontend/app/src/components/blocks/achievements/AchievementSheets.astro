@@ -1,0 +1,275 @@
+---
+import { i18n, dynamic_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/**
+ * A pilot's whole collection: a sheet for each kind of stamp, then the cards
+ * for positions held beside the weekly tops. A sheet with nothing on it isn't
+ * shown. `own` is the pilot looking at their own: with no stamps they see how
+ * to earn the first.
+ */
+import type { PilotAchievements } from '@dtypes/api.minmatar.org'
+import {
+    award_image, deployment_cover, deployment_image, is_top, ordinal, role_image, sheets_side_by_side,
+    sorted_deployments, stamp_count, weekly_top_image,
+} from '@/data/achievements/stamps'
+import { query_string } from '@helpers/string'
+
+interface Props {
+    profile:    PilotAchievements;
+    own?:       boolean;
+    /** They can open our fleets; without that, the first step is a corporation. */
+    can_fly?:   boolean;
+}
+
+const { profile, own = false, can_fly = true } = Astro.props
+
+const { deployments, awards, roles, weekly_tops, positions, current_deployment } = profile
+const side_by_side = sheets_side_by_side(profile)
+const plural = (key: string, count: number) =>
+    t(dynamic_key(`achievements.${key}.${count === 1 ? 'one' : 'other'}`)).replace('{count}', count.toLocaleString('en'))
+const role_name = (role: string) => t(dynamic_key(`achievements.role.${role.replaceAll('-', '_')}`))
+const window_url = (deployment: string) =>
+    `${translatePath('/partials/pilot_deployment_component/')}?${query_string({ character_id: profile.character_id, deployment })}`
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import AdministrationCard from '@components/blocks/achievements/AdministrationCard.astro'
+import Stamp from '@components/blocks/achievements/Stamp.astro'
+import StampSheet from '@components/blocks/achievements/StampSheet.astro'
+import StampSheetItem from '@components/blocks/achievements/StampSheetItem.astro'
+---
+
+<div class:list={['[ achievement-sheets ]', { 'is-side-by-side': side_by_side }]}>
+    {stamp_count(profile) === 0 && (own
+        ? <section class="[ first-stamp ]" style={`--first-stamp-cover: url('${deployment_cover(current_deployment?.code)}')`}>
+            {current_deployment &&
+                <div class="[ first-stamp__stamp ]">
+                    <Stamp grey src={deployment_image(current_deployment.code, Infinity)} alt="" />
+                </div>
+            }
+            <div class="[ first-stamp__text ]">
+                <h2>{t('achievements.first.title')}</h2>
+                <p>
+                    {!can_fly
+                        ? t('achievements.first.join')
+                        : current_deployment
+                        ? t('achievements.first.campaign').replace('{campaign}', current_deployment.name)
+                        : t('achievements.first.fleet')}
+                </p>
+                {can_fly
+                    ? <Button href={translatePath('/fleets/')} color="fleet-red">{t('achievements.first.button')}</Button>
+                    : <Button href={translatePath('/alliance/corporations/')} color="fleet-red">{t('landing_new.cta.corporation')}</Button>
+                }
+            </div>
+        </section>
+        : positions.length === 0 &&
+            <EmptyState title={t('achievements.none')} hint={t('achievements.none_hint').replace('{pilot}', profile.character_name)} />
+    )}
+
+    {deployments.length + awards.length > 0 &&
+        <StampSheet title={t('achievements.sheet.deployments')} ground="red" columns={side_by_side ? 3 : 6} columns_phone={3}>
+            {sorted_deployments(deployments).map((row) => {
+                const rank = ordinal(row.rank)
+                const alt = is_top(row.rank)
+                    ? t('achievements.ranked').replace('{name}', row.name).replace('{rank}', rank)
+                    : row.name
+                return (
+                    <StampSheetItem
+                        caption={plural('days', row.days)}
+                        note={is_top(row.rank) ? t('achievements.rank').replace('{rank}', rank).replace('{pilots}', row.pilots.toLocaleString('en')) : undefined}
+                    >
+                        {profile.character_id
+                            ? <DialogButton
+                                styless
+                                thin_dialog
+                                max_width="54rem"
+                                class="[ deployment-stamp ]"
+                                aria-label={t('achievements.deployment.open').replace('{name}', alt)}
+                            >
+                                <Stamp src={deployment_image(row.code, row.rank)} alt="" mark={is_top(row.rank) ? `#${row.rank}` : undefined} />
+                                {/* A closed dialog is still on screen to htmx, so LazyPartial's reveal would load every window at once. */}
+                                <div
+                                    slot="dialog"
+                                    hx-get={window_url(row.code)}
+                                    hx-trigger="window-opened"
+                                    hx-target="this"
+                                    hx-disinherit="hx-target"
+                                    aria-live="polite"
+                                    x-init="$watch('button_dialog_open', (open) => open && $dispatch('window-opened'))"
+                                >
+                                    <p class="[ loading ][ p-(--space-m) ]">{t('loading')}</p>
+                                </div>
+                            </DialogButton>
+                            : <Stamp src={deployment_image(row.code, row.rank)} alt={alt} mark={is_top(row.rank) ? `#${row.rank}` : undefined} />
+                        }
+                    </StampSheetItem>
+                )
+            })}
+            {awards.map((award) =>
+                <StampSheetItem caption={award.label} note={award.deployment_name} note_phone>
+                    <Stamp src={award_image(award.code)} alt="" />
+                </StampSheetItem>
+            )}
+        </StampSheet>
+    }
+
+    {roles.length > 0 &&
+        <StampSheet title={t('achievements.sheet.roles')} ground="black" columns={side_by_side ? 3 : 7} columns_phone={4}>
+            {roles.map((role) =>
+                <StampSheetItem
+                    caption={role.role === 'fleet-command'
+                        ? t('achievements.led').replace('{count}', role.fleets.toLocaleString('en'))
+                        : plural('fleets', role.fleets)}
+                >
+                    <Stamp
+                        src={role_image(role)}
+                        alt={t('achievements.role_paper')
+                            .replace('{role}', role_name(role.role))
+                            .replace('{paper}', t(dynamic_key(`achievements.paper.${role.paper}`)))}
+                    />
+                </StampSheetItem>
+            )}
+        </StampSheet>
+    }
+
+    {positions.length + weekly_tops.length > 0 &&
+        <div class="[ achievement-sheets__last ]">
+            {positions.length > 0 &&
+                <ul
+                    class="[ administration-cards ]"
+                    role="list"
+                    aria-label={t('achievements.sheet.cards')}
+                    style={`--cards: ${Math.min(positions.length, 3)}`}
+                >
+                    {positions.map((position) => <AdministrationCard position={position} />)}
+                </ul>
+            }
+            {weekly_tops.length > 0 &&
+                <StampSheet
+                    title={t('achievements.sheet.weekly_tops')}
+                    ground="cream"
+                    columns={positions.length > 0 ? 3 : 6}
+                    columns_phone={3}
+                >
+                    {weekly_tops.map((top) =>
+                        <StampSheetItem caption={plural('won', top.wins)}>
+                            <Stamp
+                                src={weekly_top_image(top)}
+                                alt={t(dynamic_key(`achievements.top.${top.code.replaceAll('-', '_')}`))}
+                                mark={top.wins > 1 ? `×${top.wins}` : undefined}
+                                pile={top.wins > 1}
+                            />
+                        </StampSheetItem>
+                    )}
+                </StampSheet>
+            }
+        </div>
+    }
+</div>
+
+<style lang="scss">
+    .achievement-sheets {
+        display: grid;
+        gap: var(--space-m);
+
+        &.is-side-by-side {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        // The button round a deployment stamp fills its cell.
+        :global(.deployment-stamp) {
+            inline-size: 100%;
+            cursor: pointer;
+            transition: var(--fast-transition);
+
+            @media (hover: hover) {
+                &:hover {
+                    translate: 0 calc(var(--space-3xs) * -1);
+                }
+            }
+
+            &:focus-visible {
+                outline: var(--space-3xs) solid var(--highlight);
+            }
+        }
+    }
+
+    .achievement-sheets__last {
+        display: flex;
+        gap: var(--space-m);
+
+        > :global(.stamp-sheet) {
+            flex: 1;
+        }
+    }
+
+    .administration-cards {
+        display: grid;
+        grid-template-columns: repeat(var(--cards), 12.5rem);
+        align-content: start;
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .first-stamp {
+        display: flex;
+        align-items: center;
+        gap: var(--space-l);
+        padding: var(--space-l);
+        background:
+            linear-gradient(to right, color-mix(in srgb, var(--black) 85%, var(--fleet-red)), transparent),
+            var(--first-stamp-cover) center / cover;
+    }
+
+    .first-stamp__stamp {
+        flex: none;
+        inline-size: 11rem;
+    }
+
+    .first-stamp__text {
+        display: grid;
+        justify-items: start;
+        gap: var(--space-xs);
+    }
+
+    @media (width < 64rem) {
+        .achievement-sheets__last {
+            flex-direction: column;
+        }
+    }
+
+    @media (width < 48rem) {
+        .achievement-sheets {
+            gap: var(--space-s);
+
+            &.is-side-by-side {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        .achievement-sheets__last {
+            gap: var(--space-s);
+        }
+
+        .administration-cards {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--space-2xs);
+        }
+
+        .first-stamp {
+            flex-direction: column;
+            gap: var(--space-s);
+            padding: var(--space-m) var(--space-xs);
+            text-align: center;
+        }
+
+        .first-stamp__text {
+            inline-size: 100%;
+            justify-items: stretch;
+        }
+    }
+</style>

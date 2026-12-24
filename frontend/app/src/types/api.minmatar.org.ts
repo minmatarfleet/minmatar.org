@@ -3152,3 +3152,8 @@ export type IntelRecordBody = ApiRequest<'RecordRequest'>
 export type IntelRecordPatch = ApiRequest<'RecordFields'>
 export type IntelKnownStructure = ApiResponse<'KnownStructure'>
 export type IntelFliesWith = ApiResponse<'FliesWith'>
+
+// Stamps and positions (/api/achievements)
+export type PilotAchievements = ApiResponse<'PilotAchievements'>
+export type PilotPosition = ApiResponse<'PilotPosition'>
+export type PilotDeploymentDetail = ApiResponse<'PilotDeploymentDetail'>

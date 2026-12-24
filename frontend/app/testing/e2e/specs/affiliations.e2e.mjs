@@ -23,6 +23,13 @@ const pick_system = async (dialog, name) => {
     await dialog.getByRole('option', { name: new RegExp(name) }).first().click()
 }
 
+// The question names what goes away.
+const confirm = async (page, target, action) => {
+    const question = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Keep' }) }).filter({ visible: true })
+    await question.getByText(target).first().waitFor()
+    await question.getByRole('button', { name: action, exact: true }).click()
+}
+
 for (const width of ['desktop', 'phone']) {
     test(`a pilot reads the standings and finds a group @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/intel/affiliations/', { width, expect_status: 200 })
@@ -100,6 +107,7 @@ test('an FC adds stagings one after another, changes one and removes it', async 
     await group.getByText('Dock Ten').waitFor()
     await group.getByRole('button', { name: 'Huola' }).click()
     await dialog.getByRole('button', { name: 'Remove' }).click()
+    await confirm(page, /Huola/, 'Remove')
     await group.getByText('Dock Ten').waitFor({ state: 'detached' })
 }, SDE)
 
@@ -136,6 +144,7 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
 
     await group.getByRole('button', { name: 'Edit group' }).click()
     await dialog.getByRole('button', { name: 'Remove from Affiliations' }).click()
+    await confirm(page, /Lantern Choir/, 'Remove from Affiliations')
     await page.waitForURL('**/intel/affiliations/')
     assert.doesNotMatch(await page.locator('#standing-list').textContent(), /Lantern Choir/)
 })
