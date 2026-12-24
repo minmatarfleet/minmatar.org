@@ -25,10 +25,10 @@ export const Default = {
         const hek = canvas.getByRole('button', { name: 'Hek' })
         await userEvent.click(hek)
         await waitFor(() => expect(hek).toHaveAttribute('aria-expanded', 'true'))
-        await expect(canvas.getByText('Hurricane')).toBeVisible()
+        await waitFor(() => expect(canvas.getByText('Hurricane')).toBeVisible())
         await expect(canvas.queryByRole('button', { name: 'Ofstold' })).toBeNull()
         await userEvent.click(canvas.getByRole('button', { name: '2 more places' }))
-        await expect(await canvas.findByRole('button', { name: 'Ofstold' })).toBeVisible()
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Ofstold' })).toBeVisible())
     },
 }
 
@@ -37,11 +37,11 @@ export const Search = {
         const canvas = within(canvasElement)
         const find = canvas.getByRole('searchbox', { name: 'Find a ship or a place' })
         await userEvent.type(find, 'ofstold')
-        await expect(await canvas.findByRole('button', { name: 'Ofstold' })).toBeVisible()
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Ofstold' })).toBeVisible())
         await waitFor(() => expect(canvas.queryByRole('button', { name: 'Hek' })).toBeNull())
         await userEvent.clear(find)
         await userEvent.type(find, 'nyx')
-        await expect(await canvas.findByText('No ship or place matches')).toBeVisible()
+        await waitFor(() => expect(canvas.getByText('No ship or place matches')).toBeVisible())
     },
 }
 
