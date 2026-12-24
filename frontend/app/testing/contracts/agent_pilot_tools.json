@@ -30,6 +30,12 @@
       "changes": true,
       "gate": "timer_adder"
     },
+    "analyze_combat_log": {
+      "admin": false,
+      "area": "fleets",
+      "changes": false,
+      "gate": "mcp_member"
+    },
     "answer_departures": {
       "admin": false,
       "area": "corporations",
@@ -77,6 +83,12 @@
       "area": "corporations",
       "changes": true,
       "gate": "corporation_leader"
+    },
+    "change_fleet_commanders": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
     },
     "change_freight": {
       "admin": false,
@@ -624,6 +636,12 @@
       "changes": true,
       "gate": "corporation_leader"
     },
+    "make_battle_report": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "plan_industry_job": {
       "admin": false,
       "area": "",
@@ -726,6 +744,12 @@
       "changes": true,
       "gate": "affiliations_editor"
     },
+    "schedule_fleet": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_scheduler"
+    },
     "search": {
       "admin": true,
       "area": "",
@@ -774,6 +798,12 @@
       "changes": false,
       "gate": "doctrine_reader"
     },
+    "set_fleet_ships": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
+    },
     "set_group_channel": {
       "admin": false,
       "area": "tribes",
@@ -785,6 +815,12 @@
       "area": "structures",
       "changes": true,
       "gate": "intel_sharer"
+    },
+    "sort_fleet_fights": {
+      "admin": false,
+      "area": "fleets",
+      "changes": true,
+      "gate": "fleet_commander"
     },
     "start_upload": {
       "admin": true,

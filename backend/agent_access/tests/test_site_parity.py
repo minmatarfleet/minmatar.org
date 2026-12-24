@@ -14,7 +14,9 @@ from django.utils import timezone
 
 from agent_access import (
     change_tools,
+    fight_tools,
     fitting_tools,
+    fleet_tools,
     industry_tools,
     market_tools,
     read_tools,
@@ -62,7 +64,9 @@ class EndpointRightsTest(ReadCase):
         }
         for module in (
             change_tools,
+            fight_tools,
             fitting_tools,
+            fleet_tools,
             industry_tools,
             market_tools,
         ):

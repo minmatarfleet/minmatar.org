@@ -86,6 +86,14 @@ AREA_TOOLS = frozenset(
         "list_fleets",
         "get_fleet",
         "list_battle_reports",
+        "make_battle_report",
+        "analyze_combat_log",
+        # Every alliance pilot may schedule a fleet on the site
+        # (fleets.create). Pilots who may not: test_fleet_tools.WhoTest.
+        "schedule_fleet",
+        "set_fleet_ships",
+        "sort_fleet_fights",
+        "change_fleet_commanders",
         "get_my_characters",
         "check_readiness",
         "list_doctrines",
