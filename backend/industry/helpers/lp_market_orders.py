@@ -101,16 +101,37 @@ def currency_short_name(name: str) -> str:
     return mapping.get(name, name[:12])
 
 
-def _check_active_sell_limit(created_by) -> None:
+def pilot_sell_price(currency: IndustryLoyaltyPoint, tier: str) -> int:
+    """ISK/LP a pilot gets who sells now. Raises when we aren't buying."""
+    isk_per_lp = tier_isk_per_lp(currency, tier)
+    if not isk_per_lp:
+        raise LpMarketOrderError("We aren't buying this LP right now.")
+    return isk_per_lp
+
+
+def check_sell_quantity(currency: IndustryLoyaltyPoint, quantity: int) -> None:
+    """Raise when we don't take a sell order of this size, or none at all."""
+    if not currency.allow_sell:
+        raise LpMarketOrderError(
+            f"Sell orders are currently disabled for {currency.name}."
+        )
+    if quantity > MAX_SELL_LP:
+        raise LpMarketOrderError(
+            f"Sell orders cannot exceed {MAX_SELL_LP:,} LP."
+        )
+    if quantity % SELL_LP_INCREMENT != 0:
+        raise LpMarketOrderError(
+            "Sell orders must be in increments of "
+            f"{SELL_LP_INCREMENT:,} LP."
+        )
+
+
+def check_active_sell_limit(created_by) -> None:
     """Refuse a new sell order while the pilot has one still in progress.
 
-    Locks the pilot's user row so two posts at the same moment can't both
-    pass the count. Orders already over the limit are left alone; the pilot
-    just can't post another until they finish or cancel.
+    Orders already over the limit are left alone; the pilot just can't post
+    another until they finish or cancel.
     """
-    get_user_model().objects.select_for_update().filter(
-        pk=created_by.pk
-    ).first()
     active = IndustryLoyaltyPointMarketOrder.objects.filter(
         created_by=created_by,
         side=IndustryLoyaltyPointMarketOrder.Side.SELL,
@@ -142,13 +163,8 @@ def create_order(
         tier_isk_per_lp(currency, tier)
     if quantity <= 0:
         raise LpMarketOrderError("quantity must be a positive integer.")
-    if (
-        side == IndustryLoyaltyPointMarketOrder.Side.SELL
-        and not currency.allow_sell
-    ):
-        raise LpMarketOrderError(
-            f"Sell orders are currently disabled for {currency.name}."
-        )
+    if side == IndustryLoyaltyPointMarketOrder.Side.SELL:
+        check_sell_quantity(currency, quantity)
     if (
         side == IndustryLoyaltyPointMarketOrder.Side.BUY
         and not currency.allow_buy
@@ -156,17 +172,6 @@ def create_order(
         raise LpMarketOrderError(
             f"Buy orders are currently disabled for {currency.name}."
         )
-    if side == IndustryLoyaltyPointMarketOrder.Side.SELL:
-        if quantity > MAX_SELL_LP:
-            raise LpMarketOrderError(
-                f"Sell orders cannot exceed {MAX_SELL_LP:,} LP."
-            )
-        if quantity % SELL_LP_INCREMENT != 0:
-            raise LpMarketOrderError(
-                "Sell orders must be in increments of "
-                f"{SELL_LP_INCREMENT:,} LP."
-            )
-
     destination = (destination_character_name or "").strip()
     if side == IndustryLoyaltyPointMarketOrder.Side.BUY and not destination:
         raise LpMarketOrderError(
@@ -175,7 +180,12 @@ def create_order(
 
     with transaction.atomic():
         if side == IndustryLoyaltyPointMarketOrder.Side.SELL:
-            _check_active_sell_limit(created_by)
+            # Lock the pilot's user row so two posts at the same moment can't
+            # both pass the count.
+            get_user_model().objects.select_for_update().filter(
+                pk=created_by.pk
+            ).first()
+            check_active_sell_limit(created_by)
         order = IndustryLoyaltyPointMarketOrder.objects.create(
             loyalty_point=currency,
             side=side,

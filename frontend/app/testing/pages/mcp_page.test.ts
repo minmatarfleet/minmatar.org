@@ -27,9 +27,10 @@ const PASSES: Record<McpPersona, string[]> = {
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],
     recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper'],
-    pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'place_manager'],
-    market: [...MEMBER, 'market_manager'],
-    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'place_manager', 'buyback_manager', 'lp_price_manager'],
+    supply: [...MEMBER, 'order_manager', 'order_placer', 'order_canceller'],
+    market: [...MEMBER, 'market_manager', 'order_placer', 'order_canceller'],
+    superuser: [...MEMBER, 'superuser', 'scouting_pilot', 'intel_record_keeper', 'place_manager', 'buyback_manager', 'lp_price_manager', 'order_manager', 'order_placer', 'order_canceller', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {
@@ -61,7 +62,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'FCs and Recon', 'Price managers', 'Superusers']) {
+        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'FCs and Recon', 'Price managers', 'Supply chiefs', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })

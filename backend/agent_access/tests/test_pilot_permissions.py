@@ -122,6 +122,12 @@ AREA_TOOLS = frozenset(
         "find_a_mentor",
         "get_my_tasks",
         "search_site",
+        "take_industry_work",
+        "save_build_plan",
+        "change_market_order",
+        "order_from_buyback",
+        "order_lp",
+        "ask_a_refiner",
     }
 )
 GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants"})
@@ -136,6 +142,19 @@ FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
 SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
 # The Market group (test_market_tools).
 MARKET_TOOLS = frozenset({"change_market_tracking"})
+# The Mining group, the Loyalty Points group and Supply's industry chiefs
+# (test_trade_setting_tools).
+TRADE_TOOLS = frozenset(
+    {
+        "change_buyback",
+        "change_lp_price",
+        "change_product_strategy",
+        "change_delivery_location",
+    }
+)
+# Supply's chiefs and the Market group; whoever has an order may cancel it
+# (test_order_tools).
+ORDER_TOOLS = frozenset({"place_industry_order", "cancel_industry_order"})
 
 # Freighters chiefs (test_location_tools).
 PLACE_TOOLS = frozenset({"decide_location", "change_location"})
@@ -170,6 +189,8 @@ AREA_PERMISSIONS = {
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
     | MARKET_TOOLS
+    | TRADE_TOOLS
+    | ORDER_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
     | SUPERUSER_TOOLS,
@@ -181,6 +202,8 @@ AREA_PERMISSIONS = {
     | FREIGHT_CHIEF_TOOLS
     | SRP_AMOUNT_TOOLS
     | MARKET_TOOLS
+    | TRADE_TOOLS
+    | ORDER_TOOLS
     | PLACE_TOOLS
     | INTEL_TOOLS
     | SUPERUSER_TOOLS,

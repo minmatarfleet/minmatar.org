@@ -78,6 +78,8 @@ ISOTOPES = {
 ROUTE = "freight.route"
 PRICING = "freight.pricing"
 SRP_AMOUNT = "srp.amount"
+BUYBACK_RATES = "buyback.rates"
+LP_PRICES = "lp.prices"
 
 # What changes the price of a haul. The rest are limits, days and switches.
 PRICES = {
@@ -106,6 +108,12 @@ PRICES = {
         }
     ),
     SRP_AMOUNT: frozenset({"amount"}),
+    BUYBACK_RATES: frozenset(
+        {"demand_jita_buy", "surplus_jita_buy", "ore_refine"}
+    ),
+    LP_PRICES: frozenset(
+        {"default_isk_per_lp", "sell_isk_per_lp", "conversion_fee_percent"}
+    ),
 }
 
 
@@ -116,6 +124,8 @@ def show(value, unit: str) -> str:
     """A value in the words the pilot uses: "8%", "300 ISK per m³"."""
     if value is None:
         return NONE
+    if isinstance(value, str):
+        return value
     if isinstance(value, bool):
         return "on" if value else "off"
     if unit in ("%", WHOLE_PERCENT):
@@ -173,7 +183,7 @@ def _plan(user, key: str, target_id: int, name: str, args: dict, **about):
             raise misfit(f"{name} can't be none.")
 
     needed, warning, effect = 0, "", []
-    if name in PRICES[key] and new != old:
+    if name in PRICES.get(key, ()) and new != old:
         if isinstance(old, bool):
             needed, warning = 2, "It turns part of the price on or off"
         else:

@@ -552,6 +552,7 @@ SCREEN_NAMES = {
     "buyback": "Buyback",
     "lp_desk": "LP desk",
     "srp_amounts": "SRP amounts",
+    "industry_settings": "Orders and prices",
     "task_rules": "Automatic tasks",
 }
 

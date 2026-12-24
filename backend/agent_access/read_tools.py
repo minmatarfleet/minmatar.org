@@ -100,6 +100,9 @@ from industry.endpoints.orders.get_orders import get_orders
 from industry.endpoints.orders.get_orders_profit_summary import (
     get_orders_profit_summary,
 )
+from industry.endpoints.planner.get_saved_plan import get_saved_plan
+from industry.endpoints.planner.get_saved_plans import get_saved_plans
+from industry.endpoints.planner.get_stock import get_stock
 from industry.endpoints.products.get_product import get_product
 from industry.endpoints.products.get_product_breakdown import (
     get_product_breakdown,
@@ -125,6 +128,9 @@ from learning.endpoints.mentors.get_home import get_home
 from learning.endpoints.mentors.get_me import get_me as my_mentoring
 from manage_hub.router import get_search
 from manage_hub.search import PUBLIC_KINDS
+from market.endpoints.fitting_buy_orders.get_order import (
+    get_fitting_buy_order,
+)
 from market.endpoints.fitting_buy_orders.get_orders import (
     get_fitting_buy_orders,
 )
@@ -299,6 +305,9 @@ ABOUT_GROUPS = (
 )
 CHARACTER = _id("One of your own characters, from the characters section.")
 LOCATION = _id("A station or structure, from the hubs section.")
+
+# A pasted fit has the name its owner gave it.
+FIT_NAMES = ("fitting_name", "eft", "original_eft")
 
 READ_TOOLS = (
     # Fleets -------------------------------------------------------------
@@ -623,12 +632,16 @@ READ_TOOLS = (
         AgentArea.INDUSTRY,
         "What the alliance builds. Sections: list (default), product, "
         "materials (the breakdown for a quantity), insights (price, who "
-        "builds it, open orders).",
+        "builds it, open orders), my_plans and my_plan (the pilot's build "
+        "plans and their steps), my_stock (the stock they pasted).",
         {
             "list": Section(get_products),
             "product": Section(get_product),
             "materials": Section(get_product_breakdown),
             "insights": Section(get_product_insights),
+            "my_plans": Section(get_saved_plans),
+            "my_plan": Section(get_saved_plan),
+            "my_stock": Section(get_stock),
         },
         {
             "product_id": _id("The product, from the list."),
@@ -637,6 +650,14 @@ READ_TOOLS = (
                 "minimum": 1,
                 "maximum": 100_000,
                 "description": "Units, for the materials section.",
+            },
+            "plan_id": _id("A build plan, from my_plans."),
+            "stage": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "For my_plan: another of its steps, the "
+                "first is 0.",
             },
         },
     ),
@@ -649,7 +670,8 @@ READ_TOOLS = (
         "fits it could), both for the Market group too, for_sale (stock "
         "and prices at a hub), health (how well a hub is stocked), to_bring "
         "(items worth bringing), fits_to_bring (fitted ships worth "
-        "bringing), fitting_orders (fitting buy orders).",
+        "bringing), fitting_orders (fitting buy orders), fitting_order (one, "
+        "with its shopping list).",
         {
             "hubs": Section(list_hubs),
             "tracked": Section(get_hub_expectations, trim=tracked_stock),
@@ -661,6 +683,11 @@ READ_TOOLS = (
             "to_bring": Section(get_seeding_items),
             "fits_to_bring": Section(get_seeding_fits),
             "fitting_orders": Section(get_fitting_buy_orders),
+            "fitting_order": Section(
+                get_fitting_buy_order,
+                without=("fits_eft", "stock_paste"),
+                written=FIT_NAMES,
+            ),
         },
         {
             "location_id": LOCATION,
@@ -670,6 +697,7 @@ READ_TOOLS = (
                 "staging",
             ),
             "mine": _flag("Only the pilot's own fitting orders."),
+            "order_id": _id("A fitting order, from fitting_orders."),
         },
     ),
     ReadTool(

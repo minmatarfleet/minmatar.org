@@ -48,6 +48,30 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "ask_a_refiner": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "cancel_industry_order": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_canceller"
+    },
+    "change_buyback": {
+      "admin": false,
+      "area": "freight",
+      "changes": true,
+      "gate": "buyback_manager"
+    },
+    "change_delivery_location": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_manager"
+    },
     "change_fleet_commanders": {
       "admin": false,
       "area": "fleets",
@@ -72,6 +96,18 @@
       "changes": true,
       "gate": "place_manager"
     },
+    "change_lp_price": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "lp_price_manager"
+    },
+    "change_market_order": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "mcp_member"
+    },
     "change_market_tracking": {
       "admin": false,
       "area": "market",
@@ -83,6 +119,12 @@
       "area": "tasks",
       "changes": true,
       "gate": "mcp_member"
+    },
+    "change_product_strategy": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_manager"
     },
     "change_srp_amount": {
       "admin": false,
@@ -534,6 +576,24 @@
       "changes": true,
       "gate": "mcp_member"
     },
+    "order_from_buyback": {
+      "admin": false,
+      "area": "freight",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "order_lp": {
+      "admin": false,
+      "area": "market",
+      "changes": true,
+      "gate": "mcp_member"
+    },
+    "place_industry_order": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "order_placer"
+    },
     "plan_industry_job": {
       "admin": false,
       "area": "",
@@ -617,6 +677,12 @@
       "area": "",
       "changes": false,
       "gate": "readiness_chief"
+    },
+    "save_build_plan": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "mcp_member"
     },
     "save_group_record": {
       "admin": false,
@@ -713,6 +779,12 @@
       "area": "structures",
       "changes": true,
       "gate": "structure_viewer"
+    },
+    "take_industry_work": {
+      "admin": false,
+      "area": "industry",
+      "changes": true,
+      "gate": "mcp_member"
     },
     "whoami": {
       "admin": false,
