@@ -5,7 +5,6 @@ from agent_access import oauth, pilot
 from agent_access.endpoints.schemas import (
     AssistantAskSchema,
     active_grants,
-    host_of,
 )
 from agent_access.models import (
     SCOPE_PILOT,
@@ -21,10 +20,6 @@ ROUTE_SPEC = {
     "summary": "Whether my assistant may use a tool, and Claude is connected",
     "response": {200: AssistantAskSchema},
 }
-
-# Where Claude on the web, desktop and phone signs in from. Claude Code signs
-# in on the pilot's own machine, and a link to a new chat doesn't reach it.
-CLAUDE_HOSTS = frozenset({"claude.ai", "claude.com"})
 
 
 def get_assistant_ask(request, tool: str):
@@ -42,8 +37,10 @@ def get_assistant_ask(request, tool: str):
     return {
         "available": available,
         "connected": available
+        # Claude on the web, desktop and phone. Claude Code signs in on the
+        # pilot's own machine, and a link to a new chat doesn't reach it.
         and any(
-            host_of(grant.client.redirect_uris) in CLAUDE_HOSTS
+            oauth.uses_shared_callback(grant.client)
             for grant in active_grants(user)
         ),
     }

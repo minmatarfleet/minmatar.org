@@ -57,6 +57,7 @@ const hint = t('admin.ask_hint').replace('{example}', () => example)
             ? <>
                 <span class="[ admin-ask__desktop ]">{t('admin.ask_open')}</span>
                 <span class="[ admin-ask__phone ]">{t('admin.ask')}</span>
+                <span class="[ visually-hidden ]">{t('opens_in_new_tab')}</span>
             </>
             : t('admin.ask_connect')
         }
