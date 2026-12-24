@@ -6,7 +6,7 @@
 
 export const GROUP_TOOLS = {
     account: ['whoami', 'get_rules'],
-    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet'],
+    fleets: ['list_fleets', 'get_fleet', 'list_battle_reports', 'answer_fleet', 'analyze_combat_log', 'make_battle_report', 'schedule_fleet', 'set_fleet_ships', 'sort_fleet_fights', 'change_fleet_commanders'],
     ships: ['get_my_characters', 'check_readiness', 'list_doctrines', 'get_doctrine', 'get_fitting', 'plan_training'],
     srp: ['check_srp', 'list_srp_requests'],
     tribes: ['get_tribe'],

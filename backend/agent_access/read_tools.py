@@ -59,6 +59,7 @@ from fleets.endpoints.catalog.get_v3_fleets import get_v3_fleets
 from fleets.endpoints.fleet.get_fleet import get_fleet
 from fleets.endpoints.fleet.get_fleet_aar import get_fleet_aar
 from fleets.endpoints.fleet.get_fleet_composition import get_fleet_composition
+from fleets.endpoints.fleet.get_fleet_fights import get_fleet_fights
 from fleets.endpoints.fleet.get_fleet_kills import get_fleet_kills
 from fleets.endpoints.fleet.get_fleet_participants import (
     get_fleet_participants,
@@ -71,6 +72,7 @@ from fleets.endpoints.fleet.get_fleet_scouting import get_fleet_scouting
 from fleets.endpoints.fleet.get_fleet_ship_volunteers import (
     get_fleet_ship_volunteers,
 )
+from fleets.endpoints.private.targets import get_fleet_targets
 from freight.endpoints.get_contracts import get_contracts as freight_contracts
 from freight.endpoints.get_freight_destinations import (
     get_freight_destinations,
@@ -174,6 +176,7 @@ from tribes.endpoints.tribes.get_tribe_about import get_tribe_about
 from tribes.endpoints.tribes.get_tribes import get_tribes
 from universe import router as universe
 from users import router as users
+from voice.endpoints.get_fleet_voice import get_fleet_voice
 
 from . import site_calls
 from .models import AgentArea
@@ -313,17 +316,21 @@ READ_TOOLS = (
         "get_fleet",
         AgentArea.FLEETS,
         "One fleet. Sections: summary (default), ships (the fits wanted), "
-        "refits, sign_ups (ships pilots bring), roles (cyno, logi and other "
-        "volunteers), pilots (who flew what), kills, report (the after "
-        "action report).",
+        "refits, wanted (how many of each ship), sign_ups (ships pilots "
+        "bring), roles (cyno, logi and other volunteers), pilots (who flew "
+        "what), kills, fights (when each fight was, for pilots), voice (its "
+        "co-FCs, for its FC), report (the after action report).",
         {
             "summary": Section(get_fleet, rows="fleet"),
             "ships": Section(get_fleet_composition),
             "refits": Section(get_fleet_refits),
+            "wanted": Section(get_fleet_targets, written=("name",)),
             "sign_ups": Section(get_fleet_ship_volunteers),
             "roles": Section(get_fleet_role_volunteers),
             "pilots": Section(get_fleet_participants),
             "kills": Section(get_fleet_kills),
+            "fights": Section(get_fleet_fights),
+            "voice": Section(get_fleet_voice),
             "report": Section(get_fleet_aar),
         },
         {"fleet_id": _id("The fleet, from list_fleets.")},
