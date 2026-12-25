@@ -1,0 +1,232 @@
+---
+/**
+ * Loading state of the Market Report tab: SeedingReport's boxes, headings and
+ * rows with bars where the numbers will be, so the report arrives in place.
+ * A size changed in SeedingReport changes here too.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_issues_sorted } from '@/data/amamake-market'
+
+interface Props {
+    /** The monthly reports are about home. */
+    monthly:    boolean
+}
+
+const { monthly } = Astro.props
+
+// As many as the report has: 30 days, 9 types (`seeding.report.type.*`) and 8 top items (TOP_ITEMS in the backend).
+const DAYS = Array.from({ length: 30 }, (_, index) => `height: ${35 + index * 7 % 13 * 4}%`)
+const NAMES = ['55%', '40%', '62%', '48%', '35%', '58%', '44%', '51%', '38%']
+const LINES = ['100%', '79%', '30%', '28%', '20%', '17%', '13%', '10%', '6%']
+const lists = [
+    { title: t('seeding.report.by_type'), rows: 9, icons: false },
+    { title: t('seeding.report.top_items'), rows: 8, icons: true },
+]
+const months = monthly ? get_issues_sorted().length : 0
+---
+
+<div class="[ report-skeleton ]" aria-busy="true">
+    <span class="[ visually-hidden ]">{t('loading')}</span>
+    <div class="[ report-skeleton__layout ]" aria-hidden="true">
+        <div class="[ report-skeleton__box report-skeleton__totals ]">
+            {[t('seeding.report.isk'), t('seeding.report.markup')].map((label) => (
+                <div>
+                    <span class="[ report-skeleton__label ]">{label}</span>
+                    <span class="[ skel skel-text skel-total ]"></span>
+                </div>
+            ))}
+        </div>
+
+        <div class="[ report-skeleton__box ]">
+            <h2>{t('seeding.report.each_day')}</h2>
+            <div class="[ report-skeleton__plot ]">
+                {DAYS.map((height) => <span class="[ skel ]" style={height}></span>)}
+            </div>
+            <div class="[ report-skeleton__dates ]">
+                <span class="[ skel skel-text ]"></span>
+                <span class="[ skel skel-text ]"></span>
+            </div>
+        </div>
+
+        <div class="[ report-skeleton__pair ]">
+            {lists.map(({ title, rows, icons }) => (
+                <div class="[ report-skeleton__box ]">
+                    <h2>{title}</h2>
+                    {NAMES.slice(0, rows).map((name, index) => (
+                        <div class:list={['[ report-skeleton__row ]', { 'report-skeleton__row--icon': icons }]}>
+                            {icons && <span class="[ skel skel-icon ]"></span>}
+                            <span class="[ skel skel-text ]" style={`width: ${name}`}></span>
+                            <span class="[ skel skel-text skel-number ]"></span>
+                            <span class="[ skel skel-line ]" style={`width: ${LINES[index]}`}></span>
+                        </div>
+                    ))}
+                </div>
+            ))}
+        </div>
+
+        {months > 0 &&
+            <div>
+                <h2>{t('seeding.report.monthly')}</h2>
+                <div class="[ report-skeleton__box report-skeleton__months ]">
+                    {Array.from({ length: months }, () => (
+                        <div>
+                            <span class="[ skel skel-text skel-month ]"></span>
+                            <span class="[ skel skel-text skel-number ]"></span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style lang="scss">
+    @use '../../../styles/mixins/skeleton';
+
+    .skel {
+        display: block;
+        @include skeleton.shimmer;
+    }
+
+    // A line of text: as tall as the line, painted as tall as the letters.
+    .skel-text {
+        height: 1lh;
+        padding-block: 0.2lh;
+        background-clip: content-box;
+    }
+
+    .skel-total {
+        width: 5em;
+        max-width: 100%;
+        font-size: var(--step-1);
+    }
+
+    .skel-number {
+        width: 3.5em;
+    }
+
+    .skel-month {
+        width: 9em;
+    }
+
+    .skel-line {
+        grid-column: 1 / -1;
+        height: 3px;
+    }
+
+    .skel-icon {
+        grid-row: span 2;
+        width: var(--space-m);
+        height: var(--space-m);
+    }
+
+    .report-skeleton__layout {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        font-size: var(--step--1);
+        color: var(--highlight);
+
+        h2 {
+            margin: 0 0 var(--space-2xs);
+            font-size: var(--step-0);
+        }
+    }
+
+    .report-skeleton__box {
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .report-skeleton__totals {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 0;
+
+        > div {
+            padding: var(--space-s);
+        }
+
+        > div + div {
+            border-inline-start: 1px solid var(--border-color);
+        }
+    }
+
+    .report-skeleton__label {
+        display: block;
+        color: var(--faded);
+    }
+
+    // SeedingBars, tall.
+    .report-skeleton__plot {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        box-sizing: content-box;
+        height: 11rem;
+        padding-top: 1.5em;
+        font-size: var(--step--2);
+
+        .skel {
+            flex: 1;
+        }
+    }
+
+    .report-skeleton__dates {
+        display: flex;
+        justify-content: space-between;
+        margin-top: var(--space-3xs);
+        font-size: var(--step--2);
+
+        .skel {
+            width: 3.5em;
+        }
+    }
+
+    .report-skeleton__pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s);
+    }
+
+    .report-skeleton__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px var(--space-2xs);
+        padding-block: var(--space-3xs);
+    }
+
+    .report-skeleton__row--icon {
+        grid-template-columns: var(--space-m) minmax(0, 1fr) auto;
+
+        .skel-line {
+            grid-column: 2 / -1;
+        }
+    }
+
+    .report-skeleton__months {
+        padding: 0;
+
+        > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-sizing: content-box;
+            min-height: 3rem;
+            padding-inline: var(--space-s);
+        }
+
+        > div + div {
+            border-top: 1px solid var(--border-color);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .report-skeleton__pair {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
