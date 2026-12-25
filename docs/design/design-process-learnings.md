@@ -20,7 +20,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing
    you added to the live page, one at a time. If the pilot loses nothing, leave it out. Then look at what is left: bare
    rows need bigger pictures and full widths, not more words. In a form or a list, a ship's picture is an icon of 48px at most.
-4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
+4. **One primary action,** and only tabs on the line of tabs. Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
@@ -223,6 +223,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a quiz was drawn from the website's button. The reply people get in Discord, and links that show where someone came
   from, both came up after the first share. That reply was still giving old instructions. Later a whole new page was shared
   without the card or menu link that opens it, and "how would people get to this?" came straight back.
+- **Follow a link until someone gets the credit.** When a design shares or invites, find the system that already counts it. Try one
+  address of each kind of page to see what it records, and draw where the pilot sees the result, in the first round.
+  *Why:* the first boards put the referral code in every link and stopped there. Battle reports, scans and fleets recorded
+  nothing, and one fit counted as "all fits".
 - **Check how the way in changes the page it sits on.** One more card, tab or menu link is a change to a live page. Draw that page
   at both sizes with the real words in it, and for the people who won't see the new one.
   *Why:* a sixth card on the Market page left one alone on a second row, and four in a row broke its text.
@@ -390,6 +394,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **A call to action sits above the tabs.** It is about the whole page, so it doesn't belong inside Overview. Use one card, tick off
   what is done, and take the card away when nothing is left to do. What people hand in gets a tab of its own.
   *Why:* the ask was drawn as part of Overview, and had to be moved.
+- **For something every page gets, attach it to a part every page has.** Before you give a button one fixed place, open ten pages and
+  look for that place on each. If the layouts differ, use the title, not a corner or a row of buttons.
+  *Why:* share was drawn as a boxed button at the top right of every header. The pages have no common place for buttons, so it
+  became a small icon on the end of the title.
+- **Under a title there are only tabs.** The main button goes beside the title, search and switches on the first line of the list, and
+  rare tools at the foot of the page. Another page of the same kind is a tab, not a button.
+  *Why:* buttons, search and switches were squeezed around the tabs, in a different place on each page.
 - **An action in a row of tabs goes last and looks different.** Give it an outbound icon, and let it open the job at once.
   Don't put a page about the action behind the tab first.
   *Why:* Apply sat between two tabs, opened a page about applying, and had a second button in the header.
@@ -456,6 +467,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a doctrine with ten roles was 2,300px of cards on a phone. It is now about 1,000.
 - **Cut off the last item of a row that slides.** A hard edge through a name shows there is more. A row that fits exactly looks
   finished.
+- **A panel on a phone keeps its button in view.** Draw it from the bottom edge over a dimmed page, with the title and the main button
+  fixed and only the middle scrolling. Measure it at the height the browser leaves (about 393 x 695, and 360 x 560 for a small phone), not
+  at the full 844.
+  *Why:* a filters panel fitted on its board, and its button was cut off in a real browser.
 - **Cut the chrome before the pictures.** Item and ship icons are how pilots read a list, so they stay, smaller, when borders,
   boxes and second buttons go.
   *Why:* the calmer phone screens dropped the module icons, and they had to come back.
@@ -697,9 +712,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   check, with the same inputs (here, where the hull is).
   *Why:* the first build's chip ignored location, so a pilot showed qualified in the list and "doesn't count" in
   the pane.
+- **When a live page feels off, open its approved boards first.** The fix may already be drawn. Start from them, and change only what
+  the live page has taught since.
+  *Why:* four of the five faults in one filters panel weren't on its approved board.
 - **Compare the build with the boards in screenshots, state by state.** Seed invented data that reaches every state
-  the boards show, take the same screenshots, and put them side by side.
-  *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious.
+  the boards show, take the same screenshots, and put them side by side. Do it on phones too, with every panel and dialog open.
+  *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious. An approved
+  filters sheet was built with the desktop dialog, and its wrapped choices and tight rows came back as "clunk on mobile".
 - **Check the gaps again when something is hidden.** A count or search box that hides itself can leave its spacing
   behind. Measure the page with it hidden as well as shown.
 - **Try keyboard shortcuts after clicking every control near them.** A shortcut that stops working once a filter has
