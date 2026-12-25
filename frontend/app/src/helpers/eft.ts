@@ -34,6 +34,11 @@ const QTY_RE = /^(.+?)\s+x(\d+)$/
 // A fitted-but-offline module ends in "/offline"; it is still fitted.
 const OFFLINE_RE = /\s*\/offline$/i
 
+/** A fitted module's line without its "/offline" marker, and whether it had one. */
+export function split_offline(line:string):{ line:string, offline:boolean } {
+    return { line: line.replace(OFFLINE_RE, ''), offline: OFFLINE_RE.test(line) }
+}
+
 export function parse_eft(eft:string | null | undefined):ParsedEft {
     const lines = (eft ?? '').replace(/\r/g, '').split('\n')
     const header = (lines.shift() ?? '').trim()
@@ -79,7 +84,7 @@ export function parse_eft(eft:string | null | undefined):ParsedEft {
             const qty = line.match(QTY_RE)
             if (qty) { result.cargo.push({ name: qty[1].trim(), quantity: parseInt(qty[2]) }); continue }
             // "Module, Charge": the loaded charge is not a swappable module.
-            const name = line.replace(OFFLINE_RE, '').split(',', 1)[0].trim()
+            const name = split_offline(line).line.split(',', 1)[0].trim()
             result.modules.push({ index: index++, group, name })
         }
     }

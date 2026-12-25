@@ -413,6 +413,19 @@ export const rifter_ship_fitting: ShipFitting = {
     cargohold: [{ id: 2889, name: '200mm AutoCannon II', amount: 1 }],
 }
 
+/** A links ship: three bursts run, the rest are fitted offline to swap to. */
+export const vulture_fit_groups: FittingGroup[] = [
+    {
+        key: 'high',
+        name: 'High Slots',
+        modules: [
+            { id: 43555, name: 'Shield Command Burst II', amount: 3 },
+            { id: 43554, name: 'Information Command Burst II', amount: 2, offline: true },
+            { id: 43556, name: 'Skirmish Command Burst II', amount: 2, offline: true },
+        ],
+    },
+]
+
 /** The Fit block's groups: a named list of modules per slot kind, including amounts and a skipped empty group. */
 export const rifter_fit_groups: FittingGroup[] = [
     {
@@ -801,6 +814,9 @@ export const fit_slot_officer_long: CargoItem = {
 export const skill_spt_v = { skill_name: 'Small Projectile Turret', skill_level: 5 }
 export const skill_gunnery_iv = { skill_name: 'Gunnery', skill_level: 4 }
 export const skill_logi_i = { skill_name: 'Logistics Cruisers', skill_level: 1 }
+
+/** Fitted but not running: "/offline" in the fit's EFT. */
+export const command_burst_offline: Module = { ...module(43556, 'Skirmish Command Burst II', 'Tech II', 'Command Burst', 'High Slots'), offline: true }
 
 /** An unfilled slot: FittingCustom pushes null for it, and FittingSlot draws the slot-type placeholder instead of a module. */
 export const fitting_slot_empty = null

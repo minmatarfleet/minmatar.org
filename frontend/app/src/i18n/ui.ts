@@ -1046,6 +1046,7 @@ export const ui = {
         'fitting_view.slots_mid': 'Mid',
         'fitting_view.slots_low': 'Low',
         'fitting_view.slots_rigs': 'Rigs',
+        'fitting_view.offline': 'Offline',
         'fitting_view.copy_plan': 'Copy to EVE',
         'fitting_view.group.fly': 'Fly it',
         'fitting_view.group.fit': 'Fit it',
