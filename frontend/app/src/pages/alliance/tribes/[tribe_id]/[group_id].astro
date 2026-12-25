@@ -46,6 +46,7 @@ import {
     get_tribe_group_roster,
     get_tribe_group_showcase,
     get_mining_month,
+    get_mining_goals,
     get_tribe_group_about,
     get_group_events,
     get_discord_channels,
@@ -101,6 +102,7 @@ let showcase: TribeGroupShowcase | null = null
 let group_about: TribeGroupAboutData | null = null
 // The Mining group's Activity tab is its own month view; ?month= picks last month.
 let mining_month: MiningMonth | null = null
+let unconfirmed_month: string | null = null
 const today = eve_day(new Date())
 const last_month = new Date(`${today.slice(0, 7)}-01T00:00:00Z`)
 last_month.setUTCMonth(last_month.getUTCMonth() - 1)
@@ -121,9 +123,14 @@ try {
     tribe = await get_tribe(tribe_id, auth_token)
     tribe_group = await get_tribe_group(tribe_id, group_id, auth_token)
 
-    if (tribe_group?.code === MINING_GROUP_CODE)
+    if (tribe_group?.code === MINING_GROUP_CODE) {
         mining_month = await get_mining_month(tribe_id, group_id, shown_month, auth_token).catch(() => null)
-    else if (tribe_group?.code && tribe_group.code in TRIBE_ACTIVITY_BY_CODE)
+        // Chiefs are reminded of a proposed goal; the later month wins.
+        if (auth_token && tribe_group.can_manage)
+            unconfirmed_month = await get_mining_goals(auth_token, group_id)
+                .then((found) => found.goals.findLast((goal) => goal.status === 'proposed')?.month ?? null)
+                .catch(() => null)
+    } else if (tribe_group?.code && tribe_group.code in TRIBE_ACTIVITY_BY_CODE)
         showcase = await get_tribe_group_showcase(tribe_id, group_id, auth_token).catch(() => null)
 
     guides = getGuidesByTribeGroupCode(tribe_group.code)
@@ -680,6 +687,8 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                             today={today}
                                             login_href={is_auth ? null : login_url(Astro)}
                                             grant_href={grant_href}
+                                            unconfirmed_month={unconfirmed_month}
+                                            review_href={`${group_path}?section=goal#chiefs`}
                                         />
                                         :
                                         <TribeGroupActivity

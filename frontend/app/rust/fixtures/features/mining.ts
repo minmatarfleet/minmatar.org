@@ -1,4 +1,4 @@
-import type { MiningMonth } from '@dtypes/api.minmatar.org'
+import type { MiningGoals, MiningMonth } from '@dtypes/api.minmatar.org'
 
 const pilot = (user_id: number, name: string) => ({ user_id, name, character_id: null })
 const row = (user_id: number, name: string, value: number) => ({ ...pilot(user_id, name), value })
@@ -39,4 +39,16 @@ export const mining_member: MiningMonth = {
             { ...pilot(13, 'Rhea Dunmar'), value: '2026-12-23' },
         ],
     },
+}
+
+/** December confirmed, January waiting for a chief. */
+export const mining_goals: MiningGoals = {
+    goals: [
+        { month: '2026-12', goal_m3: 220_000_000, proposed_m3: 200_000_000, reasoning: '', status: 'confirmed' },
+        { month: '2027-01', goal_m3: null, proposed_m3: 225_000_000, reasoning: 'October 231M, November 215M, December on track for 140M. Middle month 215M, plus 5% = 225M.', status: 'proposed' },
+    ],
+}
+
+export const mining_goals_empty: MiningGoals = {
+    goals: [{ month: '2027-01', goal_m3: null, proposed_m3: null, reasoning: '', status: null }],
 }

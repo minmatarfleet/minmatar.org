@@ -5490,6 +5490,8 @@ export const ui = {
         'tribes.about_edit.content_help': 'Shown on the About tab. Markdown works.',
         'tribes.settings.nav_label': 'Group settings',
         'tribes.mining.you': 'You',
+        'tribes.mining.not_confirmed': '{month} goal not confirmed',
+        'tribes.mining.review_goal': 'Review goal',
         'tribes.mining.list_empty': 'Nobody yet',
         'tribes.mining.tribe_total': 'Tribe total',
         'tribes.mining.tribe_goal': 'Tribe goal',

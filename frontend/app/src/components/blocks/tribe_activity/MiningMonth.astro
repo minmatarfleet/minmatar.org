@@ -22,6 +22,9 @@ interface Props {
     login_href?:    string | null
     /** Adds the mining scope to the viewer's main character. */
     grant_href?:    string | null
+    /** Chiefs: a proposed goal nobody has confirmed yet (YYYY-MM). */
+    unconfirmed_month?: string | null
+    review_href?:   string | null
     [propName: string]: any
 }
 
@@ -32,6 +35,8 @@ const {
     today,
     login_href = null,
     grant_href = null,
+    unconfirmed_month = null,
+    review_href = null,
     ...attributes
 } = Astro.props
 
@@ -121,6 +126,13 @@ import MiningList from '@components/blocks/tribe_activity/MiningList.astro'
                 )}
             </FlexInline>
         </FlexInline>
+
+        {unconfirmed_month && review_href &&
+            <FlexInline gap="var(--space-s)" class="[ mining-month__next justify-between items-center ]">
+                <span>{fill('tribes.mining.not_confirmed', { month: month_name(unconfirmed_month) })}</span>
+                <Button variant="secondary" size="sm" href={review_href}>{t('tribes.mining.review_goal')}</Button>
+            </FlexInline>
+        }
 
         {!data ?
             <EmptyState title={t('tribes.showcase.unavailable')} />

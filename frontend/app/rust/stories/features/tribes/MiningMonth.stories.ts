@@ -112,3 +112,11 @@ export const Warming = {
         await expect(text(canvasElement)).not.toContain('112.7M')
     },
 }
+
+export const GoalWaiting = {
+    args: { unconfirmed_month: '2027-01', review_href: '/alliance/tribes/2/6?section=goal#chiefs' },
+    play: async ({ canvasElement }: Play) => {
+        await expect(text(canvasElement)).toContain('January goal not confirmed')
+        await expect(canvasElement.querySelector('a[href$="?section=goal#chiefs"]')?.textContent).toContain('Review goal')
+    },
+}
