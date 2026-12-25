@@ -17,6 +17,7 @@ signs in as:
   other applicants, members and a former member are in _membership_review.py.
 - joiner: a pilot with a main and no corporation of ours, who can apply to
   one (_corporation_applying.py).
+- hoarder: a superuser with ships and items nobody uses (_idle_assets.py).
 - leader: a director of the member corporation and a chief of one tribe
   group, with no other right (_admin_leader.py).
 
@@ -88,9 +89,15 @@ from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
 from ._ship_orders import seed_ship_orders
+from ._sourcing import seed_sourcing
 from ._buyback import seed_buyback
-from ._admin_leader import seed_admin_leader
+from ._admin_leader import (
+    seed_admin_leader,
+    seed_ask_claude,
+    seed_assistant_requests,
+)
 from ._corporation_applying import seed_corporation_applying
+from ._idle_assets import seed_idle_assets
 from ._industry_order import (
     seed_order_with_fittings,
     seed_order_with_navy_ship,
@@ -101,6 +108,7 @@ from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
+from ._quiz_links import seed_quiz_links
 from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
@@ -338,7 +346,10 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)
+        seed_assistant_requests(member)
+        seed_ask_claude(admin)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
         seed_achievements(admin, member)
         seed_order_with_navy_ship(
@@ -349,9 +360,11 @@ class Command(BaseCommand):
             user_primary_character(admin), user_primary_character(member)
         )
         seed_ship_orders(member, fc)
+        seed_sourcing(admin, member, fc)
 
         seed_standings(admin, fc)
         seed_jump_planner(member, cyno_pilots=[fc, admin])
+        hoarder = seed_idle_assets(fc)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -369,6 +382,7 @@ class Command(BaseCommand):
                 ("joiner", joiner),
                 ("fitter", fitter),
                 ("scout", scout),
+                ("hoarder", hoarder),
                 ("leader", leader),
             )
         }
@@ -628,6 +642,12 @@ def seed_freight(admin_character_id):
         isk_per_m3=500,
         min_fee_millions=20,
     )
+    EveFreightRoute.objects.create(
+        origin_location=ends[1],
+        destination_location=ends[0],
+        isk_per_m3=450,
+        min_fee_millions=20,
+    )
     jita, amamake = (end.location_id for end in ends)
     now = timezone.now()
     corporation = EveCorporation.objects.get(corporation_id=23456)
@@ -773,7 +793,7 @@ def seed_market_restock(pilot: User):
     Eleven modules sell every week and run out within one: ten show, the last
     is folded. A twelfth is well stocked. Of the fits wanted on contract, one
     is up, two sold this month, and one didn't sell. The given pilot has a
-    seeding order on its way: an item and a fit.
+    seeding order on its way: an item and a fit. Assah is the deployment.
     """
     # pylint: disable=import-outside-toplevel
     from eveonline.models import EveLocation
@@ -782,6 +802,7 @@ def seed_market_restock(pilot: User):
         EveMarketContractExpectation,
         EveMarketFittingExpectation,
         EveMarketInferredSale,
+        EveMarketItemExpectation,
         EveMarketItemHistory,
         EveMarketItemOrder,
         EveMarketOrderBookSync,
@@ -790,7 +811,7 @@ def seed_market_restock(pilot: User):
     )
 
     now = timezone.now()
-    # As in production, one market: the site restocks that one.
+    # One home market: the site restocks that one.
     EveLocation.objects.update(market_active=False)
     location = EveLocation.objects.get(location_id=1035000000002)
     location.market_active = True
@@ -887,6 +908,42 @@ def seed_market_restock(pilot: User):
                         else None
                     ),
                 )
+
+    # Assah, the deployment only the alliance knows of: 2 of the 45 ships
+    # wanted are up, and a tenth of the charges.
+    deployment = EveLocation.objects.create(
+        location_id=60015176,
+        location_name="Assah VI - Paragon Fulfillment Center",
+        short_name="Assah",
+        solar_system_id=30000048,
+        solar_system_name="Assah",
+        region_id=10000001,
+        is_structure=False,
+        audience=EveLocation.AUDIENCE_ALLIANCE,
+        deployment_active=True,
+        market_active=True,
+    )
+    wanted = fit("Arty Maelstrom", 24694)
+    EveMarketContractExpectation.objects.create(
+        location=deployment, fitting=wanted, quantity=45
+    )
+    for number in (9_100_001, 9_100_002):
+        EveMarketContract.objects.create(
+            id=number,
+            status="outstanding",
+            title=wanted.name,
+            price=400_000_000,
+            issuer_external_id=1,
+            location=deployment,
+            fitting=wanted,
+            match_score=1,
+        )
+    EveMarketItemExpectation.objects.create(
+        location=deployment, item_id=41490, quantity=10_000
+    )
+    EveMarketItemOrder.objects.create(
+        location=deployment, item_id=41490, quantity=1000, price=900_000
+    )
 
     order = MarketSeedingOrder.objects.create(
         owner=pilot,
@@ -1072,6 +1129,9 @@ def seed_opened_fit(corp: EveCorporation) -> User:
         ship_id=ship_id,
         description="Flies behind the fleet and keeps its links running.",
         eft_format=fixture_eft("links_brutix_navy"),
+    )
+    fitting.set_tag_slugs(
+        ["fleet_composition", "small_gang", "command_bursts"]
     )
     for module, substitute in (
         ("Warp Disruptor II", "Warp Scrambler II"),

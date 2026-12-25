@@ -93,6 +93,7 @@ INSTALLED_APPS = [
     # Pilots leaving tracked corporations (#3198)
     "exits.apps.ExitsConfig",
     "achievements",
+    "idle_assets",
     # Live multi-system Faction Warfare campaigns
     "campaigns.apps.CampaignsConfig",
     # Battle reports at /brs (#3570)
@@ -276,6 +277,9 @@ DISCORD_CAMPAIGN_BOT_REDIRECT_URL = os.environ.get(
 # SDE sqlite for campaign area names; defaults to the newest
 # frontend/app/src/data/sde-*.sqlite.
 EVE_SDE_SQLITE_PATH = os.environ.get("EVE_SDE_SQLITE_PATH", "")
+# The jump planner's systems, gates, stations and ships, written by
+# ``manage.py export_star_map``.
+JUMP_STAR_MAP_PATH = BASE_DIR / "universe" / "fixtures" / "star_map.json"
 
 # Reverse proxies in front of the app that each append the address they saw
 # to X-Forwarded-For. Production runs one nginx hop (proxy/); set this to 0

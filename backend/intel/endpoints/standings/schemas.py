@@ -13,8 +13,25 @@ from app.limits import MAX_PASTE_CHARS
 GroupKind = Literal["alliance", "corporation"]
 Standing = Literal["friend", "frenemy", "developing", "enemy", "neutral"]
 Audience = Literal["alliance", "fleet_commanders", "diplomats"]
-RecordKind = Literal["structure", "staging", "ship_cache", "contact", "note"]
+RecordKind = Literal[
+    "structure", "staging", "ship_cache", "agreement", "contact", "note"
+]
+AgreementKind = Literal["non_aggression", "non_interference", "other"]
 Purpose = Literal["main", "capitals", "militia", "other"]
+
+Verdict = Literal["confirmed", "rejected"]
+RecommendationReason = Literal[
+    "drill_lost",
+    "drill_destroyed",
+    "skyhook_lost",
+    "offices_destroyed",
+    "deaths",
+    "new_ship",
+    "timer_owner",
+    "timer_defended",
+    "scan",
+    "holds",
+]
 
 
 class StandingGroupRef(Schema):
@@ -23,8 +40,17 @@ class StandingGroupRef(Schema):
     name: str
 
 
+class ListedAgreement(Schema):
+    agreement: AgreementKind
+    until: date | None
+
+
 class StandingGroup(StandingGroupRef):
     standing: Standing
+    talking_about: str = Field(description="Only while developing.")
+    agreements: list[ListedAgreement] = Field(
+        description="Those that hold now."
+    )
     stagings: list[str]
     structures: int
 
@@ -72,6 +98,14 @@ class RecordOut(Schema):
     purpose: str
     ships: list[ShipCount]
     text: str
+    agreement: str
+    blue: bool = Field(description="We agreed to be blue in EVE.")
+    until: date | None = Field(description="The last day it holds.")
+    ended_on: date | None = Field(description="None while it holds.")
+    agreed_with: str
+    groups: list[StandingGroupRef] = Field(
+        description="Every group in the agreement."
+    )
     character_id: int | None
     character_name: str
     role: str
@@ -110,14 +144,84 @@ class FliesWith(Schema):
     since: date | None
 
 
+class FightSystem(Schema):
+    system_id: int
+    name: str
+    kills: int
+
+
+class FightsIn(Schema):
+    days: int = Field(description="How many days the counts cover.")
+    systems: list[FightSystem]
+
+
+class RecommendationProof(Schema):
+    at: datetime
+    type_id: int
+    type_name: str
+    place: str
+    killmail_id: int | None
+    other_kind: str
+    other_id: int | None
+    other_name: str
+
+
+class Recommendation(Schema):
+    key: str
+    kind: Literal["structure", "staging", "ship_cache"]
+    reason: RecommendationReason
+    type_id: int | None
+    type_name: str
+    system_name: str
+    places: list[str]
+    count: int
+    pilots: int
+    days: int
+    name: str
+    who: str
+    proof: list[RecommendationProof]
+
+
+class DecidedRecommendation(Recommendation):
+    id: int
+    verdict: Verdict
+
+
+class Recommendations(Schema):
+    ready: bool = Field(description="Their kills were read at least once.")
+    items: list[Recommendation] = Field(description="Surest first.")
+    decided: list[DecidedRecommendation] = Field(
+        description="Decided in the last day, which can be undone."
+    )
+
+
+class RecommendationRequest(Schema):
+    key: str = Field(max_length=200)
+    verdict: Verdict
+
+
+class BlueWarning(Schema):
+    state: Literal["not_blue", "still_blue"]
+    ended_on: date | None
+
+
 class GroupPageResponse(StandingGroupRef):
     standing: Standing | None
+    talking_about: str = Field(description="Only while developing.")
     can_edit: bool
     reading: bool = Field(description="Its kills are being read for now.")
     main_alliance: str
+    blue_warning: BlueWarning | None = Field(
+        description="Our contacts in EVE disagree with an agreement. "
+        "None for pilots who can't change it."
+    )
     records: list[RecordOut]
     structures: list[KnownStructure]
     flies_with: list[FliesWith]
+    fights_in: FightsIn | None
+    recommendations: Recommendations | None = Field(
+        description="None for pilots who can't decide on them."
+    )
 
 
 class StandingRequest(Schema):
@@ -127,6 +231,18 @@ class StandingRequest(Schema):
         max_length=128,
         description="Exact name; empty for none, left out to keep it.",
     )
+    talking_about: str | None = Field(
+        default=None,
+        max_length=80,
+        description="What we talk about with a developing group. Everyone "
+        "in the alliance reads it. Left out to keep it; any other standing "
+        "clears it.",
+    )
+
+
+class GroupRef(Schema):
+    kind: GroupKind
+    id: int
 
 
 class RecordFields(Schema):
@@ -137,6 +253,15 @@ class RecordFields(Schema):
     purpose: Purpose | None = None
     ships: str = Field(default="", max_length=MAX_PASTE_CHARS)
     text: str = Field(default="", max_length=4000)
+    agreement: AgreementKind | None = None
+    blue: bool | None = None
+    until: date | None = None
+    agreed_with: str = Field(default="", max_length=100)
+    groups: list[GroupRef] | None = Field(
+        default=None,
+        max_length=20,
+        description="Every group in the agreement; left out to keep them.",
+    )
     pilot: str = Field(default="", max_length=64)
     role: str = Field(default="", max_length=100)
     discord_name: str = Field(default="", max_length=100)

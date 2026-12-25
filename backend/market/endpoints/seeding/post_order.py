@@ -41,7 +41,7 @@ def post_seeding_order(request, payload: SaveSeedingOrderRequest):
     if denied:
         return denied
     order_id = save_seeding_order(
-        seeding_location_or_404(payload.market),
+        seeding_location_or_404(payload.market, request.user),
         request.user,
         [line.dict() for line in payload.lines],
         payload.haul,

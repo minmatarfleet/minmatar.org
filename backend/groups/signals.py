@@ -17,7 +17,7 @@ from groups.models import (
     UserCommunityStatusHistory,
 )
 from tribes.helpers.offboarding import (
-    offboard_tribe_memberships_without_feature,
+    offboard_from_tribes,
 )
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ def _offboard_tribe_memberships_after_commit(user_id: int) -> None:
         user = User.objects.filter(pk=user_id).first()
         if user is None:
             return
-        offboard_tribe_memberships_without_feature(user)
+        offboard_from_tribes(user)
 
     transaction.on_commit(_run)
 

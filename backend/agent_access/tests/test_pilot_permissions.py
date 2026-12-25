@@ -7,7 +7,10 @@ missing from the matrix fails the build, so nobody can add a tool without
 deciding who gets it.
 """
 
+from datetime import timedelta
+
 from django.contrib.auth.models import Group
+from django.utils import timezone
 
 from agent_access import pilot
 from agent_access.models import (
@@ -59,6 +62,7 @@ PROPOSER_TOOLS = DOCTRINE_READ_TOOLS | frozenset(
         "propose_module_substitution",
         "propose_doctrine",
         "propose_doctrine_change",
+        "propose_retirement",
         "withdraw_proposal",
     }
 )
@@ -72,13 +76,33 @@ REVIEWER_TOOLS = DOCTRINE_READ_TOOLS | {
 AREA_TOOLS = frozenset(
     {
         "get_rules",
+        "list_requests",
+        "send_request",
+        "withdraw_request",
+        "apply_to_tribe",
+        "apply_to_corporation",
+        "volunteer_as_chief",
+        "leave_or_remove_member",
         "answer_fleet",
         "plan_training",
+        "change_my_characters",
+        "claim_srp",
         "act_on_task",
         "change_my_preferences",
         "list_fleets",
         "get_fleet",
         "list_battle_reports",
+        "make_battle_report",
+        "analyze_combat_log",
+        # Every alliance pilot may schedule a fleet on the site
+        # (fleets.create). Pilots who may not: test_fleet_tools.WhoTest.
+        "schedule_fleet",
+        "set_fleet_ships",
+        "sort_fleet_fights",
+        "change_fleet_commanders",
+        "send_fleet_ping",
+        "write_fleet_report",
+        "cancel_fleet",
         "get_my_characters",
         "check_readiness",
         "list_doctrines",
@@ -97,39 +121,218 @@ AREA_TOOLS = frozenset(
         "get_lp",
         "list_structures",
         "list_timers",
+        # Every pilot who sees structures and intel on the site.
+        "add_timer",
+        "report_structure",
+        "suggest_location",
+        "share_intel",
         # intel.view is the alliance's by default.
         "get_intel",
+        # intel.standings is too.
+        "get_affiliations",
         "get_campaign",
+        # Every pilot of the Alliance, in campaigns they joined.
+        "join_campaign",
+        "report_campaign_system",
+        "start_gang",
         "get_learning",
         "find_a_mentor",
+        "book_a_class",
+        # Asking to become a mentor is for everyone too.
+        "teach_a_class",
+        "open_help_ticket",
+        # posts.create is the alliance's.
+        "write_site_post",
         "get_my_tasks",
         "search_site",
+        "take_industry_work",
+        "save_build_plan",
+        "change_market_order",
+        "order_from_buyback",
+        "order_lp",
+        "ask_a_refiner",
     }
 )
-GROUP_CHIEF_TOOLS = frozenset({"list_group_applicants"})
-TEAM_LEADER_TOOLS = frozenset({"list_team_tasks"})
+GROUP_CHIEF_TOOLS = frozenset(
+    {
+        "list_group_applicants",
+        "decide_tribe_application",
+        "invite_to_group",
+        "change_group_rank",
+        "change_group_requirement",
+        "change_group_page",
+        "change_group_event",
+    }
+)
+# tribes.structure.manage, and tribes.configure.
+STRUCTURE_TOOLS = frozenset({"change_tribe_chief"})
+TRIBE_RULES_TOOLS = frozenset({"change_group_rules"})
+# Superusers only (test_tribe_tools).
+SUPERUSER_TOOLS = frozenset({"set_group_channel"})
+RECRUITER_TOOLS = frozenset({"decline_corporation_application"})
+TRIAL_TOOLS = frozenset({"promote_trial_member"})
+CORP_CHANGE_TOOLS = (
+    RECRUITER_TOOLS
+    | TRIAL_TOOLS
+    | frozenset(
+        {
+            "change_pilot_leave",
+            "make_alumni",
+            "refresh_corporation",
+            "change_corporation_page",
+            "change_corporation_requirement",
+            "change_corporation_reddit_post",
+        }
+    )
+)
+CEO_TOOLS = CORP_CHANGE_TOOLS | {"answer_departures"}
+# recruitment.scout is staff's.
+SCOUT_TOOLS = frozenset({"track_scout_reply"})
+TEAM_LEADER_TOOLS = frozenset({"list_team_tasks", "give_task", "run_project"})
+# Whoever opens a settings screen: each section asks the screen's own
+# endpoint (test_content_tools).
+SETTINGS_TOOLS = frozenset({"find_settings", "get_settings"})
+LEARNING_MANAGER_TOOLS = frozenset(
+    {
+        "change_class",
+        "decide_mentor",
+        "change_guide",
+        "change_certificate",
+        "change_certificate_award",
+    }
+)
+# Content staff, survey managers, task admins and superusers.
+CONTENT_STAFF_TOOLS = frozenset(
+    {
+        "change_post_tag",
+        "change_creator_item",
+        "change_help_category",
+        "change_task_rule",
+        "change_survey",
+        "message_pilots_to_reconnect",
+    }
+)
 SURVEY_TOOLS = frozenset({"get_survey_results"})
+# Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).
+AFFILIATION_TOOLS = frozenset(
+    {"change_standing", "save_group_record", "set_main_alliance"}
+)
+# Freighters chiefs, and staff who set SRP amounts.
+FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})
+SRP_AMOUNT_TOOLS = frozenset({"change_srp_amount"})
+# Readiness members (test_character_tools).
+SKILLSET_TOOLS = frozenset({"change_skillset"})
+# The Market group (test_market_tools).
+MARKET_TOOLS = frozenset({"change_market_tracking"})
+# The Mining group, the Loyalty Points group and Supply's industry chiefs
+# (test_trade_setting_tools).
+TRADE_TOOLS = frozenset(
+    {
+        "change_buyback",
+        "change_lp_price",
+        "change_product_strategy",
+        "change_delivery_location",
+    }
+)
+# Supply's chiefs and the Market group; whoever has an order may cancel it
+# (test_order_tools).
+ORDER_TOOLS = frozenset({"place_industry_order", "cancel_industry_order"})
+# Fleet Commanders (test_fleet_request_tools).
+FEED_TOOLS = frozenset({"change_fleet_feed"})
+
+# Freighters chiefs (test_location_tools).
+PLACE_TOOLS = frozenset({"decide_location", "change_location"})
+# Recon, Fleet Commanders and the intel team (test_intel_tools).
+INTEL_TOOLS = frozenset({"work_intel_task", "change_intel_records"})
+# Fleet Commanders (test_structure_tools).
+TIMER_TOOLS = frozenset({"change_timer"})
+# Who runs campaigns (test_campaign_tools).
+CAMPAIGN_TOOLS = frozenset(
+    {
+        "change_campaign_details",
+        "change_campaign_plan",
+        "write_commander_order",
+        "publish_commander_order",
+        "change_campaign_people",
+        "change_campaign_status",
+    }
+)
 
 # Role -> what the areas add to PERMISSIONS when every one is on.
 AREA_PERMISSIONS = {
     "member": AREA_TOOLS,
-    "recruiter": AREA_TOOLS,
-    "people_team": AREA_TOOLS,
+    "recruiter": AREA_TOOLS | RECRUITER_TOOLS,
+    "people_team": AREA_TOOLS | STRUCTURE_TOOLS | TRIAL_TOOLS,
     "outside_ceo": AREA_TOOLS,
-    "director": AREA_TOOLS | TEAM_LEADER_TOOLS,
-    "ceo": AREA_TOOLS | TEAM_LEADER_TOOLS,
-    "executor": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "director": AREA_TOOLS | TEAM_LEADER_TOOLS | CORP_CHANGE_TOOLS,
+    "ceo": AREA_TOOLS | TEAM_LEADER_TOOLS | CEO_TOOLS,
+    "executor": AREA_TOOLS | TEAM_LEADER_TOOLS | CEO_TOOLS,
     "readiness_chief": AREA_TOOLS | TEAM_LEADER_TOOLS | GROUP_CHIEF_TOOLS,
     # Has the Doctrines manage screen.
-    "readiness_member": AREA_TOOLS | TEAM_LEADER_TOOLS,
+    "readiness_member": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | SETTINGS_TOOLS
+    | SKILLSET_TOOLS,
+    "freighters_chief": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | GROUP_CHIEF_TOOLS
+    | FREIGHT_CHIEF_TOOLS
+    | SETTINGS_TOOLS
+    | PLACE_TOOLS,
+    # Can't change a freight price on the site either.
+    "freighters_member": AREA_TOOLS,
+    "srp_manager": AREA_TOOLS
+    | TEAM_LEADER_TOOLS
+    | SRP_AMOUNT_TOOLS
+    | SETTINGS_TOOLS,
     "superuser": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
-    | SURVEY_TOOLS,
+    | STRUCTURE_TOOLS
+    | TRIBE_RULES_TOOLS
+    | CEO_TOOLS
+    | SCOUT_TOOLS
+    | SURVEY_TOOLS
+    | AFFILIATION_TOOLS
+    | FREIGHT_CHIEF_TOOLS
+    | SRP_AMOUNT_TOOLS
+    | SKILLSET_TOOLS
+    | MARKET_TOOLS
+    | TRADE_TOOLS
+    | ORDER_TOOLS
+    | SETTINGS_TOOLS
+    | LEARNING_MANAGER_TOOLS
+    | CONTENT_STAFF_TOOLS
+    | FEED_TOOLS
+    | PLACE_TOOLS
+    | INTEL_TOOLS
+    | TIMER_TOOLS
+    | CAMPAIGN_TOOLS
+    | SUPERUSER_TOOLS,
     "superuser_admin": AREA_TOOLS
     | TEAM_LEADER_TOOLS
     | GROUP_CHIEF_TOOLS
-    | SURVEY_TOOLS,
+    | STRUCTURE_TOOLS
+    | TRIBE_RULES_TOOLS
+    | CEO_TOOLS
+    | SCOUT_TOOLS
+    | SURVEY_TOOLS
+    | AFFILIATION_TOOLS
+    | FREIGHT_CHIEF_TOOLS
+    | SRP_AMOUNT_TOOLS
+    | SKILLSET_TOOLS
+    | MARKET_TOOLS
+    | TRADE_TOOLS
+    | ORDER_TOOLS
+    | SETTINGS_TOOLS
+    | LEARNING_MANAGER_TOOLS
+    | CONTENT_STAFF_TOOLS
+    | FEED_TOOLS
+    | PLACE_TOOLS
+    | INTEL_TOOLS
+    | TIMER_TOOLS
+    | CAMPAIGN_TOOLS
+    | SUPERUSER_TOOLS,
 }
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
@@ -144,6 +347,9 @@ PERMISSIONS = {
     "executor": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
     "readiness_chief": MEMBER_TOOLS | REVIEWER_TOOLS,
     "readiness_member": MEMBER_TOOLS | PROPOSER_TOOLS,
+    "freighters_chief": MEMBER_TOOLS,
+    "freighters_member": MEMBER_TOOLS,
+    "srp_manager": MEMBER_TOOLS,
     "superuser": MEMBER_TOOLS
     | CORP_LEADER_TOOLS
     | EXECUTOR_TOOLS
@@ -175,6 +381,10 @@ class PermissionMatrixTest(PilotTestCase):
         readiness_chief = self.member("readiness_chief")
         readiness_member = self.member("readiness_member")
         self.readiness_tribe(chief=readiness_chief, members=[readiness_member])
+        freighters_chief = self.member("freighters_chief")
+        freighters_member = self.member("freighters_member")
+        self.freighters(chief=freighters_chief, members=[freighters_member])
+        srp_manager = self.srp_manager()
         return {
             "member": (self.member(), "pilot"),
             "recruiter": (recruiter, "pilot"),
@@ -185,6 +395,9 @@ class PermissionMatrixTest(PilotTestCase):
             "executor": (executor, "pilot"),
             "readiness_chief": (readiness_chief, "pilot"),
             "readiness_member": (readiness_member, "pilot"),
+            "freighters_chief": (freighters_chief, "pilot"),
+            "freighters_member": (freighters_member, "pilot"),
+            "srp_manager": (srp_manager, "pilot"),
             "superuser": (self.superuser(), "pilot"),
             "superuser_admin": (self.superuser("admin2"), "pilot admin"),
         }
@@ -290,6 +503,30 @@ class CallRulesTest(PilotTestCase):
         reply = self.call_tool(token, "whoami").json()["result"]
         self.assertTrue(reply["isError"])
         self.assertIn("Rate limit", reply["content"][0]["text"])
+
+    def test_calls_turned_away_by_the_rate_limit_do_not_count(self):
+        AgentPilotSettings.objects.filter(pk=1).update(
+            calls_per_minute=2, calls_per_day=3
+        )
+        user = self.member()
+        token = self.sign_in(user)["access_token"]
+
+        def whoami():
+            result = self.call_tool(token, "whoami").json()["result"]
+            return result["content"][0]["text"] if result["isError"] else ""
+
+        def a_minute_passes(calls):
+            calls.update(created_at=timezone.now() - timedelta(minutes=2))
+
+        self.assertEqual([whoami(), whoami()], ["", ""])
+        for _ in range(4):  # the app retries
+            self.assertEqual(whoami(), pilot.MINUTE_LIMIT)
+        # The two that ran are a minute old; the retries are not.
+        a_minute_passes(AgentPilotCall.objects.filter(user=user, ok=True))
+        self.assertEqual(whoami(), "")
+        # Three ran today, and that is the day's limit still.
+        a_minute_passes(AgentPilotCall.objects.filter(user=user, ok=True))
+        self.assertEqual(whoami(), pilot.DAY_LIMIT)
 
     def test_admin_tool_runs_under_the_sign_in_key(self):
         token = self.sign_in(self.superuser(), scope="pilot admin")[

@@ -1,0 +1,36 @@
+---
+/** An Assets tab again, after it failed to load. GET ?tab=mine, corporation or alliance, with what the page's address picks; the API decides who may read it. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { assets_tab, load_assets, partial_params, read_assets_query, type AssetsPageData } from '@helpers/assets_overview'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const query = read_assets_query(assets_tab(params.get('tab')), params)
+let assets: AssetsPageData | null = null
+let fetching_error: Error | null = null
+try {
+    assets = await load_assets(auth_token, query)
+} catch (error) {
+    fetching_error = error as Error
+}
+const delay = parseInt(params.get('delay') ?? '0') || 0
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AssetsTab from '@components/blocks/idle_assets/AssetsTab.astro'
+---
+
+{assets && <AssetsTab assets={assets} />}
+{fetching_error &&
+    <div id="assets">
+        <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_component/')}?${partial_params(query)}`, error: fetching_error, delay, target: '#assets' }} />
+    </div>
+}

@@ -7,7 +7,7 @@ import json
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group, Permission, User
 from django.core.cache import cache
 from django.db.models import signals
 import factory
@@ -172,6 +172,40 @@ class PilotTestCase(TestCase):
         SyncCommand().handle()
         clear_feature_cache()
         return group
+
+    def freighters(self, chief=None, members=()):
+        """Supply's Freighters, whose chiefs set and approve prices."""
+        # pylint: disable-next=import-outside-toplevel
+        from tribes.models import (
+            Tribe,
+            TribeGroup,
+            TribeGroupChief,
+            TribeGroupMembership,
+        )
+
+        tribe = Tribe.objects.create(name="Supply", slug="supply")
+        group = TribeGroup.objects.create(
+            tribe=tribe, name="Freighters", code="supply.freighters"
+        )
+        if chief is not None:
+            TribeGroupChief.objects.create(tribe_group=group, user=chief)
+        for user in members:
+            TribeGroupMembership.objects.create(
+                user=user,
+                tribe_group=group,
+                status=TribeGroupMembership.STATUS_ACTIVE,
+            )
+        SyncCommand().handle()
+        clear_feature_cache()
+        return group
+
+    def srp_manager(self, username="srp_manager") -> User:
+        user = self.member(username)
+        user.user_permissions.add(
+            Permission.objects.get(codename="change_shipreimbursementprogram")
+        )
+        clear_feature_cache()
+        return user
 
     def set_status(self, user, status):
         UserCommunityStatus.objects.update_or_create(

@@ -125,6 +125,18 @@ describe('seeding rows', () => {
         expect(fit_row(fit({ listed: 2, missing: false })).states).toEqual(['on_contract'])
     })
 
+    it('shows an amount wanted only when it is more than one', () => {
+        expect(item_row(item({ wanted: 30000 })).wanted).toBe(30000)
+        expect(item_row(item({ wanted: null })).wanted).toBeNull()
+        expect(fit_row(fit({ wanted: 45 })).wanted).toBe(45)
+        expect(fit_row(fit({ wanted: 1 })).wanted).toBeNull()
+        // An amount someone set shows even when none sold.
+        expect(fit_row(fit({ sold_30d: 0, wanted: 45 })).folded).toBe(false)
+        expect(fit_row(fit({ sold_30d: 0, wanted: 1 })).folded).toBe(true)
+        expect(item_row(item({ loses_isk: true, wanted: 30000 })).folded).toBe(false)
+        expect(item_row(item({ loses_isk: true, wanted: 1 })).folded).toBe(true)
+    })
+
     it('adds up what pilots bring', () => {
         const [row] = rows_with_orders([item_row(item())], [order(), order({ character_id: 10, character_name: 'Other' })], 'basic')
         expect(row.on_the_way).toEqual({
@@ -148,8 +160,9 @@ describe('seeding rows', () => {
         expect(ids('fits')).toEqual([2, 3])
     })
 
-    it('never names the staging market', () => {
-        expect(market_name(t, { key: 'staging', name: 'Secret', tracked: false })).not.toContain('Secret')
-        expect(market_name(t, { key: 'home', name: 'Amamake', tracked: true })).toBe('Amamake')
+    it('names a market by its system, and says what it is when there is none', () => {
+        expect(market_name(t, { key: 'staging', name: 'Assah', tracked: true })).toBe('Assah')
+        expect(market_name(t, { key: 'staging', name: '', tracked: true })).toBe('Deployment')
+        expect(market_name(t, { key: 'home', name: '', tracked: true })).toBe('Amamake')
     })
 })

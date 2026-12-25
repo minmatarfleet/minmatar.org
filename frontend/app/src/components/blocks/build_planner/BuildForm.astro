@@ -1,8 +1,8 @@
 ---
 /**
  * The items and every choice about them. The steppers go in the slot and use
- * its Alpine scope (`items`, `fmt`, `change(index, amount)`); the tabs under it
- * put their radios and fields in with `form={BUILD_FORM_ID}`.
+ * its Alpine scope (`items`, `fmt`, `change(index, amount)`); where it sells
+ * (`BuildSell`) and the tabs under it put their radios and fields in with `form={BUILD_FORM_ID}`.
  */
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
@@ -32,7 +32,7 @@ const picks = choice.items.map((pick, index) => ({
     class:list={['[ build-form ]', Astro.props.class]}
     action={translatePath(BUILD_PLANNER_PATH)}
     hx-get={translatePath('/partials/build_profit_component/')}
-    hx-trigger={`submit, amount delay:400ms, change from:#${BUILD_PROFIT_ID} target:input[form=${BUILD_FORM_ID}]`}
+    hx-trigger={`submit, amount delay:400ms, change from:#${BUILD_PROFIT_ID} target:input[form=${BUILD_FORM_ID}], change from:closest .build-header target:[data-build-choice]`}
     hx-target={`#${BUILD_PROFIT_ID}`}
     hx-sync="this:replace"
     hx-indicator=".loader"

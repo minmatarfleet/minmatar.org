@@ -5,6 +5,8 @@ Tasks:
 - create_tribe_membership_reminders: Discord reminders for pending memberships.
 - remove_tribe_members_without_permission: Removes members lacking base permission.
 - ensure_tribe_chiefs_have_group_memberships: Active membership for each tribe chief.
+- ensure_tribe_discord_roles: A Discord role for each tribe and group, held by
+  every active member.
 - warm_tribe_group_showcases: Rebuild cached group Activity tabs.
 - refresh_tribe_group_showcase: Rebuild one group's Activity tab (cache miss).
 - warm_tribe_about_pages / refresh_tribe_about_page: Rebuild tribe About pages
@@ -34,12 +36,11 @@ from notifications.types.tribes import (
 from tribes.helpers.chief_membership import (
     ensure_tribe_chiefs_have_group_memberships as _ensure_chief_memberships,
 )
-from tribes.helpers.offboarding import (
-    offboard_tribe_memberships_without_feature,
-)
+from tribes.helpers.offboarding import offboard_from_tribes, users_to_check
 from tribes.helpers.tribe_auth_groups import (
     remove_tribe_auth_groups_for_inactive_membership,
 )
+from tribes.helpers.ensure_roles import ensure_tribe_roles
 from tribes.helpers.external_guild import (
     on_membership_became_active,
     on_membership_became_inactive,
@@ -161,29 +162,25 @@ def ensure_tribe_chiefs_have_group_memberships():
     _ensure_chief_memberships()
 
 
+@app.task(expires=60 * 60, exclusive=60 * 60)
+def ensure_tribe_discord_roles():
+    """Hourly: make missing tribe and group roles and give them to members."""
+    return ensure_tribe_roles()
+
+
 @app.task()
 def remove_tribe_members_without_permission():
     """
     Remove users from TribeGroups they no longer qualify to apply to
-    (e.g. affiliation change or left the alliance).
+    (e.g. affiliation change or left the alliance), and empty the chief
+    seats of anyone who can no longer join what they lead.
 
     Also fixes stale auth.Group links for inactive memberships.
     """
-    user_ids = (
-        TribeGroupMembership.objects.filter(
-            status__in=(
-                TribeGroupMembership.STATUS_ACTIVE,
-                TribeGroupMembership.STATUS_PENDING,
-            )
-        )
-        .values_list("user_id", flat=True)
-        .distinct()
-    )
-
-    for user_id in user_ids:
+    for user_id in users_to_check():
         try:
             user = User.objects.get(pk=user_id)
-            offboard_tribe_memberships_without_feature(user)
+            offboard_from_tribes(user)
         except Exception as exc:  # pylint: disable=broad-except
             logger.error(
                 "Error offboarding tribe memberships for user %s: %s",

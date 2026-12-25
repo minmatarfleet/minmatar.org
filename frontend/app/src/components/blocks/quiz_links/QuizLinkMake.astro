@@ -1,0 +1,13 @@
+---
+/** "Make a link" and its dialog. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import QuizLinkForm from '@components/blocks/quiz_links/QuizLinkForm.astro'
+---
+
+<DialogButton variant="primary" size="sm" max_width="40rem" non_centered={false}>
+    {t('quiz_links.make')}
+    <QuizLinkForm slot="dialog" />
+</DialogButton>

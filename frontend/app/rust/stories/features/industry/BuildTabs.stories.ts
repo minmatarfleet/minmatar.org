@@ -104,7 +104,7 @@ export const StockSettings = {
 
 /** Settings changed: their number shows. This item has a blueprint of its own to set. */
 export const Settings = {
-    args: { profit: build_loss, settings: { ...DEFAULT_BUILD_SETTINGS, freight: false, max_job_hours: 48 } },
+    args: { profit: build_loss, settings: { ...DEFAULT_BUILD_SETTINGS, jita_percent: 5, max_job_hours: 48 } },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByRole('button', { name: 'Settings (2)' })).toBeVisible()
     },

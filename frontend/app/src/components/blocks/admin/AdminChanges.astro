@@ -1,0 +1,255 @@
+---
+/**
+ * Admin's Changes: every settings change this person may see, by day, with
+ * who made it, the old and new value, and Undo. On a phone a row shows what
+ * changed, and opens for who, when and Undo.
+ *
+ * "Show more" swaps itself for the next page of the same list.
+ */
+import type { ManageChange } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    changes:        ManageChange[];
+    /** Where "Show more" starts; none when this is the last page. */
+    next_before?:   number | null;
+    /** The EVE day the page before this one ended on, so its heading isn't repeated. */
+    after_day?:     string;
+}
+
+const { changes, next_before, after_day } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { change_by, change_text, changes_by_day } from '@helpers/admin_changes'
+import { eve_clock } from '@helpers/date'
+import { get_player_icon } from '@helpers/eve_image'
+
+import AdminChangeUndo from '@components/blocks/admin/AdminChangeUndo.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+const days = changes_by_day(changes, t, lang)
+const last_day = days.at(-1)?.day ?? ''
+---
+
+{changes.length === 0 && !after_day &&
+    <EmptyState title={t('admin.changes_empty')} hint={t('admin.changes_empty_hint')} />
+}
+{days.map(({ day, label, changes: rows }) =>
+    <section class="[ admin-changes ]">
+        {day !== after_day && <h3 class="[ admin-changes__day ]">{label}</h3>}
+        <ul role="list" class="[ admin-changes__list ]" aria-label={label}>
+            {rows.map((change) => {
+                const { what, lines } = change_text(change, t, lang)
+                return (
+                    <li class="[ admin-change ]" x-data="{ open: false }" x-bind:class="open && 'is-open'" data-change={change.id}>
+                        <StylessButton type="button" class="[ admin-change__toggle ]" x-on:click="open = !open" x-bind:aria-expanded="open" aria-label={what}>
+                            <CaretIcon aria-hidden="true" />
+                        </StylessButton>
+                        <span class="[ admin-change__portrait ]">
+                            {change.character_id && <img src={get_player_icon(change.character_id, 64)} width="36" height="36" alt="" loading="lazy" />}
+                        </span>
+                        <span class="[ admin-change__what ]">{what}</span>
+                        <span class="[ admin-change__who ]">{change_by(change, t)}</span>
+                        <span class="[ admin-change__value ]">{lines.map((line) => <span>{line}</span>)}</span>
+                        <time class="[ admin-change__time ]" datetime={change.created_at}>{eve_clock(change.created_at)}</time>
+                        <span class="[ admin-change__undo ]" role="status">
+                            <AdminChangeUndo change_id={change.id} what={what} can_undo={change.can_undo} undone={change.undone} />
+                        </span>
+                    </li>
+                )
+            })}
+        </ul>
+    </section>
+)}
+{next_before &&
+    <div class="[ admin-changes__more ]">
+        <Button
+            href={translatePath(`/admin/changes/?before=${next_before}`)}
+            size="sm"
+            variant="tertiary"
+            hx-get={translatePath(`/partials/admin_changes_component/?before=${next_before}&after_day=${last_day}`)}
+            hx-target="closest .admin-changes__more"
+            hx-swap="outerHTML"
+        >{t('admin.changes_more')}</Button>
+    </div>
+}
+
+<style lang="scss">
+    .admin-changes__day {
+        margin-block-end: var(--space-2xs);
+        color: var(--fleet-yellow);
+        font-family: var(--default-font);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-transform: none;
+    }
+
+    .admin-changes__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .admin-change {
+        display: grid;
+        grid-template:
+            "portrait what value time undo"
+            "portrait who  value time undo"
+            / 2.25rem minmax(0, 1fr) minmax(0, 14rem) 2.75rem 7rem;
+        column-gap: var(--space-xs);
+        align-items: center;
+        padding-block: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color);
+        font-size: var(--step--1);
+    }
+
+    .admin-change :global(.admin-change__toggle) {
+        display: none;
+    }
+
+    .admin-change__portrait {
+        grid-area: portrait;
+        width: 2.25rem;
+        height: 2.25rem;
+        background-color: var(--border-color);
+    }
+
+    .admin-change__what {
+        grid-area: what;
+        align-self: end;
+        color: var(--highlight);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-change__who {
+        grid-area: who;
+        align-self: start;
+        color: var(--fleet-yellow);
+        font-size: var(--step--2);
+    }
+
+    .admin-change__value {
+        grid-area: value;
+        display: flex;
+        flex-direction: column;
+        color: var(--foreground);
+        overflow-wrap: anywhere;
+    }
+
+    .admin-change__time {
+        grid-area: time;
+        color: var(--fleet-yellow);
+        font-size: var(--step--2);
+    }
+
+    .admin-change__undo {
+        grid-area: undo;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: end;
+        gap: var(--space-2xs);
+        min-height: 2.25rem;
+    }
+
+    .admin-change__undo :global(.admin-change__undone) {
+        color: var(--faded);
+    }
+
+    .admin-change__undo :global(.admin-change__error) {
+        color: var(--highlight);
+        font-size: var(--step--2);
+        text-align: end;
+
+        @media screen and (max-width: 890px) {
+            text-align: start;
+        }
+    }
+
+    /* A phone shows what changed. A tap anywhere on that opens the row for the rest. */
+    @media screen and (max-width: 890px) {
+        .admin-change {
+            position: relative;
+            grid-template:
+                "caret what     what"
+                "caret value    value"
+                ".     portrait who"
+                ".     undo     undo"
+                / 0.75rem 2.25rem minmax(0, 1fr);
+            min-height: 3.25rem;
+        }
+
+        .admin-change :global(.admin-change__toggle) {
+            grid-area: caret;
+            display: flex;
+            align-items: center;
+            align-self: stretch;
+            min-height: 2.75rem;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--fleet-yellow);
+            cursor: pointer;
+
+            &::after {
+                content: '';
+                position: absolute;
+                inset-inline: 0;
+                inset-block-start: 0;
+                height: 3.25rem;
+            }
+
+            :global(svg) {
+                width: 0.75rem;
+                rotate: -90deg;
+                transition: rotate var(--fast-transition);
+            }
+        }
+
+        .admin-change__value {
+            color: var(--fleet-yellow);
+            font-size: var(--step--2);
+        }
+
+        .admin-change__portrait,
+        .admin-change__who,
+        .admin-change__time,
+        .admin-change__undo {
+            display: none;
+        }
+
+        .admin-change.is-open {
+            :global(.admin-change__toggle svg) {
+                rotate: 0deg;
+            }
+
+            .admin-change__portrait {
+                display: block;
+                margin-block: var(--space-2xs);
+            }
+
+            .admin-change__who {
+                display: block;
+                align-self: center;
+                padding-inline-end: 3rem;
+            }
+
+            .admin-change__time {
+                display: block;
+                grid-area: who;
+                justify-self: end;
+            }
+
+            .admin-change__undo {
+                display: flex;
+                justify-content: start;
+                min-height: 0;
+            }
+        }
+    }
+</style>

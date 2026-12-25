@@ -143,10 +143,13 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('freight.change_evefreightroute'),
     // New gate (#3371): legacy mode also reads the feature (or_feature).
     'freight.contracts.view_all': (is_superuser) => is_superuser,
-    // New gate (#3883): only the Ships Testers group; legacy mode also reads the feature (or_feature).
+    // New gate (#3883): only pilots whose character was added; legacy mode also reads the feature (or_feature).
     'freight.ships': (is_superuser) => is_superuser,
-    // New gate (#3882): only the Ship Orders Testers group; legacy mode also reads the feature (or_feature).
+    // New gate (#3882): only pilots whose character was added; legacy mode also reads the feature (or_feature).
     'market.ship_orders': (is_superuser) => is_superuser,
+    // New gate (#3880): superusers until a group is wired; legacy mode also reads the feature (or_feature).
+    'idle_assets.view': (is_superuser) => is_superuser,
+    'idle_assets.export': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
     // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.
@@ -195,6 +198,9 @@ describe('gates manifest', () => {
 
         expect(can(context({ features: ['market.ship_orders'] }), 'market.ship_orders')).toBe(true)
         expect(can(context({}), 'market.ship_orders')).toBe(false)
+
+        expect(can(context({ features: ['idle_assets.view'] }), 'idle_assets.view')).toBe(true)
+        expect(can(context({}), 'idle_assets.view')).toBe(false)
 
         const member = context({ features: ['market.fitting_buy_orders.create'] })
         expect(can(member, 'market.fitting_buy_orders.create')).toBe(true)

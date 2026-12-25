@@ -14,13 +14,14 @@ from market.helpers.inferred_sales import (
 )
 from market.helpers.order_book_sync import (
     apply_order_book_snapshot,
-    sync_structure_order_book_for_location,
+    sync_order_book_for_location,
 )
 from market.models import (
     EveMarketInferredSale,
     EveMarketItemOrder,
     EveMarketOrderBookSync,
 )
+from market.tasks import fetch_structure_sell_orders
 
 
 def _sell(
@@ -309,6 +310,7 @@ class OrderBookSyncKeepsHistoryTestCase(TestCase):
             solar_system_id=1,
             solar_system_name="Amamake",
             market_active=True,
+            is_structure=True,
         )
         self.item = _make_eve_type(34, "Tritanium")
 
@@ -334,12 +336,98 @@ class OrderBookSyncKeepsHistoryTestCase(TestCase):
             "market.helpers.order_book_sync.apply_order_book_snapshot",
             return_value=(0, 0),
         ):
-            result = sync_structure_order_book_for_location(
-                1, self.location.location_id
-            )
+            result = sync_order_book_for_location(1, self.location.location_id)
 
         self.assertEqual(result, (0, 0))
         self.assertEqual(
             set(EveMarketInferredSale.objects.values_list("id", flat=True)),
             {imported.id, live.id, recent.id},
         )
+
+
+class StationOrderBookTestCase(TestCase):
+    """An NPC station has no order book of its own: it comes out of the
+    region's."""
+
+    PAGES = "market.helpers.order_book_sync.get_region_market_orders_pages"
+
+    def setUp(self):
+        super().setUp()
+        self.location = EveLocation.objects.create(
+            location_id=60015176,
+            location_name="Assah VI",
+            short_name="Assah",
+            solar_system_id=1,
+            solar_system_name="Assah",
+            region_id=10000001,
+            is_structure=False,
+            market_active=True,
+        )
+        _make_eve_type(34, "Tritanium")
+
+    def _order(self, order_id, location_id=60015176):
+        return {
+            "order_id": order_id,
+            "type_id": 34,
+            "location_id": location_id,
+            "price": 5.0,
+            "volume_remain": 10,
+            "is_buy_order": False,
+            "issued": "2026-12-20T00:00:00Z",
+            "duration": 90,
+        }
+
+    def _sync(self, pages):
+        with patch(self.PAGES, return_value=iter(pages)) as fetch, patch(
+            "market.helpers.order_book_sync.get_prices_by_type_id",
+            return_value={},
+        ):
+            result = sync_order_book_for_location(None, 60015176)
+        return result, fetch
+
+    def _stored(self):
+        return set(
+            EveMarketItemOrder.objects.values_list("order_id", flat=True)
+        )
+
+    def test_keeps_only_the_stations_own_orders(self):
+        result, fetch = self._sync(
+            [[self._order(1), self._order(2, 60000001)], [self._order(3)]]
+        )
+        self.assertEqual(result, (0, 2))
+        fetch.assert_called_once_with(10000001)
+        self.assertEqual(self._stored(), {1, 3})
+
+    def test_a_failed_page_leaves_the_last_book_alone(self):
+        self._sync([[self._order(1), self._order(3)]])
+        result, _ = self._sync([[self._order(1)], None])
+        self.assertIsNone(result)
+        self.assertEqual(self._stored(), {1, 3})
+
+    def test_a_station_without_a_region_is_skipped(self):
+        EveLocation.objects.update(region_id=None)
+        result, fetch = self._sync([[self._order(1)]])
+        self.assertIsNone(result)
+        fetch.assert_not_called()
+
+    @patch(
+        "market.helpers.order_book_sync.esi_budget.can_spend",
+        return_value=False,
+    )
+    def test_a_held_esi_budget_waits_for_the_next_run(self, _):
+        result, fetch = self._sync([[self._order(1)]])
+        self.assertIsNone(result)
+        fetch.assert_not_called()
+
+    @patch("market.tasks.record_sell_order_health_snapshot_task")
+    @patch(
+        "market.tasks.get_character_with_structure_markets_scope",
+        return_value=None,
+    )
+    def test_the_station_is_read_without_a_structure_character(self, *_):
+        with patch(self.PAGES, return_value=iter([[self._order(1)]])), patch(
+            "market.helpers.order_book_sync.get_prices_by_type_id",
+            return_value={},
+        ):
+            fetch_structure_sell_orders()
+        self.assertEqual(self._stored(), {1})

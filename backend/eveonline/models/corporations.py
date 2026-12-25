@@ -44,6 +44,8 @@ class EveCorporation(models.Model):
     member_count = models.IntegerField(blank=True, null=True)
     # From ESI; shown as "Founded" on the About tab.
     date_founded = models.DateTimeField(blank=True, null=True)
+    # Whether it takes applications. Its CEO and directors turn it off under
+    # Settings > Applications; everything else about the corporation goes on.
     recruitment_active = models.BooleanField(default=True)
     # Raw standing toward the Minmatar Republic (-10..10), read with a
     # director's esi-corporations.read_standings.v1; null until then (#3191).

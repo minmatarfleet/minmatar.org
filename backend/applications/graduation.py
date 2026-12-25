@@ -182,6 +182,11 @@ def graduate_corporations() -> list[EveCorporation]:
     ]
 
 
+def open_graduate_corporations() -> list[EveCorporation]:
+    """Those of them taking applications: where a pilot can be sent now."""
+    return [c for c in graduate_corporations() if c.recruitment_active]
+
+
 def _academy_players(corporation: EveCorporation) -> list[EvePlayer]:
     return list(
         EvePlayer.objects.filter(
@@ -474,7 +479,7 @@ def record_review(
         return "Unknown decision"
     routed: list[int] = []
     if decision == AcademyGraduationReview.DECISION_GRADUATE:
-        allowed = {c.corporation_id for c in graduate_corporations()}
+        allowed = {c.corporation_id for c in open_graduate_corporations()}
         routed = [
             cid for cid in dict.fromkeys(corporation_ids) if cid in allowed
         ]

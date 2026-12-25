@@ -1,7 +1,7 @@
 ---
 /**
  * The words set into the top left of a ship's outline: Primary, Secondary, or
- * the Academy's logo and name. The outlined parent is `position: relative`
+ * the Academy's logo and name, or `text`. The outlined parent is `position: relative`
  * and has this background.
  */
 import { i18n, t_key } from '@helpers/i18n'
@@ -11,18 +11,19 @@ import { get_corporation_logo } from '@helpers/eve_image'
 import { ACADEMY_CORPORATION_ID, type ShipLook } from '@helpers/doctrine_groups'
 
 interface Props {
-    look:   ShipLook;
+    look?:  ShipLook;
+    text?:  string;
 }
 
-const { look } = Astro.props
+const { look, text } = Astro.props
 ---
 
-{look.label &&
-    <span class:list={['[ ship-outline-label ]', { 'ship-outline-label--faded': look.faded }]}>
-        {look.label === 'academy' &&
+{(text || look?.label) &&
+    <span class:list={['[ ship-outline-label ]', { 'ship-outline-label--faded': look?.faded }]}>
+        {look?.label === 'academy' &&
             <img src={get_corporation_logo(ACADEMY_CORPORATION_ID, 64)} alt="" width="18" height="18" loading="lazy" />
         }
-        {t(t_key('doctrine.label_', look.label))}
+        {text ?? (look?.label && t(t_key('doctrine.label_', look.label)))}
     </span>
 }
 

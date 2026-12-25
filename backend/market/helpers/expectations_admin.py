@@ -120,7 +120,7 @@ def _apply_fitting_track_set(
     updated = 0
     for fitting_id in ids_to_consider:
         if fitting_id in tracked_ids:
-            model_class.objects.update_or_create(
+            model_class.objects.get_or_create(
                 location=location,
                 fitting_id=fitting_id,
                 defaults={"quantity": 1},
@@ -152,7 +152,7 @@ def _save_fitting_track_legacy(
             continue
         should_track = raw_value not in (None, "") and int(raw_value) > 0
         if should_track:
-            model_class.objects.update_or_create(
+            model_class.objects.get_or_create(
                 location=location,
                 fitting_id=fitting_id,
                 defaults={"quantity": 1},

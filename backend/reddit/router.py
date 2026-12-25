@@ -3,6 +3,8 @@
 import logging
 import secrets
 from typing import Optional
+from manage_hub.settings_list import CORPORATION
+from audit.helpers import record_change
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -110,6 +112,12 @@ def put_corporation_post(
             "problems": e.problems,
             "words": e.words,
         }
+    record_change(
+        request.user,
+        f"{corporation.name}: edited the Reddit post",
+        screen=CORPORATION,
+        corporation_id=corporation.corporation_id,
+    )
     return post_settings(corporation, request.user)
 
 

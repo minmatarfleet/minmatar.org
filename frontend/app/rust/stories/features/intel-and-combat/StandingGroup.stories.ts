@@ -40,13 +40,31 @@ export const EnemyForAnFc = {
     },
 }
 
+export const WhatTheyProbablyOwn = {
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('tab', { name: 'Recommendations' }))
+        await waitFor(() => expect(canvas.getByText('Metenox Moon Drill in Lamaa added to Structures')).toBeVisible())
+        await expect(canvas.getByRole('button', { name: /^Undo/ })).toBeVisible()
+        const open = canvas.getByRole('button', { name: 'Kills behind Metenox Moon Drill, Kourmonen' })
+        await expect(open).toHaveAttribute('aria-expanded', 'false')
+        await userEvent.click(open)
+        await waitFor(() => expect(canvas.getByRole('link', { name: 'Open the kill of Oct 3 on zKillboard' })).toBeVisible())
+        await userEvent.click(canvas.getByRole('button', { name: 'Show all 9' }))
+        await waitFor(() => expect(canvas.getByText('They hold the system.')).toBeVisible())
+        await overview(canvas)
+    },
+}
+
 export const EnemyForAPilot = {
     args: { group: fixtures.enemy_for_a_pilot },
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
         await overview(canvas)
         await waitFor(() => expect(canvas.getByRole('heading', { name: 'Stagings' })).toBeVisible())
+        await expect(canvas.getByText('1,142 kills')).toBeVisible()
         await expect(canvas.queryByText('Ship caches')).toBeNull()
+        await expect(canvas.queryByText(/Recommendations/)).toBeNull()
         await expect(canvas.queryByRole('button', { name: /Add|Change|Edit group/ })).toBeNull()
         // Nothing tells them that there is more.
         await expect(canvas.queryByText('Not everyone can see this')).toBeNull()
@@ -61,6 +79,14 @@ export const Friend = {
         await waitFor(() => expect(canvas.getByText('Edda Tarn')).toBeVisible())
         await expect(canvas.getByText('Talks to Wick Tender')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'eddatarn on Discord' })).toHaveAttribute('href', 'https://discord.com/users/1')
+        await expect(canvas.getByText('Not blue in EVE')).toBeVisible()
+        await expect(canvas.getByText(/^Until Dec 27/)).toBeVisible()
+        await expect(canvas.getByAltText('Paper Wolves')).toBeVisible()
+        await expect(canvas.queryByText('They could dock at our Fortizar in Huola.')).toBeNull()
+        const page = within(document.body)
+        await userEvent.click(canvas.getByRole('button', { name: '1 ended' }))
+        await waitFor(() => expect(page.getByText('Ended Nov 30, 2026')).toBeVisible())
+        await userEvent.keyboard('{Escape}')
     },
 }
 
@@ -68,7 +94,7 @@ export const ReadingTheirKills = {
     args: { group: fixtures.unread },
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('Reading their kills')).toBeVisible()
+        await expect(canvas.getAllByText('Reading their kills')[0]).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Set standing' })).toBeVisible()
         await expect(canvas.queryByRole('tab', { name: 'Notes' })).toBeNull()
     },

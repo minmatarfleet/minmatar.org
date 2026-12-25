@@ -14,7 +14,8 @@
  *
  * `current` says what is open when it isn't one of manage_screens.json: a
  * corporation's or a tribe group's settings. `tabs` are the screen's own
- * sections. No role badge or intro: the list already says where you are.
+ * sections. Someone with nothing to manage, on a request they asked for, gets
+ * the screen alone. No role badge or intro: the list already says where you are.
  */
 import type { ViewportComponents } from '@dtypes/layout_components'
 import type { AdminCurrent } from '@helpers/admin'
@@ -33,6 +34,10 @@ interface Props {
     /** Sections of the screen, each its own `?section=`. */
     tabs?:              { id: string, label: string, href: string }[];
     active_tab?:        string;
+    /** How many wait in "To approve", for a page that has already asked. */
+    waiting?:           number;
+    /** The page a phone's way back leads to, and its name; Admin itself by default. */
+    back?:              { label: string, href: string };
 }
 
 const {
@@ -44,19 +49,41 @@ const {
     heading: requested_heading,
     tabs,
     active_tab,
+    waiting: known_waiting,
+    back,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import { get_gates } from '@helpers/gates'
-import { admin_nav } from '@helpers/admin'
+import { admin_nav, has_own_nav } from '@helpers/admin'
+import { admin_ask } from '@helpers/admin_ask'
+import { get_assistant_ask } from '@helpers/api.minmatar.org/assistants'
+import { get_manage_requests } from '@helpers/api.minmatar.org/manage'
+import { get_request_user } from '@helpers/request_user'
 
 const current: AdminCurrent = { ...open_subject, screen }
-const areas = admin_nav(await get_gates(Astro), t, translatePath, current)
+const gates = await get_gates(Astro)
+const { auth_token } = get_request_user(Astro)
+const ask = admin_ask(current)
+const [waiting, assistant] = await Promise.all([
+    // Without an answer the list is as if nothing waits: the screen still opens.
+    known_waiting ?? (auth_token ? get_manage_requests(auth_token).then((rows) => rows.length, () => 0) : 0),
+    // And without this one the screen has no "Ask Claude".
+    ask && auth_token ? get_assistant_ask(auth_token, ask.tool).catch(() => null) : null,
+])
+const areas = admin_nav(gates, t, translatePath, current, waiting)
+/** One corporation or tribe group has too few screens to need a search. */
+const has_search = areas.length > 0 && !has_own_nav(gates)
 const area = areas.find((item) => item.active)
 const entry = area?.entries.find((item) => item.active)
 const heading = requested_heading ?? (entry?.label ?? area?.label ?? page_title)
+
+/** How a request to Claude names what is open. */
+const ask_subject = screen
+    ? (entry?.label ?? page_title)
+    : t('admin.ask_requirements').replace('{name}', () => page_title)
 
 /** The list itself, which is all a phone shows of it. */
 const is_index = !screen && Object.keys(open_subject).length === 0
@@ -77,28 +104,34 @@ import PageLanding from '@components/page/PageLanding.astro'
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
+import AdminAsk from '@components/blocks/admin/AdminAsk.astro'
+import AdminFind from '@components/blocks/admin/AdminFind.astro'
 import AdminNav from '@components/blocks/admin/AdminNav.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
 ---
 
 <Viewport title={page_title} meta_description={meta_description ?? t('admin.description')} components={components} robots="noindex">
 <PageLanding wide={true} lang={lang}>
-    <div class:list={['[ admin ]', { 'is-index': is_index }]}>
-        <div class="[ admin__crumbs ]">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-        </div>
-        {!is_index &&
-            <a class="[ admin__back ]" href={ADMIN_URL}>
+    <div class:list={['[ admin ]', { 'is-index': is_index, 'is-alone': areas.length === 0 }]} x-data="{ finding: '', answered: false, get searching() { return this.finding.trim().length > 1 } }" x-effect="if (!searching) answered = false" x-bind:class="searching && answered && 'is-finding'">
+        {areas.length > 0 &&
+            <div class="[ admin__crumbs ]">
+                <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
+            </div>
+        }
+        {!is_index && areas.length > 0 &&
+            <a class="[ admin__back ]" href={back?.href ?? ADMIN_URL}>
                 <CaretIcon aria-hidden="true" />
-                {t('admin.page_title')}
+                {back?.label ?? t('admin.page_title')}
             </a>
         }
         <header class="[ admin__head ]">
             <h1 class="[ admin__title ]">{t('admin.page_title')}</h1>
-            <slot name="search" />
+            {has_search && <AdminFind />}
         </header>
 
-        <AdminNav class="[ admin__nav ]" areas={areas} />
+        {areas.length > 0 && <AdminNav class="[ admin__nav ]" areas={areas} />}
+
+        {has_search && <div id="admin-found" class="[ admin__found ]" aria-live="polite" x-on:htmx:after-swap="answered = searching"></div>}
 
         <div class="[ admin__screen ]">
             {(heading || Astro.slots.has('actions')) &&
@@ -106,6 +139,9 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                     {heading && <h2 class="[ admin__heading ]">{heading}</h2>}
                     {Astro.slots.has('actions') && <div class="[ admin__actions ]"><slot name="actions" /></div>}
                 </div>
+            }
+            {ask && assistant?.available &&
+                <AdminAsk subject={ask_subject} example={t(ask.example)} connected={assistant.connected} />
             }
             {tabs && tabs.length > 0 &&
                 <SectionTabs aria_label={typeof heading === 'string' ? heading : page_title} id_prefix="admin" tabs={tabs} active_tab={active_tab} class="[ admin__tabs ]" />
@@ -125,6 +161,11 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         column-gap: 1.5rem;
         row-gap: var(--space-m);
         align-items: start;
+    }
+
+    /* A pilot who opens a request they asked for, and manages nothing. */
+    .admin.is-alone {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .admin__crumbs,
@@ -154,6 +195,28 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         flex-direction: column;
         gap: var(--space-s);
         min-width: 0;
+    }
+
+    .admin__found {
+        display: none;
+        min-width: 0;
+        transition: var(--fast-transition);
+
+        /* The last answer, while the next one is on its way. */
+        &:global(.htmx-request) {
+            opacity: 0.55;
+        }
+    }
+
+    /* What a search found takes the screen's place, from its first answer until the field is empty. */
+    .admin.is-finding {
+        .admin__found {
+            display: block;
+        }
+
+        .admin__screen {
+            display: none;
+        }
     }
 
     .admin__screen-head {
@@ -201,6 +264,10 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             > :global(.admin__nav) {
                 display: none;
             }
+        }
+
+        .admin.is-finding > :global(.admin__nav) {
+            display: none;
         }
 
         .admin.is-index .admin__screen {

@@ -1,8 +1,8 @@
 ---
 /**
  * One row for each stop, on a line in the order of the trip. A row opens to
- * show when cyno ships die there, who kills there, the stations, and the
- * systems that could be the stop instead.
+ * show when cyno ships die there, who kills there and the stations. A stop's
+ * name lists the systems that could be the stop instead.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -29,18 +29,16 @@ interface Props {
 
 const { route, choice } = Astro.props
 const plan = chosen_plan(route)
-const SHOWN_OTHERS = 3
 const BUCKET_HOURS = 4
 
 const swap = (index: number) => (system_id: number): Record<string, string> => ({
-    'hx-get':    `${translatePath('/partials/jump_planner_component/')}?${jump_query({ ...choice, stops: swap_stop(route.stops, index, system_id), open: index })}`,
+    'hx-get':    `${translatePath('/partials/jump_planner_component/')}?${jump_query({ ...choice, stops: swap_stop(route.stops, index, system_id) })}`,
     'hx-target': `#${JUMP_PLANNER_ID}`,
     'hx-swap':   'outerHTML',
 })
 const logo = (killer: { kind: string, entity_id: number }) =>
     killer.kind === 'alliance' ? get_alliance_logo(killer.entity_id, 64) : get_corporation_logo(killer.entity_id, 64)
 
-import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
@@ -74,7 +72,29 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
                     <li class:list={['[ jump-stop ]', { 'jump-stop--closed': stop.closed }]} x-bind:class={`open === ${index} && 'jump-stop--open'`}>
                         <div class="[ jump-stop__row ]">
                             <span class="[ jump-stop__dot ]" aria-hidden="true"></span>
-                            <h3>{stop.system_name}</h3>
+                            <h3>
+                                {stop.others.length > 0 ?
+                                    <DialogButton
+                                        styless={true}
+                                        max_width="60rem"
+                                        class="[ jump-stop__pick ]"
+                                        aria-label={t('jump_planner.change_stop').replace('~SYSTEM', stop.system_name)}
+                                    >
+                                        {stop.system_name}
+                                        <CaretIcon />
+                                        <JumpOthers
+                                            slot="dialog"
+                                            after={index === 0 ? route.origin?.system_name ?? '' : route.stops[index - 1].system_name}
+                                            stop={stop}
+                                            red_seconds={timing.red_seconds}
+                                            ly_on={route.stops[index + 1].ly}
+                                            swap={swap(index)}
+                                        />
+                                    </DialogButton>
+                                    :
+                                    stop.system_name
+                                }
+                            </h3>
                             <span class="[ jump-stop__arrive ]"><span class="[ visually-hidden ]">{t('jump_planner.arrive')} </span>{eve_clock(timing.arrive)}</span>
                             <span class="[ jump-stop__red ]">
                                 <span class="[ visually-hidden ]">{t('jump_planner.red_timer')} </span>
@@ -170,33 +190,6 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
                                         <p>{t('jump_planner.nothing_lost')}</p>
                                     </div>
                                 }
-                                {stop.others.length > 0 &&
-                                    <div class="[ jump-stop__part ]">
-                                        <h4>{t('jump_planner.others')}</h4>
-                                        <ul class="[ jump-stop__others ]">
-                                            {stop.others.slice(0, SHOWN_OTHERS).map((other) =>
-                                                <li>
-                                                    <span><b>{other.system_name}</b><small>{t('jump_planner.ly_then').replace('~IN', other.ly_in.toFixed(1)).replace('~ON', other.ly_on.toFixed(1))}</small></span>
-                                                    <small class:list={[{ 'jump-stop__cant': other.dock !== 'docks' }]}>{t(other.dock === 'docks' ? 'jump_planner.can_dock' : 'jump_planner.cant_dock')}</small>
-                                                    <Button size="sm" aria-label={t('jump_planner.use_system').replace('~SYSTEM', other.system_name)} {...swap(index)(other.system_id)}>{t('jump_planner.use')}</Button>
-                                                </li>
-                                            )}
-                                        </ul>
-                                        {stop.others.length > SHOWN_OTHERS &&
-                                            <DialogButton styless={true} max_width="60rem" class="[ jump-stop__see-all ]">
-                                                {t('jump_planner.see_all').replace('~COUNT', String(stop.others.length))}
-                                                <JumpOthers
-                                                    slot="dialog"
-                                                    after={index === 0 ? route.origin?.system_name ?? '' : route.stops[index - 1].system_name}
-                                                    stop={stop}
-                                                    red_seconds={timing.red_seconds}
-                                                    ly_on={route.stops[index + 1].ly}
-                                                    swap={swap(index)}
-                                                />
-                                            </DialogButton>
-                                        }
-                                    </div>
-                                }
                             </div>
                         </div>
                     </li>
@@ -266,6 +259,25 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
             font-size: var(--step-1);
             line-height: 1;
             overflow-wrap: anywhere;
+        }
+    }
+
+    /* Above the toggle that covers the row. */
+    .jump-stop__row :global(.jump-stop__pick) {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block: var(--space-2xs);
+        text-align: start;
+        text-transform: inherit;
+        cursor: pointer;
+        text-decoration: underline dotted;
+        text-underline-offset: 0.25em;
+
+        &:hover {
+            color: var(--fleet-yellow);
         }
     }
 
@@ -346,8 +358,7 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
         padding: var(--space-2xs) var(--space-s) var(--space-s) calc(var(--space-s) * 2 + var(--space-xs));
         font-size: var(--step--1);
 
-        a,
-        :global(.jump-stop__see-all) {
+        a {
             text-decoration: underline;
             color: var(--highlight);
         }
@@ -439,25 +450,6 @@ import JumpOthers from '@components/blocks/jump_planner/JumpOthers.astro'
         align-items: center;
         gap: var(--space-2xs);
         padding-block: var(--space-3xs);
-    }
-
-    .jump-stop__others li {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        align-items: center;
-        gap: var(--space-xs);
-        padding-block: var(--space-3xs);
-        color: var(--faded);
-
-        > span {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0 var(--space-2xs);
-        }
-    }
-
-    .jump-stop__cant {
-        color: var(--fleet-red-text);
     }
 
     @media (max-width: 48rem) {

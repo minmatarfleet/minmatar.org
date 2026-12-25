@@ -319,9 +319,9 @@ checkout, rate routes ignored it, so migration 0022 cleared values left on
 rate routes. `GET /api/freight/routes` returns it as `max_collateral` and
 `/routes/{id}/cost` rejects a collateral over it.
 
-Prices are set by freight managers in Settings › Standard routes, which
-groups both directions of a lane together. Adding a route can add its return
-(`add_return`). Each route carries `freeform_full_load`, the freeform price of
+Prices are set by freight managers in Admin › Freight › Routes. A lane is
+one row with its price each way, and opens the editor for both. Adding a route
+can add its return (`add_return`). Each route carries `freeform_full_load`, the freeform price of
 a full load on its systems: above `freeform_full_load / isk_per_m3` m³ the
 freeform price is cheaper and the list flags the lane. The editor previews a
 sample haul against freeform.

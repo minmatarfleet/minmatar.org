@@ -1,0 +1,307 @@
+---
+/**
+ * One request that an assistant sent for a pilot: who asked, and every change
+ * from and to. The people who decide get a tick box on each, and Approve,
+ * which counts what is ticked, beside Turn down. The pilot who asked gets
+ * Withdraw. Once it is answered it says how, and what was left out.
+ *
+ * The reason the assistant gave is above the list when every change has the
+ * same one, else under each. A big price step warns in the open; the figures,
+ * the evidence and the assistant's answers are one press away.
+ *
+ * A one-off action, such as cancelling an event, has sentences for values: they
+ * go under its title, as long as they are.
+ *
+ * Every row carries the value the page showed, so an approval made on an old
+ * page is refused. The partial of the same name swaps the whole block.
+ */
+import type { ManageRequest } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    request:    ManageRequest;
+    /** Why the last press didn't work. */
+    error?:     string;
+}
+
+const { request, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { ago, request_by, request_values, shared_reason, WORDS } from '@helpers/admin_requests'
+import { get_player_icon } from '@helpers/eve_image'
+
+import Button from '@components/blocks/Button.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+
+const { can_answer, can_withdraw, state } = request
+const reason = shared_reason(request)
+const possible = request.changes.filter((change) => change.exists).length
+const total = request.changes.length
+
+const answered = state === 'waiting' ? (can_answer ? '' : t('admin.request_waiting'))
+    : state === 'expired' ? t('admin.request_expired')
+    : state === 'withdrawn' ? t('admin.request_withdrawn').replace('{time}', ago(request.decided_at ?? request.expires_at, lang))
+    : t(state === 'approved' ? 'admin.request_approved' : 'admin.request_turned_down')
+        .replace('{name}', request.decided_by?.name ?? '')
+        .replace('{time}', ago(request.decided_at ?? request.expires_at, lang))
+
+const approve_all = total > 1
+    ? t('admin.request_approve_all').replace('{count}', String(total))
+    : t('admin.request_approve')
+const approve_some = t('admin.request_approve_some').replace('{total}', String(total))
+
+const partial = (answer: string) => translatePath(`/partials/admin_request_component/?id=${request.id}&answer=${answer}`)
+const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'hx-disabled-elt': 'closest .admin-request__buttons' }
+---
+
+<form
+    class="[ admin-request ]"
+    data-state={state}
+    x-data={`{ ticked: ${possible}, count() { this.ticked = this.$root.querySelectorAll('[name=change]:checked').length } }`}
+    x-on:change="count()"
+    hx-post={can_answer ? partial('approve') : undefined}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-disabled-elt="find .admin-request__buttons button"
+>
+    <p class="[ admin-request__by ]">
+        {request.asked_by?.character_id && <img src={get_player_icon(request.asked_by.character_id, 64)} width="32" height="32" alt="" />}
+        {request_by(request, t, lang, true)}
+    </p>
+    {reason && <p class="[ admin-request__reason ]">{reason}</p>}
+    {answered && <p class="[ admin-request__state ]" role="status">{answered}</p>}
+    <ul role="list" class="[ admin-request__changes ]">
+        {request.changes.map((change) => {
+            const values = request_values(change, t, lang)
+            const left_out = change.outcome === 'left_out'
+            const why = change.why
+            const has_more = Boolean(why?.effect?.length || why?.evidence?.length || why?.answers?.length)
+            return (
+                <li class="[ admin-request__item ]">
+                    <div class:list={['[ admin-request__change ]', { 'is-out': !change.exists || left_out, 'is-text': change.unit === WORDS }]}>
+                        {can_answer
+                            ? (
+                                <RadioCheckInput type="checkbox" name="change" value={change.id} checked={change.exists} disabled={!change.exists} class="[ admin-request__tick ]">
+                                    <span class="[ admin-request__title ]">{change.title}</span>
+                                </RadioCheckInput>
+                            )
+                            : <span class="[ admin-request__title ]">{change.title}</span>
+                        }
+                        {can_answer && <input type="hidden" name={`now_${change.id}`} value={JSON.stringify(change.now ?? null)} />}
+                        <span class="[ admin-request__value ]">
+                            {change.exists
+                                ? <>
+                                    <span>{!change.hidden && values.now}<span class="[ admin-request__new ]"> → <strong>{values.new}</strong></span>{values.unit && <span> {values.unit}</span>}</span>
+                                    {state === 'waiting' && values.was && <small>{t('admin.request_was').replace('{value}', values.was)}</small>}
+                                    {left_out && <small>{t('admin.request_left_out')}</small>}
+                                </>
+                                : t('admin.request_gone')
+                            }
+                        </span>
+                    </div>
+                    {why && (why.warning || (why.reason && !reason) || has_more) &&
+                        <div class="[ admin-request__why ]">
+                            {why.warning && <p class="[ admin-request__warning ]">{why.warning}</p>}
+                            {why.reason && !reason && <p>{why.reason}</p>}
+                            {has_more &&
+                                <details>
+                                    <summary>{t('admin.request_evidence')}<span class="[ visually-hidden ]">, {change.title}</span></summary>
+                                    {[...why.effect ?? [], ...why.evidence ?? []].length > 0 &&
+                                        <ul>
+                                            {(why.effect ?? []).map((line) => <li>{line}</li>)}
+                                            {(why.evidence ?? []).map(({ text, url }) => <li>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{text}</a> : text}</li>)}
+                                        </ul>
+                                    }
+                                    {(why.answers ?? []).length > 0 && <>
+                                        <p>{t('admin.request_answers').replace('{assistant}', request.assistant)}</p>
+                                        <ul>{(why.answers ?? []).map((line) => <li>{line}</li>)}</ul>
+                                    </>}
+                                </details>
+                            }
+                        </div>
+                    }
+                </li>
+            )
+        })}
+    </ul>
+    {error && <p class="[ admin-request__error ]" role="alert">{error}</p>}
+    {(can_answer || can_withdraw) &&
+        <div class="[ admin-request__buttons ]">
+            {can_answer && <>
+                <Button type="submit" variant="primary" size="sm" narrow={true} disabled={possible === 0} x-bind:disabled="ticked === 0">
+                    <span x-text={`ticked === ${total} ? ${JSON.stringify(approve_all)} : ${JSON.stringify(approve_some)}.replace('{count}', ticked)`}>
+                        {possible === total ? approve_all : approve_some.replace('{count}', String(possible))}
+                    </span>
+                </Button>
+                <Button type="button" variant="secondary" size="sm" narrow={true} hx-post={partial('turn-down')} {...swap}>{t('admin.request_turn_down')}</Button>
+            </>}
+            {!can_answer && <Button type="button" variant="secondary" size="sm" narrow={true} hx-post={partial('withdraw')} {...swap}>{t('admin.request_withdraw')}</Button>}
+        </div>
+    }
+</form>
+
+<style lang="scss">
+    .admin-request {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .admin-request__by {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        color: var(--foreground);
+        font-size: var(--step--1);
+    }
+
+    .admin-request__state {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .admin-request__changes {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .admin-request__reason {
+        font-size: var(--step--1);
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request__item {
+        border-block-end: 1px solid var(--border-color);
+    }
+
+    .admin-request__why {
+        padding-block-end: var(--space-2xs);
+        font-size: var(--step--1);
+        overflow-wrap: anywhere;
+
+        summary {
+            width: fit-content;
+            padding-block: var(--space-2xs);
+            color: var(--fleet-yellow);
+            line-height: 1.75;
+            cursor: pointer;
+        }
+
+        ul {
+            margin: 0;
+            padding-inline-start: var(--space-s);
+        }
+
+        p {
+            font-size: inherit;
+        }
+
+        details p {
+            margin-block-start: var(--space-2xs);
+        }
+    }
+
+    .admin-request__warning {
+        color: var(--fleet-red-text);
+        font-weight: 600;
+    }
+
+    .admin-request__change {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        min-height: 3.125rem;
+        padding-block: var(--space-3xs);
+        font-size: var(--step--1);
+
+        > :global(label) {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            align-self: stretch;
+            gap: var(--space-xs);
+            min-width: 0;
+            min-height: 2.75rem;
+        }
+    }
+
+    .admin-request__title {
+        color: var(--highlight);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request__value {
+        display: flex;
+        flex-direction: column;
+        color: var(--fleet-yellow);
+        text-align: end;
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .admin-request__change.is-text {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+
+        .admin-request__value {
+            padding-block-end: var(--space-2xs);
+            text-align: start;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    /* What isn't ticked stays as it is, so it shows only that. */
+    .admin-request__change.is-out,
+    .admin-request__change:has(:global(input[name="change"]:not(:checked))) {
+        .admin-request__title,
+        .admin-request__value {
+            color: var(--faded);
+            font-weight: 400;
+        }
+
+        .admin-request__new {
+            display: none;
+        }
+    }
+
+    .admin-request__error {
+        color: var(--highlight);
+    }
+
+    .admin-request__buttons {
+        display: flex;
+        gap: var(--space-2xs);
+    }
+
+    /* A phone keeps the two buttons at the foot of the screen, under the bar, the name and the page's own space. */
+    @media screen and (max-width: 890px) {
+        .admin-request {
+            min-height: calc(100dvh - 11rem);
+        }
+
+        .admin-request__change {
+            min-height: 3.25rem;
+        }
+
+        .admin-request__buttons {
+            position: sticky;
+            margin-block-start: auto;
+            inset-block-end: 0;
+            padding-block: var(--space-2xs);
+            border-block-start: 1px solid var(--border-color);
+            background-color: var(--background);
+
+            > :global(:first-child) {
+                flex: 1;
+            }
+        }
+    }
+</style>

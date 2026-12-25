@@ -1,4 +1,4 @@
-// The corporation quiz (#3838): four questions, one corporation, and Apply.
+// The corporation quiz (#3838): its questions, one corporation, and Apply.
 // Both corporations play EU hours: MegaCorp asks for nothing, and Cinder
 // Vanguard for 20M skill points. The browser's clock is EVE time, so evenings
 // are the EU's.
@@ -76,6 +76,30 @@ test('a recruitment link follows the pilot to the application', async ({ visit, 
     await page.waitForURL('**/megacorp/?via=apply')
     await link(page, 'Apply').click()
     await page.waitForURL('**/megacorp/apply/?via=apply')
+})
+
+test('only experienced pilots are asked about alts and capitals', async ({ visit, allow }) => {
+    allow(/fetched \/partials\/\S+ \d times/)
+    const { page } = await visit('anonymous', QUIZ, { width: 'phone', expect_status: 200 })
+    await button(page, 'A bit of everything').click()
+    await button(page, /^Evenings/).click()
+    await button(page, 'Experienced').click()
+    await heading(page, 'Any alts or capitals?').waitFor()
+    await no_sideways_scroll(page)
+    await button(page, 'Alts and capitals').click()
+    await heading(page, 'What size of corporation?').waitFor()
+
+    // Changing their mind takes the question, and its answer, away.
+    await button(page, 'Back').click()
+    await heading(page, 'Any alts or capitals?').waitFor()
+    await button(page, 'Back').click()
+    await button(page, 'New to PvP').click()
+    await heading(page, 'What size of corporation?').waitFor()
+    await button(page, 'Back').click()
+    await button(page, 'Experienced').click()
+    await button(page, 'Alts and capitals').click()
+    await button(page, 'Either is fine').click()
+    await page.waitForURL(/result\/\?.*characters=capital_alts/)
 })
 
 test('a question can be skipped to only when those before it are answered', async ({ visit }) => {

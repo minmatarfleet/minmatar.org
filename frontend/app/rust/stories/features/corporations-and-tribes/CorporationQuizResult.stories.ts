@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import CorporationQuizResult from '@components/blocks/CorporationQuizResult.astro'
-import { quiz_academy, quiz_fits, quiz_mining, quiz_no_stats } from '../../../fixtures/features/corporation-quiz'
+import { quiz_academy, quiz_experienced, quiz_fits, quiz_mining, quiz_no_stats } from '../../../fixtures/features/corporation-quiz'
 
 export default {
     title: 'Features/Corporations and tribes/CorporationQuizResult',
@@ -10,7 +10,7 @@ export default {
             description: {
                 component: [
                     'The corporation the quiz ends on (`/alliance/corporations/quiz/result/`): its slide\'s art, a line for each answer, Apply, and up to two others with their reason.',
-                    'A line that doesn\'t fit is shown with a dash, never hidden. An answer that fits anyone ("A bit of everything", "Experienced", "Either is fine") has no line.',
+                    'A line that doesn\'t fit is shown with a dash, never hidden. An answer that fits anyone ("A bit of everything", "Either is fine") has no line, and "Experienced" has one only when the corporation asks for something.',
                 ].join('\n\n'),
             },
         },
@@ -44,6 +44,18 @@ export const Academy = {
         const canvas = within(canvasElement)
         await expect(canvas.queryByText("Doesn't fit:")).toBeNull()
         await expect(canvas.getByRole('link', { name: /Rattini Tribe/ })).toHaveTextContent('Once you have 50M skill points')
+    },
+}
+
+/** "Experienced" gets a line when the corporation asks for something. */
+export const AsksForSkillPoints = {
+    args: quiz_experienced,
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Experienced')).toBeVisible()
+        await expect(canvas.getByText('Alts and capitals')).toBeVisible()
+        await expect(canvas.getByText('56 capital pilots')).toBeVisible()
+        await expect(canvas.getByText('Asks for 50M skill points')).toBeVisible()
     },
 }
 

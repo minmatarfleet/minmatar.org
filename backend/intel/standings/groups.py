@@ -38,14 +38,15 @@ def groups_named(name: str) -> list[dict]:
     ]
 
 
-def alliance_named(name: str) -> IntelEntity | None:
-    """The alliance with this name, one we know or one ESI does."""
+def alliance_named(name: str, *, save: bool = True) -> IntelEntity | None:
+    """The alliance with this name, one we know or one ESI does. With
+    ``save`` off, one we have no row for doesn't get one."""
     known = IntelEntity.objects.filter(kind="alliance", name__iexact=name)
     if entity := known.first():
         return entity
     for row in groups_named(name):
         if row["kind"] == "alliance":
-            return entity_for("alliance", row["id"])
+            return entity_for("alliance", row["id"], save=save)
     return None
 
 
@@ -77,19 +78,26 @@ def entity_for(
     return entity
 
 
+def is_waiting(entity: IntelEntity) -> bool:
+    """Is its kill history waiting to be read, or being read now?"""
+    return entity.status in (
+        IntelEntity.Status.QUEUED,
+        IntelEntity.Status.INVESTIGATING,
+    )
+
+
 def read_history(entity: IntelEntity, *, again: bool = False) -> bool:
     """Put the group first in the kill history queue.
 
     Without ``again`` only a group nobody has read yet is queued. True when
     it is waiting or being read now.
     """
-    waiting = (IntelEntity.Status.QUEUED, IntelEntity.Status.INVESTIGATING)
     if entity.status == IntelEntity.Status.INVESTIGATING:
         return True
     if (
         not again
         and entity.investigated_at is not None
-        and entity.status not in waiting
+        and not is_waiting(entity)
     ):
         return False
     if entity.status == IntelEntity.Status.QUEUED and (
@@ -103,3 +111,10 @@ def read_history(entity: IntelEntity, *, again: bool = False) -> bool:
         update_fields=["status", "queued_at", "priority", "updated_at"]
     )
     return True
+
+
+def saved_group(kind: str, eve_id: int) -> IntelEntity | None:
+    """A group whose kills were read; nothing is looked up or saved."""
+    return IntelEntity.objects.filter(
+        kind=kind, eve_id=eve_id, group_read__isnull=False
+    ).first()

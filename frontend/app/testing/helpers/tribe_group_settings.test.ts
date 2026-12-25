@@ -60,7 +60,10 @@ describe('Discord settings patch', () => {
 
     it('clears back to the tribe channel when empty', () => {
         expect(discord_settings_patch(form([['discord_channel_id', '']]))).toEqual({ discord_channel_id: null })
-        expect(discord_settings_patch(form([]))).toEqual({ discord_channel_id: null })
+    })
+
+    it('leaves the channel alone when the form has no picker', () => {
+        expect(discord_settings_patch(form([]))).toEqual({})
     })
 })
 

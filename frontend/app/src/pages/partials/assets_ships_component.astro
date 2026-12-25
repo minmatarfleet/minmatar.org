@@ -1,0 +1,41 @@
+---
+/** The ships in one group of an Assets tab. GET ?tab&by&key, with the list's search and reason; the API looks the group up in what the viewer may see. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { AssetShips } from '@dtypes/api.minmatar.org'
+import { get_asset_ships } from '@helpers/api.minmatar.org/idle_assets'
+import { assets_tab, partial_params, read_assets_query } from '@helpers/assets_overview'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const query = read_assets_query(assets_tab(params.get('tab')), params)
+const key = Number(params.get('key')) || 0
+let ships: AssetShips | null = null
+let fetching_error: Error | null = null
+try {
+    ships = await get_asset_ships(auth_token, query, key)
+} catch (error) {
+    fetching_error = error as Error
+}
+const delay = parseInt(params.get('delay') ?? '0') || 0
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AssetsShips from '@components/blocks/idle_assets/AssetsShips.astro'
+
+const id = `assets-ships-${query.by}-${key}`
+---
+
+{ships && <AssetsShips ships={ships} query={query} group={key} />}
+{fetching_error &&
+    <div id={id}>
+        <ErrorRefetch args={{ partial: `${translatePath('/partials/assets_ships_component/')}?${partial_params(query, { key })}`, error: fetching_error, delay, target: `#${id}` }} />
+    </div>
+}

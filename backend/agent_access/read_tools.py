@@ -13,8 +13,11 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Callable
 
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from pydantic import ValidationError
 
 from alliance.endpoints.trial.get_my_trial import get_my_trial
@@ -31,6 +34,11 @@ from buyback.endpoints.get_stock import get_stock as buyback_stock
 from buyback.endpoints.post_appraise import post_appraise
 from buyback.endpoints.schemas import MAX_PASTE_CHARS, BuybackAppraiseRequest
 from campaigns.endpoints import public as campaigns
+from campaigns.endpoints.get_content import get_content as get_campaign_posts
+from campaigns.endpoints.get_roles import get_roles as get_campaign_roles
+from campaigns.endpoints.get_settings import (
+    get_settings as get_campaign_settings,
+)
 from capabilities.endpoints.get_overview import get_overview
 from capabilities.endpoints.get_plan import get_plan
 from capabilities.endpoints.get_ships import get_ships
@@ -58,7 +66,9 @@ from fittings.endpoints.doctrines.get_doctrine_readiness import (
 from fleets.endpoints.catalog.get_v3_fleets import get_v3_fleets
 from fleets.endpoints.fleet.get_fleet import get_fleet
 from fleets.endpoints.fleet.get_fleet_aar import get_fleet_aar
+from fleets.endpoints.fleet.get_fleet_aar_draft import get_fleet_aar_draft
 from fleets.endpoints.fleet.get_fleet_composition import get_fleet_composition
+from fleets.endpoints.fleet.get_fleet_fights import get_fleet_fights
 from fleets.endpoints.fleet.get_fleet_kills import get_fleet_kills
 from fleets.endpoints.fleet.get_fleet_participants import (
     get_fleet_participants,
@@ -67,9 +77,11 @@ from fleets.endpoints.fleet.get_fleet_refits import get_fleet_refits
 from fleets.endpoints.fleet.get_fleet_role_volunteers import (
     get_fleet_role_volunteers,
 )
+from fleets.endpoints.fleet.get_fleet_scouting import get_fleet_scouting
 from fleets.endpoints.fleet.get_fleet_ship_volunteers import (
     get_fleet_ship_volunteers,
 )
+from fleets.endpoints.private.targets import get_fleet_targets
 from freight.endpoints.get_contracts import get_contracts as freight_contracts
 from freight.endpoints.get_freight_destinations import (
     get_freight_destinations,
@@ -97,6 +109,9 @@ from industry.endpoints.orders.get_orders import get_orders
 from industry.endpoints.orders.get_orders_profit_summary import (
     get_orders_profit_summary,
 )
+from industry.endpoints.planner.get_saved_plan import get_saved_plan
+from industry.endpoints.planner.get_saved_plans import get_saved_plans
+from industry.endpoints.planner.get_stock import get_stock
 from industry.endpoints.products.get_product import get_product
 from industry.endpoints.products.get_product_breakdown import (
     get_product_breakdown,
@@ -105,22 +120,38 @@ from industry.endpoints.products.get_product_insights import (
     get_product_insights,
 )
 from industry.endpoints.products.get_products import get_products
+from industry.models import IndustryLoyaltyPoint
 from intel import router as intel
+from intel.endpoints.affiliations.get_bloc import get_bloc
+from intel.endpoints.affiliations.get_blocs import get_blocs
 from intel.endpoints.affiliations.get_entity import get_entity
+from intel.endpoints.affiliations.get_review import get_affiliation_review
 from intel.endpoints.capitals.get_targets import get_targets
+from intel.endpoints.standings.get_group import get_standing_group
+from intel.endpoints.standings.get_search import get_standing_search
+from intel.endpoints.standings.get_standings import get_standings
 from learning.endpoints.get_certificate import get_certificate
 from learning.endpoints.get_certificates import get_certificates
 from learning.endpoints.get_me import get_me as learning_progress
 from learning.endpoints.mentors.get_class import get_class
 from learning.endpoints.mentors.get_home import get_home
 from learning.endpoints.mentors.get_me import get_me as my_mentoring
+from learning.endpoints.mentors.get_mentoring import get_mentoring
+from learning.endpoints.mentors.get_request_slots import get_request_slots
+from learning.endpoints.mentors.get_settings import (
+    get_settings as get_mentor_settings,
+)
 from manage_hub.router import get_search
 from manage_hub.search import PUBLIC_KINDS
+from market.endpoints.fitting_buy_orders.get_order import (
+    get_fitting_buy_order,
+)
 from market.endpoints.fitting_buy_orders.get_orders import (
     get_fitting_buy_orders,
 )
 from market.endpoints.get_market_health import get_market_health_endpoint
 from market.endpoints.get_sell_orders import get_sell_orders
+from market.endpoints.hubs.get_hub_expectations import get_hub_expectations
 from market.endpoints.hubs.list_hubs import list_hubs
 from market.endpoints.seeding.get_fits import get_seeding_fits
 from market.endpoints.seeding.get_items import get_seeding_items
@@ -166,6 +197,7 @@ from tribes.endpoints.tribes.get_tribe_about import get_tribe_about
 from tribes.endpoints.tribes.get_tribes import get_tribes
 from universe import router as universe
 from users import router as users
+from voice.endpoints.get_fleet_voice import get_fleet_voice
 
 from . import site_calls
 from .models import AgentArea
@@ -186,6 +218,61 @@ def simple_settings(data: dict) -> dict:
     }
 
 
+# A fleet that is late to start still counts as upcoming, as on the site's
+# board of active fleets.
+LATE_FLEET = timedelta(hours=1)
+
+
+def still_upcoming(rows: list) -> list:
+    """Planned fleets, without the old ones that nobody ever started."""
+    since = timezone.now() - LATE_FLEET
+    return [row for row in rows if parse_datetime(row["start_time"]) >= since]
+
+
+def one_market(rows: list) -> dict:
+    """The hub asked for, so that `contains` and `skip` reach its items."""
+    if not rows:
+        raise SiteRefused("No market there, or not one you may see.")
+    return rows[0]
+
+
+def lp_store(loyalty_point_id: int) -> int:
+    """The LP store of a currency: the store's offers go by corporation."""
+    corporation_id = (
+        IndustryLoyaltyPoint.objects.filter(
+            pk=loyalty_point_id, is_active=True
+        )
+        .values_list("corporation_id", flat=True)
+        .first()
+    )
+    if corporation_id is None:
+        raise SiteRefused("No such LP currency. Take the id from prices.")
+    return corporation_id
+
+
+def _stock(data: dict, tracked: bool) -> dict:
+    """A hub's fits by list, under the names change_market_tracking takes."""
+    return {
+        name: [
+            {key: row[key] for key in ("fitting_id", "fitting_name", *more)}
+            for row in data[rows]
+            if row["tracked"] is tracked
+        ]
+        for name, rows, more in (
+            ("contracts", "contracts", ("current",)),
+            ("market", "fittings", ()),
+        )
+    }
+
+
+def tracked_stock(data: dict) -> dict:
+    return {**_stock(data, True), "items": data["items"]}
+
+
+def stock_not_tracked(data: dict) -> dict:
+    return _stock(data, False)
+
+
 @dataclass(frozen=True)
 class Section:
     """One page of a tool: the endpoint function that answers it."""
@@ -195,6 +282,8 @@ class Section:
     fixed: dict = field(default_factory=dict)
     # The endpoint's name for one of the tool's arguments.
     names: dict = field(default_factory=dict)
+    # Turns one of the tool's arguments into what the endpoint takes.
+    convert: dict = field(default_factory=dict)
     # The request body, for a check the site sends with POST.
     body: Callable | None = None
     # Arguments this section can't do without, beyond the endpoint's own.
@@ -203,9 +292,12 @@ class Section:
     text: tuple = ()
     # Fields left out: counts that include private fleets.
     without: tuple = ()
+    # Fields people fill in, beyond `site_calls.WRITTEN_FIELDS`.
+    written: tuple = ()
     # What the rows are, when their field names don't say ("fleets").
     rows: str = ""
-    # Trims the answer first, for data the site keeps without a schema.
+    # Trims the answer first: data the site keeps without a schema, or rows
+    # that would mislead or hide the ones asked for.
     trim: Callable | None = None
 
 
@@ -253,8 +345,19 @@ ABOUT_FLEETS = (
     "highlights",
     "top_pilots",
 )
+# What editors type about another group.
+ABOUT_GROUPS = (
+    "agreed_with",
+    "discord_name",
+    "place",
+    "role",
+    "talking_about",
+)
 CHARACTER = _id("One of your own characters, from the characters section.")
 LOCATION = _id("A station or structure, from the hubs section.")
+
+# A pasted fit has the name its owner gave it.
+FIT_NAMES = ("fitting_name", "eft", "original_eft")
 
 READ_TOOLS = (
     # Fleets -------------------------------------------------------------
@@ -264,26 +367,41 @@ READ_TOOLS = (
         "Fleets the pilot may see: upcoming (default), active, or the last "
         "30 days. Private fleets are never listed.",
         {
-            when: Section(get_v3_fleets, {"fleet_filter": when}, rows="fleets")
-            for when in ("upcoming", "active", "recent")
+            when: Section(
+                get_v3_fleets,
+                {"fleet_filter": when},
+                rows="fleets",
+                trim=trim,
+            )
+            for when, trim in (
+                ("upcoming", still_upcoming),
+                ("active", None),
+                ("recent", None),
+            )
         },
     ),
     ReadTool(
         "get_fleet",
         AgentArea.FLEETS,
         "One fleet. Sections: summary (default), ships (the fits wanted), "
-        "refits, sign_ups (ships pilots bring), roles (cyno, logi and other "
-        "volunteers), pilots (who flew what), kills, report (the after "
-        "action report).",
+        "refits, wanted (how many of each ship), sign_ups (ships pilots "
+        "bring), roles (cyno, logi and other volunteers), pilots (who flew "
+        "what), kills, fights (when each fight was, for pilots), voice (its "
+        "co-FCs, for its FC), report (the after action report), report_draft "
+        "(what its FC has written so far).",
         {
             "summary": Section(get_fleet, rows="fleet"),
             "ships": Section(get_fleet_composition),
             "refits": Section(get_fleet_refits),
+            "wanted": Section(get_fleet_targets, written=("name",)),
             "sign_ups": Section(get_fleet_ship_volunteers),
             "roles": Section(get_fleet_role_volunteers),
             "pilots": Section(get_fleet_participants),
             "kills": Section(get_fleet_kills),
+            "fights": Section(get_fleet_fights),
+            "voice": Section(get_fleet_voice),
             "report": Section(get_fleet_aar),
+            "report_draft": Section(get_fleet_aar_draft),
         },
         {"fleet_id": _id("The fleet, from list_fleets.")},
         ("fleet_id",),
@@ -575,12 +693,16 @@ READ_TOOLS = (
         AgentArea.INDUSTRY,
         "What the alliance builds. Sections: list (default), product, "
         "materials (the breakdown for a quantity), insights (price, who "
-        "builds it, open orders).",
+        "builds it, open orders), my_plans and my_plan (the pilot's build "
+        "plans and their steps), my_stock (the stock they pasted).",
         {
             "list": Section(get_products),
             "product": Section(get_product),
             "materials": Section(get_product_breakdown),
             "insights": Section(get_product_insights),
+            "my_plans": Section(get_saved_plans),
+            "my_plan": Section(get_saved_plan),
+            "my_stock": Section(get_stock),
         },
         {
             "product_id": _id("The product, from the list."),
@@ -590,23 +712,45 @@ READ_TOOLS = (
                 "maximum": 100_000,
                 "description": "Units, for the materials section.",
             },
+            "plan_id": _id("A build plan, from my_plans."),
+            "stage": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "For my_plan: another of its steps, the "
+                "first is 0.",
+            },
         },
     ),
     # Market and LP ------------------------------------------------------
     ReadTool(
         "get_market",
         AgentArea.MARKET,
-        "The alliance's markets. Sections: hubs (default), for_sale (stock "
+        "The alliance's markets. Sections: hubs (default, for the Market "
+        "group), tracked (what a hub keeps in stock) and not_tracked (the "
+        "fits it could), both for the Market group too, for_sale (stock "
         "and prices at a hub), health (how well a hub is stocked), to_bring "
         "(items worth bringing), fits_to_bring (fitted ships worth "
-        "bringing), fitting_orders (fitting buy orders).",
+        "bringing), fitting_orders (fitting buy orders), fitting_order (one, "
+        "with its shopping list).",
         {
             "hubs": Section(list_hubs),
-            "for_sale": Section(get_sell_orders, needs=("location_id",)),
+            "tracked": Section(get_hub_expectations, trim=tracked_stock),
+            "not_tracked": Section(
+                get_hub_expectations, trim=stock_not_tracked
+            ),
+            "for_sale": Section(
+                get_sell_orders, needs=("location_id",), trim=one_market
+            ),
             "health": Section(get_market_health_endpoint),
             "to_bring": Section(get_seeding_items),
             "fits_to_bring": Section(get_seeding_fits),
             "fitting_orders": Section(get_fitting_buy_orders),
+            "fitting_order": Section(
+                get_fitting_buy_order,
+                without=("fits_eft", "stock_paste"),
+                written=FIT_NAMES,
+            ),
         },
         {
             "location_id": LOCATION,
@@ -616,6 +760,7 @@ READ_TOOLS = (
                 "staging",
             ),
             "mine": _flag("Only the pilot's own fitting orders."),
+            "order_id": _id("A fitting order, from fitting_orders."),
         },
     ),
     ReadTool(
@@ -629,6 +774,7 @@ READ_TOOLS = (
             "offers": Section(
                 get_offers,
                 names={"loyalty_point_id": "currency"},
+                convert={"loyalty_point_id": lp_store},
                 needs=("loyalty_point_id",),
             ),
             "ships": Section(get_buy_options),
@@ -646,7 +792,8 @@ READ_TOOLS = (
         "and what each place is good for), place (one, with rigs and "
         "taxes), stagings (home and deployments), known (structures in "
         "space, ours and others'), our_fuel (our structures and when fuel "
-        "runs out), moons.",
+        "runs out), moons, suggestions (structures and fees that wait for a "
+        "Freighters chief, for those chiefs).",
         {
             "places": Section(places.list_locations),
             "place": Section(places.get_location),
@@ -654,6 +801,9 @@ READ_TOOLS = (
             "known": Section(universe.list_structures),
             "our_fuel": Section(structures.get_structures),
             "moons": Section(universe.list_moons, names={"search": "q"}),
+            "suggestions": Section(
+                places.get_manage, without=("attention", "locations")
+            ),
         },
         {
             "location_id": _id("The place, from the places section."),
@@ -683,12 +833,18 @@ READ_TOOLS = (
         "Intel. Sections: recent (default: reports and pings of the last "
         "hours), report (one scan or Local list), who (a character, "
         "corporation or alliance: side, bloc and who they fly with), "
-        "capitals (alliances whose capitals we track).",
+        "capitals (alliances whose capitals we track), scouting (what a "
+        "fleet's FC asked Recon to watch), and for the intel team blocs, bloc "
+        "(one, with its groups) and review (links to decide on).",
         {
             "recent": Section(intel.get_recent),
             "report": Section(intel.get_report),
             "who": Section(get_entity),
             "capitals": Section(get_targets),
+            "scouting": Section(get_fleet_scouting),
+            "blocs": Section(get_blocs),
+            "bloc": Section(get_bloc),
+            "review": Section(get_affiliation_review),
         },
         {
             "report_id": _text("The report, from the recent section.", 64),
@@ -696,6 +852,35 @@ READ_TOOLS = (
                 "What eve_id is.", "character", "corporation", "alliance"
             ),
             "eve_id": _id("Their EVE id."),
+            "fleet_id": _id("For scouting: the fleet."),
+            "bloc_id": _id("For bloc: from the blocs section."),
+        },
+    ),
+    ReadTool(
+        "get_affiliations",
+        AgentArea.STRUCTURES,
+        "Where the alliance stands with other alliances and corporations. "
+        "Sections: groups (default: every group with a standing, its "
+        "agreements and stagings), group (one, with what we know: "
+        "structures, stagings, agreements, contacts, notes, who it flies "
+        "with, where it fights, and recommendations for who may decide on "
+        "them), search (find a group and its id by name).",
+        {
+            # Whose sides to start from is for the site: it adds them all.
+            "groups": Section(
+                get_standings, without=("campaign",), written=ABOUT_GROUPS
+            ),
+            "group": Section(get_standing_group, written=ABOUT_GROUPS),
+            "search": Section(
+                get_standing_search,
+                names={"search": "q"},
+                needs=("search",),
+            ),
+        },
+        {
+            "kind": _choice("What eve_id is.", "alliance", "corporation"),
+            "eve_id": _id("The group's EVE id, from groups or search."),
+            "search": _text("At least 3 letters of the group's name."),
         },
     ),
     # Campaigns ----------------------------------------------------------
@@ -705,7 +890,9 @@ READ_TOOLS = (
         "Campaigns. Sections: list (default), campaign (goals and phases), "
         "week (this week's targets), now (what is happening), systems, "
         "fleets, kills, people (the roster), orders (the pilot's orders), "
-        "leaderboard, timeline. Undisclosed campaigns are never returned.",
+        "leaderboard, timeline. For its managers: settings (with the ids of "
+        "its parts and drafts), posts and roles. Undisclosed campaigns are "
+        "never returned.",
         {
             "list": Section(campaigns.list_campaigns),
             "campaign": Section(campaigns.get_campaign),
@@ -720,6 +907,16 @@ READ_TOOLS = (
             "orders": Section(campaigns.get_orders),
             "leaderboard": Section(campaigns.get_leaderboard),
             "timeline": Section(campaigns.get_timeline),
+            "settings": Section(get_campaign_settings),
+            "posts": Section(get_campaign_posts),
+            "roles": Section(
+                get_campaign_roles,
+                without=(
+                    "discord_roles",
+                    "discord_role_id",
+                    "discord_user_id",
+                ),
+            ),
         },
         {
             "slug": _text("The campaign, from the list."),
@@ -748,14 +945,22 @@ READ_TOOLS = (
         "find_a_mentor",
         AgentArea.LEARNING,
         "Classes and mentors. Sections: classes (default), class (one, with "
-        "its mentors and open times), mine (the pilot's requests and "
-        "bookings).",
+        "its mentors and open times), mine (whether the pilot is a mentor). "
+        "For mentors: requests (who asks, and booked classes), times (one "
+        "request: when both pilots play), teaching (their times and "
+        "classes).",
         {
             "classes": Section(get_home),
             "class": Section(get_class),
             "mine": Section(my_mentoring),
+            "requests": Section(get_mentoring),
+            "times": Section(get_request_slots),
+            "teaching": Section(get_mentor_settings),
         },
-        {"slug": _text("The class, from the classes section.")},
+        {
+            "slug": _text("The class, from the classes section."),
+            "request_id": _id("The request, from the requests section."),
+        },
     ),
     # Tasks, help and your settings --------------------------------------
     ReadTool(
@@ -866,8 +1071,11 @@ def _values(name: str, section: Section, args: dict) -> dict:
             continue
         arg = by_endpoint_name.get(parameter.name)
         if arg is not None:
+            value = args[arg]
+            if arg in section.convert:
+                value = section.convert[arg](value)
             accepted[parameter.name] = (
-                str(args[arg]) if arg in section.text else args[arg]
+                str(value) if arg in section.text else value
             )
         elif parameter.default is inspect.Parameter.empty:
             missing.append(parameter.name)
@@ -900,7 +1108,9 @@ def run(tool: ReadTool, user, args: dict):
         )
         if section.trim:
             data = section.trim(data)
-        data = site_calls.clean(data, section.rows, section.without)
+        data = site_calls.clean(
+            data, section.rows, section.without, section.written
+        )
     except SiteRefused as e:
         return None, str(e)
     except ValidationError as e:

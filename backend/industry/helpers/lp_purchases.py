@@ -307,6 +307,61 @@ def _queue_discord(purchase: Purchase, event: str) -> None:
         )
 
 
+@dataclass(frozen=True)
+class PricedOrder:
+    """An order that could be placed now, at today's price."""
+
+    currency: IndustryLoyaltyPoint
+    buyer: EveCharacter
+    ships: list[tuple[ShipOffer, int]]
+    send_to_name: str
+    isk_per_lp: int
+    price: Quote
+    ticket: bool
+
+
+def price_order(
+    user,
+    currency_id: int,
+    *,
+    delivery: str,
+    quantity: int,
+    items: dict[int, int],
+    send_to_id: int,
+) -> PricedOrder:
+    """Check an order and price it. LpPurchaseError: it can't be placed."""
+    if Purchase.objects.filter(
+        buyer=user, status__in=Purchase.OPEN_STATUSES
+    ).exists():
+        raise LpPurchaseError("You already have an order in progress.")
+    currency = currencies_for_sale().filter(pk=currency_id).first()
+    if currency is None:
+        raise LpPurchaseError("We aren't selling this LP right now.")
+    primary = user_primary_character(user)
+    if primary is None:
+        raise LpPurchaseError("Add a character first.")
+
+    ships = _picked_ships(currency, items)
+    quantity = _check_quantity(delivery, quantity, ships)
+    _, send_to_name = _send_to(user, delivery, send_to_id)
+    rate = selling_rate(currency, quantity)
+    price = quote(
+        isk_per_lp=rate,
+        fee_percent=currency.conversion_fee_percent,
+        delivery=delivery,
+        quantity=quantity,
+        ships=ships,
+    )
+    ticket = needs_ticket(user, currency)
+    if ticket and not has_discord(user):
+        raise LpPurchaseError("Connect Discord first.")
+    if ticket and help_category() is None:
+        raise LpPurchaseError("We can't take orders right now.")
+    return PricedOrder(
+        currency, primary, ships, send_to_name, rate, price, ticket
+    )
+
+
 @transaction.atomic
 def create_purchase(
     user,
@@ -325,36 +380,17 @@ def create_purchase(
     """
     # One order at a time: lock the pilot so a double click can't place two.
     get_user_model().objects.select_for_update().get(pk=user.pk)
-    if Purchase.objects.filter(
-        buyer=user, status__in=Purchase.OPEN_STATUSES
-    ).exists():
-        raise LpPurchaseError("You already have an order in progress.")
-    currency = currencies_for_sale().filter(pk=currency_id).first()
-    if currency is None:
-        raise LpPurchaseError("We aren't selling this LP right now.")
-    primary = user_primary_character(user)
-    if primary is None:
-        raise LpPurchaseError("Add a character first.")
-
-    ships = _picked_ships(currency, items)
-    quantity = _check_quantity(delivery, quantity, ships)
-    send_to_id, send_to_name = _send_to(user, delivery, send_to_id)
-    rate = selling_rate(currency, quantity)
-    price = quote(
-        isk_per_lp=rate,
-        fee_percent=currency.conversion_fee_percent,
+    order = price_order(
+        user,
+        currency_id,
         delivery=delivery,
         quantity=quantity,
-        ships=ships,
+        items=items,
+        send_to_id=send_to_id,
     )
+    currency, primary, price = order.currency, order.buyer, order.price
     if price.total_isk != expected_total_isk:
         raise LpPurchaseError("The price changed. Check it and buy again.")
-
-    ticket = needs_ticket(user, currency)
-    if ticket and not has_discord(user):
-        raise LpPurchaseError("Connect Discord first.")
-    if ticket and help_category() is None:
-        raise LpPurchaseError("We can't take orders right now.")
 
     corporation_names = _corporation_names([primary])
     purchase = Purchase.objects.create(
@@ -366,16 +402,16 @@ def create_purchase(
             primary.corporation_id, ""
         ),
         delivery=delivery,
-        status=Status.ANSWERING if ticket else Status.AWAITING_ISK,
+        status=Status.ANSWERING if order.ticket else Status.AWAITING_ISK,
         quantity=price.quantity,
-        isk_per_lp=rate,
+        isk_per_lp=order.isk_per_lp,
         conversion_fee_percent=price.fee_percent,
         store_isk=price.store_isk,
         total_isk=price.total_isk,
         send_to_id=send_to_id,
-        send_to_name=send_to_name,
-        contract_to="" if ticket else currency.purchase_contract_to,
-        uses_ticket=ticket,
+        send_to_name=order.send_to_name,
+        contract_to="" if order.ticket else currency.purchase_contract_to,
+        uses_ticket=order.ticket,
     )
     IndustryLoyaltyPointPurchaseItem.objects.bulk_create(
         IndustryLoyaltyPointPurchaseItem(
@@ -386,7 +422,7 @@ def create_purchase(
             lp_cost=ship.lp_cost,
             isk_cost=ship.isk_cost,
         )
-        for ship, count in ships
+        for ship, count in order.ships
     )
     _queue_discord(purchase, "placed")
     return purchase
@@ -417,11 +453,7 @@ def _record_lp_sent(purchase: Purchase, user) -> None:
 @transaction.atomic
 def act(purchase_id: int, action: str, user) -> Purchase:
     """Move an order one step. The caller checked who may."""
-    purchase = (
-        Purchase.objects.select_for_update(of=("self",))
-        .select_related("loyalty_point", "buyer")
-        .get(pk=purchase_id)
-    )
+    purchase = Purchase.objects.select_for_update().get(pk=purchase_id)
     allowed_from, new_status = {**TEAM_ACTIONS, **BUYER_ACTIONS}[action]
     if purchase.status not in allowed_from:
         raise LpPurchaseError(

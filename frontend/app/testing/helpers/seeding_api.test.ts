@@ -28,20 +28,39 @@ function last_call() {
 describe('the seeding API', () => {
     it('asks for the lists and details of one market', async () => {
         answer([])
-        await api.get_seeding_markets()
+        await api.get_seeding_markets('token')
         expect(last_call().call).toBe('GET /markets')
-        await api.get_seeding_items('home')
+        await api.get_seeding_items('token', 'home')
         expect(last_call().call).toBe('GET /items?market=home')
-        await api.get_seeding_items('home', 40520)
+        await api.get_seeding_items('token', 'home', 40520)
         expect(last_call().call).toBe('GET /items?market=home&item=40520')
-        await api.get_seeding_item('home', 519)
+        await api.get_seeding_item('token', 'home', 519)
         expect(last_call().call).toBe('GET /items/519?market=home')
-        await api.get_seeding_fits('staging')
+        await api.get_seeding_fits('token', 'staging')
         expect(last_call().call).toBe('GET /fits?market=staging')
-        await api.get_seeding_fit('staging', 12)
+        await api.get_seeding_fit('token', 'staging', 12)
         expect(last_call().call).toBe('GET /fits/12?market=staging')
-        await api.get_seeding_report('home')
+        await api.get_seeding_report('token', 'home')
         expect(last_call().call).toBe('GET /report?market=home')
+    })
+
+    it('says who is asking, so a member gets the deployment, and works signed out', async () => {
+        answer([])
+        const sent = () => new Headers(fetch_mock.mock.calls.at(-1)![1]?.headers).get('Authorization')
+        const reads = [
+            (token: string | false) => api.get_seeding_markets(token),
+            (token: string | false) => api.get_seeding_items(token, 'staging'),
+            (token: string | false) => api.get_seeding_item(token, 'staging', 519),
+            (token: string | false) => api.get_seeding_fits(token, 'staging'),
+            (token: string | false) => api.get_seeding_fit(token, 'staging', 12),
+            (token: string | false) => api.get_seeding_report(token, 'staging'),
+        ]
+        for (const read of reads) {
+            await read('token')
+            expect(sent()).toBe('Bearer token')
+            await read(false)
+            expect(sent()).toBeNull()
+        }
     })
 
     it('prices and saves an order with the same lines', async () => {

@@ -13,6 +13,7 @@ from typing import Optional
 from django.utils import timezone
 from ninja import Router, Schema
 
+from audit.helpers import record_change
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
@@ -151,6 +152,14 @@ def decision_message(template, approved: bool, note: str = "") -> list[str]:
     return [text]
 
 
+def _log(user, template, did: str) -> None:
+    record_change(
+        user,
+        f"Reddit: {did} {template.corporation.name}'s post",
+        screen="reddit",
+    )
+
+
 def _notify(template, approved: bool, note: str = "") -> bool:
     # The CEO's existing DM path (queued for a worker, never inline).
     return dm_ceo_later(template, decision_message(template, approved, note))
@@ -216,6 +225,7 @@ def approve_change(request, change_id: int, payload: RedditApproveRequest):
     notified = False
     if changed:
         change.template.refresh_from_db()
+        _log(request.user, change.template, "approved the change to")
         notified = _notify(change.template, True)
     return {"changed": changed, "notified": notified}
 
@@ -245,6 +255,8 @@ def reject_change(request, change_id: int, payload: RedditRejectRequest):
     if not note:
         return 400, ErrorResponse(detail="Give the CEO a reason.")
     changed = approval.reject(change, request.user, note)
+    if changed:
+        _log(request.user, change.template, "turned down the change to")
     notified = _notify(change.template, False, note) if changed else False
     return {"changed": changed, "notified": notified}
 
@@ -279,6 +291,7 @@ def approve_template(request, template_id: int, payload: RedditApproveRequest):
     notified = False
     if changed:
         template.refresh_from_db()
+        _log(request.user, template, "approved")
         notified = _notify(template, True)
     return {"changed": changed, "notified": notified}
 
@@ -354,6 +367,11 @@ def publish_schedule(request, schedule_id: int):
     if month.status != RedditSchedule.DRAFT:
         return {"ok": False, "detail": "Already published."}
     confirmed = schedule.publish(month, user=request.user)
+    record_change(
+        request.user,
+        f"Reddit: published the schedule for {month.month:%B %Y}",
+        screen="reddit",
+    )
     return {"ok": True, "detail": f"{confirmed} slot(s) confirmed."}
 
 

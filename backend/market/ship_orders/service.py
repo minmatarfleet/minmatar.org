@@ -132,18 +132,7 @@ def supplier_name(order: ShipOrder) -> str:
 
 
 def _locked(**owner) -> ShipOrder:
-    order = (
-        ShipOrder.objects.select_for_update(of=("self",))
-        .select_related(
-            "buyer",
-            "character",
-            "destination",
-            "supplier",
-            "supplier_character",
-        )
-        .filter(**owner)
-        .first()
-    )
+    order = ShipOrder.objects.select_for_update().filter(**owner).first()
     if order is None:
         raise ShipOrderError("This order isn't here any more.")
     return order

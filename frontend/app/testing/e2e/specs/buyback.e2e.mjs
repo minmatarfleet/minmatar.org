@@ -91,11 +91,27 @@ test('the buyback team can complete a purchase from its menu', async ({ visit })
 })
 
 test('a purchase is private to its pilot and the buyback team', async ({ visit }) => {
-    for (const persona of ['anonymous', 'fc']) {
-        const { page } = await visit(persona, HISTORY, { expect_status: 200 })
-        await page.getByText('412,431,200 ISK').filter({ visible: true }).waitFor()
-        assert.equal(await page.getByText('184,200,000 ISK').count(), 0)
-        assert.equal(await page.getByRole('button', { name: /^Actions/ }).count(), 0)
+    const { page } = await visit('fc', HISTORY, { expect_status: 200 })
+    await page.getByText('412,431,200 ISK').filter({ visible: true }).waitFor()
+    assert.equal(await page.getByText('184,200,000 ISK').count(), 0)
+    assert.equal(await page.getByRole('button', { name: /^Actions/ }).count(), 0)
+})
+
+test('only members see who traded with buyback', async ({ visit }) => {
+    for (const width of ['desktop', 'phone']) {
+        const signed_out = (await visit('anonymous', HISTORY, { width, expect_status: 200 })).page
+        await signed_out.getByText('Log in to see your trades.').waitFor()
+        const login = signed_out.locator('.empty-state').getByRole('link', { name: 'Log in' })
+        assert.match(await login.getAttribute('href'), /redirect_url=.*buyback.*history/)
+        assert.equal(await signed_out.locator('.buyback-row').count(), 0)
+        assert.equal(await signed_out.getByRole('heading', { name: 'Finished' }).count(), 0)
+        await no_sideways_scroll(signed_out)
+
+        const outsider = (await visit('outsider', HISTORY, { width, expect_status: 200 })).page
+        await outsider.getByText('Only your own trades show here.').waitFor()
+        await outsider.getByText('Nothing has finished yet.').waitFor()
+        assert.equal(await outsider.locator('.buyback-row').count(), 0)
+        await no_sideways_scroll(outsider)
     }
 })
 

@@ -1,0 +1,37 @@
+---
+/** Admin › Assistants: which of the things an assistant can change need approval (#3844). Superusers only. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates, legacy_superuser } from '@helpers/gates'
+import { get_assistant_actions } from '@helpers/api.minmatar.org/manage'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+if (!legacy_superuser(await get_gates(Astro))) return HTTP_404_Not_Found()
+
+let actions: Awaited<ReturnType<typeof get_assistant_actions>> | null = null
+let error: Error | null = null
+try {
+    actions = await get_assistant_actions(auth_token)
+} catch (failure) {
+    error = failure as Error
+}
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import AdminAssistants from '@components/blocks/admin/AdminAssistants.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<AdminPage screen="assistants" page_title={t('manage.screen_assistants')}>
+    {actions
+        ? <AdminAssistants actions={actions} />
+        : <ErrorRefetch args={{
+            partial: translatePath('/partials/admin_assistants_component/'),
+            error: error ?? new Error(t('admin.assistants_failed')),
+            delay: 0,
+        }} />
+    }
+</AdminPage>

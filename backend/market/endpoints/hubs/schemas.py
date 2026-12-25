@@ -2,7 +2,10 @@
 
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+# Isotopes are asked for by the million.
+MOST_WANTED = 100_000_000
 
 
 class HubResponse(BaseModel):
@@ -37,8 +40,15 @@ class TrackedRequest(BaseModel):
     tracked: bool
 
 
+class ContractTrackedRequest(TrackedRequest):
+    # How many to keep here. Left out: the amount already set, or 1.
+    quantity: Optional[int] = Field(None, ge=1, le=MOST_WANTED)
+
+
 class ItemExpectationRequest(BaseModel):
     type_id: int
+    # Units to keep on sell orders. Left out: the amount already set, or 1.
+    quantity: Optional[int] = Field(None, ge=1, le=MOST_WANTED)
 
 
 class FromDoctrineRequest(BaseModel):
@@ -54,6 +64,8 @@ class FittingExpectationRow(BaseModel):
     fitting_id: int
     fitting_name: str
     tracked: bool
+    # How many to keep here. Null when it isn't tracked.
+    quantity: Optional[int] = None
     current: Optional[int] = None
     # The hull's type id, for its icon.
     ship_id: Optional[int] = None
@@ -64,6 +76,7 @@ class FittingExpectationRow(BaseModel):
 class ItemExpectationRow(BaseModel):
     type_id: int
     name: str
+    quantity: int = 1
 
 
 class DoctrineOption(BaseModel):

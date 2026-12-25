@@ -18,6 +18,7 @@ from eveonline.constants import (
 )
 from eveonline.models import EveCorporationContract
 from structures.locations import visible_locations
+from structures.stagings import hidden_deployment_ids
 
 MATERIAL_PACK_MARKERS = ("material pack", "mineral pack")
 
@@ -89,6 +90,7 @@ def match_build_packs_for_item(order_item, viewer=None) -> list[BuildPack]:
     location_names = dict(
         visible_locations(viewer, include_deleted=True)
         .filter(location_id__in=location_ids)
+        .exclude(location_id__in=hidden_deployment_ids(viewer))
         .values_list("location_id", "location_name")
     )
 

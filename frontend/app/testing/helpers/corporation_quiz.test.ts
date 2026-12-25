@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ui } from '@i18n/ui'
 import type { QuizMatch } from '@dtypes/api.minmatar.org'
 import { in_hours, link_code, QUIZ_HOURS, quiz_answers, quiz_lines, quiz_other_text, quiz_region, with_link_code } from '@helpers/corporations/quiz'
 import type { QuizAnswers } from '@helpers/corporations/quiz'
+import { get_quiz_match } from '@helpers/api.minmatar.org/recruitment'
 import { is_noindex_path } from '@helpers/seo'
 
 const t = (key: keyof typeof ui['en']) => ui.en[key] as string
@@ -11,7 +12,7 @@ const BERLIN = 60
 const NEW_YORK = -300
 const SYDNEY = 600
 
-const answers: QuizAnswers = { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', size: 'small', offset: NEW_YORK }
+const answers: QuizAnswers = { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', characters: null, size: 'small', offset: NEW_YORK }
 const soltech: QuizMatch['corporation'] = {
     corporation_id: 1,
     corporation_name: 'Soltech Armada',
@@ -23,6 +24,8 @@ const soltech: QuizMatch['corporation'] = {
     fits_experience: true,
     need: null,
     new_pilots_line: 'Free ships in their hangars',
+    fits_characters: false,
+    capital_pilots: 0,
     fits_size: false,
     pilots: 108,
 }
@@ -53,8 +56,14 @@ describe('the region a pilot plays in', () => {
 describe("the answers in the result's address", () => {
     const params = (extra = {}) => new URLSearchParams({ activity: 'mining', when: 'weekends', experience: 'experienced', size: 'either', offset: '600', ...extra })
 
-    it('reads the four answers', () => {
-        expect(quiz_answers(params())).toEqual({ activity: 'mining', when: 'weekends', experience: 'experienced', size: 'either', offset: 600 })
+    it('reads the answers', () => {
+        expect(quiz_answers(params())).toEqual({ activity: 'mining', when: 'weekends', experience: 'experienced', characters: null, size: 'either', offset: 600 })
+    })
+
+    it('reads alts and capitals from experienced pilots only', () => {
+        expect(quiz_answers(params({ characters: 'capital_alts' }))?.characters).toBe('capital_alts')
+        expect(quiz_answers(params({ characters: 'toString' }))?.characters).toBeNull()
+        expect(quiz_answers(params({ characters: 'alts', experience: 'new_to_pvp' }))?.characters).toBeNull()
     })
 
     it('refuses a missing or unknown answer', () => {
@@ -104,6 +113,25 @@ describe('the lines of a result', () => {
         expect(texts(strict).slice(1, 3)).toEqual(['- US evenings: USTZ and EUTZ', '- New to PvP: Asks for 50M skill points'])
     })
 
+    it('tells an experienced pilot what the corporation asks for', () => {
+        const strict = { ...soltech, need: { kind: 'skill_points' as const, amount: 50_000_000 } }
+        expect(texts(strict, { ...answers, experience: 'experienced' })[2]).toBe('+ Experienced: Asks for 50M skill points')
+    })
+
+    it('says whether the corporation flies the capitals they have', () => {
+        const mine = { ...answers, experience: 'experienced' as const, characters: 'capital_alts' as const }
+        expect(texts({ ...soltech, fits_characters: true, capital_pilots: 56 }, mine)).toContain('+ Alts and capitals: 56 capital pilots')
+        expect(texts(soltech, mine)).toContain('- Alts and capitals: No capital pilots')
+        expect(texts(soltech, { ...mine, activity: 'capitals' }).join()).not.toContain('Alts and capitals')
+        expect(texts(soltech, { ...mine, characters: 'alts' }).join()).not.toContain('alts')
+    })
+
+    it('does not call a mining corporation made for new pilots', () => {
+        const miners = { ...soltech, new_pilots_line: '' }
+        expect(texts(miners, { ...answers, activity: 'mining', experience: 'new_to_eve' })[2]).toBe('+ New to EVE: No kills or skill points needed')
+        expect(texts(miners, { ...answers, experience: 'new_to_eve' })[2]).toBe('+ New to EVE: Made for new pilots')
+    })
+
     it('names no region for hours that are somebody else\'s evening', () => {
         expect(texts(soltech, { ...answers, when: 'late_nights', offset: BERLIN })[1]).toBe('+ Late nights: 63 pilots in USTZ')
     })
@@ -139,5 +167,20 @@ describe('the other corporations', () => {
         expect(text({ reason: 'region' }).reason).toBe('Flies in US evenings')
         expect(text({ reason: 'region' }, { ...answers, when: 'weekends', offset: SYDNEY }).reason).toBe('Flies on AU weekends')
         expect(text({ reason: 'region' }, { ...answers, when: 'daytime', offset: SYDNEY }).reason).toBe('Flies in USTZ')
+    })
+})
+
+describe('asking the API for the match', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    // The API refuses "null" as an answer.
+    it('sends alts and capitals only when asked', async () => {
+        const fetch_mock = vi.fn(async () => new Response('{}', { status: 200 }))
+        vi.stubGlobal('fetch', fetch_mock)
+        for (const characters of [null, 'alts'] as const)
+            await get_quiz_match({ activity: 'mining', region: 'EU', experience: 'experienced', characters, size: 'big' })
+        const sent = (fetch_mock.mock.calls as unknown as [string][]).map(([url]) => new URL(url, 'http://api').searchParams)
+        expect(sent.map((query) => query.get('characters'))).toEqual([null, 'alts'])
+        expect(sent[0].get('size')).toBe('big')
     })
 })

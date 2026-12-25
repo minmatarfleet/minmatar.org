@@ -1,0 +1,39 @@
+---
+/** Admin › Changes: what was changed on the settings this person manages, with Undo (#3844). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates } from '@helpers/gates'
+import { can_open_admin } from '@helpers/admin'
+import { get_manage_changes } from '@helpers/api.minmatar.org/manage'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+if (!can_open_admin(await get_gates(Astro))) return HTTP_404_Not_Found()
+
+const before = parseInt(Astro.url.searchParams.get('before') ?? '') || undefined
+let list: Awaited<ReturnType<typeof get_manage_changes>> | null = null
+let error: Error | null = null
+try {
+    list = await get_manage_changes(auth_token, before)
+} catch (failure) {
+    error = failure as Error
+}
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import AdminChanges from '@components/blocks/admin/AdminChanges.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<AdminPage current={{ changes: true }} page_title={t('admin.changes')}>
+    {list
+        ? <AdminChanges changes={list.changes} next_before={list.next_before} />
+        : <ErrorRefetch args={{
+            partial: translatePath(`/partials/admin_changes_component/${before ? `?before=${before}` : ''}`),
+            error: error ?? new Error(t('admin.changes_failed')),
+            delay: 0,
+        }} />
+    }
+</AdminPage>

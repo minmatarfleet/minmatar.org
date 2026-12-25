@@ -2,6 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, test } from "vitest";
 import AllianceMembersTabs from "@components/blocks/AllianceMembersTabs.astro";
 import CorporationApplicationItem from "@components/blocks/CorporationApplicationItem.astro";
+import CorporationDetailHero from "@components/blocks/CorporationDetailHero.astro";
 import CorporationItem from "@components/blocks/CorporationItem.astro";
 import CorporationAboutIntro from "@components/blocks/CorporationAboutIntro.astro";
 import CorporationLogoRow from "@components/blocks/CorporationLogoRow.astro";
@@ -97,6 +98,31 @@ describe("associate corporation cards", () => {
     const html = await render(CorporationItem, { corporation: associate, disable_applications: true });
     expect(html).toContain("Minmatar Fleet Associates");
     expect(html).not.toContain("42 members");
+  });
+});
+
+describe("a corporation that isn't taking applications", () => {
+  const closed = { ...corporation(98000004, "Belt to Asteroid"), active: false };
+
+  test("says so on its card, with nothing to press", async () => {
+    const html = await render(CorporationItem, { corporation: { ...closed, status: "available" } });
+    expect(html).toContain("Not taking applications");
+    expect(html).not.toContain("director access");
+  });
+
+  test("still shows its own pilots as joined", async () => {
+    const html = await render(CorporationItem, {
+      corporation: { ...closed, status: "available" },
+      is_user_corporation: true,
+    });
+    expect(html).toContain("Joined");
+    expect(html).not.toContain("Not taking applications");
+  });
+
+  test("says so at the top of its page, only while closed", async () => {
+    const page = { ...closed, type: "alliance", alliance_name: "Minmatar Fleet Alliance" };
+    expect(await render(CorporationDetailHero, { corporation: page })).toContain("Not taking applications");
+    expect(await render(CorporationDetailHero, { corporation: { ...page, active: true } })).not.toContain("Not taking applications");
   });
 });
 

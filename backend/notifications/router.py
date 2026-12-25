@@ -9,6 +9,7 @@ from django.db import transaction
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import can_use_feature
 from notifications.ack import AckError, ack_delivery_for_requester
 from notifications.feedback import MAX_COMMENT, save_feedback
 from notifications.forms import (
@@ -74,6 +75,10 @@ def get_preferences(request):
     )
     by_feature: dict[str, list] = {}
     for ntype in all_types():
+        if ntype.needs_feature and not can_use_feature(
+            request.user, ntype.needs_feature
+        ):
+            continue
         channel_prefs = []
         for channel in NotificationChannel.values:
             allowed = channel in ntype.allowed_channels()

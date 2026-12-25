@@ -14,7 +14,7 @@ Components are in `frontend/app/src/components/blocks/market_seeding/`, with the
 | --- | --- |
 | `view=advanced` | Every item with filters and exact numbers. Basic is the default |
 | `item=<type id>` | With Advanced: finds the item, also one no fit uses, and opens it. The report links here |
-| `market=staging` | The deployment staging. The switch only shows while there is one |
+| `market=staging` | The deployment. The switch only shows while there is one, to pilots who may know where |
 
 What is ticked lives in the browser until the order is saved. A pilot who already has an order gets the new picks added to
 it. Signed-out visitors see the lists, without the ticks and the orders. An order that uses alliance freight links to
@@ -22,22 +22,41 @@ it. Signed-out visitors see the lists, without the ticks and the orders. An orde
 
 ## Which market
 
+The switch names the two systems, home and the deployment ("Amamake", "Assah"). The names come from the locations set
+as staging and deployment, so the next deployment needs no code change.
+
 `market=home` is the home staging. `market=staging` is the location with `deployment_active`: it answers 404 until that
-location is also `market_active` (tracked). `/seeding/markets` says whether each is tracked and never names the
-deployment, because the page is public.
+location is also `market_active` (tracked), which "Add a hub" on `/market/ops/hubs/` turns on. Only a viewer who may know
+where we are deployed (`structures/stagings.py`: the alliance and the campaign's members) gets it. For everyone else it
+is a 404 and the switch isn't there. The caches hold no viewer's answer, only the market's. `market=home` never falls
+back to the deployment.
+
+The other market endpoints that need no sign-in answer only for markets a signed-out visitor may be told about, and for
+the home staging (`market/helpers/public_markets.py`, on `structures/stagings.py`'s rule).
+
+A structure's order book needs a character that can dock there. An NPC station has no order book of its own, so
+`fetch_station_orders` takes its orders out of the region's public ones; when a page fails, the last book stays.
+
+## How many to keep
+
+Each tracked fit or item has a `quantity` (`EveMarketContractExpectation`, `EveMarketItemExpectation`), set on
+`/market/ops/hubs/`. Home asks for 1 of each, which means "have some". A deployment asks for amounts: a fit is missing
+while fewer are on contract, an item is to bring while fewer units are listed, whatever its sales, and the row says "12 of
+45 in stock". Items asked for that no fit uses are listed too. The suggested amount stays a day of sales. Readiness and
+market health still only check that there is at least one.
 
 ## The numbers (`advice.py`)
 
 | Number | Rule |
 | --- | --- |
-| Items listed | Every item our fits use at this market. `?item=<type id>` adds any other type |
+| Items listed | Every item our fits use at this market, and every item asked for by itself. `?item=<type id>` adds any other type |
 | 30 day volume, markup | Inferred sales, and what buyers paid over the 30-day Forge average |
 | Days of supply | Stock here at the pace of the last 30 days |
 | Bring | One day of sales, rounded down to 1, 2, 5, 10, 25, 50, 100, 250, 500 or 1,000 |
 | Chance to sell | Weeks of the last 12 whose sales cover the stock plus yours: 11 is High, 8 is Medium. Fits: 13 or 3 sold in 90 days |
 | Sell at | The cheapest here (for a fit with none up, its usual price), at most 20% over Jita |
 | You make | After 3.37% sales tax (items only: alliance contracts pay none) and freight. The broker's fee isn't counted |
-| On the Basic list (`to_bring`) | Under 7 days of supply, a Jita price, and a Medium or High chance |
+| On the Basic list (`to_bring`) | Fewer listed than the amount set, or under 7 days of supply, a Jita price, and a Medium or High chance |
 | Loses ISK | Sell at, after sales tax, is no more than the Jita price |
 
 A fit with a part that has no Jita price has no Jita price either ("Not known"), so its order has no total.

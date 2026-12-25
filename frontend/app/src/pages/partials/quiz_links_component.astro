@@ -1,0 +1,45 @@
+---
+/** The quiz links. POST code and name renames one first, and shows it open. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { NamedLink } from '@dtypes/api.minmatar.org'
+import { get_named_links, rename_named_link } from '@helpers/api.minmatar.org/recruitment'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || !can(await get_gates(Astro), 'applications.manage')) return HTTP_403_Forbidden()
+
+let open = ''
+let rename: { name: string; error: string } | undefined
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const name = form_text(form, 'name')
+    open = form_text(form, 'code')
+    try {
+        await rename_named_link(auth_token, open, name)
+    } catch (error) {
+        rename = { name, error: error_text(error, t('quiz_links.rename_failed')) }
+    }
+}
+
+let links: NamedLink[] | null = null
+let fetching_error: Error | null = null
+try {
+    links = await get_named_links(auth_token)
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import QuizLinks from '@components/blocks/quiz_links/QuizLinks.astro'
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0
+---
+
+{links && <QuizLinks links={links} open={open} rename={rename} />}
+{fetching_error && <ErrorRefetch args={{ partial: translatePath('/partials/quiz_links_component/'), error: fetching_error, delay, target: '#quiz-links' }} />}

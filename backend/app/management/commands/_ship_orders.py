@@ -1,19 +1,20 @@
 """Ship orders for the e2e site (#3882), called by seed_e2e.
 
 Two priced doctrine fits on the freight route Jita → Amamake, one of the
-member's own orders, and one of the fleet commander's to supply. Both are Ship
-Orders Testers.
+member's own orders, and one of the fleet commander's to supply. Both were
+added to Ship orders as characters.
 """
 
 from decimal import Decimal
 
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import User
 from esi.models import Scope, Token
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.character_sync import CONTRACTS, SECTIONS_BY_NAME
 from eveonline.helpers.characters import user_primary_character
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
+from groups.helpers.feature_characters import list_character
 from market.models import (
     EveMarketItemLocationPrice,
     ShipOrder,
@@ -107,30 +108,33 @@ def _order(buyer: User, quantity: int) -> None:
     )
 
 
-def _let_contracts_be_read(user: User) -> None:
+def let_be_read(user: User, *sections: str) -> None:
+    """Give the main character a token with the scopes of these sections."""
     character = user_primary_character(user)
-    token = Token.objects.create(
+    token, _ = Token.objects.get_or_create(
         user=user,
         character_id=character.character_id,
-        character_name=character.character_name,
         character_owner_hash=f"e2e-{character.character_id}",
-        access_token="e2e",
-        refresh_token="e2e",
+        defaults={
+            "character_name": character.character_name,
+            "access_token": "e2e",
+            "refresh_token": "e2e",
+        },
     )
-    for scopes in SECTIONS_BY_NAME[CONTRACTS].scopes:
-        for name in scopes:
-            token.scopes.add(
-                Scope.objects.get_or_create(
-                    name=name, defaults={"help_text": name}
-                )[0]
-            )
+    for section in sections:
+        for scopes in SECTIONS_BY_NAME[section].scopes:
+            for name in scopes:
+                token.scopes.add(
+                    Scope.objects.get_or_create(
+                        name=name, defaults={"help_text": name}
+                    )[0]
+                )
 
 
 def seed_ship_orders(member: User, buyer: User) -> None:
-    # sync_pilot_features wires the group to market.ship_orders afterwards.
-    testers, _ = Group.objects.get_or_create(name="Ship Orders Testers")
-    testers.user_set.add(member, buyer)
-    _let_contracts_be_read(member)
+    for user in (member, buyer):
+        list_character("market.ship_orders", user_primary_character(user))
+    let_be_read(member, CONTRACTS)
     _fits(pricing.baseline_location())
     _order(member, 2)
     _order(buyer, 3)

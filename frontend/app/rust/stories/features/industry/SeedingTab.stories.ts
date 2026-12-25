@@ -98,6 +98,23 @@ export const Contracts = {
     },
 }
 
+// The deployment asks for amounts, so a fit can be up and still be short.
+export const Amounts = {
+    args: {
+        kind: 'fits',
+        rows: seeding_fits.slice(0, 2).map((fit) => fit_row({ ...fit, listed: 12, wanted: 45, sold_30d: 0 })),
+        orders: [],
+        params: { market: 'staging', view: 'basic', item: 0 },
+        market_name: 'Assah',
+        note: undefined,
+    },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Assah needs more of these on contract.')).toBeVisible()
+        await expect(canvas.getAllByText('12 of 45 in stock')).toHaveLength(2)
+    },
+}
+
 export const Stocked = {
     args: { rows: [] },
     play: async ({ canvasElement }: PlayArgs) => {

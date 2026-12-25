@@ -25,12 +25,15 @@ from eveonline.models import (
     EveCorporationIndustryJob,
 )
 from industry.helpers.build_batch import BatchRequest, build_batch
-from industry.helpers.build_options import Refiner
+from industry.helpers.build_options import (
+    JITA as JITA_SELL,
+    JITA_BUY,
+    STAGING,
+    Refiner,
+)
 from industry.helpers.build_profit import (
-    SELLING_FEES_PERCENT,
     margin_percent,
     refine_rate,
-    sell_market,
 )
 from industry.helpers.build_work import (
     BUY,
@@ -49,6 +52,12 @@ from industry.helpers.job_slots import (
 )
 from industry.helpers.refiners import own_refiners, pick_refiner
 from industry.helpers.reported_facilities import list_facilities
+from industry.helpers.sell_markets import (
+    BUY_ORDER_FEES_PERCENT,
+    SELLING_FEES_PERCENT,
+    pick_market,
+    sell_markets,
+)
 from industry.helpers.stored_data import stored_data
 from industry.helpers.type_breakdown import ACTIVITY_REACTION
 from industry.models import SavedBuildPlan
@@ -114,6 +123,7 @@ def plan_fields(request: BatchRequest, refiner: Optional[int]) -> dict:
                     "is_ship": item["is_ship"],
                     "quantity": item["quantity"],
                     "sells_in": item["market"]["system_name"] or JITA,
+                    "market": item["market"]["key"],
                     "days_to_sell": item["market"]["days_to_sell"],
                 }
                 for item in result["items"]
@@ -520,6 +530,13 @@ def _refining(plan: SavedBuildPlan, stage: dict) -> dict:
     }
 
 
+def _market_key(item: dict) -> str:
+    """Where a plan's item sells. Plans saved before pilots could pick Jita's
+    buy orders only say in which system."""
+    usual = JITA_SELL if item["sells_in"] == JITA else STAGING
+    return item.get("market", usual)
+
+
 def _selling(plan: SavedBuildPlan) -> List[dict]:
     """What each item sells for now."""
     types = EveType.objects.in_bulk(
@@ -527,26 +544,17 @@ def _selling(plan: SavedBuildPlan) -> List[dict]:
     )
     rows = []
     for item in plan.work["items"]:
-        market = sell_market(
-            types[item["type_id"]], in_jita=item["sells_in"] == JITA
+        market = pick_market(
+            sell_markets(types[item["type_id"]]), _market_key(item)
         )
-        price = market.unit_price_isk
         rows.append(
             {
                 "type_id": item["type_id"],
                 "name": item["name"],
                 "quantity": item["quantity"],
                 "system_name": market.system_name,
-                "unit_price_isk": price,
-                "after_fees_isk": (
-                    int(
-                        price
-                        * item["quantity"]
-                        * (1 - SELLING_FEES_PERCENT / 100)
-                    )
-                    if price
-                    else None
-                ),
+                "unit_price_isk": market.unit_price_isk,
+                "after_fees_isk": market.after_fees_isk(item["quantity"]),
             }
         )
     return rows
@@ -647,7 +655,14 @@ def describe_stage(
                 "refiner": plan.refiner,
             },
             "ping_on_discord": plan.ping_on_discord,
-            "fees_percent": SELLING_FEES_PERCENT,
+            "fees_percent": (
+                BUY_ORDER_FEES_PERCENT
+                if any(
+                    _market_key(item) == JITA_BUY
+                    for item in plan.work["items"]
+                )
+                else SELLING_FEES_PERCENT
+            ),
         },
         shown,
     )

@@ -1,0 +1,68 @@
+---
+/** What is posted, for whoever pays: how much is claimed and delivered, and by whom. */
+import type { SourcingPosted } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    rows: SourcingPosted[];
+}
+
+const { rows } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { get_player_icon } from '@helpers/eve_image'
+import { claimant_status, posted_due } from '@helpers/sourcing'
+import { fill } from '@helpers/text'
+
+const due = posted_due(rows, t, lang)
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
+---
+
+<section class="[ component sourcing__section ]" aria-labelledby="sourcing-posted">
+    <div class="[ sourcing__head ]">
+        <h2 id="sourcing-posted">{t('sourcing.posted')}</h2>
+        <p>{due.label} <strong>{due.day}</strong></p>
+    </div>
+    <div class="[ sourcing__table ]" data-columns="posted">
+        <div class="[ sourcing__row sourcing__muted ]" aria-hidden="true">
+            <span /><span>{t('sourcing.item')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.claimed_by')}</span>
+            <span class="[ sourcing__wide ]">{t('sourcing.claimed')}</span>
+            <span>{t('sourcing.delivered')}</span>
+            <span />
+        </div>
+        {rows.map((row) => {
+            const claimed = fill(t('sourcing.count_of'), { count: row.claimed, of: row.wanted })
+            return (
+                <details>
+                    <summary class="[ sourcing__row ]">
+                        <SourcingItem type_id={row.type_id} name={row.name} note={fill(t('sourcing.claimed_note'), { count: row.claimed, of: row.wanted })} />
+                        <span class="[ sourcing__wide sourcing__pilots ]">
+                            {row.claims.length > 0
+                                ? row.claims.slice(0, 5).map((claim) => <img src={get_player_icon(claim.character_id ?? 1, 64)} alt="" width="24" height="24" loading="lazy" />)
+                                : <span class="[ sourcing__muted ]">{t('sourcing.nobody_yet')}</span>
+                            }
+                        </span>
+                        <span class="[ sourcing__wide ]">{claimed}</span>
+                        <strong>{row.delivered}</strong>
+                        <span class="[ sourcing__caret ]" aria-hidden="true"><CaretIcon /></span>
+                    </summary>
+                    <ul class="[ sourcing__claims ]" role="list">
+                        {row.claims.map((claim) => (
+                            <li>
+                                <img src={get_player_icon(claim.character_id ?? 1, 64)} alt="" width="24" height="24" loading="lazy" />
+                                <span>{claim.character_name || t('sourcing.pilot_left')}</span>
+                                <span>{fill(t('sourcing.claimed_count'), { count: claim.quantity })}</span>
+                                <span>{claimant_status(claim, t, lang)}</span>
+                            </li>
+                        ))}
+                        {row.claims.length === 0 && <li class="[ sourcing__muted ]">{t('sourcing.nobody_yet')}</li>}
+                    </ul>
+                </details>
+            )
+        })}
+    </div>
+</section>

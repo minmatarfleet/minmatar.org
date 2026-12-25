@@ -9,6 +9,7 @@ from eveonline.helpers.corporations.update import (
     update_corporation_members_and_roles,
 )
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 from eveonline.tasks.corporations import (
     update_corporation,
     update_corporations,
@@ -63,16 +64,23 @@ class MemberSyncHookTest(TestCase):
         record = self._sync(esi_response(True, [1, 2]))
         record.assert_not_called()
 
+    def test_a_closed_alliance_corporation_is_still_synced(self):
+        self.corporation.track_exits = False
+        self.corporation.recruitment_active = False
+        self.corporation.alliance = member_alliance()
+        self.corporation.save()
+        self._sync(esi_response(True, [2112000098]))
+        self.assertTrue(
+            EveCharacter.objects.filter(character_id=2112000098).exists()
+        )
+
     def test_failed_members_call_records_nothing(self):
         record = self._sync(esi_response(False))
         record.assert_not_called()
 
 
 class UpdateCorporationTaskTest(TestCase):
-    def test_tracked_militia_corporation_reaches_the_member_sync(self):
-        corporation = EveCorporation.objects.create(
-            corporation_id=98000002, name="Militia Corp", track_exits=True
-        )
+    def _synced(self, corporation):
         directors = MagicMock()
         directors.__getitem__.side_effect = lambda key: True
         with patch(f"{TASKS}.refresh_corporation_populate"), patch(
@@ -87,9 +95,26 @@ class UpdateCorporationTaskTest(TestCase):
             f"{TASKS}.refresh_corporation_blueprints"
         ), patch(
             f"{TASKS}.refresh_corporation_wallet_journal"
+        ), patch(
+            f"{TASKS}.update_corporation_standings"
         ):
             update_corporation(corporation.corporation_id)
-        members.assert_called_once_with(corporation.corporation_id)
+        return members
+
+    def test_tracked_militia_corporation_reaches_the_member_sync(self):
+        corporation = EveCorporation.objects.create(
+            corporation_id=98000002, name="Militia Corp", track_exits=True
+        )
+        self._synced(corporation).assert_called_once_with(98000002)
+
+    def test_a_corporation_closed_to_applications_reaches_it_too(self):
+        corporation = EveCorporation.objects.create(
+            corporation_id=98000005,
+            name="Closed Corp",
+            alliance=member_alliance(),
+            recruitment_active=False,
+        )
+        self._synced(corporation).assert_called_once_with(98000005)
 
     def test_tracked_corporation_outside_the_alliance_is_queued(self):
         corporation = EveCorporation.objects.create(

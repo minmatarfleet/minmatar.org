@@ -8,9 +8,10 @@ from market.helpers.contract_stock import outstanding_stock_q
 
 class EveMarketContractExpectation(models.Model):
     """
-    Catalog entry: track that a doctrine fitting should have at least one
-    outstanding matched contract at a location. ``quantity`` is schema-compat
-    only (normalized to 1); fulfillment is presence.
+    Track that a doctrine fitting should have outstanding matched contracts at
+    a location. ``quantity`` is how many the seeding pages ask for: 1 unless
+    someone sets an amount, as for a deployment. Readiness and market health
+    only check presence: at least one.
     """
 
     fitting = models.ForeignKey(EveFitting, on_delete=models.CASCADE)

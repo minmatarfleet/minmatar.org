@@ -531,6 +531,33 @@ class AgentPilotSettings(models.Model):
         default=50,
         help_text="Changes a pilot's assistants may make right away in 24 hours.",
     )
+    price_step_percent = models.PositiveIntegerField(
+        default=20,
+        db_default=20,
+        help_text="A price an assistant moves further than this needs two "
+        "pieces of evidence, and the approver sees a warning.",
+    )
+    price_step_most = models.PositiveIntegerField(
+        default=50,
+        db_default=50,
+        help_text="An assistant can't ask for a price step above this %.",
+    )
+    price_drift_percent = models.PositiveIntegerField(
+        default=50,
+        db_default=50,
+        help_text="The most a price may move in 7 days with an assistant's "
+        "change in it, every step added up, in %.",
+    )
+    changes_in_request = models.PositiveIntegerField(
+        default=20,
+        db_default=20,
+        help_text="The most changes in one request for approval.",
+    )
+    requests_waiting = models.PositiveIntegerField(
+        default=3,
+        db_default=3,
+        help_text="Requests one pilot may have waiting in one area.",
+    )
     allowed_redirect_uris = models.TextField(
         default=DEFAULT_REDIRECT_URIS,
         blank=True,
@@ -815,6 +842,10 @@ class AgentChange(models.Model):
         PREVIEW = "preview", "Previewed"
         SAVING = "saving", "Saving"
         SAVED = "saved", "Saved"
+        # Confirmed, and waiting on the pilot's draft (drafts.py).
+        DRAFT = "draft", "On the draft"
+        DROPPED = "dropped", "Taken off the draft"
+        SENT = "sent", "Sent for approval"
         REFUSED = "refused", "Refused by the site"
         FAILED = "failed", "Failed"
 
@@ -833,6 +864,19 @@ class AgentChange(models.Model):
     after = models.TextField()
     # What Undo needs beyond the text of `before`.
     old = models.JSONField(default=dict, blank=True)
+    # For a change on a settings screen: what is asked for, as
+    # manage_hub.assistant_requests.Ask has it, what speaks for it
+    # (evidence, effect, warning), and the request it went in.
+    # Null: a row the release before wrote during a deploy.
+    ask = models.JSONField(default=dict, blank=True, null=True)
+    case = models.JSONField(default=dict, blank=True, null=True)
+    request = models.ForeignKey(
+        "manage_hub.AssistantRequest",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     reason = models.CharField(max_length=500, blank=True, default="")
     answers = models.JSONField(default=list)
     code_hash = models.CharField(max_length=64, unique=True)

@@ -50,12 +50,20 @@ export interface TribeCharacterRef {
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type AccountDeletionSummary = ApiResponse<'AccountDeletionSummarySchema'>
 export type Assistants = ApiResponse<'AssistantsSchema'>
+export type AssistantAsk = ApiResponse<'AssistantAskSchema'>
 export type AssistantCall = ApiResponse<'RecentCallSchema'>
 export type ShipOrderCatalog = ApiResponse<'ShipOrderCatalog'>
 export type MyShipOrders = ApiResponse<'MyShipOrders'>
 export type MyShipOrder = ApiResponse<'MyShipOrder'>
 export type ShipOrderSupply = ApiResponse<'ShipOrderSupply'>
 export type SupplyOrder = ApiResponse<'SupplyOrder'>
+export type SourcingState = ApiResponse<'SourcingState'>
+export type SourcingNeed = ApiResponse<'SourcingNeed'>
+export type SourcingMine = ApiResponse<'SourcingMine'>
+export type SourcingManage = ApiResponse<'SourcingManage'>
+export type SourcingPosted = ApiResponse<'SourcingPosted'>
+export type SourcingRecommended = ApiResponse<'SourcingRecommended'>
+export type SourcingClaimant = ApiResponse<'SourcingClaimant'>
 export type ShipsState = ApiResponse<'ShipsState'>
 export type ShipHaulerRun = ApiResponse<'HaulerRun'>
 export type ShipBooking = ApiResponse<'ShipBookingOut'>
@@ -63,6 +71,7 @@ export type MyShipBooking = ApiResponse<'MyBooking'>
 export type ShipRun = ApiResponse<'RunOut'>
 export type ShipOfferOptions = ApiResponse<'OfferOptions'>
 export type ShipHaulingOverview = ApiResponse<'ShipHaulingOverview'>
+export type FeatureCharacter = ApiResponse<'FeatureCharacterResponse'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
@@ -73,6 +82,7 @@ export type AffiliationImpact = ApiResponse<'AffiliationImpact'>
 export type CorporationMemberAccess = ApiResponse<'CorporationMemberAccess'>
 export type CorporationMemberStatusBulk = ApiResponse<'CorporationMemberStatusBulkResponse'>
 export type CorporationMemberStatusBulkAction = ApiRequest<'CorporationMemberStatusBulkRequest'>['action']
+export type CorporationTakesApplications = ApiResponse<'CorporationTakesApplications'>
 export type CorporationActivityFocus = ApiResponse<'CorporationActivityFocus'>
 export type CorporationActivityFocusUpdate = ApiRequest<'CorporationActivityFocusUpdate'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
@@ -907,6 +917,9 @@ export interface Fitting {
     fleet_role:         ApiResponse<'FittingResponse'>['fleet_role'];
     refits:             Refit[];
     tags:               FittingTagSlug[];
+    /** Where the fit is listed, and how it is flown: both from its tags. */
+    areas:              ApiResponse<'FittingResponse'>['areas'];
+    style:              ApiResponse<'FittingResponse'>['style'];
 }
 
 /** A fit's Minimum and Optimal skill plans from a new character. */
@@ -1459,6 +1472,8 @@ export type BuildImprovements = ApiResponse<'BuildImprovementsSchema'>
 export type BuildProfitRequest = ApiRequest<'BuildProfitRequestSchema'>
 export type BuildSettingsBody = ApiRequest<'BuildSettingsSchema'>
 export type BuildLocation = ApiResponse<'BuildLocationSchema'>
+/** What everything earns at one market, at the picked location. */
+export type BuildMarketChoice = ApiResponse<'BuildMarketChoiceSchema'>
 export type BuildItem = ApiResponse<'BuildItemSchema'>
 export type BuildPart = ApiResponse<'BuildPartSchema'>
 /** The items of a pasted list that can be built, and the names left out. */
@@ -2944,6 +2959,15 @@ export type ManageSummary = ApiResponse<'ManageSummaryResponse'>
 export type ManageQueue = ApiResponse<'ManageQueueResponse'>
 export type ManageScreen = ApiResponse<'ManageScreenResponse'>
 export type ManageEntityMatch = ApiResponse<'ManageEntityMatchResponse'>
+export type ManageSettingFound = ApiResponse<'SettingFoundResponse'>
+export type ManageChanges = ApiResponse<'ChangesResponse'>
+export type ManageChange = ApiResponse<'ChangeResponse'>
+export type ManageRequestRow = ApiResponse<'RequestRowResponse'>
+export type ManageRequest = ApiResponse<'RequestResponse'>
+export type ManageRequestChange = ApiResponse<'RequestChangeResponse'>
+export type ManageRequestApproval = ApiRequest<'ApproveBody'>
+export type ManageAssistantAction = ApiResponse<'ActionModeResponse'>
+export type ManageChangeValue = ApiResponse<'ChangeValueResponse'>
 
 /** GET /api/campaigns/choices: each choice list with its backend `TextChoices` labels. */
 export type CampaignChoices = ApiResponse<'CampaignChoicesOut'>
@@ -3168,8 +3192,47 @@ export type IntelRecordBody = ApiRequest<'RecordRequest'>
 export type IntelRecordPatch = ApiRequest<'RecordFields'>
 export type IntelKnownStructure = ApiResponse<'KnownStructure'>
 export type IntelFliesWith = ApiResponse<'FliesWith'>
+export type IntelFightsIn = ApiResponse<'FightsIn'>
+export type IntelRecommendations = ApiResponse<'Recommendations'>
+export type IntelRecommendation = ApiResponse<'Recommendation'>
+export type IntelRecommendationBody = ApiRequest<'RecommendationRequest'>
+export type IntelVerdict = IntelRecommendationBody['verdict']
 
 // Stamps and positions (/api/achievements)
 export type PilotAchievements = ApiResponse<'PilotAchievements'>
 export type PilotPosition = ApiResponse<'PilotPosition'>
 export type PilotDeploymentDetail = ApiResponse<'PilotDeploymentDetail'>
+
+/** Assets nobody uses (docs/idle-assets.md). */
+export type IdleAssets = ApiResponse<'IdleAssetsResponse'>
+export type AssetHangar = ApiResponse<'AssetHangar'>
+export type AssetToBring = ApiResponse<'AssetToBring'>
+export type NeededAsset = ApiResponse<'NeededAsset'>
+export type NeededAssetsContract = ApiResponse<'NeededAssetsContract'>
+export type AssetAsk = ApiResponse<'AssetAskRow'>
+export type AssetsAccess = ApiResponse<'AssetsAccessResponse'>
+export type AssetsOverview = ApiResponse<'AssetsOverviewResponse'>
+export type AssetGroup = ApiResponse<'AssetGroup'>
+export type AssetsCharacter = ApiResponse<'AssetsCharacter'>
+export type AssetReason = ApiResponse<'AssetReasonRow'>['reason']
+export type AssetShips = ApiResponse<'AssetShipsResponse'>
+export type AssetShip = ApiResponse<'AssetShipRow'>
+export type ShipsToAsk = ApiResponse<'ShipsToAskResponse'>
+export type NeededItems = ApiResponse<'NeededItemsResponse'>
+export type AssetStaging = ApiResponse<'AssetStaging'>
+export type AssetPilot = ApiResponse<'AssetPilot'>
+export type AssetAskRequest = ApiRequest<'AssetAskRequest'>
+export type AssetAskResult = ApiResponse<'AssetAskResponse'>
+export type AssetAnswer = ApiRequest<'AssetAskAnswerRequest'>['answer']
+export type AssetOrganizer = ApiResponse<'AssetOrganizerRow'>
+export type AssetOffer = ApiResponse<'AssetOffer'>
+export type AssetSaleContract = ApiResponse<'AssetSaleContract'>
+export type Exports = ApiResponse<'ExportsResponse'>
+export type ExportStation = ApiResponse<'ExportStation'>
+export type ExportOfferSummary = ApiResponse<'ExportOfferSummary'>
+export type ExportOffer = ApiResponse<'ExportOfferResponse'>
+export type ExportOfferRequest = ApiRequest<'ExportOfferRequest'>
+
+/** A named link to the corporation quiz, and what came of it. */
+export type NamedLink = ApiResponse<'NamedLink'>
+export type NamedLinkRequest = ApiRequest<'NamedLinkRequest'>

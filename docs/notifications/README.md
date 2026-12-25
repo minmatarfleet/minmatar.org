@@ -89,7 +89,12 @@ with `get_dm_answer` (`docs/auth/agent-discord-access.md`).
 A payload with `discord_link: {"label", "url"}` gets a link button (for example "Open Dreads") first in the Mark as
 read row, so the pilot can open what the DM is about and still dismiss it (`with_link_button` in
 `backend/notifications/discord_buttons.py`). A type that sets its own `discord_components` replaces Mark as read
-instead.
+instead. On a `ask_yes_no` question the link button goes first, before the two answers.
+
+## Types for a feature not everybody has
+
+`needs_feature="idle_assets.view"` on a registration hides the type from the preferences of pilots without that pilot feature, so a hidden feature doesn't show there.
+It doesn't stop a message: the sender checks who may get one.
 
 ## Registered types
 
@@ -110,7 +115,12 @@ instead.
 | `freight.ships.check` | Freight managers, when a new hauler's first offer waits for them | Discord (on) |
 | `market.ship_orders.buyer` | A pilot who ordered ships ([ship orders](../ship-orders.md)): taken, given back, ready to accept, released, nobody took it | Discord (on) |
 | `market.ship_orders.supplier` | Pilots who can supply, when ships are ordered; and an order's supplier: contract problem, accepted, cancelled, released | Discord (on) |
+| `assets.ship_ask` | A pilot whose idle ship a CEO, director or executor wants at staging ([idle assets](../idle-assets.md)): I'll move it / Keep it there, or I'll sell it on the page. Never names a place. Three a week at most | Discord (on) |
+| `assets.item_ask` | A pilot who has items our fitting orders need, asked the same way: I'll sell them / Keep them | Discord (on) |
+| `assets.export_offer` | A pilot with idle ships a freighter pilot offers to buy ([idle assets](../idle-assets.md)): how much for how many, and See the offer. Never names a place. Two a week at most | Discord (on) |
 | `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
+| `assistants.request_waits` | The people who approve that area, when a pilot's assistant asks for changes that need it (Review button to the request) | Discord (on), Web (on) |
+| `assistants.request_answered` | The pilot who asked, when it is approved (with what was left out), turned down or expires | Discord (on), Web (on) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.membership_approved` | The pilot, when a chief approves their application, with the chief's note (the group's default unless edited); Open group button before Mark as read. On by default: it answers what the pilot asked ([membership review](../tribes/membership-review.md)) | Discord (on), Web (off) |
 | `tribes.membership_declined` | The pilot, when a chief declines their application: the reason, the chief's message and the date they can apply again | Discord (on), Web (off) |

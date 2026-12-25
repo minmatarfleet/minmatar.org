@@ -212,6 +212,39 @@ class PilotFeature(models.Model):
         return str(self.label or self.code)
 
 
+class FeatureCharacter(models.Model):
+    """A character added to a feature with the ``characters`` scope.
+
+    Its owner sees the feature on every character. Added by name, as campaign
+    coordinators are, so the character may not be on the site yet
+    (``groups/helpers/feature_characters.py``).
+    """
+
+    code = models.CharField(max_length=64)
+    character_id = models.BigIntegerField(db_index=True)
+    character_name = models.CharField(max_length=255)
+    added_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["character_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code", "character_id"],
+                name="unique_feature_character",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.code}: {self.character_name}"
+
+
 class CorporationAffiliationChange(models.Model):
     """A corporation put on, or taken off, an affiliation type's list
     from the site (#3004)."""

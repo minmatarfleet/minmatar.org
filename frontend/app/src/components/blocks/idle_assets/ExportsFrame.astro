@@ -1,0 +1,28 @@
+---
+/** The frame of Freight's Exports pages. Hidden: only these pages show the tab. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { exports_tabs } from '@helpers/page_tabs'
+
+import Viewport from '@layouts/Viewport.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageWide from '@components/page/PageWide.astro'
+
+const COVER = '/images/freight-service-cover.jpg'
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('freight.title'), accumulated_path: '/market/freight/calculator/' },
+]
+---
+
+<Viewport title={t('exports.tab')} meta_description={t('exports.meta_description')} components={{ confirm_dialog: true }}>
+    <PageWide
+        cover={{ image: COVER, image_990: COVER, animated: false, scrollable: true, overlay: true }}
+        breadcrumbs={breadcrumbs}
+        breadcrumb_page_title={t('exports.tab')}
+    >
+        <PageHeading slot="header" title={t('freight.title')} tabs={exports_tabs(t, translatePath)} tabs_label={t('page_tabs.freight_label')} active_tab="exports" />
+        <slot />
+    </PageWide>
+</Viewport>

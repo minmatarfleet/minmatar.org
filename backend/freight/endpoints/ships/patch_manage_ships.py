@@ -6,13 +6,13 @@ from django.db import transaction
 from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
 from freight.endpoints.manage.common import can_manage, forbidden
 from freight.endpoints.manage.settings_common import MAX_BIGINT
 from freight.helpers.changelog import log_changes
 from freight.models import FreightChangeLog, FreightSettings
 from freight.ships.overview import ShipHaulingOverview, overview
+from manage_hub.changes import saving
 
 PATH = "/manage/ships"
 METHOD = "patch"
@@ -48,13 +48,12 @@ def patch_manage_ships(request, payload: ShipSettingsPatch):
             setattr(settings, field, value)
     if rows:
         settings.updated_by = request.user
-        settings.save()
-        log_changes(
-            request.user, FreightChangeLog.Target.SETTINGS, LABEL, rows
+        summary = "Ship hauling settings changed: " + ", ".join(
+            field for field, _, _ in rows
         )
-        record_change(
-            request.user,
-            "Ship hauling settings changed: "
-            + ", ".join(field for field, _, _ in rows),
-        )
+        with saving(request.user, settings, summary):
+            settings.save()
+            log_changes(
+                request.user, FreightChangeLog.Target.SETTINGS, LABEL, rows
+            )
     return 200, overview()

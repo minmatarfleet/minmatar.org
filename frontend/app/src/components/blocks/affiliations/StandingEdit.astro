@@ -36,7 +36,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
         class="[ standing-edit ]"
         hx-post={url}
         hx-target="#standing-group"
-        hx-swap="outerHTML"
+        hx-swap="outerHTML settle:0ms"
         {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && close_dialog()" }}
     >
         <h2>{title}</h2>
@@ -47,6 +47,10 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
             value={group.standing}
             options={STANDINGS.map((standing) => ({ value: standing, label: t(t_key('intel.standings.standing.', standing)) }))}
         />
+        <label class="[ standing-edit__talks ]">
+            <span>{t('intel.standings.field.talking_about')}</span>
+            <Input size="sm" name="talking_about" maxlength="80" autocomplete="off" value={group.talking_about} placeholder={t('intel.standings.field.talking_about_placeholder')} />
+        </label>
         <label>
             <span>{t('intel.standings.field.main_alliance')}</span>
             <Input size="sm" name="main_alliance" maxlength="128" autocomplete="off" value={group.main_alliance} />
@@ -61,7 +65,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
                     variant="tertiary"
                     hx-post={url}
                     hx-target="#standing-group"
-                    hx-swap="outerHTML"
+                    hx-swap="outerHTML settle:0ms"
                     hx-vals={JSON.stringify({ action: 'remove' })}
                     {...destructive_confirm_attributes({
                         action_label: t('intel.standings.remove_group'),
@@ -92,6 +96,9 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
             font-size: var(--step--1);
         }
     }
+
+    /* Only while Developing is picked; the server drops it with any other standing. */
+    .standing-edit:not(:has(:global([name="standing"][value="developing"]:checked))) .standing-edit__talks { display: none; }
 
     .standing-edit__error {
         margin: 0;

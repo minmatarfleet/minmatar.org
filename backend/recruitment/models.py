@@ -60,6 +60,7 @@ class ScoutOutreach(models.Model):
         ("eve", "r/eve"),
         ("forums", "EVE forums"),
         ("discord", "Discord"),
+        ("pilot", "One pilot"),
         ("other", "Somewhere else"),
     ]
 
@@ -159,6 +160,11 @@ class QuizResult(models.Model):
         (quiz.NEW_TO_PVP, "New to PvP"),
         (quiz.EXPERIENCED, "Experienced"),
     ]
+    CHARACTERS_CHOICES = [
+        (quiz.MAIN, "Just my main"),
+        (quiz.ALTS, "A few alts"),
+        (quiz.CAPITAL_ALTS, "Alts and capitals"),
+    ]
     SIZE_CHOICES = [
         (quiz.SMALL, "Small and close-knit"),
         (quiz.BIG, "Big and busy"),
@@ -186,6 +192,14 @@ class QuizResult(models.Model):
     region = models.CharField(max_length=2, choices=REGION_CHOICES)
     experience = models.CharField(max_length=16, choices=EXPERIENCE_CHOICES)
     size = models.CharField(max_length=16, choices=SIZE_CHOICES)
+    characters = models.CharField(
+        max_length=16,
+        choices=CHARACTERS_CHOICES,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Only experienced pilots are asked.",
+    )
     visitor = models.CharField(
         max_length=64,
         help_text="Keyed hash of the client IP, for counting people once.",

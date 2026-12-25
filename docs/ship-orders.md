@@ -68,12 +68,11 @@ that scope the page says where to find the contract in game.
 
 ## Turning it on
 
-While it is in testing, `market.ship_orders` is an `auth_group` feature wired to the auth group `Ship Orders Testers`
-([feature catalog](auth/feature-catalog.md)). Testers can order and supply. Nobody else gets the card, the pages or the API.
+While it is in testing, `market.ship_orders` is open to the characters added to it
+([added characters](auth/authorization.md#added-characters)). Their pilots can order and supply. Nobody else gets the card, the
+pages or the API.
 
-1. Create the group `Ship Orders Testers` (Groups), then wire it to `market.ship_orders` (Pilot features). `sync_pilot_features`
-   does the wiring itself on the next deploy.
-2. Add pilots to the group on their user page. It takes two: nobody can supply their own order.
+1. A superuser adds characters at the bottom of any Ship orders page, under "Who can see Ship orders". It saves at once.
+2. Add two different pilots or more: nobody can supply their own order, also not from another character.
 3. Before a big order, check in game that one item exchange contract takes a dozen assembled, fitted ships.
-4. Open it in a pull request: give `market.ship_orders` the `affiliation` scope with Alliance in
-   `backend/groups/features/registry.py`.
+4. Open it in the Django admin: Pilot features, `market.ship_orders`, add the Alliance affiliation. No release is needed.

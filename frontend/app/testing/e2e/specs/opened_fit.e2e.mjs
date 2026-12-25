@@ -7,7 +7,7 @@ const NAME = 'Rail Links Brutix'
 const SDE = { needs_sde: true }
 
 async function fit_path(page) {
-    const link = page.locator('a[href*="/ships/fittings/normal/"]').filter({ hasText: NAME })
+    const link = page.locator(`a[href*="/ships/fittings/normal/"][aria-label*="${NAME}"]`)
     return new URL(await link.first().getAttribute('href'), page.url()).pathname
 }
 

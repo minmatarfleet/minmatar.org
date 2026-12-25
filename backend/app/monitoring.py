@@ -158,6 +158,7 @@ def init_sentry(
         enable_logs=True,
         before_send=before_send,
         before_send_log=before_send_log,
+        before_send_transaction=before_send_transaction,
     )
     sentry_sdk.get_global_scope().set_tag("component", component)
 
@@ -349,6 +350,35 @@ def scrub_request(event) -> None:
         request["query_string"] = scrub_query_string(request["query_string"])
 
 
+def _frames(event) -> list[dict]:
+    values = (event.get("exception") or {}).get("values") or []
+    return [
+        frame
+        for value in values
+        for frame in ((value or {}).get("stacktrace") or {}).get("frames")
+        or []
+    ]
+
+
+def scrub_whereabouts(event) -> None:
+    """Which pilot has which ship where stays out of Sentry: for errors in
+    or under the idle assets pages, no local variables, no request body and no
+    query, which has the search and the pilot (docs/idle-assets.md)."""
+    request = event.get("request")
+    request = request if isinstance(request, dict) else {}
+    frames = _frames(event)
+    if "/api/idle-assets" not in str(request.get("url")) and not any(
+        str(frame.get("module")).startswith("idle_assets.") for frame in frames
+    ):
+        return
+    request.pop("data", None)
+    request.pop("query_string", None)
+    if isinstance(request.get("url"), str):
+        request["url"] = request["url"].partition("?")[0]
+    for frame in frames:
+        frame.pop("vars", None)
+
+
 def before_send(event, hint):
     """Drop known noise before it counts against the error quota."""
     del hint
@@ -357,6 +387,15 @@ def before_send(event, hint):
     if is_expected_noise(event.get("logger"), message):
         return None
     scrub_request(event)
+    scrub_whereabouts(event)
+    return event
+
+
+def before_send_transaction(event, hint):
+    """Traces keep the request too, and before_send doesn't see them."""
+    del hint
+    scrub_request(event)
+    scrub_whereabouts(event)
     return event
 
 

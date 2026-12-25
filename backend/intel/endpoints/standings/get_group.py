@@ -30,7 +30,10 @@ def get_standing_group(request, kind: str, eve_id: int):
     viewer = viewer_for(request.user)
     if not viewer.can_view:
         return 403, ErrorResponse(detail=VIEW_FORBIDDEN)
-    entity = entity_for(kind, eve_id, save=viewer.can_edit)
+    # An assistant may open many groups in a row, which would fill the kill
+    # history queue: for one, looking saves and queues nothing.
+    person = not getattr(request, "from_assistant", False)
+    entity = entity_for(kind, eve_id, save=viewer.can_edit and person)
     if entity is None:
         return 404, ErrorResponse(detail=NO_GROUP)
-    return group_page(request.user, viewer, entity)
+    return group_page(request.user, viewer, entity, queue=person)

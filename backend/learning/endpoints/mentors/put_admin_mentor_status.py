@@ -12,6 +12,7 @@ from learning.endpoints.mentors.common import (
 from learning.mentors.schemas import MentorActionResponse, MentorStatusBody
 from learning.mentors.service import MentorError
 from learning.models import MentorProfile
+from manage_hub.changes import saving
 
 PATH = "/admin/mentors/{mentor_id}/status"
 METHOD = "put"
@@ -32,8 +33,9 @@ def put_admin_mentor_status(
         raise MentorError("Mentor not found.", 404)
     if payload.status not in dict(MentorProfile.STATUS_CHOICES):
         raise MentorError("Unknown status.")
-    profile.status = payload.status
-    profile.decided_by = request.user
-    profile.decided_at = timezone.now()
-    profile.save()
+    with saving(request.user, profile):
+        profile.status = payload.status
+        profile.decided_by = request.user
+        profile.decided_at = timezone.now()
+        profile.save()
     return ok(f"Mentor {profile.get_status_display().lower()}.")

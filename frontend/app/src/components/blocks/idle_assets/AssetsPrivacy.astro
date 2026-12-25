@@ -1,0 +1,62 @@
+---
+/** "Keep mine to myself": saves as soon as it is ticked, through its own partial. */
+interface Props {
+    is_private: boolean;
+    /** The change wasn't saved. */
+    error?:     string;
+}
+
+const { is_private, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+---
+
+<form
+    class="[ assets-privacy ]"
+    hx-post={translatePath('/partials/assets_privacy_component/')}
+    hx-trigger="change"
+    hx-target="this"
+    hx-swap="outerHTML"
+>
+    <RadioCheckInput type="checkbox" name="private" value="1" checked={is_private}>
+        <span>
+            <strong>{t('assets_page.who.private')}</strong>
+            <small>{t('assets_page.who.private_hint')}</small>
+        </span>
+    </RadioCheckInput>
+    {error && <p role="alert">{error}</p>}
+</form>
+
+<style lang="scss" is:global>
+    .assets-privacy {
+        padding: var(--space-s);
+        background-color: var(--surface-sunken);
+
+        label {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--space-xs);
+            cursor: pointer;
+        }
+
+        span {
+            display: flex;
+            flex-direction: column;
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--faded);
+        }
+
+        [role="alert"] {
+            color: var(--fleet-red);
+        }
+    }
+</style>

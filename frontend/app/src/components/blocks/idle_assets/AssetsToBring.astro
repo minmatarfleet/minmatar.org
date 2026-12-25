@@ -1,0 +1,172 @@
+---
+/** The pilot's own ships in the wrong place, with where we want each one and how to get it there. */
+import type { AssetToBring } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    ships: AssetToBring[];
+}
+
+const { ships } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { SHIPS_SHOWN, assets_isk, move_path, used_text } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted } from '@helpers/text'
+
+import Button from '@components/blocks/Button.astro'
+import DataGrid from '@components/blocks/DataGrid.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+const more = ships.length - SHIPS_SHOWN
+---
+
+<div class="[ assets-bring ]" x-data="{ all: false }">
+    <DataGrid columns={[]} template="var(--assets_bring_columns)" min_width="0" variant="ledger" aria-label={t('assets_page.reason.wrong_place')}>
+        <Fragment slot="header">
+            <span role="columnheader">{t('assets_page.col.ship')}</span>
+            <span role="columnheader">{t('assets_page.col.character')}</span>
+            <span role="columnheader">{t('assets_page.col.bring_to')}</span>
+            <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth_isk')}</span>
+            <span aria-hidden="true"></span>
+        </Fragment>
+        {ships.map((ship, index) =>
+            <div
+                class="[ data-grid-row ][ assets-bring__line ]"
+                role="row"
+                x-show={index >= SHIPS_SHOWN ? 'all' : undefined}
+                style={index >= SHIPS_SHOWN ? 'display: none' : undefined}
+            >
+                <div role="cell" class="[ assets-bring__ship ]">
+                    <img src={get_type_icon(ship.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                    <span>
+                        <span><strong>{ship.type_name}</strong>{ship.count > 1 && <span class="[ assets-bring__faded ]"> × {number_thousand_separator(ship.count)}</span>}</span>
+                        <small>{used_text(ship.last_used, t, lang)}</small>
+                    </span>
+                </div>
+                <div role="cell" class="[ assets-bring__who ]">
+                    <img src={get_player_icon(ship.character_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                    <span>{ship.character_name}</span>
+                </div>
+                <div role="cell" class="[ assets-bring__way ]">
+                    <span>{ship.from_system}</span>
+                    <CaretIcon role="img" aria-label={t('assets_page.to')} />
+                    <strong>{ship.to_system}</strong>
+                </div>
+                <strong role="cell" class="[ assets-bring__worth ]">{assets_isk(ship.worth)}</strong>
+                <div role="cell" class="[ assets-bring__action ]">
+                    <Button size="sm" color="fleet-red" href={translatePath(move_path(ship))}>{t(ship.is_capital ? 'assets_page.plan_jump' : 'assets_page.haul')}</Button>
+                </div>
+            </div>
+        )}
+    </DataGrid>
+    {more > 0 && <StylessButton type="button" class="[ assets-more ]" x-show="!all" x-on:click="all = true">{counted(t, 'assets_page.more_kinds', more)}</StylessButton>}
+</div>
+
+<style lang="scss">
+    .assets-bring {
+        --assets_bring_columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) 5rem 10rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        :global(.data-grid-head) {
+            padding-inline: var(--space-xs);
+            color: var(--faded);
+        }
+
+        small,
+        .assets-bring__faded {
+            color: var(--faded);
+        }
+    }
+
+    .assets-bring__line {
+        padding-inline: var(--space-xs);
+        border: 1px solid var(--border-color-hover);
+        border-block-start: 0;
+        background-color: var(--component-background);
+        color: var(--highlight);
+    }
+
+    .assets-bring__ship,
+    .assets-bring__who,
+    .assets-bring__way {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    .assets-bring__ship {
+        > img {
+            width: var(--space-xl);
+            height: var(--space-xl);
+        }
+
+        > span {
+            display: flex;
+            flex-direction: column;
+        }
+    }
+
+    .assets-bring__who img {
+        width: var(--space-m);
+        height: var(--space-m);
+        border-radius: 50%;
+    }
+
+    .assets-bring__way :global(svg) {
+        width: var(--space-2xs);
+        transform: rotate(-90deg);
+        color: var(--fleet-yellow);
+    }
+
+    .assets-bring__worth {
+        text-align: end;
+        color: var(--fleet-yellow);
+    }
+
+    .assets-bring__action :global(.button) {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+
+    @media (max-width: 48rem) {
+        .assets-bring {
+            --assets_bring_columns: minmax(0, 1fr) auto;
+
+            :global(.data-grid-head) {
+                display: none;
+            }
+        }
+
+        .assets-bring__line {
+            padding-block: var(--space-xs);
+        }
+
+        .assets-bring__line:nth-child(2) {
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+
+        .assets-bring__worth {
+            grid-area: 1 / 2;
+        }
+
+        .assets-bring__who {
+            grid-area: 2 / 1;
+        }
+
+        .assets-bring__way {
+            grid-area: 2 / 2;
+        }
+
+        .assets-bring__action {
+            grid-column: 1 / -1;
+        }
+    }
+</style>

@@ -43,10 +43,12 @@ WRITTEN_FIELDS = frozenset(
         "answer",
         "answer_text",
         "answers",
+        "application_note",
         "application_text",
         "bio",
         "biography",
         "body",
+        "bring",
         "caption",
         "close_note",
         "closing",
@@ -68,9 +70,12 @@ WRITTEN_FIELDS = frozenset(
         "note",
         "notes",
         "notice_md",
+        "review_note",
         "notice_title",
         "objective",
         "outline",
+        "phase_description",
+        "phase_title",
         "prologue",
         "public_notes",
         "question",
@@ -134,6 +139,8 @@ def site_request(user, method: str = "GET") -> HttpRequest:
     request.method = method
     request.user = user
     request.auth = user
+    # What only a person may do on the website refuses these.
+    request.from_assistant = True
     return request
 
 
@@ -148,10 +155,15 @@ def _defaults(function) -> dict:
     return found
 
 
-def call(user, function, **values):
-    """What the website answers this pilot, as plain data."""
+def call(user, function, *, body: dict | None = None, **values):
+    """What the website answers this pilot, as plain data. ``body`` is for
+    an endpoint that reads the request's JSON itself."""
     operation = operation_of(function)
     request = site_request(user, operation.methods[0])
+    if body is not None:
+        request.content_type = "application/json"
+        # pylint: disable-next=protected-access
+        request._body = json.dumps(body).encode()
     try:
         result = operation.view_func(
             request, **{**_defaults(function), **values}
@@ -239,8 +251,9 @@ def _every_fleet_id(node, key: str):
 
 
 class _Cleaner:
-    def __init__(self, data, key: str, without: tuple):
+    def __init__(self, data, key: str, without: tuple, written: tuple):
         self.without = DROPPED_FIELDS | set(without)
+        self.written = WRITTEN_FIELDS | set(written)
         found = {i for i in _every_fleet_id(data, key) if i < 2**63}
         self.fleets = (
             set(
@@ -307,7 +320,7 @@ class _Cleaner:
         return value
 
     def clean(self, node, key: str = ""):
-        written = key in WRITTEN_FIELDS
+        written = key in self.written
         if isinstance(node, str):
             return self._text(node, written)
         if isinstance(node, list):
@@ -326,7 +339,7 @@ class _Cleaner:
                 cleaned, lost = None, True
             elif isinstance(value, list) and len(cleaned) != len(value):
                 lost = True
-            if name in WRITTEN_FIELDS and _is_text(cleaned):
+            if name in self.written and _is_text(cleaned):
                 cleaned = {WRITTEN: cleaned}
             out[name] = cleaned
         if lost:
@@ -346,11 +359,12 @@ def _is_text(value) -> bool:
     )
 
 
-def clean(data, key: str = "", without: tuple = ()):
+def clean(data, key: str = "", without: tuple = (), written: tuple = ()):
     """The answer an assistant may see. `key` says what the rows are when
     their own field names don't ("fleets"); `without` names fields to leave
-    out, such as a count that includes private fleets."""
-    cleaned = _Cleaner(data, key, without).clean(data, key)
+    out, such as a count that includes private fleets; `written` names
+    fields people fill in here that mean something else elsewhere."""
+    cleaned = _Cleaner(data, key, without, written).clean(data, key)
     if cleaned is _GONE:
         raise SiteRefused(NOT_FOUND)
     return cleaned

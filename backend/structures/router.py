@@ -17,7 +17,7 @@ from authentication import AuthBearer, has_service_account_permission
 from discord.models import DiscordUser
 from groups.helpers.feature_access import can_use_feature
 
-from audit.models import AuditEntry
+from audit.helpers import record_change
 from feed.models import FeedMonitoredSystem
 from structures.helpers import (
     get_skyhook_details,
@@ -478,9 +478,7 @@ class EveStructurePingResponse(BaseModel):
 
 
 def _audit(user, summary: str) -> None:
-    AuditEntry.objects.create(
-        user=user, category="other", summary=summary[:255]
-    )
+    record_change(user, summary, screen="structure_timers")
 
 
 def _timer_response(timer: EveStructureTimer) -> dict:

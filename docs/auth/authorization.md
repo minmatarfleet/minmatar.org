@@ -92,6 +92,7 @@ The `scope` on a feature selects the evaluation strategy (`backend/groups/featur
 | `tribe_membership` | User has an active `TribeGroupMembership` in a wired tribe group | (available for wiring) |
 | `resource_match` | User's auth groups overlap the resource's audience groups (e.g. `fleet.audience.groups`; an allied FC's fleet uses its campaign's `ally_fleet_audience`, see `docs/campaigns/ally-fleets.md`), or affiliation matches | `fleets.view`, `srp.submit` |
 | `auth_group` | User is in one of the wired `auth.Group` rows | `tech.ops` (Technology Team) |
+| `characters` | User owns a character added to the feature, or has a wired affiliation | `freight.ships`, `market.ship_orders` |
 | `staff` | User holds `staff_permission` (or the legacy permission) | `srp.process`, `applications.manage`, `moons.manage` |
 
 Context kwargs (`fleet=`, `tribe_group=`, `tribe=`) are consumed by the relevant scope:
@@ -102,6 +103,10 @@ Context kwargs (`fleet=`, `tribe_group=`, `tribe=`) are consumed by the relevant
 - `tribe_chief` without a target checks chief-ship of any wired tribe group
 
 Pass the resource whenever you have it.
+
+### A fleet's own FC
+
+The pilot who created a fleet runs it (its page, scouting, report, pre-ping, tracking, invites and shared combat logs) while they are in the community. On leave and alumni pilots count, and an allied FC's fleet follows its campaign instead. Check it with `is_fleet_fc(user, fleet)` from `backend/fleets/helpers/fc_rights.py`, not by comparing `fleet.created_by`.
 
 ### Member-only reads
 
@@ -136,6 +141,19 @@ Each feature carries `deny_community_statuses` (default: `["on_leave", "alumni"]
 
 Tasks, task reminders, ESI-health messages and surveys treat alumni like On Leave (`UserCommunityStatus.AWAY_STATUSES`).
 
+### Added characters
+
+A feature in testing takes the `characters` scope: its managers add characters by name, the way campaign coordinators are added
+(`campaigns.services.coordinators.lookup`, the site's characters first, then ESI's exact name). One added character lets its owner in
+on all of them. `managed_by` in the registry names the feature whose holders change the list; without it only superusers do.
+
+- The list is `FeatureCharacter`, read and changed at `/api/features/{code}/characters`. Every change is in the audit log.
+- On the site it is the `FeatureCharacters` block: load `/partials/feature_characters_component/?code=` on the feature's own page, and
+  add the feature's name to that partial. A change shows at once, or within a minute on the site's other processes.
+- Managers don't see the feature by managing it: they add themselves.
+- To open the feature, wire an affiliation to it in the Django admin. The list stays and stops mattering.
+- `pilots_given_feature(code)` returns the same pilots, for messages about the feature.
+
 ## Identity inputs
 
 ```mermaid
@@ -162,7 +180,7 @@ The same people read it per type, for the affiliation types page: `GET /api/eveo
 
 ### Tribe offboarding
 
-When affiliation changes, signals re-evaluate `tribes.apply` **per membership** (`tribe_group=`). Memberships (pending or active) the user can no longer apply to are inactivated (`tribes/helpers/offboarding.py`). A Celery task (`remove_tribe_members_without_permission`) runs the same per-group check as a safety net.
+When affiliation changes, signals re-evaluate `tribes.apply` **per membership** (`tribe_group=`). Memberships (pending or active) the user can no longer apply to are inactivated (`tribes/helpers/offboarding.py`). A Celery task (`remove_tribe_members_without_permission`) runs the same per-group check as a safety net. Chief seats end under the same rule (`docs/tribes/interim-chiefs.md`, "When a seat ends by itself").
 
 `TribeGroup.allowed_affiliations` (admin M2M) overrides the `tribes.apply` affiliation list for that group when non-empty. Empty inherits the feature's affiliations (default Alliance + Associate).
 

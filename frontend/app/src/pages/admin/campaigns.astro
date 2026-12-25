@@ -32,7 +32,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 <AdminPage screen="campaigns" page_title={t('manage.screen_campaigns')} components={{ alert_dialog: true, confirm_dialog: true }}>
     {can(gates, 'campaigns.create') &&
-        <DialogButton slot="actions" color="fleet-red" size="sm" max_width="40rem">
+        <DialogButton slot="actions" variant="secondary" size="sm" max_width="40rem">
             {t('campaigns.manage.new')}
             <LazyPartial slot="dialog" url={translatePath('/partials/campaign_new_component?dialog=1')} trigger="reveal" swap="outerHTML">
                 <p>{t('campaigns.manage.loading_form')}</p>

@@ -30,16 +30,17 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
     {areas.map((area) => area.href
         ? (
             <a
-                class:list={['[ admin-nav__area ]', { 'is-active': area.active }]}
+                class:list={['[ admin-nav__area ]', { 'is-active': area.active }, area.apart && `is-apart-${area.apart}`]}
                 href={area.href}
                 aria-current={area.active ? 'page' : undefined}
             >
                 <span class="[ admin-nav__icon ]" aria-hidden="true"><AdminAreaIcon area={area.icon} /></span>
                 {area.label}
+                {area.count !== undefined && <span class="[ admin-nav__count ]">{area.count}</span>}
             </a>
         )
         : (
-            <details class="[ admin-nav__group ]" name="admin-area" open={area.active || areas.length === 1}>
+            <details class="[ admin-nav__group ]" name="admin-area" open={area.active || areas.filter((item) => !item.apart).length === 1}>
                 <summary class="[ admin-nav__area ]">
                     <CaretIcon class="[ admin-nav__caret ]" aria-hidden="true" />
                     <span class="[ admin-nav__icon ]" aria-hidden="true">
@@ -105,6 +106,35 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         }
     }
 
+    .admin-nav__count {
+        margin-inline-start: auto;
+        color: var(--highlight);
+    }
+
+    .admin-nav__area.is-apart-first {
+        margin-block-end: calc(2 * var(--space-xs));
+    }
+
+    .admin-nav__area.is-apart-last {
+        margin-block-start: calc(2 * var(--space-xs));
+    }
+
+    .admin-nav__area[class*="is-apart"] {
+        position: relative;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset-inline: 0;
+            inset-block-start: calc(-1 * var(--space-xs));
+            border-block-start: 1px solid var(--border-color);
+        }
+
+        &.is-apart-first::before {
+            inset-block: auto calc(-1 * var(--space-xs));
+        }
+    }
+
     .admin-nav__icon {
         display: flex;
         flex-shrink: 0;
@@ -147,6 +177,14 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             min-height: 3.25rem;
             padding-inline: 0;
             color: var(--highlight);
+        }
+
+        .admin-nav__area[class*="is-apart"] {
+            margin-block: 0;
+
+            &::before {
+                content: none;
+            }
         }
 
         a.admin-nav__area {

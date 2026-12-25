@@ -1,6 +1,6 @@
 """Tests for syncing tribe chief memberships."""
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.db.models import signals as django_signals
 from django.test import TestCase
 from django.utils import timezone
@@ -31,6 +31,13 @@ def setUpModule():
 class EnsureTribeChiefsHaveGroupMembershipsTestCase(TestCase):
     def setUp(self):
         self.chief = User.objects.create_user(username="tribe_chief_m")
+        # What tribes.apply asks for where the feature isn't set up.
+        self.chief.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="tribes",
+                codename="add_tribegroupmembership",
+            )
+        )
         self.tribe = Tribe.objects.create(
             name="Capitals",
             slug="capitals",

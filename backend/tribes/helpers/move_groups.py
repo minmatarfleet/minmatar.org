@@ -141,6 +141,7 @@ def move_tribe_groups(
         record_audit(
             by,
             f"Moved {', '.join(plan.codes)} to tribe {plan.to_slug}",
+            screen="tribes",
         )
     report.info(
         f"Tribe roles: {report.role_adds} {verb}add, "
@@ -244,7 +245,9 @@ def _create_target(plan, report, apply, by) -> Tribe:
     with transaction.atomic():
         tribe = Tribe.objects.create(name=plan.create_name, slug=plan.to_slug)
         if by is not None:
-            record_audit(by, f"Created tribe {plan.create_name}")
+            record_audit(
+                by, f"Created tribe {plan.create_name}", screen="tribes"
+            )
         # Last: the signal makes the Discord role, which can't be rolled back.
         tribe.group = new_auth_group(auth_name)
         tribe.save(update_fields=["group", "updated_at"])

@@ -566,6 +566,7 @@ class CorporationRouterTestCase(TestCase):
                 "can_restore_members": False,
                 "can_view_economics": False,
                 "activity_focus": "pvp",
+                "recruitment_active": True,
             },
             access,
         )
@@ -604,6 +605,7 @@ class CorporationRouterTestCase(TestCase):
                 "can_restore_members": True,
                 "can_view_economics": True,
                 "activity_focus": "pvp",
+                "recruitment_active": True,
             },
             access,
         )

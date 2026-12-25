@@ -311,12 +311,22 @@
         "market.ship_orders": {
             "feature": "market.ship_orders",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },
-            "note": "Market's Ship orders: the Ship Orders Testers group while it is in testing. See docs/ship-orders.md."
+            "note": "Market's Ship orders: pilots whose character was added, while it is in testing. See docs/ship-orders.md."
         },
         "freight.ships": {
             "feature": "freight.ships",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },
-            "note": "Freight's Ships tab: the Ships Testers group while it is in testing. See docs/freight/ships.md."
+            "note": "Freight's Ships tab: pilots whose character was added, while it is in testing. See docs/freight/ships.md."
+        },
+        "idle_assets.view": {
+            "feature": "idle_assets.view",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "The Assets pages, hidden: superusers until a group is wired. See docs/idle-assets.md."
+        },
+        "idle_assets.export": {
+            "feature": "idle_assets.export",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Freight's Exports, hidden: needs idle_assets.view too. See docs/idle-assets.md."
         },
         "freight.contracts.view_all": {
             "feature": "freight.contracts.view_all",

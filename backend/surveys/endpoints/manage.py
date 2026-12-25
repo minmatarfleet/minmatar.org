@@ -3,12 +3,14 @@
 import logging
 from collections import defaultdict
 
+from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 from ninja import Router
 
 from authentication import AuthBearer
 from groups.models import UserCommunityStatus
+from manage_hub.changes import added, saving
 from surveys.constants import (
     SEGMENT_ALL,
     STATUS_CLOSED,
@@ -71,16 +73,18 @@ def create_campaign(request, payload: CreateCampaignRequest):
         year=payload.year, quarter=payload.quarter
     ).exists():
         return 400, {"detail": "A campaign already exists for that quarter."}
-    campaign = SurveyCampaign.objects.create(
-        year=payload.year,
-        quarter=payload.quarter,
-        definition_key=definition.key,
-        title=payload.title
-        or f"{payload.year} Q{payload.quarter} Community Survey",
-        status=STATUS_OPEN if payload.open_now else "draft",
-        opens_at=timezone.now() if payload.open_now else None,
-        created_by=request.user,
-    )
+    with transaction.atomic():
+        campaign = SurveyCampaign.objects.create(
+            year=payload.year,
+            quarter=payload.quarter,
+            definition_key=definition.key,
+            title=payload.title
+            or f"{payload.year} Q{payload.quarter} Community Survey",
+            status=STATUS_OPEN if payload.open_now else "draft",
+            opens_at=timezone.now() if payload.open_now else None,
+            created_by=request.user,
+        )
+        added(request.user, campaign)
     return 200, serialize_campaign(campaign)
 
 
@@ -179,7 +183,10 @@ def update_campaign(request, campaign_id: int, payload: UpdateCampaignRequest):
         payload.closes_at,
         stamp=payload.status == STATUS_CLOSED,
     )
-    campaign.save()
+    with saving(request.user, campaign):
+        campaign.save()
+    # The dates came in as text: the answer needs them as they were saved.
+    campaign.refresh_from_db()
 
     if campaign.status == STATUS_CLOSED:
         try:

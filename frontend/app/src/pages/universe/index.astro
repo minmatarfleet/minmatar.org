@@ -1,13 +1,14 @@
 ---
 /**
  * Universe: where we live (Locations), what stands in space (Structures and
- * their Timers), what we scanned (Moons), and soon Wormholes. The masthead
+ * their Timers), what we scanned (Moons), the Jump planner, and soon Wormholes. The masthead
  * and tabs stay the same on every tab; each tab's body loads as a partial.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_gates, can } from '@helpers/gates'
+import { JUMP_PLANNER_TAB } from '@helpers/jump_planner'
 
 // Signed out, the page shows the public locations; the other tabs are gated.
 const gates = await get_gates(Astro)
@@ -20,6 +21,8 @@ const locations_query = new URLSearchParams()
 const view = Astro.url.searchParams.get('view')
 if (view) locations_query.set('view', view)
 Astro.url.searchParams.getAll('rigs').forEach((rigs) => locations_query.append('rigs', rigs))
+// So does the jump planner.
+const jump_url = `${translatePath('/partials/jump_planner_component/')}?${Astro.url.searchParams}`
 const partial = (name: string, query = '') => translatePath(`/partials/universe_${name}_component/${query ? `?${query}` : ''}`)
 
 const tabs = [
@@ -27,6 +30,7 @@ const tabs = [
     ...(show_structures ? [{ id: 'structures', label: t('universe.tab.structures') }] : []),
     ...(show_timers ? [{ id: 'timers', label: t('universe.tab.timers') }] : []),
     ...(show_moons ? [{ id: 'moons', label: t('universe.tab.moons') }] : []),
+    ...(show_structures ? [{ id: JUMP_PLANNER_TAB, label: t('jump_planner.page_title') }] : []),
     { id: 'wormholes', label: t('universe.tab.wormholes'), meta: t('universe.soon') },
 ]
 
@@ -35,7 +39,6 @@ const page_title = t('universe.page_title')
 import Viewport from '@layouts/Viewport.astro'
 import PageDefault from '@components/page/PageDefault.astro'
 import PageTitle from '@components/page/PageTitle.astro'
-import Button from '@components/blocks/Button.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -57,7 +60,6 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
         <Flexblock slot="header" gap="var(--space-2xs)">
             <PageTitle>{page_title}</PageTitle>
             <small>{t('universe.lead')}</small>
-            {show_structures && <Button href={translatePath('/universe/jump-planner/')}>{t('jump_planner.page_title')}</Button>}
         </Flexblock>
 
         <SectionTabs aria_label={t('universe.tabs_label')} id_prefix="universe" tabs={tabs}>
@@ -86,6 +88,14 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
             {show_moons &&
                 <SectionTabPanel id="moons" id_prefix="universe">
                     <LazyPartial url={partial('moons')} trigger="reveal" swap="outerHTML">
+                        <UniverseSkeleton variant="table" />
+                    </LazyPartial>
+                </SectionTabPanel>
+            }
+
+            {show_structures &&
+                <SectionTabPanel id={JUMP_PLANNER_TAB} id_prefix="universe">
+                    <LazyPartial url={jump_url} trigger="reveal" swap="outerHTML">
                         <UniverseSkeleton variant="table" />
                     </LazyPartial>
                 </SectionTabPanel>

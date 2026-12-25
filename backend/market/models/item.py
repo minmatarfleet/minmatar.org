@@ -41,9 +41,10 @@ class EveTypeWithSellOrders(EveType):
 
 class EveMarketItemExpectation(models.Model):
     """
-    Catalog entry: track that an EVE type should be present on sell orders
-    at a location. ``quantity`` is kept for schema compat and normalized to 1;
-    fulfillment is presence (any listed stock).
+    Track that an EVE type should be on sell orders at a location.
+    ``quantity`` is how many units the seeding pages ask for: 1 (any stock)
+    unless someone sets an amount, as for a deployment. Market health only
+    checks presence: any listed stock.
     """
 
     item = models.ForeignKey(EveType, on_delete=models.CASCADE)

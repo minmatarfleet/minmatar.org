@@ -30,14 +30,12 @@ import {
     buyback_items_by_pay,
     buyback_summaries,
     percent_to_share,
-    share_to_percent,
     type BuybackEditorItem,
     type BuybackEditorSettings,
 } from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
 
 import Button from '@components/blocks/Button.astro'
-import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -49,6 +47,7 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
 import SectionSummary from '@components/blocks/manage/SectionSummary.astro'
+import BuybackRates from '@components/blocks/market_settings/BuybackRates.astro'
 import BuybackItemRow from '@components/blocks/market_settings/BuybackItemRow.astro'
 
 const { auth_token } = get_request_user(Astro)
@@ -149,35 +148,7 @@ const columns = [
     : part === 'active'
         ? <SectionSummary section_id="bb-open" text={summaries.open} />
     : part === 'rates'
-        ? (
-            <form
-                class="[ manage-section__body manage-form ]"
-                hx-post={partial_url({ part: 'rates' })}
-                hx-target="this"
-                hx-swap="outerHTML"
-            >
-                <div class="[ manage-fields ]">
-                    {[
-                        { name: 'demand_jita_buy', label: t('manage.buyback.rate_demand'), hint: t('manage.buyback.rate_demand_hint'), value: settings.demand_jita_buy },
-                        { name: 'surplus_jita_buy', label: t('manage.buyback.rate_surplus'), hint: t('manage.buyback.rate_surplus_hint'), value: settings.surplus_jita_buy },
-                        { name: 'ore_refine', label: t('manage.buyback.rate_refine'), hint: t('manage.buyback.rate_refine_hint'), value: settings.ore_refine },
-                    ].map((rate) => (
-                        <ManageField label={rate.label} for={`bb-${rate.name}`} hint={rate.hint}>
-                            <div class="[ market-unit-field ]">
-                                <Input id={`bb-${rate.name}`} type="number" name={rate.name} size="sm" min="0" max="100" step="0.1" value={share_to_percent(rate.value)} required />
-                                <span class="[ market-unit ]" aria-hidden="true">%</span>
-                            </div>
-                        </ManageField>
-                    ))}
-                </div>
-                <div class="[ manage-actions ]">
-                    <Button variant="primary" type="submit" size="sm">{t('manage.kit.save')}</Button>
-                    {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
-                    {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
-                </div>
-                {saved && <SectionSummary section_id="bb-rates" text={summaries.rates} />}
-            </form>
-        )
+        ? <BuybackRates settings={settings} url={partial_url({ part: 'rates' })} saved={saved} error={error} />
     : part === 'location'
         ? (
             <form

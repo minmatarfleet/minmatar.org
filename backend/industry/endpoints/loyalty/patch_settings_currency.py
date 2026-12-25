@@ -2,7 +2,6 @@
 
 from django.db import transaction
 
-from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from industry.endpoints.loyalty.settings_common import (
@@ -12,10 +11,12 @@ from industry.endpoints.loyalty.settings_common import (
     currency_schema,
     forbidden,
 )
+from industry.helpers.loyalty_prices import PRICE_FIELDS, price_problem
 from industry.models import (
     IndustryLoyaltyPoint,
     IndustryLoyaltyPointVolumeDiscount,
 )
+from manage_hub.changes import saving
 
 PATH = "/settings/currencies/{currency_id}"
 METHOD = "patch"
@@ -38,26 +39,6 @@ FIELDS = (
     "allow_buy",
     "allow_sell",
 )
-PRICE_FIELDS = {"default_isk_per_lp", "sell_isk_per_lp", "volume_discounts"}
-
-
-def _price_problem(buy: int, sell: int | None, discounts) -> str | None:
-    """Why these prices can't be right, for the person setting them."""
-    if sell is None:
-        return "Set what we sell at first." if discounts else None
-    if sell < buy:
-        return "We'd sell for less than we pay."
-    last = sell
-    for from_lp, rate in discounts:
-        if rate >= last:
-            return f"{from_lp:,} LP or more must cost less than {last:,}."
-        if rate < buy:
-            return (
-                f"At {from_lp:,} LP we'd sell for less than we pay "
-                f"({buy:,})."
-            )
-        last = rate
-    return None
 
 
 @transaction.atomic
@@ -92,28 +73,26 @@ def patch_settings_currency(
     if new != old:
         changes["volume_discounts"] = f"{old} -> {new}"
     if PRICE_FIELDS & changes.keys():
-        problem = _price_problem(
+        problem = price_problem(
             currency.default_isk_per_lp, currency.sell_isk_per_lp, new
         )
         if problem:
             return 400, ErrorResponse.new(problem)
 
-    if fields:
-        # The model writes price history with this actor.
-        currency.history_changed_by = request.user
-        currency.save(update_fields=[*fields, "updated_at"])
-    if new != old:
-        currency.volume_discounts.all().delete()
-        IndustryLoyaltyPointVolumeDiscount.objects.bulk_create(
-            IndustryLoyaltyPointVolumeDiscount(
-                loyalty_point=currency, from_lp=from_lp, isk_per_lp=rate
+    summary = f"LP corp {currency.name}: " + "; ".join(
+        f"{field} {to}" for field, to in changes.items()
+    )
+    with saving(request.user, currency, summary):
+        if fields:
+            # The model writes price history with this actor.
+            currency.history_changed_by = request.user
+            currency.save(update_fields=[*fields, "updated_at"])
+        if new != old:
+            currency.volume_discounts.all().delete()
+            IndustryLoyaltyPointVolumeDiscount.objects.bulk_create(
+                IndustryLoyaltyPointVolumeDiscount(
+                    loyalty_point=currency, from_lp=from_lp, isk_per_lp=rate
+                )
+                for from_lp, rate in new
             )
-            for from_lp, rate in new
-        )
-    if changes:
-        record_change(
-            request.user,
-            f"LP corp {currency.name}: "
-            + "; ".join(f"{field} {to}" for field, to in changes.items()),
-        )
     return 200, currency_schema(currency)

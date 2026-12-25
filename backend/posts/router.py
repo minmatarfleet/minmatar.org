@@ -1,4 +1,5 @@
 from datetime import datetime
+from audit.helpers import record_change
 from html import unescape
 from typing import List
 import re
@@ -24,6 +25,7 @@ from .announce import announce_group_post
 from .authors import author_fields_for_main, post_author_fields
 from .models import EvePost, EveTag
 from groups.helpers.feature_access import can_use_feature
+from manage_hub.changes import added, saving
 from tribes.helpers.permissions import user_can_manage_group
 from tribes.helpers.publishing import (
     KIND_POST,
@@ -661,7 +663,7 @@ def _clean_tag(name: str) -> str:
     return " ".join((name or "").split())
 
 
-def _tag_name_error(name: str, exclude_id: int | None = None):
+def tag_name_error(name: str, exclude_id: int | None = None):
     if not name:
         return "Enter a tag name."
     if len(name) > 100:
@@ -741,10 +743,13 @@ def create_tag(request, payload: EveTagRequest):
     if not can_use_feature(request.user, TAGS_FEATURE):
         return 403, {"detail": TAGS_FORBIDDEN}
     name = _clean_tag(payload.tag)
-    error = _tag_name_error(name)
+    error = tag_name_error(name)
     if error:
         return 400, {"detail": error}
-    return _tag_response(EveTag.objects.create(tag=name))
+    with transaction.atomic():
+        tag = EveTag.objects.create(tag=name)
+        added(request.user, tag)
+    return _tag_response(tag)
 
 
 @router.patch(
@@ -765,11 +770,12 @@ def rename_tag(request, tag_id: int, payload: EveTagRequest):
     if tag is None:
         return 404, {"detail": "Tag not found."}
     name = _clean_tag(payload.tag)
-    error = _tag_name_error(name, exclude_id=tag.id)
+    error = tag_name_error(name, exclude_id=tag.id)
     if error:
         return 400, {"detail": error}
     tag.tag = name
-    tag.save(update_fields=["tag"])
+    with saving(request.user, tag):
+        tag.save(update_fields=["tag"])
     return _tag_response(tag)
 
 
@@ -796,5 +802,10 @@ def merge_tag(request, tag_id: int, payload: EveTagMergeRequest):
     with transaction.atomic():
         for post in EvePost.objects.filter(tags=source):
             post.tags.add(target)
+        record_change(
+            request.user,
+            f"Post tags: merged {source.tag} into {target.tag}",
+            screen="post_tags",
+        )
         source.delete()
     return _tag_response(target)

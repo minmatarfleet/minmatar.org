@@ -1,0 +1,78 @@
+---
+/** The "Post to pilots" dialog: every recommended part with its amount, to change or take off, and the most it can cost. */
+import type { SourcingManage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    manage: SourcingManage;
+    url:    string;
+}
+
+const { manage, url } = Astro.props
+const rows = manage.recommended ?? []
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { ISK_FORMAT, day_after, isk, items_text } from '@helpers/sourcing'
+import { fill } from '@helpers/text'
+
+const lines = rows.map((row) => ({ pay: row.pay, quantity: row.quantity, on: true }))
+const [cost_before, cost_after] = fill(t('sourcing.you_pay_up_to'), { day: day_after(manage.deliver_days, lang) }).split('{isk}')
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
+import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
+---
+
+<form
+    class="[ sourcing-dialog ]"
+    hx-post={url}
+    hx-target="#sourcing"
+    hx-swap="outerHTML show:window:top"
+    hx-disabled-elt="find button[type='submit']"
+    x-data={`{
+        lines: ${JSON.stringify(lines)},
+        room: ${manage.room_isk},
+        one: ${JSON.stringify(items_text(1, t))},
+        many: ${JSON.stringify(t('sourcing.post_items'))},
+        isk(value) { return value ? value.toLocaleString('en-US', ${JSON.stringify(ISK_FORMAT)}) : '0' },
+        total(line) { return line.pay * (Number(line.quantity) || 0) },
+        get on() { return this.lines.filter((line) => line.on) },
+        get cost() { return this.on.reduce((sum, line) => sum + this.total(line), 0) },
+        get over() { return this.cost > this.room },
+        get ok() { return this.on.length > 0 && !this.over && this.on.every((line) => Number.isInteger(Number(line.quantity)) && line.quantity > 0) },
+        get button() { return this.on.length === 1 ? this.one : this.many.replace('{count}', this.on.length) },
+    }`}
+>
+    <input type="hidden" name="action" value="post" />
+    <div class="[ sourcing-dialog__line sourcing__muted ]" aria-hidden="true">
+        <span /><span>{t('sourcing.item')}</span><span>{t('sourcing.amount')}</span><span class="[ sourcing__wide ]">{t('sourcing.you_pay_each')}</span><span>{t('sourcing.total')}</span><span />
+    </div>
+    {rows.map((row, index) => (
+        <div class="[ sourcing-dialog__line ]" x-show={`lines[${index}].on`}>
+            <SourcingItem type_id={row.type_id} name={row.name} />
+            <Input
+                size="sm"
+                type="number"
+                min="1"
+                step="1"
+                required
+                name={`item_${row.type_id}`}
+                value={row.quantity}
+                aria-label={fill(t('sourcing.amount_of'), { name: row.name })}
+                x-model={`lines[${index}].quantity`}
+                x-bind:disabled={`!lines[${index}].on`}
+            />
+            <span class="[ sourcing__wide ]">{isk(row.pay)}</span>
+            <span x-text={`isk(total(lines[${index}]))`}>{isk(row.pay * row.quantity)}</span>
+            <StylessButton type="button" class="[ sourcing-dialog__remove ]" x-on:click={`lines[${index}].on = false`} aria-label={fill(t('sourcing.take_off'), { name: row.name })}><TrashIcon /></StylessButton>
+        </div>
+    ))}
+    <div class="[ sourcing-dialog__foot ]">
+        <p x-show="!over">{cost_before}<strong x-text="isk(cost)" />{cost_after}</p>
+        <p class="[ sourcing__error ]" role="alert" x-show="over" style="display: none">{fill(t('sourcing.over_room'), { isk: isk(manage.room_isk) })}</p>
+        <Button type="submit" size="sm" variant="primary" x-bind:disabled="!ok"><span x-text="button">{items_text(rows.length, t)}</span></Button>
+    </div>
+</form>

@@ -1,0 +1,36 @@
+---
+/** The icon of the place a quiz link goes to. */
+import type { LinkPlace } from '@helpers/quiz_links'
+
+interface Props {
+    place: LinkPlace;
+}
+
+const { place } = Astro.props
+
+import DiscordIcon from '@components/icons/buttons/DiscordIcon.astro'
+import RedditIcon from '@components/icons/buttons/RedditIcon.astro'
+import ForumIcon from '@components/icons/ForumIcon.astro'
+import LinkIcon from '@components/icons/LinkIcon.astro'
+import OnePilotIcon from '@components/icons/OnePilotIcon.astro'
+
+const Icon = {
+    evejobs: RedditIcon,
+    eve: RedditIcon,
+    forums: ForumIcon,
+    discord: DiscordIcon,
+    pilot: OnePilotIcon,
+    other: LinkIcon,
+}[place]
+---
+
+<Icon class="[ quiz-link-place ]" aria-hidden="true" />
+
+<style lang="scss" is:global>
+    .quiz-link-place {
+        flex: none;
+        width: var(--space-m);
+        height: var(--space-m);
+        color: var(--fleet-yellow);
+    }
+</style>

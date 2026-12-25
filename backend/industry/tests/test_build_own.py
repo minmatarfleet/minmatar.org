@@ -21,6 +21,7 @@ from industry.helpers.stored_data import stored_data
 from industry.models import CharacterStock, InventionOutcome, PastedStock
 from industry.tests.facility_fixtures import report_structure
 from industry.tests.test_saved_plans import PlanFixtures
+from market.models import FittingBuyOrder, FittingBuyOrderItem
 
 BIG = 10**9
 
@@ -333,7 +334,7 @@ class OwnBlueprintTestCase(OwnFixtures):
             self._here(buy_ore=False)["materials_isk"], before["materials_isk"]
         )
 
-    def test_copies_of_a_faction_hull_save_their_price(self):
+    def test_copies_of_a_faction_hull_still_count_their_lp(self):
         with patch(
             "industry.helpers.build_profit.is_faction_navy_hull",
             return_value=True,
@@ -347,7 +348,9 @@ class OwnBlueprintTestCase(OwnFixtures):
             self.assertEqual(self._here()["blueprint_isk"], 1_000_000)
             self.assertTrue(self._plan(self._saved())["current"]["copies"])
             self._owns(self.hull, 0, 0, runs=2)
-            self.assertEqual(self._here()["blueprint_isk"], 0)
+            here = self._here()
+            self.assertEqual(here["blueprint_isk"], 1_000_000)
+            # Nothing to get from the LP store, though.
             self.assertEqual(
                 self._plan(self._saved())["current"]["copies"], []
             )
@@ -604,6 +607,33 @@ class StoreStockTestCase(OwnFixtures):
             self._stored(),
             {(here, self.trit.id): 157, (here, self.engine.id): 3},
         )
+
+    def test_what_an_open_fitting_order_needs_is_kept_too(self):
+        # Nothing is built from the hull, but someone is buying it.
+        order = FittingBuyOrder.objects.create(
+            owner=self.builder.user, stock_paste=""
+        )
+        item = FittingBuyOrderItem.objects.create(
+            order=order, eve_type=self.hull, needed_qty=5, buy_qty=5
+        )
+        assets = [self._asset(1, self.hull, 2)]
+        store_character_stock(self.builder, assets)
+        here = self.market.location_id
+        self.assertEqual({(here, self.hull.id): 2}, self._stored())
+
+        for change in (
+            lambda: FittingBuyOrderItem.objects.filter(pk=item.pk).update(
+                buy_qty=0
+            ),
+            lambda: FittingBuyOrder.objects.filter(pk=order.pk).update(
+                status="pending_fitting"
+            ),
+        ):
+            FittingBuyOrder.objects.update(status="draft")
+            FittingBuyOrderItem.objects.update(buy_qty=5)
+            change()
+            store_character_stock(self.builder, assets)
+            self.assertEqual({}, self._stored())
 
     def test_a_box_in_a_ship_does_not_count(self):
         store_character_stock(

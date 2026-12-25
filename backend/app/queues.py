@@ -204,11 +204,14 @@ ROUTES: dict[str, str] = {
     # zKill and ESI killmail reads, like the feed.
     "moons.tasks.sync_metenox_kills": "feed",
     "industry.": "industry",
+    # Rebuilds a table from fleets, killmails and skills for a minute or so.
+    "idle_assets.": "industry",
     "buyback.": "industry",
     "discord.": "community",
     "groups.": "community",
     "tribes.": "community",
     "learning.": "community",
+    "manage_hub.": "community",
     "applications.": "community",
     "notifications.": "community",
     "reddit.": "community",

@@ -209,6 +209,9 @@ class WhoSeesWhatTests(StandingsTestCase):
                     system_name="Huola",
                 )
             self.record("alliance", writer=self.member(f"writer{number}"))
+            self.record(
+                "alliance", "agreement", agreement="other"
+            ).parties.add(entity)
 
         def cost(read):
             clear_feature_cache()
@@ -273,6 +276,42 @@ class StandingTests(StandingsTestCase):
         page = self.page(self.pilot)
         self.assertIsNone(page["standing"])
         self.assertEqual(len(page["records"]), 1)
+
+    def talks(self, user=None, **body):
+        path = f"/alliance/{FOE}"
+        response = self.call(
+            "put", path, user or self.fc, {"standing": "developing", **body}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        (listed,) = self.listed(self.pilot)["groups"]
+        self.assertEqual(
+            self.page(self.pilot)["talking_about"], listed["talking_about"]
+        )
+        return listed["talking_about"]
+
+    def test_everyone_reads_what_we_talk_about_with_a_developing_group(self):
+        self.assertEqual(self.talks(), "")
+        text = "docking in Huola"
+        self.assertEqual(self.talks(talking_about=" docking  in Huola "), text)
+        # A caller that doesn't send it keeps it; an empty one clears it.
+        self.assertEqual(self.talks(self.diplomat), text)
+        self.assertEqual(self.talks(talking_about=""), "")
+
+    def test_what_we_talk_about_goes_with_the_developing_standing(self):
+        self.talks(talking_about="docking in Huola")
+        gone = {"standing": "friend", "talking_about": "docking in Huola"}
+        self.assertEqual(self.talks(**gone), "")
+        self.assertEqual(self.talks(), "")
+
+    def test_what_we_talk_about_is_one_short_line(self):
+        response = self.call(
+            "put",
+            f"/alliance/{FOE}",
+            self.fc,
+            {"standing": "developing", "talking_about": "x" * 81},
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertFalse(IntelStanding.objects.exists())
 
     def test_a_main_alliance_is_set_and_cleared(self):
         IntelEntity.objects.create(

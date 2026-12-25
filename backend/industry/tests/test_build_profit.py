@@ -293,6 +293,7 @@ class ProfitTestCase(BuildProfitFixtures):
         self.assertEqual(
             data["market"],
             {
+                "key": "staging",
                 "system_name": "Amamake",
                 "unit_price_isk": 10_000_000,
                 "sold": 14,

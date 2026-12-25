@@ -255,10 +255,14 @@ describe('a search with no match', () => {
         expect(html).toMatch(/x-show="item_name_filter\.trim\(\)"/)
     })
 
-    test('Fittings: clears the name, tag and ship filters', async () => {
-        const block = empty(await render(FittingsPage, '/ships/fittings/'), 'capacitor')
-        expect(block).toContain('No fits match those filters.')
-        expect(block).toContain("fitting_tag_filter = '-1'; ship_type_filter = '-1'")
+    test('Fittings: a search that finds nothing says what it looked for', async () => {
+        const block = empty(await render(FittingsPage, '/ships/fittings/?q=zzz'), 'capacitor')
+        expect(block).toContain('No fits match “zzz”.')
+    })
+
+    test('Fittings: an area without fits says so', async () => {
+        const block = empty(await render(FittingsPage, '/ships/fittings/?area=structures'), 'wrench')
+        expect(block).toContain('No structure fits yet.')
     })
 
     test('Fittings: a failed load is an error, not an empty search', async () => {

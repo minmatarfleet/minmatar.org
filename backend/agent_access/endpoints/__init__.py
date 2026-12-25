@@ -11,6 +11,7 @@ from ninja import Router
 
 from agent_access.endpoints import (
     delete_assistant_app,
+    get_assistant_ask,
     get_assistant_calls,
     get_assistants,
 )
@@ -35,6 +36,12 @@ _ROUTES = (
         get_assistant_calls.PATH,
         get_assistant_calls.ROUTE_SPEC,
         get_assistant_calls.get_assistant_calls,
+    ),
+    (
+        get_assistant_ask.METHOD,
+        get_assistant_ask.PATH,
+        get_assistant_ask.ROUTE_SPEC,
+        get_assistant_ask.get_assistant_ask,
     ),
 )
 for method, path, spec, view in _ROUTES:

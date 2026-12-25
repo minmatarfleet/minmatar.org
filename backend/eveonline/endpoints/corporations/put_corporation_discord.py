@@ -1,5 +1,6 @@
 """PUT /corporations/{corporation_id}/discord - set the corp's Discord invite."""
 
+from audit.helpers import record_change
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.schemas import (
@@ -17,6 +18,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.helpers.corporations.profile import load_corporation
+from manage_hub.settings_list import CORPORATION
 
 PATH = "corporations/{corporation_id}/discord"
 METHOD = "put"
@@ -44,4 +46,10 @@ def put_corporation_discord(
         save_discord_invite(corporation, payload.invite_url)
     except DiscordInviteError as e:
         return 400, ErrorResponse(detail=e.code)
+    record_change(
+        request.user,
+        f"{corporation.name}: changed the Discord invite",
+        screen=CORPORATION,
+        corporation_id=corporation.corporation_id,
+    )
     return corporation_discord_settings(corporation)

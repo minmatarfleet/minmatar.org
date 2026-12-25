@@ -14,6 +14,7 @@ from creators.models import CreatorAccount, CreatorAccountStatus, CreatorItem
 from creators.official import OFFICIAL_USERNAME
 from eveonline.helpers.characters.identity import primary_characters_for_users
 from groups.helpers.feature_access import require_feature
+from manage_hub.changes import saving
 from posts.authors import MINMATAR_FLEET_AUTHOR_NAME
 
 FEATURE_MODERATE = "creators.moderate"
@@ -166,6 +167,7 @@ def set_account_status(
             f"Set creator account {account.provider}:"
             f"{account.platform_username or account.platform_user_id} "
             f"to {payload.status}",
+            screen="creators",
         )
     return _account_schema(account)
 
@@ -246,17 +248,10 @@ def update_item(request, item_id: int, payload: ModerationItemRequest):
     item = CreatorItem.objects.filter(pk=item_id).first()
     if item is None:
         return 404, ErrorResponse(detail="Creator item not found.")
-    changes = []
     for field in ("hidden", "featured"):
         value = getattr(payload, field)
-        if value is not None and value != getattr(item, field):
+        if value is not None:
             setattr(item, field, value)
-            changes.append(f"{field}={value}")
-    if changes:
+    with saving(request.user, item):
         item.save(update_fields=["hidden", "featured", "updated_at"])
-        record_audit(
-            request.user,
-            f"Creator item {item.pk} ({item.title[:60]}): "
-            + ", ".join(changes),
-        )
     return _item_schema(item)
