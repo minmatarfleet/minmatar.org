@@ -236,6 +236,14 @@ class ChangeTrackingTest(TrackingCase):
             },
         )
         self.assertEqual(amounts(), {ozone.id: 500000})
+        # Two added, one amount changed, one removed: each can be undone.
+        self.assertEqual(AuditEntry.objects.filter(user=self.pilot).count(), 4)
+
+        # Going back to one says so in the preview.
+        preview = self.preview(
+            TOOL, **{**self.args("items"), "track": f"{ozone.id}:1"}
+        )
+        self.assertEqual(preview["changes"][0]["keep"], 1)
 
     def test_market_tracking_is_its_own_list(self):
         self.change(TOOL, **self.args("market", [self.burst, self.probe]))

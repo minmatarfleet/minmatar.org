@@ -233,6 +233,9 @@ def _plan_tracking(user, args: dict) -> Plan:
                     track.get(row_id),
                 )
 
+    def shows_amount(row_id: int) -> bool:
+        return kind != "market" and row_id in after
+
     def rows(ids) -> list[dict]:
         id_key, name_key = (
             ("type_id", "item_name")
@@ -243,7 +246,7 @@ def _plan_tracking(user, args: dict) -> Plan:
             {
                 id_key: i,
                 name_key: names[i],
-                **({"keep": after[i]} if after.get(i, 1) > 1 else {}),
+                **({"keep": after[i]} if shows_amount(i) else {}),
             }
             for i in ids
         ]
@@ -299,8 +302,9 @@ MARKET_TOOLS = (
             "list": choice_of("Which tracking to change.", TRACKING),
             "track": text(
                 "Ids to track, with commas between. For contracts and items, "
-                "id:amount says how many to keep, such as 343:45; without it "
-                "the amount stays, or is 1. At most "
+                "id:amount says how many to keep, such as 343:45 (no "
+                "comma in the amount); without it the amount stays, or is 1. "
+                "At most "
                 f"{MOST_ROWS} in track and untrack together.",
                 1000,
             ),

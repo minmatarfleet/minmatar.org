@@ -324,11 +324,12 @@ picked by name or id from the main server's text channels, the list its Discord 
 `create_channel` and `set_channel_permissions` do that, for a superuser's admin sign-in. A channel those tools make is in the list at
 once; one made on Discord can take 10 minutes.
 
-**Market tracking** (`market_tools.py`). One call starts and stops tracking up to 50 fits at one hub, in one list (`contracts` or
-`market`), and counts as one change. The preview names what it adds, removes and leaves alone, and points out a fit the hub's
-settings page doesn't offer (`check_first`). It is saved through the site's own endpoint once for each fit, in one transaction, so all
-are saved or none, and each has its line and its Undo under Admin, Changes. Items kept in stock, a whole doctrine at once, and adding or
-removing a hub stay on the site.
+**Market tracking** (`market_tools.py`). One call starts and stops tracking up to 50 fits or items at one hub, in one list
+(`contracts`, `market` or `items`), and counts as one change. For `contracts` and `items`, `343:45` says how many to keep; an id alone
+keeps the amount that is set, or 1. Items go by EVE type id. The preview names what it adds, changes, removes and leaves alone, and
+points out a fit the hub's settings page doesn't offer (`check_first`). It is saved through the site's own endpoint once for each row,
+in one transaction, so all are saved or none, and each has its line and its Undo under Admin, Changes. A whole doctrine at once, and
+adding or removing a hub, stay on the site.
 
 **Settings, read** (`settings_read.py`). `find_settings` and `get_settings` are for whoever can open a settings screen on the site.
 Each section calls that screen's own endpoint, so it answers only what the site would. A screen counts under its own area
