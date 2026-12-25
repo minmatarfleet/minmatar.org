@@ -81,11 +81,11 @@ class RealMapTests(TestCase):
     MINMATAR = (AMAMAKE, 30002539, 30002540, 30002542)
     KICK_OUT = (1928, 2496, 2500, 2501, 2502, 3867, 34326)
 
-    @classmethod
-    def setUpTestData(cls):
+    def setUp(self):
+        super().setUp()
         for systems, faction_id in (
-            (cls.AMARR, AMARR_FACTION_ID),
-            (cls.MINMATAR, MINMATAR_FACTION_ID),
+            (self.AMARR, AMARR_FACTION_ID),
+            (self.MINMATAR, MINMATAR_FACTION_ID),
         ):
             for system_id in systems:
                 FeedSystemContestedSnapshot.objects.create(
@@ -94,7 +94,7 @@ class RealMapTests(TestCase):
                     occupier_faction_id=faction_id,
                     captured_at=timezone.now(),
                 )
-        for type_id in cls.KICK_OUT:
+        for type_id in self.KICK_OUT:
             FreightBlockedStationType.objects.update_or_create(
                 type_id=type_id,
                 defaults={"name": str(type_id), "active": True},
