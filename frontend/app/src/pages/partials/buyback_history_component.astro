@@ -5,6 +5,7 @@ const { translatePath } = i18n(Astro.url)
 import type { BuybackHistory as BuybackHistoryData } from '@dtypes/api.minmatar.org'
 import { get_buyback_history } from '@helpers/api.minmatar.org/buybacks'
 import { BUYBACK_HISTORY_PAGE_SIZE, buyback_history_params, buyback_history_query } from '@helpers/buyback_history'
+import { login_return_url, login_url } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
@@ -43,4 +44,4 @@ import BuybackHistory from '@components/blocks/buyback/BuybackHistory.astro'
         }}
     />
 }
-{history && <BuybackHistory history={history} {...params} />}
+{history && <BuybackHistory history={history} login_url={auth_token ? null : login_url(Astro, login_return_url(Astro.request))} {...params} />}

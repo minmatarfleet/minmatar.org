@@ -3446,6 +3446,8 @@ export const ui = {
         'buyback.history.kind_buy': 'Buy',
         'buyback.history.none_outstanding': 'Nothing is outstanding.',
         'buyback.history.none_finished': 'Nothing has finished yet.',
+        'buyback.history.log_in': 'Log in to see your trades.',
+        'buyback.history.own_only': 'Only your own trades show here.',
         'buyback.history.nobody_yet': 'Nobody yet',
         'buyback.history.market_order': 'Market order',
         'buyback.history.order_status': 'Order #{id}: {status}',

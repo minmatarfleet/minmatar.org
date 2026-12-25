@@ -1,9 +1,6 @@
 from ninja import Router
 
 from buyback.endpoints.get_contracts import router as get_contracts_router
-from buyback.endpoints.get_contracts_history import (
-    router as get_contracts_history_router,
-)
 from buyback.endpoints.get_contracts_stats import (
     router as get_contracts_stats_router,
 )
@@ -26,7 +23,6 @@ router.add_router("stock", purchase_router)
 router.add_router("", get_ledger_router)
 router.add_router("", get_history_router)
 router.add_router("", get_contracts_router)
-router.add_router("contracts", get_contracts_history_router)
 router.add_router("contracts", get_contracts_stats_router)
 
 __all__ = ["router"]

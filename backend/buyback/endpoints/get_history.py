@@ -43,8 +43,9 @@ def _row_response(row: HistoryRow) -> BuybackHistoryRowResponse:
     auth=AuthLenient(),
     description=(
         "Outstanding buyback sales and purchases, and the finished ones a "
-        "page at a time, newest first. Pending purchase orders show only to "
-        "the pilot who placed them and the buyback team. `order` also returns "
+        "page at a time, newest first. Members see every trade; anyone else "
+        "sees only their own (`own_only`). Pending purchase orders show only "
+        "to the pilot who placed them and the buyback team. `order` also returns "
         "that finished or cancelled order, if the viewer may see it."
     ),
     response=BuybackHistoryResponse,
@@ -76,6 +77,7 @@ def get_history(
             window_days=stats.window_days,
         ),
         can_manage=history.can_manage,
+        own_only=history.own_only,
         linked_order=(
             _row_response(history.linked_order)
             if history.linked_order
