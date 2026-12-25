@@ -708,6 +708,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the state after an action.** For every button that changes something, draw what the page shows next:
   the confirmation, where the selection moves, what the other party sees.
   *Why:* the boards stopped at the dialog. The build found that nothing confirmed a decision and had to invent it.
+- **Draw each page while it loads.** Show the same boxes and headings, with bars only where fetched numbers will be. Check that
+  nothing moves when they arrive.
+  *Why:* the Market Report's boards had no loading state. The build filled in three plain blocks, and the page jumped.
 - **One rule behind every label.** When a list chip and a detail pane both say "qualified", they come from the same
   check, with the same inputs (here, where the hull is).
   *Why:* the first build's chip ignored location, so a pilot showed qualified in the list and "doesn't count" in
