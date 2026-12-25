@@ -148933,7 +148933,7 @@
     },
     "/api/tribes/groups/{group_id}/mining-goal": {
       "get": {
-        "operationId": "tribes_endpoints_groups_mining_goal_get_mining_goals",
+        "operationId": "tribes_endpoints_groups_get_mining_goal_get_mining_goals",
         "parameters": [
           {
             "in": "path",
@@ -148989,7 +148989,7 @@
         ]
       },
       "put": {
-        "operationId": "tribes_endpoints_groups_mining_goal_put_mining_goal",
+        "operationId": "tribes_endpoints_groups_put_mining_goal_put_mining_goal",
         "parameters": [
           {
             "in": "path",

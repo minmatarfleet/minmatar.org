@@ -15860,9 +15860,9 @@ export interface paths {
             cookie?: never;
         };
         /** This and next month's goal (chiefs) */
-        get: operations["tribes_endpoints_groups_mining_goal_get_mining_goals"];
+        get: operations["tribes_endpoints_groups_get_mining_goal_get_mining_goals"];
         /** Confirm or change a month's goal (chiefs) */
-        put: operations["tribes_endpoints_groups_mining_goal_put_mining_goal"];
+        put: operations["tribes_endpoints_groups_put_mining_goal_put_mining_goal"];
         post?: never;
         delete?: never;
         options?: never;
@@ -92936,7 +92936,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_groups_mining_goal_get_mining_goals: {
+    tribes_endpoints_groups_get_mining_goal_get_mining_goals: {
         parameters: {
             query?: never;
             header?: never;
@@ -92976,7 +92976,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_groups_mining_goal_put_mining_goal: {
+    tribes_endpoints_groups_put_mining_goal_put_mining_goal: {
         parameters: {
             query?: never;
             header?: never;
