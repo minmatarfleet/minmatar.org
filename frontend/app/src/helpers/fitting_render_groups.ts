@@ -10,14 +10,14 @@ import { parse_eft_for_render, parse_pod } from '@helpers/fit_parser.ts'
 
 type Translate = ReturnType<typeof i18n>['t']
 
-/** Repeated modules as one line with an amount. */
+/** Repeated modules as one line with an amount; offline ones apart from online ones. */
 export function as_cargohold(input: Module[]): CargoItem[] {
     const output: CargoItem[] = []
     input.forEach((item) => {
         if (item === null) return
-        const existing = output.find((i) => i.name === item.name)
+        const existing = output.find((i) => i.name === item.name && Boolean(i.offline) === Boolean(item.offline))
         if (existing && existing.amount) existing.amount++
-        else output.push({ id: item.id, name: item.name, amount: 1 })
+        else output.push({ id: item.id, name: item.name, amount: 1, ...(item.offline && { offline: true }) })
     })
     return output
 }
