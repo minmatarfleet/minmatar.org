@@ -12,7 +12,6 @@ export const mining_member: MiningMonth = {
     same_days_previous_m3: 87_100_000,
     goal: { m3: 220_000_000, status: 'confirmed' },
     next_fleet: { id: 1, start_time: '2026-12-26T18:00:00Z', fc_name: 'Anka Threll' },
-    can_manage: false,
     you: {
         character_id: 1,
         grant_character_id: null,

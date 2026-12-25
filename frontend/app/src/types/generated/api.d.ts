@@ -39207,11 +39207,6 @@ export interface components {
         MiningMonthSchema: {
             /** As Of */
             as_of?: string | null;
-            /**
-             * Can Manage
-             * @default false
-             */
-            can_manage?: boolean;
             goal?: components["schemas"]["MiningGoalSchema"] | null;
             lists?: components["schemas"]["MiningListsSchema"] | null;
             /** Month */

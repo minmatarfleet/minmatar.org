@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from notifications.service import notify_users
 from notifications.types.tribes import TRIBE_GOAL_PROPOSED_KEY
-from tribes.helpers.chiefs import group_chief_ids
+from tribes.helpers.chiefs import ChiefResolver, group_chief_ids
 from tribes.helpers.config_log import log_change
 from tribes.helpers.invitations import group_page_url
 from tribes.helpers.mining_month import (
@@ -124,6 +124,9 @@ def _tell_chiefs(group: TribeGroup, goal: TribeGroupGoal) -> None:
     idempotency key allows one message each per month."""
     ids = group_chief_ids(group) | {group.tribe.chief_id}
     ids.discard(None)
+    if not ids:
+        # Nobody leads: the interim chief may set the goal, so tell them.
+        ids = {user.pk for user in ChiefResolver().for_group(group).users}
     if not ids:
         return
     notify_users(

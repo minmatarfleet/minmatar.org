@@ -2,7 +2,9 @@
 
 import json
 from datetime import date
+from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.test import Client
 from django.utils import timezone
 
@@ -56,6 +58,17 @@ class ProposeDueGoalsTest(MiningMonthFixtures):
             notification_type="tribes.goal_proposed"
         ).first()
         self.assertIn("?section=goal#chiefs", str(delivery.payload))
+
+    def test_interim_chief_is_told_when_nobody_leads(self):
+        self.group.tribe.chief = None
+        self.group.tribe.save()
+        TribeGroupChief.objects.all().delete()
+        stand_in = User.objects.create_user("executor")
+        with patch(
+            "tribes.helpers.chiefs.executor_user", return_value=stand_in
+        ):
+            propose_due_goals(date(2026, 12, 25))
+        self.assertEqual({stand_in.pk}, told())
 
     def test_eight_days_before_does_nothing(self):
         propose_due_goals(date(2026, 12, 24))

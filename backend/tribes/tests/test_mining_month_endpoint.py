@@ -60,7 +60,6 @@ class MiningMonthEndpointTest(MiningMonthFixtures):
         self.assertEqual(7, body["you"]["places"]["mined"])
         self.assertIsNone(body["you"]["places"]["fleets_led"])
         self.assertEqual(100, body["you"]["mined_m3"])
-        self.assertFalse(body["can_manage"])
 
     def test_member_sees_own_row_without_roster_access(self):
         self.alliance_rosters.return_value = False

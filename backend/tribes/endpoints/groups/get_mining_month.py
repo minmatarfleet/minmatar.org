@@ -15,7 +15,6 @@ from tribes.helpers.mining_month import (
     top_lists,
 )
 from tribes.helpers.permissions import (
-    user_can_manage_group,
     user_in_tribe_group,
 )
 from tribes.models import TribeGroup, TribeGroupGoal
@@ -98,7 +97,6 @@ class MiningMonthSchema(Schema):
     same_days_previous_m3: int = 0
     goal: Optional[MiningGoalSchema] = None
     next_fleet: Optional[MiningFleetSchema] = None
-    can_manage: bool = False
     you: Optional[MiningYouSchema] = None
     lists: Optional[MiningListsSchema] = None
 
@@ -142,10 +140,6 @@ def get_mining_month(
     if not group or month not in offered:
         return 404, {"detail": "Not found."}
 
-    can_manage = bool(
-        request.user.is_authenticated
-        and user_can_manage_group(request.user, group)
-    )
     goal = _goal(group, offered[month])
     figures = MINING_MONTH.get_or_queue(group_id=group.pk, month=month)
     if figures is None:
@@ -153,7 +147,6 @@ def get_mining_month(
             "month": month,
             "warming": True,
             "goal": goal,
-            "can_manage": can_manage,
         }
 
     member = bool(request.user.is_authenticated) and user_in_tribe_group(
@@ -164,7 +157,6 @@ def get_mining_month(
         "as_of": figures["as_of"],
         "total_m3": figures["total_m3"],
         "same_days_previous_m3": figures["same_days_previous_m3"],
-        "can_manage": can_manage,
         "goal": goal,
     }
     ranked = top_lists(figures["pilots"])

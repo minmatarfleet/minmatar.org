@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { MiningMonth } from '@dtypes/api.minmatar.org'
+import type { TranslationKey } from '@helpers/i18n'
 import { eve_clock, eve_day_short } from '@helpers/date'
 import { days_left, format_m3, goal_percent, list_rows, you_state } from '@helpers/mining_month'
 
@@ -50,8 +51,8 @@ const month_before = (month: string) => {
     date.setUTCMonth(date.getUTCMonth() - 1)
     return date.toISOString().slice(0, 7)
 }
-const fill = (key: string, values: Record<string, string | number>) =>
-    Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), t(key as any))
+const fill = (key: TranslationKey, values: Record<string, string | number>) =>
+    Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), t(key))
 
 const month = data?.month ?? months[months.length - 1]
 const previous = month_name(month_before(month))

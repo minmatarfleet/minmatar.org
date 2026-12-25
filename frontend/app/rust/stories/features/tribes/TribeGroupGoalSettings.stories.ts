@@ -26,6 +26,7 @@ export const ProposalWaiting = {
         await expect(inputs).toEqual(['220', '225'])
         await expect(canvasElement.textContent).toContain('Confirm goal')
         await expect(canvasElement.textContent).toContain('plus 5% = 225M')
+        await expect(canvasElement.textContent).not.toContain('No proposal yet')
     },
 }
 

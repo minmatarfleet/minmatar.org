@@ -60,7 +60,8 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 <SettingsGroup title={month_name(goal.month)}>
                     <SettingRow
                         title={t('tribes.settings.goal.label')}
-                        description={goal.reasoning || t('tribes.settings.goal.no_proposal')}
+                        description={goal.reasoning || (goal.goal_m3 == null && goal.proposed_m3 == null ? t('tribes.settings.goal.no_proposal') : undefined)}
+                        wide={true}
                         for={`tribe-goal-${goal.month}`}
                     >
                         <Input

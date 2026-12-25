@@ -54315,11 +54315,6 @@
             ],
             "title": "As Of"
           },
-          "can_manage": {
-            "default": false,
-            "title": "Can Manage",
-            "type": "boolean"
-          },
           "goal": {
             "anyOf": [
               {

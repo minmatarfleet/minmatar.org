@@ -198,9 +198,9 @@ def month_figures(
         unreadable = [c for c in counted if c.character_id not in with_access]
         # A pilot with no primary character is still listed by a name.
         named = main or next(iter(counted or theirs), None)
-        # The character a token is missing for: an added one, else the main
-        # of a pilot who has added none.
-        grant = next(iter(unreadable), None if counted else main)
+        # A token helps only for an added character; with none added, the
+        # fix is adding one.
+        grant = next(iter(unreadable), None)
         first = first_on.get(user_id)
         pilots[user_id] = {
             "name": named.character_name if named else "",

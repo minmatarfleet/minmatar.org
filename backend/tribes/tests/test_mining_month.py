@@ -342,6 +342,14 @@ class MonthFiguresTest(MiningMonthFixtures):
             (pilot["characters_counted"], pilot["characters_total"]),
         )
 
+    def test_member_with_no_added_character_gets_no_grant(self):
+        user, _, membership = self.pilot("Vex")
+        TribeGroupMembershipCharacter.objects.filter(
+            membership=membership
+        ).delete()
+        pilot = month_figures(self.group, DECEMBER, TODAY)["pilots"][user.pk]
+        self.assertIsNone(pilot["grant_character_id"])
+
     def test_pilot_without_a_main_still_has_a_name(self):
         user, _, _ = self.pilot("Nomain")
         EvePlayer.objects.filter(user=user).delete()

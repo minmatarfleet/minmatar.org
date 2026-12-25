@@ -24,12 +24,15 @@ Past months are worked out from today's members, so last month's total can move 
 - People who may see the group's roster: the names and lists, and the next open fleet.
 - Members only: the Sold to buyback list and members-only fleets. Outside the group, per-pilot buyback figures
   stay with corporation CEOs, directors and superusers.
+- Fleets led and First fleet also count members-only fleets, so roster viewers outside the group see those
+  numbers and dates, without the fleets themselves.
 
 ## The goal
 
 `tribes.tasks.propose_mining_goals` runs daily at 17:10 EVE. Seven days before a month it proposes a goal: the
 middle of the three months before (the running one scaled to its full length) plus 5%, to the nearest 5M m³.
-It needs two finished months with mining. The tribe chief and group chiefs get a `tribes.goal_proposed`
+It needs two finished months with mining. A current month with no goal is proposed too, so chiefs may get a
+message for it on the first run after a deploy. The tribe chief and group chiefs (the interim chief when there are none) get a `tribes.goal_proposed`
 message and confirm or change the number in the group's Settings, **Monthly goal**, which they can do at any
 time for this month and the next. With no answer the proposal is the goal from the 1st. Changes are in the
 group's change log.
