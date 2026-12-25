@@ -20,6 +20,7 @@ Tasks:
 
 import logging
 from collections import defaultdict
+from datetime import date
 from datetime import timezone as dt_timezone
 
 from app.celery import app
@@ -33,6 +34,11 @@ from notifications.types.tribes import (
     TRIBE_INVITED_KEY,
 )
 
+from tribes.helpers.mining_month import (
+    MINING_GROUP_CODE,
+    previous_month,
+    refresh_mining_month,
+)
 from tribes.helpers.chief_membership import (
     ensure_tribe_chiefs_have_group_memberships as _ensure_chief_memberships,
 )
@@ -267,6 +273,32 @@ def refresh_tribe_group_showcase(group_id: int):
     group = TribeGroup.objects.filter(pk=group_id).first()
     if group:
         refresh_group_showcase(group)
+
+
+@app.task()
+def refresh_tribe_mining_month(group_id: int, month: str):
+    """Rebuild one month of the Mining tab (queued on a cache miss)."""
+    group = TribeGroup.objects.filter(
+        pk=group_id, code=MINING_GROUP_CODE
+    ).first()
+    if group:
+        refresh_mining_month(group, date.fromisoformat(f"{month}-01"))
+
+
+@app.task()
+def warm_tribe_mining_months():
+    """Keep this month and last month cached for every Mining group."""
+    current = timezone.now().date().replace(day=1)
+    for group in TribeGroup.objects.filter(
+        is_active=True, code=MINING_GROUP_CODE
+    ):
+        for month in (current, previous_month(current)):
+            try:
+                refresh_mining_month(group, month)
+            except Exception:  # pylint: disable=broad-except
+                logger.exception(
+                    "Error warming mining month for tribe group %s", group.pk
+                )
 
 
 @app.task()

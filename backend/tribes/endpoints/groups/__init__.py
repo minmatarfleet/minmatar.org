@@ -8,6 +8,9 @@ from tribes.endpoints.groups import (
     patch_tribe_group,
     post_tribe_group,
 )
+from tribes.endpoints.groups.get_mining_month import (
+    router as get_mining_month_router,
+)
 from tribes.endpoints.groups.get_tribe_group_about import (
     router as get_tribe_group_about_router,
 )
@@ -48,5 +51,6 @@ router.add_router("", get_tribe_group_growth_router)
 router.add_router("", get_tribe_group_showcase_router)
 router.add_router("", get_tribe_group_about_router)
 router.add_router("", get_tribe_group_report_router)
+router.add_router("", get_mining_month_router)
 
 __all__ = ["router"]

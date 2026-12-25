@@ -507,6 +507,13 @@ CELERYBEAT_TRIBES = [
         },
     ),
     (
+        "[Tribes] Warm the Mining tab's months",
+        {
+            "task": "tribes.tasks.warm_tribe_mining_months",
+            "schedule": crontab(minute="4,34", hour="*"),
+        },
+    ),
+    (
         "[Tribes] Warm tribe group Activity tabs",
         {
             "task": "tribes.tasks.warm_tribe_group_showcases",

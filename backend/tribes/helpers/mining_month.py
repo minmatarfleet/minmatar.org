@@ -14,6 +14,7 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from django.db.models import Min
 
+from app.cache import CachedRollup
 from buyback.helpers.member_activity import member_buyback_m3
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
@@ -33,6 +34,8 @@ from tribes.models import (
 )
 
 MINING_GROUP_CODE = "supply.mining"
+# Warmed every 30 minutes; the cache outlasts one missed run.
+MINING_MONTH_CACHE_SECONDS = 3600
 
 
 def previous_month(month: date) -> date:
@@ -247,3 +250,28 @@ def top_lists(pilots: dict) -> dict[str, list[dict]]:
         "improved": _ranked(pilots, _gain),
         "first_fleet": _ranked(pilots, lambda p: p["first_fleet_on"] or ""),
     }
+
+
+def _queue_refresh(group_id: int, month: str) -> None:
+    # Imported here: the task module imports this helper.
+    from tribes.tasks import (  # pylint: disable=import-outside-toplevel
+        refresh_tribe_mining_month,
+    )
+
+    refresh_tribe_mining_month.apply_async(args=[group_id, month])
+
+
+MINING_MONTH = CachedRollup(
+    key="tribes:mining_month:v1:{group_id}:{month}",
+    ttl=MINING_MONTH_CACHE_SECONDS,
+    lock_key="tribes:mining_month:refreshing:{group_id}:{month}",
+    lock_ttl=600,
+    enqueue=_queue_refresh,
+)
+
+
+def refresh_mining_month(group: TribeGroup, month: date) -> dict:
+    """Recompute and cache one month (Celery)."""
+    figures = month_figures(group, month, datetime.now(timezone.utc).date())
+    MINING_MONTH.store(figures, group_id=group.pk, month=figures["month"])
+    return figures
