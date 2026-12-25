@@ -63,7 +63,8 @@ def put_corporation_forwarding_rule(
     if after != before:
         record_change(
             request.user,
-            f"{corporation.name}: {EVENT_LABELS[event]} {before} -> {after}",
+            f"{corporation.name}: {EVENT_LABELS[event]} "
+            f"{before[1]} -> {after[1]}",
             screen=CORPORATION,
             corporation_id=corporation.corporation_id,
         )

@@ -34,14 +34,17 @@ def _rows(corporation: EveCorporation):
     )
 
 
-def describe_rule(corporation: EveCorporation, event: str) -> str:
-    """Where an event is posted now, in the settings log's words."""
+def describe_rule(
+    corporation: EveCorporation, event: str
+) -> tuple[int | None, str]:
+    """The channel an event is posted to now, and the settings log's words
+    for it. Two channels can share a name, so compare both."""
     row = _rows(corporation).filter(event=event).select_related("channel")
     rule = row.first()
     if rule is None:
-        return "off"
+        return None, "off"
     only = " (own fleets only)" if rule.own_fleets_only else ""
-    return f"#{rule.channel.name}{only}"
+    return rule.channel.channel_id, f"#{rule.channel.name}{only}"
 
 
 def rules_response(

@@ -13,6 +13,7 @@ from app.test import TestCase
 from app.testing import make_token
 from audit.models import AuditEntry
 from discord.models import (
+    DiscordChannel,
     DiscordChannelExposure,
     DiscordChannelForwardingRule,
     DiscordGuild,
@@ -339,4 +340,17 @@ class CorporationForwardingRuleTests(TestCase):
                 (self.user.pk, f"M-EXC: pause on outside viewers {change}")
                 for change in ("off -> on", "on -> off")
             ],
+        )
+
+    @patch(CLIENT)
+    def test_moving_to_a_channel_of_the_same_name_is_logged(self, client):
+        fake_discord(client)
+        self.register()
+        DiscordChannel.objects.filter(channel_id=880000111).update(name="news")
+
+        self.register(channel_id="880000222")
+
+        self.assertEqual(
+            self.lines()[1:],
+            [(self.user.pk, "M-EXC: fleet schedule #news -> #news")],
         )

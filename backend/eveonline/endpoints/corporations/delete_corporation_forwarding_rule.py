@@ -44,10 +44,10 @@ def delete_corporation_forwarding_rule(
         return 404, ErrorResponse(detail="unknown_event")
     before = describe_rule(corporation, event)
     response = remove_rule(corporation, event)
-    if before != "off":
+    if before[0] is not None:
         record_change(
             request.user,
-            f"{corporation.name}: {EVENT_LABELS[event]} {before} -> off",
+            f"{corporation.name}: {EVENT_LABELS[event]} {before[1]} -> off",
             screen=CORPORATION,
             corporation_id=corporation.corporation_id,
         )
