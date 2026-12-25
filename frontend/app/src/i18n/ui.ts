@@ -11895,6 +11895,7 @@ export const ui = {
         'admin.ask_example_freight_routes': 'raise every Jita route by 50',
         'admin.ask_example_industry_settings': 'import Nanite Repair Paste',
         'admin.ask_example_guides': 'shorten the summary of the scanning guide',
+        'admin.ask_example_skillsets': 'add Logistics Cruisers V to Armor Logistics',
         'admin.ask_example_help_tickets': 'turn off the Market topic',
         'admin.ask_example_corporation': 'require 10M skill points',
         'admin.ask_example_tribe_group': 'require Interceptors V',

@@ -8,11 +8,11 @@ Built so far: the page, its list, every settings screen inside it, the search, a
 ([settings-changes.md](../../architecture/settings-changes.md)), To approve and the Assistants switches
 ([assistant-actions.md](../../architecture/assistant-actions.md)). The Freight, Buyback
 and Requirements layouts are built too: a freight lane is one row, the buyback numbers change in place with what they mean in
-ISK, and a requirement is one row that opens. "Ask Claude" is on Freight, SRP amounts, Doctrines, Orders and prices, Guides,
+ISK, and a requirement is one row that opens. "Ask Claude" is on Freight, SRP amounts, Doctrines, Orders and prices, Guides, Skillsets,
 Campaigns, Help tickets, and the requirements of a corporation or tribe group (`frontend/app/src/helpers/admin_ask.ts`). It shows
 only while the assistant tool behind it works for that person, so a superuser first turns the area's "Changes" on
-([agent-pilot-sign-in.md](../../auth/agent-pilot-sign-in.md#tools-that-change-something)). Skillsets and Onboarding get it once they
-have a tool. Still to come: Buyback's stations, coordinators and contract text, which have no setting behind them yet.
+([agent-pilot-sign-in.md](../../auth/agent-pilot-sign-in.md#tools-that-change-something)). Onboarding gets it once it
+has a tool. Still to come: Buyback's stations, coordinators and contract text, which have no setting behind them yet.
 
 ## What we found first
 

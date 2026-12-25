@@ -7,7 +7,10 @@ Systems sit on a line, so light years are easy to read::
 
 import sqlite3
 import tempfile
+from io import StringIO
 from pathlib import Path
+
+from django.core.management import call_command
 
 from universe.jump.starmap import LY_IN_METRES
 
@@ -40,7 +43,7 @@ SHIPS = (
 
 
 def write_sde() -> str:
-    """The path of a new file with the tables the planner reads."""
+    """The path of a new file with the tables the export reads."""
     path = Path(tempfile.mkdtemp()) / "sde-test.sqlite"
     db = sqlite3.connect(path)
     db.executescript("""
@@ -67,8 +70,9 @@ def write_sde() -> str:
         [(MIDDLE, SIDE), (SIDE, MIDDLE)],
     )
     db.executemany("INSERT INTO staStations VALUES (?, ?, ?, ?)", STATIONS)
-    db.execute(
-        "INSERT INTO invTypes VALUES (17889, 'Hydrogen Isotopes', 423, 1)"
+    db.executemany(
+        "INSERT INTO invTypes VALUES (?, ?, 423, 1)",
+        [(17888, "Nitrogen Isotopes"), (17889, "Hydrogen Isotopes")],
     )
     for id_, name, group, reach, fuel, isotope, fatigue in SHIPS:
         db.execute(
@@ -83,4 +87,13 @@ def write_sde() -> str:
         )
     db.commit()
     db.close()
+    return str(path)
+
+
+def write_star_map() -> str:
+    """The path of the small map, exported the way the real one is."""
+    path = Path(tempfile.mkdtemp()) / "star_map.json"
+    call_command(
+        "export_star_map", sde=write_sde(), out=str(path), stdout=StringIO()
+    )
     return str(path)
