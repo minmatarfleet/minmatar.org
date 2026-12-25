@@ -36,6 +36,7 @@ the orders on sale here. Contracts: what sold, this fit, and the sellers.
 
 **Loading.** The Market Report shows its boxes and headings at once, with bars where the numbers will be, so nothing jumps when they
 arrive (`loading.webp`, `loading-phone.webp`). `SeedingReportSkeleton` copies the sizes of `SeedingReport`: change both together.
+Only the line about missing data moves the rest down, because the page can't know about it yet.
 
 **Phone.** The same parts in a different structure:
 

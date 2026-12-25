@@ -24,6 +24,9 @@ export const Default = {
         const canvas = within(canvasElement)
         await expect(canvasElement.querySelector('[aria-busy="true"]')).toHaveTextContent('Loading')
         await expect(canvas.getByText('Top items sold')).toBeVisible()
+        // Every type the report can list, Other included, and the top 8 items.
+        await expect(canvasElement.querySelectorAll('.report-skeleton__row:not(.report-skeleton__row--icon)')).toHaveLength(9)
+        await expect(canvasElement.querySelectorAll('.report-skeleton__row--icon')).toHaveLength(8)
         await expect(canvas.getByText('Monthly reports')).toBeVisible()
     },
 }

@@ -16,13 +16,13 @@ interface Props {
 
 const { monthly } = Astro.props
 
-// The report has 30 days, and up to 8 types (backend: ITEM_TYPES) and 8 top items (TOP_ITEMS).
+// As many as the report has: 30 days, 9 types (`seeding.report.type.*`) and 8 top items (TOP_ITEMS in the backend).
 const DAYS = Array.from({ length: 30 }, (_, index) => `height: ${35 + index * 7 % 13 * 4}%`)
-const NAMES = ['55%', '40%', '62%', '48%', '35%', '58%', '44%', '51%']
-const LINES = ['100%', '79%', '30%', '28%', '20%', '17%', '13%', '10%']
+const NAMES = ['55%', '40%', '62%', '48%', '35%', '58%', '44%', '51%', '38%']
+const LINES = ['100%', '79%', '30%', '28%', '20%', '17%', '13%', '10%', '6%']
 const lists = [
-    { title: t('seeding.report.by_type'), icons: false },
-    { title: t('seeding.report.top_items'), icons: true },
+    { title: t('seeding.report.by_type'), rows: 9, icons: false },
+    { title: t('seeding.report.top_items'), rows: 8, icons: true },
 ]
 const months = monthly ? get_issues_sorted().length : 0
 ---
@@ -51,10 +51,10 @@ const months = monthly ? get_issues_sorted().length : 0
         </div>
 
         <div class="[ report-skeleton__pair ]">
-            {lists.map(({ title, icons }) => (
+            {lists.map(({ title, rows, icons }) => (
                 <div class="[ report-skeleton__box ]">
                     <h2>{title}</h2>
-                    {NAMES.map((name, index) => (
+                    {NAMES.slice(0, rows).map((name, index) => (
                         <div class:list={['[ report-skeleton__row ]', { 'report-skeleton__row--icon': icons }]}>
                             {icons && <span class="[ skel skel-icon ]"></span>}
                             <span class="[ skel skel-text ]" style={`width: ${name}`}></span>
