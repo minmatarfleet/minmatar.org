@@ -7,7 +7,10 @@ missing from the matrix fails the build, so nobody can add a tool without
 deciding who gets it.
 """
 
+from datetime import timedelta
+
 from django.contrib.auth.models import Group
+from django.utils import timezone
 
 from agent_access import pilot
 from agent_access.models import (
@@ -500,6 +503,30 @@ class CallRulesTest(PilotTestCase):
         reply = self.call_tool(token, "whoami").json()["result"]
         self.assertTrue(reply["isError"])
         self.assertIn("Rate limit", reply["content"][0]["text"])
+
+    def test_calls_turned_away_by_the_rate_limit_do_not_count(self):
+        AgentPilotSettings.objects.filter(pk=1).update(
+            calls_per_minute=2, calls_per_day=3
+        )
+        user = self.member()
+        token = self.sign_in(user)["access_token"]
+
+        def whoami():
+            result = self.call_tool(token, "whoami").json()["result"]
+            return result["content"][0]["text"] if result["isError"] else ""
+
+        def a_minute_passes(calls):
+            calls.update(created_at=timezone.now() - timedelta(minutes=2))
+
+        self.assertEqual([whoami(), whoami()], ["", ""])
+        for _ in range(4):  # the app retries
+            self.assertEqual(whoami(), pilot.MINUTE_LIMIT)
+        # The two that ran are a minute old; the retries are not.
+        a_minute_passes(AgentPilotCall.objects.filter(user=user, ok=True))
+        self.assertEqual(whoami(), "")
+        # Three ran today, and that is the day's limit still.
+        a_minute_passes(AgentPilotCall.objects.filter(user=user, ok=True))
+        self.assertEqual(whoami(), pilot.DAY_LIMIT)
 
     def test_admin_tool_runs_under_the_sign_in_key(self):
         token = self.sign_in(self.superuser(), scope="pilot admin")[
