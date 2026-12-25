@@ -507,6 +507,14 @@ CELERYBEAT_TRIBES = [
         },
     ),
     (
+        "[Tribes] Propose the Mining monthly goal",
+        {
+            "task": "tribes.tasks.propose_mining_goals",
+            # Mid-EUTZ, so the message lands while chiefs are about.
+            "schedule": crontab(minute=10, hour=17),
+        },
+    ),
+    (
         "[Tribes] Warm the Mining tab's months",
         {
             "task": "tribes.tasks.warm_tribe_mining_months",

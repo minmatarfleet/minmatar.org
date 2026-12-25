@@ -34,6 +34,7 @@ from notifications.types.tribes import (
     TRIBE_INVITED_KEY,
 )
 
+from tribes.helpers.mining_goal import propose_due_goals
 from tribes.helpers.mining_month import (
     MINING_GROUP_CODE,
     previous_month,
@@ -299,6 +300,12 @@ def warm_tribe_mining_months():
                 logger.exception(
                     "Error warming mining month for tribe group %s", group.pk
                 )
+
+
+@app.task()
+def propose_mining_goals():
+    """Propose the Mining group's monthly goal and tell its chiefs."""
+    propose_due_goals(timezone.now().date())
 
 
 @app.task()

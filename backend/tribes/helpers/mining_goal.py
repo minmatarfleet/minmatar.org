@@ -6,11 +6,17 @@ import calendar
 from datetime import date, timedelta
 from statistics import median
 
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from notifications.service import notify_users
+from notifications.types.tribes import TRIBE_GOAL_PROPOSED_KEY
+from tribes.helpers.chiefs import group_chief_ids
 from tribes.helpers.config_log import log_change
+from tribes.helpers.invitations import group_page_url
 from tribes.helpers.mining_month import (
+    MINING_GROUP_CODE,
     next_month,
     previous_month,
     total_mined_m3,
@@ -22,6 +28,7 @@ from tribes.models import TribeGroup, TribeGroupGoal
 STRETCH = 1.05
 ROUND_TO = 5_000_000
 MAX_GOAL_M3 = 10**12
+PROPOSE_DAYS_AHEAD = 7
 
 
 def _millions(m3: float) -> str:
@@ -108,3 +115,61 @@ def set_goal(
             after={"goal_m3": m3},
         )
     return goal
+
+
+def _tell_chiefs(group: TribeGroup, goal: TribeGroupGoal) -> None:
+    """Ask the tribe chief and group chiefs to confirm. Safe to repeat: the
+    idempotency key allows one message each per month."""
+    ids = group_chief_ids(group) | {group.tribe.chief_id}
+    ids.discard(None)
+    if not ids:
+        return
+    notify_users(
+        User.objects.filter(pk__in=ids),
+        TRIBE_GOAL_PROPOSED_KEY,
+        {
+            "group_name": group.name,
+            "month": calendar.month_name[goal.month.month],
+            "goal": _millions(goal.proposed_m3),
+            "reasoning": goal.reasoning,
+            "url": f"{group_page_url(group)}?section=goal#settings",
+        },
+        idempotency_key=f"mining-goal:{group.pk}:{goal.month:%Y-%m}:",
+    )
+
+
+def _propose_month(group: TribeGroup, month: date, today: date) -> None:
+    goal = TribeGroupGoal.objects.filter(
+        tribe_group=group, month=month
+    ).first()
+    if goal is None:
+        proposal = propose(group, month, today)
+        if proposal is None:
+            return
+        goal, _ = TribeGroupGoal.objects.get_or_create(
+            tribe_group=group,
+            month=month,
+            defaults={
+                "proposed_m3": proposal[0],
+                "reasoning": proposal[1],
+                "proposed_at": timezone.now(),
+            },
+        )
+    # Also on later runs, so a failed message is sent another day.
+    if goal.proposed_m3 and goal.goal_m3 is None:
+        _tell_chiefs(group, goal)
+
+
+def propose_due_goals(today: date) -> None:
+    """Propose this month's goal when it has none, and next month's from
+    seven days before it starts."""
+    current = today.replace(day=1)
+    months = [current]
+    upcoming = next_month(current)
+    if (upcoming - today).days <= PROPOSE_DAYS_AHEAD:
+        months.append(upcoming)
+    for group in TribeGroup.objects.filter(
+        is_active=True, code=MINING_GROUP_CODE
+    ).select_related("tribe"):
+        for month in months:
+            _propose_month(group, month, today)

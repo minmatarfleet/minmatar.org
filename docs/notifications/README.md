@@ -124,6 +124,7 @@ It doesn't stop a message: the sender checks who may get one.
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.membership_approved` | The pilot, when a chief approves their application, with the chief's note (the group's default unless edited); Open group button before Mark as read. On by default: it answers what the pilot asked ([membership review](../tribes/membership-review.md)) | Discord (on), Web (off) |
 | `tribes.membership_declined` | The pilot, when a chief declines their application: the reason, the chief's message and the date they can apply again | Discord (on), Web (off) |
+| `tribes.goal_proposed` | The tribe chief and group chiefs of the Mining group, when next month's goal is proposed (Review button to the group's Settings) | Discord (on), Web (off) |
 | `tribes.invited` | A pilot a chief invites to a tribe group (Open invite / Decline buttons) | Discord (on), Web (on) |
 | `tribes.invite_answered` | The inviter, when the pilot joins or declines | Discord (on), Web (off) |
 | `agent.direct_message` | A member an officer messages through the alliance assistant (`docs/auth/agent-discord-access.md`) | Discord (on) |
