@@ -125,3 +125,10 @@ class MiningMonthEndpointTest(MiningMonthFixtures):
         self.assertEqual(
             {"m3": 5000, "status": "proposed"}, self.get().json()["goal"]
         )
+
+    def test_buyback_figures_are_for_members_only(self):
+        outsider = User.objects.create_user("outsider")
+        body = self.get(outsider).json()
+        self.assertIsNone(body["lists"]["buyback"])
+        self.assertIsNotNone(body["lists"]["mined"])
+        self.assertIsNotNone(self.get(self.me).json()["lists"]["buyback"])

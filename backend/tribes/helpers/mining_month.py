@@ -99,9 +99,15 @@ def _next_fleet(group: TribeGroup, now: datetime, **filters) -> dict | None:
     }
 
 
-def month_figures(group: TribeGroup, month: date, today: date) -> dict:
+def month_figures(
+    group: TribeGroup,
+    month: date,
+    today: date,
+    now: datetime | None = None,
+) -> dict:
     """The month's figures. ``today`` bounds the running month and the
-    same-days comparison with the month before."""
+    same-days comparison with the month before; ``now`` separates fleets
+    that have started from upcoming ones."""
     month = month.replace(day=1)
     before = previous_month(month)
     length = monthrange(month.year, month.month)[1]
@@ -114,6 +120,9 @@ def month_figures(group: TribeGroup, month: date, today: date) -> dict:
         else min(before + timedelta(days=days_in), month)
     )
     end = _start(month + timedelta(days=days_in))
+    now = now or datetime.now(timezone.utc)
+    # A fleet counts once it has started.
+    fleets_end = min(end, now)
 
     memberships = TribeGroupMembership.objects.filter(
         tribe_group=group, status=TribeGroupMembership.STATUS_ACTIVE
@@ -150,7 +159,7 @@ def month_figures(group: TribeGroup, month: date, today: date) -> dict:
     led = defaultdict(int)
     for user_id in (
         _group_fleets(group)
-        .filter(start_time__gte=_start(month), start_time__lt=end)
+        .filter(start_time__gte=_start(month), start_time__lt=fleets_end)
         .values_list("created_by_id", flat=True)
     ):
         led[user_id] += 1
@@ -160,7 +169,7 @@ def month_figures(group: TribeGroup, month: date, today: date) -> dict:
     attendance = (
         EveFleetInstanceMember.objects.filter(
             eve_fleet_instance__eve_fleet__in=_group_fleets(group),
-            eve_fleet_instance__eve_fleet__start_time__lt=end,
+            eve_fleet_instance__eve_fleet__start_time__lt=fleets_end,
             character_id__in=user_by_character,
         )
         .values("character_id", "eve_fleet_instance__eve_fleet_id")
@@ -174,6 +183,9 @@ def month_figures(group: TribeGroup, month: date, today: date) -> dict:
             joined[user_id].add(row["eve_fleet_instance__eve_fleet_id"])
 
     scoped = scoped_owners(added, {c.character_id: c.user_id for c in added})
+    with_access = scoped_owners(
+        added, {c.character_id: c.character_id for c in added}
+    )
     mains = primary_characters_for_users(user_ids)
     pilots = {}
     for user_id in user_ids:
@@ -182,10 +194,18 @@ def month_figures(group: TribeGroup, month: date, today: date) -> dict:
         uncounted = sorted(
             c.character_name for c in theirs if c.pk not in added_pks
         )
+        counted = [c for c in theirs if c.pk in added_pks]
+        unreadable = [c for c in counted if c.character_id not in with_access]
+        # A pilot with no primary character is still listed by a name.
+        named = main or next(iter(counted or theirs), None)
+        # The character a token is missing for: an added one, else the main
+        # of a pilot who has added none.
+        grant = next(iter(unreadable), None if counted else main)
         first = first_on.get(user_id)
         pilots[user_id] = {
-            "name": main.character_name if main else "",
-            "character_id": main.character_id if main else None,
+            "name": named.character_name if named else "",
+            "character_id": named.character_id if named else None,
+            "grant_character_id": grant.character_id if grant else None,
             "mined_m3": round(mined[user_id]),
             "previous_m3": round(previous[user_id]),
             "previous_same_days_m3": round(previous_same_days[user_id]),
@@ -196,14 +216,11 @@ def month_figures(group: TribeGroup, month: date, today: date) -> dict:
                 first.isoformat() if first and first >= month else None
             ),
             "has_mining_access": user_id in scoped,
-            "characters_counted": len(theirs) - len(uncounted),
+            "characters_counted": len(counted) - len(unreadable),
             "characters_total": len(theirs),
             "uncounted_names": uncounted,
         }
 
-    # Upcoming fleets are looked for from now, or from the end of ``today``'s
-    # start when a caller passes a day.
-    now = max(datetime.now(timezone.utc), _start(today))
     return {
         "month": f"{month:%Y-%m}",
         "as_of": last_day.isoformat(),

@@ -55,6 +55,7 @@ export const FirstOfTheMonth = {
     play: async ({ canvasElement }: Play) => {
         await expect(text(canvasElement)).toContain('0 of 220M m³')
         await expect(text(canvasElement)).toContain('30 days left')
+        await expect(canvasElement.querySelectorAll('.mining-list__row').length).toBe(0)
     },
 }
 
@@ -118,5 +119,21 @@ export const GoalWaiting = {
     play: async ({ canvasElement }: Play) => {
         await expect(text(canvasElement)).toContain('January goal not confirmed')
         await expect(canvasElement.querySelector('a[href$="?section=goal#chiefs"]')?.textContent).toContain('Review goal')
+    },
+}
+
+export const LastMonthWithoutGoal = {
+    args: { data: { ...mining_member, month: '2026-11', goal: null } },
+    play: async ({ canvasElement }: Play) => {
+        await expect(text(canvasElement)).toContain('87.1M m³ in October')
+        await expect(text(canvasElement)).not.toContain('by this day')
+    },
+}
+
+export const RosterViewerNotInGroup = {
+    args: { data: { ...mining_member, you: null, lists: { ...mining_member.lists!, buyback: null } } },
+    play: async ({ canvasElement }: Play) => {
+        await expect(text(canvasElement)).toContain('Ore mined')
+        await expect(text(canvasElement)).not.toContain('Sold to buyback')
     },
 }

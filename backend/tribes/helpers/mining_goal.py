@@ -157,7 +157,8 @@ def _propose_month(group: TribeGroup, month: date, today: date) -> None:
                 "proposed_at": timezone.now(),
             },
         )
-    # Also on later runs, so a failed message is sent another day.
+    # Also on later runs, for a chief appointed since; anyone already told
+    # is skipped, even if their message failed.
     if goal.proposed_m3 and goal.goal_m3 is None:
         _tell_chiefs(group, goal)
 

@@ -55,6 +55,8 @@ export function list_rows<T>(
     rows: { user_id: number, name: string, character_id: number | null, value: T }[],
     you: { user_id: number, place: number | null, value: T } | null,
 ): ListRow<T>[] {
+    // Nobody has anything yet: say so, don't list the viewer alone with zero.
+    if (rows.length === 0) return []
     const listed: ListRow<T>[] = rows.map((row, index) => ({
         ...row,
         place: index + 1,

@@ -15,6 +15,7 @@ export const mining_member: MiningMonth = {
     can_manage: false,
     you: {
         character_id: 1,
+        grant_character_id: null,
         user_id: 99,
         mined_m3: 1_800_000,
         previous_m3: 2_400_000,

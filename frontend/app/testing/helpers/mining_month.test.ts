@@ -70,6 +70,10 @@ describe('list_rows', () => {
         expect(list_rows(rows, { user_id: 7, place: null, value: 0 })[2].place).toBeNull()
     })
 
+    it('leaves an empty list empty', () => {
+        expect(list_rows([], { user_id: 7, place: null, value: 0 })).toEqual([])
+    })
+
     it('adds no row for a viewer who is not in the group', () => {
         expect(list_rows(rows, null)).toHaveLength(2)
     })

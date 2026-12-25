@@ -298,10 +298,55 @@ class MonthFiguresTest(MiningMonthFixtures):
             leader, at(12, 27), status="pending", open_to_alliance=True
         )
         self.fleet(leader, at(12, 25, 23), status="cancelled")
-        figures = month_figures(self.group, DECEMBER, TODAY)
+        figures = month_figures(self.group, DECEMBER, TODAY, now=at(12, 25))
         self.assertEqual(closed.pk, figures["next_fleet"]["id"])
         self.assertEqual("Leader", figures["next_fleet"]["fc_name"])
         self.assertEqual(opened.pk, figures["next_open_fleet"]["id"])
+
+    def test_a_fleet_that_has_not_started_counts_for_nobody(self):
+        leader, main, _ = self.pilot("Leader")
+        self.fleet(leader, at(12, 25, 20), members=[main], status="pending")
+        pilot = month_figures(self.group, DECEMBER, TODAY, now=at(12, 25, 12))[
+            "pilots"
+        ][leader.pk]
+        self.assertEqual(
+            (0, 0, None),
+            (
+                pilot["fleets_led"],
+                pilot["fleets_joined"],
+                pilot["first_fleet_on"],
+            ),
+        )
+
+    def test_added_character_without_mining_access_is_the_one_to_fix(self):
+        user, main, membership = self.pilot("Vex", scope=False)
+        figures = month_figures(self.group, DECEMBER, TODAY)
+        self.assertEqual(
+            main.character_id,
+            figures["pilots"][user.pk]["grant_character_id"],
+        )
+        main.delete()
+        alt = self.character(user, "Alt", scope=False)
+        TribeGroupMembershipCharacter.objects.create(
+            membership=membership, character=alt
+        )
+        scoped = self.character(user, "Main Two")
+        TribeGroupMembershipCharacter.objects.create(
+            membership=membership, character=scoped
+        )
+        pilot = month_figures(self.group, DECEMBER, TODAY)["pilots"][user.pk]
+        self.assertTrue(pilot["has_mining_access"])
+        self.assertEqual(alt.character_id, pilot["grant_character_id"])
+        self.assertEqual(
+            (1, 2),
+            (pilot["characters_counted"], pilot["characters_total"]),
+        )
+
+    def test_pilot_without_a_main_still_has_a_name(self):
+        user, _, _ = self.pilot("Nomain")
+        EvePlayer.objects.filter(user=user).delete()
+        pilot = month_figures(self.group, DECEMBER, TODAY)["pilots"][user.pk]
+        self.assertEqual("Nomain", pilot["name"])
 
     def test_inactive_members_are_left_out(self):
         self.pilot("Pending", status="pending")

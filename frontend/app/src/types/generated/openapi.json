@@ -54251,11 +54251,18 @@
       "MiningListsSchema": {
         "properties": {
           "buyback": {
-            "items": {
-              "$ref": "#/components/schemas/MiningRowSchema"
-            },
-            "title": "Buyback",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MiningRowSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback"
           },
           "first_fleet": {
             "items": {
@@ -54288,7 +54295,6 @@
         },
         "required": [
           "mined",
-          "buyback",
           "fleets_led",
           "improved",
           "first_fleet"
@@ -54485,6 +54491,17 @@
           "fleets_led": {
             "title": "Fleets Led",
             "type": "integer"
+          },
+          "grant_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Character Id"
           },
           "has_mining_access": {
             "title": "Has Mining Access",

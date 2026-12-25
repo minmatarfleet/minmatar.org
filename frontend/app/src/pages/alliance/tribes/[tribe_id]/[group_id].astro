@@ -125,10 +125,10 @@ try {
 
     if (tribe_group?.code === MINING_GROUP_CODE) {
         mining_month = await get_mining_month(tribe_id, group_id, shown_month, auth_token).catch(() => null)
-        // Chiefs are reminded of a proposed goal; the later month wins.
+        // Chiefs are reminded while next month's proposal is unanswered.
         if (auth_token && tribe_group.can_manage)
             unconfirmed_month = await get_mining_goals(auth_token, group_id)
-                .then((found) => found.goals.findLast((goal) => goal.status === 'proposed')?.month ?? null)
+                .then((found) => found.goals.find((goal) => goal.status === 'proposed' && goal.month > mining_months[1])?.month ?? null)
                 .catch(() => null)
     } else if (tribe_group?.code && tribe_group.code in TRIBE_ACTIVITY_BY_CODE)
         showcase = await get_tribe_group_showcase(tribe_id, group_id, auth_token).catch(() => null)
@@ -323,7 +323,7 @@ const settings_groups: SettingsNavGroup[] = tribe_group_settings_nav({
     can_manage_structure,
     can_configure,
     can_seat_chiefs: Boolean(tribe_group?.can_set_chief || tribe_group?.can_appoint_chief),
-    has_goal: tribe_group?.code === 'supply.mining',
+    has_goal: tribe_group?.code === MINING_GROUP_CODE,
 }).map((group) => ({
     label: t(`tribes.settings.nav.${group.id}`),
     items: group.sections.map((section) => ({
@@ -390,8 +390,8 @@ const shows_membership_action = apply_ui !== null && tribe_group_shows_membershi
 })
 const group_path = translatePath(`/alliance/tribes/${tribe_id}/${group_id}`)
 // Adds the mining scope (part of the Industry token) to the viewer's main.
-const grant_href = auth_token && mining_month?.you?.character_id
-    ? `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${group_path}#activity`))}&token_type=Industry&character_id=${mining_month.you.character_id}${account_user_id_query(auth_token)}`
+const grant_href = auth_token && mining_month?.you?.grant_character_id
+    ? `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${group_path}#activity`))}&token_type=Industry&character_id=${mining_month.you.grant_character_id}${account_user_id_query(auth_token)}`
     : null
 const show_primary = Boolean(tribe_group) && (shows_membership_action || new_menu_items.length > 0)
 const chief_links = tribe_group ? tribe_group_chief_links({

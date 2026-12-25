@@ -14,15 +14,16 @@ viewer's own progress, the next mining fleet and top lists. No other group has i
 | Most improved | m³ gained against the same days of the month before; needs mining in both |
 | First fleet | Pilots whose first group fleet was this month |
 
-A pilot without mining access sees a dash and a grant button, never zero, and is left out of the mining lists.
+The ledger needs the Industry token and reaches the site up to a day late. A pilot without mining access sees a dash and a grant button, never zero, and is left out of the mining lists.
 Past months are worked out from today's members, so last month's total can move as people join or leave.
 
 ## Who sees what
 
 - Everyone: the goal and the tribe's total.
 - Members: their own figures and place.
-- People who may see the group's roster: the names and lists, and the next open fleet. A members-only fleet is
-  shown to members only.
+- People who may see the group's roster: the names and lists, and the next open fleet.
+- Members only: the Sold to buyback list and members-only fleets. Outside the group, per-pilot buyback figures
+  stay with corporation CEOs, directors and superusers.
 
 ## The goal
 

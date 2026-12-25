@@ -63,7 +63,7 @@ const goal = data?.goal?.m3 ?? null
 const reached = goal !== null && total >= goal
 const goal_foot = [
     goal === null ?
-        data?.same_days_previous_m3 ? fill('tribes.mining.total_before', { amount: format_m3(data.same_days_previous_m3), month: previous }) : ''
+        data?.same_days_previous_m3 ? fill(remaining === null ? 'tribes.mining.total_month' : 'tribes.mining.total_before', { amount: format_m3(data.same_days_previous_m3), month: previous }) : ''
         : reached ? t('tribes.mining.goal_reached') : fill('tribes.mining.to_go', { amount: format_m3(goal - total) }),
     remaining === null ? '' : remaining === 0 ? t('tribes.mining.last_day') : remaining === 1 ? t('tribes.mining.day_left') : fill('tribes.mining.days_left', { days: remaining }),
 ].filter(Boolean).join(' · ')
@@ -92,7 +92,8 @@ const unranked = <T extends number | string>(rows: { user_id: number, name: stri
 
 const lists = data?.lists ? [
     { title: t('tribes.mining.list.mined'), rows: ranked('mined', you?.has_mining_access ? you.mined_m3 : null, format_m3) },
-    { title: t('tribes.mining.list.buyback'), rows: ranked('buyback', you ? you.buyback_m3 : null, format_m3) },
+    // Buyback figures are only sent to the group's members.
+    ...(data.lists.buyback ? [{ title: t('tribes.mining.list.buyback'), rows: ranked('buyback', you ? you.buyback_m3 : null, format_m3) }] : []),
     { title: t('tribes.mining.list.fleets_led'), rows: ranked('fleets_led', you ? you.fleets_led : null, String) },
 ] : []
 const extras = data?.lists ? [
@@ -167,7 +168,7 @@ import MiningList from '@components/blocks/tribe_activity/MiningList.astro'
                                     {' '}<span class="[ mining-month__unit ]">m³</span>
                                 </Fragment>
                             </StatCard>
-                            {mine.kind === 'no_access' && grant_href &&
+                            {grant_href &&
                                 <Button variant="secondary" size="sm" href={grant_href}>{t('tribes.mining.grant')}</Button>
                             }
                             {you.uncounted_names.length > 0 &&

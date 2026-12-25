@@ -39193,7 +39193,7 @@ export interface components {
         /** MiningListsSchema */
         MiningListsSchema: {
             /** Buyback */
-            buyback: components["schemas"]["MiningRowSchema"][];
+            buyback?: components["schemas"]["MiningRowSchema"][] | null;
             /** First Fleet */
             first_fleet: components["schemas"]["MiningFirstFleetRowSchema"][];
             /** Fleets Led */
@@ -39268,6 +39268,8 @@ export interface components {
             fleets_joined: number;
             /** Fleets Led */
             fleets_led: number;
+            /** Grant Character Id */
+            grant_character_id?: number | null;
             /** Has Mining Access */
             has_mining_access: boolean;
             /** Mined M3 */

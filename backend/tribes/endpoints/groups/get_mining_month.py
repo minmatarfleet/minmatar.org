@@ -53,7 +53,8 @@ class MiningFirstFleetRowSchema(Schema):
 
 class MiningListsSchema(Schema):
     mined: List[MiningRowSchema]
-    buyback: List[MiningRowSchema]
+    # Members only: buyback figures are otherwise for CEOs and directors.
+    buyback: Optional[List[MiningRowSchema]] = None
     fleets_led: List[MiningRowSchema]
     improved: List[MiningRowSchema]
     first_fleet: List[MiningFirstFleetRowSchema]
@@ -66,6 +67,7 @@ class MiningPlacesSchema(Schema):
 
 
 class MiningYouSchema(Schema):
+    grant_character_id: Optional[int] = None
     character_id: Optional[int] = None
     user_id: int
     mined_m3: int
@@ -187,7 +189,9 @@ def get_mining_month(
         }
     if user_can_view_group_roster(request.user, group):
         body["lists"] = {
-            name: rows[: LIST_LENGTHS[name]] for name, rows in ranked.items()
+            name: rows[: LIST_LENGTHS[name]]
+            for name, rows in ranked.items()
+            if member or name != "buyback"
         }
         # A members-only fleet is never shown outside the group.
         body["next_fleet"] = figures[
