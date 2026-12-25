@@ -24,7 +24,7 @@ One capital ship, one move: which stops, when to jump, where it can dock and wha
 | Range and fuel | The ship's own from the SDE, with the pilot's Jump Drive Calibration, Jump Fuel Conservation and Jump Freighters. Level V when we don't know the skills, and the page says so |
 | The route | Fewest jumps, then the fewest stops where the ship can't dock (however long the detour), then the shortest. Never highsec, Pochven or wormholes |
 | Stations | Closed when the Amarr hold the system and it isn't frontline. The types that kick capitals out are the freight ones (`FreightBlockedStationType`) |
-| Frontline | A held system next to one the other side holds, by stargate. Worked out from the hourly contested snapshots. Without gates in the SDE file every Amarr-held system counts as closed, and Sentry gets an error |
+| Frontline | A held system next to one the other side holds, by stargate. Worked out from the hourly contested snapshots. |
 | Structures | Ours, and those in the structure browser that let the pilot in. Fortizar, Keepstar and Sotiyo for capitals, a Tatara too for a Rorqual, any for a jump freighter, only a Keepstar for supercarriers and titans. They stay open whoever holds the system. Structures that pilots only reported are never offered |
 | Can't undock | The ship sits in a station of an Amarr-held system behind the front |
 | Cyno pilots | People, not characters: a character switched on, Cynosural Field Theory, and a force recon, black ops or heavy interdictor in the system. Haulers, blockade runners and deep space transports too for jump freighters and the Rorqual. Only people who still have the planner, linked Discord and didn't mute the message. Never the asker |
@@ -36,9 +36,17 @@ Everyone is treated as Minmatar militia: Amarr-held stations are closed to them.
 
 ## How it works
 
-- `backend/universe/jump/` has the rules: `starmap.py` reads systems, gates, stations and ships from the SDE file once per process, `routing.py` finds the way, `timers.py` the plans, `docking.py`, `warzone.py`, `losses.py` and `pilot.py` what is known about each. `plan.py` puts them together. `cynos.py` finds who can light, `asks.py` asks and takes the answers, `undock.py` watches stuck ships; `backend/universe/models.py` is all that is stored.
-- `GET /api/universe/jump-planner/ships` lists the pilot's capitals, `GET /api/universe/jump-planner/route` answers with the whole route. Both answer 503 without the SDE file (`EVE_SDE_SQLITE_PATH`). `POST` and `DELETE /asks`, `/cyno-pilots` and `/undock-watches` are the rest; an ask plans the route again on the server, so the times in the messages are its own.
+- `backend/universe/jump/` has the rules: `starmap.py` reads systems, gates, stations and ships from `backend/universe/fixtures/star_map.json` once per process, `routing.py` finds the way, `timers.py` the plans, `docking.py`, `warzone.py`, `losses.py` and `pilot.py` what is known about each. `plan.py` puts them together. `cynos.py` finds who can light, `asks.py` asks and takes the answers, `undock.py` watches stuck ships; `backend/universe/models.py` is all that is stored.
+- `GET /api/universe/jump-planner/ships` lists the pilot's capitals, `GET /api/universe/jump-planner/route` answers with the whole route. Both answer 503 without the star map (`JUMP_STAR_MAP_PATH`). `POST` and `DELETE /asks`, `/cyno-pilots` and `/undock-watches` are the rest; an ask plans the route again on the server, so the times in the messages are its own.
 - The messages are notification types (`backend/notifications/types/jumps.py`). The buttons' answers come back through the bot and `on_answer` ([notifications](../notifications/README.md)).
 - `universe.tasks.tell_undock_watchers` runs hourly at minute 57, after the warzone is read at 50. Without a reading it says nothing.
 - `frontend/app/src/helpers/jump_planner.ts` reads the query and draws the map; `frontend/app/src/pages/partials/jump_planner_component.astro` renders the block again on each change. What was picked is in the address, so a plan can be shared: the other pilot sees the systems, not the first one's ship.
 - The ESI reads are in [external-limits.md](../architecture/external-limits.md).
+
+## Refresh the star map
+
+The map is a file in the repository, not the SDE on the host, so production plans on what the tests check: `backend/universe/tests/test_starmap.py` flies an Archon from Assah to Amamake on it. After an expansion that moves systems, gates, stations or jump ranges, download Fuzzwork's `latest-sqlite.db.gz` ([where](../frontend-sde.md)), unpack it, and run this from `backend/`. Commit the result.
+
+```bash
+pipenv run python manage.py export_star_map --sde latest-sqlite.db
+```
