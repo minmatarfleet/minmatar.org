@@ -54,7 +54,7 @@ The data: the alliance and a member corporation, a corporation on trial that ask
 
 ## What every page load checks
 
-`harness.mjs` `visit(persona, path, { width, expect_status, token_fix })` opens the page and records (it snoozes the "Your tokens need updating" dialog, which would otherwise cover every page for the seeded pilots, unless `token_fix: true`):
+`harness.mjs` `visit(persona, path, { width, expect_status, token_fix })` opens the page and records (it snoozes the "Your tokens need updating" dialog, which would otherwise cover every page for the seeded pilots, unless `token_fix: true`, and starts with the seeded deployment's banner hidden, as it covers buttons at the foot of the page):
 
 - the HTTP status (any 4xx/5xx unless it is the expected one);
 - a page cut off mid-render (no `</html>`: a component threw after the page started streaming);
