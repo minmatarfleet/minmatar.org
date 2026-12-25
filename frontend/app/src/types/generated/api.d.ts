@@ -39258,6 +39258,8 @@ export interface components {
         MiningYouSchema: {
             /** Buyback M3 */
             buyback_m3: number;
+            /** Character Id */
+            character_id?: number | null;
             /** Characters Counted */
             characters_counted: number;
             /** Characters Total */

@@ -8,6 +8,7 @@ import type {
     TribeGroupRankIn,
     TribeGroupRankPatch,
     MiningGoals,
+    MiningMonth,
     TribeGroupRanks,
     TribeGroupRequirementIn,
     TribeGroupRequirements,
@@ -860,6 +861,15 @@ export async function step_down_chief(access_token:string, tribe_id:number, grou
     const path = group_id ? `${tribe_id}/groups/${group_id}/chief/step-down` : `${tribe_id}/chief/step-down`
     return await structure_write<TribeChiefStepDown>(access_token, `${API_ENDPOINT}/${path}`, 'POST', {
         ...(successor_user_id ? { successor_user_id } : {}),
+    })
+}
+
+/** The Mining group's month for its Activity tab; `month` is YYYY-MM, this month when left out. */
+export async function get_mining_month(tribe_id:number, group_id:number, month:string | null, access_token?:string | false) {
+    const query = month ? `?month=${encodeURIComponent(month)}` : ''
+    return await api_request<MiningMonth>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/mining-month${query}`, {
+        ...(access_token ? { token: access_token } : {}),
+        error: 'Error fetching the mining month',
     })
 }
 

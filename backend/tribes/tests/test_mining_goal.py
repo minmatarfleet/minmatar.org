@@ -110,3 +110,11 @@ class SetGoalTest(MiningMonthFixtures):
                 with self.assertRaises(StructureError):
                     set_goal(self.chief, self.group, month, m3, today=TODAY)
         self.assertFalse(TribeGroupGoal.objects.exists())
+
+
+class TinyMonthsTest(MiningMonthFixtures):
+    def test_no_goal_of_zero(self):
+        _, main, _ = self.pilot("Vex")
+        self.mined(main, 100, date(2026, 10, 3))
+        self.mined(main, 100, date(2026, 11, 3))
+        self.assertIsNone(propose(self.group, JANUARY, TODAY))

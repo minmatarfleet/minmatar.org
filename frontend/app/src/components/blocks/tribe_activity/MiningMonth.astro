@@ -1,0 +1,220 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import type { MiningMonth } from '@dtypes/api.minmatar.org'
+import { eve_clock, eve_day_short } from '@helpers/date'
+import { days_left, format_m3, goal_percent, list_rows, you_state } from '@helpers/mining_month'
+
+/**
+ * The Mining group's Activity tab: one month's goal, your part in it, the next
+ * fleet and who did what (docs/tribes/mining-leaderboard.md).
+ */
+interface Props {
+    data:           MiningMonth | null
+    /** The month switch, oldest first: YYYY-MM. */
+    months:         string[]
+    /** The page, without a query: the switch links back to it. */
+    page_path:      string
+    /** YYYY-MM-DD, EVE. */
+    today:          string
+    /** Set for a visitor who isn't logged in. */
+    login_href?:    string | null
+    /** Adds the mining scope to the viewer's main character. */
+    grant_href?:    string | null
+    [propName: string]: any
+}
+
+const {
+    data,
+    months,
+    page_path,
+    today,
+    login_href = null,
+    grant_href = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const month_date = (month: string) => new Date(`${month}-01T00:00:00Z`)
+const month_name = (month: string) =>
+    new Intl.DateTimeFormat(lang, { month: 'long', timeZone: 'UTC' }).format(month_date(month))
+const month_before = (month: string) => {
+    const date = month_date(month)
+    date.setUTCMonth(date.getUTCMonth() - 1)
+    return date.toISOString().slice(0, 7)
+}
+const fill = (key: string, values: Record<string, string | number>) =>
+    Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), t(key as any))
+
+const month = data?.month ?? months[months.length - 1]
+const previous = month_name(month_before(month))
+const remaining = days_left(month, today)
+
+// The tribe's card: the goal when there is one, else the total.
+const total = data?.total_m3 ?? 0
+const goal = data?.goal?.m3 ?? null
+const reached = goal !== null && total >= goal
+const goal_foot = [
+    goal === null ?
+        data?.same_days_previous_m3 ? fill('tribes.mining.total_before', { amount: format_m3(data.same_days_previous_m3), month: previous }) : ''
+        : reached ? t('tribes.mining.goal_reached') : fill('tribes.mining.to_go', { amount: format_m3(goal - total) }),
+    remaining === null ? '' : remaining === 0 ? t('tribes.mining.last_day') : remaining === 1 ? t('tribes.mining.day_left') : fill('tribes.mining.days_left', { days: remaining }),
+].filter(Boolean).join(' · ')
+
+const you = data?.you ?? null
+const mine = you ? you_state(you) : null
+const you_foot = you && mine ? [
+    mine.kind === 'no_access' ? t('tribes.mining.not_counted')
+        : mine.kind === 'no_previous' ? fill('tribes.mining.nothing_before', { month: previous })
+        : mine.kind === 'ahead' ? fill('tribes.mining.ahead', { month: previous })
+        : remaining === null ? fill('tribes.mining.short', { amount: format_m3(mine.amount), month: previous })
+        : fill('tribes.mining.behind', { amount: format_m3(mine.amount), month: previous }),
+    fill(you.fleets_joined === 1 ? 'tribes.mining.fleet_joined' : 'tribes.mining.fleets_joined', { count: you.fleets_joined }),
+    you.characters_counted < you.characters_total ?
+        fill('tribes.mining.characters', { counted: you.characters_counted, total: you.characters_total }) : '',
+].filter(Boolean).join(' · ') : ''
+
+type Kind = 'mined' | 'buyback' | 'fleets_led'
+const ranked = (kind: Kind, mine_value: number | null, format: (value: number) => string) =>
+    list_rows(
+        data?.lists?.[kind] ?? [],
+        you && mine_value !== null ? { user_id: you.user_id, place: you.places[kind], value: mine_value } : null,
+    ).map((row) => ({ ...row, value: format(row.value) }))
+const unranked = <T extends number | string>(rows: { user_id: number, name: string, character_id: number | null, value: T }[], format: (value: T) => string) =>
+    rows.map((row) => ({ ...row, value: format(row.value), place: null, is_you: row.user_id === you?.user_id }))
+
+const lists = data?.lists ? [
+    { title: t('tribes.mining.list.mined'), rows: ranked('mined', you?.has_mining_access ? you.mined_m3 : null, format_m3) },
+    { title: t('tribes.mining.list.buyback'), rows: ranked('buyback', you ? you.buyback_m3 : null, format_m3) },
+    { title: t('tribes.mining.list.fleets_led'), rows: ranked('fleets_led', you ? you.fleets_led : null, String) },
+] : []
+const extras = data?.lists ? [
+    { title: t('tribes.mining.list.improved'), rows: unranked(data.lists.improved, (value) => `+${format_m3(value)}`) },
+    { title: t('tribes.mining.list.first_fleet'), rows: unranked(data.lists.first_fleet, (value) => eve_day_short(lang, value)) },
+] : []
+
+const fleet = remaining === null ? null : data?.next_fleet ?? null
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Grid from '@components/compositions/Grid.astro'
+import StatCard from '@components/blocks/StatCard.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import MiningList from '@components/blocks/tribe_activity/MiningList.astro'
+---
+
+<section class:list={['[ mining-month ]', Astro.props.class]} aria-label={t('tribes.detail.activity')} {...attributes}>
+    <Flexblock gap="var(--space-m)">
+        <FlexInline gap="var(--space-s)" class="[ justify-between items-end ]">
+            <Flexblock gap="var(--space-3xs)">
+                <h2>{month_name(month)}</h2>
+                {data?.as_of && remaining !== null && <small>{fill('tribes.mining.as_of', { date: eve_day_short(lang, data.as_of) })}</small>}
+            </Flexblock>
+            <FlexInline gap="var(--space-3xs)">
+                {months.map((value) =>
+                    <FilterChip as="span" active={value === month} href={`${page_path}?month=${value}#activity`}>{month_name(value)}</FilterChip>
+                )}
+            </FlexInline>
+        </FlexInline>
+
+        {!data ?
+            <EmptyState title={t('tribes.showcase.unavailable')} />
+        : <>
+            {data.warming && <p role="status">{t('tribes.showcase.warming')}</p>}
+
+            {!data.warming &&
+                <Grid min_item_width="18rem" row_gap="var(--space-s)" column_gap="var(--space-s)">
+                    <StatCard
+                        class="[ mining-month__goal ]"
+                        label={goal === null ? t('tribes.mining.tribe_total') : t('tribes.mining.tribe_goal')}
+                        variant={goal === null ? 'default' : 'bar'}
+                        bar_value={goal === null ? 0 : goal_percent(total, goal) / 100}
+                        hint={goal_foot}
+                    >
+                        <Fragment slot="value">
+                            {goal === null ? format_m3(total) : fill('tribes.mining.of_goal', { total: format_m3(total), goal: format_m3(goal) })}
+                            {' '}<span class="[ mining-month__unit ]">m³</span>
+                        </Fragment>
+                    </StatCard>
+                    {you && mine &&
+                        <Flexblock gap="var(--space-2xs)">
+                            <StatCard
+                                class="[ mining-month__you ]"
+                                label={t('tribes.mining.you')}
+                                variant={mine.percent === null ? 'default' : 'bar'}
+                                bar_value={(mine.percent ?? 0) / 100}
+                                hint={you_foot}
+                            >
+                                <Fragment slot="value">
+                                    {mine.kind === 'no_access' ? '—' : format_m3(you.mined_m3)}
+                                    {' '}<span class="[ mining-month__unit ]">m³</span>
+                                </Fragment>
+                            </StatCard>
+                            {mine.kind === 'no_access' && grant_href &&
+                                <Button variant="secondary" size="sm" href={grant_href}>{t('tribes.mining.grant')}</Button>
+                            }
+                            {you.uncounted_names.length > 0 &&
+                                <small>{fill('tribes.mining.add_characters', { names: you.uncounted_names.join(', ') })}</small>
+                            }
+                        </Flexblock>
+                    }
+                    {login_href &&
+                        <Flexblock gap="var(--space-s)">
+                            <p>{t('tribes.mining.members_see')}</p>
+                            <Button variant="secondary" size="sm" href={login_href}>{t('tribes.mining.log_in')}</Button>
+                        </Flexblock>
+                    }
+                </Grid>
+            }
+
+            {fleet &&
+                <FlexInline gap="var(--space-s)" class="[ mining-month__next justify-between items-center ]">
+                    <Flexblock gap="var(--space-3xs)">
+                        <h3>{t('tribes.mining.next_fleet')}</h3>
+                        <span>{eve_day_short(lang, fleet.start_time, { weekday: true })}, {eve_clock(fleet.start_time)} EVE · {fleet.fc_name}</span>
+                    </Flexblock>
+                    <Button variant="secondary" size="sm" href={translatePath(`/fleets/upcoming/${fleet.id}`)}>{t('tribes.mining.view_fleet')}</Button>
+                </FlexInline>
+            }
+
+            {data.lists && <>
+                <Grid min_item_width="17rem" row_gap="var(--space-m)" column_gap="var(--space-s)">
+                    {lists.map((list) => <MiningList title={list.title} rows={list.rows} />)}
+                </Grid>
+                <Grid min_item_width="17rem" row_gap="var(--space-m)" column_gap="var(--space-s)">
+                    {extras.map((list) => <MiningList title={list.title} rows={list.rows} ranked={false} />)}
+                </Grid>
+            </>}
+
+            <DialogButton size="sm" color="transparent" max_width="32rem">
+                {t('tribes.mining.how')}
+                <h2 slot="header">{t('tribes.mining.how')}</h2>
+                <Flexblock slot="dialog" gap="var(--space-s)">
+                    <p>{t('tribes.mining.how.mined')}</p>
+                    <p>{t('tribes.mining.how.buyback')}</p>
+                    <p>{t('tribes.mining.how.fleets')}</p>
+                </Flexblock>
+            </DialogButton>
+        </>}
+    </Flexblock>
+</section>
+
+<style lang="scss">
+    /* The heading font has no lower case: "m³" would read as millions. */
+    .mining-month__unit {
+        text-transform: none;
+        font-family: var(--default-font);
+        font-size: var(--step-0);
+        color: var(--faded);
+    }
+
+    .mining-month__next {
+        padding: var(--space-s);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+</style>

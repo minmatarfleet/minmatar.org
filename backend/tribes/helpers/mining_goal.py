@@ -66,6 +66,8 @@ def propose(
     middle = median(values)
     goal = int(middle * STRETCH / ROUND_TO + 0.5) * ROUND_TO
     label = "Middle month" if len(values) == 3 else "Average"
+    if not goal:
+        return None
     return goal, (
         f"{', '.join(parts)}. {label} {_millions(middle)}, "
         f"plus 5% = {_millions(goal)}."

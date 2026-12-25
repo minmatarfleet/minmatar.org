@@ -66,6 +66,7 @@ class MiningPlacesSchema(Schema):
 
 
 class MiningYouSchema(Schema):
+    character_id: Optional[int] = None
     user_id: int
     mined_m3: int
     previous_m3: int

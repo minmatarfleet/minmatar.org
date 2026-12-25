@@ -50,6 +50,13 @@ class ProposeDueGoalsTest(MiningMonthFixtures):
         self.assertIn("plus 5%", goal.reasoning)
         self.assertEqual({self.tribe_chief.pk, self.group_chief.pk}, told())
 
+    def test_dm_links_to_the_goal_section(self):
+        propose_due_goals(date(2026, 12, 25))
+        delivery = NotificationDelivery.objects.filter(
+            notification_type="tribes.goal_proposed"
+        ).first()
+        self.assertIn("?section=goal#chiefs", str(delivery.payload))
+
     def test_eight_days_before_does_nothing(self):
         propose_due_goals(date(2026, 12, 24))
         self.assertIsNone(self.january())

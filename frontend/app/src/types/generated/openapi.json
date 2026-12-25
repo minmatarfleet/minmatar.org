@@ -54459,6 +54459,17 @@
             "title": "Buyback M3",
             "type": "integer"
           },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
           "characters_counted": {
             "title": "Characters Counted",
             "type": "integer"

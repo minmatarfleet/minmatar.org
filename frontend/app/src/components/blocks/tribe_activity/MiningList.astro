@@ -1,0 +1,95 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_player_icon } from '@helpers/eve_image'
+import type { ListRow } from '@helpers/mining_month'
+
+/** One ranked list on the Mining Activity tab, with the viewer's row marked. */
+interface Props {
+    title:  string
+    rows:   ListRow<string>[]
+    /** Numbered by place (the top lists), or just names. */
+    ranked?: boolean
+}
+
+const { title, rows, ranked = true } = Astro.props
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ActivityBlock from '@components/blocks/tribe_activity/ActivityBlock.astro'
+---
+
+<ActivityBlock title={title}>
+    {rows.length === 0 ?
+        <EmptyState title={t('tribes.mining.list_empty')} />
+        :
+        <ol class="[ mining-list ]">
+            {rows.map((row) =>
+                <li class:list={['[ mining-list__row ]', { 'mining-list__row--you': row.is_you }]}>
+                    {ranked && <span class="[ mining-list__place ]">{row.place}</span>}
+                    {row.character_id ?
+                        <img class="[ mining-list__portrait ]" src={get_player_icon(row.character_id, 64)} alt="" loading="lazy" width="36" height="36" />
+                        :
+                        <span class="[ mining-list__portrait ]" aria-hidden="true"></span>
+                    }
+                    <span class="[ mining-list__name ]">{row.is_you ? t('tribes.mining.you') : row.name}</span>
+                    <span class="[ mining-list__value ]">{row.value}</span>
+                </li>
+            )}
+        </ol>
+    }
+</ActivityBlock>
+
+<style lang="scss">
+    .mining-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .mining-list__row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        padding: var(--space-2xs) var(--space-s);
+
+        & + & {
+            border-block-start: 1px solid rgba(255, 255, 255, 0.07);
+        }
+    }
+
+    .mining-list__row--you {
+        background: color-mix(in srgb, var(--alliance-blue) var(--tint-soft, 25%), transparent);
+    }
+
+    .mining-list__place {
+        min-inline-size: 2ch;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .mining-list__portrait {
+        flex: none;
+        inline-size: var(--space-l);
+        block-size: var(--space-l);
+        background: var(--component-background);
+    }
+
+    .mining-list__name {
+        flex: 1;
+        min-inline-size: 0;
+        overflow: hidden;
+        color: var(--highlight);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .mining-list__value {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+        white-space: nowrap;
+    }
+</style>
