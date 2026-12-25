@@ -89,6 +89,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   month before you draw it, and look for a list someone has just cleaned up that you can reuse.
   *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
   the old table when the page beside it had a newer, better one.
+- **When the ask covers "all" of something, draw one of each kind.** Count where it is used, find the shared part behind it, and
+  draw the kinds that differ most (a yes or no, a form, a long form, a list, long text). List what the rule leaves alone.
+  *Why:* a hundred files open a modal, and twelve screens were enough for approval in the first round.
+- **A new frame draws attention to what is inside it.** When a design only changes the frame, look at each content in it on a phone,
+  and name what needs a design of its own when you share it.
+  *Why:* the only comment on the drawers was about the report inside one, which was cramped before and still was.
 - **Keep the canvas to what needs a review.** Take off anything shipped, approved or unchanged, and production screens the
   person has already seen.
   *Why:* the screens waiting for an answer were hard to find among the rest.
@@ -467,6 +473,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a doctrine with ten roles was 2,300px of cards on a phone. It is now about 1,000.
 - **Cut off the last item of a row that slides.** A hard edge through a name shows there is more. A row that fits exactly looks
   finished.
+- **On a phone, every modal is a drawer from the bottom edge.** That covers confirmations, forms, long text and lists, and posts and
+  reports too. Use the sizes in `docs/design/phone-drawers/README.md`, and draw forms with the keyboard open.
+  *Why:* modals hung from the top, floated in the middle or filled the screen, depending on which component drew them.
 - **A panel on a phone keeps its button in view.** Draw it from the bottom edge over a dimmed page, with the title and the main button
   fixed and only the middle scrolling. Measure it at the height the browser leaves (about 393 x 695, and 360 x 560 for a small phone), not
   at the full 844.
@@ -708,6 +717,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the state after an action.** For every button that changes something, draw what the page shows next:
   the confirmation, where the selection moves, what the other party sees.
   *Why:* the boards stopped at the dialog. The build found that nothing confirmed a decision and had to invent it.
+- **Draw each page while it loads.** Show the same boxes and headings, with bars only where fetched numbers will be. Check that
+  nothing moves when they arrive.
+  *Why:* the Market Report's boards had no loading state. The build filled in three plain blocks, and the page jumped.
 - **One rule behind every label.** When a list chip and a detail pane both say "qualified", they come from the same
   check, with the same inputs (here, where the hull is).
   *Why:* the first build's chip ignored location, so a pilot showed qualified in the list and "doesn't count" in
