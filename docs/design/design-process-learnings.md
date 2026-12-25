@@ -705,10 +705,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   the live page has taught since.
   *Why:* four of the five faults in one filters panel weren't on its approved board.
 - **Compare the build with the boards in screenshots, state by state.** Seed invented data that reaches every state
-  the boards show, take the same screenshots, and put them side by side.
-  *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious. Do it on phones too, with every
-  panel and dialog open: an approved filters sheet was built with the desktop dialog, and its wrapped choices and tight rows came back as
-  "clunk on mobile".
+  the boards show, take the same screenshots, and put them side by side. Do it on phones too, with every panel and dialog open.
+  *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious. An approved
+  filters sheet was built with the desktop dialog, and its wrapped choices and tight rows came back as "clunk on mobile".
 - **Check the gaps again when something is hidden.** A count or search box that hides itself can leave its spacing
   behind. Measure the page with it hidden as well as shown.
 - **Try keyboard shortcuts after clicking every control near them.** A shortcut that stops working once a filter has

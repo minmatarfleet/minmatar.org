@@ -1,6 +1,6 @@
 # Filters on phones: what changed, and what it builds on
 
-Status: approved design, not built yet. The screens are the images in this folder, taken from the real pages with a
+Status: approved design, not built yet ([#3981](https://github.com/minmatarfleet/minmatar.org/issues/3981)). The screens are the images in this folder, taken from the real pages with a
 prototype change and made-up numbers. Desktop stays as it is.
 
 It covers the Filters panel of Market orders and Contracts (Market seeding, Advanced) and of Loyalty Points (Advanced).
