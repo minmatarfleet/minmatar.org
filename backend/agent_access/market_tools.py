@@ -17,7 +17,7 @@ from market.endpoints.hubs.put_contract_expectation import (
 from market.endpoints.hubs.put_fitting_expectation import (
     put_fitting_expectation,
 )
-from market.endpoints.hubs.schemas import TrackedRequest
+from market.endpoints.hubs.schemas import ContractTrackedRequest
 from market.helpers.qualification import (
     get_all_doctrine_fittings,
     get_qualified_non_doctrine_sell_fittings,
@@ -149,7 +149,10 @@ def _plan_tracking(user, args: dict) -> Plan:
                     ENDPOINTS[kind],
                     location_id=location.location_id,
                     fitting_id=fitting_id,
-                    payload=TrackedRequest(tracked=fitting_id in track),
+                    # No amount: the one already set is kept, or 1.
+                    payload=ContractTrackedRequest(
+                        tracked=fitting_id in track
+                    ),
                 )
 
     def rows(ids) -> list[dict]:
