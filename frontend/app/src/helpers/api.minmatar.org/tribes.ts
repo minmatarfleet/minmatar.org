@@ -7,6 +7,7 @@ import type {
     TribeGroupMemberRank,
     TribeGroupRankIn,
     TribeGroupRankPatch,
+    MiningGoals,
     TribeGroupRanks,
     TribeGroupRequirementIn,
     TribeGroupRequirements,
@@ -860,4 +861,24 @@ export async function step_down_chief(access_token:string, tribe_id:number, grou
     return await structure_write<TribeChiefStepDown>(access_token, `${API_ENDPOINT}/${path}`, 'POST', {
         ...(successor_user_id ? { successor_user_id } : {}),
     })
+}
+
+/** This and next month's Mining goal, for its chiefs. */
+export async function get_mining_goals(access_token:string, group_id:number) {
+    return await api_request<MiningGoals>(`${API_ENDPOINT}/groups/${group_id}/mining-goal`, {
+        token: access_token,
+    })
+}
+
+/** Confirm or change a month's goal. The API's reason when refused, else null. */
+export async function put_mining_goal(access_token:string, group_id:number, month:string, m3:number): Promise<string | null> {
+    const response = await api_response(`${API_ENDPOINT}/groups/${group_id}/mining-goal`, {
+        method: 'PUT',
+        token: access_token,
+        body: { month, m3 },
+        allow: [400, 403, 404],
+    })
+    if (response.ok) return null
+    const body = await response.json().catch(() => null)
+    return body?.detail ?? response.statusText
 }

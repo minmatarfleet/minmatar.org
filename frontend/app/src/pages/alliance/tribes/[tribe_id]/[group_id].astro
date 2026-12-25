@@ -301,6 +301,7 @@ const settings_groups: SettingsNavGroup[] = tribe_group_settings_nav({
     can_manage_structure,
     can_configure,
     can_seat_chiefs: Boolean(tribe_group?.can_set_chief || tribe_group?.can_appoint_chief),
+    has_goal: tribe_group?.code === 'supply.mining',
 }).map((group) => ({
     label: t(`tribes.settings.nav.${group.id}`),
     items: group.sections.map((section) => ({

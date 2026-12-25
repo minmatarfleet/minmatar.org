@@ -39493,6 +39493,24 @@
         "title": "GivebackSchema",
         "type": "object"
       },
+      "GoalIn": {
+        "properties": {
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "m3"
+        ],
+        "title": "GoalIn",
+        "type": "object"
+      },
       "GoalPatchRequest": {
         "properties": {
           "first": {
@@ -39592,6 +39610,91 @@
           "target"
         ],
         "title": "GoalResponse",
+        "type": "object"
+      },
+      "GoalSchema": {
+        "properties": {
+          "goal_m3": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal M3"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "proposed_m3": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed M3"
+          },
+          "reasoning": {
+            "default": "",
+            "title": "Reasoning",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "GoalSchema",
+        "type": "object"
+      },
+      "GoalSetSchema": {
+        "properties": {
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "m3",
+          "status"
+        ],
+        "title": "GoalSetSchema",
+        "type": "object"
+      },
+      "GoalsSchema": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalSchema"
+            },
+            "title": "Goals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "goals"
+        ],
+        "title": "GoalsSchema",
         "type": "object"
       },
       "GrantIn": {
@@ -54067,6 +54170,357 @@
           "waiting"
         ],
         "title": "MetricsZoneSchema",
+        "type": "object"
+      },
+      "MiningFirstFleetRowSchema": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "value"
+        ],
+        "title": "MiningFirstFleetRowSchema",
+        "type": "object"
+      },
+      "MiningFleetSchema": {
+        "properties": {
+          "fc_name": {
+            "title": "Fc Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "start_time": {
+            "title": "Start Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "start_time",
+          "fc_name"
+        ],
+        "title": "MiningFleetSchema",
+        "type": "object"
+      },
+      "MiningGoalSchema": {
+        "description": "The month's goal in force; ``status`` is \"confirmed\" or \"proposed\".",
+        "properties": {
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "m3",
+          "status"
+        ],
+        "title": "MiningGoalSchema",
+        "type": "object"
+      },
+      "MiningListsSchema": {
+        "properties": {
+          "buyback": {
+            "items": {
+              "$ref": "#/components/schemas/MiningRowSchema"
+            },
+            "title": "Buyback",
+            "type": "array"
+          },
+          "first_fleet": {
+            "items": {
+              "$ref": "#/components/schemas/MiningFirstFleetRowSchema"
+            },
+            "title": "First Fleet",
+            "type": "array"
+          },
+          "fleets_led": {
+            "items": {
+              "$ref": "#/components/schemas/MiningRowSchema"
+            },
+            "title": "Fleets Led",
+            "type": "array"
+          },
+          "improved": {
+            "items": {
+              "$ref": "#/components/schemas/MiningRowSchema"
+            },
+            "title": "Improved",
+            "type": "array"
+          },
+          "mined": {
+            "items": {
+              "$ref": "#/components/schemas/MiningRowSchema"
+            },
+            "title": "Mined",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mined",
+          "buyback",
+          "fleets_led",
+          "improved",
+          "first_fleet"
+        ],
+        "title": "MiningListsSchema",
+        "type": "object"
+      },
+      "MiningMonthSchema": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "can_manage": {
+            "default": false,
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MiningGoalSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lists": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MiningListsSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "next_fleet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MiningFleetSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "same_days_previous_m3": {
+            "default": 0,
+            "title": "Same Days Previous M3",
+            "type": "integer"
+          },
+          "total_m3": {
+            "default": 0,
+            "title": "Total M3",
+            "type": "integer"
+          },
+          "warming": {
+            "default": false,
+            "title": "Warming",
+            "type": "boolean"
+          },
+          "you": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MiningYouSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "MiningMonthSchema",
+        "type": "object"
+      },
+      "MiningPlacesSchema": {
+        "properties": {
+          "buyback": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback"
+          },
+          "fleets_led": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleets Led"
+          },
+          "mined": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mined"
+          }
+        },
+        "title": "MiningPlacesSchema",
+        "type": "object"
+      },
+      "MiningRowSchema": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "value"
+        ],
+        "title": "MiningRowSchema",
+        "type": "object"
+      },
+      "MiningYouSchema": {
+        "properties": {
+          "buyback_m3": {
+            "title": "Buyback M3",
+            "type": "integer"
+          },
+          "characters_counted": {
+            "title": "Characters Counted",
+            "type": "integer"
+          },
+          "characters_total": {
+            "title": "Characters Total",
+            "type": "integer"
+          },
+          "fleets_joined": {
+            "title": "Fleets Joined",
+            "type": "integer"
+          },
+          "fleets_led": {
+            "title": "Fleets Led",
+            "type": "integer"
+          },
+          "has_mining_access": {
+            "title": "Has Mining Access",
+            "type": "boolean"
+          },
+          "mined_m3": {
+            "title": "Mined M3",
+            "type": "integer"
+          },
+          "places": {
+            "$ref": "#/components/schemas/MiningPlacesSchema"
+          },
+          "previous_m3": {
+            "title": "Previous M3",
+            "type": "integer"
+          },
+          "previous_same_days_m3": {
+            "title": "Previous Same Days M3",
+            "type": "integer"
+          },
+          "uncounted_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Uncounted Names",
+            "type": "array"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "mined_m3",
+          "previous_m3",
+          "previous_same_days_m3",
+          "buyback_m3",
+          "fleets_led",
+          "fleets_joined",
+          "has_mining_access",
+          "characters_counted",
+          "characters_total",
+          "uncounted_names",
+          "places"
+        ],
+        "title": "MiningYouSchema",
         "type": "object"
       },
       "MissingSignupPilot": {
@@ -148466,6 +148920,140 @@
         ]
       }
     },
+    "/api/tribes/groups/{group_id}/mining-goal": {
+      "get": {
+        "operationId": "tribes_endpoints_groups_mining_goal_get_mining_goals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalsSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "This and next month's goal (chiefs)",
+        "tags": [
+          "Tribes - Groups",
+          "Tribes - Groups"
+        ]
+      },
+      "put": {
+        "operationId": "tribes_endpoints_groups_mining_goal_put_mining_goal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSetSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Confirm or change a month's goal (chiefs)",
+        "tags": [
+          "Tribes - Groups",
+          "Tribes - Groups"
+        ]
+      }
+    },
     "/api/tribes/groups/{group_id}/publishing": {
       "get": {
         "description": "Managers of the group only.",
@@ -153058,6 +153646,81 @@
         "tags": [
           "Tribes - Memberships",
           "Tribes - Memberships"
+        ]
+      }
+    },
+    "/api/tribes/{tribe_id}/groups/{group_id}/mining-month": {
+      "get": {
+        "operationId": "tribes_endpoints_groups_get_mining_month_get_mining_month",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiningMonthSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "The Mining group's month: goal and totals for all, names for roster viewers.",
+        "tags": [
+          "Tribes - Groups",
+          "Tribes - Groups"
         ]
       }
     },

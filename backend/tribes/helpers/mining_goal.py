@@ -132,7 +132,7 @@ def _tell_chiefs(group: TribeGroup, goal: TribeGroupGoal) -> None:
             "month": calendar.month_name[goal.month.month],
             "goal": _millions(goal.proposed_m3),
             "reasoning": goal.reasoning,
-            "url": f"{group_page_url(group)}?section=goal#settings",
+            "url": f"{group_page_url(group)}?section=goal#chiefs",
         },
         idempotency_key=f"mining-goal:{group.pk}:{goal.month:%Y-%m}:",
     )

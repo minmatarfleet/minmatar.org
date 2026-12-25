@@ -1,0 +1,85 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { MiningGoals } from '@dtypes/api.minmatar.org'
+import { goal_in_millions } from '@helpers/mining_goal'
+
+/**
+ * Settings tab, Monthly goal (Mining): the tribe chief and group chiefs
+ * confirm or change this month's and next month's goal
+ * (docs/tribes/mining-leaderboard.md).
+ */
+interface Props {
+    data:           MiningGoals;
+    partial_url:    string;
+    status?:        { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    data,
+    partial_url,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const month_name = (month: string) =>
+    new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))
+
+// The one that waits for a chief is the page's primary action.
+const waiting = data.goals.find((goal) => goal.status === 'proposed')?.month
+const save_url = (month: string) => `${partial_url}&month=${month}`
+
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import Input from '@components/blocks/Input.astro'
+import Button from '@components/blocks/Button.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<div
+    id="tribe-settings-goal"
+    class:list={['[ tribe-settings-section ]', Astro.props.class]}
+    aria-labelledby="tribe-settings-goal-title"
+    {...attributes}
+>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-settings-goal-title">{t('tribes.settings.goal.title')}</h2>
+
+        {data.goals.map((goal) =>
+            <form
+                hx-post={save_url(goal.month)}
+                hx-target="#tribe-settings-goal"
+                hx-swap="outerHTML"
+                hx-indicator=".loader"
+            >
+                <SettingsGroup title={month_name(goal.month)}>
+                    <SettingRow
+                        title={t('tribes.settings.goal.label')}
+                        description={goal.reasoning || t('tribes.settings.goal.no_proposal')}
+                        for={`tribe-goal-${goal.month}`}
+                    >
+                        <Input
+                            id={`tribe-goal-${goal.month}`}
+                            name="goal"
+                            type="number"
+                            min="0.1"
+                            step="0.1"
+                            required={true}
+                            value={goal_in_millions(goal.goal_m3 ?? goal.proposed_m3)}
+                        />
+                        <Button type="submit" variant={goal.month === waiting ? 'primary' : 'secondary'}>
+                            {goal.status === 'proposed' ? t('tribes.settings.goal.confirm') : t('tribes.settings.goal.save')}
+                        </Button>
+                    </SettingRow>
+                </SettingsGroup>
+            </form>
+        )}
+
+        <TribeSettingsStatus status={status} />
+    </Flexblock>
+</div>
