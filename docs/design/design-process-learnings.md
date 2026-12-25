@@ -456,6 +456,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a doctrine with ten roles was 2,300px of cards on a phone. It is now about 1,000.
 - **Cut off the last item of a row that slides.** A hard edge through a name shows there is more. A row that fits exactly looks
   finished.
+- **A panel on a phone keeps its button in view.** Draw it from the bottom edge over a dimmed page, with the title and the main button
+  fixed and only the middle scrolling. Measure it at the height the browser leaves (about 393 x 695, and 360 x 560 for a small phone), not
+  at the full 844.
+  *Why:* a filters panel fitted on its board, and its button was cut off in a real browser.
 - **Cut the chrome before the pictures.** Item and ship icons are how pilots read a list, so they stay, smaller, when borders,
   boxes and second buttons go.
   *Why:* the calmer phone screens dropped the module icons, and they had to come back.
@@ -697,9 +701,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   check, with the same inputs (here, where the hull is).
   *Why:* the first build's chip ignored location, so a pilot showed qualified in the list and "doesn't count" in
   the pane.
+- **When a live page feels off, open its approved boards first.** The fix may already be drawn. Start from them, and change only what
+  the live page has taught since.
+  *Why:* four of the five faults in one filters panel weren't on its approved board.
 - **Compare the build with the boards in screenshots, state by state.** Seed invented data that reaches every state
   the boards show, take the same screenshots, and put them side by side.
-  *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious.
+  *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious. Do it on phones too, with every
+  panel and dialog open: an approved filters sheet was built with the desktop dialog, and its wrapped choices and tight rows came back as
+  "clunk on mobile".
 - **Check the gaps again when something is hidden.** A count or search box that hides itself can leave its spacing
   behind. Measure the page with it hidden as well as shown.
 - **Try keyboard shortcuts after clicking every control near them.** A shortcut that stops working once a filter has
