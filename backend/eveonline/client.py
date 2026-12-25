@@ -1733,6 +1733,9 @@ def _structure_orders_page(
     raise RuntimeError("unreachable")  # pragma: no cover
 
 
+MARKET_ORDER_GROUP = "market-order"
+
+
 def get_region_market_orders_pages(region_id: int, type_id: int | None = None):
     """
     Yields one page of market orders at a time for a region (public endpoint,
@@ -1771,6 +1774,13 @@ def get_region_market_orders_pages(region_id: int, type_id: int | None = None):
             )
             yield None
             return
+        esi_budget.note_call(
+            MARKET_ORDER_GROUP,
+            None,
+            result.status,
+            result.headers,
+            observed=True,
+        )
         if not result.ok:
             logger.warning(
                 "get_region_market_orders_pages: region_id=%s page=%s — status %s",

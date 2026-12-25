@@ -21,7 +21,9 @@ class SeedingItem(Schema):
     days_left: int | None = None
     overpriced: bool
     loses_isk: bool
-    # On the Basic list: running out, and likely to sell.
+    # Units we want on sale here. Null: no amount is set.
+    wanted: int | None = None
+    # On the Basic list: running out and likely to sell, or fewer than wanted.
     to_bring: bool
 
 
@@ -35,7 +37,9 @@ class SeedingFit(Schema):
     sold_30d: int
     listed: int
     days_left: int | None = None
-    # Wanted on contract, and nobody has one up.
+    # How many we want on contract here. Null: we don't ask for this fit.
+    wanted: int | None = None
+    # Fewer on contract than wanted.
     missing: bool
 
 

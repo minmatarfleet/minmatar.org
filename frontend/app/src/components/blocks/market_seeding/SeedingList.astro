@@ -47,7 +47,9 @@ const advanced = view === 'advanced'
 const with_days = kind === 'items' || advanced
 const opened_row = rows.find(({ key }) => key === opened)
 const folded = rows.filter((row) => row.folded).length
-const lead = kind === 'fits' ? 'seeding.fits.lead' : can_seed ? 'seeding.items.lead' : 'seeding.items.lead_guest'
+// Some of these may be up already, only fewer than wanted.
+const has_amounts = rows.some(({ wanted }) => wanted !== null)
+const lead = kind === 'fits' ? (has_amounts ? 'seeding.fits.lead_amounts' : 'seeding.fits.lead') : can_seed ? 'seeding.items.lead' : 'seeding.items.lead_guest'
 
 const count_by = (values: string[]) => values.reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {})
 const by_type = count_by(rows.map(({ type }) => type))

@@ -5,6 +5,8 @@ from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
+from eveuniverse.models import EveConstellation, EveRegion, EveSolarSystem
+
 from app.test import TestCase
 from app.testing import auth_headers
 from audit.models import AuditEntry
@@ -103,6 +105,38 @@ class HubEditorTestCase(TestCase):
         self.assertTrue(created.market_active)
         self.assertTrue(created.prices_active)
 
+    def test_adding_a_station_finds_its_region(self):
+        """A region is what its orders, contracts and prices are read by."""
+        station = EveLocation.objects.create(
+            location_id=60015176,
+            location_name="Assah VI",
+            short_name="Assah",
+            solar_system_id=30000001,
+            solar_system_name="Assah",
+            is_structure=False,
+        )
+        manager = self._manager()
+        response = self._call("post", "", manager, {"location_id": 60015176})
+        self.assertEqual(response.status_code, 400)
+        station.refresh_from_db()
+        self.assertFalse(station.market_active)
+
+        region = EveRegion.objects.create(id=10000001, name="Derelik")
+        constellation = EveConstellation.objects.create(
+            id=20000001, name="San Matar", eve_region=region
+        )
+        EveSolarSystem.objects.create(
+            id=30000001,
+            name="Assah",
+            eve_constellation=constellation,
+            security_status=0.6,
+        )
+        response = self._call("post", "", manager, {"location_id": 60015176})
+        self.assertEqual(response.status_code, 200)
+        station.refresh_from_db()
+        self.assertEqual(station.region_id, 10000001)
+        self.assertTrue(station.market_active)
+
     def test_remove_hub_keeps_location(self):
         response = self._call("delete", "/1234", self._manager())
         self.assertEqual(response.status_code, 200)
@@ -142,6 +176,58 @@ class HubEditorTestCase(TestCase):
         removed = self._call("delete", "/1234/expectations/items/34", manager)
         self.assertEqual(removed.status_code, 200)
         self.assertEqual(EveMarketItemExpectation.objects.count(), 0)
+
+    def test_item_amount_is_set_changed_and_kept(self):
+        manager = self._manager()
+        ensure_type(
+            type_id=34,
+            name="Tritanium",
+            group_id=18,
+            group_name="Mineral",
+            category_id=4,
+            category_name="Material",
+        )
+        path = "/1234/expectations/items"
+        for body, quantity in (
+            ({"quantity": 30_000}, 30_000),
+            ({}, 30_000),
+            ({"quantity": 500}, 500),
+        ):
+            response = self._call(
+                "post", path, manager, {"type_id": 34, **body}
+            )
+            self.assertEqual(response.json()["quantity"], quantity)
+        for wrong in (0, -1):
+            response = self._call(
+                "post", path, manager, {"type_id": 34, "quantity": wrong}
+            )
+            self.assertEqual(response.status_code, 422)
+        row = EveMarketItemExpectation.objects.get()
+        self.assertEqual(row.quantity, 500)
+        # Added, then changed once: sending no amount logs nothing.
+        self.assertEqual(AuditEntry.objects.count(), 2)
+
+    def test_contract_amount_is_set_changed_and_kept(self):
+        manager = self._manager()
+        fit = EveFitting.objects.create(
+            name="[NVY-5] Atron",
+            ship_id=1,
+            description="t",
+            eft_format="[Atron, [NVY-5] Atron]",
+        )
+        path = f"/1234/expectations/contracts/{fit.pk}"
+        for body, quantity in (
+            ({"tracked": True}, 1),
+            ({"tracked": True, "quantity": 45}, 45),
+            ({"tracked": True}, 45),
+            ({"tracked": False}, None),
+        ):
+            response = self._call("put", path, manager, body)
+            self.assertEqual(response.json()["quantity"], quantity)
+        self.assertEqual(AuditEntry.objects.count(), 3)
+        self._call("put", path, manager, {"tracked": True, "quantity": 5})
+        rows = self._call("get", "/1234/expectations", manager).json()
+        self.assertEqual(rows["contracts"][0]["quantity"], 5)
 
     def test_from_doctrine_tracks_each_fitting_once(self):
         manager = self._manager()

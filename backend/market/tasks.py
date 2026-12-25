@@ -38,7 +38,7 @@ from market.helpers.attributed_orders import (
     sync_corporation_orders,
 )
 from market.helpers.order_book_sync import (
-    sync_structure_order_book_for_location,
+    sync_order_book_for_location,
 )
 from market.models import (
     EveMarketContract,
@@ -262,7 +262,7 @@ def spawn_structure_sell_orders_pages(
 ) -> None:
     """
     Legacy page-fanout helper (kept for compatibility). Prefer
-    sync_structure_order_book_for_location via fetch_structure_sell_orders.
+    sync_order_book_for_location via fetch_structure_sell_orders.
     """
     header = group(
         process_structure_sell_orders_page_task.s(
@@ -276,26 +276,25 @@ def spawn_structure_sell_orders_pages(
 @app.task()
 def fetch_structure_sell_orders():
     """
-    Fetch structure market sell orders for all market-active locations.
+    Fetch market sell orders for all market-active locations.
 
     Per location: atomic order-book sync (infer sales + replace snapshot),
     then record a sell-order health snapshot from local DB.
-    Requires a character with esi-markets.structure_markets.v1 and docking
-    access to each structure.
+    A structure needs a character with esi-markets.structure_markets.v1 and
+    docking access; without one only the stations are read.
     """
     logger.info("Starting fetch_structure_sell_orders")
 
     character_id = get_character_with_structure_markets_scope()
     if not character_id:
         logger.warning(
-            "No character with structure market scope, skipping structure sell orders"
+            "No character with structure market scope, skipping the structures"
         )
-        return
-
-    logger.info(
-        "Using character_id=%s for structure market orders",
-        character_id,
-    )
+    else:
+        logger.info(
+            "Using character_id=%s for structure market orders",
+            character_id,
+        )
 
     locations_list = list(EveLocation.objects.filter(market_active=True))
     if not locations_list:
@@ -313,7 +312,7 @@ def fetch_structure_sell_orders():
 
     for location in locations_list:
         try:
-            result = sync_structure_order_book_for_location(
+            result = sync_order_book_for_location(
                 character_id, location.location_id
             )
         except Exception as e:

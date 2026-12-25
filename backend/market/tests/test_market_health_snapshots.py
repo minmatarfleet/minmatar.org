@@ -266,7 +266,7 @@ class MarketHealthSnapshotTestCase(TestCase):
         self.assertIsNotNone(items_task_mock)
 
     @patch("market.tasks.record_sell_order_health_snapshot_task")
-    @patch("market.tasks.sync_structure_order_book_for_location")
+    @patch("market.tasks.sync_order_book_for_location")
     @patch("market.tasks.get_character_with_structure_markets_scope")
     def test_order_sync_schedules_snapshot_after_location(
         self, scope_mock, sync_mock, snapshot_task_mock

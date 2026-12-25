@@ -2,10 +2,10 @@
 
 from ninja import Router, Schema
 
+from authentication import AuthLenient
 from market.helpers.seeding.markets import (
     MARKET_HOME,
     MarketKey,
-    as_shown,
     seeding_location_or_404,
 )
 from market.helpers.seeding.report import seeding_report
@@ -43,8 +43,8 @@ class SeedingReportResponse(Schema):
 @router.get(
     "/seeding/report",
     description="What sold on sell orders in the last 30 full days.",
+    auth=AuthLenient(),
     response=SeedingReportResponse,
 )
 def get_seeding_report(request, market: MarketKey = MARKET_HOME):
-    payload = seeding_report(seeding_location_or_404(market))
-    return as_shown(market, payload)
+    return seeding_report(seeding_location_or_404(market, request.user))

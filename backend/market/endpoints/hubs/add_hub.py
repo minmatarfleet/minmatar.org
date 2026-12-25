@@ -1,6 +1,7 @@
 """add_hub"""
 
 from django.db import transaction
+from eveuniverse.models import EveSolarSystem
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -29,6 +30,14 @@ ROUTE_SPEC = {
 }
 
 
+def _region_of(solar_system_id: int) -> int | None:
+    return (
+        EveSolarSystem.objects.filter(id=solar_system_id)
+        .values_list("eve_constellation__eve_region_id", flat=True)
+        .first()
+    )
+
+
 def add_hub(request, payload: HubCreateRequest):
     if not allowed(request):
         return forbidden()
@@ -53,6 +62,16 @@ def add_hub(request, payload: HubCreateRequest):
             solar_system_name=payload.solar_system_name,
             region_id=payload.region_id,
             is_structure=payload.is_structure,
+        )
+    # Contracts, prices and a station's orders are all read by region.
+    location.region_id = (
+        location.region_id
+        or payload.region_id
+        or _region_of(location.solar_system_id)
+    )
+    if not location.region_id and not location.is_structure:
+        return 400, ErrorResponse.new(
+            "We don't know this station's region, so we can't read its orders"
         )
     location.market_active = True
     location.prices_active = True

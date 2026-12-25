@@ -4,6 +4,7 @@ from typing import Literal
 
 from ninja import Router, Schema
 
+from authentication import AuthLenient
 from market.helpers.seeding.markets import seeding_markets
 
 router = Router(tags=["Market"])
@@ -11,7 +12,7 @@ router = Router(tags=["Market"])
 
 class SeedingMarket(Schema):
     key: Literal["home", "staging"]
-    # Empty for a deployment staging, which isn't named in public.
+    # The system: "Amamake".
     name: str
     tracked: bool
 
@@ -19,9 +20,11 @@ class SeedingMarket(Schema):
 @router.get(
     "/seeding/markets",
     description=(
-        "The markets to seed: home, and the staging while we are deployed."
+        "The markets to seed: home, and the deployment while there is one, "
+        "for a pilot who may know where it is."
     ),
+    auth=AuthLenient(),
     response=list[SeedingMarket],
 )
 def get_seeding_markets(request):
-    return seeding_markets()
+    return seeding_markets(request.user)

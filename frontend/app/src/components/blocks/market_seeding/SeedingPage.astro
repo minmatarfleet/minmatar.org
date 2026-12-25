@@ -10,6 +10,7 @@
 import type { SeedingMarket } from '@dtypes/api.minmatar.org'
 import { can, get_gates } from '@helpers/gates'
 import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_seeding_markets } from '@helpers/api.minmatar.org/seeding'
@@ -45,10 +46,11 @@ interface Props {
 }
 
 const { tab } = Astro.props
+const { auth_token } = get_request_user(Astro)
 const params = read_seeding_params(Astro.url.searchParams)
 
 const [loaded_markets, can_manage] = await Promise.all([
-    get_seeding_markets().catch((): SeedingMarket[] => HOME_ONLY),
+    get_seeding_markets(auth_token).catch((): SeedingMarket[] => HOME_ONLY),
     get_gates(Astro).then((gates) => can(gates, 'market.manage')).catch(() => false),
 ])
 const markets = loaded_markets.length ? loaded_markets : HOME_ONLY
@@ -121,11 +123,11 @@ const x_data = `{
                 <div slot="toolbar" class="[ seeding-switches ]">
                     {markets.length > 1 &&
                         <ChipGroup variant="segmented" role="navigation" aria_label={t('seeding.market_label')}>
-                            {markets.map(({ key, name }) => (
+                            {markets.map(({ key, name, tracked }) => (
                                 <FilterChip
                                     href={seeding_url(translatePath(SEEDING_PATHS[tab]), { market: key, view: params.view })}
                                     active={key === market.key}
-                                >{key === 'staging' ? t('seeding.staging') : name}</FilterChip>
+                                >{market_name(t, { key, name, tracked })}</FilterChip>
                             ))}
                         </ChipGroup>
                     }

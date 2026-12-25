@@ -23,6 +23,7 @@ ESI enforces two limits independently (`backend/eveonline/esi_budget.py`):
 | `corp-project` | 600 | 300 |
 | `fleet` | 1,800 | 900 |
 | `killmail` | 3,600 | 1,800 |
+| `market-order` (a region's public orders) | 12,000 | 6,000 |
 | `universe-names` | no bucket | error limit only |
 | `universe` | no bucket | error limit only |
 | character market orders (`/orders/`, `/orders/history/`) | no bucket | error limit only |
@@ -50,6 +51,7 @@ Rules:
 - **Build planner profit** (`backend/industry/helpers/build_profit.py`, [build-profit.md](../industry/build-profit.md)) makes no outside call: it plans from stored rows only (`stored_data()`), so a page view never waits on ESI or the SDE host.
 - **Affiliations** (`backend/intel/standings/`, [affiliations.md](../intel/affiliations.md)): `/universe/ids/` and `/universe/names/` in the web request, because the pilot is waiting for the name they typed. One call for a search whose full name we don't already know, for a group with no stored name, and for each new pilot or main alliance in a form. An answer that names nothing is a 200, so typos don't spend the error limit. ESI being down leaves the search with the groups we know.
 - **Structure market order books** (`market.tasks.fetch_structure_sell_orders` every 15 minutes, and `fetch_market_location_prices` every 4 hours, through `EsiClient.get_structure_market_orders_pages`): one call per page of each market-active structure's book, no bucket, error limit only. A page that gets a 502/503/504 or times out before any response is retried at most twice more (waits 2s and 5s), so a structure of P pages costs at most 2P+1 errors a run instead of 1; during a full ESI outage that is 3 errors per structure, a few seconds apart. Each 5xx is reported to `esi_budget`, and no retry is made while it is paused or below its floor, or 300s after the walk started, so the retries stay inside the sync's 600s lock. In Dec 2026 one structure is market-active (Amamake, about 10,600 orders, about 11 pages): at most 23 errors a run, and a walk past its 300s window stops at the next failed page, so a run ends within about 6 minutes, inside the 15-minute schedule. Each structure added gets its own 300s window, so recheck this past two or three structures.
+- **Station market order books** (the same task, for a market-active NPC station such as a deployment's, through `get_region_market_orders_pages`): a station has no book of its own, so each run reads every page of its region's public orders. The `market-order` group allows 12,000 tokens per 15 minutes. Derelik (Assah) is 19 pages, so 19 calls and 38 tokens a run; the 4-hourly price task reads the same pages, so 76 at most in one window. At about 0.85 seconds a page, a run takes about 16 seconds. Its region's public contracts are read too: 1 page an hour for Derelik (Dec 2026). The run is skipped while `esi_budget` holds the group. The Forge would be about 400 pages, 800 tokens. The walk stops at the first page that fails and keeps the last book, so an outage costs one error a run.
 
 ## Discord
 

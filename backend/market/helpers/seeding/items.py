@@ -1,5 +1,5 @@
-"""Items on sell orders: every item our fits use, with what sold and what
-to bring."""
+"""Items on sell orders: every item our fits use or we ask for, with what
+sold and what to bring."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from market.helpers.restock import (
     weekly_sales,
 )
 from market.helpers.seeding import advice
-from market.models import EveMarketInferredSale
+from market.models import EveMarketInferredSale, EveMarketItemExpectation
 from market.models.inferred_sale import EveMarketOrderBookSync
 from market.models.item import EveMarketItemOrder
 
@@ -44,7 +44,7 @@ COMPUTE_LOCK_SECONDS = 60
 PRICE_LEVELS = 4
 
 ITEMS = CachedRollup(
-    key="market:seeding_items:v1:{location_id}",
+    key="market:seeding_items:v2:{location_id}",
     ttl=CACHE_SECONDS,
     lock_key="market:seeding_items:computing:{location_id}",
     lock_ttl=COMPUTE_LOCK_SECONDS,
@@ -68,6 +68,15 @@ def _sold_30d(
     }
 
 
+def _wanted(location: EveLocation, type_ids: list[int]) -> dict[int, int]:
+    """Units we want on sale here, by type."""
+    return dict(
+        EveMarketItemExpectation.objects.filter(
+            location=location, item_id__in=type_ids, quantity__gt=0
+        ).values_list("item_id", "quantity")
+    )
+
+
 def build_item_rows(
     location: EveLocation,
     types: list[EveType],
@@ -83,6 +92,7 @@ def build_item_rows(
         type_ids, days=VOLUME_DAYS_30
     )
     classified = classify_items(type_ids)
+    wanted_units = _wanted(location, type_ids)
 
     rows = []
     for eve_type in types:
@@ -95,6 +105,7 @@ def build_item_rows(
         bring = advice.amount_to_bring(units)
         days_left = advice.days_of_supply(listed, units)
         chance = advice.item_chance(weeks, listed, bring)
+        wanted = wanted_units.get(type_id)
         sell_at = advice.sell_price(cheapest, jita_price)
         item = classified.get(type_id)
         fits = (fits_by_type or {}).get(type_id, {})
@@ -118,8 +129,11 @@ def build_item_rows(
                 "chance": chance,
                 "sell_at": sell_at,
                 "loses_isk": advice.loses_isk(sell_at, jita_price),
-                # What Basic lists: running out, priced, and likely to sell.
-                "to_bring": (
+                "wanted": wanted,
+                # What Basic lists: short of the amount we want, or running
+                # out, priced, and likely to sell.
+                "to_bring": (wanted is not None and listed < wanted)
+                or (
                     days_left is not None
                     and days_left < advice.RUNNING_LOW_DAYS
                     and jita_price is not None
@@ -152,13 +166,22 @@ def _synced_at(location: EveLocation) -> str | None:
 
 def build_seeding_items(location: EveLocation) -> dict:
     types, fits_by_name = items_on_fits(location)
+    fits_by_type = {
+        types[name].id: fits for name, fits in fits_by_name.items()
+    }
+    # And the items asked for by themselves, on a fit or not.
+    by_id = {eve_type.id: eve_type for eve_type in types.values()}
+    for row in EveMarketItemExpectation.objects.filter(
+        location=location, quantity__gt=0
+    ).select_related("item"):
+        by_id.setdefault(row.item_id, row.item)
     return {
         "location_name": location.solar_system_name,
         "synced_at": _synced_at(location),
         "items": build_item_rows(
             location,
-            list(types.values()),
-            {types[name].id: fits for name, fits in fits_by_name.items()},
+            list(by_id.values()),
+            fits_by_type,
         ),
     }
 
