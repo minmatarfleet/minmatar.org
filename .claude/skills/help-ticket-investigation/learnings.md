@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-25 — Hourly triage: download every fit for pyfa
+
+**Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
+**Verdict:** feature request (issue)
+**Discord:** one reply with the issue link and how to copy a fit into pyfa today, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot asked for one XML file holding every site fit, to import into pyfa. The site only copies one fit at a time as EFT text; no endpoint or page exports a set. Filed as #3984. Production data was not needed.
+**Durable rule:** a request to get site fits into another tool is an export request: say that EFT copy works now, and file only the bulk part.
+**Skill update:** added the bulk fit export row.
+
 ## 2026-12-24 — Hourly triage: sort Mumble pilots by ship
 
 **Category:** pulse.technology (a follow-up on an answered ticket; tickets already answered or handled by a person skipped)
