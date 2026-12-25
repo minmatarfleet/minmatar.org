@@ -31,7 +31,7 @@ CACHE_SECONDS = 5 * 60
 COMPUTE_LOCK_SECONDS = 60
 
 FITS = CachedRollup(
-    key="market:seeding_fits:v1:{location_id}",
+    key="market:seeding_fits:v2:{location_id}",
     ttl=CACHE_SECONDS,
     lock_key="market:seeding_fits:computing:{location_id}",
     lock_ttl=COMPUTE_LOCK_SECONDS,
@@ -133,16 +133,17 @@ def _fit_row(fitting, *, wanted, prices_up, sales, jita_cost) -> dict:
         "bring": advice.amount_to_bring(len(sold_30d)),
         "chance": advice.fit_chance(sold_90d),
         "sell_at": sell_at,
-        "missing": wanted and not prices_up,
+        "wanted": wanted,
+        "missing": wanted is not None and len(prices_up) < wanted,
     }
 
 
 def build_seeding_fits(location: EveLocation) -> dict:
     """Every fit we want on contract, have up, or sold this year."""
-    wanted = set(
+    wanted = dict(
         EveMarketContractExpectation.objects.filter(
             location=location, quantity__gt=0
-        ).values_list("fitting_id", flat=True)
+        ).values_list("fitting_id", "quantity")
     )
     prices_up = defaultdict(list)
     for fitting_id, price in on_contract(location).values_list(
@@ -152,7 +153,9 @@ def build_seeding_fits(location: EveLocation) -> dict:
     sales = _finished_sales(location)
 
     fittings = list(
-        EveFitting.objects.filter(id__in=wanted | set(prices_up) | set(sales))
+        EveFitting.objects.filter(
+            id__in=set(wanted) | set(prices_up) | set(sales)
+        )
     )
     parts = fitting_type_quantities_bulk(fittings)
     type_ids = {type_id for types in parts.values() for type_id in types}
@@ -165,7 +168,7 @@ def build_seeding_fits(location: EveLocation) -> dict:
         contents = parts.get(fitting.id, {})
         row = _fit_row(
             fitting,
-            wanted=fitting.id in wanted,
+            wanted=wanted.get(fitting.id),
             prices_up=prices_up.get(fitting.id, []),
             sales=sales.get(fitting.id, []),
             jita_cost=_jita_cost(contents, jita),

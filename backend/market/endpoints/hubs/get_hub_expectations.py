@@ -63,6 +63,7 @@ def get_hub_expectations(request, location_id: int):
             fitting_id=row["fitting_id"],
             fitting_name=row["fitting_name"],
             tracked=row["quantity"] is not None,
+            quantity=row["quantity"],
             ship_id=row.get("ship_id"),
         )
         for row in build_fitting_expectation_rows(location)
@@ -72,6 +73,7 @@ def get_hub_expectations(request, location_id: int):
             fitting_id=row["fitting_id"],
             fitting_name=row["fitting_name"],
             tracked=row["quantity"] is not None,
+            quantity=row["quantity"],
             current=row["current"],
             ship_id=row.get("ship_id"),
             doctrine_ids=row.get("doctrine_ids", []),
@@ -83,6 +85,7 @@ def get_hub_expectations(request, location_id: int):
             fitting_id=e.fitting_id,
             fitting_name=e.fitting.name,
             tracked=True,
+            quantity=e.quantity,
             ship_id=e.fitting.ship_id,
         )
         for e in _tracked_but_not_offered(
@@ -107,13 +110,16 @@ def get_hub_expectations(request, location_id: int):
             fitting_id=e.fitting_id,
             fitting_name=e.fitting.name,
             tracked=True,
+            quantity=e.quantity,
             current=on_contract.get(e.fitting_id, 0),
             ship_id=e.fitting.ship_id,
         )
         for e in extra_contracts
     ]
     items = [
-        ItemExpectationRow(type_id=e.item_id, name=e.item.name)
+        ItemExpectationRow(
+            type_id=e.item_id, name=e.item.name, quantity=e.quantity
+        )
         for e in EveMarketItemExpectation.objects.filter(location=location)
         .select_related("item")
         .order_by("item__name")

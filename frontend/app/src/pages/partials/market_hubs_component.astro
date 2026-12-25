@@ -4,7 +4,7 @@
  *
  * part=sync    POST: the order-book sync switch; answers with the summary only
  * part=stock   GET: the "Keep in stock" body for one doctrine;
- *              POST: a switch flip, a tile removed or an item added, then the body again
+ *              POST: a switch flip, an amount, a tile removed or an item added, then the body again
  * part=add     POST: add a hub picked by name, then load its page
  * part=remove  POST: take the hub off the market, then load the hubs page
  */
@@ -26,10 +26,12 @@ import {
     set_market_expectation_tracked,
 } from '@helpers/api.minmatar.org/market_hubs'
 import { get_item_icon } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
 import { hub_stock_summary } from '@helpers/market_hub_settings'
 
 import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -49,6 +51,13 @@ const form = is_post ? await Astro.request.formData() : null
 const field = (name: string) => String(form?.get(name) ?? params.get(name) ?? '').trim()
 const number_field = (name: string) => parseInt(field(name)) || 0
 const location_id = number_field('location_id')
+/** "30,000" as 30000. Anything else is refused, so a typo doesn't change the amount. */
+const amount_field = () => {
+    const amount = Number(field('quantity').replace(/[\s,.]/g, ''))
+    if (!Number.isInteger(amount) || amount < 1)
+        throw new Error(t('admin_hubs.amount_invalid'))
+    return amount
+}
 
 const PAGE_URL = translatePath('/market/ops/hubs/')
 const part_url = (name: string, values: Record<string, string> = {}) =>
@@ -110,6 +119,12 @@ if (part === 'stock' && is_post) {
                     form?.has('tracked') ?? false,
                 )
                 break
+            case 'contract_amount':
+                await set_market_expectation_tracked(auth_token, location_id, 'contracts', number_field('fitting_id'), true, amount_field())
+                break
+            case 'item_amount':
+                await add_market_item_expectation(auth_token, location_id, number_field('type_id'), amount_field())
+                break
             case 'all_contracts':
                 await set_expectations_from_doctrine(auth_token, location_id, number_field('doctrine_id'))
                 break
@@ -159,6 +174,13 @@ const untracked_fittings = fittings.filter((row) => !row.tracked)
 
 const stock_summary = hub_stock_summary(t, contracts.filter((row) => row.tracked).length, tracked_fittings.length, items.length)
 
+const is_short = (row: StockRow) => row.tracked && (row.current ?? 0) < (row.quantity ?? 1)
+/** "30 on contract", or "30 of 45 on contract" when more than one is wanted. */
+const on_contract_text = (row: StockRow) =>
+    t((row.quantity ?? 1) > 1 ? 'admin_hubs.on_contract_of' : 'admin_hubs.on_contract_count')
+        .replace('~COUNT', String(row.current ?? 0))
+        .replace('~WANTED', String(row.quantity ?? 1))
+
 const STOCK_URL = part_url('stock')
 const swap_body = { 'hx-target': `#${STOCK_ID}`, 'hx-swap': 'outerHTML' }
 const doctrine_vals = (values: Record<string, string | number>) =>
@@ -167,6 +189,7 @@ const doctrine_vals = (values: Record<string, string | number>) =>
 const COLUMNS = [
     { label: t('admin_hubs.fitting') },
     { label: t('admin_hubs.on_contract'), align: 'num' as const, phone: false },
+    { label: t('admin_hubs.amount'), align: 'num' as const },
     { label: t('admin_hubs.keep_stocked'), align: 'num' as const },
 ]
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -216,14 +239,31 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             {row.ship_id && <img src={get_item_icon(row.ship_id)} alt="" width="40" height="40" loading="lazy" />}
                                             <span class="[ manage-who__text ]">
                                                 <span class="[ manage-who__name ]">{row.fitting_name}</span>
-                                                <span class:list={['[ manage-who__sub hub-stock__phone ]', { 'manage-warn': row.tracked && (row.current ?? 0) === 0 }]}>
-                                                    {row.tracked ? t('admin_hubs.on_contract_count').replace('~COUNT', String(row.current ?? 0)) : t('admin_hubs.not_tracked')}
+                                                <span class:list={['[ manage-who__sub hub-stock__phone ]', { 'manage-warn': is_short(row) }]}>
+                                                    {row.tracked ? on_contract_text(row) : t('admin_hubs.not_tracked')}
                                                 </span>
                                             </span>
                                         </span>
                                     </td>
-                                    <td class:list={['num is-wide', { 'manage-warn': row.tracked && (row.current ?? 0) === 0 }]}>
+                                    <td class:list={['num is-wide', { 'manage-warn': is_short(row) }]}>
                                         {row.tracked ? (row.current ?? 0) : t('admin_hubs.not_tracked')}
+                                    </td>
+                                    <td class="num">
+                                        {row.tracked &&
+                                            <Input
+                                                name="quantity"
+                                                size="sm"
+                                                width="4.5rem"
+                                                inputmode="numeric"
+                                                class="[ hub-amount ]"
+                                                value={number_thousand_separator(row.quantity ?? 1)}
+                                                aria-label={t('admin_hubs.amount_name').replace('~NAME', row.fitting_name)}
+                                                hx-post={STOCK_URL}
+                                                hx-trigger="change"
+                                                hx-vals={doctrine_vals({ action: 'contract_amount', fitting_id: row.fitting_id })}
+                                                {...swap_body}
+                                            />
+                                        }
                                     </td>
                                     <td class="num">
                                         <ManageSwitch
@@ -326,6 +366,19 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             <span class="[ manage-tile hub-tile ]">
                                 <img src={get_item_icon(item.type_id)} alt="" width="32" height="32" loading="lazy" />
                                 <span class="[ hub-tile__name ]">{item.name}</span>
+                                <Input
+                                    name="quantity"
+                                    size="sm"
+                                    width="6rem"
+                                    inputmode="numeric"
+                                    class="[ hub-amount ]"
+                                    value={number_thousand_separator(item.quantity)}
+                                    aria-label={t('admin_hubs.amount_name').replace('~NAME', item.name)}
+                                    hx-post={STOCK_URL}
+                                    hx-trigger="change"
+                                    hx-vals={doctrine_vals({ action: 'item_amount', type_id: item.type_id })}
+                                    {...swap_body}
+                                />
                                 <StylessButton
                                     type="button"
                                     class="[ hub-tile__remove ]"
@@ -377,6 +430,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         .hub-stock__phone {
             display: block;
         }
+
+        /* The amount leaves little room, so a long name wraps instead of being cut off. */
+        .hub-stock .manage-who__name {
+            white-space: normal;
+        }
     }
 
     /* Fitting names are long: wider tiles than the 14rem default keep them to a line or two. */
@@ -384,9 +442,16 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
     }
 
+    .hub-stock :global(input.hub-amount) {
+        padding-inline: var(--space-2xs);
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+
     .hub-tile__name {
-        flex: 1 1 auto;
+        flex: 1 1 0;
         min-width: 0;
+        font-size: var(--step--1);
     }
 
     .hub-tile__remove {

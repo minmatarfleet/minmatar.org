@@ -12,6 +12,7 @@ const item = (type_id: number, item_name: string, facts: Partial<SeedingItem> = 
     days_left: 0,
     overpriced: false,
     loses_isk: false,
+    wanted: null,
     to_bring: true,
     ...facts,
 })
@@ -34,6 +35,7 @@ const fit = (fitting_id: number, fitting_name: string, ship_id: number, facts: P
     sold_30d: 0,
     listed: 0,
     days_left: 0,
+    wanted: 1,
     missing: true,
     ...facts,
 })

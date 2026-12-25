@@ -31599,6 +31599,17 @@
             "title": "Fitting Name",
             "type": "string"
           },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
           "ship_id": {
             "anyOf": [
               {
@@ -43316,6 +43327,19 @@
       },
       "ItemExpectationRequest": {
         "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 100000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -43332,6 +43356,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "title": "Quantity",
+            "type": "integer"
           },
           "type_id": {
             "title": "Type Id",
@@ -73309,6 +73338,17 @@
           "sold_30d": {
             "title": "Sold 30D",
             "type": "integer"
+          },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
           }
         },
         "required": [
@@ -73391,6 +73431,10 @@
             "title": "Listed",
             "type": "integer"
           },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
           "markup_30d": {
             "anyOf": [
               {
@@ -73450,6 +73494,17 @@
               }
             ],
             "title": "Usual Price"
+          },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
           }
         },
         "required": [
@@ -73461,6 +73516,7 @@
           "sold_30d",
           "listed",
           "missing",
+          "location_name",
           "sold_7d",
           "sold_90d",
           "sold_365d",
@@ -73585,6 +73641,17 @@
           "type_id": {
             "title": "Type Id",
             "type": "integer"
+          },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
           }
         },
         "required": [
@@ -73661,6 +73728,10 @@
             "title": "Listed",
             "type": "integer"
           },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
           "loses_isk": {
             "title": "Loses Isk",
             "type": "boolean"
@@ -73722,6 +73793,17 @@
             "title": "Used On",
             "type": "array"
           },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
+          },
           "weeks": {
             "items": {
               "type": "integer"
@@ -73740,6 +73822,7 @@
           "overpriced",
           "loses_isk",
           "to_bring",
+          "location_name",
           "sold_3d",
           "sold_7d",
           "sold_30d",
@@ -81840,6 +81923,19 @@
       },
       "TrackedRequest": {
         "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 100000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
           "tracked": {
             "title": "Tracked",
             "type": "boolean"
@@ -133485,7 +133581,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Track or untrack a doctrine fitting's contracts at a hub",
+        "summary": "Track or untrack a doctrine fitting's contracts at a hub, and how many to keep",
         "tags": [
           "Market",
           "Market"
@@ -133698,7 +133794,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Track an item on sell orders at a hub",
+        "summary": "Track an item on sell orders at a hub, and how many to keep",
         "tags": [
           "Market",
           "Market"
@@ -134215,6 +134311,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Fits",
         "tags": [
           "Market",
@@ -134263,6 +134364,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Fit",
         "tags": [
           "Market",
@@ -134318,6 +134424,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Items",
         "tags": [
           "Market",
@@ -134366,6 +134477,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Item",
         "tags": [
           "Market",
@@ -134375,7 +134491,7 @@
     },
     "/api/market/seeding/markets": {
       "get": {
-        "description": "The markets to seed: home, and the staging while we are deployed.",
+        "description": "The markets to seed: home, and the deployment while there is one, for a pilot who may know where it is.",
         "operationId": "market_endpoints_seeding_get_markets_get_seeding_markets",
         "parameters": [],
         "responses": {
@@ -134394,6 +134510,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Markets",
         "tags": [
           "Market",
@@ -134629,6 +134750,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Report",
         "tags": [
           "Market",

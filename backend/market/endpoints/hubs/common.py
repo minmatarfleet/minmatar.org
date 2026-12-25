@@ -5,7 +5,7 @@ from app.errors import ErrorResponse
 from eveonline.models import EveLocation
 from fittings.models import EveFitting
 from groups.helpers.feature_access import can_use_feature
-from manage_hub.changes import added, removed
+from manage_hub.changes import added, removed, saving
 from market.endpoints.hubs.schemas import FittingExpectationRow, HubResponse
 from market.models import (
     EveMarketContractExpectation,
@@ -45,8 +45,17 @@ def hub_response(location: EveLocation) -> HubResponse:
     )
 
 
+def set_amount(user, row, quantity: int | None, summary: str) -> None:
+    """Change how many of a tracked row to keep; None leaves it as it is."""
+    if quantity is None or quantity == row.quantity:
+        return
+    with saving(user, row, summary):
+        row.quantity = quantity
+        row.save(update_fields=["quantity"])
+
+
 def set_fitting_tracked(
-    request, location_id, fitting_id, tracked, model, label
+    request, location_id, fitting_id, tracked, model, label, quantity=None
 ):
     if not allowed(request):
         return forbidden()
@@ -60,17 +69,32 @@ def set_fitting_tracked(
         f"{label} {'tracked' if tracked else 'untracked'}: "
         f"{fitting.name} at {location.location_name}"
     )
+    kept = None
     with transaction.atomic():
         rows = model.objects.filter(location=location, fitting=fitting)
         if not tracked:
             for row in rows:
                 removed(request.user, row, summary)
                 row.delete()
-        elif not rows.update(quantity=1):
+        elif rows:
+            for row in rows:
+                set_amount(
+                    request.user,
+                    row,
+                    quantity,
+                    f"{label} changed to {quantity}: "
+                    f"{fitting.name} at {location.location_name}",
+                )
+            kept = rows[0].quantity
+        else:
             row = model.objects.create(
-                location=location, fitting=fitting, quantity=1
+                location=location, fitting=fitting, quantity=quantity or 1
             )
             added(request.user, row, summary)
+            kept = row.quantity
     return 200, FittingExpectationRow(
-        fitting_id=fitting.pk, fitting_name=fitting.name, tracked=tracked
+        fitting_id=fitting.pk,
+        fitting_name=fitting.name,
+        tracked=tracked,
+        quantity=kept,
     )

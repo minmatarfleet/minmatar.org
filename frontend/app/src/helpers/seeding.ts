@@ -181,6 +181,8 @@ export interface SeedingRow {
     isk:        number
     markup:     number | null
     listed:     number
+    /** How many we want here, when that is more than just having some. */
+    wanted:     number | null
     days_left:  number | null
     /** What the stock filters look for. */
     states:     string[]
@@ -198,6 +200,9 @@ export const FIT_STATES = ['on_contract', 'missing'] as const
 export const ITEM_TYPES = ['hull', 'high_slot', 'medium_slot', 'low_slot', 'consumable', 'drone', 'rig', 'other'] as const
 export const ITEM_TECH = ['t1', 't2', 'faction', 'deadspace', 'other'] as const
 
+/** Home only asks for one of each fit, which "Missing" already says. */
+const amount_wanted = (wanted: number | null | undefined): number | null => (wanted && wanted > 1 ? wanted : null)
+
 export function item_row(item: SeedingItem): SeedingRow {
     const days = item.days_left ?? null
     const states = [
@@ -212,6 +217,7 @@ export function item_row(item: SeedingItem): SeedingRow {
         isk: item.isk_30d,
         markup: item.markup_30d ?? null,
         listed: item.listed,
+        wanted: amount_wanted(item.wanted),
         days_left: days,
         states,
         type: item.item_type,
@@ -229,11 +235,13 @@ export function fit_row(fit: SeedingFit): SeedingRow {
         isk: fit.isk_30d,
         markup: fit.markup_30d ?? null,
         listed: fit.listed,
+        wanted: amount_wanted(fit.wanted),
         days_left: fit.days_left ?? null,
         states: [fit.listed > 0 && 'on_contract', fit.missing && 'missing'].filter((state) => state !== false),
         type: '',
         groups: fit.doctrines,
-        folded: fit.sold_30d === 0,
+        // An amount someone set is wanted whether or not it sells.
+        folded: fit.sold_30d === 0 && amount_wanted(fit.wanted) === null,
         on_the_way: null,
     }
 }
@@ -266,6 +274,6 @@ export function rows_with_orders(rows: SeedingRow[], orders: SeedingOrder[], vie
 export const orders_for_tab = (orders: SeedingOrder[], tab: 'items' | 'fits'): SeedingOrder[] =>
     orders.filter((order) => order.is_mine || order.lines.some((line) => tab === 'fits' ? line.fitting_id : line.type_id))
 
-/** The name a sentence uses: "Amamake", or "staging". */
+/** The system a sentence names: "Amamake". */
 export const market_name = (t: Translate, market: SeedingMarket): string =>
-    market.key === 'staging' ? t('seeding.staging_inline') : market.name || t('seeding.home')
+    market.name || t(market.key === 'staging' ? 'seeding.deployment' : 'seeding.home')

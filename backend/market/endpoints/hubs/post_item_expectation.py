@@ -12,6 +12,7 @@ from market.models import (
 from market.endpoints.hubs.common import (
     allowed,
     forbidden,
+    set_amount,
 )
 from market.endpoints.hubs.schemas import (
     ItemExpectationRequest,
@@ -21,7 +22,7 @@ from market.endpoints.hubs.schemas import (
 PATH = "/hubs/{location_id}/expectations/items"
 METHOD = "post"
 ROUTE_SPEC = {
-    "summary": "Track an item on sell orders at a hub",
+    "summary": "Track an item on sell orders at a hub, and how many to keep",
     "auth": AuthBearer(),
     "response": {
         200: ItemExpectationRow,
@@ -41,8 +42,10 @@ def post_item_expectation(
     if location is None or eve_type is None:
         return 404, ErrorResponse.new("Hub or item not found")
     with transaction.atomic():
-        row, created = EveMarketItemExpectation.objects.update_or_create(
-            location=location, item=eve_type, defaults={"quantity": 1}
+        row, created = EveMarketItemExpectation.objects.get_or_create(
+            location=location,
+            item=eve_type,
+            defaults={"quantity": payload.quantity or 1},
         )
         if created:
             added(
@@ -51,4 +54,14 @@ def post_item_expectation(
                 f"Item expectation tracked: {eve_type.name} "
                 f"at {location.location_name}",
             )
-    return 200, ItemExpectationRow(type_id=eve_type.id, name=eve_type.name)
+        else:
+            set_amount(
+                request.user,
+                row,
+                payload.quantity,
+                f"Item expectation changed to {payload.quantity}: "
+                f"{eve_type.name} at {location.location_name}",
+            )
+    return 200, ItemExpectationRow(
+        type_id=eve_type.id, name=eve_type.name, quantity=row.quantity
+    )

@@ -143,6 +143,58 @@ class HubEditorTestCase(TestCase):
         self.assertEqual(removed.status_code, 200)
         self.assertEqual(EveMarketItemExpectation.objects.count(), 0)
 
+    def test_item_amount_is_set_changed_and_kept(self):
+        manager = self._manager()
+        ensure_type(
+            type_id=34,
+            name="Tritanium",
+            group_id=18,
+            group_name="Mineral",
+            category_id=4,
+            category_name="Material",
+        )
+        path = "/1234/expectations/items"
+        for body, quantity in (
+            ({"quantity": 30_000}, 30_000),
+            ({}, 30_000),
+            ({"quantity": 500}, 500),
+        ):
+            response = self._call(
+                "post", path, manager, {"type_id": 34, **body}
+            )
+            self.assertEqual(response.json()["quantity"], quantity)
+        for wrong in (0, -1):
+            response = self._call(
+                "post", path, manager, {"type_id": 34, "quantity": wrong}
+            )
+            self.assertEqual(response.status_code, 422)
+        row = EveMarketItemExpectation.objects.get()
+        self.assertEqual(row.quantity, 500)
+        # Added, then changed once: sending no amount logs nothing.
+        self.assertEqual(AuditEntry.objects.count(), 2)
+
+    def test_contract_amount_is_set_changed_and_kept(self):
+        manager = self._manager()
+        fit = EveFitting.objects.create(
+            name="[NVY-5] Atron",
+            ship_id=1,
+            description="t",
+            eft_format="[Atron, [NVY-5] Atron]",
+        )
+        path = f"/1234/expectations/contracts/{fit.pk}"
+        for body, quantity in (
+            ({"tracked": True}, 1),
+            ({"tracked": True, "quantity": 45}, 45),
+            ({"tracked": True}, 45),
+            ({"tracked": False}, None),
+        ):
+            response = self._call("put", path, manager, body)
+            self.assertEqual(response.json()["quantity"], quantity)
+        self.assertEqual(AuditEntry.objects.count(), 3)
+        self._call("put", path, manager, {"tracked": True, "quantity": 5})
+        rows = self._call("get", "/1234/expectations", manager).json()
+        self.assertEqual(rows["contracts"][0]["quantity"], 5)
+
     def test_from_doctrine_tracks_each_fitting_once(self):
         manager = self._manager()
         doctrine = EveDoctrine.objects.create(

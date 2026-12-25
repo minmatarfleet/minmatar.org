@@ -11928,7 +11928,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Track or untrack a doctrine fitting's contracts at a hub */
+        /** Track or untrack a doctrine fitting's contracts at a hub, and how many to keep */
         put: operations["market_endpoints_hubs_put_contract_expectation_put_contract_expectation"];
         post?: never;
         delete?: never;
@@ -11980,7 +11980,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Track an item on sell orders at a hub */
+        /** Track an item on sell orders at a hub, and how many to keep */
         post: operations["market_endpoints_hubs_post_item_expectation_post_item_expectation"];
         delete?: never;
         options?: never;
@@ -12214,7 +12214,7 @@ export interface paths {
         };
         /**
          * Get Seeding Markets
-         * @description The markets to seed: home, and the staging while we are deployed.
+         * @description The markets to seed: home, and the deployment while there is one, for a pilot who may know where it is.
          */
         get: operations["market_endpoints_seeding_get_markets_get_seeding_markets"];
         put?: never;
@@ -30483,6 +30483,8 @@ export interface components {
             fitting_id: number;
             /** Fitting Name */
             fitting_name: string;
+            /** Quantity */
+            quantity?: number | null;
             /** Ship Id */
             ship_id?: number | null;
             /** Tracked */
@@ -35050,6 +35052,8 @@ export interface components {
         };
         /** ItemExpectationRequest */
         ItemExpectationRequest: {
+            /** Quantity */
+            quantity?: number | null;
             /** Type Id */
             type_id: number;
         };
@@ -35057,6 +35061,11 @@ export interface components {
         ItemExpectationRow: {
             /** Name */
             name: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity?: number;
             /** Type Id */
             type_id: number;
         };
@@ -46923,6 +46932,8 @@ export interface components {
             ship_id: number;
             /** Sold 30D */
             sold_30d: number;
+            /** Wanted */
+            wanted?: number | null;
         };
         /** SeedingFitDetail */
         SeedingFitDetail: {
@@ -46947,6 +46958,8 @@ export interface components {
             jita_price?: number | null;
             /** Listed */
             listed: number;
+            /** Location Name */
+            location_name: string;
             /** Markup 30D */
             markup_30d?: number | null;
             /** Missing */
@@ -46967,6 +46980,8 @@ export interface components {
             sold_90d: number;
             /** Usual Price */
             usual_price?: number | null;
+            /** Wanted */
+            wanted?: number | null;
         };
         /** SeedingFitPart */
         SeedingFitPart: {
@@ -47010,6 +47025,8 @@ export interface components {
             to_bring: boolean;
             /** Type Id */
             type_id: number;
+            /** Wanted */
+            wanted?: number | null;
         };
         /** SeedingItemDetail */
         SeedingItemDetail: {
@@ -47032,6 +47049,8 @@ export interface components {
             jita_price?: number | null;
             /** Listed */
             listed: number;
+            /** Location Name */
+            location_name: string;
             /** Loses Isk */
             loses_isk: boolean;
             /** Markup 30D */
@@ -47056,6 +47075,8 @@ export interface components {
             type_id: number;
             /** Used On */
             used_on: components["schemas"]["SeedingUsedOn"][];
+            /** Wanted */
+            wanted?: number | null;
             /** Weeks */
             weeks: number[];
         };
@@ -50249,6 +50270,8 @@ export interface components {
         };
         /** TrackedRequest */
         TrackedRequest: {
+            /** Quantity */
+            quantity?: number | null;
             /** Tracked */
             tracked: boolean;
         };

@@ -793,7 +793,7 @@ def seed_market_restock(pilot: User):
     Eleven modules sell every week and run out within one: ten show, the last
     is folded. A twelfth is well stocked. Of the fits wanted on contract, one
     is up, two sold this month, and one didn't sell. The given pilot has a
-    seeding order on its way: an item and a fit.
+    seeding order on its way: an item and a fit. Assah is the deployment.
     """
     # pylint: disable=import-outside-toplevel
     from eveonline.models import EveLocation
@@ -802,6 +802,7 @@ def seed_market_restock(pilot: User):
         EveMarketContractExpectation,
         EveMarketFittingExpectation,
         EveMarketInferredSale,
+        EveMarketItemExpectation,
         EveMarketItemHistory,
         EveMarketItemOrder,
         EveMarketOrderBookSync,
@@ -810,7 +811,7 @@ def seed_market_restock(pilot: User):
     )
 
     now = timezone.now()
-    # As in production, one market: the site restocks that one.
+    # One home market: the site restocks that one.
     EveLocation.objects.update(market_active=False)
     location = EveLocation.objects.get(location_id=1035000000002)
     location.market_active = True
@@ -907,6 +908,42 @@ def seed_market_restock(pilot: User):
                         else None
                     ),
                 )
+
+    # Assah, the deployment only the alliance knows of: 2 of the 45 ships
+    # wanted are up, and a tenth of the charges.
+    deployment = EveLocation.objects.create(
+        location_id=60015176,
+        location_name="Assah VI - Paragon Fulfillment Center",
+        short_name="Assah",
+        solar_system_id=30000048,
+        solar_system_name="Assah",
+        region_id=10000001,
+        is_structure=False,
+        audience=EveLocation.AUDIENCE_ALLIANCE,
+        deployment_active=True,
+        market_active=True,
+    )
+    wanted = fit("Arty Maelstrom", 24694)
+    EveMarketContractExpectation.objects.create(
+        location=deployment, fitting=wanted, quantity=45
+    )
+    for number in (9_100_001, 9_100_002):
+        EveMarketContract.objects.create(
+            id=number,
+            status="outstanding",
+            title=wanted.name,
+            price=400_000_000,
+            issuer_external_id=1,
+            location=deployment,
+            fitting=wanted,
+            match_score=1,
+        )
+    EveMarketItemExpectation.objects.create(
+        location=deployment, item_id=41490, quantity=10_000
+    )
+    EveMarketItemOrder.objects.create(
+        location=deployment, item_id=41490, quantity=1000, price=900_000
+    )
 
     order = MarketSeedingOrder.objects.create(
         owner=pilot,

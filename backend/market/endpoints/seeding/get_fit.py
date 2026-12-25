@@ -3,6 +3,7 @@
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
+from authentication import AuthLenient
 from market.endpoints.seeding.schemas import Chance, SeedingFit
 from market.helpers.seeding.fits import seeding_fit_detail
 from market.helpers.seeding.markets import (
@@ -29,6 +30,8 @@ class SeedingSeller(Schema):
 
 
 class SeedingFitDetail(SeedingFit):
+    # The market's system: "Amamake".
+    location_name: str
     sold_7d: int
     sold_90d: int
     sold_365d: int
@@ -44,10 +47,12 @@ class SeedingFitDetail(SeedingFit):
 @router.get(
     "/seeding/fits/{int:fitting_id}",
     description="One fit: what sold, what is in it, and who sells it.",
+    auth=AuthLenient(),
     response=SeedingFitDetail,
 )
 def get_seeding_fit(request, fitting_id: int, market: MarketKey = MARKET_HOME):
-    detail = seeding_fit_detail(seeding_location_or_404(market), fitting_id)
+    location = seeding_location_or_404(market, request.user)
+    detail = seeding_fit_detail(location, fitting_id)
     if detail is None:
         raise HttpError(404, "Fit not found")
-    return detail
+    return {**detail, "location_name": location.solar_system_name}

@@ -16,7 +16,10 @@ from market.endpoints.hubs.schemas import (
 PATH = "/hubs/{location_id}/expectations/contracts/{fitting_id}"
 METHOD = "put"
 ROUTE_SPEC = {
-    "summary": "Track or untrack a doctrine fitting's contracts at a hub",
+    "summary": (
+        "Track or untrack a doctrine fitting's contracts at a hub, and how "
+        "many to keep"
+    ),
     "auth": AuthBearer(),
     "response": {
         200: FittingExpectationRow,
@@ -36,4 +39,5 @@ def put_contract_expectation(
         payload.tracked,
         EveMarketContractExpectation,
         "Contract expectation",
+        payload.quantity,
     )
