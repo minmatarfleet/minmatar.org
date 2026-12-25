@@ -6,16 +6,16 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db.models import signals
 from django.db import connection
-from django.test.utils import CaptureQueriesContext
+from django.db.models import signals
 from django.test import SimpleTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
+from app.cache import cache_set
 from app.test import TestCase
 from app.testing import auth_headers
-from app.cache import cache_set
 from eveonline.client import NO_VALID_ESI_TOKEN, EsiResponse
 from eveonline.constants import AMARR_FACTION_ID, MINMATAR_FACTION_ID
 from eveonline.models import (
@@ -55,7 +55,7 @@ from universe.tests.jump_sde import (
     POCHVEN,
     RHEA,
     SIDE,
-    write_sde,
+    write_star_map,
 )
 
 ALLOW = "universe.endpoints.jump_planner.{}.can_use_feature"
@@ -196,9 +196,9 @@ class JumpPlannerTestCase(TestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.sde = override_settings(EVE_SDE_SQLITE_PATH=write_sde())
-        cls.sde.enable()
-        cls.addClassCleanup(cls.sde.disable)
+        cls.star_map = override_settings(JUMP_STAR_MAP_PATH=write_star_map())
+        cls.star_map.enable()
+        cls.addClassCleanup(cls.star_map.disable)
 
     def setUp(self):
         super().setUp()
@@ -314,7 +314,7 @@ class JumpShipsTests(JumpPlannerTestCase):
             self.assertEqual(self._get("ships").status_code, 403)
 
     def test_without_the_star_map(self):
-        with override_settings(EVE_SDE_SQLITE_PATH="/nowhere"):
+        with override_settings(JUMP_STAR_MAP_PATH="/nowhere"):
             self.assertEqual(self._get("ships").status_code, 503)
 
 
