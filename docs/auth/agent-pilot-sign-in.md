@@ -157,7 +157,7 @@ intel and campaign tools below are **right away** unless the table says who appr
 | `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
 | `freight` | `change_buyback` | needs approval: one buyback rate, or whether buyback takes an item. For the Mining group (`buyback.manage`); its chiefs approve |
-| `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
+| `market` | `change_market_tracking` | which fits a hub tracks on contract or on the market, which items, and how many contracts and items to keep |
 | `market` | `change_lp_price` | needs approval: what we pay or ask for one LP, and whether we buy or sell it. For the Loyalty Points group (`industry.loyalty.settings`); its chiefs approve |
 | `market` | `change_market_order` | the pilot's own fitting buy orders: fits, swaps, splits, pasted stock and prices |
 | `industry` | `take_industry_work` | a job on an order, or an offer of materials, blueprints or LP, for one of the pilot's characters |
