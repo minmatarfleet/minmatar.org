@@ -216,6 +216,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   and shorten it until it stays on one line. Do the same with wording from a comment, and say what you shortened. The
   narrowest place can be a desktop column, not the phone.
   *Why:* a one-line note fitted at 390px and wrapped at 1440, where the field is half a card wide.
+- **Measure a shared part in every place that shows it.** Find each page that uses it, and any second page the site sends some
+  screens to.
+  *Why:* a fifth tab fitted on a fit's page and fell into "More" in the narrower viewer over the list. Very wide screens open a
+  third page for the same fit, with no tabs at all.
 - **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
   up, even when the live page already does it, and fix it on the board.
   *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
@@ -383,6 +387,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the row for what decides.** Three numbers at most, in the full version too, and each one ranks the list. Amounts,
   quantities and costs go in the breakdown that opens on click.
   *Why:* the advanced version of a market list had ten columns, "death by columns", when only the simple one had been kept to three.
+- **A list of events is one row each: when, what, who.** Everything else opens on a click, on desktop too. "What" names the thing that
+  changed, not how many things did.
+  *Why:* a fit's change history was drawn with every module swap open on desktop, and closed rows only on the phone. The
+  reviewer asked for the rows. When the phone's board is the calmer one, start the desktop from it.
 - **Ask for an amount after the pick, not in the list.** The list is for choosing. The next step has the amount, filled in and
   editable, beside what it costs and earns.
   *Why:* a "Bring" column told every pilot the same number before they had picked anything.
