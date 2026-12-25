@@ -7656,6 +7656,11 @@
             "title": "Outstanding",
             "type": "array"
           },
+          "own_only": {
+            "default": false,
+            "title": "Own Only",
+            "type": "boolean"
+          },
           "stats": {
             "$ref": "#/components/schemas/BuybackHistoryStatsResponse"
           }
@@ -91131,7 +91136,7 @@
     },
     "/api/buyback/contracts": {
       "get": {
-        "description": "Fetch outstanding and in-progress buyback contracts.",
+        "description": "Fetch outstanding and in-progress buyback contracts, for members.",
         "operationId": "buyback_endpoints_get_contracts_get_contracts",
         "parameters": [],
         "responses": {
@@ -91148,37 +91153,24 @@
               }
             },
             "description": "OK"
-          }
-        },
-        "summary": "Get Contracts",
-        "tags": [
-          "Buyback",
-          "Buyback"
-        ]
-      }
-    },
-    "/api/buyback/contracts/history": {
-      "get": {
-        "description": "Fetch finished (completed) buyback contracts.",
-        "operationId": "buyback_endpoints_get_contracts_history_get_contracts_history",
-        "parameters": [],
-        "responses": {
-          "200": {
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/BuybackContractResponse"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "OK"
+            "description": "Forbidden"
           }
         },
-        "summary": "Get Contracts History",
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Contracts",
         "tags": [
           "Buyback",
           "Buyback"
@@ -91211,7 +91203,7 @@
     },
     "/api/buyback/history": {
       "get": {
-        "description": "Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.",
+        "description": "Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Members see every trade; anyone else sees only their own (`own_only`). Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.",
         "operationId": "buyback_endpoints_get_history_get_history",
         "parameters": [
           {
@@ -91295,7 +91287,7 @@
     },
     "/api/buyback/ledger": {
       "get": {
-        "description": "Buyback stock ledger movements (in / sold / unknown).",
+        "description": "Buyback stock ledger movements (in / sold / unknown). Who traded shows only to members.",
         "operationId": "buyback_endpoints_get_ledger_get_ledger",
         "parameters": [
           {
@@ -91350,6 +91342,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Ledger",
         "tags": [
           "Buyback",

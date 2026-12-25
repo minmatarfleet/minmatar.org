@@ -3,6 +3,8 @@
 Sells are contracts to M-EXC. Buys are pending purchase orders, contracts
 from M-EXC, and the market orders buyback once sold through. A finished
 purchase order isn't a row of its own: the contract that delivered it is.
+
+Members see every trade; anyone else sees only their own characters' trades.
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from django.db.models import Max
+from django.db.models import Max, QuerySet
 from django.utils import timezone
 
 from buyback.helpers.auth import can_manage_stock_sales
@@ -24,6 +26,7 @@ from buyback.models import (
     BuybackPurchaseOrder,
     EveBuybackSettings,
 )
+from eveonline.helpers.characters import user_characters
 from eveonline.helpers.characters.identity import primary_characters_for_users
 from eveonline.helpers.corporation_contract_display import (
     acceptor_display,
@@ -33,6 +36,7 @@ from eveonline.helpers.corporation_contract_display import (
     resolve_location_names,
 )
 from eveonline.models import EveCorporation
+from groups.helpers.feature_access import is_community_member
 
 SELL = "sell"
 BUY = "buy"
@@ -80,6 +84,8 @@ class History:
     finished_total: int
     stats: HistoryStats
     can_manage: bool = False
+    # The viewer sees only their own trades, not everyone's.
+    own_only: bool = False
     # The finished or cancelled order a link asked for, if the viewer may see it.
     linked_order: HistoryRow | None = None
     linked_order_missing: bool = False
@@ -166,6 +172,24 @@ def _visible_orders(user, can_manage: bool):
     return orders.filter(created_by=user)
 
 
+def sees_every_trade(user) -> bool:
+    """Who traded with buyback, and for how much, is for members."""
+    return can_manage_stock_sales(user) or is_community_member(user)
+
+
+def _own_character_ids(user) -> set[int]:
+    if not getattr(user, "is_authenticated", False):
+        return set()
+    return {character.character_id for character in user_characters(user)}
+
+
+def _traded_by(queryset: QuerySet, field: str, own: set[int] | None):
+    """Only the rows of these characters; every row when ``own`` is None."""
+    return (
+        queryset if own is None else queryset.filter(**{f"{field}__in": own})
+    )
+
+
 def _pick_up_location_id() -> int | None:
     location = EveBuybackSettings.load().location
     return location.location_id if location else None
@@ -197,22 +221,32 @@ def _newest_first(rows: list[HistoryRow]) -> list[HistoryRow]:
 
 
 def _finished_page(
-    kinds, limit: int, offset: int
+    kinds, limit: int, offset: int, own: set[int] | None
 ) -> tuple[list[HistoryRow], int]:
     """One page across the three tables, newest first.
 
     Only ids and dates are read for the whole list; the page's rows are
-    then loaded by id.
+    then loaded by id. ``own`` keeps only the trades of those characters.
     """
     sources = {}
     if SELL in kinds:
-        sources[SELL] = (BuybackContract.objects.finished(), "date_issued")
-    if BUY in kinds:
-        sources[BUY] = (
-            _bought_contracts().filter(status="finished"),
+        sources[SELL] = (
+            _traded_by(BuybackContract.objects.finished(), "issuer_id", own),
             "date_issued",
         )
-        sources[SOURCE_MARKET] = (_market_sales(), "occurred_at")
+    if BUY in kinds:
+        sources[BUY] = (
+            _traded_by(
+                _bought_contracts().filter(status="finished"),
+                "assignee_id",
+                own,
+            ),
+            "date_issued",
+        )
+        sources[SOURCE_MARKET] = (
+            _traded_by(_market_sales(), "counterparty_id", own),
+            "occurred_at",
+        )
 
     keys = [
         (created_at, pk, name)
@@ -361,10 +395,17 @@ def buyback_history(
     can_manage = can_manage_stock_sales(user)
     orders = _visible_orders(user, can_manage)
     location_id = _pick_up_location_id()
+    own = None if sees_every_trade(user) else _own_character_ids(user)
 
     all_outstanding = _outstanding_rows(orders, location_id)
-    outstanding = [row for row in all_outstanding if row.kind in kinds]
-    finished, finished_total = _finished_page(kinds, limit, offset)
+    outstanding = [
+        row
+        for row in all_outstanding
+        if row.kind in kinds
+        # `orders` already holds only the purchases this viewer may see.
+        and (own is None or row.order or row.pilot_id in own)
+    ]
+    finished, finished_total = _finished_page(kinds, limit, offset, own)
 
     linked, missing = None, False
     if order_id is not None:
@@ -381,6 +422,7 @@ def buyback_history(
         finished_total=finished_total,
         stats=_stats(len(all_outstanding)),
         can_manage=can_manage,
+        own_only=own is not None,
         linked_order=linked,
         linked_order_missing=missing,
     )

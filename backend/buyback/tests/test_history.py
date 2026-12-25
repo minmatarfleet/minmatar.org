@@ -9,7 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
-from app.testing import auth_headers
+from app.testing import auth_headers, make_community_member
 from buyback.models import (
     BUYBACK_CONTRACT_TYPE,
     BUYBACK_CORPORATION_ID,
@@ -53,6 +53,9 @@ class BuybackHistoryTestCase(TestCase):
         self.seller = self._pilot("seller", 1001, "Sten Orlo", alt=1002)
         self.buyer = self._pilot("buyer", 2001, "Arda Vell")
         self.team = self._pilot("team", 3001, "Mira Tash")
+        self.reader = make_community_member(
+            User.objects.create(username="reader")
+        )
         self.water = ensure_type(
             type_id=3645,
             name="Water",
@@ -130,6 +133,11 @@ class BuybackHistoryTestCase(TestCase):
         return order
 
     def _get(self, user=None, **params):
+        """The history as ``user`` sees it: by default a member who traded
+        nothing."""
+        return self._get_as(user or self.reader, **params)
+
+    def _get_as(self, user, **params):
         headers = auth_headers(user) if user else {}
         response = self.client.get(URL, params, **headers)
         self.assertEqual(response.status_code, 200, response.content)
@@ -202,6 +210,64 @@ class BuybackHistoryTestCase(TestCase):
         self.assertEqual(row["pilot_name"], "Sten Orlo")
         self.assertEqual((row["volume"], row["price"]), (150, 90000))
 
+    def _trades(self):
+        """Two sales by the seller and one each of a purchase and a market
+        order by the buyer."""
+        self._contract(1, status="outstanding")
+        self._contract(2)
+        self._bought(5)
+        self._bought(6, status="outstanding")
+        return BuybackLedgerEntry.objects.create(
+            reason=BuybackLedgerEntry.Reason.SOLD_ORDER,
+            eve_type=self.water,
+            quantity=300,
+            occurred_at=self.now,
+            isk_total=Decimal("90000"),
+            source_id="order:9",
+            location_id=AMO,
+            counterparty_id=2001,
+            counterparty_name="Arda Vell",
+        )
+
+    def test_a_signed_out_visitor_sees_the_figures_and_no_trades(self):
+        self._trades()
+        data = self._get_as(None)
+        self.assertEqual((data["outstanding"], data["finished"]), ([], []))
+        self.assertEqual(data["finished_total"], 0)
+        self.assertTrue(data["own_only"])
+        self.assertEqual(data["stats"]["outstanding_count"], 2)
+        self.assertEqual(data["stats"]["finished_count"], 3)
+
+    def test_a_pilot_outside_the_alliance_sees_only_their_own_trades(self):
+        market = self._trades()
+        stranger = User.objects.create(username="stranger")
+        for user, outstanding, finished in (
+            (self.seller, [1], [2]),
+            (self.buyer, [6], [5, market.pk]),
+            (stranger, [], []),
+        ):
+            data = self._get_as(user)
+            self.assertEqual(
+                [row["id"] for row in data["outstanding"]], outstanding
+            )
+            self.assertCountEqual(
+                [row["id"] for row in data["finished"]], finished
+            )
+            self.assertEqual(data["finished_total"], len(finished))
+            self.assertTrue(data["own_only"])
+
+    def test_members_and_the_buyback_team_see_every_trade(self):
+        self._trades()
+        EveBuybackSettings.load().coordinators.add(self.team)
+        militia = make_community_member(
+            User.objects.create(username="militia"), "Militia"
+        )
+        for user in (self.reader, self.team, militia):
+            data = self._get_as(user)
+            self.assertEqual(len(data["outstanding"]), 2)
+            self.assertEqual(data["finished_total"], 3)
+            self.assertFalse(data["own_only"])
+
     def test_a_pending_order_shows_only_to_its_pilot_and_the_team(self):
         order = self._order()
         EveBuybackSettings.load().coordinators.add(self.team)
@@ -211,7 +277,7 @@ class BuybackHistoryTestCase(TestCase):
             (self.buyer, True, False),
             (self.team, True, True),
         ):
-            data = self._get(user)
+            data = self._get_as(user)
             ids = [row["id"] for row in data["outstanding"]]
             self.assertEqual(ids, [order.pk] if sees else [], user)
             self.assertEqual(data["can_manage"], manages)
@@ -224,6 +290,7 @@ class BuybackHistoryTestCase(TestCase):
         self.assertEqual(row["order"]["lines"][0]["name"], "Water")
 
     def test_an_order_whose_contract_is_up_shows_once(self):
+        make_community_member(self.buyer)
         order = self._order()
         self._bought(5, status="outstanding")
         self._bought(6, status="outstanding", assignee_id=1002)
@@ -234,6 +301,7 @@ class BuybackHistoryTestCase(TestCase):
         )
 
     def test_the_type_filter_keeps_the_counts(self):
+        make_community_member(self.buyer)
         self._contract(1, status="outstanding")
         self._contract(2)
         self._bought(5)
@@ -283,11 +351,13 @@ class BuybackHistoryTestCase(TestCase):
         self.assertEqual(data["linked_order"]["id"], done.pk)
         self.assertEqual(data["linked_order"]["accepted_by_name"], "Mira Tash")
         for user in (None, self.seller):
-            data = self._get(user, order=done.pk)
+            data = self._get_as(user, order=done.pk)
             self.assertIsNone(data["linked_order"])
             self.assertTrue(data["linked_order_missing"])
 
     def test_queries_do_not_grow_with_the_rows(self):
+        make_community_member(self.buyer)
+
         def add(start):
             self._contract(start)
             self._contract(start + 1, status="outstanding")
