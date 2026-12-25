@@ -135,6 +135,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Apply a comment everywhere it is true.** A correction to one label, separator or size covers every place that has the
   same thing, on desktop and phone.
   *Why:* a dot was asked for between timezones on one line, and asked for again on the row below.
+- **Give a control one look on every size and every window.** When a phone board turns words into an icon, draw it on desktop in the
+  same round, and list each window that needs the same control, including any that lacks it today.
+  *Why:* "Open full page" became an icon on phones only. The one comment was to make it the standard, and the fittings window turned out
+  to have no such link at all.
 - **When something has to move, move it as it is.** A comment about where a block sits isn't about how it looks. Keep its
   pictures and layout in the new place, and only change what no longer fits.
   *Why:* picture cards asked to move above the tabs came back as a banner with three buttons. The buttons were "ugly", and the
@@ -471,6 +475,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the phone screens repeated the desktop cards and panels and came back as "excessively busy".
 - **On a phone, open one group at a time.** The first starts open. Rare groups share a row, and the description goes last.
   *Why:* a doctrine with ten roles was 2,300px of cards on a phone. It is now about 1,000.
+- **Count a phone page in screens, and split a long one.** Past about three screens, a report becomes tabs that stay under the title,
+  and a guide or newsletter becomes closed rows, which double as its contents. Open with the answer. Name what you left out on phones.
+  *Why:* two reports were 23 and 15 screens long. As tabs of one or two screens they were approved in the first round.
 - **Cut off the last item of a row that slides.** A hard edge through a name shows there is more. A row that fits exactly looks
   finished.
 - **On a phone, every modal is a drawer from the bottom edge.** That covers confirmations, forms, long text and lists, and posts and

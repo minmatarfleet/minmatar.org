@@ -26,8 +26,8 @@ The rule: on a phone, every modal slides up from the bottom edge.
   ([phone-filters](../phone-filters/README.md)) does fix its button, because every filter is optional.
 - The keyboard pushes the drawer up, and the button stays in view above it.
 - The X, the dark area and finishing the task all close it.
-- Posts, guides, reports and fittings are the same drawer at its full height. "Open full page" becomes an icon, and the title may take
-  two lines.
+- Posts, guides, reports and fittings are the same drawer at its full height. "Open full page" becomes an icon, on
+  desktop too, and the title may take two lines. What is inside them is in [phone-page-previews](../phone-page-previews/README.md).
 - The phone menu and the small dropdown menus aren't modals. They stay as they are.
 
 ## Style
