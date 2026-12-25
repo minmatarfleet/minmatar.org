@@ -4,7 +4,6 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.db.models import signals
 from django.utils import timezone
 
 from app.test import TestCase
@@ -24,10 +23,6 @@ BOT = "https://discord.gg/botcode"
 class CorporationDiscordLinkTest(TestCase):
     def setUp(self):
         super().setUp()
-        signals.post_save.disconnect(
-            sender=EveCorporation,
-            dispatch_uid="eve_corporation_post_save",
-        )
         self.corporation = EveCorporation.objects.create(
             corporation_id=123,
             name="Test Corporation",
@@ -62,11 +57,17 @@ class CorporationDiscordLinkTest(TestCase):
 
     def test_accepted_notice_has_the_link(self):
         message = self._posted(notify_application_accepted)
-        self.assertIn(f"Join the Test Corporation Discord: {PASTED}", message)
+        self.assertIn(
+            "Once you're in the corporation in game, join the "
+            f"Test Corporation Discord: {PASTED}",
+            message,
+        )
 
     def test_joined_notice_has_the_link(self):
         message = self._posted(notify_application_joined)
-        self.assertIn(PASTED, message)
+        self.assertIn(
+            f"- Join the Test Corporation Discord: {PASTED}", message
+        )
 
     def test_first_post_has_no_link(self):
         message = application_starter_message(self.application)

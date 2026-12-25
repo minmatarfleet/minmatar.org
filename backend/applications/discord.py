@@ -143,7 +143,12 @@ def create_application_thread(application) -> int:
     return int(response.json()["id"])
 
 
-def corporation_discord_line(corporation) -> str:
+# A server limited to corporation members removes anyone who isn't in yet
+# (discord.guild_access), so an accepted applicant is told to wait.
+ACCEPTED_LEAD = "Once you're in the corporation in game, join"
+
+
+def corporation_discord_line(corporation, lead: str = "Join") -> str:
     """Where to find the corporation's own Discord server, or nothing.
 
     Only for applicants who are in: never in the first post. The pasted
@@ -152,7 +157,7 @@ def corporation_discord_line(corporation) -> str:
     """
     if corporation is None:
         return ""
-    label = f"- Join the {corporation.name} Discord: "
+    label = f"- {lead} the {corporation.name} Discord: "
     url = public_invite_url(corporation)
     if url:
         return f"{label}{url}\n"
@@ -176,7 +181,7 @@ def application_accepted_message(corporation=None) -> str:
         ":tada: Your application has been accepted!\n"
         f"- Read our [alliance values]({site_url('/alliance/values/')})\n"
         "- Apply in-game\n"
-        f"{corporation_discord_line(corporation)}"
+        f"{corporation_discord_line(corporation, ACCEPTED_LEAD)}"
         f"- Start with the [Learning Center]({site_url('/learning/')}) "
         "for guides and certificates\n"
         "- [We are Minmatar (FL33T Alliance)]"
