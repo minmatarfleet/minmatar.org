@@ -15,6 +15,7 @@ from tribes.models import (
     TribeGroupMembershipCharacter,
     TribeGroupMembershipHistory,
     TribeGroupMembershipCharacterHistory,
+    TribeGroupGoal,
     TribeGroupRank,
     TribeGroupRequirement,
     TribeGroupRequirementAssetType,
@@ -284,6 +285,13 @@ class TribeGroupRankAdmin(admin.ModelAdmin):
     list_filter = ("tribe_group", "tribe_group__tribe")
     search_fields = ("name", "code", "tribe_group__name")
     raw_id_fields = ("tribe_group", "group")
+
+
+@admin.register(TribeGroupGoal)
+class TribeGroupGoalAdmin(admin.ModelAdmin):
+    list_display = ("tribe_group", "month", "proposed_m3", "goal_m3")
+    list_filter = ("tribe_group",)
+    raw_id_fields = ("tribe_group", "confirmed_by")
 
 
 @admin.register(TribeGroupMembershipCharacter)

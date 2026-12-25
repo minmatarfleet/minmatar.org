@@ -13,6 +13,7 @@ from tribes.helpers.mining_month import (
     previous_month,
     refresh_mining_month,
 )
+from tribes.models import TribeGroupGoal
 from tribes.tests.test_mining_month import MiningMonthFixtures
 
 
@@ -116,3 +117,11 @@ class MiningMonthEndpointTest(MiningMonthFixtures):
         self.group.code = "supply.market"
         self.group.save()
         self.assertEqual(404, self.get().status_code)
+
+    def test_goal_comes_with_the_month(self):
+        TribeGroupGoal.objects.create(
+            tribe_group=self.group, month=self.month, proposed_m3=5000
+        )
+        self.assertEqual(
+            {"m3": 5000, "status": "proposed"}, self.get().json()["goal"]
+        )

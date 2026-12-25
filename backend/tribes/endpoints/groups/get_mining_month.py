@@ -7,6 +7,7 @@ from ninja import Router, Schema
 
 from authentication import AuthOptional
 from tribes.helpers import user_can_view_group_roster
+from tribes.helpers.mining_goal import effective_goal
 from tribes.helpers.mining_month import (
     MINING_GROUP_CODE,
     MINING_MONTH,
@@ -17,7 +18,7 @@ from tribes.helpers.permissions import (
     user_can_manage_group,
     user_in_tribe_group,
 )
-from tribes.models import TribeGroup
+from tribes.models import TribeGroup, TribeGroupGoal
 
 PATH = "/{tribe_id}/groups/{group_id}/mining-month"
 LIST_LENGTHS = {
@@ -80,10 +81,10 @@ class MiningYouSchema(Schema):
 
 
 class MiningGoalSchema(Schema):
+    """The month's goal in force; ``status`` is "confirmed" or "proposed"."""
+
     m3: int
     status: str
-    proposed_m3: Optional[int] = None
-    reasoning: str = ""
 
 
 class MiningMonthSchema(Schema):
@@ -100,6 +101,19 @@ class MiningMonthSchema(Schema):
 
 
 router = Router(tags=["Tribes - Groups"])
+
+
+def _goal(group: TribeGroup, month) -> dict | None:
+    goal = TribeGroupGoal.objects.filter(
+        tribe_group=group, month=month
+    ).first()
+    if goal is None:
+        return None
+    m3 = effective_goal(goal, datetime.now(timezone.utc).date())
+    if m3 is None:
+        return None
+    status = "confirmed" if goal.goal_m3 is not None else "proposed"
+    return {"m3": m3, "status": status}
 
 
 @router.get(
@@ -129,9 +143,15 @@ def get_mining_month(
         request.user.is_authenticated
         and user_can_manage_group(request.user, group)
     )
+    goal = _goal(group, offered[month])
     figures = MINING_MONTH.get_or_queue(group_id=group.pk, month=month)
     if figures is None:
-        return 200, {"month": month, "warming": True, "can_manage": can_manage}
+        return 200, {
+            "month": month,
+            "warming": True,
+            "goal": goal,
+            "can_manage": can_manage,
+        }
 
     member = bool(request.user.is_authenticated) and user_in_tribe_group(
         request.user, group
@@ -142,6 +162,7 @@ def get_mining_month(
         "total_m3": figures["total_m3"],
         "same_days_previous_m3": figures["same_days_previous_m3"],
         "can_manage": can_manage,
+        "goal": goal,
     }
     ranked = top_lists(figures["pilots"])
     # Your own row names nobody else, so membership is enough for it.
