@@ -1,6 +1,7 @@
 """PUT /corporations/{{corporation_id}}/discord/forwarding-rules/{event}
 (CEO and directors, #3556)."""
 
+from audit.helpers import record_change
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.schemas import (
@@ -8,7 +9,9 @@ from eveonline.endpoints.corporations.schemas import (
     CorporationForwardingRuleUpdate,
 )
 from eveonline.helpers.corporations.forwarding_rules import (
+    EVENT_LABELS,
     EVENTS,
+    describe_rule,
     register_channel,
 )
 from eveonline.helpers.corporations.fleet_follows import FollowError
@@ -16,6 +19,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.helpers.corporations.profile import load_corporation
+from manage_hub.settings_list import CORPORATION
 
 PATH = "corporations/{corporation_id}/discord/forwarding-rules/{event}"
 METHOD = "put"
@@ -44,8 +48,9 @@ def put_corporation_forwarding_rule(
         return 403, ErrorResponse(detail="Not authorised")
     if event not in EVENTS:
         return 404, ErrorResponse(detail="unknown_event")
+    before = describe_rule(corporation, event)
     try:
-        return register_channel(
+        response = register_channel(
             corporation,
             event,
             payload.channel_id,
@@ -54,3 +59,12 @@ def put_corporation_forwarding_rule(
         )
     except FollowError as error:
         return error.status, ErrorResponse(detail=error.code)
+    after = describe_rule(corporation, event)
+    if after != before:
+        record_change(
+            request.user,
+            f"{corporation.name}: {EVENT_LABELS[event]} {before} -> {after}",
+            screen=CORPORATION,
+            corporation_id=corporation.corporation_id,
+        )
+    return response

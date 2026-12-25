@@ -24,12 +24,24 @@ from eveonline.helpers.corporations.fleet_follows import (
 from eveonline.models import EveCorporation
 
 EVENTS = (Event.FLEET_SCHEDULE.value, Event.FLEET_PING.value)
+# How the settings log names each event.
+EVENT_LABELS = {EVENTS[0]: "fleet schedule", EVENTS[1]: "fleet pings"}
 
 
 def _rows(corporation: EveCorporation):
     return DiscordChannelForwardingRule.objects.filter(
         owner=Owner.CORPORATION, corporation=corporation
     )
+
+
+def describe_rule(corporation: EveCorporation, event: str) -> str:
+    """Where an event is posted now, in the settings log's words."""
+    row = _rows(corporation).filter(event=event).select_related("channel")
+    rule = row.first()
+    if rule is None:
+        return "off"
+    only = " (own fleets only)" if rule.own_fleets_only else ""
+    return f"#{rule.channel.name}{only}"
 
 
 def rules_response(

@@ -148,7 +148,7 @@ class DiscordGuild(models.Model):
         (MEMBER_POLICY_ALLIANCE, "Alliance members only"),
     ]
     # Stop posting to a corporation's channel while anyone who shouldn't see
-    # it can (discord.channel_exposure, which part 3 of #3556 adds).
+    # it can (discord.channel_exposure).
     pause_exposed_channels = models.BooleanField(
         default=False, db_default=False
     )

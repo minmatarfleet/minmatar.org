@@ -171,7 +171,7 @@ def _shared_campaign(rows):
 
 def _line(fleet, commander, show_objective: bool) -> str:
     """Emoji, EVE time, local time, FC; then the objective where its readers
-    may see it, and whether it is forming now. Replaces the campaign board's line once it moves here.
+    may see it, and whether it is forming now.
     """
     emoji = get_fleet_emoji(fleet.type)
     when = fleet.start_time.strftime("%Y-%m-%d %H:%M")

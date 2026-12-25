@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from app.testing import make_token
+from audit.models import AuditEntry
 from discord.models import (
     DiscordChannelExposure,
     DiscordChannelForwardingRule,
@@ -278,3 +279,64 @@ class CorporationForwardingRuleTests(TestCase):
         one = count()
         self.register("fleet_ping", "880000222")
         self.assertEqual(count(), one)
+
+    def lines(self):
+        return list(
+            AuditEntry.objects.filter(
+                screen="corporation_settings", corporation_id=98838663
+            )
+            .order_by("pk")
+            .values_list("user__pk", "summary")
+        )
+
+    @patch(CLIENT)
+    def test_registering_a_channel_is_in_the_settings_log(self, client):
+        fake_discord(client)
+
+        self.register()
+        self.register()
+        self.register(channel_id="880000222")
+        self.register(channel_id="880000222", own_fleets_only=True)
+        self.register(channel_id="1")
+
+        self.assertEqual(
+            self.lines(),
+            [
+                (self.user.pk, f"M-EXC: fleet schedule {change}")
+                for change in (
+                    "off -> #mining-pings",
+                    "#mining-pings -> #news",
+                    "#news -> #news (own fleets only)",
+                )
+            ],
+        )
+
+    @patch(CLIENT)
+    def test_removing_a_channel_is_in_the_settings_log(self, client):
+        fake_discord(client)
+        self.register("fleet_ping")
+
+        self.call("delete", "/fleet_ping")
+        self.call("delete", "/fleet_ping")
+
+        self.assertEqual(
+            self.lines()[1:],
+            [(self.user.pk, "M-EXC: fleet pings #mining-pings -> off")],
+        )
+
+    @patch(CLIENT)
+    def test_switching_the_pause_is_in_the_settings_log(self, client):
+        fake_discord(client)
+
+        self.call("put", data={"pause_exposed": False})
+        self.call("put", data={"pause_exposed": True})
+        self.call("put", data={"pause_exposed": True})
+        self.call("put", data={"pause_exposed": False})
+
+        self.assertEqual(
+            self.lines(),
+            [
+                (self.user.pk, f"M-EXC: pause on outside viewers {change}")
+                for change in ("off -> on", "on -> off")
+            ],
+        )
