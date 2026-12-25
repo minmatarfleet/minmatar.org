@@ -768,29 +768,9 @@ export interface paths {
         };
         /**
          * Get Contracts
-         * @description Fetch outstanding and in-progress buyback contracts.
+         * @description Fetch outstanding and in-progress buyback contracts, for members.
          */
         get: operations["buyback_endpoints_get_contracts_get_contracts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/buyback/contracts/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Contracts History
-         * @description Fetch finished (completed) buyback contracts.
-         */
-        get: operations["buyback_endpoints_get_contracts_history_get_contracts_history"];
         put?: never;
         post?: never;
         delete?: never;
@@ -828,7 +808,7 @@ export interface paths {
         };
         /**
          * Get History
-         * @description Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.
+         * @description Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Members see every trade; anyone else sees only their own (`own_only`). Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.
          */
         get: operations["buyback_endpoints_get_history_get_history"];
         put?: never;
@@ -848,7 +828,7 @@ export interface paths {
         };
         /**
          * Get Ledger
-         * @description Buyback stock ledger movements (in / sold / unknown).
+         * @description Buyback stock ledger movements (in / sold / unknown). Who traded shows only to members.
          */
         get: operations["buyback_endpoints_get_ledger_get_ledger"];
         put?: never;
@@ -20479,6 +20459,11 @@ export interface components {
             offset: number;
             /** Outstanding */
             outstanding: components["schemas"]["BuybackHistoryRowResponse"][];
+            /**
+             * Own Only
+             * @default false
+             */
+            own_only?: boolean;
             stats: components["schemas"]["BuybackHistoryStatsResponse"];
         };
         /** BuybackHistoryRowResponse */
@@ -54725,24 +54710,13 @@ export interface operations {
                     "application/json": components["schemas"]["BuybackContractResponse"][];
                 };
             };
-        };
-    };
-    buyback_endpoints_get_contracts_history_get_contracts_history: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BuybackContractResponse"][];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

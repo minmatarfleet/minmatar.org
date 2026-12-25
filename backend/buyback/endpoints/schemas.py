@@ -256,5 +256,6 @@ class BuybackHistoryResponse(BaseModel):
     offset: int
     stats: BuybackHistoryStatsResponse
     can_manage: bool = False
+    own_only: bool = False
     linked_order: Optional[BuybackHistoryRowResponse] = None
     linked_order_missing: bool = False

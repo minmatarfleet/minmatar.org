@@ -4,7 +4,10 @@ from typing import List
 
 from ninja import Router
 
+from app.errors import ErrorResponse
+from authentication import AuthBearer
 from buyback.endpoints.schemas import BuybackContractResponse
+from buyback.helpers.history import sees_every_trade
 from buyback.models import (
     BUYBACK_CORP_FALLBACK_NAME,
     BUYBACK_CORPORATION_ID,
@@ -105,9 +108,16 @@ def prepare_contract_responses(contracts):
 
 @router.get(
     "/contracts",
-    description="Fetch outstanding and in-progress buyback contracts.",
-    response=List[BuybackContractResponse],
+    auth=AuthBearer(),
+    description=(
+        "Fetch outstanding and in-progress buyback contracts, for members."
+    ),
+    response={200: List[BuybackContractResponse], 403: ErrorResponse},
 )
 def get_contracts(request):
+    if not sees_every_trade(request.user):
+        return 403, ErrorResponse(
+            detail="Only members can see everyone's buyback contracts"
+        )
     contracts = list(BuybackContract.objects.active().order_by("-date_issued"))
     return prepare_contract_responses(contracts)

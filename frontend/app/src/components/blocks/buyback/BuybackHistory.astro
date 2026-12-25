@@ -2,7 +2,8 @@
 /**
  * The History tab of buyback: what was sold to it and bought from it. The
  * figures, a filter, then Outstanding above Finished in one set of columns,
- * and a pager over the finished ones.
+ * and a pager over the finished ones. A visitor who may see only their own
+ * trades (`own_only`) is told so; signed out, they get the login button.
  */
 import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
@@ -18,11 +19,14 @@ import {
 import { from_now_diff, humanize_duration_seconds } from '@helpers/date'
 
 interface Props extends Partial<BuybackHistoryParams> {
-    history: BuybackHistory;
+    history:    BuybackHistory;
+    /** Where to log in, for a visitor who is signed out. */
+    login_url?: string | null;
 }
 
-const { history, kind = '', page = 1, order = null } = Astro.props
+const { history, login_url = null, kind = '', page = 1, order = null } = Astro.props
 const { stats } = history
+const signed_out = history.own_only && login_url !== null
 const days = String(stats.window_days)
 
 const updated = stats.updated_at
@@ -47,6 +51,7 @@ const partial_for = (to: number) => translatePath(`/partials/buyback_history_com
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Grid from '@components/compositions/Grid.astro'
 import BuybackHistoryTable from '@components/blocks/buyback/BuybackHistoryTable.astro'
+import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import StatCard from '@components/blocks/StatCard.astro'
@@ -61,51 +66,59 @@ import StatCard from '@components/blocks/StatCard.astro'
         </Grid>
     </section>
 
-    <nav class="[ buyback-history-filter ]" aria-label={t('buyback.history.filter_label')}>
-        {filters.map(({ value, label }) =>
-            <a
-                href={translatePath(`/market/buyback/history/${buyback_history_query({ kind: value })}`)}
-                aria-current={value === kind ? 'page' : undefined}
-            >{label}</a>
-        )}
-    </nav>
+    {signed_out ?
+        <EmptyState title={t('buyback.history.log_in')}>
+            <Button slot="action" size="sm" href={login_url}>{t('industry.orders.assign_log_in')}</Button>
+        </EmptyState>
+    : <>
+        <nav class="[ buyback-history-filter ]" aria-label={t('buyback.history.filter_label')}>
+            {filters.map(({ value, label }) =>
+                <a
+                    href={translatePath(`/market/buyback/history/${buyback_history_query({ kind: value })}`)}
+                    aria-current={value === kind ? 'page' : undefined}
+                >{label}</a>
+            )}
+        </nav>
 
-    {history.linked_order_missing && order &&
-        <p role="status">{t('buyback.purchase.orders.order_not_found').replace('{id}', String(order))}</p>
-    }
+        {history.own_only && <p>{t('buyback.history.own_only')}</p>}
 
-    <section>
-        <Flexblock gap="var(--space-2xs)">
-            <h2 class="[ buyback-history-title ]">{t('buyback.history.outstanding')}</h2>
-            {history.outstanding.length > 0 ?
-                <BuybackHistoryTable rows={history.outstanding} label={t('buyback.history.outstanding')} can_manage={history.can_manage} linked_order={order} />
-                :
-                <EmptyState title={t('buyback.history.none_outstanding')} />
-            }
-        </Flexblock>
-    </section>
+        {history.linked_order_missing && order &&
+            <p role="status">{t('buyback.purchase.orders.order_not_found').replace('{id}', String(order))}</p>
+        }
 
-    <section id="buyback-history-finished">
-        <Flexblock gap="var(--space-2xs)">
-            <h2 class="[ buyback-history-title ]">{t('buyback.history.finished')}</h2>
-            {finished.length > 0 ?
-                <BuybackHistoryTable rows={finished} label={t('buyback.history.finished')} can_manage={history.can_manage} linked_order={order} />
-                :
-                <EmptyState title={t('buyback.history.none_finished')} />
-            }
-            {total_pages > 1 &&
-                <HtmxPager
-                    page={page}
-                    total_pages={total_pages}
-                    numbered={true}
-                    url_for={partial_for}
-                    target="#buyback-history-finished"
-                    swap="outerHTML show:top"
-                    request={{ 'hx-select': '#buyback-history-finished' }}
-                />
-            }
-        </Flexblock>
-    </section>
+        <section>
+            <Flexblock gap="var(--space-2xs)">
+                <h2 class="[ buyback-history-title ]">{t('buyback.history.outstanding')}</h2>
+                {history.outstanding.length > 0 ?
+                    <BuybackHistoryTable rows={history.outstanding} label={t('buyback.history.outstanding')} can_manage={history.can_manage} linked_order={order} />
+                    :
+                    <EmptyState title={t('buyback.history.none_outstanding')} />
+                }
+            </Flexblock>
+        </section>
+
+        <section id="buyback-history-finished">
+            <Flexblock gap="var(--space-2xs)">
+                <h2 class="[ buyback-history-title ]">{t('buyback.history.finished')}</h2>
+                {finished.length > 0 ?
+                    <BuybackHistoryTable rows={finished} label={t('buyback.history.finished')} can_manage={history.can_manage} linked_order={order} />
+                    :
+                    <EmptyState title={t('buyback.history.none_finished')} />
+                }
+                {total_pages > 1 &&
+                    <HtmxPager
+                        page={page}
+                        total_pages={total_pages}
+                        numbered={true}
+                        url_for={partial_for}
+                        target="#buyback-history-finished"
+                        swap="outerHTML show:top"
+                        request={{ 'hx-select': '#buyback-history-finished' }}
+                    />
+                }
+            </Flexblock>
+        </section>
+    </>}
 </Flexblock>
 
 <style lang="scss">

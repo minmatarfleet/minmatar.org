@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.test import Client, TestCase
 from django.utils import timezone
 
+from app.testing import auth_headers, make_community_member
 from buyback.helpers.contracts_ledger import (
     classify_contract_direction,
     sync_contract_ledger_entries,
@@ -396,9 +397,24 @@ class StockAndLedgerEndpointTestCase(TestCase):
             counterparty_name=alt.character_name,
             counterparty_kind="character",
         )
-        entry = self.client.get(f"{BASE_URL}/ledger").json()["entries"][0]
+        member = make_community_member(User.objects.create(username="member"))
+        entry = self._newest_entry(member)
         self.assertEqual(entry["counterparty_id"], main.character_id)
         self.assertEqual(entry["counterparty_name"], "Trader Main")
+
+        # Who traded is for members: not a visitor, nor a bare login.
+        for viewer in (None, User.objects.create(username="stranger")):
+            entry = self._newest_entry(viewer)
+            self.assertEqual(entry["quantity"], 5)
+            self.assertIsNone(entry["counterparty_id"])
+            self.assertIsNone(entry["counterparty_name"])
+            self.assertIsNone(entry["counterparty_kind"])
+
+    def _newest_entry(self, viewer):
+        headers = auth_headers(viewer) if viewer else {}
+        response = self.client.get(f"{BASE_URL}/ledger", **headers)
+        self.assertEqual(response.status_code, 200)
+        return response.json()["entries"][0]
 
     @patch("buyback.helpers.stock_stats.fetch_corporation_wallet_balance")
     @patch("buyback.helpers.stock_stats.batch_estimate_guide_isk")
