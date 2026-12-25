@@ -24206,6 +24206,13 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ContractTrackedRequest */
+        ContractTrackedRequest: {
+            /** Quantity */
+            quantity?: number | null;
+            /** Tracked */
+            tracked: boolean;
+        };
         /** CoordinationChannelOut */
         CoordinationChannelOut: {
             /** Id */
@@ -50270,8 +50277,6 @@ export interface components {
         };
         /** TrackedRequest */
         TrackedRequest: {
-            /** Quantity */
-            quantity?: number | null;
             /** Tracked */
             tracked: boolean;
         };
@@ -82927,7 +82932,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TrackedRequest"];
+                "application/json": components["schemas"]["ContractTrackedRequest"];
             };
         };
         responses: {

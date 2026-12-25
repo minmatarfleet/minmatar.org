@@ -222,7 +222,8 @@ export function item_row(item: SeedingItem): SeedingRow {
         states,
         type: item.item_type,
         groups: [item.tech],
-        folded: item.loses_isk,
+        // An amount someone set is wanted whether or not it pays.
+        folded: item.loses_isk && amount_wanted(item.wanted) === null,
         on_the_way: null,
     }
 }

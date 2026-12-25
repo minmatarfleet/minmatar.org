@@ -15554,6 +15554,32 @@
         "title": "ConnectedAppSchema",
         "type": "object"
       },
+      "ContractTrackedRequest": {
+        "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 100000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "tracked": {
+            "title": "Tracked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tracked"
+        ],
+        "title": "ContractTrackedRequest",
+        "type": "object"
+      },
       "CoordinationChannelOut": {
         "properties": {
           "id": {
@@ -81923,19 +81949,6 @@
       },
       "TrackedRequest": {
         "properties": {
-          "quantity": {
-            "anyOf": [
-              {
-                "maximum": 100000000,
-                "minimum": 1,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Quantity"
-          },
           "tracked": {
             "title": "Tracked",
             "type": "boolean"
@@ -133538,7 +133551,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TrackedRequest"
+                "$ref": "#/components/schemas/ContractTrackedRequest"
               }
             }
           },

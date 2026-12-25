@@ -38,6 +38,9 @@ class HubPatchRequest(BaseModel):
 
 class TrackedRequest(BaseModel):
     tracked: bool
+
+
+class ContractTrackedRequest(TrackedRequest):
     # How many to keep here. Left out: the amount already set, or 1.
     quantity: Optional[int] = Field(None, ge=1, le=MOST_WANTED)
 

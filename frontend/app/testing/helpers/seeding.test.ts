@@ -133,6 +133,8 @@ describe('seeding rows', () => {
         // An amount someone set shows even when none sold.
         expect(fit_row(fit({ sold_30d: 0, wanted: 45 })).folded).toBe(false)
         expect(fit_row(fit({ sold_30d: 0, wanted: 1 })).folded).toBe(true)
+        expect(item_row(item({ loses_isk: true, wanted: 30000 })).folded).toBe(false)
+        expect(item_row(item({ loses_isk: true, wanted: 1 })).folded).toBe(true)
     })
 
     it('adds up what pilots bring', () => {

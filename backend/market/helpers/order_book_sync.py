@@ -9,7 +9,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from app.locks import single_flight
-from eveonline.client import EsiClient, get_region_market_orders_pages
+from eveonline import esi_budget
+from eveonline.client import (
+    MARKET_ORDER_GROUP,
+    EsiClient,
+    get_region_market_orders_pages,
+)
 from eveonline.helpers.universe import ensure_eve_types
 from eveonline.models import EveLocation
 
@@ -61,13 +66,16 @@ def fetch_station_orders(location: EveLocation) -> list[dict] | None:
     """
     An NPC station's orders, out of its region's public order book.
 
-    Returns None if any page failed: half a book would read as sales.
+    Returns None if any page failed (half a book would read as sales) or
+    ESI's budget is held: the next run reads it.
     """
     if not location.region_id:
         logger.warning(
             "No region for station location_id=%s, skipping its orders",
             location.location_id,
         )
+        return None
+    if not esi_budget.can_spend(MARKET_ORDER_GROUP):
         return None
     orders: list[dict] = []
     for page_data in get_region_market_orders_pages(location.region_id):

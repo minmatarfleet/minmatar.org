@@ -410,6 +410,15 @@ class StationOrderBookTestCase(TestCase):
         self.assertIsNone(result)
         fetch.assert_not_called()
 
+    @patch(
+        "market.helpers.order_book_sync.esi_budget.can_spend",
+        return_value=False,
+    )
+    def test_a_held_esi_budget_waits_for_the_next_run(self, _):
+        result, fetch = self._sync([[self._order(1)]])
+        self.assertIsNone(result)
+        fetch.assert_not_called()
+
     @patch("market.tasks.record_sell_order_health_snapshot_task")
     @patch(
         "market.tasks.get_character_with_structure_markets_scope",

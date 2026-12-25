@@ -9,7 +9,7 @@ from market.endpoints.hubs.common import (
     set_fitting_tracked,
 )
 from market.endpoints.hubs.schemas import (
-    TrackedRequest,
+    ContractTrackedRequest,
     FittingExpectationRow,
 )
 
@@ -30,7 +30,7 @@ ROUTE_SPEC = {
 
 
 def put_contract_expectation(
-    request, location_id: int, fitting_id: int, payload: TrackedRequest
+    request, location_id: int, fitting_id: int, payload: ContractTrackedRequest
 ):
     return set_fitting_tracked(
         request,

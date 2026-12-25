@@ -5,6 +5,8 @@ from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
+from eveuniverse.models import EveConstellation, EveRegion, EveSolarSystem
+
 from app.test import TestCase
 from app.testing import auth_headers
 from audit.models import AuditEntry
@@ -102,6 +104,38 @@ class HubEditorTestCase(TestCase):
         created = EveLocation.objects.get(location_id=99)
         self.assertTrue(created.market_active)
         self.assertTrue(created.prices_active)
+
+    def test_adding_a_station_finds_its_region(self):
+        """A region is what its orders, contracts and prices are read by."""
+        station = EveLocation.objects.create(
+            location_id=60015176,
+            location_name="Assah VI",
+            short_name="Assah",
+            solar_system_id=30000001,
+            solar_system_name="Assah",
+            is_structure=False,
+        )
+        manager = self._manager()
+        response = self._call("post", "", manager, {"location_id": 60015176})
+        self.assertEqual(response.status_code, 400)
+        station.refresh_from_db()
+        self.assertFalse(station.market_active)
+
+        region = EveRegion.objects.create(id=10000001, name="Derelik")
+        constellation = EveConstellation.objects.create(
+            id=20000001, name="San Matar", eve_region=region
+        )
+        EveSolarSystem.objects.create(
+            id=30000001,
+            name="Assah",
+            eve_constellation=constellation,
+            security_status=0.6,
+        )
+        response = self._call("post", "", manager, {"location_id": 60015176})
+        self.assertEqual(response.status_code, 200)
+        station.refresh_from_db()
+        self.assertEqual(station.region_id, 10000001)
+        self.assertTrue(station.market_active)
 
     def test_remove_hub_keeps_location(self):
         response = self._call("delete", "/1234", self._manager())

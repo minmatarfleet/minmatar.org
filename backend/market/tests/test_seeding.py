@@ -211,6 +211,11 @@ class SeedingItemsTestCase(SeedingFixtures):
         self._list(self.gyro, 40, 1000)
         self.assertTrue(self._items()["Gyrostabilizer II"]["loses_isk"])
         self.assertEqual(count(), 0)
+        # Unless someone set how many they want.
+        EveMarketItemExpectation.objects.create(
+            location=self.loc, item=self.gyro, quantity=1000
+        )
+        self.assertEqual(count(), 1)
 
     def test_not_on_the_list(self):
         cases = {
