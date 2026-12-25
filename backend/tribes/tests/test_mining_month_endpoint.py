@@ -3,6 +3,8 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client
@@ -132,3 +134,14 @@ class MiningMonthEndpointTest(MiningMonthFixtures):
         self.assertIsNone(body["lists"]["buyback"])
         self.assertIsNotNone(body["lists"]["mined"])
         self.assertIsNotNone(self.get(self.me).json()["lists"]["buyback"])
+
+    def test_query_count_does_not_grow_with_the_roster(self):
+        self.get(self.me)  # warms per-process caches
+        with CaptureQueriesContext(connection) as few:
+            self.get(self.me)
+        for index in range(5):
+            self.pilot(f"Extra{index}")
+        refresh_mining_month(self.group, self.month)
+        with CaptureQueriesContext(connection) as many:
+            self.get(self.me)
+        self.assertEqual(len(few), len(many))

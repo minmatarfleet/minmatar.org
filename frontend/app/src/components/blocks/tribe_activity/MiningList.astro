@@ -46,7 +46,7 @@ import ActivityBlock from '@components/blocks/tribe_activity/ActivityBlock.astro
         margin: 0;
         padding: 0;
         list-style: none;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--border-color-hover);
     }
 
     .mining-list__row {
@@ -56,7 +56,7 @@ import ActivityBlock from '@components/blocks/tribe_activity/ActivityBlock.astro
         padding: var(--space-2xs) var(--space-s);
 
         & + & {
-            border-block-start: 1px solid rgba(255, 255, 255, 0.07);
+            border-block-start: 1px solid var(--border-color);
         }
     }
 
