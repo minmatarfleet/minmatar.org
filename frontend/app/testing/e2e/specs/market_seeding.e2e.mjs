@@ -71,6 +71,32 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await page.getByRole('link', { name: 'Advanced' }).count(), 0)
         await no_sideways_scroll(page)
     })
+
+    test(`Market Report keeps its place while it loads @${width}`, async ({ visit }) => {
+        const { page } = await visit('anonymous', PATH, { width, expect_status: 200 })
+        let send_report
+        const held = new Promise((resolve) => { send_report = resolve })
+        await page.route('**/partials/seeding_report_component**', async (route) => {
+            await held
+            await route.continue()
+        })
+        await page.goto(new URL(`${PATH}report/`, page.url()).href)
+        const slot = page.locator('#seeding-slot')
+        /** Where each heading starts, down to the lists: how many rows those have depends on what sold. */
+        const headings = () => slot.locator('h2').evaluateAll((all) => all.slice(0, 2).map((heading) => {
+            const { left, top, height } = heading.getBoundingClientRect()
+            return [heading.textContent, Math.round(left), Math.round(top + window.scrollY), Math.round(height)]
+        }))
+
+        await slot.getByText('Top items sold').waitFor()
+        assert.equal(await slot.getByRole('heading').count(), 0, 'a screen reader hears only that it loads')
+        const loading = await headings()
+        await no_sideways_scroll(page)
+
+        send_report()
+        await slot.getByRole('heading', { name: 'Top items sold' }).waitFor()
+        assert.deepEqual(await headings(), loading)
+    })
 }
 
 test('a pilot picks items and a fit, makes one order, and marks it as listed', async ({ visit }) => {

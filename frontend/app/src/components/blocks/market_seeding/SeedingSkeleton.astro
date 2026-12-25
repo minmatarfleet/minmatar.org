@@ -1,14 +1,9 @@
 ---
-/** Loading state of the Market seeding tabs: a column of rows, or the report's boxes. */
-interface Props {
-    report?:    boolean
-}
-
-const { report = false } = Astro.props
+/** Loading state of the Sell orders and Contracts tabs: a column of rows. */
 ---
 
-<div class:list={['[ seeding-skeleton ]', { 'seeding-skeleton--report': report }]} aria-hidden="true">
-    {Array.from({ length: report ? 3 : 8 }).map(() => <div class="[ seeding-skeleton__row ]"></div>)}
+<div class="[ seeding-skeleton ]" aria-hidden="true">
+    {Array.from({ length: 8 }).map(() => <div class="[ seeding-skeleton__row ]"></div>)}
 </div>
 
 <style lang="scss">
@@ -23,9 +18,5 @@ const { report = false } = Astro.props
     .seeding-skeleton__row {
         height: var(--space-xl);
         @include skeleton.pulse(color-mix(in srgb, var(--component-background) 70%, var(--foreground)));
-
-        .seeding-skeleton--report & {
-            height: calc(var(--space-3xl) * 2);
-        }
     }
 </style>
