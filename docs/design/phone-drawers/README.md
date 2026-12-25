@@ -1,6 +1,6 @@
 # Bottom drawers on phones: what changes, and what it builds on
 
-Status: approved design, not built yet ([#ISSUE](https://github.com/minmatarfleet/minmatar.org/issues/ISSUE)). The screens are the
+Status: approved design, not built yet ([#3987](https://github.com/minmatarfleet/minmatar.org/issues/3987)). The screens are the
 images in this folder: the site's own pages with a prototype style on top, and made-up data. "Freight systems" in
 `production.webp` is the live site. Desktop stays as it is.
 
@@ -42,7 +42,7 @@ The rule: on a phone, every modal slides up from the bottom edge.
 
 ## What it builds on
 
-- `components/blocks/Dialog.astro` draws nearly every modal: 70 files use it through `DialogButton`, 16 directly, and 3 through
+- `components/blocks/Dialog.astro` draws nearly every modal: 82 files use it through `DialogButton`, 15 directly, and 3 through
   `DialogBase` (alert, confirm and the general modal). Changing it for phones reaches all of them.
 - 23 of the `DialogButton` files use its `header` slot. The other 59 put the title inside the content, and it has to move to the shared
   title row.
