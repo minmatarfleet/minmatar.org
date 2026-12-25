@@ -34,6 +34,9 @@ costs in Jita and what you make. An order that loses ISK says "You lose" and wha
 **Opened row.** Basic: the market now, sales each week, and the fits it is used on. Advanced adds sales over 3, 7, 30 and 90 days and
 the orders on sale here. Contracts: what sold, this fit, and the sellers.
 
+**Loading.** The Market Report shows its boxes and headings at once, with bars where the numbers will be, so nothing jumps when they
+arrive (`loading.webp`, `loading-phone.webp`). `SeedingReportSkeleton` copies the sizes of `SeedingReport`: change both together.
+
 **Phone.** The same parts in a different structure:
 
 | Desktop | Phone |
