@@ -32,6 +32,7 @@ from eveonline.endpoints.corporations import (
     put_corporation_activity_focus,
     put_corporation_channel_pause,
     put_corporation_forwarding_rule,
+    put_corporation_takes_applications,
     put_corporation_fleet_follow,
     put_corporation_page_text,
 )
@@ -140,6 +141,7 @@ for endpoint in (
     get_corporation_page_text,
     put_corporation_page_text,
     put_corporation_activity_focus,
+    put_corporation_takes_applications,
 ):
     view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
     getattr(page_text_router, endpoint.METHOD)(

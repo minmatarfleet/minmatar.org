@@ -1,0 +1,91 @@
+---
+// The corporation Settings tab's "Applications" section: whether pilots can
+// apply. POST saves it and renders the section again.
+// no-error-refetch: a section save; a failed save shows in the form it swaps back.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+import { get_corporation_member_access, set_corporation_takes_applications } from '@helpers/api.minmatar.org/corporations'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import Switch from '@components/blocks/Switch.astro'
+import Button from '@components/blocks/Button.astro'
+
+const ROOT_ID = 'corporation-takes-applications'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+if (!corporation_id) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath(`/partials/corporation_takes_applications_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
+
+let status: { kind: 'success' | 'error', message: string } | null = null
+let wanted: boolean | null = null
+
+if (Astro.request.method === 'POST') {
+    // An unticked switch isn't in the form at all.
+    wanted = (await Astro.request.formData()).has('takes_applications')
+    // A 5xx or a network error: say so in the form instead of a broken swap.
+    const result = await set_corporation_takes_applications(auth_token, corporation_id, wanted).catch(() => null)
+    status = result
+        ? { kind: 'success', message: t(result.recruitment_active ? 'corporations.takes_applications.saved_on' : 'corporations.takes_applications.saved_off') }
+        : { kind: 'error', message: t('corporations.takes_applications.failed') }
+}
+
+// After a failed save the form still swaps back with its error, even when the
+// pilot lost their rights or the access check fails too.
+const access = await get_corporation_member_access(auth_token, corporation_id).catch((error) => {
+    if (status?.kind === 'error') return null
+    throw error
+})
+if (!access?.can_edit_settings && status?.kind !== 'error') return HTTP_403_Forbidden()
+// A failed save keeps what they chose, so Save tries it again.
+const takes_applications = wanted ?? access?.recruitment_active ?? true
+---
+
+<form id={ROOT_ID} hx-post={PARTIAL_URL} hx-target="this" hx-swap="outerHTML">
+    <Flexblock gap="var(--space-m)">
+        <h2>{t('corporations.takes_applications.section')}</h2>
+        {status && (
+            <p class:list={['[ takes-applications__status ]', `takes-applications__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+                {status.message}
+            </p>
+        )}
+        <SettingsGroup>
+            <div class="[ takes-applications__switch ]">
+                <Switch
+                    name="takes_applications"
+                    checked={takes_applications}
+                    label={t('corporations.takes_applications.label')}
+                    description={t('corporations.takes_applications.hint')}
+                />
+            </div>
+        </SettingsGroup>
+        <FlexInline>
+            <Button variant="primary" type="submit" size="sm">{t('corporations.takes_applications.save')}</Button>
+        </FlexInline>
+    </Flexblock>
+</form>
+
+<style lang="scss">
+    .takes-applications__switch {
+        padding: var(--space-s) 0;
+    }
+
+    .takes-applications__status--success {
+        color: var(--green);
+    }
+
+    .takes-applications__status--error {
+        color: var(--fleet-red);
+    }
+</style>

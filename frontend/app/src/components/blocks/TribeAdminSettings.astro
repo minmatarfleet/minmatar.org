@@ -6,17 +6,20 @@ import type { Tribe } from '@dtypes/api.minmatar.org'
 
 /**
  * Tribes admin page: one tribe's description, Discord server and channel
- * (superusers, tribes.configure). Saves through `tribe_admin_settings_component`,
+ * (tribes.configure; only superusers choose the channel). Saves through `tribe_admin_settings_component`,
  * which swaps this form back with the result.
  */
 interface Props {
     tribe:          Tribe;
+    /** Superusers. Without it the form leaves the channel alone. */
+    can_link_channel?: boolean;
     status?:        { kind: 'success' | 'error', message: string } | null;
     [propName: string]: any;
 }
 
 const {
     tribe,
+    can_link_channel = false,
     status = null,
     ...attributes
 } = Astro.props
@@ -45,10 +48,12 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             <label for={`tribe-admin-description-${tribe.id}`}><b>{t('tribes.admin.tribe_description')}</b></label>
             <Textarea id={`tribe-admin-description-${tribe.id}`} name="description" rows="3" maxlength="2000">{tribe.description}</Textarea>
         </Flexblock>
-        <Flexblock gap="var(--space-3xs)">
-            <label for={`tribe-admin-channel-${tribe.id}`}><b>{t('tribes.admin.tribe_channel')}</b></label>
-            <Input id={`tribe-admin-channel-${tribe.id}`} name="discord_channel_id" inputmode="numeric" pattern="[0-9]*" value={tribe.discord_channel_text ?? ''} />
-        </Flexblock>
+        {can_link_channel &&
+            <Flexblock gap="var(--space-3xs)">
+                <label for={`tribe-admin-channel-${tribe.id}`}><b>{t('tribes.admin.tribe_channel')}</b></label>
+                <Input id={`tribe-admin-channel-${tribe.id}`} name="discord_channel_id" inputmode="numeric" pattern="[0-9]*" value={tribe.discord_channel_text ?? ''} />
+            </Flexblock>
+        }
         <Flexblock gap="var(--space-3xs)">
             <label for={`tribe-admin-guild-${tribe.id}`}><b>{t('tribes.admin.tribe_guild')}</b></label>
             <Input id={`tribe-admin-guild-${tribe.id}`} name="discord_guild_id" inputmode="numeric" pattern="[0-9]*" value={tribe.discord_guild_text ?? ''} />

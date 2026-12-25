@@ -1,6 +1,7 @@
 from ninja import Router, Schema
 
 from market.helpers.inferred_sales import build_volume_response
+from market.helpers.public_markets import require_public_market
 
 router = Router(tags=["Market"])
 
@@ -47,4 +48,5 @@ def get_inferred_sales_volume(
     type_id: int | None = None,
     days: int = 7,
 ):
+    require_public_market(location_id)
     return build_volume_response(location_id, days=days, type_id=type_id)

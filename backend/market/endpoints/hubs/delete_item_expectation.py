@@ -1,8 +1,9 @@
 """delete_item_expectation"""
 
+from django.db import transaction
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
+from manage_hub.changes import removed
 from market.models import (
     EveMarketItemExpectation,
 )
@@ -23,13 +24,19 @@ ROUTE_SPEC = {
 def delete_item_expectation(request, location_id: int, type_id: int):
     if not allowed(request):
         return forbidden()
-    deleted, _ = EveMarketItemExpectation.objects.filter(
-        location_id=location_id, item_id=type_id
-    ).delete()
+    deleted = 0
+    with transaction.atomic():
+        for row in EveMarketItemExpectation.objects.filter(
+            location_id=location_id, item_id=type_id
+        ):
+            removed(
+                request.user,
+                row,
+                f"Item expectation removed: type {type_id} "
+                f"at hub {location_id}",
+            )
+            row.delete()
+            deleted += 1
     if not deleted:
         return 404, ErrorResponse.new("Expectation not found")
-    record_change(
-        request.user,
-        f"Item expectation removed: type {type_id} at hub {location_id}",
-    )
     return 200, {"deleted": deleted}

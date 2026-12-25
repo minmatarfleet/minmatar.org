@@ -2,6 +2,7 @@
  * Sibling pages shown as tabs under a PageHeading (#3619). Each group is defined
  * once here, so every page in the group shows the same tabs in the same order.
  */
+import { EXPORTS_PATH } from '@helpers/exports'
 import type { PageHeadingTab } from '@dtypes/layout_components'
 import { PRICES_PARAM } from '@helpers/loyalty_prices'
 
@@ -79,6 +80,15 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
     return [
         { id: 'active', label: t('page_tabs.active'), href: translatePath('/alliance/corporations/applications/') },
         { id: 'records', label: t('page_tabs.records'), href: translatePath('/alliance/corporations/applications/records/') },
+        { id: 'links', label: t('page_tabs.links'), href: translatePath('/alliance/corporations/applications/links/') },
+    ]
+}
+
+/** Orders are for alliance and associate members (`market.fitting_buy_orders.create`), Sourcing for any signed-in pilot. */
+export function fitting_orders_tabs(t: Translate, translatePath: TranslatePath, can_see_orders: boolean): PageHeadingTab[] {
+    return [
+        ...(can_see_orders ? [{ id: 'orders', label: t('page_tabs.orders'), href: translatePath('/market/fitting_orders/') }] : []),
+        { id: 'sourcing', label: t('page_tabs.sourcing'), href: translatePath('/market/fitting_orders/sourcing/') },
     ]
 }
 
@@ -99,6 +109,25 @@ export function freight_tabs(t: Translate, translatePath: TranslatePath, can_man
         { id: 'contracts', label: t('page_tabs.contracts'), href: translatePath('/market/freight/contracts/') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/freight/contracts/history/') },
         ...(can_manage ? [{ id: 'settings', label: t('freight.routes.link'), href: translatePath('/market/freight/routes/'), icon: 'cog' as const }] : []),
+    ]
+}
+
+/** Freight's tabs on the Exports page alone: while it is hidden, no other Freight page has the tab (docs/idle-assets.md). */
+export function exports_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [...freight_tabs(t, translatePath, false), { id: 'exports', label: t('exports.tab'), href: translatePath(EXPORTS_PATH) }]
+}
+
+/** Pilots' ships (docs/idle-assets.md). Hidden for now: no other page links here. The API says who has the last three. */
+export function assets_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    { corporation = false, alliance = false, settings = false } = {},
+): PageHeadingTab[] {
+    return [
+        { id: 'mine', label: t('assets_page.tab.mine'), href: translatePath('/assets/') },
+        ...(corporation ? [{ id: 'corporation', label: t('assets_page.tab.corporation'), href: translatePath('/assets/corporation/') }] : []),
+        ...(alliance ? [{ id: 'alliance', label: t('assets_page.tab.alliance'), href: translatePath('/assets/alliance/') }] : []),
+        ...(settings ? [{ id: 'settings', label: t('assets_page.tab.settings'), href: translatePath('/assets/settings/'), icon: 'cog' as const }] : []),
     ]
 }
 

@@ -24,7 +24,7 @@ if (response) return response
 let loaded: Awaited<ReturnType<typeof load>> | null = null
 let fetching_error: Error | false = false
 const load = () => Promise.all([
-    get_seeding_items(params.market, params.view === 'advanced' ? params.item : 0),
+    get_seeding_items(auth_token, params.market, params.view === 'advanced' ? params.item : 0),
     fetch_seeding_orders(auth_token, params.market),
 ])
 try {
@@ -52,7 +52,7 @@ import SeedingTab from '@components/blocks/market_seeding/SeedingTab.astro'
         rows={items.map(item_row)}
         orders={orders ?? null}
         params={params}
-        market_name={params.market === 'staging' ? t('seeding.staging_inline') : data.location_name}
+        market_name={data.location_name}
         note={data.synced_at ? fill(t('seeding.items.checked'), { time: eve_clock(data.synced_at) }) : undefined}
         error={error}
     />

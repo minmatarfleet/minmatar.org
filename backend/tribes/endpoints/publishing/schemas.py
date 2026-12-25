@@ -52,6 +52,8 @@ class TribeGroupPublishingSchema(BaseModel):
     roundup_hour: int = 20
     # Discord ids are strings: they don't fit a JavaScript number.
     discord_channel_id: Optional[str] = None
+    # Whether this person may choose another channel: superusers.
+    can_link_channel: bool = False
     effective_discord_channel_id: Optional[str] = None
     effective_discord_channel_name: Optional[str] = None
     discord_role_name: Optional[str] = None

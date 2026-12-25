@@ -1,4 +1,4 @@
-"""Atomic structure order-book sync with inferred-sales diff."""
+"""Atomic order-book sync for a market, with inferred-sales diff."""
 
 from __future__ import annotations
 
@@ -9,7 +9,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from app.locks import single_flight
-from eveonline.client import EsiClient
+from eveonline import esi_budget
+from eveonline.client import (
+    MARKET_ORDER_GROUP,
+    EsiClient,
+    get_region_market_orders_pages,
+)
 from eveonline.helpers.universe import ensure_eve_types
 from eveonline.models import EveLocation
 
@@ -54,6 +59,33 @@ def fetch_structure_orders_for_location(
             )
             return None
         orders.extend(page_data)
+    return orders
+
+
+def fetch_station_orders(location: EveLocation) -> list[dict] | None:
+    """
+    An NPC station's orders, out of its region's public order book.
+
+    Returns None if any page failed (half a book would read as sales) or
+    ESI's budget is held: the next run reads it.
+    """
+    if not location.region_id:
+        logger.warning(
+            "No region for station location_id=%s, skipping its orders",
+            location.location_id,
+        )
+        return None
+    if not esi_budget.can_spend(MARKET_ORDER_GROUP):
+        return None
+    orders: list[dict] = []
+    for page_data in get_region_market_orders_pages(location.region_id):
+        if page_data is None:
+            return None
+        orders.extend(
+            order
+            for order in page_data
+            if order.get("location_id") == location.location_id
+        )
     return orders
 
 
@@ -181,11 +213,12 @@ def apply_order_book_snapshot(
     return len(sale_objs), len(order_objs)
 
 
-def sync_structure_order_book_for_location(
-    character_id: int, location_id: int
+def sync_order_book_for_location(
+    character_id: int | None, location_id: int
 ) -> tuple[int, int] | None:
     """
-    Lock, fetch and apply an order-book snapshot for one location.
+    Lock, fetch and apply an order-book snapshot for one location: a
+    structure through ``character_id``, a station from the public orders.
 
     Inferred sales are kept forever: the monthly market report reads them.
 
@@ -208,9 +241,14 @@ def sync_structure_order_book_for_location(
             )
             return None
 
-        order_dicts = fetch_structure_orders_for_location(
-            character_id, location_id
-        )
+        if not location.is_structure:
+            order_dicts = fetch_station_orders(location)
+        elif character_id:
+            order_dicts = fetch_structure_orders_for_location(
+                character_id, location_id
+            )
+        else:
+            return None
         if order_dicts is None:
             return None
 

@@ -277,13 +277,14 @@ weekday as `starts_at` (e.g. 2nd Saturday).
   policies, `*_publisher_character_ids`, allow flags, `discord_channel_id`.
   Chosen publishers must be active members (400 otherwise);
   `discord_channel_id` must be a guild text channel when the channel list
-  can be fetched, and `null` clears it back to the tribe's channel.
+  can be fetched, and `null` clears it back to the tribe's channel. Only
+  superusers may change it (403; `can_link_channel` says who may).
 - `GET /api/tribes/publishable-groups?kind=post|fleet|event`:
   `[PublishableGroupSchema]` = HostGroupRef + `member_count`,
   `allow_alliance_posts`, `allow_open_fleets`.
 - `GET /api/tribes/discord-channels?kind=text|voice` (`voice`: anyone who
-  can manage a group or publish events for one; `text`: group managers
-  only): `[{id, name, type}]`, voice
+  can manage a group or publish events for one; `text`: group managers only,
+  and for anyone but a superuser just the channels their own groups post in): `[{id, name, type}]`, voice
   includes stage channels, cached 10 minutes; 503 when Discord can't be
   reached, so the event form shows its "channels did not load" warning
   instead of an empty list. (`DiscordChannelSchema`; checked

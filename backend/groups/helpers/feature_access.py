@@ -10,9 +10,15 @@ from django.db.models import Exists, OuterRef, Q
 
 from django.contrib.auth.models import AnonymousUser, User
 
+from eveonline.models import EveCharacter
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.features.types import FeatureScope
-from groups.models import PilotFeature, UserAffiliation, UserCommunityStatus
+from groups.models import (
+    FeatureCharacter,
+    PilotFeature,
+    UserAffiliation,
+    UserCommunityStatus,
+)
 from tribes.models import TribeGroup, TribeGroupMembership
 
 FEATURE_DENIED_DETAIL = "feature_denied"
@@ -453,6 +459,25 @@ def fleet_audience_q(user) -> Q:
     )
 
 
+def _evaluate_characters(feature: _FeatureSnapshot, user) -> bool:
+    """One of the user's characters was added, or the feature was opened to
+    their affiliation."""
+    if feature.affiliation_ids and _evaluate_affiliation(feature, user):
+        return True
+    codes = _memoized(
+        user,
+        "added_character_codes",
+        lambda: frozenset(
+            FeatureCharacter.objects.filter(
+                character_id__in=EveCharacter.objects.filter(user=user).values(
+                    "character_id"
+                )
+            ).values_list("code", flat=True)
+        ),
+    )
+    return feature.code in codes
+
+
 def _evaluate_auth_group(feature: _FeatureSnapshot, user) -> bool:
     if not feature.auth_group_ids:
         return False
@@ -489,6 +514,8 @@ def _evaluate_scope(
         return _evaluate_resource_match(feature, user, fleet)
     if scope == FeatureScope.AUTH_GROUP:
         return _evaluate_auth_group(feature, user)
+    if scope == FeatureScope.CHARACTERS:
+        return _evaluate_characters(feature, user)
     if scope == FeatureScope.STAFF:
         return _evaluate_staff(feature, user)
     return False
@@ -800,18 +827,29 @@ def user_has_legacy_perm(user, perm: str) -> bool:
 
 
 def pilots_given_feature(code: str, among=None) -> set[int]:
-    """User ids whose auth group or affiliation is wired to the feature, in
-    one query, for telling them about it.
+    """User ids whose auth group or affiliation is wired to the feature, or
+    who own a character added to it, in one query, for telling them about it.
 
     ``can_use_feature`` decides for one pilot; superusers pass it too. Tribe
     scopes aren't read here.
     """
-    denied = FEATURE_DEFINITIONS[code].deny_community_statuses
-    users = User.objects.filter(
-        Q(groups__pilotfeature__code=code)
-        | Q(useraffiliation__affiliation__pilotfeature__code=code),
-        is_active=True,
-    ).exclude(community_status__status__in=denied)
+    definition = FEATURE_DEFINITIONS[code]
+    given = Q(useraffiliation__affiliation__pilotfeature__code=code)
+    if definition.scope == FeatureScope.CHARACTERS:
+        # Not the groups: can_use_feature ignores them for this scope.
+        given |= Q(
+            pk__in=EveCharacter.objects.filter(
+                user__isnull=False,
+                character_id__in=FeatureCharacter.objects.filter(
+                    code=code
+                ).values("character_id"),
+            ).values("user_id")
+        )
+    else:
+        given |= Q(groups__pilotfeature__code=code)
+    users = User.objects.filter(given, is_active=True).exclude(
+        community_status__status__in=definition.deny_community_statuses
+    )
     if among is not None:
         users = users.filter(pk__in=among)
     return set(users.values_list("pk", flat=True))

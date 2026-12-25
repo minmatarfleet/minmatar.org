@@ -2,6 +2,7 @@
 
 from ninja import Query, Router
 
+from authentication import AuthLenient
 from eveonline.helpers.characters.identity import (
     primary_characters_for_characters,
 )
@@ -9,6 +10,7 @@ from buyback.endpoints.schemas import (
     BuybackLedgerEntryResponse,
     BuybackLedgerResponse,
 )
+from buyback.helpers.history import sees_every_trade
 from buyback.helpers.valuation import batch_estimate_guide_isk
 from buyback.models import BuybackLedgerEntry
 
@@ -17,9 +19,25 @@ router = Router(tags=["Buyback"])
 _VALID_REASONS = {choice.value for choice in BuybackLedgerEntry.Reason}
 
 
+def _trader(entry: BuybackLedgerEntry, main) -> dict:
+    return {
+        "counterparty_id": (
+            main.character_id if main else entry.counterparty_id
+        ),
+        "counterparty_name": (
+            main.character_name if main else entry.counterparty_name or None
+        ),
+        "counterparty_kind": entry.counterparty_kind or None,
+    }
+
+
 @router.get(
     "/ledger",
-    description="Buyback stock ledger movements (in / sold / unknown).",
+    auth=AuthLenient(),
+    description=(
+        "Buyback stock ledger movements (in / sold / unknown). Who traded "
+        "shows only to members."
+    ),
     response=BuybackLedgerResponse,
 )
 def get_ledger(
@@ -37,6 +55,7 @@ def get_ledger(
         if reasons:
             qs = qs.filter(reason__in=reasons)
 
+    names_traders = sees_every_trade(request.auth)
     count = qs.count()
     page = list(qs[offset : offset + limit])
     estimates = batch_estimate_guide_isk(
@@ -52,7 +71,9 @@ def get_ledger(
         {
             entry.counterparty_id
             for entry in page
-            if entry.counterparty_id and entry.counterparty_kind == "character"
+            if names_traders
+            and entry.counterparty_id
+            and entry.counterparty_kind == "character"
         }
     )
 
@@ -83,15 +104,7 @@ def get_ledger(
                 isk_value=recorded if recorded is not None else estimate,
                 source_id=entry.source_id,
                 location_id=entry.location_id,
-                counterparty_id=(
-                    main.character_id if main else entry.counterparty_id
-                ),
-                counterparty_name=(
-                    main.character_name
-                    if main
-                    else entry.counterparty_name or None
-                ),
-                counterparty_kind=entry.counterparty_kind or None,
+                **(_trader(entry, main) if names_traders else {}),
             )
         )
     return BuybackLedgerResponse(entries=entries, count=count)

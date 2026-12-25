@@ -5,9 +5,12 @@ import type {
     IntelRecordAudience,
     IntelRecordKind,
     IntelRecordPatch,
+    IntelRecommendation,
+    IntelVerdict,
     IntelStandingGroup,
     IntelStandingValue,
 } from '@dtypes/api.minmatar.org'
+import { semantic_list } from '@helpers/array'
 import { eve_clock, eve_day_short, month_year } from '@helpers/date'
 import { form_int, form_text } from '@helpers/manage_forms'
 import { format_share } from '@helpers/intel_affiliations'
@@ -17,8 +20,9 @@ type Translate = (key: TranslationKey) => string
 
 /** In the order the list shows them. */
 export const STANDINGS: IntelStandingValue[] = ['friend', 'frenemy', 'developing', 'enemy', 'neutral']
-export const RECORD_KINDS: IntelRecordKind[] = ['structure', 'staging', 'ship_cache', 'contact', 'note']
+export const RECORD_KINDS: IntelRecordKind[] = ['structure', 'staging', 'ship_cache', 'agreement', 'contact', 'note']
 export const AUDIENCES: IntelRecordAudience[] = ['alliance', 'fleet_commanders', 'diplomats']
+export const AGREEMENTS = ['non_aggression', 'non_interference', 'other'] as const
 export const PURPOSES = ['main', 'capitals', 'militia', 'other'] as const
 
 /** What can be added as a structure; the names are EVE's own. */
@@ -51,6 +55,34 @@ export const parse_record_kind = (value: string | null | undefined) => pick(RECO
 
 export const standing_group_path = (kind: string, id: number) => `/intel/affiliations/${kind}/${id}/`
 
+type Group = Pick<IntelRecord['groups'][number], 'kind' | 'id'>
+
+/** A group as a form field: "alliance:99000001". */
+export const group_ref = (group: { kind: string, id: number }): string => `${group.kind}:${group.id}`
+
+export function parse_group_ref(value: string): Group | null {
+    const match = /^(alliance|corporation):(\d{1,12})$/.exec(value)
+    return match ? { kind: match[1] as Group['kind'], id: Number(match[2]) } : null
+}
+
+/** Everyone in an agreement but the group whose page it is on. */
+export const other_groups = (record: Pick<IntelRecord, 'groups'>, group: { kind: string, id: number }) =>
+    record.groups.filter((other) => group_ref(other) !== group_ref(group))
+
+/** "Dec 27", with the year when it isn't this one. */
+const last_day = (until: string, lang: string): string =>
+    eve_day_short(lang, until, { year: !until.startsWith(String(new Date().getUTCFullYear())) })
+
+export const until_line = (until: string | null, t: Translate, lang: string): string =>
+    until ? t('intel.standings.until').replace('~DAY', last_day(until, lang)) : t('intel.standings.no_end')
+
+/** "Non-aggression pact until Dec 27", one after the other. */
+export const agreements_line = (agreements: IntelStandingGroup['agreements'], t: Translate, lang: string): string =>
+    agreements.map(({ agreement, until }) => {
+        const name = t(t_key('intel.standings.agreement.', agreement === 'other' ? 'other_line' : agreement))
+        return until ? t('intel.standings.agreement_until').replace('~KIND', name).replace('~DAY', last_day(until, lang)) : name
+    }).join(', ')
+
 /** The one line under a group's name: where they stage. */
 export function staging_line(group: Pick<IntelStandingGroup, 'standing' | 'stagings'>, can_edit: boolean, t: Translate): string {
     const [first, second, ...rest] = group.stagings
@@ -64,6 +96,13 @@ export function staging_line(group: Pick<IntelStandingGroup, 'standing' | 'stagi
 
 export const structures_line = (count: number, t: Translate): string =>
     count === 0 ? '' : count === 1 ? t('intel.standings.structure_one') : t('intel.standings.structure_count').replace('~N', String(count))
+
+/** Under a group's name in the list: what we talk about, what we agreed or else where they stage, and their structures. */
+export function group_lines(group: IntelStandingGroup, can_edit: boolean, t: Translate, lang: string): string[] {
+    const talks = group.talking_about ? t('intel.standings.talking_about').replace('~TOPIC', () => group.talking_about) : ''
+    const agreed = agreements_line(group.agreements, t, lang)
+    return [talks, agreed, talks || agreed ? '' : staging_line(group, can_edit, t), structures_line(group.structures, t)].filter(Boolean)
+}
 
 /** "40 Abaddon, 12 Damnation", and how many more hulls. */
 export function ships_line(ships: IntelRecord['ships'], t: Translate, shown = 2): string {
@@ -111,6 +150,10 @@ export function read_record_form(form: FormData): IntelRecordPatch {
         purpose: pick(PURPOSES, form_text(form, 'purpose')),
         ships: String(form.get('ships') ?? ''),
         text: form_text(form, 'text'),
+        agreement: pick(AGREEMENTS, form_text(form, 'agreement')),
+        blue: form.has('blue') ? form_text(form, 'blue') === 'yes' : null,
+        until: form_text(form, 'until') || null,
+        agreed_with: form_text(form, 'agreed_with'),
         pilot: form_text(form, 'pilot'),
         role: form_text(form, 'role'),
         discord_name: form_text(form, 'discord_name'),
@@ -121,7 +164,65 @@ export function read_record_form(form: FormData): IntelRecordPatch {
 /** Who sees a new record unless the pilot picks someone else. */
 export function default_audience(kind: IntelRecordKind, standing: IntelStandingValue | null): IntelRecordAudience {
     if (kind === 'contact') return 'diplomats'
-    if (kind === 'structure') return 'alliance'
+    // Pilots have to know who they can't shoot.
+    if (kind === 'structure' || kind === 'agreement') return 'alliance'
     if (kind === 'staging' && standing === 'friend') return 'alliance'
     return 'fleet_commanders'
+}
+
+export const VERDICTS: IntelVerdict[] = ['confirmed', 'rejected']
+export const parse_verdict = (value: string | null | undefined) => pick(VERDICTS, value)
+
+const MOON_DRILL = 81826
+const CUSTOMS_OFFICE = 2233
+const SKYHOOK = 81080
+const ANSIBLEX = 35841
+const ASTRAHUS = 35832
+const ABADDON = 24692
+const REVELATION = 19720
+
+/** What each kind of evidence looks like in "How we work this out", in the order it is listed. */
+export const RULES = [
+    { id: 'drill_lost', picture: MOON_DRILL },
+    { id: 'taken', picture: CUSTOMS_OFFICE },
+    { id: 'skyhook_lost', picture: SKYHOOK },
+    { id: 'deaths', picture: FORTIZAR },
+    { id: 'new_ship', picture: ABADDON },
+    { id: 'timer', picture: ASTRAHUS },
+    { id: 'holds', picture: ANSIBLEX },
+    { id: 'scan', picture: REVELATION },
+] as const
+
+/** What a recommendation's picture shows. */
+export const recommendation_picture = (row: Pick<IntelRecommendation, 'kind' | 'type_id'>): number =>
+    row.type_id ?? (row.kind === 'ship_cache' ? ABADDON : FORTIZAR)
+
+/** "Moon drill", "5 customs offices", "Staging". */
+export function recommendation_title(row: Pick<IntelRecommendation, 'kind' | 'type_name' | 'count'>, t: Translate): string {
+    if (row.kind !== 'structure') return t(t_key('intel.standings.kind.', row.kind))
+    return row.count > 1 ? t('intel.standings.recommendations.offices').replace('~N', String(row.count)) : row.type_name
+}
+
+/** The place under the system's name; several planets are named one after the other. */
+export const recommendation_place = (row: Pick<IntelRecommendation, 'places'>): string => row.places.join(', ')
+
+/** Why we think so, in one sentence. */
+export function recommendation_why(row: Pick<IntelRecommendation, 'reason' | 'count' | 'pilots' | 'days' | 'name' | 'who' | 'proof'>, t: Translate, lang: string): string {
+    const days = [...new Set([...row.proof].reverse().map((proof) => eve_day_short(lang, proof.at)))]
+    const several = (row.reason === 'offices_destroyed' ? row.count : days.length) > 1
+    const key = t_key('intel.standings.recommendations.why.', several && ['drill_lost', 'skyhook_lost', 'offices_destroyed'].includes(row.reason) ? `${row.reason}_more` : row.reason)
+    return t(key)
+        .replace('~DAYS', () => semantic_list(lang, days))
+        .replace('~COUNT', String(row.reason === 'offices_destroyed' ? row.count : row.pilots))
+        .replace('~DAYCOUNT', String(row.days))
+        .replace('~NAME', () => row.name)
+        .replace('~WHO', () => row.who || t('intel.standings.recommendations.someone'))
+}
+
+/** "5 customs offices in Huola are in Structures now." */
+export function decided_line(row: Pick<IntelRecommendation, 'kind' | 'type_name' | 'count' | 'system_name'> & { verdict: IntelVerdict }, t: Translate): string {
+    const key = row.verdict === 'rejected' ? 'rejected' : row.kind === 'structure' ? 'to_structures' : 'to_overview'
+    return t(t_key('intel.standings.recommendations.', key))
+        .replace('~WHAT', () => recommendation_title(row, t))
+        .replace('~SYSTEM', () => row.system_name)
 }

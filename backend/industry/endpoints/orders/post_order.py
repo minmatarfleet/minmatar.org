@@ -224,7 +224,8 @@ def _validate_produced_only_items(user, eve_types: dict):
     )
 
 
-def _resolve_create_context(request, payload: CreateOrderRequest):
+def resolve_create_context(request, payload: CreateOrderRequest):
+    """(what the order is made of, None), or (None, the refusal)."""
     if not user_can_submit_orders(request.user):
         return None, (
             403,
@@ -296,7 +297,7 @@ def _line_target_unit_price(item):
 
 
 def post_order(request, payload: CreateOrderRequest):
-    context, err = _resolve_create_context(request, payload)
+    context, err = resolve_create_context(request, payload)
     if err:
         return err
     key = _idempotency_key(payload)

@@ -52,6 +52,12 @@ async function render(page: Parameters<AstroContainer['renderToString']>[0], url
     return container.renderToString(page, { params, request: new Request(`http://localhost${url}`) })
 }
 
+/** The fits a visitor sees listed, without the ones that wait for a search or another area. */
+const shown_fits = (html: string) =>
+    [...html.matchAll(/<li class="\[ fitting-card[^>]*>[\s\S]*?<h2[^>]*>([^<]*)<\/h2>/g)]
+        .filter(([card]) => !/^<li[^>]*\shidden/.test(card))
+        .map(([, name]) => name)
+
 describe('a structure fit on the site', () => {
     it('renders with its service rack and its own picture instead of a 3D model', async () => {
         const html = await render(RenderPage, '/ships/fittings/render/1/', { fitting_id: '1' })
@@ -62,14 +68,13 @@ describe('a structure fit on the site', () => {
         expect(html).not.toContain('<model-viewer')
     })
 
-    it('is listed after the ships and can be filtered to', async () => {
-        const html = await render(FittingsPage, '/ships/fittings/?ship_type=structures')
+    it('is listed under Structures, where the old filter link still leads', async () => {
+        for (const query of ['?area=structures', '?ship_type=structures']) {
+            const html = await render(FittingsPage, `/ships/fittings/${query}`)
 
-        expect(html).toMatch(/<option value="structures" selected[^>]*>\s*All structures/)
-        expect(html).toContain('data-structure="true"')
-        const heading = (type: string) => html.search(new RegExp(`<h2[^>]*>${type}</h2>`))
-        expect(heading('Frigate')).toBeGreaterThan(-1)
-        expect(heading('Citadel')).toBeGreaterThan(heading('Frigate'))
+            expect(shown_fits(html), query).toEqual(['Home staging'])
+            expect(html).toMatch(/aria-current="page"[^>]*data-tab="structures"/)
+        }
     })
 
     it('says a structure has no pilot skill plan', async () => {
@@ -90,20 +95,12 @@ describe('a structure fit on the site', () => {
 describe('structure fits elsewhere on the site', () => {
     const only_ships = () => vi.mocked(get_fittings).mockResolvedValueOnce([FITS[1]] as never)
 
-    it('offers no structures filter when there are none', async () => {
+    it('says so when there are no structure fits', async () => {
         only_ships()
-        const html = await render(FittingsPage, '/ships/fittings/?ship_type=structures')
+        const html = await render(FittingsPage, '/ships/fittings/?area=structures')
 
-        expect(html).toContain('Gate camp')
-        expect(html).not.toContain('value="structures"')
-        expect(html).not.toContain('data-structure="true"')
-    })
-
-    it('marks only the structure group for the filter', async () => {
-        const html = await render(FittingsPage, '/ships/fittings/')
-
-        expect(html.match(/data-structure="true"/g)).toHaveLength(1)
-        expect(html).not.toMatch(/<option value="structures" selected/)
+        expect(shown_fits(html)).toEqual([])
+        expect(html).toContain('No structure fits yet.')
     })
 
     it('shows the service group and keeps the empty slot in the copied EFT', async () => {

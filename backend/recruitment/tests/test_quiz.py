@@ -1,5 +1,6 @@
 """The corporation quiz: the matching rule, its endpoints and link counts."""
 
+from dataclasses import replace
 from datetime import timedelta
 from itertools import product
 from unittest.mock import patch
@@ -81,7 +82,9 @@ DARK_TRIBE = _candidate(
 )
 EXTRACTION = _candidate(
     "Minmatar Extraction Company",
+    mines=True,
     pilots=70,
+    kill_shares={quiz.SMALL_GANGS: 30, quiz.BIG_FLEETS: 26},
     activity_pilots={quiz.MINING: 32},
     regions=["EU", "US"],
     region_pilots={"EU": 30, "US": 20},
@@ -116,9 +119,8 @@ class MatchingRuleTestCase(SimpleTestCase):
             _others(result),
         )
 
-    def test_new_to_eve_is_always_the_academy_then_where_to_go_next(self):
-        ours = [c for c in ALL if c is not EXTRACTION]
-        result = _match("big_fleets", "EU", "new_to_eve", "big", ours)
+    def test_new_to_eve_is_the_academy_then_where_to_go_next(self):
+        result = _match("big_fleets", "EU", "new_to_eve", "big")
         self.assertEqual("Minmatar Fleet Academy", result.best.name)
         self.assertEqual(
             [
@@ -128,12 +130,118 @@ class MatchingRuleTestCase(SimpleTestCase):
             _others(result),
         )
         for activity, region, size in product(
-            ("mining", "everything"), ("US", "AU"), ("small", "either")
+            (*quiz.PVP_ACTIVITIES, "everything"),
+            ("US", "AU"),
+            ("small", "either"),
         ):
             self.assertIs(
                 ACADEMY,
                 _match(activity, region, "new_to_eve", size).best,
             )
+
+    def test_new_to_eve_and_mining_is_a_mining_corporation(self):
+        for region, size in product(("US", "EU", "AU"), ("small", "big")):
+            result = _match("mining", region, "new_to_eve", size)
+            self.assertIs(EXTRACTION, result.best)
+            self.assertTrue(
+                result.best.fits_experience(
+                    Answers("mining", region, "new_to_eve", size)
+                )
+            )
+            self.assertNotIn(EXTRACTION, [o.candidate for o in result.others])
+
+    def test_a_new_miner_gets_the_academy_when_no_miners_take_them(self):
+        strict = replace(EXTRACTION, need=Need(quiz.NEED_SHIPS))
+        for candidates in (
+            [ACADEMY, SOLTECH],
+            [ACADEMY, SOLTECH, strict],
+        ):
+            result = _match("mining", "US", "new_to_eve", "either", candidates)
+            self.assertIs(ACADEMY, result.best)
+
+    def test_a_mining_corporation_is_never_a_pvp_answer(self):
+        for answers in product(
+            quiz.PVP_ACTIVITIES,
+            ("US", "EU", "AU"),
+            ("new_to_eve", "new_to_pvp", "experienced"),
+            ("small", "big", "either"),
+        ):
+            result = _match(*answers)
+            self.assertIsNot(EXTRACTION, result.best)
+            self.assertNotIn(EXTRACTION, [o.candidate for o in result.others])
+        self.assertIsNone(
+            _match("capitals", "US", "experienced", "big", [EXTRACTION])
+        )
+
+    def test_size_decides_between_corporations_that_do_the_same(self):
+        dark = replace(
+            DARK_TRIBE, kill_shares={quiz.SMALL_GANGS: 39}, need=None
+        )
+        both = [SOLTECH, dark]
+        for size, name in (
+            ("small", "The Dark Tribe"),
+            ("big", "Soltech Armada"),
+            ("either", "Soltech Armada"),
+        ):
+            result = _match("small_gangs", "US", "experienced", size, both)
+            self.assertEqual(name, result.best.name)
+
+    def _bringing(self, characters, activity="big_fleets", size="big"):
+        answers = Answers(activity, "US", "experienced", size, characters)
+        return match(ALL, answers)
+
+    def test_capitals_decide_who_wants_veterans(self):
+        for characters, name in (
+            ("main", "Soltech Armada"),
+            ("alts", "Soltech Armada"),
+            ("capital_alts", "Rattini Tribe"),
+            # An address from before the question existed.
+            (None, "Rattini Tribe"),
+        ):
+            result = self._bringing(characters)
+            self.assertEqual(name, result.best.name)
+        # Still offered, for when they have the skill points.
+        answers = Answers("big_fleets", "US", "experienced", "big", "main")
+        result = match([SOLTECH, RATTINI], answers)
+        self.assertEqual([("Rattini Tribe", "need")], _others(result))
+
+    def test_wanting_capitals_is_enough_for_veterans(self):
+        result = self._bringing("main", activity="capitals")
+        self.assertEqual("Rattini Tribe", result.best.name)
+
+    def test_capitals_count_less_than_size(self):
+        result = self._bringing("capital_alts", "small_gangs", "small")
+        self.assertEqual("The Dark Tribe", result.best.name)
+        self.assertFalse(result.best.fits_characters("capital_alts"))
+        self.assertTrue(result.best.fits_characters("alts"))
+
+    def test_only_50m_skill_points_ask_for_a_veteran(self):
+        for need, wanted in (
+            (Need(quiz.NEED_SKILL_POINTS, 50_000_000), True),
+            (Need(quiz.NEED_SKILL_POINTS, 25_000_000), False),
+            (Need(quiz.NEED_SKILL_POINTS), False),
+            (Need(quiz.NEED_KILLS), False),
+            (None, False),
+        ):
+            corp = _candidate("C", need=need)
+            self.assertEqual(wanted, corp.wants_veterans)
+
+    def test_a_new_pilot_is_not_told_miners_fit_other_things(self):
+        self.assertFalse(
+            EXTRACTION.fits_experience(
+                Answers("everything", "US", "new_to_eve", "either")
+            )
+        )
+
+    def test_size_counts_less_than_when_they_play(self):
+        far = _candidate(
+            "Far", pilots=10, kill_shares={"small_gangs": 60}, regions=["AU"]
+        )
+        near = _candidate("Near", pilots=90, kill_shares={"small_gangs": 40})
+        result = _match(
+            "small_gangs", "US", "experienced", "small", [far, near]
+        )
+        self.assertEqual("Near", result.best.name)
 
     def test_a_miss_on_when_is_the_closest_match(self):
         result = _match("mining", "AU", "experienced", "either")
@@ -181,8 +289,13 @@ class MatchingRuleTestCase(SimpleTestCase):
 
     def test_limits(self):
         corp = _candidate(
-            "C", pilots=40, activity_pilots={"mining": 10, "capitals": 9}
+            "C",
+            pilots=40,
+            activity_pilots={"mining": 10, "capitals": 9},
+            kill_shares={"small_gangs": 34, "big_fleets": 30},
         )
+        self.assertFalse(corp.fits_activity("small_gangs"))
+        self.assertTrue(corp.fits_activity("big_fleets"))
         self.assertTrue(corp.fits_activity("mining"))
         self.assertFalse(corp.fits_activity("capitals"))
         self.assertFalse(corp.fits_activity("black_ops"))
@@ -327,6 +440,10 @@ class QuizApiTestCase(TestCase):
             ["Miner", "Open"],
             [c.name for c in quiz_corporations.quiz_candidates()],
         )
+        self.assertEqual(
+            ["Miner"],
+            [c.name for c in quiz_corporations.quiz_candidates() if c.mines],
+        )
 
     def test_only_required_rules_stop_a_new_pilot(self):
         soft = self._corporation(1, "Soft")
@@ -352,6 +469,21 @@ class QuizApiTestCase(TestCase):
             {"kind": "skill_points", "amount": 50_000_000},
             body["others"][0]["need"],
         )
+
+    def test_match_says_whether_it_flies_the_pilots_capitals(self):
+        self._corporation(1, "Dreads")
+        self.stats[1] = {"human_count": 20, "activity_pilots": {"capitals": 9}}
+        found = self._get(experience="experienced", characters="capital_alts")
+        corporation = found.json()["corporation"]
+        self.assertTrue(corporation["fits_characters"])
+        self.assertEqual(9, corporation["capital_pilots"])
+        self.assertEqual(422, self._get(characters="many").status_code)
+
+    def test_a_result_keeps_what_the_pilot_brings(self):
+        self.assertEqual(201, self._post(characters="alts").status_code)
+        self.assertEqual("alts", QuizResult.objects.get().characters)
+        self.assertEqual(201, self._post(characters=None).status_code)
+        self.assertEqual(1, QuizResult.objects.filter(characters="").count())
 
     def test_unknown_answers_and_nobody_recruiting(self):
         self.assertEqual(422, self._get(activity="hauling").status_code)
@@ -427,6 +559,13 @@ class QuizApiTestCase(TestCase):
                 "applied": 2,
                 "accepted": 1,
                 "matches": {"Miner": 1},
+                "matched": [
+                    {
+                        "corporation_id": 1,
+                        "corporation_name": "Miner",
+                        "pilots": 1,
+                    }
+                ],
             },
             results[link.pk],
         )

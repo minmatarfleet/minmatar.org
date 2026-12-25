@@ -643,6 +643,52 @@
         "title": "AckDeliveryResponse",
         "type": "object"
       },
+      "ActionModeBody": {
+        "properties": {
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "needs_approval"
+        ],
+        "title": "ActionModeBody",
+        "type": "object"
+      },
+      "ActionModeResponse": {
+        "properties": {
+          "approver": {
+            "title": "Approver",
+            "type": "string"
+          },
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "area",
+          "needs_approval",
+          "approver"
+        ],
+        "title": "ActionModeResponse",
+        "type": "object"
+      },
       "ActiveSurveySchema": {
         "properties": {
           "campaign": {
@@ -2284,6 +2330,22 @@
         "title": "ApprovalItemOut",
         "type": "object"
       },
+      "ApproveBody": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SeenChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ApproveBody",
+        "type": "object"
+      },
       "AskRefinerRequestSchema": {
         "properties": {
           "message": {
@@ -2297,6 +2359,840 @@
           "message"
         ],
         "title": "AskRefinerRequestSchema",
+        "type": "object"
+      },
+      "AssetAskAnswerRequest": {
+        "properties": {
+          "answer": {
+            "enum": [
+              "moving",
+              "selling",
+              "keeping"
+            ],
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "AssetAskAnswerRequest",
+        "type": "object"
+      },
+      "AssetAskRequest": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "ship",
+              "item"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Note",
+            "type": "string"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/AssetPileKey"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Pilots",
+            "type": "array"
+          },
+          "to_location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Location Id"
+          }
+        },
+        "required": [
+          "kind",
+          "pilots"
+        ],
+        "title": "AssetAskRequest",
+        "type": "object"
+      },
+      "AssetAskResponse": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asked",
+          "skipped"
+        ],
+        "title": "AssetAskResponse",
+        "type": "object"
+      },
+      "AssetAskRow": {
+        "description": "Somebody asks the pilot for this.",
+        "properties": {
+          "asked_by": {
+            "title": "Asked By",
+            "type": "string"
+          },
+          "asked_by_id": {
+            "title": "Asked By Id",
+            "type": "integer"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From System"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "ship",
+              "item"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "to_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To System"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "type_id",
+          "type_name",
+          "count",
+          "from_system",
+          "to_system",
+          "note",
+          "asked_by_id",
+          "asked_by"
+        ],
+        "title": "AssetAskRow",
+        "type": "object"
+      },
+      "AssetGroup": {
+        "description": "One line of the list: a corporation, pilot, character, place or kind of\nship, with what is in it.",
+        "properties": {
+          "best": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKindName"
+            },
+            "title": "Best",
+            "type": "array"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "characters": {
+            "title": "Characters",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "integer"
+          },
+          "main_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Name"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "detail",
+          "character_id",
+          "corporation_id",
+          "corporation_name",
+          "main_name",
+          "ships",
+          "worth",
+          "pilots",
+          "characters",
+          "best"
+        ],
+        "title": "AssetGroup",
+        "type": "object"
+      },
+      "AssetHangar": {
+        "description": "A place where somebody buys the pilot's idle ships.",
+        "properties": {
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "$ref": "#/components/schemas/AssetPlace"
+          },
+          "sale": {
+            "items": {
+              "$ref": "#/components/schemas/AssetSaleContract"
+            },
+            "title": "Sale",
+            "type": "array"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "kinds",
+          "ships",
+          "worth",
+          "offer",
+          "sale"
+        ],
+        "title": "AssetHangar",
+        "type": "object"
+      },
+      "AssetKind": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "count"
+        ],
+        "title": "AssetKind",
+        "type": "object"
+      },
+      "AssetKindName": {
+        "properties": {
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name"
+        ],
+        "title": "AssetKindName",
+        "type": "object"
+      },
+      "AssetOffer": {
+        "description": "A freighter pilot's offer for the ships in one place.",
+        "properties": {
+          "buyer_id": {
+            "title": "Buyer Id",
+            "type": "integer"
+          },
+          "buyer_name": {
+            "title": "Buyer Name",
+            "type": "string"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/AssetOfferShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "buyer_id",
+          "buyer_name",
+          "percent",
+          "until",
+          "isk",
+          "ships"
+        ],
+        "title": "AssetOffer",
+        "type": "object"
+      },
+      "AssetOfferShip": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "count",
+          "isk"
+        ],
+        "title": "AssetOfferShip",
+        "type": "object"
+      },
+      "AssetOrganizerRequest": {
+        "properties": {
+          "pilot_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Pilot Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pilot_name"
+        ],
+        "title": "AssetOrganizerRequest",
+        "type": "object"
+      },
+      "AssetOrganizerRow": {
+        "properties": {
+          "pilot_id": {
+            "title": "Pilot Id",
+            "type": "integer"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "pilot_id",
+          "pilot_name"
+        ],
+        "title": "AssetOrganizerRow",
+        "type": "object"
+      },
+      "AssetPileKey": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "type_id",
+          "location_id"
+        ],
+        "title": "AssetPileKey",
+        "type": "object"
+      },
+      "AssetPilot": {
+        "description": "One pilot's pile of one kind in one place. The first three are what an\nask sends back.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "",
+                  "moving",
+                  "selling",
+                  "keeping"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "pilot_id": {
+            "title": "Pilot Id",
+            "type": "integer"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "type_id",
+          "location_id",
+          "pilot_id",
+          "pilot_name",
+          "type_name",
+          "count",
+          "system_name",
+          "last_used",
+          "answer"
+        ],
+        "title": "AssetPilot",
+        "type": "object"
+      },
+      "AssetPlace": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          }
+        },
+        "required": [
+          "location_id",
+          "system_name",
+          "station"
+        ],
+        "title": "AssetPlace",
+        "type": "object"
+      },
+      "AssetReasonRow": {
+        "description": "How many ships are idle for this reason.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "wrong_place",
+              "never_used",
+              "not_used_lately",
+              "cannot_fly",
+              "in_safety"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "ships",
+          "worth"
+        ],
+        "title": "AssetReasonRow",
+        "type": "object"
+      },
+      "AssetSaleContract": {
+        "description": "What one character contracts to the buyer, in game.",
+        "properties": {
+          "buyer_id": {
+            "title": "Buyer Id",
+            "type": "integer"
+          },
+          "buyer_name": {
+            "title": "Buyer Name",
+            "type": "string"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "buyer_id",
+          "buyer_name",
+          "station",
+          "isk",
+          "ships",
+          "ready"
+        ],
+        "title": "AssetSaleContract",
+        "type": "object"
+      },
+      "AssetShipRow": {
+        "description": "What one character has of one kind of ship in one place.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "in_asset_safety": {
+            "title": "In Asset Safety",
+            "type": "boolean"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          },
+          "pilot_id": {
+            "title": "Pilot Id",
+            "type": "integer"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/AssetPlace"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "wrong_place",
+                  "never_used",
+                  "not_used_lately",
+                  "cannot_fly",
+                  "in_safety"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "group_name",
+          "count",
+          "worth",
+          "place",
+          "in_asset_safety",
+          "reason",
+          "last_used",
+          "character_id",
+          "character_name",
+          "corporation_id",
+          "corporation_name",
+          "pilot_id",
+          "pilot_name"
+        ],
+        "title": "AssetShipRow",
+        "type": "object"
+      },
+      "AssetShipsResponse": {
+        "properties": {
+          "askable": {
+            "title": "Askable",
+            "type": "integer"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/AssetShipRow"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ships",
+          "more",
+          "askable"
+        ],
+        "title": "AssetShipsResponse",
+        "type": "object"
+      },
+      "AssetStaging": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name"
+        ],
+        "title": "AssetStaging",
         "type": "object"
       },
       "AssetSummary": {
@@ -2326,6 +3222,280 @@
           "elapsed_time"
         ],
         "title": "AssetSummary",
+        "type": "object"
+      },
+      "AssetToBring": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_system": {
+            "title": "From System",
+            "type": "string"
+          },
+          "from_system_id": {
+            "title": "From System Id",
+            "type": "integer"
+          },
+          "is_capital": {
+            "title": "Is Capital",
+            "type": "boolean"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "to_location_id": {
+            "title": "To Location Id",
+            "type": "integer"
+          },
+          "to_system": {
+            "title": "To System",
+            "type": "string"
+          },
+          "to_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To System Id"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "count",
+          "character_id",
+          "character_name",
+          "from_system_id",
+          "from_system",
+          "to_location_id",
+          "to_system_id",
+          "to_system",
+          "is_capital",
+          "m3",
+          "worth",
+          "last_used"
+        ],
+        "title": "AssetToBring",
+        "type": "object"
+      },
+      "AssetsAccessResponse": {
+        "description": "Which tabs the viewer has besides their own.",
+        "properties": {
+          "alliance": {
+            "title": "Alliance",
+            "type": "boolean"
+          },
+          "corporation": {
+            "title": "Corporation",
+            "type": "boolean"
+          },
+          "exports": {
+            "title": "Exports",
+            "type": "boolean"
+          },
+          "settings": {
+            "title": "Settings",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "corporation",
+          "alliance",
+          "settings",
+          "exports"
+        ],
+        "title": "AssetsAccessResponse",
+        "type": "object"
+      },
+      "AssetsCharacter": {
+        "description": "One of the pilot's own that has no ships, or that we can't read.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "has_ships": {
+            "title": "Has Ships",
+            "type": "boolean"
+          },
+          "is_read": {
+            "title": "Is Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "corporation_name",
+          "is_read",
+          "has_ships"
+        ],
+        "title": "AssetsCharacter",
+        "type": "object"
+      },
+      "AssetsOverviewResponse": {
+        "properties": {
+          "characters": {
+            "title": "Characters",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "corporations": {
+            "title": "Corporations",
+            "type": "integer"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AssetGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/AssetsCharacter"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/AssetReasonRow"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ships",
+          "worth",
+          "pilots",
+          "corporations",
+          "characters",
+          "corporation_id",
+          "corporation_name",
+          "reasons",
+          "groups",
+          "more",
+          "read_at",
+          "others"
+        ],
+        "title": "AssetsOverviewResponse",
+        "type": "object"
+      },
+      "AssetsPrivacyRequest": {
+        "properties": {
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "private"
+        ],
+        "title": "AssetsPrivacyRequest",
+        "type": "object"
+      },
+      "AssetsPrivacyResponse": {
+        "properties": {
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "private"
+        ],
+        "title": "AssetsPrivacyResponse",
         "type": "object"
       },
       "AssignRoleVolunteerSystemRequest": {
@@ -2555,6 +3725,24 @@
           "quantity"
         ],
         "title": "AssignmentResponse",
+        "type": "object"
+      },
+      "AssistantAskSchema": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "connected"
+        ],
+        "title": "AssistantAskSchema",
         "type": "object"
       },
       "AssistantsSchema": {
@@ -3984,6 +5172,36 @@
         "title": "BlockedStationType",
         "type": "object"
       },
+      "BlueWarning": {
+        "properties": {
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended On"
+          },
+          "state": {
+            "enum": [
+              "not_blue",
+              "still_blue"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "ended_on"
+        ],
+        "title": "BlueWarning",
+        "type": "object"
+      },
       "BlueprintCoordinatorEveTypeResponse": {
         "description": "One type a coordinator covers (ship, mineral, or PI).",
         "properties": {
@@ -5324,6 +6542,95 @@
         "title": "BuildLocationSchema",
         "type": "object"
       },
+      "BuildMarketChoiceSchema": {
+        "description": "What everything together earns at one market, at the picked location.\nThings our staging market doesn't trade count at their Jita price.",
+        "properties": {
+          "can_sell": {
+            "title": "Can Sell",
+            "type": "boolean"
+          },
+          "days_to_sell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Sell"
+          },
+          "key": {
+            "enum": [
+              "staging",
+              "jita",
+              "jita_buy"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "picked": {
+            "title": "Picked",
+            "type": "boolean"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "system_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Name"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          },
+          "usual": {
+            "title": "Usual",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "picked",
+          "usual",
+          "can_sell"
+        ],
+        "title": "BuildMarketChoiceSchema",
+        "type": "object"
+      },
       "BuildMarketSchema": {
         "description": "Where the finished item sells, and how fast.",
         "properties": {
@@ -5341,6 +6648,15 @@
           "fees_percent": {
             "title": "Fees Percent",
             "type": "number"
+          },
+          "key": {
+            "enum": [
+              "staging",
+              "jita",
+              "jita_buy"
+            ],
+            "title": "Key",
+            "type": "string"
           },
           "sold": {
             "anyOf": [
@@ -5377,6 +6693,7 @@
           }
         },
         "required": [
+          "key",
           "fees_percent"
         ],
         "title": "BuildMarketSchema",
@@ -5724,6 +7041,13 @@
             "title": "Locations",
             "type": "array"
           },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/BuildMarketChoiceSchema"
+            },
+            "title": "Markets",
+            "type": "array"
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/BuildPartSchema"
@@ -5755,6 +7079,7 @@
         "required": [
           "items",
           "locations",
+          "markets",
           "parts",
           "inventions"
         ],
@@ -5839,7 +7164,9 @@
             "default": "",
             "enum": [
               "",
-              "jita"
+              "staging",
+              "jita",
+              "jita_buy"
             ],
             "title": "Sell In",
             "type": "string"
@@ -6328,6 +7655,11 @@
             },
             "title": "Outstanding",
             "type": "array"
+          },
+          "own_only": {
+            "default": false,
+            "title": "Own Only",
+            "type": "boolean"
           },
           "stats": {
             "$ref": "#/components/schemas/BuybackHistoryStatsResponse"
@@ -12751,6 +14083,89 @@
         "title": "ChangeRequestResponse",
         "type": "object"
       },
+      "ChangeResponse": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "approved_by": {
+            "title": "Approved By",
+            "type": "string"
+          },
+          "assistant": {
+            "title": "Assistant",
+            "type": "string"
+          },
+          "can_undo": {
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeValueResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "undone": {
+            "title": "Undone",
+            "type": "boolean"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "screen",
+          "title",
+          "summary",
+          "action",
+          "changes",
+          "user_name",
+          "assistant",
+          "approved_by",
+          "can_undo",
+          "undone"
+        ],
+        "title": "ChangeResponse",
+        "type": "object"
+      },
       "ChangeRun": {
         "properties": {
           "action": {
@@ -12783,6 +14198,52 @@
         "title": "ChangeRun",
         "type": "object"
       },
+      "ChangeValueResponse": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "new": {
+            "title": "New"
+          },
+          "new_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Text"
+          },
+          "old": {
+            "title": "Old"
+          },
+          "old_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Text"
+          }
+        },
+        "required": [
+          "field",
+          "label"
+        ],
+        "title": "ChangeValueResponse",
+        "type": "object"
+      },
       "ChangelogEntryInput": {
         "properties": {
           "body_markdown": {
@@ -12809,6 +14270,33 @@
           "heading"
         ],
         "title": "ChangelogEntryInput",
+        "type": "object"
+      },
+      "ChangesResponse": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ChangesResponse",
         "type": "object"
       },
       "ChannelPreferenceSchema": {
@@ -13755,6 +15243,26 @@
         "title": "ClaimLoyaltyMarketOrderRequest",
         "type": "object"
       },
+      "ClaimSourcing": {
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quantity",
+          "price"
+        ],
+        "title": "ClaimSourcing",
+        "type": "object"
+      },
       "CloseHelpTicketRequest": {
         "properties": {
           "close_reason": {
@@ -13851,6 +15359,11 @@
       },
       "CommanderOrderRequest": {
         "properties": {
+          "draft": {
+            "default": false,
+            "title": "Draft",
+            "type": "boolean"
+          },
           "text": {
             "maxLength": 280,
             "title": "Text",
@@ -14061,6 +15574,32 @@
           "is_admin"
         ],
         "title": "ConnectedAppSchema",
+        "type": "object"
+      },
+      "ContractTrackedRequest": {
+        "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 100000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "tracked": {
+            "title": "Tracked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tracked"
+        ],
+        "title": "ContractTrackedRequest",
         "type": "object"
       },
       "CoordinationChannelOut": {
@@ -16265,6 +17804,11 @@
             "default": false,
             "title": "Can View Projects",
             "type": "boolean"
+          },
+          "recruitment_active": {
+            "default": true,
+            "title": "Recruitment Active",
+            "type": "boolean"
           }
         },
         "required": [
@@ -18156,6 +19700,32 @@
         "title": "CorporationSummarySlice",
         "type": "object"
       },
+      "CorporationTakesApplications": {
+        "properties": {
+          "recruitment_active": {
+            "title": "Recruitment Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recruitment_active"
+        ],
+        "title": "CorporationTakesApplications",
+        "type": "object"
+      },
+      "CorporationTakesApplicationsUpdate": {
+        "properties": {
+          "recruitment_active": {
+            "title": "Recruitment Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recruitment_active"
+        ],
+        "title": "CorporationTakesApplicationsUpdate",
+        "type": "object"
+      },
       "CorporationTenure": {
         "properties": {
           "average_days": {
@@ -19942,6 +21512,123 @@
           }
         },
         "title": "DamageEvent",
+        "type": "object"
+      },
+      "DecidedRecommendation": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "structure",
+              "staging",
+              "ship_cache"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "proof": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationProof"
+            },
+            "title": "Proof",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "drill_lost",
+              "drill_destroyed",
+              "skyhook_lost",
+              "offices_destroyed",
+              "deaths",
+              "new_ship",
+              "timer_owner",
+              "timer_defended",
+              "scan",
+              "holds"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "confirmed",
+              "rejected"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          },
+          "who": {
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "reason",
+          "type_id",
+          "type_name",
+          "system_name",
+          "places",
+          "count",
+          "pilots",
+          "days",
+          "name",
+          "who",
+          "proof",
+          "id",
+          "verdict"
+        ],
+        "title": "DecidedRecommendation",
         "type": "object"
       },
       "DecisionRequest": {
@@ -27279,6 +28966,24 @@
         "title": "EventWhereKind",
         "type": "string"
       },
+      "EvidenceResponse": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "EvidenceResponse",
+        "type": "object"
+      },
       "ExitSurveyFormResponse": {
         "description": "The no-login exit or alliance move survey behind a mailed link (#3198).",
         "properties": {
@@ -27380,6 +29085,321 @@
           "ok"
         ],
         "title": "ExitSurveySubmitResponse",
+        "type": "object"
+      },
+      "ExportAcceptRequest": {
+        "properties": {
+          "type_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Type Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type_ids"
+        ],
+        "title": "ExportAcceptRequest",
+        "type": "object"
+      },
+      "ExportOfferCreated": {
+        "properties": {
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offer_id"
+        ],
+        "title": "ExportOfferCreated",
+        "type": "object"
+      },
+      "ExportOfferRequest": {
+        "properties": {
+          "budget": {
+            "maximum": 1000000000000,
+            "minimum": 10000000,
+            "title": "Budget",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 100,
+            "minimum": 50,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location_id",
+          "percent",
+          "budget"
+        ],
+        "title": "ExportOfferRequest",
+        "type": "object"
+      },
+      "ExportOfferResponse": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "budget": {
+            "title": "Budget",
+            "type": "integer"
+          },
+          "is_open": {
+            "title": "Is Open",
+            "type": "boolean"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "makes": {
+            "title": "Makes",
+            "type": "integer"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "pays": {
+            "title": "Pays",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "sellers": {
+            "items": {
+              "$ref": "#/components/schemas/ExportSeller"
+            },
+            "title": "Sellers",
+            "type": "array"
+          },
+          "selling": {
+            "title": "Selling",
+            "type": "integer"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Ships",
+            "type": "array"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "system_name",
+          "station",
+          "percent",
+          "until",
+          "is_open",
+          "asked",
+          "selling",
+          "budget",
+          "pays",
+          "m3",
+          "makes",
+          "sellers",
+          "ships"
+        ],
+        "title": "ExportOfferResponse",
+        "type": "object"
+      },
+      "ExportOfferSummary": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "is_open": {
+            "title": "Is Open",
+            "type": "boolean"
+          },
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "selling": {
+            "title": "Selling",
+            "type": "integer"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "system_name",
+          "station",
+          "percent",
+          "until",
+          "is_open",
+          "asked",
+          "selling"
+        ],
+        "title": "ExportOfferSummary",
+        "type": "object"
+      },
+      "ExportSeller": {
+        "properties": {
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "pilot_id": {
+            "title": "Pilot Id",
+            "type": "integer"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "said_yes",
+              "ready",
+              "bought"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pilot_id",
+          "pilot_name",
+          "ships",
+          "m3",
+          "isk",
+          "state"
+        ],
+        "title": "ExportSeller",
+        "type": "object"
+      },
+      "ExportStation": {
+        "description": "What a station holds in total: rounded, five pilots or more.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "security": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location_id",
+          "system_name",
+          "security",
+          "station",
+          "pilots",
+          "m3",
+          "worth"
+        ],
+        "title": "ExportStation",
+        "type": "object"
+      },
+      "ExportsResponse": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/ExportOfferSummary"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "sales_tax": {
+            "title": "Sales Tax",
+            "type": "number"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/ExportStation"
+            },
+            "title": "Stations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stations",
+          "offers",
+          "sales_tax"
+        ],
+        "title": "ExportsResponse",
         "type": "object"
       },
       "ExternalGuildBindingIn": {
@@ -27865,6 +29885,39 @@
         "title": "FacilitySummarySchema",
         "type": "object"
       },
+      "FeatureCharacterAdd": {
+        "properties": {
+          "character_name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_name"
+        ],
+        "title": "FeatureCharacterAdd",
+        "type": "object"
+      },
+      "FeatureCharacterResponse": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FeatureCharacterResponse",
+        "type": "object"
+      },
       "FeaturePreferencesSchema": {
         "properties": {
           "feature": {
@@ -27992,6 +30045,51 @@
           "lines"
         ],
         "title": "FieldDiffResponse",
+        "type": "object"
+      },
+      "FightSystem": {
+        "properties": {
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "system_id",
+          "name",
+          "kills"
+        ],
+        "title": "FightSystem",
+        "type": "object"
+      },
+      "FightsIn": {
+        "properties": {
+          "days": {
+            "description": "How many days the counts cover.",
+            "title": "Days",
+            "type": "integer"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FightSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "systems"
+        ],
+        "title": "FightsIn",
         "type": "object"
       },
       "FileIn": {
@@ -29715,6 +31813,17 @@
           "fitting_name": {
             "title": "Fitting Name",
             "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
           },
           "ship_id": {
             "anyOf": [
@@ -37938,9 +40047,30 @@
       },
       "GroupPageResponse": {
         "properties": {
+          "blue_warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlueWarning"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Our contacts in EVE disagree with an agreement. None for pilots who can't change it."
+          },
           "can_edit": {
             "title": "Can Edit",
             "type": "boolean"
+          },
+          "fights_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FightsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "flies_with": {
             "items": {
@@ -37974,6 +40104,17 @@
             "title": "Reading",
             "type": "boolean"
           },
+          "recommendations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recommendations"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for pilots who can't decide on them."
+          },
           "records": {
             "items": {
               "$ref": "#/components/schemas/RecordOut"
@@ -38005,6 +40146,11 @@
             },
             "title": "Structures",
             "type": "array"
+          },
+          "talking_about": {
+            "description": "Only while developing.",
+            "title": "Talking About",
+            "type": "string"
           }
         },
         "required": [
@@ -38012,14 +40158,40 @@
           "id",
           "name",
           "standing",
+          "talking_about",
           "can_edit",
           "reading",
           "main_alliance",
+          "blue_warning",
           "records",
           "structures",
-          "flies_with"
+          "flies_with",
+          "fights_in",
+          "recommendations"
         ],
         "title": "GroupPageResponse",
+        "type": "object"
+      },
+      "GroupRef": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "GroupRef",
         "type": "object"
       },
       "GroupRulesPatch": {
@@ -39738,6 +41910,77 @@
         "title": "HullReadinessResponse",
         "type": "object"
       },
+      "IdleAssetsResponse": {
+        "properties": {
+          "asks": {
+            "items": {
+              "$ref": "#/components/schemas/AssetAskRow"
+            },
+            "title": "Asks",
+            "type": "array"
+          },
+          "assets_seen": {
+            "title": "Assets Seen",
+            "type": "boolean"
+          },
+          "bring": {
+            "items": {
+              "$ref": "#/components/schemas/AssetToBring"
+            },
+            "title": "Bring",
+            "type": "array"
+          },
+          "hangars": {
+            "items": {
+              "$ref": "#/components/schemas/AssetHangar"
+            },
+            "title": "Hangars",
+            "type": "array"
+          },
+          "item_contracts": {
+            "items": {
+              "$ref": "#/components/schemas/NeededAssetsContract"
+            },
+            "title": "Item Contracts",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NeededAsset"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "organizers": {
+            "title": "Organizers",
+            "type": "integer"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/AssetSaleContract"
+            },
+            "title": "Sales",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assets_seen",
+          "private",
+          "organizers",
+          "asks",
+          "bring",
+          "items",
+          "item_contracts",
+          "sales",
+          "hangars"
+        ],
+        "title": "IdleAssetsResponse",
+        "type": "object"
+      },
       "ImageOut": {
         "properties": {
           "alt_text": {
@@ -41310,6 +43553,19 @@
       },
       "ItemExpectationRequest": {
         "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 100000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -41326,6 +43582,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "title": "Quantity",
+            "type": "integer"
           },
           "type_id": {
             "title": "Type Id",
@@ -43328,6 +45589,29 @@
         "title": "LinkInfo",
         "type": "object"
       },
+      "LinkMatch": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name",
+          "pilots"
+        ],
+        "title": "LinkMatch",
+        "type": "object"
+      },
       "LinkStats": {
         "properties": {
           "name": {
@@ -43367,6 +45651,37 @@
           "token_invalid"
         ],
         "title": "LinkedRedditAccount",
+        "type": "object"
+      },
+      "ListedAgreement": {
+        "properties": {
+          "agreement": {
+            "enum": [
+              "non_aggression",
+              "non_interference",
+              "other"
+            ],
+            "title": "Agreement",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "agreement",
+          "until"
+        ],
+        "title": "ListedAgreement",
         "type": "object"
       },
       "LiveSellOrderSupplyResponse": {
@@ -53713,6 +56028,256 @@
         "title": "NamedDiscordId",
         "type": "object"
       },
+      "NamedLink": {
+        "description": "A quiz link with a name, and what came of it.",
+        "properties": {
+          "accepted": {
+            "default": 0,
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "applied": {
+            "default": 0,
+            "title": "Applied",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished": {
+            "default": 0,
+            "title": "Finished",
+            "type": "integer"
+          },
+          "made_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made By"
+          },
+          "matched": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LinkMatch"
+            },
+            "title": "Matched",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opened": {
+            "default": 0,
+            "title": "Opened",
+            "type": "integer"
+          },
+          "place": {
+            "enum": [
+              "evejobs",
+              "eve",
+              "forums",
+              "discord",
+              "pilot",
+              "other"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "place",
+          "url",
+          "created_at"
+        ],
+        "title": "NamedLink",
+        "type": "object"
+      },
+      "NamedLinkRename": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NamedLinkRename",
+        "type": "object"
+      },
+      "NamedLinkRequest": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "enum": [
+              "evejobs",
+              "eve",
+              "forums",
+              "discord",
+              "pilot",
+              "other"
+            ],
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "name"
+        ],
+        "title": "NamedLinkRequest",
+        "type": "object"
+      },
+      "NeededAsset": {
+        "properties": {
+          "have": {
+            "title": "Have",
+            "type": "integer"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "need": {
+            "title": "Need",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "have",
+          "need",
+          "isk"
+        ],
+        "title": "NeededAsset",
+        "type": "object"
+      },
+      "NeededAssetsContract": {
+        "description": "An item exchange that sells items to whoever ordered them.",
+        "properties": {
+          "buyer_id": {
+            "title": "Buyer Id",
+            "type": "integer"
+          },
+          "buyer_name": {
+            "title": "Buyer Name",
+            "type": "string"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssetKind"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "station": {
+            "title": "Station",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "buyer_id",
+          "buyer_name",
+          "station",
+          "items",
+          "isk"
+        ],
+        "title": "NeededAssetsContract",
+        "type": "object"
+      },
+      "NeededItemRow": {
+        "properties": {
+          "have": {
+            "title": "Have",
+            "type": "integer"
+          },
+          "need": {
+            "title": "Need",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "worth": {
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "need",
+          "have",
+          "worth"
+        ],
+        "title": "NeededItemRow",
+        "type": "object"
+      },
+      "NeededItemsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NeededItemRow"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "NeededItemsResponse",
+        "type": "object"
+      },
       "NestedBreakdownNode": {
         "description": "One node in a nested material breakdown tree.\nindustry_product_id is set when this type is an IndustryProduct, so the client\ncan fetch this node's breakdown via GET /products/{industry_product_id}/breakdown.",
         "properties": {
@@ -58703,6 +61268,22 @@
             "title": "Is Ship",
             "type": "boolean"
           },
+          "market": {
+            "anyOf": [
+              {
+                "enum": [
+                  "staging",
+                  "jita",
+                  "jita_buy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -60290,6 +62871,24 @@
         "title": "PostSettingsErrorResponse",
         "type": "object"
       },
+      "PostSourcing": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostedItem"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PostSourcing",
+        "type": "object"
+      },
       "PostedIn": {
         "properties": {
           "url": {
@@ -60299,6 +62898,26 @@
           }
         },
         "title": "PostedIn",
+        "type": "object"
+      },
+      "PostedItem": {
+        "properties": {
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "quantity"
+        ],
+        "title": "PostedItem",
         "type": "object"
       },
       "PreferenceUpdateItem": {
@@ -63427,6 +66046,10 @@
             ],
             "title": "Activity Measure"
           },
+          "capital_pilots": {
+            "title": "Capital Pilots",
+            "type": "integer"
+          },
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
@@ -63437,6 +66060,10 @@
           },
           "fits_activity": {
             "title": "Fits Activity",
+            "type": "boolean"
+          },
+          "fits_characters": {
+            "title": "Fits Characters",
             "type": "boolean"
           },
           "fits_experience": {
@@ -63503,6 +66130,8 @@
           "region_pilots",
           "fits_experience",
           "new_pilots_line",
+          "fits_characters",
+          "capital_pilots",
           "fits_size"
         ],
         "title": "QuizCorporation",
@@ -63619,6 +66248,22 @@
             ],
             "title": "Activity",
             "type": "string"
+          },
+          "characters": {
+            "anyOf": [
+              {
+                "enum": [
+                  "main",
+                  "alts",
+                  "capital_alts"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
           },
           "client_ip": {
             "default": "",
@@ -64583,8 +67228,251 @@
         "title": "RecentResponse",
         "type": "object"
       },
+      "Recommendation": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "structure",
+              "staging",
+              "ship_cache"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "proof": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationProof"
+            },
+            "title": "Proof",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "drill_lost",
+              "drill_destroyed",
+              "skyhook_lost",
+              "offices_destroyed",
+              "deaths",
+              "new_ship",
+              "timer_owner",
+              "timer_defended",
+              "scan",
+              "holds"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "who": {
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "reason",
+          "type_id",
+          "type_name",
+          "system_name",
+          "places",
+          "count",
+          "pilots",
+          "days",
+          "name",
+          "who",
+          "proof"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "RecommendationProof": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "killmail_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Id"
+          },
+          "other_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Id"
+          },
+          "other_kind": {
+            "title": "Other Kind",
+            "type": "string"
+          },
+          "other_name": {
+            "title": "Other Name",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "type_id",
+          "type_name",
+          "place",
+          "killmail_id",
+          "other_kind",
+          "other_id",
+          "other_name"
+        ],
+        "title": "RecommendationProof",
+        "type": "object"
+      },
+      "RecommendationRequest": {
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "confirmed",
+              "rejected"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "verdict"
+        ],
+        "title": "RecommendationRequest",
+        "type": "object"
+      },
+      "Recommendations": {
+        "properties": {
+          "decided": {
+            "description": "Decided in the last day, which can be undone.",
+            "items": {
+              "$ref": "#/components/schemas/DecidedRecommendation"
+            },
+            "title": "Decided",
+            "type": "array"
+          },
+          "items": {
+            "description": "Surest first.",
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "ready": {
+            "description": "Their kills were read at least once.",
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "items",
+          "decided"
+        ],
+        "title": "Recommendations",
+        "type": "object"
+      },
       "RecordFields": {
         "properties": {
+          "agreed_with": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Agreed With",
+            "type": "string"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "non_aggression",
+                  "non_interference",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement"
+          },
           "audience": {
             "enum": [
               "alliance",
@@ -64594,11 +67482,38 @@
             "title": "Audience",
             "type": "string"
           },
+          "blue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blue"
+          },
           "discord_name": {
             "default": "",
             "maxLength": 100,
             "title": "Discord Name",
             "type": "string"
+          },
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupRef"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every group in the agreement; left out to keep them.",
+            "title": "Groups"
           },
           "our_pilot": {
             "default": "",
@@ -64674,6 +67589,18 @@
               }
             ],
             "title": "Type Id"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
           }
         },
         "required": [
@@ -64684,6 +67611,14 @@
       },
       "RecordOut": {
         "properties": {
+          "agreed_with": {
+            "title": "Agreed With",
+            "type": "string"
+          },
+          "agreement": {
+            "title": "Agreement",
+            "type": "string"
+          },
           "audience": {
             "enum": [
               "alliance",
@@ -64692,6 +67627,11 @@
             ],
             "title": "Audience",
             "type": "string"
+          },
+          "blue": {
+            "description": "We agreed to be blue in EVE.",
+            "title": "Blue",
+            "type": "boolean"
           },
           "character_id": {
             "anyOf": [
@@ -64728,6 +67668,27 @@
             "title": "Discord Name",
             "type": "string"
           },
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None while it holds.",
+            "title": "Ended On"
+          },
+          "groups": {
+            "description": "Every group in the agreement.",
+            "items": {
+              "$ref": "#/components/schemas/StandingGroupRef"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -64737,6 +67698,7 @@
               "structure",
               "staging",
               "ship_cache",
+              "agreement",
               "contact",
               "note"
             ],
@@ -64807,6 +67769,19 @@
             ],
             "title": "Type Id"
           },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day it holds.",
+            "title": "Until"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -64839,6 +67814,12 @@
           "purpose",
           "ships",
           "text",
+          "agreement",
+          "blue",
+          "until",
+          "ended_on",
+          "agreed_with",
+          "groups",
           "character_id",
           "character_name",
           "role",
@@ -64856,6 +67837,28 @@
       },
       "RecordRequest": {
         "properties": {
+          "agreed_with": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Agreed With",
+            "type": "string"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "non_aggression",
+                  "non_interference",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement"
+          },
           "audience": {
             "enum": [
               "alliance",
@@ -64865,17 +67868,45 @@
             "title": "Audience",
             "type": "string"
           },
+          "blue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blue"
+          },
           "discord_name": {
             "default": "",
             "maxLength": 100,
             "title": "Discord Name",
             "type": "string"
           },
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupRef"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every group in the agreement; left out to keep them.",
+            "title": "Groups"
+          },
           "kind": {
             "enum": [
               "structure",
               "staging",
               "ship_cache",
+              "agreement",
               "contact",
               "note"
             ],
@@ -64956,6 +67987,18 @@
               }
             ],
             "title": "Type Id"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
           }
         },
         "required": [
@@ -65744,6 +68787,289 @@
           "raw"
         ],
         "title": "ReportResponse",
+        "type": "object"
+      },
+      "RequestChangeResponse": {
+        "properties": {
+          "asked_from": {
+            "title": "Asked From"
+          },
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "new": {
+            "title": "New"
+          },
+          "now": {
+            "title": "Now"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestWhyResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "unit",
+          "exists",
+          "outcome"
+        ],
+        "title": "RequestChangeResponse",
+        "type": "object"
+      },
+      "RequestPersonResponse": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RequestPersonResponse",
+        "type": "object"
+      },
+      "RequestResponse": {
+        "properties": {
+          "asked_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPersonResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assistant": {
+            "title": "Assistant",
+            "type": "string"
+          },
+          "can_answer": {
+            "title": "Can Answer",
+            "type": "boolean"
+          },
+          "can_withdraw": {
+            "title": "Can Withdraw",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/RequestChangeResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPersonResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen",
+          "count",
+          "title",
+          "assistant",
+          "created_at",
+          "state",
+          "expires_at",
+          "can_answer",
+          "can_withdraw",
+          "changes"
+        ],
+        "title": "RequestResponse",
+        "type": "object"
+      },
+      "RequestRowResponse": {
+        "properties": {
+          "asked_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPersonResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assistant": {
+            "title": "Assistant",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen",
+          "count",
+          "title",
+          "assistant",
+          "created_at"
+        ],
+        "title": "RequestRowResponse",
+        "type": "object"
+      },
+      "RequestWhyResponse": {
+        "description": "What the assistant gave for a change. Its words, not proof.",
+        "properties": {
+          "answers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "effect": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Effect",
+            "type": "array"
+          },
+          "evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceResponse"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "warning": {
+            "default": "",
+            "title": "Warning",
+            "type": "string"
+          }
+        },
+        "title": "RequestWhyResponse",
         "type": "object"
       },
       "RequestsBreakdown": {
@@ -70238,6 +73564,17 @@
           "sold_30d": {
             "title": "Sold 30D",
             "type": "integer"
+          },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
           }
         },
         "required": [
@@ -70320,6 +73657,10 @@
             "title": "Listed",
             "type": "integer"
           },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
           "markup_30d": {
             "anyOf": [
               {
@@ -70379,6 +73720,17 @@
               }
             ],
             "title": "Usual Price"
+          },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
           }
         },
         "required": [
@@ -70390,6 +73742,7 @@
           "sold_30d",
           "listed",
           "missing",
+          "location_name",
           "sold_7d",
           "sold_90d",
           "sold_365d",
@@ -70514,6 +73867,17 @@
           "type_id": {
             "title": "Type Id",
             "type": "integer"
+          },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
           }
         },
         "required": [
@@ -70590,6 +73954,10 @@
             "title": "Listed",
             "type": "integer"
           },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
           "loses_isk": {
             "title": "Loses Isk",
             "type": "boolean"
@@ -70651,6 +74019,17 @@
             "title": "Used On",
             "type": "array"
           },
+          "wanted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted"
+          },
           "weeks": {
             "items": {
               "type": "integer"
@@ -70669,6 +74048,7 @@
           "overpriced",
           "loses_isk",
           "to_bring",
+          "location_name",
           "sold_3d",
           "sold_7d",
           "sold_30d",
@@ -71249,6 +74629,22 @@
         "title": "SeedingUsedOn",
         "type": "object"
       },
+      "SeenChange": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "now": {
+            "title": "Now"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SeenChange",
+        "type": "object"
+      },
       "SellOrderItemResponse": {
         "properties": {
           "baseline_buy_price": {
@@ -71582,6 +74978,37 @@
           "srp_value"
         ],
         "title": "SetProgramAmountRequest",
+        "type": "object"
+      },
+      "SettingFoundResponse": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "screen",
+          "section",
+          "label",
+          "unit"
+        ],
+        "title": "SettingFoundResponse",
         "type": "object"
       },
       "SettingsCurrency": {
@@ -73184,6 +76611,35 @@
         "title": "ShipsState",
         "type": "object"
       },
+      "ShipsToAskResponse": {
+        "properties": {
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/AssetPilot"
+            },
+            "title": "Pilots",
+            "type": "array"
+          },
+          "stagings": {
+            "items": {
+              "$ref": "#/components/schemas/AssetStaging"
+            },
+            "title": "Stagings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pilots",
+          "more",
+          "stagings"
+        ],
+        "title": "ShipsToAskResponse",
+        "type": "object"
+      },
       "SiteOut": {
         "properties": {
           "amount_lp": {
@@ -73420,6 +76876,435 @@
           "eve_text"
         ],
         "title": "SkillPlanTier",
+        "type": "object"
+      },
+      "SourcingClaimant": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
+          "started": {
+            "title": "Started",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "quantity",
+          "delivered",
+          "started",
+          "start_by",
+          "due_at"
+        ],
+        "title": "SourcingClaimant",
+        "type": "object"
+      },
+      "SourcingManage": {
+        "description": "For whoever posts and pays.",
+        "properties": {
+          "can_post": {
+            "title": "Can Post",
+            "type": "boolean"
+          },
+          "deliver_days": {
+            "title": "Deliver Days",
+            "type": "integer"
+          },
+          "posted": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingPosted"
+            },
+            "title": "Posted",
+            "type": "array"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SourcingRecommended"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended"
+          },
+          "room_isk": {
+            "title": "Room Isk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "posted",
+          "recommended",
+          "room_isk",
+          "deliver_days",
+          "can_post"
+        ],
+        "title": "SourcingManage",
+        "type": "object"
+      },
+      "SourcingMine": {
+        "properties": {
+          "can_give_back": {
+            "title": "Can Give Back",
+            "type": "boolean"
+          },
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "integer"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "contract_to": {
+            "title": "Contract To",
+            "type": "string"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "jita_buy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jita Buy"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
+          "stay_under": {
+            "title": "Stay Under",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "claim_id",
+          "type_id",
+          "name",
+          "quantity",
+          "unit_price",
+          "stage",
+          "problem",
+          "start_by",
+          "due_at",
+          "closed_at",
+          "delivered",
+          "jita_buy",
+          "stay_under",
+          "contract_to",
+          "can_give_back"
+        ],
+        "title": "SourcingMine",
+        "type": "object"
+      },
+      "SourcingNeed": {
+        "properties": {
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "isk_needed": {
+            "title": "Isk Needed",
+            "type": "integer"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "jita_buy": {
+            "title": "Jita Buy",
+            "type": "integer"
+          },
+          "make": {
+            "title": "Make",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay": {
+            "title": "Pay",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "wanted": {
+            "title": "Wanted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "type_id",
+          "name",
+          "quantity",
+          "wanted",
+          "pay",
+          "jita_buy",
+          "isk_needed",
+          "make",
+          "start_by",
+          "due_at"
+        ],
+        "title": "SourcingNeed",
+        "type": "object"
+      },
+      "SourcingPosted": {
+        "properties": {
+          "claimed": {
+            "title": "Claimed",
+            "type": "integer"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingClaimant"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "delivered": {
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "wanted": {
+            "title": "Wanted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "type_id",
+          "name",
+          "wanted",
+          "claimed",
+          "delivered",
+          "due_at",
+          "claims"
+        ],
+        "title": "SourcingPosted",
+        "type": "object"
+      },
+      "SourcingRecommended": {
+        "properties": {
+          "jita_buy": {
+            "title": "Jita Buy",
+            "type": "integer"
+          },
+          "jita_sell": {
+            "title": "Jita Sell",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pay": {
+            "title": "Pay",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "save": {
+            "title": "Save",
+            "type": "integer"
+          },
+          "spiked": {
+            "title": "Spiked",
+            "type": "integer"
+          },
+          "substituted": {
+            "title": "Substituted",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          },
+          "usual": {
+            "title": "Usual",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "used",
+          "spiked",
+          "substituted",
+          "quantity",
+          "jita_buy",
+          "jita_sell",
+          "usual",
+          "pay",
+          "save"
+        ],
+        "title": "SourcingRecommended",
+        "type": "object"
+      },
+      "SourcingState": {
+        "properties": {
+          "contract_from": {
+            "title": "Contract From",
+            "type": "string"
+          },
+          "has_access": {
+            "title": "Has Access",
+            "type": "boolean"
+          },
+          "manage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcingManage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mine": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingMine"
+            },
+            "title": "Mine",
+            "type": "array"
+          },
+          "needed": {
+            "items": {
+              "$ref": "#/components/schemas/SourcingNeed"
+            },
+            "title": "Needed",
+            "type": "array"
+          },
+          "room_isk": {
+            "title": "Room Isk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "has_access",
+          "room_isk",
+          "contract_from",
+          "needed",
+          "mine",
+          "manage"
+        ],
+        "title": "SourcingState",
         "type": "object"
       },
       "SplitSide": {
@@ -74291,6 +78176,14 @@
       },
       "StandingGroup": {
         "properties": {
+          "agreements": {
+            "description": "Those that hold now.",
+            "items": {
+              "$ref": "#/components/schemas/ListedAgreement"
+            },
+            "title": "Agreements",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -74328,6 +78221,11 @@
           "structures": {
             "title": "Structures",
             "type": "integer"
+          },
+          "talking_about": {
+            "description": "Only while developing.",
+            "title": "Talking About",
+            "type": "string"
           }
         },
         "required": [
@@ -74335,10 +78233,39 @@
           "id",
           "name",
           "standing",
+          "talking_about",
+          "agreements",
           "stagings",
           "structures"
         ],
         "title": "StandingGroup",
+        "type": "object"
+      },
+      "StandingGroupRef": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "corporation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ],
+        "title": "StandingGroupRef",
         "type": "object"
       },
       "StandingRequest": {
@@ -74366,6 +78293,19 @@
             ],
             "title": "Standing",
             "type": "string"
+          },
+          "talking_about": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What we talk about with a developing group. Everyone in the alliance reads it. Left out to keep it; any other standing clears it.",
+            "title": "Talking About"
           }
         },
         "required": [
@@ -80184,6 +84124,11 @@
           },
           "allow_open_fleets": {
             "title": "Allow Open Fleets",
+            "type": "boolean"
+          },
+          "can_link_channel": {
+            "default": false,
+            "title": "Can Link Channel",
             "type": "boolean"
           },
           "discord_channel_id": {
@@ -86156,6 +90101,43 @@
         ]
       }
     },
+    "/api/assistants/ask/{tool}": {
+      "get": {
+        "operationId": "agent_access_endpoints_get_assistant_ask_get_assistant_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "title": "Tool",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAskSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whether my assistant may use a tool, and Claude is connected",
+        "tags": [
+          "AI assistants"
+        ]
+      }
+    },
     "/api/assistants/calls": {
       "get": {
         "operationId": "agent_access_endpoints_get_assistant_calls_get_assistant_calls",
@@ -87349,7 +91331,7 @@
     },
     "/api/buyback/contracts": {
       "get": {
-        "description": "Fetch outstanding and in-progress buyback contracts.",
+        "description": "Fetch outstanding and in-progress buyback contracts, for members.",
         "operationId": "buyback_endpoints_get_contracts_get_contracts",
         "parameters": [],
         "responses": {
@@ -87366,37 +91348,24 @@
               }
             },
             "description": "OK"
-          }
-        },
-        "summary": "Get Contracts",
-        "tags": [
-          "Buyback",
-          "Buyback"
-        ]
-      }
-    },
-    "/api/buyback/contracts/history": {
-      "get": {
-        "description": "Fetch finished (completed) buyback contracts.",
-        "operationId": "buyback_endpoints_get_contracts_history_get_contracts_history",
-        "parameters": [],
-        "responses": {
-          "200": {
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/BuybackContractResponse"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "OK"
+            "description": "Forbidden"
           }
         },
-        "summary": "Get Contracts History",
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Contracts",
         "tags": [
           "Buyback",
           "Buyback"
@@ -87429,7 +91398,7 @@
     },
     "/api/buyback/history": {
       "get": {
-        "description": "Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.",
+        "description": "Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Members see every trade; anyone else sees only their own (`own_only`). Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.",
         "operationId": "buyback_endpoints_get_history_get_history",
         "parameters": [
           {
@@ -87513,7 +91482,7 @@
     },
     "/api/buyback/ledger": {
       "get": {
-        "description": "Buyback stock ledger movements (in / sold / unknown).",
+        "description": "Buyback stock ledger movements (in / sold / unknown). Who traded shows only to members.",
         "operationId": "buyback_endpoints_get_ledger_get_ledger",
         "parameters": [
           {
@@ -87568,6 +91537,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Ledger",
         "tags": [
           "Buyback",
@@ -101416,6 +105390,74 @@
         ]
       }
     },
+    "/api/eveonline/corporations/corporations/{corporation_id}/takes_applications": {
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_takes_applications_put_corporation_takes_applications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationTakesApplicationsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationTakesApplications"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Open or close the corporation to new applications (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
     "/api/eveonline/corporations/managed": {
       "get": {
         "operationId": "eveonline_endpoints_corporations_get_managed_corp_ids_get_managed_corp_ids",
@@ -102160,6 +106202,217 @@
         "summary": "Clear a can't-rejoin flag (the setting corporation's CEO)",
         "tags": [
           "Exits"
+        ]
+      }
+    },
+    "/api/features/{code}/characters": {
+      "get": {
+        "operationId": "groups_endpoints_get_characters_get_characters",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureCharacterResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Characters added to a feature, for the people who manage it",
+        "tags": [
+          "Features"
+        ]
+      },
+      "post": {
+        "description": "By exact name. The character may not be on the site yet: access starts when its owner signs in with it.",
+        "operationId": "groups_endpoints_post_character_post_character",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureCharacterAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureCharacterResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Let a character's owner, on all their characters, see a feature",
+        "tags": [
+          "Features"
+        ]
+      }
+    },
+    "/api/features/{code}/characters/{character_id}": {
+      "delete": {
+        "operationId": "groups_endpoints_delete_character_delete_character",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureCharacterResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take a character off a feature's list",
+        "tags": [
+          "Features"
         ]
       }
     },
@@ -114187,6 +118440,1299 @@
         ]
       }
     },
+    "/api/idle-assets/access": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_access_get_access",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetsAccessResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Which Assets tabs the pilot has",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/asks/{ask_id}/answer": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_ask_answer_post_ask_answer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ask_id",
+            "required": true,
+            "schema": {
+              "title": "Ask Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetAskAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The pilot's answer to an ask",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/exports": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_exports_get_exports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What stations hold in total that nobody flies",
+        "tags": [
+          "Idle assets"
+        ]
+      },
+      "post": {
+        "operationId": "idle_assets_endpoints_post_export_post_export",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportOfferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOfferCreated"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Offer to buy the ships nobody flies at a station",
+        "tags": [
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/exports/{offer_id}": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_export_get_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOfferResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A hauler's own offer, and who said yes to it",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/exports/{offer_id}/stop": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_export_stop_post_export_stop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Stop buying: nobody else can say yes",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/mine": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_mine_get_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdleAssetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The pilot's own idle ships and items somebody waits for",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/offers/{offer_id}/accept": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_offer_accept_post_offer_accept",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportAcceptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetSaleContract"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Sell the ticked ships to a freighter pilot",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/organizers": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_organizers_get_organizers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetOrganizerRow"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Who organizes the alliance's idle assets",
+        "tags": [
+          "Idle assets"
+        ]
+      },
+      "post": {
+        "operationId": "idle_assets_endpoints_post_organizer_post_organizer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetOrganizerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a pilot an organizer",
+        "tags": [
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/organizers/{user_id}": {
+      "delete": {
+        "operationId": "idle_assets_endpoints_delete_organizer_delete_organizer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take a pilot off the organizers",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/privacy": {
+      "put": {
+        "operationId": "idle_assets_endpoints_put_privacy_put_privacy",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetsPrivacyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetsPrivacyResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Keep the pilot's own assets to themselves, or not",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/asks": {
+      "post": {
+        "operationId": "idle_assets_endpoints_post_ask_post_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetAskResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Ask pilots to bring a ship or sell an item",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/items": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_needed_items_get_needed_items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeededItemsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Items our fitting orders need that pilots have",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/items/{type_id}/pilots": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_needed_item_pilots_get_needed_item_pilots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "title": "Type Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetPilot"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Who has this item",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{scope_name}/ships/ask": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_ships_to_ask_get_ships_to_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "alliance"
+              ],
+              "title": "Scope Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "by",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "pilot",
+                "character",
+                "place",
+                "ship"
+              ],
+              "title": "By",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "wrong_place",
+                    "never_used",
+                    "not_used_lately",
+                    "cannot_fly",
+                    "in_safety"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "find",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Find",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corporation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipsToAskResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The idle ships in one group whose pilots can be asked",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{tab}/overview": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_overview_get_overview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tab",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mine",
+                "corporation",
+                "alliance"
+              ],
+              "title": "Tab",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "default": "pilot",
+              "enum": [
+                "corporation",
+                "pilot",
+                "character",
+                "place",
+                "ship"
+              ],
+              "title": "By",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "wrong_place",
+                    "never_used",
+                    "not_used_lately",
+                    "cannot_fly",
+                    "in_safety"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "find",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Find",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corporation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetsOverviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Every ship on one Assets tab, in groups, and why ships are idle",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
+    "/api/idle-assets/{tab}/ships": {
+      "get": {
+        "operationId": "idle_assets_endpoints_get_overview_ships_get_overview_ships",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tab",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mine",
+                "corporation",
+                "alliance"
+              ],
+              "title": "Tab",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "by",
+            "required": true,
+            "schema": {
+              "enum": [
+                "corporation",
+                "pilot",
+                "character",
+                "place",
+                "ship"
+              ],
+              "title": "By",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "wrong_place",
+                    "never_used",
+                    "not_used_lately",
+                    "cannot_fly",
+                    "in_safety"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "find",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Find",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corporation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetShipsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The ships in one group of an Assets tab, and who has them",
+        "tags": [
+          "Idle assets",
+          "Idle assets"
+        ]
+      }
+    },
     "/api/industry/blueprints/": {
       "get": {
         "operationId": "industry_endpoints_blueprints_get_blueprints_get_blueprints",
@@ -121446,6 +126992,64 @@
         ]
       }
     },
+    "/api/intel/standings/recommendations/{decision_id}": {
+      "delete": {
+        "operationId": "intel_endpoints_standings_delete_recommendation_delete_recommendation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "title": "Decision Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Undo confirming a recommendation, or saying it isn't theirs",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
     "/api/intel/standings/records/{record_id}": {
       "delete": {
         "operationId": "intel_endpoints_standings_delete_record_delete_record",
@@ -121575,6 +127179,65 @@
           }
         ],
         "summary": "Change something saved about a group",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/records/{record_id}/end": {
+      "post": {
+        "description": "It is kept, with the day it ended.",
+        "operationId": "intel_endpoints_standings_post_end_post_end",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "End an agreement",
         "tags": [
           "Intel",
           "Intel"
@@ -121907,6 +127570,93 @@
         ]
       }
     },
+    "/api/intel/standings/{kind}/{eve_id}/recommendations": {
+      "post": {
+        "operationId": "intel_endpoints_standings_post_recommendation_post_recommendation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eve_id",
+            "required": true,
+            "schema": {
+              "title": "Eve Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Confirm a recommendation, or say it isn't theirs",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
     "/api/intel/standings/{kind}/{eve_id}/records": {
       "post": {
         "operationId": "intel_endpoints_standings_post_record_post_record",
@@ -121987,7 +127737,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Save a structure, staging, ship cache, contact or note",
+        "summary": "Save a structure, staging, ship cache, agreement, contact or note",
         "tags": [
           "Intel",
           "Intel"
@@ -126076,6 +131826,525 @@
         ]
       }
     },
+    "/api/manage/assistants": {
+      "get": {
+        "operationId": "manage_hub_assistants_router_get_assistants",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActionModeResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What assistants can change, and what needs approval",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/assistants/{action}": {
+      "patch": {
+        "operationId": "manage_hub_assistants_router_patch_assistant_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionModeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActionModeResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Choose whether an action needs approval, from now on",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/changes": {
+      "get": {
+        "operationId": "manage_hub_router_get_changes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What was changed on the settings screens this user can open",
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/changes/{change_id}/undo": {
+      "post": {
+        "operationId": "manage_hub_router_post_undo_change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_id",
+            "required": true,
+            "schema": {
+              "title": "Change Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put back what a change changed; refused if it moved since",
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests": {
+      "get": {
+        "operationId": "manage_hub_assistants_router_get_requests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RequestRowResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What waits for this person to approve",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}": {
+      "get": {
+        "operationId": "manage_hub_assistants_router_get_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "One assistant request, with each value now and asked for",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}/approve": {
+      "post": {
+        "operationId": "manage_hub_assistants_router_post_approve_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Save the ticked changes of a request, all of them or none",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}/turn-down": {
+      "post": {
+        "operationId": "manage_hub_assistants_router_post_turn_down_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Turn down a whole request",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/requests/{request_id}/withdraw": {
+      "post": {
+        "operationId": "manage_hub_assistants_router_post_withdraw_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take back a request you asked for",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
     "/api/manage/search": {
       "get": {
         "operationId": "manage_hub_router_get_search",
@@ -126142,6 +132411,47 @@
           }
         ],
         "summary": "Find a system, corporation, alliance, type, ship, location, character or Discord channel by name",
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/settings": {
+      "get": {
+        "operationId": "manage_hub_router_get_settings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SettingFoundResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Settings by name on the screens this user can open",
         "tags": [
           "Manage"
         ]
@@ -127719,7 +134029,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TrackedRequest"
+                "$ref": "#/components/schemas/ContractTrackedRequest"
               }
             }
           },
@@ -127762,7 +134072,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Track or untrack a doctrine fitting's contracts at a hub",
+        "summary": "Track or untrack a doctrine fitting's contracts at a hub, and how many to keep",
         "tags": [
           "Market",
           "Market"
@@ -127975,7 +134285,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Track an item on sell orders at a hub",
+        "summary": "Track an item on sell orders at a hub, and how many to keep",
         "tags": [
           "Market",
           "Market"
@@ -128492,6 +134802,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Fits",
         "tags": [
           "Market",
@@ -128540,6 +134855,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Fit",
         "tags": [
           "Market",
@@ -128595,6 +134915,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Items",
         "tags": [
           "Market",
@@ -128643,6 +134968,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Item",
         "tags": [
           "Market",
@@ -128652,7 +134982,7 @@
     },
     "/api/market/seeding/markets": {
       "get": {
-        "description": "The markets to seed: home, and the staging while we are deployed.",
+        "description": "The markets to seed: home, and the deployment while there is one, for a pilot who may know where it is.",
         "operationId": "market_endpoints_seeding_get_markets_get_seeding_markets",
         "parameters": [],
         "responses": {
@@ -128671,6 +135001,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Markets",
         "tags": [
           "Market",
@@ -128906,6 +135241,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Seeding Report",
         "tags": [
           "Market",
@@ -129480,6 +135820,282 @@
           }
         ],
         "summary": "Open an order's contract in the EVE client",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing": {
+      "get": {
+        "description": "``manage`` is set for whoever manages the market.",
+        "operationId": "market_endpoints_sourcing_get_sourcing_get_sourcing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Items pilots can source, and the ones they claimed",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing/claims/{claim_id}": {
+      "delete": {
+        "description": "What is already on a contract stays the pilot's.",
+        "operationId": "market_endpoints_sourcing_delete_claim_delete_claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "title": "Claim Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Give a claimed item back",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing/items/{item_id}/claims": {
+      "post": {
+        "description": "``price`` is what the pilot saw for one. If we pay less by now the claim is refused with the new price.",
+        "operationId": "market_endpoints_sourcing_post_claim_post_claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimSourcing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Claim items to source",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/sourcing/postings": {
+      "post": {
+        "description": "The poster pays for them, on contract.",
+        "operationId": "market_endpoints_sourcing_post_posting_post_posting",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostSourcing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcingState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post recommended items for pilots to source",
         "tags": [
           "Market",
           "Market"
@@ -132156,6 +138772,179 @@
         ]
       }
     },
+    "/api/recruitment/links": {
+      "get": {
+        "operationId": "recruitment_router_get_named_links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NamedLink"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Named quiz links and what came of each, the most accepted applications first",
+        "tags": [
+          "Recruitment"
+        ]
+      },
+      "post": {
+        "operationId": "recruitment_router_post_named_link",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamedLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a quiz link for one place or one pilot",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/recruitment/links/{code}": {
+      "patch": {
+        "operationId": "recruitment_router_patch_named_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedLinkRename"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamedLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Rename a quiz link; its address stays the same",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/recruitment/quiz/match": {
       "get": {
         "operationId": "recruitment_router_get_quiz_match",
@@ -132218,6 +139007,27 @@
               "title": "Size",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "characters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "main",
+                    "alts",
+                    "capital_alts"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Characters"
+            }
           }
         ],
         "responses": {
@@ -132242,7 +139052,7 @@
             "description": "Not Found"
           }
         },
-        "summary": "The corporation that fits four answers best, a line for each answer, and up to two others (public)",
+        "summary": "The corporation that fits the answers best, a line for each answer, and up to two others (public)",
         "tags": [
           "Recruitment"
         ]
@@ -140902,7 +147712,7 @@
     },
     "/api/tribes/discord-channels": {
       "get": {
-        "description": "Text channels (group managers only), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
+        "description": "Text channels (every one for superusers, and for group managers only the ones their groups post in), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
         "operationId": "tribes_endpoints_publishing_get_discord_channels_get_discord_channels",
         "parameters": [
           {
@@ -142196,7 +149006,7 @@
         ]
       },
       "patch": {
-        "description": "Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure.",
+        "description": "Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure, and the channel only for superusers.",
         "operationId": "tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing",
         "parameters": [
           {

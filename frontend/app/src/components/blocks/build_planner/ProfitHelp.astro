@@ -7,7 +7,7 @@ import type { BuildItem } from '@dtypes/api.minmatar.org'
 import type { OwnCounts } from '@helpers/build_profit'
 
 interface Props {
-    market:     Pick<BuildItem['market'], 'system_name' | 'fees_percent'>;
+    market:     Pick<BuildItem['market'], 'system_name' | 'fees_percent'> & { key?: BuildItem['market']['key'] | null };
     /** Who refines the ore; the best skills without a name. */
     refiner?:   string;
     /** What of the pilot's own counts; null signed out. */
@@ -21,7 +21,7 @@ const local = market.system_name !== null && market.system_name !== undefined
 const whose = own === null ? 'cost' as const : `cost_${own}` as const
 const cost = t(refiner ? `industry.planner.help.${whose}_refiner_text` : `industry.planner.help.${whose}_text`)
 const rows = [
-    [t('industry.planner.help.price'), t('industry.planner.help.price_text').replace('{place}', place).replace('{fees}', String(market.fees_percent))],
+    [t('industry.planner.help.price'), t(market.key === 'jita_buy' ? 'industry.planner.help.price_buy_text' : 'industry.planner.help.price_text').replace('{place}', place).replace('{fees}', String(market.fees_percent))],
     [t('industry.planner.help.cost'), cost.replace('{name}', refiner ?? '')],
     [t('industry.planner.help.freight'), t(local ? 'industry.planner.help.freight_text' : 'industry.planner.help.freight_jita_text')],
     ...(local ? [[t('industry.planner.sells_in'), t('industry.planner.help.sells_text')]] : []),

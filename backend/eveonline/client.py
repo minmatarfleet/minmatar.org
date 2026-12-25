@@ -105,6 +105,7 @@ esi_provider = ESIClientProvider(
         "Market",
         "Loyalty",
         "Skills",
+        "Sovereignty",
         "Universe",
     ],
 )
@@ -1184,6 +1185,23 @@ class EsiClient:
         # Single-object endpoint: results() would wrap it in a list.
         return self._operation_result(operation)
 
+    def get_sovereignty_systems(self) -> EsiResponse:
+        """Who holds each solar system (GET /sovereignty/systems)."""
+        if not live_esi_allowed():
+            return EsiResponse(ERROR_CALLING_ESI)
+        operation = esi_provider.client.Sovereignty.GetSovereigntySystems()
+        # Single-object endpoint: results() would wrap it in a list.
+        return self._operation_result(operation)
+
+    def get_alliance_contacts(self, alliance_id: int) -> EsiResponse:
+        """The alliance's contacts, as [{contact_type, contact_id, standing}]."""
+        return self._raw_get(
+            f"/alliances/{alliance_id}/contacts/",
+            ["esi-alliances.read_contacts.v1"],
+            paged=True,
+            empty=[],
+        )
+
     def get_fleet(self, fleet_id) -> EsiResponse:
         required_scopes = ["esi-fleets.read_fleet.v1"]
         token, status = self._valid_token(required_scopes)
@@ -1715,6 +1733,9 @@ def _structure_orders_page(
     raise RuntimeError("unreachable")  # pragma: no cover
 
 
+MARKET_ORDER_GROUP = "market-order"
+
+
 def get_region_market_orders_pages(region_id: int, type_id: int | None = None):
     """
     Yields one page of market orders at a time for a region (public endpoint,
@@ -1753,6 +1774,13 @@ def get_region_market_orders_pages(region_id: int, type_id: int | None = None):
             )
             yield None
             return
+        esi_budget.note_call(
+            MARKET_ORDER_GROUP,
+            None,
+            result.status,
+            result.headers,
+            observed=True,
+        )
         if not result.ok:
             logger.warning(
                 "get_region_market_orders_pages: region_id=%s page=%s — status %s",

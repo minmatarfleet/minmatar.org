@@ -22,6 +22,10 @@ export interface AdminCurrent {
     section?:           string;
     /** /admin/corporations/, the list of every corporation. */
     corporations?:      boolean;
+    /** /admin/changes/, what everyone changed. */
+    changes?:           boolean;
+    /** /admin/approve/, what waits for this person, and one request of it. */
+    approve?:           boolean;
 }
 
 export interface AdminNavEntry {
@@ -35,12 +39,16 @@ export interface AdminNavArea {
     id:         string;
     label:      string;
     /** One of the ten areas' icons; a corporation has its logo instead. */
-    icon:       ManageGroupKey;
+    icon:       ManageGroupKey | 'changes' | 'approve';
     /** Draws this corporation's logo in place of the icon. */
     corporation_id?: number;
     /** An area that is one screen opens it, instead of a list. */
     href?:      string;
     active:     boolean;
+    /** Drawn apart from the areas, with a line between: before them, or after. */
+    apart?:     'first' | 'last';
+    /** How many wait. */
+    count?:     number;
     entries:    AdminNavEntry[];
 }
 
@@ -78,13 +86,44 @@ export function on_admin_page(pathname: string, translatePath: TranslatePath): b
  * areas (only those with something in them), with the corporations and tribe
  * groups they lead under Corporations and Tribes. A CEO or chief with nothing
  * else gets their own corporation and groups in place of the areas, each with
- * its settings sections.
+ * its settings sections. Changes comes last for everyone who has a list, and
+ * "To approve" first while something waits for them (`waiting`).
  */
 export function admin_nav(
     gates: GateContext,
     t: Translate,
     translatePath: TranslatePath,
     current: AdminCurrent = {},
+    waiting = 0,
+): AdminNavArea[] {
+    const areas = settings_nav(gates, t, translatePath, current)
+    if (areas.length === 0) return []
+    const approve: AdminNavArea[] = waiting > 0 ? [{
+        id: 'approve',
+        label: t('admin.approve'),
+        icon: 'approve',
+        href: translatePath('/admin/approve/'),
+        active: Boolean(current.approve),
+        apart: 'first',
+        count: waiting,
+        entries: [],
+    }] : []
+    return [...approve, ...areas, {
+        id: 'changes',
+        label: t('admin.changes'),
+        icon: 'changes',
+        href: translatePath('/admin/changes/'),
+        active: Boolean(current.changes),
+        apart: 'last',
+        entries: [],
+    }]
+}
+
+function settings_nav(
+    gates: GateContext,
+    t: Translate,
+    translatePath: TranslatePath,
+    current: AdminCurrent,
 ): AdminNavArea[] {
     const screens = reachable_manage_screens(gates)
 

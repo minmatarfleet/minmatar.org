@@ -24,6 +24,8 @@ export async function get_fitting_item(fitting:Fitting) {
         fitting_name: fitting.name,
         fitting_type: parse_fitting_type(fitting.name),
         tags: fitting.tags ?? [],
+        areas: fitting.areas ?? [],
+        style: fitting.style ?? null,
         id: fitting.id,
         ship_id: fitting.ship_id,
         ship_name: ship_info?.name ?? t('error_ship_parsing'),

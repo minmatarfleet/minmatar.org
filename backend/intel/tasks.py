@@ -15,6 +15,7 @@ from intel.affiliations.constants import INVESTIGATIONS_PER_RUN
 from intel.affiliations.investigate import investigate
 from intel.capitals import sync
 from intel.models import IntelEntity
+from intel.standings import agreements, kills
 
 logger = logging.getLogger(__name__)
 
@@ -83,3 +84,20 @@ def sync_capital_intel() -> dict:
     stats = sync.run()
     logger.info("Capital intel: %s", stats)
     return stats
+
+
+# Groups with a standing, once a day each. A run that is out of time leaves
+# the rest to the next.
+@app.task(expires=10 * 60, exclusive=15 * 60)
+def read_standing_groups() -> dict:
+    stats = kills.run()
+    logger.info("Kills of groups with a standing: %s", stats)
+    return stats
+
+
+# Who the alliance has set blue, to compare with what was agreed.
+@app.task(expires=10 * 60, exclusive=5 * 60)
+def read_alliance_contacts() -> str:
+    outcome = agreements.read_contacts()
+    logger.info("Alliance contacts: %s", outcome)
+    return outcome

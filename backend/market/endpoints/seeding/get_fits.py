@@ -2,6 +2,7 @@
 
 from ninja import Router, Schema
 
+from authentication import AuthLenient
 from market.endpoints.seeding.schemas import SeedingFit
 from market.helpers.seeding.fits import seeding_fits
 from market.helpers.seeding.markets import (
@@ -25,7 +26,8 @@ class SeedingFitsResponse(Schema):
         "Fits we want on contract, have up, or sold in a year, the most "
         "ISK sold in 30 days first."
     ),
+    auth=AuthLenient(),
     response=SeedingFitsResponse,
 )
 def get_seeding_fits(request, market: MarketKey = MARKET_HOME):
-    return seeding_fits(seeding_location_or_404(market))
+    return seeding_fits(seeding_location_or_404(market, request.user))

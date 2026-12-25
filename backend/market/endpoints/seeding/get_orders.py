@@ -51,4 +51,5 @@ def get_seeding_orders(request, market: MarketKey = MARKET_HOME):
     denied = community_denied(request.user)
     if denied:
         return denied
-    return 200, seeding_orders(seeding_location_or_404(market), request.user)
+    location = seeding_location_or_404(market, request.user)
+    return 200, seeding_orders(location, request.user)

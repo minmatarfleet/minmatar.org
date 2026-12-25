@@ -93,6 +93,7 @@ const sort_values = {
                     <span x-show={view === 'advanced' ? `!${picked}` : undefined}>{phone_line(t, row, with_days)}</span>
                     {view === 'advanced' && <span x-show={picked} style="display: none">{t('seeding.picked.row')}</span>}
                 </small>
+                {row.wanted && <small>{fill(t('seeding.of_wanted'), { count: number_thousand_separator(row.listed), wanted: number_thousand_separator(row.wanted) })}</small>}
                 {row.on_the_way && <small>{fill(t('seeding.on_the_way'), { count: number_thousand_separator(row.on_the_way.quantity) })}</small>}
             </div>
         </div>

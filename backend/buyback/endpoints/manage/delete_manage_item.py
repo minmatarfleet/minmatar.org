@@ -1,10 +1,11 @@
 """DELETE /manage/items/{type_id} - stop accepting a type."""
 
-from audit.helpers import record_change
+from django.db import transaction
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from buyback.endpoints.manage.common import can_manage, forbidden
 from buyback.models import BuybackAcceptedItem
+from manage_hub.changes import removed
 
 PATH = "/manage/items/{type_id}"
 METHOD = "delete"
@@ -26,6 +27,7 @@ def delete_manage_item(request, type_id: int):
     if item is None:
         return 404, ErrorResponse.new("Item not found")
     name = item.eve_type.name
-    item.delete()
-    record_change(request.user, f"Buyback item removed: {name}")
+    with transaction.atomic():
+        removed(request.user, item, f"Buyback item removed: {name}")
+        item.delete()
     return 200, {"deleted": True}

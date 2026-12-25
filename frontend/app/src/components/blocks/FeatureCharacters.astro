@@ -1,0 +1,147 @@
+---
+/**
+ * "Who can see {feature}": the characters its managers added by name, as on a
+ * campaign's roles. The same block for any feature with the `characters`
+ * scope (docs/auth/authorization.md, "Added characters").
+ *
+ * Load it through its partial, which saves each change at once:
+ *   /partials/feature_characters_component/?code=freight.ships
+ */
+import type { FeatureCharacter } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    /** The feature's code: "freight.ships". */
+    code:           string;
+    characters:     FeatureCharacter[];
+    /** The feature's name as pilots know it: "Ships". */
+    feature_name:   string;
+    /** The partial for this feature; every change posts to it. */
+    url:            string;
+    /** Partial answering `?q=` with characters, as Combobox options. */
+    search_url:     string;
+    /** What to know before adding, under the search. */
+    hint?:          string;
+    error?:         string;
+    [propName: string]: any;
+}
+
+const { code, characters, feature_name, url, search_url, hint, error, ...attributes } = Astro.props
+
+delete attributes.class
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import Combobox from '@components/blocks/Combobox.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const id = `feature-characters-${code.replace(/[^a-z0-9]+/g, '-')}`
+const title = t('feature_characters.title').replace('~FEATURE', feature_name)
+const swap = { 'hx-post': url, 'hx-target': `#${id}`, 'hx-swap': 'outerHTML' }
+---
+
+<section id={id} class:list={['[ feature-characters ]', Astro.props.class]} aria-labelledby={`${id}-title`} {...attributes}>
+    <h2 id={`${id}-title`}>{title}</h2>
+    <div class="[ feature-characters__panel ]">
+        {error && <p class="[ feature-characters__error ]" role="alert">{error}</p>}
+
+        <form {...swap} hx-trigger="combobox:select" class="[ manage-picker ]">
+            <input type="hidden" name="action" value="add" />
+            <Combobox
+                id={`${id}-character`}
+                name="character_name"
+                label={t('feature_characters.add')}
+                hidden_label={true}
+                placeholder={t('feature_characters.add')}
+                search_url={search_url}
+                size="sm"
+                pick_first={true}
+                form_validation={false}
+            />
+        </form>
+        {hint && <p class="[ feature-characters__hint ]">{hint}</p>}
+
+        {characters.length > 0 &&
+            <ul class="[ feature-characters__list ]" role="list">
+                {characters.map(({ character_id, character_name }) => (
+                    <li class="[ feature-characters__row ]">
+                        <CharacterPicture character_id={character_id} character_name={character_name} size={32} inert={true} />
+                        <span class="[ truncate ]">{character_name}</span>
+                        <StylessButton
+                            type="button"
+                            class="[ feature-characters__remove ]"
+                            aria-label={t('feature_characters.remove').replace('~NAME', character_name)}
+                            {...swap}
+                            hx-vals={JSON.stringify({ action: 'remove', character_id })}
+                        >
+                            <span aria-hidden="true">×</span>
+                        </StylessButton>
+                    </li>
+                ))}
+            </ul>
+        }
+    </div>
+</section>
+
+<style lang="scss">
+    .feature-characters {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .feature-characters__panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-sunken);
+    }
+
+    .feature-characters__error {
+        margin: 0;
+        color: var(--fleet-red);
+    }
+
+    .feature-characters__hint {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .feature-characters__list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .feature-characters__row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-inline-start: var(--space-3xs);
+        background-color: var(--surface-sunken);
+        color: var(--highlight);
+        font-size: var(--step--1);
+    }
+
+    :global(.feature-characters__remove) {
+        font-size: var(--step-1);
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        color: var(--foreground);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--highlight);
+        }
+    }
+</style>

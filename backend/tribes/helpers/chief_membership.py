@@ -4,6 +4,7 @@ import logging
 
 from django.utils import timezone
 
+from tribes.helpers.offboarding import may_lead_group
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 logger = logging.getLogger(__name__)
@@ -15,7 +16,8 @@ def ensure_tribe_chiefs_have_group_memberships() -> int:
     TribeGroupMembership in each active TribeGroup under that tribe.
 
     Creates memberships or upgrades pending/inactive rows so chiefs count as
-    members (API checks, Discord auth groups via post_save).
+    members (API checks, Discord auth groups via post_save). A group the
+    chief can't join themselves is skipped.
 
     Returns the number of memberships created or updated.
     """
@@ -38,6 +40,8 @@ def ensure_tribe_chiefs_have_group_memberships() -> int:
     for tribe in tribes:
         chief = tribe.chief
         for tg in groups_by_tribe.get(tribe.pk, ()):
+            if not may_lead_group(chief, tg):
+                continue
             membership, created = TribeGroupMembership.objects.get_or_create(
                 user=chief,
                 tribe_group=tg,

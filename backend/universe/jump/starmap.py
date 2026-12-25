@@ -1,19 +1,21 @@
-"""Static data the planner runs on, from the SDE file the website ships.
+"""Static data the planner runs on, from ``universe/fixtures/star_map.json``.
 
 Systems with their positions and gates, NPC stations, and the ships that
-have a jump drive. Read once per process (about 5,000 systems), again only
-when another file takes its place.
+have a jump drive. ``manage.py export_star_map`` writes the file from the
+SDE. It is in the repository, so production flies the map the tests check
+and not whatever SDE file a host has. Read once per process.
 """
 
 from __future__ import annotations
 
+import json
 import math
-import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
+from pathlib import Path
 
-from campaigns.services.areas import sde_sqlite_path
+from django.conf import settings
 
 LY_IN_METRES = 9_460_730_472_580_800
 
@@ -37,19 +39,13 @@ CAPITAL_GROUPS = (
 )
 SUPERCAPITAL_GROUPS = (SUPERCARRIER, TITAN)
 
-ATTRIBUTE_FUEL_TYPE = 866
-ATTRIBUTE_RANGE = 867
-ATTRIBUTE_FUEL_PER_LY = 868
-ATTRIBUTE_FATIGUE_MULTIPLIER = 1971
-
-WORMHOLES_START = 31_000_000
 ZARZAKH = 30_100_000
 # No cyno can be lit there: Pochven, and the regions nobody can enter.
 CLOSED_REGIONS = frozenset({10000070, 10000004, 10000017, 10000019, 10001000})
 
 
 class StarMapMissing(Exception):
-    """There is no SDE file to read, or it can't be read."""
+    """The star map's file isn't there, or can't be read."""
 
 
 @dataclass(frozen=True)
@@ -167,102 +163,31 @@ def distance_ly(a: System, b: System) -> float:
 
 
 def star_map() -> StarMap:
-    path = sde_sqlite_path()
-    if path is None:
-        raise StarMapMissing("No SDE file")
-    try:
-        return _load(str(path))
-    except sqlite3.Error as error:
-        raise StarMapMissing(str(error)) from error
+    return _load(str(settings.JUMP_STAR_MAP_PATH))
 
 
 @lru_cache(maxsize=1)
 def _load(path: str) -> StarMap:
-    connection = sqlite3.connect(path)
     try:
-        return StarMap(
-            systems=_systems(connection),
-            gates=_gates(connection),
-            **_stations(connection),
-            ships=_ships(connection),
-        )
-    finally:
-        connection.close()
-
-
-def _systems(connection) -> dict[int, System]:
-    rows = connection.execute(
-        "SELECT solarSystemID, solarSystemName, security, regionID, x, y, z "
-        "FROM mapSolarSystems WHERE solarSystemID < ?",
-        (WORMHOLES_START,),
-    )
-    return {int(row[0]): System(int(row[0]), *row[1:]) for row in rows}
-
-
-def _gates(connection) -> dict[int, set[int]]:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise StarMapMissing(str(error)) from error
     gates = defaultdict(set)
-    for origin, destination in connection.execute(
-        "SELECT fromSolarSystemID, toSolarSystemID FROM mapSolarSystemJumps"
-    ):
-        gates[int(origin)].add(int(destination))
-    return dict(gates)
-
-
-def _stations(connection) -> dict:
+    for start, end in data["gates"]:
+        gates[start].add(end)
+        gates[end].add(start)
     stations = defaultdict(list)
-    systems = {}
-    for station_id, name, type_id, system_id in connection.execute(
-        "SELECT stationID, stationName, stationTypeID, solarSystemID "
-        "FROM staStations ORDER BY stationName"
-    ):
-        stations[int(system_id)].append(
-            Station(int(station_id), name, int(type_id))
-        )
-        systems[int(station_id)] = int(system_id)
-    return {"stations": dict(stations), "station_systems": systems}
-
-
-def _ships(connection) -> dict[int, Ship]:
-    marks = ",".join("?" * len(CAPITAL_GROUPS))
-    attributes = defaultdict(dict)
-    for type_id, attribute_id, value in connection.execute(
-        "SELECT a.typeID, a.attributeID, COALESCE(a.valueFloat, a.valueInt) "
-        "FROM dgmTypeAttributes a JOIN invTypes t ON t.typeID = a.typeID "
-        f"WHERE t.groupID IN ({marks}) AND a.attributeID IN (?, ?, ?, ?)",
-        (
-            *CAPITAL_GROUPS,
-            ATTRIBUTE_FUEL_TYPE,
-            ATTRIBUTE_RANGE,
-            ATTRIBUTE_FUEL_PER_LY,
-            ATTRIBUTE_FATIGUE_MULTIPLIER,
-        ),
-    ):
-        attributes[int(type_id)][int(attribute_id)] = float(value)
-    rows = connection.execute(
-        "SELECT typeID, typeName, groupID FROM invTypes "
-        f"WHERE published = 1 AND groupID IN ({marks})",
-        CAPITAL_GROUPS,
-    ).fetchall()
-    fuels = dict(
-        connection.execute(
-            "SELECT typeID, typeName FROM invTypes "
-            "WHERE typeID IN (16274, 17887, 17888, 17889)"
-        ).fetchall()
+    station_systems = {}
+    for system_id, *station in data["stations"]:
+        stations[system_id].append(Station(*station))
+        station_systems[station[0]] = system_id
+    return StarMap(
+        systems={
+            row[0]: System(*row[:4], *(ly * LY_IN_METRES for ly in row[4:]))
+            for row in data["systems"]
+        },
+        gates=dict(gates),
+        stations=dict(stations),
+        station_systems=station_systems,
+        ships={row[0]: Ship(*row) for row in data["ships"]},
     )
-    ships = {}
-    for type_id, name, group_id in rows:
-        values = attributes[int(type_id)]
-        if ATTRIBUTE_RANGE not in values:
-            continue
-        fuel_type = int(values.get(ATTRIBUTE_FUEL_TYPE, 0))
-        ships[int(type_id)] = Ship(
-            type_id=int(type_id),
-            name=name,
-            group_id=int(group_id),
-            base_range=values[ATTRIBUTE_RANGE],
-            fuel_per_ly=values.get(ATTRIBUTE_FUEL_PER_LY, 0),
-            fuel_type_id=fuel_type,
-            fuel_name=fuels.get(fuel_type, ""),
-            fatigue_multiplier=values.get(ATTRIBUTE_FATIGUE_MULTIPLIER, 1.0),
-        )
-    return ships

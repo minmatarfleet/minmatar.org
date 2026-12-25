@@ -288,7 +288,7 @@ def _apply_item_pin_track_set(
     updated = 0
     for type_id in ids_to_consider:
         if type_id in tracked_ids:
-            EveMarketItemExpectation.objects.update_or_create(
+            EveMarketItemExpectation.objects.get_or_create(
                 location=location,
                 item_id=type_id,
                 defaults={"quantity": 1},
@@ -324,7 +324,7 @@ def _save_sell_order_pins_legacy(
             if deleted:
                 updated += 1
             continue
-        EveMarketItemExpectation.objects.update_or_create(
+        EveMarketItemExpectation.objects.get_or_create(
             location=location,
             item_id=type_id,
             defaults={"quantity": 1},

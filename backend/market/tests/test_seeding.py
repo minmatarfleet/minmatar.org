@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.core.cache import cache
 from django.db import connection
 from django.test import SimpleTestCase
@@ -16,6 +16,7 @@ from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter, EveLocation
 from fittings.models import EveDoctrine, EveDoctrineFitting
 from freight.models import EveFreightRoute
+from groups.helpers.feature_access import clear_feature_cache
 from market.helpers.seeding import advice
 from market.helpers.seeding.fits import build_seeding_fits, seeding_fit_detail
 from market.helpers.seeding.items import (
@@ -25,7 +26,9 @@ from market.helpers.seeding.items import (
 from market.helpers.seeding.quote import freight_isk
 from market.helpers.seeding.report import build_seeding_report, item_bucket
 from market.models import (
+    EveMarketContractExpectation,
     EveMarketInferredSale,
+    EveMarketItemExpectation,
     MarketSeedingOrder,
     SeedingOrderStatus,
 )
@@ -208,6 +211,11 @@ class SeedingItemsTestCase(SeedingFixtures):
         self._list(self.gyro, 40, 1000)
         self.assertTrue(self._items()["Gyrostabilizer II"]["loses_isk"])
         self.assertEqual(count(), 0)
+        # Unless someone set how many they want.
+        EveMarketItemExpectation.objects.create(
+            location=self.loc, item=self.gyro, quantity=1000
+        )
+        self.assertEqual(count(), 1)
 
     def test_not_on_the_list(self):
         cases = {
@@ -283,6 +291,33 @@ class SeedingItemsTestCase(SeedingFixtures):
         )
 
 
+class SeedingWantedItemsTestCase(SeedingFixtures):
+    def _want(self, eve_type, quantity):
+        EveMarketItemExpectation.objects.create(
+            item=eve_type, location=self.loc, quantity=quantity
+        )
+
+    def test_an_item_is_to_bring_until_the_amount_wanted_is_listed(self):
+        # Never sold here, so only the amount can ask for it.
+        self._want(self.gyro, 100)
+        self._list(self.gyro, 99, 1000)
+        row = self._items()["Gyrostabilizer II"]
+        self.assertEqual((row["wanted"], row["to_bring"]), (100, True))
+        self._list(self.gyro, 1, 1000)
+        self.assertFalse(self._items()["Gyrostabilizer II"]["to_bring"])
+
+    def test_an_item_on_no_fit_is_listed_when_we_ask_for_it(self):
+        depot = self._type(33474, "Mobile Depot")
+        self.assertNotIn("Mobile Depot", self._items())
+        self._want(depot, 150)
+        row = self._items()["Mobile Depot"]
+        self.assertEqual(row["used_on"], [])
+        self.assertTrue(row["to_bring"])
+
+    def test_no_amount_set(self):
+        self.assertIsNone(self._items()["Gyrostabilizer II"]["wanted"])
+
+
 class SeedingMarketsTestCase(SeedingFixtures):
     def _markets(self):
         return self.client.get(f"{BASE_URL}/markets").json()
@@ -293,32 +328,101 @@ class SeedingMarketsTestCase(SeedingFixtures):
             [{"key": "home", "name": "Amamake", "tracked": True}],
         )
 
-    def test_a_deployment_is_not_named_and_may_be_tracked(self):
+    def _deploy(self, **fields):
+        """Assah, which only the alliance may know about."""
         EveLocation.objects.filter(pk=self.loc.pk).update(staging_active=True)
         # A lower id than home: home must still be the first market.
-        staging = EveLocation.objects.create(
+        location = EveLocation.objects.create(
             location_id=50,
             location_name="Assah VI",
             short_name="Assah",
             solar_system_id=3,
             solar_system_name="Assah",
             deployment_active=True,
+            audience=EveLocation.AUDIENCE_ALLIANCE,
+            **fields,
         )
+        cache.clear()
+        return location
+
+    def _member(self):
+        self.user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_evestructure",
+                content_type__app_label="structures",
+            )
+        )
+        clear_feature_cache()
+        return {"HTTP_AUTHORIZATION": f"Bearer {make_token(self.user)}"}
+
+    def test_a_member_switches_to_the_deployment_by_name(self):
+        staging = self._deploy()
+        member = self._member()
+        markets = self.client.get(f"{BASE_URL}/markets", **member).json()
         self.assertEqual(
-            self._markets()[1],
-            {"key": "staging", "name": "", "tracked": False},
+            markets,
+            [
+                {"key": "home", "name": "Amamake", "tracked": True},
+                {"key": "staging", "name": "Assah", "tracked": False},
+            ],
         )
-        for path in ("items", "fits", "report"):
+        paths = ("items", "items/519", "fits", "report")
+        for path in paths:
             url = f"{BASE_URL}/{path}?market=staging"
-            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(
+                self.client.get(url, **member).status_code, 404, path
+            )
 
         EveLocation.objects.filter(pk=staging.pk).update(market_active=True)
-        self.assertTrue(self._markets()[1]["tracked"])
-        for market, name in (("home", "Amamake"), ("staging", "Assah")):
-            url = f"{BASE_URL}/items?market={market}"
+        for path in ("items", "fits", "report"):
+            url = f"{BASE_URL}/{path}?market=staging"
             self.assertEqual(
-                self.client.get(url).json()["location_name"], name
+                self.client.get(url, **member).json()["location_name"],
+                "Assah",
             )
+
+    def test_nobody_else_learns_of_the_deployment(self):
+        self._deploy(market_active=True)
+        member = self._member()
+        # A member's look must not be cached for the next visitor.
+        for path in ("items", "fits", "report"):
+            url = f"{BASE_URL}/{path}?market=staging"
+            self.assertEqual(self.client.get(url, **member).status_code, 200)
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(
+            self._markets(),
+            [{"key": "home", "name": "Amamake", "tracked": True}],
+        )
+        for path in ("items/519", f"fits/{self.fit.pk}"):
+            url = f"{BASE_URL}/{path}?market=staging"
+            self.assertEqual(
+                self.client.get(url).json()["detail"],
+                "We don't track this market.",
+            )
+
+    def test_a_stale_session_still_sees_home(self):
+        stale = {"HTTP_AUTHORIZATION": "Bearer nonsense"}
+        response = self.client.get(f"{BASE_URL}/items", **stale)
+        self.assertEqual(response.status_code, 200)
+
+    def test_home_is_never_the_deployment(self):
+        EveLocation.objects.filter(pk=self.loc.pk).update(
+            staging_active=True, market_active=False
+        )
+        EveLocation.objects.create(
+            location_id=50,
+            location_name="Assah VI",
+            short_name="Assah",
+            solar_system_id=3,
+            solar_system_name="Assah",
+            deployment_active=True,
+            market_active=True,
+        )
+        self.assertEqual(
+            self._markets()[0], {"key": "home", "name": "", "tracked": False}
+        )
+        for url in (f"{BASE_URL}/items", "/api/market/restock/items"):
+            self.assertEqual(self.client.get(url).status_code, 404)
 
 
 class SeedingFitsTestCase(SeedingFixtures):
@@ -358,6 +462,26 @@ class SeedingFitsTestCase(SeedingFixtures):
         self.assertEqual(row["sell_at"], 15_600)
         self.assertEqual(row["chance"], "medium")
         self.assertEqual(row["parts"][0]["item_name"], "Wolf")
+
+    def test_a_fit_is_missing_until_the_amount_wanted_is_up(self):
+        EveMarketContractExpectation.objects.create(
+            fitting=self.fit, location=self.loc, quantity=3
+        )
+        for number in (1, 2):
+            self._contract(self.fit, number, status="outstanding")
+        (row,) = self._fits()
+        self.assertEqual(
+            (row["wanted"], row["listed"], row["missing"]), (3, 2, True)
+        )
+        self._contract(self.fit, 3, status="outstanding")
+        (row,) = self._fits()
+        self.assertFalse(row["missing"])
+
+    def test_a_fit_nobody_asked_for_is_not_missing(self):
+        self._sold(1, 2, 14_000)
+        (row,) = self._fits()
+        self.assertIsNone(row["wanted"])
+        self.assertFalse(row["missing"])
 
     def test_a_part_without_a_jita_price_is_not_known(self):
         self._expect(self.fit)

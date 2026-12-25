@@ -49,7 +49,11 @@ def admin_create_doctrine(user, body) -> EveDoctrine:
                     else ""
                 ),
             )
-    record_change(user, f"Created doctrine {doctrine.name} (#{doctrine.pk})")
+    record_change(
+        user,
+        f"Created doctrine {doctrine.name} (#{doctrine.pk})",
+        screen="doctrines",
+    )
     return doctrine
 
 
@@ -66,7 +70,11 @@ def admin_update_doctrine(user, doctrine: EveDoctrine, body) -> EveDoctrine:
     if not doctrine_state_changed(doctrine, payload):
         raise SpecError("Nothing changed.")
     apply_doctrine_payload(doctrine, payload)
-    record_change(user, f"Edited doctrine {payload['name']} (#{doctrine.pk})")
+    record_change(
+        user,
+        f"Edited doctrine {payload['name']} (#{doctrine.pk})",
+        screen="doctrines",
+    )
     return EveDoctrine.all_objects.get(pk=doctrine.pk)
 
 
@@ -90,6 +98,7 @@ def admin_set_protection(user, doctrine: EveDoctrine, doctrine_type: str):
         user,
         f"Set protection of doctrine {doctrine.name} (#{doctrine.pk}) "
         f"from {old_type} to {doctrine_type}",
+        screen="doctrines",
     )
     return EveDoctrine.all_objects.get(pk=doctrine.pk)
 
@@ -102,7 +111,11 @@ def admin_retire_doctrine(user, doctrine: EveDoctrine) -> EveDoctrine:
     payload = doctrine_payload_from_instance(doctrine)
     payload["retired"] = True
     apply_doctrine_payload(doctrine, payload)
-    record_change(user, f"Retired doctrine {doctrine.name} (#{doctrine.pk})")
+    record_change(
+        user,
+        f"Retired doctrine {doctrine.name} (#{doctrine.pk})",
+        screen="doctrines",
+    )
     return EveDoctrine.all_objects.get(pk=doctrine.pk)
 
 
@@ -119,5 +132,9 @@ def admin_restore_doctrine(user, doctrine: EveDoctrine) -> EveDoctrine:
     payload = doctrine_payload_from_instance(doctrine)
     payload["retired"] = False
     apply_doctrine_payload(doctrine, payload)
-    record_change(user, f"Restored doctrine {doctrine.name} (#{doctrine.pk})")
+    record_change(
+        user,
+        f"Restored doctrine {doctrine.name} (#{doctrine.pk})",
+        screen="doctrines",
+    )
     return EveDoctrine.all_objects.get(pk=doctrine.pk)

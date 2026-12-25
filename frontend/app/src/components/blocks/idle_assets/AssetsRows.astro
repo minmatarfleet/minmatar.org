@@ -1,0 +1,165 @@
+---
+/** Items our orders need, with their numbers. A row opens into its pilots, read the first time it opens. */
+import type { AssetsScope } from '@helpers/api.minmatar.org/idle_assets'
+import type { OpenRow } from '@helpers/idle_assets'
+
+interface Props {
+    rows:       OpenRow[];
+    /** The first column's name. */
+    heading:    string;
+    /** The table's name. */
+    label:      string;
+    scope:      AssetsScope;
+}
+
+const { rows, heading, label, scope } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_type_icon } from '@helpers/eve_image'
+import { PLACES_SHOWN } from '@helpers/idle_assets'
+import { query_string } from '@helpers/string'
+import { counted } from '@helpers/text'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import LoadingBlock from '@components/blocks/LoadingBlock.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+const cells = rows[0]?.cells ?? []
+const more = rows.length - PLACES_SHOWN
+---
+
+<div class="[ assets-rows ]" x-data="{ open: -1, all: false }" style={`--assets_rows_numbers: ${cells.length}`}>
+    <DataGrid columns={[]} template="var(--assets_rows_columns)" min_width="0" variant="ledger" aria-label={label}>
+        <Fragment slot="header">
+            <span role="columnheader">{heading}</span>
+            {cells.map((cell) => <span role="columnheader" class:list={['[ data-grid-numeric ]', { 'assets-rows__wide': !cell.main }]}>{cell.label}</span>)}
+            <span aria-hidden="true"></span>
+        </Fragment>
+        {rows.map((row, index) => {
+            const id = `assets-row-${row.id}`
+            return (
+                <div
+                    class="[ assets-row ]"
+                    role="presentation"
+                    x-show={index >= PLACES_SHOWN ? 'all' : undefined}
+                    x-bind:class={`{ 'is-open': open === ${index} }`}
+                    style={index >= PLACES_SHOWN ? 'display: none' : undefined}
+                >
+                    <div
+                        class="[ data-grid-row ][ assets-row__line ]"
+                        role="row"
+                        x-on:click={`open = open === ${index} ? -1 : ${index}`}
+                        hx-get={`${translatePath('/partials/assets_pilots_component/')}?${query_string({ scope, item: row.id })}`}
+                        hx-trigger="click once"
+                        hx-target={`#${id}`}
+                        hx-swap="innerHTML"
+                    >
+                        <div role="cell" class="[ assets-row__name ]">
+                            <img src={get_type_icon(row.id, 64)} width="64" height="64" alt="" loading="lazy" />
+                            <span>
+                                <StylessButton type="button" aria-controls={id} x-bind:aria-expanded={`(open === ${index}).toString()`}>{row.name}</StylessButton>
+                                {row.detail && <small class="[ assets-rows__phone ]">{row.detail}</small>}
+                            </span>
+                        </div>
+                        {row.cells.map((cell) =>
+                            <span role="cell" class:list={['[ data-grid-numeric ]', { 'assets-rows__wide': !cell.main }]}>
+                                {cell.main ? <strong>{cell.value}</strong> : cell.value}
+                                {cell.phone && <span class="[ assets-rows__phone ]">{cell.phone}</span>}
+                            </span>
+                        )}
+                        <CaretIcon aria-hidden="true" class="[ assets-row__caret ]" />
+                    </div>
+                    <div role="row" x-show={`open === ${index}`} style="display: none">
+                        <div role="cell" id={id} class="[ assets-row__pilots ]"><LoadingBlock /></div>
+                    </div>
+                </div>
+            )
+        })}
+    </DataGrid>
+    {more > 0 && <StylessButton type="button" class="[ assets-more ]" x-show="!all" x-on:click="all = true">{counted(t, 'assets_page.more_kinds', more)}</StylessButton>}
+</div>
+
+<style lang="scss">
+    .assets-rows {
+        --assets_rows_columns: minmax(0, 1.6fr) repeat(var(--assets_rows_numbers), minmax(0, 1fr)) var(--space-s);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .assets-row.is-open {
+        background-color: var(--component-background);
+    }
+
+    .assets-row__line {
+        min-height: var(--space-2xl);
+        cursor: pointer;
+    }
+
+    .assets-row__name {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+        color: var(--highlight);
+
+        img {
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-width: 0;
+        }
+
+        :global(button) {
+            font-weight: 600;
+            text-align: start;
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .assets-row :global(.assets-row__caret) {
+        width: var(--space-2xs);
+        justify-self: end;
+    }
+
+    .assets-row.is-open :global(.assets-row__caret) {
+        transform: rotate(180deg);
+    }
+
+    .assets-row__pilots {
+        padding: 0 var(--space-2xs) var(--space-s);
+    }
+
+    .assets-rows__phone {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .assets-rows {
+            --assets_rows_columns: minmax(0, 1fr) auto var(--space-s);
+        }
+
+        .assets-rows__wide {
+            display: none;
+        }
+
+        .assets-rows__phone {
+            display: inline;
+        }
+
+        .assets-row__pilots {
+            padding-inline: 0;
+        }
+    }
+</style>

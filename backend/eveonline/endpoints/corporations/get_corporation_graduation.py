@@ -35,7 +35,7 @@ def get_corporation_graduation(request, corporation_id: int):
         return 404, ErrorResponse(detail="Not the Academy")
     if not can_view_academy_graduation(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
-    corporations = graduation.graduate_corporations()
+    corporations = graduation.open_graduate_corporations()
     tickers = {c.ticker: c.corporation_id for c in corporations}
     return {
         "bar": {

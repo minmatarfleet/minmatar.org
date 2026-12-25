@@ -7,7 +7,8 @@ import {
     DEFAULT_SHIP_WEIGHT,
     SHIP_GROUPS,
     SHIP_GROUP_NAMES,
-    ship_group_icon,
+    SHIP_SIZES,
+    ship_size_icon,
     ship_group_index,
     ship_size_rank,
     ship_weight,
@@ -120,12 +121,9 @@ describe('parity with the hand-copied lists it replaced', () => {
         expect(SHIP_GROUP_NAMES.filter(is_capital_group).sort()).toEqual([...LEGACY_CAPITALS_REAL].sort())
     })
 
-    it('keeps the icon for groups the old icon map knew', () => {
-        expect(ship_group_icon('Titan')).toBe('Isis_titan.png')
-        expect(ship_group_icon('Carrier')).toBe('Isis_supercapital.png')
-        expect(ship_group_icon('Expedition Frigate')).toBe('Isis_miningfrigate.png')
-        expect(ship_group_icon('Freighter')).toBe('Isis_industrial.png')
-        expect(ship_group_icon('Not A Group')).toBe(null)
+    it('has an icon for every size', () => {
+        expect(ship_size_icon('frigate')).toBe('Isis_frigate.png')
+        for (const size of SHIP_SIZES) expect(ship_size_icon(size), size).toMatch(/^Isis_\w+\.png$/)
     })
 
     it('sorts unknown groups first, as indexOf did', () => {

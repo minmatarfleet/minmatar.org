@@ -7,9 +7,10 @@ the same rules, `dm_tools.py` sends direct messages). They need a key that may w
 switched on, the per-key rate limits, and an `AgentDiscordPostTarget` for the
 channel; the ticket threads under `settings.DISCORD_HELP_CHANNEL_ID` count as
 one. A superuser's admin sign-in may post in any channel of a server that has
-a post target. Messages never ping @everyone, @here or roles. There are no tools for moderation, roles, permissions,
-webhooks, invites, edits or deletes, so the bot's other rights (including
-Administrator on some servers) are out of reach.
+a post target, and can set up our own server's channels and roles
+(`server_tools.py`). Messages never ping @everyone, @here or roles. There are
+no tools for moderation, webhooks, invites or deletes, so the bot's other
+rights (including Administrator on some servers) are out of reach.
 """
 
 from dataclasses import dataclass, field
@@ -79,6 +80,8 @@ class Tool:
     required: list
     handler: Callable
     is_write: bool = False
+    # Changes something that is there, so an app asks the person first.
+    changes_existing: bool = False
 
     def definition(self) -> dict:
         return {
@@ -92,7 +95,7 @@ class Tool:
             },
             "annotations": {
                 "readOnlyHint": not self.is_write,
-                "destructiveHint": False,
+                "destructiveHint": self.changes_existing,
                 "openWorldHint": True,
             },
         }
@@ -101,7 +104,7 @@ class Tool:
 # --- access checks -------------------------------------------------------
 
 
-def _blocked(guild_id: str, *channel_ids: str) -> bool:
+def is_blocked(guild_id: str, *channel_ids: str) -> bool:
     ids = [c for c in channel_ids if c]
     return (
         AgentDiscordReadBlock.objects.filter(guild_id=guild_id)
@@ -112,7 +115,7 @@ def _blocked(guild_id: str, *channel_ids: str) -> bool:
 
 def check_guild(ctx: Context, guild_id) -> str:
     guild_id = snowflake(guild_id, "guild_id")
-    if _blocked(guild_id):
+    if is_blocked(guild_id):
         raise ToolRefused("This server is blocked for agents")
     ctx.guild_id = guild_id
     return guild_id
@@ -136,7 +139,7 @@ def check_channel(ctx: Context, channel_id) -> dict:
         raise ToolRefused("Only server channels are available, not DMs")
     ctx.guild_id = guild_id
     ctx.channel_id = channel_id
-    if _blocked(guild_id, *_lineage(ctx, channel)):
+    if is_blocked(guild_id, *_lineage(ctx, channel)):
         raise ToolRefused("This channel is blocked for agents")
     return channel
 
@@ -183,6 +186,14 @@ def check_write(ctx: Context, channel: dict) -> None:
             "Posting here is not allowed. A Discord admin can add it under "
             "Agent access > post targets."
         )
+    _check_write_rate(ctx)
+
+
+def check_server_write(ctx: Context) -> None:
+    """Setting up the server itself: a superuser's own sign-in only."""
+    if not is_admin_sign_in(ctx):
+        raise ToolRefused("Only a superuser's admin sign-in can do this")
+    _check_writes_allowed(ctx)
     _check_write_rate(ctx)
 
 

@@ -122,7 +122,7 @@ class SwitchTest(ReadCase):
         self.assertFalse(AgentAreaSwitch.changes_on())
         names = self.tool_names(token)
         self.assertIn("get_my_tasks", names)
-        for tool in change_tools.CHANGE_TOOLS:
+        for tool in pilot.CHANGE_TOOLS:
             self.assertNotIn(tool.name, names)
         self.assertNotIn("get_rules", names)
 
@@ -423,7 +423,8 @@ class RuleTest(ChangeCase):
         )
         data, _ = self.result("get_rules")
         self.assertEqual(
-            sorted(data["tools"]), ["act_on_task", "change_my_preferences"]
+            sorted(data["tools"]),
+            ["act_on_task", "change_my_preferences", "open_help_ticket"],
         )
         done = data["tools"]["act_on_task"]["done"]
         self.assertEqual(done["mode"], "right_away")
@@ -480,7 +481,7 @@ class CleanTextTest(SimpleTestCase):
 
 class EveryActionTest(SimpleTestCase):
     def test_every_action_has_a_mode_and_questions(self):
-        for tool in change_tools.CHANGE_TOOLS:
+        for tool in pilot.CHANGE_TOOLS:
             definition = pilot.ALL_TOOLS[tool.name].definition
             self.assertEqual(
                 definition["inputSchema"]["properties"][tool.verb]["enum"],
@@ -488,7 +489,17 @@ class EveryActionTest(SimpleTestCase):
             )
             for verb, action in tool.actions.items():
                 with self.subTest(tool=tool.name, action=verb):
-                    self.assertEqual(action.mode, rules.RIGHT_AWAY)
+                    # Right away, or a request that names who approves it.
+                    # A setting's mode is a superuser's to choose.
+                    if not action.setting:
+                        self.assertEqual(
+                            action.mode,
+                            (
+                                rules.NEEDS_APPROVAL
+                                if action.approver is not None
+                                else rules.RIGHT_AWAY
+                            ),
+                        )
                     self.assertTrue(action.questions)
 
     def test_every_preference_has_a_plan(self):

@@ -111,8 +111,9 @@ export const ship_size_rank = (name: string | null | undefined): number | null =
 export const ship_weight = (name: string | null | undefined): number =>
     BY_NAME.get(name ?? '')?.weight ?? DEFAULT_SHIP_WEIGHT
 
-export const ship_group_icon = (name: string | null | undefined): string | null =>
-    BY_NAME.get(name ?? '')?.icon ?? null
+/** The icon of a size: that of its first group. */
+export const ship_size_icon = (size: ShipSize): string | null =>
+    SHIP_GROUPS.find((entry) => entry.size === size)?.icon ?? null
 
 export const is_capital_group = (name: string | null | undefined): boolean =>
     BY_NAME.get(name ?? '')?.capital ?? false

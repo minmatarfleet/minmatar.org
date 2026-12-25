@@ -1,0 +1,104 @@
+---
+/** The first visit to the fittings page asks what you do: one picture an area. After that the page opens on the last pick. */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FITTING_AREAS } from '@helpers/fitting_browse'
+import { get_type_render } from '@helpers/eve_image'
+
+interface Props {
+    areas:  (typeof FITTING_AREAS)[number][];
+}
+
+const { areas } = Astro.props
+---
+
+<ul class="[ fitting-areas ]" role="list">
+    {areas.map(({ id, hull }) =>
+        <li>
+            <a href={`${translatePath('/ships/fittings/')}?area=${id}`}>
+                <img src={get_type_render(hull, 512)} alt="" width="512" height="512" />
+                <span>{t(t_key('fittings.area.', id))}</span>
+            </a>
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .fitting-areas {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    a {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: 2px solid var(--highlight);
+        }
+    }
+
+    img {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        aspect-ratio: 7 / 8;
+        object-fit: cover;
+    }
+
+    span {
+        position: absolute;
+        inset: auto 0 0;
+        padding: var(--space-l) var(--space-xs) var(--space-xs);
+        background: linear-gradient(to bottom, transparent, var(--background));
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+
+    @media (hover: hover) {
+        img {
+            transition: transform var(--fast-transition);
+        }
+
+        a:hover img {
+            transform: scale(1.04);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fitting-areas {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        img {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-end: 0;
+            block-size: 100%;
+            inline-size: 60%;
+            aspect-ratio: auto;
+        }
+
+        a {
+            block-size: 5.25rem;
+        }
+
+        span {
+            inset: 0;
+            display: flex;
+            align-items: center;
+            padding: var(--space-s);
+            background: linear-gradient(to right, var(--background) 45%, transparent);
+        }
+    }
+</style>

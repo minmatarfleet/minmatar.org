@@ -1,5 +1,7 @@
 """DELETE /manage/systems/{solar_system_id} - stop delivering there."""
 
+from django.db import transaction
+
 from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
@@ -23,6 +25,11 @@ def delete_manage_system(request, solar_system_id: int):
     ).first()
     if system is None:
         return 404, ErrorResponse.new("System not found")
-    system.delete()
-    record_change(request.user, f"Freight system removed: {system.name}")
+    with transaction.atomic():
+        system.delete()
+        record_change(
+            request.user,
+            f"Freight system removed: {system.name}",
+            screen="freight_routes",
+        )
     return 204, None

@@ -3,6 +3,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
 from eveonline.models import (
@@ -14,6 +15,9 @@ from eveonline.models import (
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase as AppTestCase
+from app.testing import make_community_member
+from campaigns.tests.helpers import make_campaign
+from groups.helpers.feature_access import clear_feature_cache
 from industry.helpers.build_packs import (
     BUILD_ALLIANCE_ID,
     match_build_packs_for_item,
@@ -236,6 +240,21 @@ class BuildPackEndpointTestCase(BuildPackFixtureMixin, AppTestCase):
         self.assertEqual(data[0]["title"], "Vexor BPCs 10 runs each")
         self.assertEqual(data[0]["count"], 2)
         self.assertEqual(data[0]["location_name"], "Amamake - Pack Depot")
+
+    def test_a_campaign_deployment_is_named_to_members_only(self):
+        self.location.deployment_active = True
+        self.location.deployment_campaign = make_campaign()
+        self.location.save()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.addCleanup(clear_feature_cache)
+        self.make_contract(32, "Vexor BPCs 10 runs each")
+        url = self.endpoint(self.order.pk, self.vexor_item.pk)
+        self.assertIsNone(self.client.get(url).json()[0]["location_name"])
+
+        make_community_member(self.user)
+        packs = match_build_packs_for_item(self.vexor_item, self.user)
+        self.assertEqual(packs[0].location_name, "Amamake - Pack Depot")
 
     def test_returns_empty_list_when_no_packs(self):
         response = self.client.get(

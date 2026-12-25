@@ -7,6 +7,7 @@ disabled, never deleted, so their imported events keep their history.
 from datetime import datetime
 from typing import Optional
 
+from django.db import transaction
 from django.utils import timezone
 from pydantic import BaseModel
 
@@ -21,6 +22,7 @@ from fleets.helpers.npsi_ingest import (
 )
 from fleets.models import EveFleetAudience, NpsiEventSource, NpsiExternalEvent
 from groups.helpers.feature_access import can_use_feature
+from manage_hub.changes import added, saving
 
 FEATURE = "fleets.npsi_sources.manage"
 FORBIDDEN = "You can't manage NPSI event sources."
@@ -204,12 +206,14 @@ def post_npsi_source(request, payload: NpsiSourceCreate):
         return 400, ErrorResponse(detail="A source with that name exists.")
     if error := _audience_error(payload.default_audience_id):
         return 400, ErrorResponse(detail=error)
-    source = NpsiEventSource.objects.create(
-        name=name,
-        feed_url=feed_url,
-        fc_character_name=fc_name,
-        default_audience_id=payload.default_audience_id,
-    )
+    with transaction.atomic():
+        source = NpsiEventSource.objects.create(
+            name=name,
+            feed_url=feed_url,
+            fc_character_name=fc_name,
+            default_audience_id=payload.default_audience_id,
+        )
+        added(request.user, source)
     return 200, _source_row(source)
 
 
@@ -258,7 +262,8 @@ def patch_npsi_source(request, source_id: int, payload: NpsiSourcePatch):
         changes.pop("enabled", None)
     for field, value in changes.items():
         setattr(source, field, value)
-    source.save()
+    with saving(request.user, source):
+        source.save()
     source.refresh_from_db()
     return 200, _source_row(source)
 

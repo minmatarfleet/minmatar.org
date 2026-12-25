@@ -16,6 +16,7 @@ from intel.affiliations.resolve import (
 
 from fleets.endpoints.helpers import _fleet_authorized, _fleet_manager
 from fleets.endpoints.schemas import FleetBattleSegment
+from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.helpers.fights.battle import build_window_report, ensure_snapshot
 from fleets.helpers.fights.serve import may_view
 from fleets.helpers.fights.timeline import is_live
@@ -216,7 +217,7 @@ def get_fleet_fight_report(
         for s in segments
     ]
     report["segment_id"] = segment
-    report["can_edit_segments"] = request.user == fleet.created_by
+    report["can_edit_segments"] = is_fleet_fc(request.user, fleet)
     return report
 
 

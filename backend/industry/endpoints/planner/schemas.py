@@ -465,9 +465,14 @@ class PlanResponseSchema(Schema):
     profit: List[PlanProfitSchema] = []
 
 
+MarketKey = Literal["staging", "jita", "jita_buy"]
+
+
 class BuildMarketSchema(Schema):
     """Where the finished item sells, and how fast."""
 
+    # Our staging market, a sell order in Jita, or Jita's buy orders.
+    key: MarketKey
     # The staging market's system. Null: it sells in Jita.
     system_name: Optional[str] = None
     # Null when the item has no price.
@@ -478,6 +483,26 @@ class BuildMarketSchema(Schema):
     days_to_sell: Optional[int] = None
     # Already taken off every profit.
     fees_percent: float
+
+
+class BuildMarketChoiceSchema(Schema):
+    """What everything together earns at one market, at the picked location.
+    Things our staging market doesn't trade count at their Jita price."""
+
+    key: MarketKey
+    # Null in Jita.
+    system_name: Optional[str] = None
+    # The market the rest of the answer counts with.
+    picked: bool
+    # Where these sell without a choice: `sell_in` "" picks it.
+    usual: bool
+    # False without a price there.
+    can_sell: bool
+    # Null with several items.
+    unit_price_isk: Optional[float] = None
+    days_to_sell: Optional[int] = None
+    profit_isk: Optional[int] = None
+    margin_percent: Optional[float] = None
 
 
 class BuildStructureSchema(Schema):
@@ -667,6 +692,8 @@ class BuildProfitSchema(Schema):
     location: Optional[str] = None
     # Best profit first.
     locations: List[BuildLocationSchema]
+    # The three ways to sell, compared. Empty without a location.
+    markets: List[BuildMarketChoiceSchema]
     # Largest saving first.
     parts: List[BuildPartSchema]
     # Only when asked for.
@@ -694,7 +721,7 @@ class BuildItemChoiceSchema(Schema):
 
 class BuildSettingsSchema(Schema):
     # "" sells where the item usually sells.
-    sell_in: Literal["", "jita"] = ""
+    sell_in: Literal["", "staging", "jita", "jita_buy"] = ""
     freight: bool = True
     # Buy compressed ore for the minerals.
     buy_ore: bool = True
@@ -781,6 +808,8 @@ class PlanItemSchema(Schema):
     quantity: int
     # The staging market's system, or Jita.
     sells_in: str
+    # Null for plans saved before pilots could choose.
+    market: Optional[MarketKey] = None
     # At the pace of the last four weeks. Null without recent sales.
     days_to_sell: Optional[int] = None
 

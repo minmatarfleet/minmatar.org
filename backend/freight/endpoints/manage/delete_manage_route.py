@@ -3,11 +3,11 @@
 from django.db import transaction
 
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
 from freight.endpoints.manage.common import can_manage, forbidden
 from freight.helpers.changelog import log_event
 from freight.models import EveFreightRoute, FreightChangeLog, FreightContract
+from manage_hub.changes import removed
 
 PATH = "/manage/routes/{route_id}"
 METHOD = "delete"
@@ -62,6 +62,7 @@ def delete_manage_route(request, route_id: int):
         return 409, ErrorResponse.new(refusal)
     label = str(route)
     with transaction.atomic():
+        removed(request.user, route, f"Freight route removed: {label}")
         route.delete()
         log_event(
             request.user,
@@ -70,5 +71,4 @@ def delete_manage_route(request, route_id: int):
             FreightChangeLog.Action.DELETED,
             target_id=route_id,
         )
-        record_change(request.user, f"Freight route removed: {label}")
     return 204, None

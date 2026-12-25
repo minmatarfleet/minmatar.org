@@ -69,7 +69,8 @@ class GetSellOrdersEndpointTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(2, len(payload))
-        self.assertLess(len(context.captured_queries), 18)
+        # Some of these check which markets are public, however many there are.
+        self.assertLess(len(context.captured_queries), 21)
         for location in payload:
             for item in location["items"]:
                 self.assertIn("expected_quantity", item)

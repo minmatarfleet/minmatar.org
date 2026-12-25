@@ -176,6 +176,12 @@ def _discord_components(
         components = yes_no_components(
             delivery_id, *payload.get("yes_no_labels", ())
         )
+        # A third answer that needs a page, e.g. "I'll sell it".
+        link = payload.get("discord_link")
+        if link and link.get("url"):
+            components = with_link_button(
+                components, link["label"], link["url"]
+            )
     elif payload.get("ask_form"):
         # Mark as read would delete the form unanswered.
         components = form_components(delivery_id)

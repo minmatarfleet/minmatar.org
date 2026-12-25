@@ -1,6 +1,8 @@
-"""Ship order notification types (docs/ship-orders.md).
+"""Ship order and sourcing notification types (docs/ship-orders.md,
+docs/market-sourcing.md).
 
-The texts are written in ``market.ship_orders.messages``.
+The texts are written in ``market.ship_orders.messages`` and
+``market.sourcing.messages``.
 """
 
 from __future__ import annotations
@@ -40,4 +42,9 @@ SHIP_ORDERS_SUPPLIER = _type(
     "market.ship_orders.supplier",
     "When someone orders ships",
     "Tell me about new ship orders, and what happens to the ones I supply.",
+)
+SOURCING_CLAIMS = _type(
+    "market.sourcing",
+    "When my sourcing claim needs me",
+    "Remind me before a claim ends, and tell me when my contract isn't right.",
 )

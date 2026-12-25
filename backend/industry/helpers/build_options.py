@@ -8,7 +8,10 @@ from typing import Optional, Tuple
 
 from industry.helpers.invention import AUTO, InventionSkills
 
+# Where the finished item is sold.
+STAGING = "staging"
 JITA = "jita"
+JITA_BUY = "jita_buy"
 
 # (type id, name, quantity) of what a pilot has somewhere.
 StockLine = Tuple[int, str, int]
@@ -62,7 +65,8 @@ class BuildOptions:
     """The settings, and the parts the pilot decided on. They count for every
     item of the batch."""
 
-    # "" sells where the item usually sells, "jita" always there.
+    # STAGING, JITA (a sell order there) or JITA_BUY (to its buy orders). ""
+    # sells where the item usually sells.
     sell_in: str = ""
     freight: bool = True
     buy_ore: bool = True

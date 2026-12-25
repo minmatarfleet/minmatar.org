@@ -12,13 +12,18 @@ from intel.models import (
     IntelAffiliation,
     IntelBloc,
     IntelEntity,
+    IntelGroupRead,
     IntelRecord,
     IntelStanding,
 )
 from intel.standings import flies_with as flying
-from intel.standings.access import Viewer, visible_records
+from intel.standings.access import Viewer, about, visible_records
+from intel.standings.agreements import blue_warning, ended_on, groups_in
 from intel.standings.campaign import starting_campaign
-from intel.standings.groups import read_history
+from intel.standings.evidence import FIGHTS_DAYS
+from intel.standings.groups import is_waiting, read_history
+from intel.standings.kills import want
+from intel.standings.recommendations import recommendations
 from intel.standings.records import records_out
 from intel.standings.structures import structure_counts, structures_of
 
@@ -41,6 +46,19 @@ def standings_list(user, viewer: Viewer) -> dict:
             # The main one is named first.
             main = record.purpose == IntelRecord.Purpose.MAIN
             names.insert(0 if main else len(names), record.system_name)
+    agreements: dict[int, list[dict]] = defaultdict(list)
+    for record in (
+        visible_records(viewer)
+        .filter(kind=Kind.AGREEMENT)
+        .select_related("entity")
+        .prefetch_related("parties")
+        .order_by("created_at")
+    ):
+        if ended_on(record) is None:
+            for party in groups_in(record):
+                agreements[party.pk].append(
+                    {"agreement": record.agreement, "until": record.until}
+                )
     counts = structure_counts(user, records, entities)
     groups = [
         {
@@ -48,6 +66,8 @@ def standings_list(user, viewer: Viewer) -> dict:
             "id": s.entity.eve_id,
             "name": s.entity.name,
             "standing": s.standing,
+            "talking_about": s.talking_about,
+            "agreements": agreements.get(s.entity_id, []),
             "stagings": stagings.get(s.entity_id, []),
             "structures": counts.get(s.entity_id, 0),
         }
@@ -62,7 +82,10 @@ def standings_list(user, viewer: Viewer) -> dict:
     }
 
 
-def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
+def group_page(
+    user, viewer: Viewer, entity: IntelEntity, *, queue: bool = True
+) -> dict:
+    """``queue`` off only looks: the group's kills aren't asked for."""
     standing = (
         IntelStanding.objects.filter(entity=entity).first()
         if entity.pk
@@ -70,24 +93,60 @@ def group_page(user, viewer: Viewer, entity: IntelEntity) -> dict:
     )
     reading = False
     if viewer.can_edit and entity.pk:
-        reading = read_history(entity) and entity.investigated_at is None
+        waiting = read_history(entity) if queue else is_waiting(entity)
+        reading = waiting and entity.investigated_at is None
+        if queue and standing is None:
+            want(entity)
     records = (
-        list(visible_records(viewer).filter(entity=entity))
+        list(
+            visible_records(viewer)
+            .filter(about(entity))
+            .select_related("entity")
+            .prefetch_related("parties")
+        )
         if entity.pk
         else []
     )
     main = flying.confirmed_main(entity) if viewer.can_edit else None
+    structures = structures_of(user, viewer, entity)
     return {
         "kind": entity.kind,
         "id": entity.eve_id,
         "name": entity.name,
         "standing": standing.standing if standing else None,
+        "talking_about": standing.talking_about if standing else "",
         "can_edit": viewer.can_edit,
         "reading": reading,
         "main_alliance": main.bloc.anchor.name if main else "",
+        "blue_warning": (
+            blue_warning(
+                entity, [r for r in records if r.kind == Kind.AGREEMENT]
+            )
+            if viewer.can_edit
+            else None
+        ),
         "records": records_out(records),
-        "structures": structures_of(user, viewer, entity),
+        "structures": structures,
         "flies_with": flying.flies_with(entity, with_why=viewer.can_edit),
+        # That we read a group without a standing is for its editors only.
+        "fights_in": (
+            _fights_in(entity) if standing or viewer.can_edit else None
+        ),
+        "recommendations": recommendations(user, viewer, entity, structures),
+    }
+
+
+def _fights_in(entity: IntelEntity) -> dict | None:
+    """Where they got their kills, and over how many days we know that."""
+    if not entity.pk:
+        return None
+    read = IntelGroupRead.objects.filter(entity=entity).first()
+    if read is None or read.read_at is None or not read.fights_in:
+        return None
+    covered = read.read_at - (read.covered_from or read.read_at)
+    return {
+        "days": max(1, min(FIGHTS_DAYS, covered.days)),
+        "systems": read.fights_in,
     }
 
 

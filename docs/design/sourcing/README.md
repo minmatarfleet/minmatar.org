@@ -1,6 +1,7 @@
 # Sourcing parts for fitting orders: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3889](https://github.com/minmatarfleet/minmatar.org/issues/3889)). The screens are the images in this folder. Every pilot,
+Status: approved as a first pass on 2026-12-24 ([#3889](https://github.com/minmatarfleet/minmatar.org/issues/3889)). Built, except
+the Discord message for each posting ([market-sourcing.md](../../market-sourcing.md)). The screens are the images in this folder. Every pilot,
 order, amount, count, claim and date on them is made up.
 
 Fitting orders gets a second tab, **Sourcing**. It recommends the parts that usually cost too much or run out when we order them. Whoever
@@ -16,6 +17,12 @@ Orders tab changes.
 | Who buys | Us, with buy orders left up in Jita | Pilots, who claim an amount and contract it to us | It needs real people, and a price that is worth their time |
 | What is recommended | Anything in 4 of the last 12 orders | Items that spiked or needed a substitution when we ordered them | Those are the items that cost us. An item used in every order can be cheap every time |
 | What a pilot makes | "You make" | "You make up to" | Few of these items sell each day, so nobody can count on filling at the best buy price |
+
+## Decided after the images
+
+- Any signed-in pilot can claim, once they gave market access: their own orders, purchases and contracts. The claim dialog asks for it.
+- A claim ends when the pilot has no buy order or purchase within 3 days, or hasn't delivered by the due date. The dialog shows both dates,
+  Your items shows the next one, and a Discord message comes before each.
 
 ## Structure
 
@@ -38,7 +45,7 @@ sits on top, and the opened row has the two steps with every value to copy: buy 
 - **Recommended:** two or more spikes, or two or more substitutions, and used in two or more of the last 12 orders. Leave out an
   item with less than 6% between Jita buy and sell, because no pilot can make ISK on it.
 - **What we pay:** halfway between Jita buy and sell, never above the 30-day average, fixed when the pilot claims.
-- **What we promise:** everything claimed is bought if it arrives in 14 days, even if our plans change. That promise replaces a
+- **What we promise:** everything claimed is bought if the pilot starts in 3 days and it arrives in 14, even if our plans change. That promise replaces a
   sourcing fee.
 - **What nobody claims** is bought with the next fitting order, as today.
 
@@ -58,6 +65,4 @@ sits on top, and the opened row has the two steps with every value to copy: buy 
 - **The price:** `EveMarketItemLocationPrice` for Jita has both buy and sell ([market-pricing.md](../../market-pricing.md)).
 - **Claims:** LP buyback already has claims for part of an order, giving one back, a reminder after 24 hours and Discord messages
   ([lp-buyback.md](../../industry/lp-buyback.md)).
-- **Who sees it:** the shared "Who can see it" setting from [#3883](https://github.com/minmatarfleet/minmatar.org/issues/3883).
-- **Finding the contract:** nothing matches a pilot's contract to a claim yet.
 - **ESI can't place market orders.** Pilots do that in game, so the page gives them the values to copy.

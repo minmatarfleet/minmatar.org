@@ -1,0 +1,49 @@
+---
+/** Fitting orders › Sourcing: parts to buy ahead of time (docs/market-sourcing.md). Any signed-in pilot. */
+import { can, get_gates } from '@helpers/gates'
+import { login_redirect } from '@helpers/http_responses'
+import { i18n } from '@helpers/i18n'
+import { fitting_orders_tabs } from '@helpers/page_tabs'
+import { get_request_user } from '@helpers/request_user'
+const { t, translatePath } = i18n(Astro.url)
+
+const { user } = get_request_user(Astro)
+if (!user) return login_redirect(Astro)
+
+// The orders are for alliance and associate members; the parts are for everyone.
+const can_see_orders = can(await get_gates(Astro), 'market.fitting_buy_orders.create')
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+
+const title = t('fitting_buy.page_title')
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: title, accumulated_path: '/market/fitting_orders/' },
+]
+---
+
+<Viewport title={title} meta_description={t('sourcing.meta_description')} components={{ confirm_dialog: true }}>
+    <PageWide
+        cover={{
+            image: '/images/market-cover.jpg',
+            image_990: '/images/market-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        sticky={true}
+        breadcrumbs={breadcrumbs}
+    >
+        <PageHeading
+            slot="header"
+            title={title}
+            tabs={fitting_orders_tabs(t, translatePath, can_see_orders)}
+            tabs_label={t('page_tabs.fitting_orders_label')}
+            active_tab="sourcing"
+        />
+        <LazyPartial url={translatePath('/partials/sourcing_component/')} />
+    </PageWide>
+</Viewport>

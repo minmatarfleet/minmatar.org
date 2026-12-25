@@ -1,5 +1,6 @@
 """PUT /corporations/{corporation_id}/discord/roles - map existing roles."""
 
+from audit.helpers import record_change
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from discord.guild_departures import set_strip_on_leave
@@ -20,6 +21,8 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.helpers.corporations.profile import load_corporation
+
+from manage_hub.settings_list import CORPORATION
 
 PATH = "corporations/{corporation_id}/discord/roles"
 METHOD = "put"
@@ -55,4 +58,11 @@ def put_corporation_discord_roles(
         return 400, ErrorResponse(detail=error.code)
     if payload.strip_on_leave is not None:
         set_strip_on_leave(corporation.discord_guild, payload.strip_on_leave)
+    # Not undone from the list: it gives and takes Discord roles.
+    record_change(
+        request.user,
+        f"{corporation.name}: changed the Discord roles",
+        screen=CORPORATION,
+        corporation_id=corporation.corporation_id,
+    )
     return corporation_discord_settings(corporation)

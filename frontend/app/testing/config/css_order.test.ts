@@ -1,6 +1,7 @@
 // The order a page loads its CSS in decides which of two equally strong rules wins.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { compileString } from 'sass'
 import { afterAll, expect, test } from 'vitest'
 import { build, type Rolldown } from 'vite'
 import config from '../../astro.config.mjs'
@@ -79,4 +80,16 @@ test('the site build uses it, and a build writes one stylesheet per group', asyn
     expect(sheets).toHaveLength(2)
     expect(holding('.shared')).toBe(holding('.also'))
     expect(holding('.one')).not.toBe(holding('.shared'))
+})
+
+test("the fittings list hides the outline label in any order: its rules are stronger than the label's own", () => {
+    const source = readFileSync('src/components/blocks/FittingBrowser.astro', 'utf-8')
+    const { css } = compileString(source.match(/<style[^>]*>([\s\S]*)<\/style>/)![1]!)
+    const hiding = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, , body]) => body!.includes('display: none'))
+        .flatMap(([, selectors]) => selectors!.split(','))
+        .filter((selector) => selector.trim().endsWith('.ship-outline-label'))
+    expect(hiding).toHaveLength(2)
+    // The label's own style is its class and Astro's scope attribute, so two.
+    for (const selector of hiding) expect(selector.match(/\.[\w-]+/g)!.length, selector.trim()).toBeGreaterThan(2)
 })

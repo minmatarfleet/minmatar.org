@@ -915,6 +915,8 @@ class TimerAttachRequest(Schema):
 
 class CommanderOrderRequest(Schema):
     text: str = Field(max_length=280)
+    # Keep it for the managers until it is published.
+    draft: bool = False
 
 
 class WeekTargetPatch(Schema):

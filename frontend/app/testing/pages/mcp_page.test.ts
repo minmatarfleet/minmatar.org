@@ -14,17 +14,28 @@ import contract from '../contracts/agent_pilot_tools.json'
 
 const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean, area: string, changes: boolean }>
 
-// The gates every member passes once the areas are switched on.
-const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer']
+// The gates every member passes once the areas are switched on. Every alliance
+// pilot may schedule a fleet (fleets.create).
+const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'affiliations_viewer', 'timer_adder', 'structure_viewer', 'intel_sharer', 'fleet_scheduler', 'fleet_commander', 'campaign_joiner', 'gang_starter', 'class_pilot', 'post_writer']
 
 // The gates each role passes (backend/agent_access/pilot.py, "Gates").
 const PASSES: Record<McpPersona, string[]> = {
     member: MEMBER,
-    director: [...MEMBER, 'team_leader', 'corporation_leader', 'leader_or_executor'],
-    executor: [...MEMBER, 'team_leader', 'alliance_executor', 'leader_or_executor'],
-    proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer'],
+    chief: [...MEMBER, 'team_leader', 'group_chief'],
+    people: [...MEMBER, 'structure_manager', 'trial_promoter'],
+    recruiter: [...MEMBER, 'application_reviewer'],
+    director: [...MEMBER, 'application_reviewer', 'trial_promoter', 'team_leader', 'corporation_leader'],
+    executor: [...MEMBER, 'corporation_ceo', 'team_leader', 'alliance_executor'],
+    proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer', 'skillset_manager'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
-    superuser: [...MEMBER, 'team_leader', 'group_chief', 'survey_manager', 'corporation_leader', 'alliance_executor', 'leader_or_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'admin_only'],
+    diplomat: [...MEMBER, 'affiliations_editor'],
+    recon: [...MEMBER, 'scouting_pilot', 'intel_record_keeper', 'timer_corrector'],
+    campaign: [...MEMBER, 'campaign_manager'],
+    pricing: [...MEMBER, 'freight_manager', 'srp_amounts_manager', 'place_manager', 'buyback_manager', 'lp_price_manager', 'settings_manager'],
+    supply: [...MEMBER, 'order_manager', 'order_placer', 'order_canceller'],
+    market: [...MEMBER, 'market_manager', 'order_placer', 'order_canceller', 'settings_manager'],
+    thinkspeak: [...MEMBER, 'learning_manager', 'tag_manager', 'creator_moderator', 'settings_manager'],
+    superuser: [...MEMBER, 'superuser', 'application_reviewer', 'trial_promoter', 'corporation_ceo', 'recruitment_scout', 'structure_manager', 'tribe_configurer', 'scouting_pilot', 'intel_record_keeper', 'timer_corrector', 'campaign_manager', 'place_manager', 'buyback_manager', 'lp_price_manager', 'order_manager', 'order_placer', 'order_canceller', 'affiliations_editor', 'freight_manager', 'srp_amounts_manager', 'market_manager', 'feed_manager', 'team_leader', 'group_chief', 'survey_manager', 'survey_runner', 'settings_manager', 'learning_manager', 'tag_manager', 'creator_moderator', 'help_topic_manager', 'task_rule_manager', 'esi_health_manager', 'corporation_leader', 'alliance_executor', 'doctrine_reader', 'doctrine_proposer', 'readiness_chief', 'skillset_manager', 'admin_only'],
 }
 
 beforeEach(() => {
@@ -56,7 +67,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'Superusers']) {
+        for (const persona of ['Members', 'Tribe chiefs', 'People Team', 'Recruiters', 'Directors', 'Executors', 'Readiness members', 'Readiness chief', 'FCs and Diplomats', 'FCs and Recon', 'Price managers', 'Supply chiefs', 'Thinkspeak', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })
@@ -105,5 +116,7 @@ describe('/mcp/ page', () => {
         for (const name of Object.values(GROUP_TOOLS).flat()) {
             expect(html).toContain(`>${name}</code>`)
         }
+        // Each with its line of what it does.
+        expect(html).not.toMatch(/mcp-tool__text"[^>]*>\s*<\/span>/)
     })
 })

@@ -25,6 +25,26 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-24 — Hourly triage: sort Mumble pilots by ship
+
+**Category:** pulse.technology (a follow-up on an answered ticket; tickets already answered or handled by a person skipped)
+**Verdict:** feature request (added to the open issue)
+**Discord:** one reply with the wing mapping that works today, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** The pilot found agreeing an Auxiliary channel by voice too manual and asked for placement by hull. Placement already sorts logistics hulls and mapped wings, but only when a pilot first joins the fleet's voice. Added to #3953 as an option. Production data was not needed.
+**Durable rule:** when a follow-up widens a request already filed, edit that issue instead of opening another.
+**Skill update:** extended the role-channel row with what placement does.
+
+## 2026-12-24 — Hourly triage: a tackle channel on Mumble
+
+**Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
+**Verdict:** feature request (issue)
+**Discord:** one reply with the issue link and the Auxiliary channels they can use now, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot asked for a channel where tackle and utility hulls can talk away from Mainline. Auxiliary A-C exist in every branch for this, but nothing in the names or the Mumble Guide says what they are for. Filed as #3953. Production data was not needed.
+**Durable rule:** before filing a channel request, check whether an existing channel already does the job, and tell the pilot how to use it meanwhile.
+**Skill update:** added the role-channel row.
+
 ## 2026-12-23 — Hourly triage: fleet screenshots never upload
 
 **Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)

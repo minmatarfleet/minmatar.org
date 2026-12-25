@@ -1,5 +1,6 @@
 """PUT /corporations/{corporation_id}/discord/members - who may stay."""
 
+from audit.helpers import record_change
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from discord.guild_access import AccessError, save_member_policy
@@ -15,6 +16,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.helpers.corporations.profile import load_corporation
+from manage_hub.settings_list import CORPORATION
 
 PATH = "corporations/{corporation_id}/discord/members"
 METHOD = "put"
@@ -61,4 +63,11 @@ def put_corporation_discord_members(
         )
     except AccessError as error:
         return 400, ErrorResponse(detail=error.code)
+    # Not undone from the list: it can remove people from the Discord.
+    record_change(
+        request.user,
+        f"{corporation.name}: changed who may stay on the Discord",
+        screen=CORPORATION,
+        corporation_id=corporation.corporation_id,
+    )
     return corporation_discord_settings(corporation)

@@ -538,6 +538,29 @@ class TokenTest(PilotTestCase):
             self.call(first.json()["access_token"]).status_code, 401
         )
 
+    def test_refresh_spent_meanwhile_ends_the_sign_in(self):
+        tokens = self.sign_in(self.member())
+
+        def spend(*_args):
+            # Another request uses the token after this one has read it.
+            AgentToken.objects.filter(kind=AgentToken.REFRESH).update(
+                used_at=timezone.now()
+            )
+            return ""
+
+        with mock.patch("agent_access.oauth.grant_problem", side_effect=spend):
+            response = self.client.post(
+                "/api/agent/oauth/token",
+                {
+                    "grant_type": "refresh_token",
+                    "client_id": tokens["client_id"],
+                    "refresh_token": tokens["refresh_token"],
+                },
+                HTTP_X_FORWARDED_FOR=IP,
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertIsNotNone(AgentGrant.objects.get().revoked_at)
+
     def test_expired_access_token_is_refused(self):
         tokens = self.sign_in(self.member())
         AgentToken.objects.filter(kind=AgentToken.ACCESS).update(

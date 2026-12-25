@@ -1,11 +1,13 @@
 import importlib
 
 from django.apps import apps as django_apps
+from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.utils import timezone
 from datetime import timedelta
 from unittest.mock import patch
 
+from app.testing import auth_headers, make_community_member
 from eveonline.models import (
     EveCorporation,
     EveCorporationContract,
@@ -187,6 +189,9 @@ class BuybackContractsEndpointTestCase(TestCase):
         public_data = patch("eveonline.signals.update_character_public_data")
         public_data.start()
         self.addCleanup(public_data.stop)
+        self.member = make_community_member(
+            User.objects.create(username="member")
+        )
         self.corp = EveCorporation.objects.create(
             corporation_id=BUYBACK_CORPORATION_ID,
             name="Minmatar Extraction Company",
@@ -219,7 +224,7 @@ class BuybackContractsEndpointTestCase(TestCase):
 
     def test_get_active_contracts(self):
         self._make_contract(contract_id=12345)
-        response = self.client.get(f"{BASE_URL}/contracts")
+        response = self._get_contracts(self.member)
         self.assertEqual(200, response.status_code)
         data = response.json()
         self.assertEqual(len(data), 1)
@@ -231,7 +236,7 @@ class BuybackContractsEndpointTestCase(TestCase):
     def test_get_active_contracts_keeps_unknown_issuer(self):
         """External issuers may not exist as EveCharacter; still return the row."""
         self._make_contract(contract_id=12345, issuer_id=1825797880)
-        response = self.client.get(f"{BASE_URL}/contracts")
+        response = self._get_contracts(self.member)
         self.assertEqual(200, response.status_code)
         data = response.json()
         self.assertEqual(len(data), 1)
@@ -239,32 +244,22 @@ class BuybackContractsEndpointTestCase(TestCase):
         self.assertEqual(data[0]["issuer_id"], 1825797880)
         self.assertEqual(data[0]["issuer_character_name"], "Unknown")
 
-    def test_history_keeps_unknown_issuer(self):
-        self._make_contract(
-            contract_id=2,
-            status="finished",
-            issuer_id=1825797880,
-            date_completed=timezone.now(),
-        )
-        response = self.client.get(f"{BASE_URL}/contracts/history")
-        self.assertEqual(200, response.status_code)
-        data = response.json()
-        self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]["issuer_id"], 1825797880)
-        self.assertEqual(data[0]["issuer_character_name"], "Unknown")
+    def test_only_members_get_the_contracts(self):
+        self._make_contract(contract_id=1)
+        stranger = User.objects.create(username="stranger")
+        self.assertEqual(self._get_contracts(None).status_code, 401)
+        response = self._get_contracts(stranger)
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("Only members", response.json()["detail"])
 
-    def test_history_returns_finished_only(self):
-        self._make_contract(contract_id=1, status="outstanding")
-        self._make_contract(
-            contract_id=2,
-            status="finished",
-            date_completed=timezone.now(),
-        )
+    def test_the_old_finished_list_is_gone(self):
+        """`/history` replaced it, and that one checks who is asking."""
         response = self.client.get(f"{BASE_URL}/contracts/history")
-        self.assertEqual(200, response.status_code)
-        data = response.json()
-        self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]["contract_id"], 2)
+        self.assertEqual(response.status_code, 404)
+
+    def _get_contracts(self, viewer):
+        headers = auth_headers(viewer) if viewer else {}
+        return self.client.get(f"{BASE_URL}/contracts", **headers)
 
     def test_stats_in_out(self):
         self._make_contract(

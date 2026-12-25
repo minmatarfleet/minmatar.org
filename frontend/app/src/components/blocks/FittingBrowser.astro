@@ -1,0 +1,296 @@
+---
+/**
+ * The fittings page's list. The area is in the URL and remembered; the ship
+ * size and the search filter what is already here. Every fit is on the page,
+ * so a search finds one in any area.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { browse_areas, browse_shows, browse_sizes, type BrowseFit, type FittingArea } from '@helpers/fitting_browse'
+import { ship_size_icon } from '@helpers/ship_groups'
+import { sneak_picture } from '@helpers/sneak'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import FittingAreaTiles from '@components/blocks/FittingAreaTiles.astro'
+import FittingBrowseCard from '@components/blocks/FittingBrowseCard.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import Select from '@components/blocks/Select.astro'
+import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
+
+interface Props {
+    fits:   BrowseFit[];
+    /** The area it opens on; without one it asks. */
+    area:   FittingArea | null;
+    query?: string;
+}
+
+const { fits, area, query = '' } = Astro.props
+
+const areas = browse_areas(fits)
+const sizes = browse_sizes(fits, area)
+const size = sizes[0]?.size ?? null
+const shown = (fit:BrowseFit) => browse_shows(fit, { area, size, query })
+const count = fits.filter(shown).length
+
+const area_url = (id:string) => `${translatePath('/ships/fittings/')}?area=${id}`
+const tabs = areas.map(({ id }) => ({ id, label: t(t_key('fittings.area.', id)), href: area_url(id) }))
+const groups = [
+    { id: 'new', fits: fits.filter(({ new_player }) => new_player) },
+    { id: 'rest', fits: fits.filter(({ new_player }) => !new_player) },
+]
+
+const state = `{
+    area: ${JSON.stringify(area)},
+    size: ${JSON.stringify(size)},
+    query: ${JSON.stringify(query)},
+    count: ${count},
+    init() {
+        this.$watch('size', () => this.apply())
+        if (this.query) this.apply()
+    },
+    search(text) {
+        this.query = text
+        const url = new URL(window.location.href)
+        for (const old of ['tag', 'ship_type']) url.searchParams.delete(old)
+        if (text.trim()) url.searchParams.set('q', text.trim())
+        else url.searchParams.delete('q')
+        history.replaceState(history.state, '', url)
+        this.apply()
+    },
+    apply() {
+        const words = this.query.toLowerCase().split(/\\s+/).filter(Boolean)
+        this.count = 0
+        for (const card of this.$root.querySelectorAll('.fitting-card')) {
+            const { areas, size, search } = card.dataset
+            const show = words.length > 0
+                ? words.every((word) => search.includes(word))
+                : areas.split(' ').includes(this.area) && (!this.size || size === this.size)
+            card.hidden = !show
+            if (!show) continue
+            this.count++
+            card.querySelectorAll('p > span').forEach((line) => this.mark(line, words))
+        }
+    },
+    mark(line, words) {
+        const text = line.textContent
+        const lower = text.toLowerCase()
+        const bold = Array(text.length).fill(false)
+        for (const word of words)
+            for (let at = lower.indexOf(word); at !== -1; at = lower.indexOf(word, at + 1)) bold.fill(true, at, at + word.length)
+        const parts = []
+        for (let at = 0; at < text.length; at++) {
+            if (at > 0 && bold[at] === bold[at - 1]) parts[parts.length - 1].text += text[at]
+            else parts.push({ text: text[at], bold: bold[at] })
+        }
+        line.replaceChildren(...parts.map((part) => part.bold ? Object.assign(document.createElement('b'), { textContent: part.text }) : part.text))
+    },
+}`
+---
+
+<div
+    class:list={['[ fitting-browser ]', { 'is-searching': query !== '' }]}
+    x-data={state}
+    x-bind:class="{ 'is-searching': query.trim() !== '' }"
+    x-on:fitting-search.window="search($event.detail)"
+>
+    {area ?
+        <SectionTabs tabs={tabs} aria_label={t('fittings.areas')} id_prefix="fittings" active_tab={area} />
+        :
+        <div class="[ fitting-browser__tiles ]"><FittingAreaTiles areas={areas} /></div>
+    }
+
+    {sizes.length > 0 &&
+        <div class="[ fitting-browser__sizes ]">
+            <ChipGroup aria_label={t('fittings.size')} wrap>
+                {sizes.map((option) =>
+                    <FilterChip
+                        active={option.size === size}
+                        count={option.count}
+                        x-bind:class={`{ 'is-active': size === '${option.size}' }`}
+                        x-bind:aria-pressed={`size === '${option.size}'`}
+                        x-on:click={`size = '${option.size}'`}
+                    >
+                        <img src={`/images/icons/ships/${ship_size_icon(option.size)}`} alt="" width="16" height="16" />
+                        {t(t_key('fittings.size.', option.size))}
+                    </FilterChip>
+                )}
+            </ChipGroup>
+            <Select aria-label={t('fittings.size')} x-model="size">
+                {sizes.map((option) =>
+                    <option value={option.size} selected={option.size === size}>{t(t_key('fittings.size.', option.size))} ({option.count})</option>
+                )}
+            </Select>
+        </div>
+    }
+
+    <div class="[ fitting-browser__list ]">
+        {groups.map((group) =>
+            <div class={`[ fitting-browser__group fitting-browser__group--${group.id} ]`}>
+                {group.id === 'new' && <ShipOutlineLabel text={t('fitting.tag.new_player_friendly')} />}
+                <ul role="list">
+                    {group.fits.map((fit) => <FittingBrowseCard fit={fit} hidden={!shown(fit)} />)}
+                </ul>
+            </div>
+        )}
+    </div>
+
+    <div role="status">
+        <div x-show="query.trim() !== '' && count === 0" style={query !== '' && count === 0 ? undefined : 'display: none'}>
+            <EmptyState hint={t('no_results')}>
+                <img slot="picture" {...sneak_picture('capacitor')} />
+                <span x-text={`${JSON.stringify(t('fittings.no_match'))}.replace('{query}', () => query.trim())`}>{t('fittings.no_match').replace('{query}', () => query)}</span>
+            </EmptyState>
+        </div>
+    </div>
+    {area && !fits.some(({ areas }) => areas.includes(area)) &&
+        <div x-show="query.trim() === ''" style={query === '' ? undefined : 'display: none'}>
+            <EmptyState title={t(area === 'structures' ? 'fittings.structures_empty' : 'fittings.area_empty')} hint={t('fittings.area_empty_hint')}>
+                <img slot="picture" {...sneak_picture('wrench')} />
+            </EmptyState>
+        </div>
+    }
+</div>
+
+<style lang="scss" is:global>
+    .fitting-browser {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        width: 100%;
+        max-width: 70.25rem;
+
+        // A search looks in every area, so none is the current one and no size applies.
+        &.is-searching {
+            .fitting-browser__sizes,
+            .fitting-browser__tiles {
+                display: none;
+            }
+
+            .section-tab.is-active {
+                border-color: transparent;
+                color: var(--fleet-yellow);
+
+                &::after {
+                    display: none;
+                }
+            }
+        }
+
+        // The class of ship shows in a search, and where a fit has no style to say.
+        &:not(.is-searching) .fitting-card__style + .fitting-card__type {
+            display: none;
+        }
+
+        .fitting-card__style + .fitting-card__type::before {
+            content: ', ';
+        }
+
+        // Ten areas fit in one row in the small type.
+        .section-tabs .section-tab,
+        .section-tabs .section-tabs-more .section-tabs-more-menu > button {
+            padding-inline: var(--space-xs);
+            font-family: var(--content-font);
+            font-size: var(--step--1);
+            font-weight: 600;
+            text-transform: none;
+        }
+
+        .fitting-card b {
+            color: var(--highlight);
+            font-weight: 700;
+        }
+    }
+
+    .fitting-browser__list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-xs) var(--space-2xs);
+
+        &:not(:has(.fitting-card:not([hidden]))) {
+            display: none;
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .fitting-browser__sizes > :last-child {
+        display: none;
+    }
+
+    @media (min-width: 48.01rem) {
+        // Both groups fill one grid; each new player fit has its own outline.
+        .fitting-browser__group,
+        .fitting-browser__group > ul {
+            display: contents;
+        }
+
+        // One class more than the label's own style, which the build may load after this.
+        .fitting-browser .fitting-browser__group > .ship-outline-label {
+            display: none;
+        }
+    }
+
+    @media (min-width: 48.01rem) and (max-width: 70rem) {
+        .fitting-browser__list {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fitting-browser__sizes {
+            > :first-child {
+                display: none;
+            }
+
+            > :last-child {
+                display: block;
+            }
+        }
+
+        .fitting-browser__list {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-xs);
+        }
+
+        .fitting-browser__group {
+            position: relative;
+
+            &:not(:has(.fitting-card:not([hidden]))) {
+                display: none;
+            }
+
+            .fitting-card + .fitting-card {
+                border-top: 1px solid var(--border-color);
+            }
+        }
+
+        .fitting-browser:not(.is-searching) .fitting-browser__group--new {
+            margin-top: var(--space-2xs);
+            outline: 2px solid var(--green);
+            outline-offset: -2px;
+        }
+
+        // A search is one plain list, without the areas it looks across.
+        .fitting-browser.is-searching {
+            .section-tabs,
+            .fitting-browser__group > .ship-outline-label {
+                display: none;
+            }
+
+            .fitting-browser__list {
+                gap: 0;
+            }
+
+            .fitting-browser__group--new + .fitting-browser__group:has(.fitting-card:not([hidden])) {
+                border-top: 1px solid var(--border-color);
+            }
+        }
+    }
+</style>

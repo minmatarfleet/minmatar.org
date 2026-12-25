@@ -74,6 +74,8 @@ export function stage_text(plan: Pick<SavedPlanSummary, 'items' | 'stages' | 'sy
     const places = [...new Set(plan.items.map(({ sells_in }) => sells_in))]
     if (kind === 'ship' || kind === 'return')
         return t('industry.planner.do.ship').replace('{place}', kind === 'ship' ? plan.system_name : 'Jita')
+    if (kind === 'sell' && plan.items.every(({ market }) => market === 'jita_buy'))
+        return t('industry.planner.do.sell_buy')
     if (kind === 'sell')
         return t('industry.planner.do.sell').replace('{place}', places.join(', '))
     return t(`industry.planner.do.${kind}${count === 1 ? '.one' : ''}`).replace('{count}', number_thousand_separator(count))

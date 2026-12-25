@@ -1,0 +1,155 @@
+---
+/** Why ships are idle: a tile for each reason, which filters the list. Pressing the picked one lifts it.
+ * A search or another "Group by" sends it again next to the list, so that its links keep up. */
+import type { AssetsOverview } from '@dtypes/api.minmatar.org'
+import type { AssetsQuery } from '@helpers/assets_overview'
+
+interface Props {
+    reasons:    AssetsOverview['reasons'];
+    query:      AssetsQuery;
+    oob?:       boolean;
+}
+
+const { reasons, query, oob = false } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { reason_path } from '@helpers/assets_overview'
+import { assets_isk } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { counted } from '@helpers/text'
+
+const idle = reasons.reduce((sum, { ships }) => sum + ships, 0)
+---
+
+{idle > 0 &&
+    <section
+        id="assets-reasons"
+        class="[ assets-reasons ]"
+        aria-labelledby="assets-reasons-title"
+        hx-swap-oob={oob ? 'true' : undefined}
+        x-show={query.reason ? undefined : '!find.trim()'}
+        style={query.find && !query.reason ? 'display: none' : undefined}
+    >
+        <h3 id="assets-reasons-title">{counted(t, 'assets_page.idle_by_reason', idle)}</h3>
+        <ul>
+            {reasons.map(({ reason, ships, worth }) => {
+                const picked = query.reason === reason
+                const Tag = ships > 0 ? 'a' : 'div'
+                const link = ships > 0 ? {
+                    href: translatePath(reason_path(query, picked ? undefined : reason)),
+                    'aria-current': picked ? 'true' as const : undefined,
+                } : {}
+                return (
+                    <li>
+                        <Tag class:list={['[ assets-reason ]', { 'is-picked': picked }]} {...link}>
+                            <strong class="[ assets-reason__name ]">{t(`assets_page.reason.${reason}`)}</strong>
+                            <span class="[ assets-reason__count ]">{number_thousand_separator(ships)}</span>
+                            <span class="[ assets-reason__worth ]">{ships > 0 ? assets_isk(worth) : '\u200b'}</span>
+                            <small>{t(`assets_page.reason.${reason}_text`)}</small>
+                        </Tag>
+                    </li>
+                )
+            })}
+        </ul>
+    </section>
+}
+
+<style lang="scss">
+    .assets-reasons {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        h3 {
+            font-family: var(--content-font);
+            font-size: var(--step-0);
+            font-weight: 600;
+            text-transform: none;
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .assets-reason {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'name name' 'count worth' 'text text';
+        align-content: start;
+        align-items: baseline;
+        gap: var(--space-3xs) var(--space-2xs);
+        height: 100%;
+        padding: var(--space-xs);
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--component-background);
+        color: var(--foreground);
+        text-decoration: none;
+
+        small {
+            grid-area: text;
+            color: var(--faded);
+        }
+    }
+
+    a.assets-reason {
+        @media (hover: hover) {
+            &:hover {
+                border-color: var(--fleet-yellow);
+            }
+        }
+
+        &.is-picked {
+            border-color: var(--fleet-yellow);
+            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), var(--component-background));
+        }
+    }
+
+    .assets-reason__name {
+        grid-area: name;
+        color: var(--highlight);
+    }
+
+    .assets-reason__count {
+        grid-area: count;
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        line-height: 1;
+        color: var(--highlight);
+    }
+
+    .assets-reason__worth {
+        grid-area: worth;
+        font-weight: 600;
+    }
+
+    @media (max-width: 60rem) {
+        .assets-reasons ul {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .assets-reason {
+            grid-template-areas: 'name count' 'text worth';
+            padding: var(--space-2xs) var(--space-xs);
+        }
+
+        .assets-reason__count {
+            font-family: inherit;
+            font-size: inherit;
+            font-weight: 600;
+            text-align: end;
+        }
+
+        .assets-reason__worth {
+            font-size: var(--step--1);
+            text-align: end;
+        }
+    }
+</style>

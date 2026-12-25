@@ -501,6 +501,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistants/ask/{tool}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether my assistant may use a tool, and Claude is connected */
+        get: operations["agent_access_endpoints_get_assistant_ask_get_assistant_ask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistants/calls": {
         parameters: {
             query?: never;
@@ -751,29 +768,9 @@ export interface paths {
         };
         /**
          * Get Contracts
-         * @description Fetch outstanding and in-progress buyback contracts.
+         * @description Fetch outstanding and in-progress buyback contracts, for members.
          */
         get: operations["buyback_endpoints_get_contracts_get_contracts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/buyback/contracts/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Contracts History
-         * @description Fetch finished (completed) buyback contracts.
-         */
-        get: operations["buyback_endpoints_get_contracts_history_get_contracts_history"];
         put?: never;
         post?: never;
         delete?: never;
@@ -811,7 +808,7 @@ export interface paths {
         };
         /**
          * Get History
-         * @description Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.
+         * @description Outstanding buyback sales and purchases, and the finished ones a page at a time, newest first. Members see every trade; anyone else sees only their own (`own_only`). Pending purchase orders show only to the pilot who placed them and the buyback team. `order` also returns that finished or cancelled order, if the viewer may see it.
          */
         get: operations["buyback_endpoints_get_history_get_history"];
         put?: never;
@@ -831,7 +828,7 @@ export interface paths {
         };
         /**
          * Get Ledger
-         * @description Buyback stock ledger movements (in / sold / unknown).
+         * @description Buyback stock ledger movements (in / sold / unknown). Who traded shows only to members.
          */
         get: operations["buyback_endpoints_get_ledger_get_ledger"];
         put?: never;
@@ -4361,6 +4358,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/takes_applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Open or close the corporation to new applications (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_takes_applications_put_corporation_takes_applications"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/managed": {
         parameters: {
             query?: never;
@@ -4547,6 +4561,44 @@ export interface paths {
         /** Clear a can't-rejoin flag (the setting corporation's CEO) */
         post: operations["exits_endpoints_post_flag_clear_post_flag_clear"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/features/{code}/characters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Characters added to a feature, for the people who manage it */
+        get: operations["groups_endpoints_get_characters_get_characters"];
+        put?: never;
+        /**
+         * Let a character's owner, on all their characters, see a feature
+         * @description By exact name. The character may not be on the site yet: access starts when its owner signs in with it.
+         */
+        post: operations["groups_endpoints_post_character_post_character"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/features/{code}/characters/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a character off a feature's list */
+        delete: operations["groups_endpoints_delete_character_delete_character"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8113,6 +8165,280 @@ export interface paths {
         patch: operations["help_tickets_router_close_help_ticket"];
         trace?: never;
     };
+    "/api/idle-assets/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which Assets tabs the pilot has */
+        get: operations["idle_assets_endpoints_get_access_get_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/asks/{ask_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The pilot's answer to an ask */
+        post: operations["idle_assets_endpoints_post_ask_answer_post_ask_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What stations hold in total that nobody flies */
+        get: operations["idle_assets_endpoints_get_exports_get_exports"];
+        put?: never;
+        /** Offer to buy the ships nobody flies at a station */
+        post: operations["idle_assets_endpoints_post_export_post_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A hauler's own offer, and who said yes to it */
+        get: operations["idle_assets_endpoints_get_export_get_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/exports/{offer_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop buying: nobody else can say yes */
+        post: operations["idle_assets_endpoints_post_export_stop_post_export_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pilot's own idle ships and items somebody waits for */
+        get: operations["idle_assets_endpoints_get_mine_get_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sell the ticked ships to a freighter pilot */
+        post: operations["idle_assets_endpoints_post_offer_accept_post_offer_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/organizers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who organizes the alliance's idle assets */
+        get: operations["idle_assets_endpoints_get_organizers_get_organizers"];
+        put?: never;
+        /** Make a pilot an organizer */
+        post: operations["idle_assets_endpoints_post_organizer_post_organizer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/organizers/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a pilot off the organizers */
+        delete: operations["idle_assets_endpoints_delete_organizer_delete_organizer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the pilot's own assets to themselves, or not */
+        put: operations["idle_assets_endpoints_put_privacy_put_privacy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/asks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask pilots to bring a ship or sell an item */
+        post: operations["idle_assets_endpoints_post_ask_post_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Items our fitting orders need that pilots have */
+        get: operations["idle_assets_endpoints_get_needed_items_get_needed_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/items/{type_id}/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who has this item */
+        get: operations["idle_assets_endpoints_get_needed_item_pilots_get_needed_item_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{scope_name}/ships/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The idle ships in one group whose pilots can be asked */
+        get: operations["idle_assets_endpoints_get_ships_to_ask_get_ships_to_ask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{tab}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every ship on one Assets tab, in groups, and why ships are idle */
+        get: operations["idle_assets_endpoints_get_overview_get_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/idle-assets/{tab}/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ships in one group of an Assets tab, and who has them */
+        get: operations["idle_assets_endpoints_get_overview_ships_get_overview_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/blueprints/": {
         parameters: {
             query?: never;
@@ -9942,6 +10268,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/standings/recommendations/{decision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo confirming a recommendation, or saying it isn't theirs */
+        delete: operations["intel_endpoints_standings_delete_recommendation_delete_recommendation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/standings/records/{record_id}": {
         parameters: {
             query?: never;
@@ -9961,6 +10304,26 @@ export interface paths {
          * @description Send the whole form; what it is can't change.
          */
         patch: operations["intel_endpoints_standings_patch_record_patch_record"];
+        trace?: never;
+    };
+    "/api/intel/standings/records/{record_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End an agreement
+         * @description It is kept, with the day it ended.
+         */
+        post: operations["intel_endpoints_standings_post_end_post_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/intel/standings/search": {
@@ -10025,6 +10388,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/standings/{kind}/{eve_id}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a recommendation, or say it isn't theirs */
+        post: operations["intel_endpoints_standings_post_recommendation_post_recommendation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/standings/{kind}/{eve_id}/records": {
         parameters: {
             query?: never;
@@ -10034,7 +10414,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Save a structure, staging, ship cache, contact or note */
+        /** Save a structure, staging, ship cache, agreement, contact or note */
         post: operations["intel_endpoints_standings_post_record_post_record"];
         delete?: never;
         options?: never;
@@ -10986,6 +11366,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/manage/assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What assistants can change, and what needs approval */
+        get: operations["manage_hub_assistants_router_get_assistants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/assistants/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Choose whether an action needs approval, from now on */
+        patch: operations["manage_hub_assistants_router_patch_assistant_action"];
+        trace?: never;
+    };
+    "/api/manage/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was changed on the settings screens this user can open */
+        get: operations["manage_hub_router_get_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/changes/{change_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put back what a change changed; refused if it moved since */
+        post: operations["manage_hub_router_post_undo_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for this person to approve */
+        get: operations["manage_hub_assistants_router_get_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One assistant request, with each value now and asked for */
+        get: operations["manage_hub_assistants_router_get_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save the ticked changes of a request, all of them or none */
+        post: operations["manage_hub_assistants_router_post_approve_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/turn-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn down a whole request */
+        post: operations["manage_hub_assistants_router_post_turn_down_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a request you asked for */
+        post: operations["manage_hub_assistants_router_post_withdraw_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/manage/search": {
         parameters: {
             query?: never;
@@ -10995,6 +11528,23 @@ export interface paths {
         };
         /** Find a system, corporation, alliance, type, ship, location, character or Discord channel by name */
         get: operations["manage_hub_router_get_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings by name on the screens this user can open */
+        get: operations["manage_hub_router_get_settings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11394,7 +11944,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Track or untrack a doctrine fitting's contracts at a hub */
+        /** Track or untrack a doctrine fitting's contracts at a hub, and how many to keep */
         put: operations["market_endpoints_hubs_put_contract_expectation_put_contract_expectation"];
         post?: never;
         delete?: never;
@@ -11446,7 +11996,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Track an item on sell orders at a hub */
+        /** Track an item on sell orders at a hub, and how many to keep */
         post: operations["market_endpoints_hubs_post_item_expectation_post_item_expectation"];
         delete?: never;
         options?: never;
@@ -11680,7 +12230,7 @@ export interface paths {
         };
         /**
          * Get Seeding Markets
-         * @description The markets to seed: home, and the staging while we are deployed.
+         * @description The markets to seed: home, and the deployment while there is one, for a pilot who may know where it is.
          */
         get: operations["market_endpoints_seeding_get_markets_get_seeding_markets"];
         put?: never;
@@ -11902,6 +12452,86 @@ export interface paths {
          * @description Sent only on the buyer's own click. 409 means the character's token lacks esi-ui.open_window.v1.
          */
         post: operations["market_endpoints_ship_orders_post_ship_order_open_post_ship_order_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sourcing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Items pilots can source, and the ones they claimed
+         * @description ``manage`` is set for whoever manages the market.
+         */
+        get: operations["market_endpoints_sourcing_get_sourcing_get_sourcing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sourcing/claims/{claim_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Give a claimed item back
+         * @description What is already on a contract stays the pilot's.
+         */
+        delete: operations["market_endpoints_sourcing_delete_claim_delete_claim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sourcing/items/{item_id}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim items to source
+         * @description ``price`` is what the pilot saw for one. If we pay less by now the claim is refused with the new price.
+         */
+        post: operations["market_endpoints_sourcing_post_claim_post_claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sourcing/postings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post recommended items for pilots to source
+         * @description The poster pays for them, on contract.
+         */
+        post: operations["market_endpoints_sourcing_post_posting_post_posting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12616,6 +13246,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recruitment/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Named quiz links and what came of each, the most accepted applications first */
+        get: operations["recruitment_router_get_named_links"];
+        put?: never;
+        /** Make a quiz link for one place or one pilot */
+        post: operations["recruitment_router_post_named_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recruitment/links/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a quiz link; its address stays the same */
+        patch: operations["recruitment_router_patch_named_link"];
+        trace?: never;
+    };
     "/api/recruitment/quiz/match": {
         parameters: {
             query?: never;
@@ -12623,7 +13288,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The corporation that fits four answers best, a line for each answer, and up to two others (public) */
+        /** The corporation that fits the answers best, a line for each answer, and up to two others (public) */
         get: operations["recruitment_router_get_quiz_match"];
         put?: never;
         post?: never;
@@ -14951,7 +15616,7 @@ export interface paths {
         };
         /**
          * Discord channels for the group channel and event pickers.
-         * @description Text channels (group managers only), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
+         * @description Text channels (every one for superusers, and for group managers only the ones their groups post in), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
          */
         get: operations["tribes_endpoints_publishing_get_discord_channels_get_discord_channels"];
         put?: never;
@@ -15242,7 +15907,7 @@ export interface paths {
         head?: never;
         /**
          * Change who may publish as the group, and its channel.
-         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure.
+         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure, and the channel only for superusers.
          */
         patch: operations["tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing"];
         trace?: never;
@@ -17204,6 +17869,24 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** ActionModeBody */
+        ActionModeBody: {
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
+        /** ActionModeResponse */
+        ActionModeResponse: {
+            /** Approver */
+            approver: string;
+            /** Area */
+            area: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Needs Approval */
+            needs_approval: boolean;
+        };
         /** ActiveSurveySchema */
         ActiveSurveySchema: {
             campaign?: components["schemas"]["CampaignSchema"] | null;
@@ -17821,10 +18504,320 @@ export interface components {
              */
             video_url?: string;
         };
+        /** ApproveBody */
+        ApproveBody: {
+            /** Changes */
+            changes: components["schemas"]["SeenChange"][];
+        };
         /** AskRefinerRequestSchema */
         AskRefinerRequestSchema: {
             /** Message */
             message: string;
+        };
+        /** AssetAskAnswerRequest */
+        AssetAskAnswerRequest: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "moving" | "selling" | "keeping";
+        };
+        /** AssetAskRequest */
+        AssetAskRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ship" | "item";
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Pilots */
+            pilots: components["schemas"]["AssetPileKey"][];
+            /** To Location Id */
+            to_location_id?: number | null;
+        };
+        /** AssetAskResponse */
+        AssetAskResponse: {
+            /** Asked */
+            asked: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /**
+         * AssetAskRow
+         * @description Somebody asks the pilot for this.
+         */
+        AssetAskRow: {
+            /** Asked By */
+            asked_by: string;
+            /** Asked By Id */
+            asked_by_id: number;
+            /** Count */
+            count: number;
+            /** From System */
+            from_system: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ship" | "item";
+            /** Note */
+            note: string;
+            /** To System */
+            to_system: string | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * AssetGroup
+         * @description One line of the list: a corporation, pilot, character, place or kind of
+         *     ship, with what is in it.
+         */
+        AssetGroup: {
+            /** Best */
+            best: components["schemas"]["AssetKindName"][];
+            /** Character Id */
+            character_id: number | null;
+            /** Characters */
+            characters: number;
+            /** Corporation Id */
+            corporation_id: number | null;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Detail */
+            detail: string;
+            /** Key */
+            key: number;
+            /** Main Name */
+            main_name: string | null;
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Ships */
+            ships: number;
+            /** Worth */
+            worth: number;
+        };
+        /**
+         * AssetHangar
+         * @description A place where somebody buys the pilot's idle ships.
+         */
+        AssetHangar: {
+            /** Kinds */
+            kinds: components["schemas"]["AssetKind"][];
+            offer: components["schemas"]["AssetOffer"] | null;
+            place: components["schemas"]["AssetPlace"];
+            /** Sale */
+            sale: components["schemas"]["AssetSaleContract"][];
+            /** Ships */
+            ships: number;
+            /** Worth */
+            worth: number;
+        };
+        /** AssetKind */
+        AssetKind: {
+            /** Count */
+            count: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** AssetKindName */
+        AssetKindName: {
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * AssetOffer
+         * @description A freighter pilot's offer for the ships in one place.
+         */
+        AssetOffer: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Isk */
+            isk: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Ships */
+            ships: components["schemas"]["AssetOfferShip"][];
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** AssetOfferShip */
+        AssetOfferShip: {
+            /** Count */
+            count: number;
+            /** Isk */
+            isk: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** AssetOrganizerRequest */
+        AssetOrganizerRequest: {
+            /** Pilot Name */
+            pilot_name: string;
+        };
+        /** AssetOrganizerRow */
+        AssetOrganizerRow: {
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** AssetPileKey */
+        AssetPileKey: {
+            /** Location Id */
+            location_id: number;
+            /** Type Id */
+            type_id: number;
+            /** User Id */
+            user_id: number;
+        };
+        /**
+         * AssetPilot
+         * @description One pilot's pile of one kind in one place. The first three are what an
+         *     ask sends back.
+         */
+        AssetPilot: {
+            /** Answer */
+            answer: ("" | "moving" | "selling" | "keeping") | null;
+            /** Count */
+            count: number;
+            /** Last Used */
+            last_used: string | null;
+            /** Location Id */
+            location_id: number;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** System Name */
+            system_name: string | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** AssetPlace */
+        AssetPlace: {
+            /** Location Id */
+            location_id: number;
+            /** Station */
+            station: string | null;
+            /** System Name */
+            system_name: string | null;
+        };
+        /**
+         * AssetReasonRow
+         * @description How many ships are idle for this reason.
+         */
+        AssetReasonRow: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety";
+            /** Ships */
+            ships: number;
+            /** Worth */
+            worth: number;
+        };
+        /**
+         * AssetSaleContract
+         * @description What one character contracts to the buyer, in game.
+         */
+        AssetSaleContract: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Isk */
+            isk: number;
+            /** Ready */
+            ready: boolean;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+        };
+        /**
+         * AssetShipRow
+         * @description What one character has of one kind of ship in one place.
+         */
+        AssetShipRow: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Count */
+            count: number;
+            /** Group Name */
+            group_name: string;
+            /** In Asset Safety */
+            in_asset_safety: boolean;
+            /** Last Used */
+            last_used: string | null;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            place: components["schemas"]["AssetPlace"];
+            /** Reason */
+            reason: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** AssetShipsResponse */
+        AssetShipsResponse: {
+            /** Askable */
+            askable: number;
+            /** More */
+            more: number;
+            /** Ships */
+            ships: components["schemas"]["AssetShipRow"][];
+        };
+        /** AssetStaging */
+        AssetStaging: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
         };
         /**
          * AssetSummary
@@ -17839,6 +18832,104 @@ export interface components {
             quantity: number;
             /** Total */
             total: number;
+        };
+        /** AssetToBring */
+        AssetToBring: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Count */
+            count: number;
+            /** From System */
+            from_system: string;
+            /** From System Id */
+            from_system_id: number;
+            /** Is Capital */
+            is_capital: boolean;
+            /** Last Used */
+            last_used: string | null;
+            /** M3 */
+            m3: number;
+            /** To Location Id */
+            to_location_id: number;
+            /** To System */
+            to_system: string;
+            /** To System Id */
+            to_system_id: number | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /**
+         * AssetsAccessResponse
+         * @description Which tabs the viewer has besides their own.
+         */
+        AssetsAccessResponse: {
+            /** Alliance */
+            alliance: boolean;
+            /** Corporation */
+            corporation: boolean;
+            /** Exports */
+            exports: boolean;
+            /** Settings */
+            settings: boolean;
+        };
+        /**
+         * AssetsCharacter
+         * @description One of the pilot's own that has no ships, or that we can't read.
+         */
+        AssetsCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Has Ships */
+            has_ships: boolean;
+            /** Is Read */
+            is_read: boolean;
+        };
+        /** AssetsOverviewResponse */
+        AssetsOverviewResponse: {
+            /** Characters */
+            characters: number;
+            /** Corporation Id */
+            corporation_id: number | null;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Corporations */
+            corporations: number;
+            /** Groups */
+            groups: components["schemas"]["AssetGroup"][];
+            /** More */
+            more: number;
+            /** Others */
+            others: components["schemas"]["AssetsCharacter"][];
+            /** Pilots */
+            pilots: number;
+            /** Read At */
+            read_at: string | null;
+            /** Reasons */
+            reasons: components["schemas"]["AssetReasonRow"][];
+            /** Ships */
+            ships: number;
+            /** Worth */
+            worth: number;
+        };
+        /** AssetsPrivacyRequest */
+        AssetsPrivacyRequest: {
+            /** Private */
+            private: boolean;
+        };
+        /** AssetsPrivacyResponse */
+        AssetsPrivacyResponse: {
+            /** Private */
+            private: boolean;
         };
         /**
          * AssignRoleVolunteerSystemRequest
@@ -17929,6 +19020,13 @@ export interface components {
             quantity: number;
             /** Target Unit Price */
             target_unit_price?: string | null;
+        };
+        /** AssistantAskSchema */
+        AssistantAskSchema: {
+            /** Available */
+            available: boolean;
+            /** Connected */
+            connected: boolean;
         };
         /** AssistantsSchema */
         AssistantsSchema: {
@@ -18491,6 +19589,16 @@ export interface components {
             /** Type Id */
             type_id?: number | null;
         };
+        /** BlueWarning */
+        BlueWarning: {
+            /** Ended On */
+            ended_on: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_blue" | "still_blue";
+        };
         /**
          * BlueprintCoordinatorEveTypeResponse
          * @description One type a coordinator covers (ship, mineral, or PI).
@@ -18981,6 +20089,34 @@ export interface components {
             unpriced: string[];
         };
         /**
+         * BuildMarketChoiceSchema
+         * @description What everything together earns at one market, at the picked location.
+         *     Things our staging market doesn't trade count at their Jita price.
+         */
+        BuildMarketChoiceSchema: {
+            /** Can Sell */
+            can_sell: boolean;
+            /** Days To Sell */
+            days_to_sell?: number | null;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "staging" | "jita" | "jita_buy";
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Picked */
+            picked: boolean;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** System Name */
+            system_name?: string | null;
+            /** Unit Price Isk */
+            unit_price_isk?: number | null;
+            /** Usual */
+            usual: boolean;
+        };
+        /**
          * BuildMarketSchema
          * @description Where the finished item sells, and how fast.
          */
@@ -18989,6 +20125,11 @@ export interface components {
             days_to_sell?: number | null;
             /** Fees Percent */
             fees_percent: number;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "staging" | "jita" | "jita_buy";
             /** Sold */
             sold?: number | null;
             /** System Name */
@@ -19134,6 +20275,8 @@ export interface components {
             location?: string | null;
             /** Locations */
             locations: components["schemas"]["BuildLocationSchema"][];
+            /** Markets */
+            markets: components["schemas"]["BuildMarketChoiceSchema"][];
             /** Parts */
             parts: components["schemas"]["BuildPartSchema"][];
             refiner?: components["schemas"]["BuildPickedRefinerSchema"] | null;
@@ -19174,7 +20317,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            sell_in?: "" | "jita";
+            sell_in?: "" | "staging" | "jita" | "jita_buy";
             /**
              * Use Stock
              * @default true
@@ -19352,6 +20495,11 @@ export interface components {
             offset: number;
             /** Outstanding */
             outstanding: components["schemas"]["BuybackHistoryRowResponse"][];
+            /**
+             * Own Only
+             * @default false
+             */
+            own_only?: boolean;
             stats: components["schemas"]["BuybackHistoryStatsResponse"];
         };
         /** BuybackHistoryRowResponse */
@@ -22437,6 +23585,38 @@ export interface components {
             /** Tier */
             tier: string;
         };
+        /** ChangeResponse */
+        ChangeResponse: {
+            /** Action */
+            action: string;
+            /** Approved By */
+            approved_by: string;
+            /** Assistant */
+            assistant: string;
+            /** Can Undo */
+            can_undo: boolean;
+            /** Changes */
+            changes: components["schemas"]["ChangeValueResponse"][];
+            /** Character Id */
+            character_id?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Screen */
+            screen: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Undone */
+            undone: boolean;
+            /** User Name */
+            user_name: string;
+        };
         /** ChangeRun */
         ChangeRun: {
             /**
@@ -22446,6 +23626,21 @@ export interface components {
             action: "day" | "stop" | "open" | "arrive" | "cancel";
             /** Leaves On */
             leaves_on?: string | null;
+        };
+        /** ChangeValueResponse */
+        ChangeValueResponse: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** New */
+            new?: unknown;
+            /** New Text */
+            new_text?: string | null;
+            /** Old */
+            old?: unknown;
+            /** Old Text */
+            old_text?: string | null;
         };
         /** ChangelogEntryInput */
         ChangelogEntryInput: {
@@ -22466,6 +23661,13 @@ export interface components {
              * @default 0
              */
             sort_order?: number;
+        };
+        /** ChangesResponse */
+        ChangesResponse: {
+            /** Changes */
+            changes: components["schemas"]["ChangeResponse"][];
+            /** Next Before */
+            next_before?: number | null;
         };
         /** ChannelPreferenceSchema */
         ChannelPreferenceSchema: {
@@ -22886,6 +24088,13 @@ export interface components {
              */
             destination_corporation_name?: string;
         };
+        /** ClaimSourcing */
+        ClaimSourcing: {
+            /** Price */
+            price: number;
+            /** Quantity */
+            quantity: number;
+        };
         /** CloseHelpTicketRequest */
         CloseHelpTicketRequest: {
             /**
@@ -22932,6 +24141,11 @@ export interface components {
         };
         /** CommanderOrderRequest */
         CommanderOrderRequest: {
+            /**
+             * Draft
+             * @default false
+             */
+            draft?: boolean;
             /** Text */
             text: string;
         };
@@ -23019,6 +24233,13 @@ export interface components {
             last_used_at?: string | null;
             /** Name */
             name: string;
+        };
+        /** ContractTrackedRequest */
+        ContractTrackedRequest: {
+            /** Quantity */
+            quantity?: number | null;
+            /** Tracked */
+            tracked: boolean;
         };
         /** CoordinationChannelOut */
         CoordinationChannelOut: {
@@ -23908,6 +25129,11 @@ export interface components {
              * @default false
              */
             can_view_projects?: boolean;
+            /**
+             * Recruitment Active
+             * @default true
+             */
+            recruitment_active?: boolean;
         };
         /** CorporationMemberDetails */
         CorporationMemberDetails: {
@@ -24604,6 +25830,16 @@ export interface components {
             count: number;
             /** Key */
             key: string;
+        };
+        /** CorporationTakesApplications */
+        CorporationTakesApplications: {
+            /** Recruitment Active */
+            recruitment_active: boolean;
+        };
+        /** CorporationTakesApplicationsUpdate */
+        CorporationTakesApplicationsUpdate: {
+            /** Recruitment Active */
+            recruitment_active: boolean;
         };
         /** CorporationTenure */
         CorporationTenure: {
@@ -25344,6 +26580,48 @@ export interface components {
              * @default
              */
             weapon?: string;
+        };
+        /** DecidedRecommendation */
+        DecidedRecommendation: {
+            /** Count */
+            count: number;
+            /** Days */
+            days: number;
+            /** Id */
+            id: number;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache";
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Places */
+            places: string[];
+            /** Proof */
+            proof: components["schemas"]["RecommendationProof"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "drill_lost" | "drill_destroyed" | "skyhook_lost" | "offices_destroyed" | "deaths" | "new_ship" | "timer_owner" | "timer_defended" | "scan" | "holds";
+            /** System Name */
+            system_name: string;
+            /** Type Id */
+            type_id: number | null;
+            /** Type Name */
+            type_name: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "rejected";
+            /** Who */
+            who: string;
         };
         /** DecisionRequest */
         DecisionRequest: {
@@ -28160,6 +29438,16 @@ export interface components {
          * @enum {string}
          */
         EventWhereKind: "voice" | "place";
+        /** EvidenceResponse */
+        EvidenceResponse: {
+            /** Text */
+            text: string;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+        };
         /**
          * ExitSurveyFormResponse
          * @description The no-login exit or alliance move survey behind a mailed link (#3198).
@@ -28201,6 +29489,128 @@ export interface components {
         ExitSurveySubmitResponse: {
             /** Ok */
             ok: boolean;
+        };
+        /** ExportAcceptRequest */
+        ExportAcceptRequest: {
+            /** Type Ids */
+            type_ids: number[];
+        };
+        /** ExportOfferCreated */
+        ExportOfferCreated: {
+            /** Offer Id */
+            offer_id: number;
+        };
+        /** ExportOfferRequest */
+        ExportOfferRequest: {
+            /** Budget */
+            budget: number;
+            /** Location Id */
+            location_id: number;
+            /** Percent */
+            percent: number;
+        };
+        /** ExportOfferResponse */
+        ExportOfferResponse: {
+            /** Asked */
+            asked: number;
+            /** Budget */
+            budget: number;
+            /** Is Open */
+            is_open: boolean;
+            /** M3 */
+            m3: number;
+            /** Makes */
+            makes: number;
+            /** Offer Id */
+            offer_id: number;
+            /** Pays */
+            pays: number;
+            /** Percent */
+            percent: number;
+            /** Sellers */
+            sellers: components["schemas"]["ExportSeller"][];
+            /** Selling */
+            selling: number;
+            /** Ships */
+            ships: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportOfferSummary */
+        ExportOfferSummary: {
+            /** Asked */
+            asked: number;
+            /** Is Open */
+            is_open: boolean;
+            /** Offer Id */
+            offer_id: number;
+            /** Percent */
+            percent: number;
+            /** Selling */
+            selling: number;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** ExportSeller */
+        ExportSeller: {
+            /** Isk */
+            isk: number;
+            /** M3 */
+            m3: number;
+            /** Pilot Id */
+            pilot_id: number;
+            /** Pilot Name */
+            pilot_name: string;
+            /** Ships */
+            ships: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "said_yes" | "ready" | "bought";
+        };
+        /**
+         * ExportStation
+         * @description What a station holds in total: rounded, five pilots or more.
+         */
+        ExportStation: {
+            /** Location Id */
+            location_id: number;
+            /** M3 */
+            m3: number;
+            /** Pilots */
+            pilots: number;
+            /** Security */
+            security: number | null;
+            /** Station */
+            station: string;
+            /** System Name */
+            system_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** ExportsResponse */
+        ExportsResponse: {
+            /** Offers */
+            offers: components["schemas"]["ExportOfferSummary"][];
+            /** Sales Tax */
+            sales_tax: number;
+            /** Stations */
+            stations: components["schemas"]["ExportStation"][];
         };
         /** ExternalGuildBindingIn */
         ExternalGuildBindingIn: {
@@ -28385,6 +29795,18 @@ export interface components {
             /** System Name */
             system_name: string;
         };
+        /** FeatureCharacterAdd */
+        FeatureCharacterAdd: {
+            /** Character Name */
+            character_name: string;
+        };
+        /** FeatureCharacterResponse */
+        FeatureCharacterResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
         /** FeaturePreferencesSchema */
         FeaturePreferencesSchema: {
             /** Feature */
@@ -28433,6 +29855,25 @@ export interface components {
             label: string;
             /** Lines */
             lines: components["schemas"]["DiffLineResponse"][];
+        };
+        /** FightSystem */
+        FightSystem: {
+            /** Kills */
+            kills: number;
+            /** Name */
+            name: string;
+            /** System Id */
+            system_id: number;
+        };
+        /** FightsIn */
+        FightsIn: {
+            /**
+             * Days
+             * @description How many days the counts cover.
+             */
+            days: number;
+            /** Systems */
+            systems: components["schemas"]["FightSystem"][];
         };
         /** FileIn */
         FileIn: {
@@ -29150,6 +30591,8 @@ export interface components {
             fitting_id: number;
             /** Fitting Name */
             fitting_name: string;
+            /** Quantity */
+            quantity?: number | null;
             /** Ship Id */
             ship_id?: number | null;
             /** Tracked */
@@ -32410,8 +33853,11 @@ export interface components {
         };
         /** GroupPageResponse */
         GroupPageResponse: {
+            /** @description Our contacts in EVE disagree with an agreement. None for pilots who can't change it. */
+            blue_warning: components["schemas"]["BlueWarning"] | null;
             /** Can Edit */
             can_edit: boolean;
+            fights_in: components["schemas"]["FightsIn"] | null;
             /** Flies With */
             flies_with: components["schemas"]["FliesWith"][];
             /** Id */
@@ -32430,12 +33876,29 @@ export interface components {
              * @description Its kills are being read for now.
              */
             reading: boolean;
+            /** @description None for pilots who can't decide on them. */
+            recommendations: components["schemas"]["Recommendations"] | null;
             /** Records */
             records: components["schemas"]["RecordOut"][];
             /** Standing */
             standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
             /** Structures */
             structures: components["schemas"]["KnownStructure"][];
+            /**
+             * Talking About
+             * @description Only while developing.
+             */
+            talking_about: string;
+        };
+        /** GroupRef */
+        GroupRef: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
         };
         /**
          * GroupRulesPatch
@@ -33088,6 +34551,27 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** IdleAssetsResponse */
+        IdleAssetsResponse: {
+            /** Asks */
+            asks: components["schemas"]["AssetAskRow"][];
+            /** Assets Seen */
+            assets_seen: boolean;
+            /** Bring */
+            bring: components["schemas"]["AssetToBring"][];
+            /** Hangars */
+            hangars: components["schemas"]["AssetHangar"][];
+            /** Item Contracts */
+            item_contracts: components["schemas"]["NeededAssetsContract"][];
+            /** Items */
+            items: components["schemas"]["NeededAsset"][];
+            /** Organizers */
+            organizers: number;
+            /** Private */
+            private: boolean;
+            /** Sales */
+            sales: components["schemas"]["AssetSaleContract"][];
+        };
         /** ImageOut */
         ImageOut: {
             /** Alt Text */
@@ -33678,6 +35162,8 @@ export interface components {
         };
         /** ItemExpectationRequest */
         ItemExpectationRequest: {
+            /** Quantity */
+            quantity?: number | null;
             /** Type Id */
             type_id: number;
         };
@@ -33685,6 +35171,11 @@ export interface components {
         ItemExpectationRow: {
             /** Name */
             name: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity?: number;
             /** Type Id */
             type_id: number;
         };
@@ -34516,6 +36007,15 @@ export interface components {
              */
             target?: string;
         };
+        /** LinkMatch */
+        LinkMatch: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Pilots */
+            pilots: number;
+        };
         /** LinkStats */
         LinkStats: {
             /** Name */
@@ -34537,6 +36037,16 @@ export interface components {
             token_invalid: boolean;
             /** Username */
             username: string;
+        };
+        /** ListedAgreement */
+        ListedAgreement: {
+            /**
+             * Agreement
+             * @enum {string}
+             */
+            agreement: "non_aggression" | "non_interference" | "other";
+            /** Until */
+            until: string | null;
         };
         /** LiveSellOrderSupplyResponse */
         LiveSellOrderSupplyResponse: {
@@ -38419,6 +39929,121 @@ export interface components {
             name: string;
         };
         /**
+         * NamedLink
+         * @description A quiz link with a name, and what came of it.
+         */
+        NamedLink: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted?: number;
+            /**
+             * Applied
+             * @default 0
+             */
+            applied?: number;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Finished
+             * @default 0
+             */
+            finished?: number;
+            /** Made By */
+            made_by?: string | null;
+            /**
+             * Matched
+             * @default []
+             */
+            matched?: components["schemas"]["LinkMatch"][];
+            /** Name */
+            name: string;
+            /**
+             * Opened
+             * @default 0
+             */
+            opened?: number;
+            /**
+             * Place
+             * @enum {string}
+             */
+            place: "evejobs" | "eve" | "forums" | "discord" | "pilot" | "other";
+            /** Url */
+            url: string;
+        };
+        /** NamedLinkRename */
+        NamedLinkRename: {
+            /** Name */
+            name: string;
+        };
+        /** NamedLinkRequest */
+        NamedLinkRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Place
+             * @enum {string}
+             */
+            place: "evejobs" | "eve" | "forums" | "discord" | "pilot" | "other";
+        };
+        /** NeededAsset */
+        NeededAsset: {
+            /** Have */
+            have: number;
+            /** Isk */
+            isk: number;
+            /** Need */
+            need: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /**
+         * NeededAssetsContract
+         * @description An item exchange that sells items to whoever ordered them.
+         */
+        NeededAssetsContract: {
+            /** Buyer Id */
+            buyer_id: number;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Isk */
+            isk: number;
+            /** Items */
+            items: components["schemas"]["AssetKind"][];
+            /** Station */
+            station: string;
+        };
+        /** NeededItemRow */
+        NeededItemRow: {
+            /** Have */
+            have: number;
+            /** Need */
+            need: number;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /** Worth */
+            worth: number;
+        };
+        /** NeededItemsResponse */
+        NeededItemsResponse: {
+            /** Items */
+            items: components["schemas"]["NeededItemRow"][];
+        };
+        /**
          * NestedBreakdownNode
          * @description One node in a nested material breakdown tree.
          *     industry_product_id is set when this type is an IndustryProduct, so the client
@@ -40357,6 +41982,8 @@ export interface components {
             days_to_sell?: number | null;
             /** Is Ship */
             is_ship: boolean;
+            /** Market */
+            market?: ("staging" | "jita" | "jita_buy") | null;
             /** Name */
             name: string;
             /** Quantity */
@@ -40988,6 +42615,11 @@ export interface components {
              */
             words?: string[];
         };
+        /** PostSourcing */
+        PostSourcing: {
+            /** Items */
+            items: components["schemas"]["PostedItem"][];
+        };
         /** PostedIn */
         PostedIn: {
             /**
@@ -40995,6 +42627,13 @@ export interface components {
              * @default
              */
             url?: string;
+        };
+        /** PostedItem */
+        PostedItem: {
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
         };
         /** PreferenceUpdateItem */
         PreferenceUpdateItem: {
@@ -42290,12 +43929,16 @@ export interface components {
         QuizCorporation: {
             /** Activity Measure */
             activity_measure: number | null;
+            /** Capital Pilots */
+            capital_pilots: number;
             /** Corporation Id */
             corporation_id: number;
             /** Corporation Name */
             corporation_name: string;
             /** Fits Activity */
             fits_activity: boolean;
+            /** Fits Characters */
+            fits_characters: boolean;
             /** Fits Experience */
             fits_experience: boolean;
             /** Fits Region */
@@ -42352,6 +43995,8 @@ export interface components {
              * @enum {string}
              */
             activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
+            /** Characters */
+            characters?: ("main" | "alts" | "capital_alts") | null;
             /**
              * Client Ip
              * @default
@@ -42733,18 +44378,117 @@ export interface components {
             /** Window Minutes */
             window_minutes: number;
         };
+        /** Recommendation */
+        Recommendation: {
+            /** Count */
+            count: number;
+            /** Days */
+            days: number;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "structure" | "staging" | "ship_cache";
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: number;
+            /** Places */
+            places: string[];
+            /** Proof */
+            proof: components["schemas"]["RecommendationProof"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "drill_lost" | "drill_destroyed" | "skyhook_lost" | "offices_destroyed" | "deaths" | "new_ship" | "timer_owner" | "timer_defended" | "scan" | "holds";
+            /** System Name */
+            system_name: string;
+            /** Type Id */
+            type_id: number | null;
+            /** Type Name */
+            type_name: string;
+            /** Who */
+            who: string;
+        };
+        /** RecommendationProof */
+        RecommendationProof: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Killmail Id */
+            killmail_id: number | null;
+            /** Other Id */
+            other_id: number | null;
+            /** Other Kind */
+            other_kind: string;
+            /** Other Name */
+            other_name: string;
+            /** Place */
+            place: string;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** RecommendationRequest */
+        RecommendationRequest: {
+            /** Key */
+            key: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "rejected";
+        };
+        /** Recommendations */
+        Recommendations: {
+            /**
+             * Decided
+             * @description Decided in the last day, which can be undone.
+             */
+            decided: components["schemas"]["DecidedRecommendation"][];
+            /**
+             * Items
+             * @description Surest first.
+             */
+            items: components["schemas"]["Recommendation"][];
+            /**
+             * Ready
+             * @description Their kills were read at least once.
+             */
+            ready: boolean;
+        };
         /** RecordFields */
         RecordFields: {
+            /**
+             * Agreed With
+             * @default
+             */
+            agreed_with?: string;
+            /** Agreement */
+            agreement?: ("non_aggression" | "non_interference" | "other") | null;
             /**
              * Audience
              * @enum {string}
              */
             audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Blue */
+            blue?: boolean | null;
             /**
              * Discord Name
              * @default
              */
             discord_name?: string;
+            /**
+             * Groups
+             * @description Every group in the agreement; left out to keep them.
+             */
+            groups?: components["schemas"]["GroupRef"][] | null;
             /**
              * Our Pilot
              * @default
@@ -42781,14 +44525,25 @@ export interface components {
             text?: string;
             /** Type Id */
             type_id?: number | null;
+            /** Until */
+            until?: string | null;
         };
         /** RecordOut */
         RecordOut: {
+            /** Agreed With */
+            agreed_with: string;
+            /** Agreement */
+            agreement: string;
             /**
              * Audience
              * @enum {string}
              */
             audience: "alliance" | "fleet_commanders" | "diplomats";
+            /**
+             * Blue
+             * @description We agreed to be blue in EVE.
+             */
+            blue: boolean;
             /** Character Id */
             character_id: number | null;
             /** Character Name */
@@ -42802,13 +44557,23 @@ export interface components {
             discord_id: string | null;
             /** Discord Name */
             discord_name: string;
+            /**
+             * Ended On
+             * @description None while it holds.
+             */
+            ended_on: string | null;
+            /**
+             * Groups
+             * @description Every group in the agreement.
+             */
+            groups: components["schemas"]["StandingGroupRef"][];
             /** Id */
             id: number;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "structure" | "staging" | "ship_cache" | "contact" | "note";
+            kind: "structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note";
             /** Our Character Id */
             our_character_id: number | null;
             /** Our Character Name */
@@ -42830,6 +44595,11 @@ export interface components {
             /** Type Id */
             type_id: number | null;
             /**
+             * Until
+             * @description The last day it holds.
+             */
+            until: string | null;
+            /**
              * Updated At
              * Format: date-time
              */
@@ -42842,20 +44612,34 @@ export interface components {
         /** RecordRequest */
         RecordRequest: {
             /**
+             * Agreed With
+             * @default
+             */
+            agreed_with?: string;
+            /** Agreement */
+            agreement?: ("non_aggression" | "non_interference" | "other") | null;
+            /**
              * Audience
              * @enum {string}
              */
             audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Blue */
+            blue?: boolean | null;
             /**
              * Discord Name
              * @default
              */
             discord_name?: string;
             /**
+             * Groups
+             * @description Every group in the agreement; left out to keep them.
+             */
+            groups?: components["schemas"]["GroupRef"][] | null;
+            /**
              * Kind
              * @enum {string}
              */
-            kind: "structure" | "staging" | "ship_cache" | "contact" | "note";
+            kind: "structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note";
             /**
              * Our Pilot
              * @default
@@ -42892,6 +44676,8 @@ export interface components {
             text?: string;
             /** Type Id */
             type_id?: number | null;
+            /** Until */
+            until?: string | null;
         };
         /** RedditActionResult */
         RedditActionResult: {
@@ -43246,6 +45032,123 @@ export interface components {
             system_id: number | null;
             /** System Name */
             system_name: string;
+        };
+        /** RequestChangeResponse */
+        RequestChangeResponse: {
+            /** Asked From */
+            asked_from?: unknown;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+            /** Id */
+            id: number;
+            /** New */
+            new?: unknown;
+            /** Now */
+            now?: unknown;
+            /** Outcome */
+            outcome: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+            why?: components["schemas"]["RequestWhyResponse"] | null;
+        };
+        /** RequestPersonResponse */
+        RequestPersonResponse: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Name */
+            name: string;
+        };
+        /** RequestResponse */
+        RequestResponse: {
+            asked_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /** Assistant */
+            assistant: string;
+            /** Can Answer */
+            can_answer: boolean;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /** Changes */
+            changes: components["schemas"]["RequestChangeResponse"][];
+            /** Count */
+            count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id?: number | null;
+            /** Screen */
+            screen: string;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+        };
+        /** RequestRowResponse */
+        RequestRowResponse: {
+            asked_by?: components["schemas"]["RequestPersonResponse"] | null;
+            /** Assistant */
+            assistant: string;
+            /** Count */
+            count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id?: number | null;
+            /** Screen */
+            screen: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * RequestWhyResponse
+         * @description What the assistant gave for a change. Its words, not proof.
+         */
+        RequestWhyResponse: {
+            /**
+             * Answers
+             * @default []
+             */
+            answers?: string[];
+            /**
+             * Effect
+             * @default []
+             */
+            effect?: string[];
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence?: components["schemas"]["EvidenceResponse"][];
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /**
+             * Warning
+             * @default
+             */
+            warning?: string;
         };
         /** RequestsBreakdown */
         RequestsBreakdown: {
@@ -45139,6 +47042,8 @@ export interface components {
             ship_id: number;
             /** Sold 30D */
             sold_30d: number;
+            /** Wanted */
+            wanted?: number | null;
         };
         /** SeedingFitDetail */
         SeedingFitDetail: {
@@ -45163,6 +47068,8 @@ export interface components {
             jita_price?: number | null;
             /** Listed */
             listed: number;
+            /** Location Name */
+            location_name: string;
             /** Markup 30D */
             markup_30d?: number | null;
             /** Missing */
@@ -45183,6 +47090,8 @@ export interface components {
             sold_90d: number;
             /** Usual Price */
             usual_price?: number | null;
+            /** Wanted */
+            wanted?: number | null;
         };
         /** SeedingFitPart */
         SeedingFitPart: {
@@ -45226,6 +47135,8 @@ export interface components {
             to_bring: boolean;
             /** Type Id */
             type_id: number;
+            /** Wanted */
+            wanted?: number | null;
         };
         /** SeedingItemDetail */
         SeedingItemDetail: {
@@ -45248,6 +47159,8 @@ export interface components {
             jita_price?: number | null;
             /** Listed */
             listed: number;
+            /** Location Name */
+            location_name: string;
             /** Loses Isk */
             loses_isk: boolean;
             /** Markup 30D */
@@ -45272,6 +47185,8 @@ export interface components {
             type_id: number;
             /** Used On */
             used_on: components["schemas"]["SeedingUsedOn"][];
+            /** Wanted */
+            wanted?: number | null;
             /** Weeks */
             weeks: number[];
         };
@@ -45456,6 +47371,13 @@ export interface components {
             /** Ship Id */
             ship_id: number;
         };
+        /** SeenChange */
+        SeenChange: {
+            /** Id */
+            id: number;
+            /** Now */
+            now?: unknown;
+        };
         /** SellOrderItemResponse */
         SellOrderItemResponse: {
             /** Baseline Buy Price */
@@ -45555,6 +47477,19 @@ export interface components {
         SetProgramAmountRequest: {
             /** Srp Value */
             srp_value: number;
+        };
+        /** SettingFoundResponse */
+        SettingFoundResponse: {
+            /** Label */
+            label: string;
+            /** Screen */
+            screen: string;
+            /** Section */
+            section: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value?: unknown;
         };
         /** SettingsCurrency */
         SettingsCurrency: {
@@ -46172,6 +48107,15 @@ export interface components {
              */
             waiting_routes?: components["schemas"]["ShipRoute"][];
         };
+        /** ShipsToAskResponse */
+        ShipsToAskResponse: {
+            /** More */
+            more: number;
+            /** Pilots */
+            pilots: components["schemas"]["AssetPilot"][];
+            /** Stagings */
+            stagings: components["schemas"]["AssetStaging"][];
+        };
         /** SiteOut */
         SiteOut: {
             /** Amount Lp */
@@ -46281,6 +48225,176 @@ export interface components {
             eve_text: string;
             /** Skills */
             skills: components["schemas"]["SkillPlanSkill"][];
+        };
+        /** SourcingClaimant */
+        SourcingClaimant: {
+            /** Character Id */
+            character_id: number | null;
+            /** Character Name */
+            character_name: string;
+            /** Delivered */
+            delivered: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
+            /** Started */
+            started: boolean;
+        };
+        /**
+         * SourcingManage
+         * @description For whoever posts and pays.
+         */
+        SourcingManage: {
+            /** Can Post */
+            can_post: boolean;
+            /** Deliver Days */
+            deliver_days: number;
+            /** Posted */
+            posted: components["schemas"]["SourcingPosted"][];
+            /** Recommended */
+            recommended: components["schemas"]["SourcingRecommended"][] | null;
+            /** Room Isk */
+            room_isk: number;
+        };
+        /** SourcingMine */
+        SourcingMine: {
+            /** Can Give Back */
+            can_give_back: boolean;
+            /** Claim Id */
+            claim_id: number;
+            /** Closed At */
+            closed_at: string | null;
+            /** Contract To */
+            contract_to: string;
+            /** Delivered */
+            delivered: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Jita Buy */
+            jita_buy: number | null;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem: string;
+            /** Quantity */
+            quantity: number;
+            /** Stage */
+            stage: string;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
+            /** Stay Under */
+            stay_under: number;
+            /** Type Id */
+            type_id: number;
+            /** Unit Price */
+            unit_price: number;
+        };
+        /** SourcingNeed */
+        SourcingNeed: {
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Isk Needed */
+            isk_needed: number;
+            /** Item Id */
+            item_id: number;
+            /** Jita Buy */
+            jita_buy: number;
+            /** Make */
+            make: number;
+            /** Name */
+            name: string;
+            /** Pay */
+            pay: number;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
+            /** Type Id */
+            type_id: number;
+            /** Wanted */
+            wanted: number;
+        };
+        /** SourcingPosted */
+        SourcingPosted: {
+            /** Claimed */
+            claimed: number;
+            /** Claims */
+            claims: components["schemas"]["SourcingClaimant"][];
+            /** Delivered */
+            delivered: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Item Id */
+            item_id: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+            /** Wanted */
+            wanted: number;
+        };
+        /** SourcingRecommended */
+        SourcingRecommended: {
+            /** Jita Buy */
+            jita_buy: number;
+            /** Jita Sell */
+            jita_sell: number;
+            /** Name */
+            name: string;
+            /** Pay */
+            pay: number;
+            /** Quantity */
+            quantity: number;
+            /** Save */
+            save: number;
+            /** Spiked */
+            spiked: number;
+            /** Substituted */
+            substituted: number;
+            /** Type Id */
+            type_id: number;
+            /** Used */
+            used: number;
+            /** Usual */
+            usual: number;
+        };
+        /** SourcingState */
+        SourcingState: {
+            /** Contract From */
+            contract_from: string;
+            /** Has Access */
+            has_access: boolean;
+            manage: components["schemas"]["SourcingManage"] | null;
+            /** Mine */
+            mine: components["schemas"]["SourcingMine"][];
+            /** Needed */
+            needed: components["schemas"]["SourcingNeed"][];
+            /** Room Isk */
+            room_isk: number;
         };
         /** SplitSide */
         SplitSide: {
@@ -46596,6 +48710,11 @@ export interface components {
         };
         /** StandingGroup */
         StandingGroup: {
+            /**
+             * Agreements
+             * @description Those that hold now.
+             */
+            agreements: components["schemas"]["ListedAgreement"][];
             /** Id */
             id: number;
             /**
@@ -46614,6 +48733,23 @@ export interface components {
             standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
             /** Structures */
             structures: number;
+            /**
+             * Talking About
+             * @description Only while developing.
+             */
+            talking_about: string;
+        };
+        /** StandingGroupRef */
+        StandingGroupRef: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
         };
         /** StandingRequest */
         StandingRequest: {
@@ -46627,6 +48763,11 @@ export interface components {
              * @enum {string}
              */
             standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /**
+             * Talking About
+             * @description What we talk about with a developing group. Everyone in the alliance reads it. Left out to keep it; any other standing clears it.
+             */
+            talking_about?: string | null;
         };
         /** StandingSearchResponse */
         StandingSearchResponse: {
@@ -48998,6 +51139,11 @@ export interface components {
             allow_alliance_posts: boolean;
             /** Allow Open Fleets */
             allow_open_fleets: boolean;
+            /**
+             * Can Link Channel
+             * @default false
+             */
+            can_link_channel?: boolean;
             /** Discord Channel Id */
             discord_channel_id?: string | null;
             /** Discord Role Name */
@@ -51891,6 +54037,28 @@ export interface operations {
             };
         };
     };
+    agent_access_endpoints_get_assistant_ask_get_assistant_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tool: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAskSchema"];
+                };
+            };
+        };
+    };
     agent_access_endpoints_get_assistant_calls_get_assistant_calls: {
         parameters: {
             query?: {
@@ -52660,24 +54828,13 @@ export interface operations {
                     "application/json": components["schemas"]["BuybackContractResponse"][];
                 };
             };
-        };
-    };
-    buyback_endpoints_get_contracts_history_get_contracts_history: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BuybackContractResponse"][];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -61736,6 +63893,50 @@ export interface operations {
             };
         };
     };
+    eveonline_endpoints_corporations_put_corporation_takes_applications_put_corporation_takes_applications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationTakesApplicationsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationTakesApplications"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
+                };
+            };
+        };
+    };
     eveonline_endpoints_corporations_get_managed_corp_ids_get_managed_corp_ids: {
         parameters: {
             query?: never;
@@ -62226,6 +64427,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlagClearResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    groups_endpoints_get_characters_get_characters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureCharacterResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    groups_endpoints_post_character_post_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureCharacterAdd"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureCharacterResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    groups_endpoints_delete_character_delete_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureCharacterResponse"][];
                 };
             };
             /** @description Forbidden */
@@ -70647,6 +72982,765 @@ export interface operations {
             };
         };
     };
+    idle_assets_endpoints_get_access_get_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsAccessResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_ask_answer_post_ask_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ask_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetAskAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_exports_get_exports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_post_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_export_get_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOfferResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_export_stop_post_export_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_mine_get_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdleAssetsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_offer_accept_post_offer_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetSaleContract"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_organizers_get_organizers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOrganizerRow"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_organizer_post_organizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetOrganizerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_delete_organizer_delete_organizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_put_privacy_put_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetsPrivacyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsPrivacyResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_post_ask_post_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetAskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetAskResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_needed_items_get_needed_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeededItemsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_needed_item_pilots_get_needed_item_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPilot"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_ships_to_ask_get_ships_to_ask: {
+        parameters: {
+            query: {
+                by: "corporation" | "pilot" | "character" | "place" | "ship";
+                key: number;
+                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+                find?: string;
+                corporation_id?: number | null;
+            };
+            header?: never;
+            path: {
+                scope_name: "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsToAskResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_overview_get_overview: {
+        parameters: {
+            query?: {
+                by?: "corporation" | "pilot" | "character" | "place" | "ship";
+                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+                find?: string;
+                corporation_id?: number | null;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                tab: "mine" | "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsOverviewResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    idle_assets_endpoints_get_overview_ships_get_overview_ships: {
+        parameters: {
+            query: {
+                by: "corporation" | "pilot" | "character" | "place" | "ship";
+                key: number;
+                reason?: ("wrong_place" | "never_used" | "not_used_lately" | "cannot_fly" | "in_safety") | null;
+                find?: string;
+                corporation_id?: number | null;
+            };
+            header?: never;
+            path: {
+                tab: "mine" | "corporation" | "alliance";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetShipsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_blueprints_get_blueprints_get_blueprints: {
         parameters: {
             query?: {
@@ -75273,6 +78367,46 @@ export interface operations {
             };
         };
     };
+    intel_endpoints_standings_delete_recommendation_delete_recommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     intel_endpoints_standings_delete_record_delete_record: {
         parameters: {
             query?: never;
@@ -75344,6 +78478,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_end_post_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
                 };
             };
             /** @description Forbidden */
@@ -75556,6 +78730,60 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_recommendation_post_recommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                eve_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -78543,6 +81771,352 @@ export interface operations {
             };
         };
     };
+    manage_hub_assistants_router_get_assistants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionModeResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_patch_assistant_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionModeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionModeResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_get_changes: {
+        parameters: {
+            query?: {
+                before?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_post_undo_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_get_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestRowResponse"][];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_get_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_approve_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_turn_down_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_assistants_router_post_withdraw_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     manage_hub_router_get_search: {
         parameters: {
             query: {
@@ -78580,6 +82154,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_router_get_settings: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingFoundResponse"][];
                 };
             };
         };
@@ -79616,7 +83212,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TrackedRequest"];
+                "application/json": components["schemas"]["ContractTrackedRequest"];
             };
         };
         responses: {
@@ -80664,6 +84260,206 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_get_sourcing_get_sourcing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_delete_claim_delete_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_post_claim_post_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimSourcing"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_sourcing_post_posting_post_posting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSourcing"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -82505,6 +86301,130 @@ export interface operations {
             };
         };
     };
+    recruitment_router_get_named_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedLink"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recruitment_router_post_named_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamedLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedLink"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recruitment_router_patch_named_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamedLinkRename"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedLink"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     recruitment_router_get_quiz_match: {
         parameters: {
             query: {
@@ -82512,6 +86432,7 @@ export interface operations {
                 region: "US" | "EU" | "AU";
                 experience: "new_to_eve" | "new_to_pvp" | "experienced";
                 size: "small" | "big" | "either";
+                characters?: ("main" | "alts" | "capital_alts") | null;
             };
             header?: never;
             path?: never;

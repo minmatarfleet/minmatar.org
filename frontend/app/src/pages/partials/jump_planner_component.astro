@@ -6,7 +6,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { JUMP_PLANNER_ID, JUMP_PLANNER_PATH, jump_query, load_jump_page, run_jump_action, type JumpPage } from '@helpers/jump_planner'
+import { JUMP_PLANNER_ID, jump_query, jump_tab_path, load_jump_page, run_jump_action, type JumpPage } from '@helpers/jump_planner'
 import { login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
@@ -32,7 +32,7 @@ try {
 } catch (error) {
     fetch_error = error instanceof Error ? error : new Error(t('jump_planner.page_title'))
 }
-if (page) Astro.response.headers.set('HX-Replace-Url', `${translatePath(JUMP_PLANNER_PATH)}?${jump_query(page.choice)}`)
+if (page) Astro.response.headers.set('HX-Replace-Url', translatePath(jump_tab_path(jump_query(page.choice))))
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import JumpPlanner from '@components/blocks/jump_planner/JumpPlanner.astro'

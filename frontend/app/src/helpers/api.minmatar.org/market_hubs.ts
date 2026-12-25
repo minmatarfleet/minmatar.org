@@ -37,19 +37,21 @@ export async function set_market_expectation_tracked(
     kind: 'fittings' | 'contracts',
     fitting_id: number,
     tracked: boolean,
+    quantity?: number,
 ) {
     return await api_request(`${API_ENDPOINT}/${location_id}/expectations/${kind}/${fitting_id}`, {
         method: 'PUT',
         token: access_token,
-        body: { tracked },
+        body: { tracked, quantity },
     })
 }
 
-export async function add_market_item_expectation(access_token: string, location_id: number, type_id: number) {
+/** Also changes how many of a tracked item to keep. */
+export async function add_market_item_expectation(access_token: string, location_id: number, type_id: number, quantity?: number) {
     return await api_request(`${API_ENDPOINT}/${location_id}/expectations/items`, {
         method: 'POST',
         token: access_token,
-        body: { type_id },
+        body: { type_id, quantity },
     })
 }
 

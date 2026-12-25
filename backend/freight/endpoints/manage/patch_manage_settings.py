@@ -1,8 +1,5 @@
 """PATCH /manage/settings - edit the freight service settings."""
 
-from django.db import transaction
-
-from audit.helpers import record_change
 from authentication import AuthBearer
 from app.errors import ErrorResponse
 from freight.endpoints.manage.common import can_manage, forbidden
@@ -17,6 +14,7 @@ from freight.endpoints.manage.settings_common import (
 )
 from freight.helpers.changelog import log_changes
 from freight.models import FreightChangeLog, FreightSettings
+from manage_hub.changes import saving
 
 PATH = "/manage/settings"
 METHOD = "patch"
@@ -56,19 +54,17 @@ def patch_manage_settings(request, payload: FreightServiceSettingsPatch):
             setattr(settings, field, value)
     if rows:
         settings.updated_by = request.user
-        with transaction.atomic():
+        # The audit line names the fields, never the disclaimer text.
+        summary = "Freight settings changed: " + ", ".join(
+            field for field, _, _ in rows
+        )
+        with saving(request.user, settings, summary):
             settings.save()
             log_changes(
                 request.user,
                 FreightChangeLog.Target.SETTINGS,
                 "Service settings",
                 rows,
-            )
-            # The audit line names the fields, never the disclaimer text.
-            record_change(
-                request.user,
-                "Freight settings changed: "
-                + ", ".join(field for field, _, _ in rows),
             )
     return 200, settings_schema(
         settings, user_names([settings.updated_by]), request.user

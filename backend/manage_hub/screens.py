@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
+from typing import Optional
 
 from groups.helpers.feature_access import get_user_feature_codes
 from industry.endpoints.loyalty.auth_helpers import can_manage_buyback
@@ -106,6 +107,8 @@ class Screen:
     gate: str = ""
     # A key of CHECKS: the backend answer the page itself asks for.
     check: str = ""
+    # The feature its save endpoints ask for, when it isn't the gate's.
+    saves_with: str = ""
     # Whether its managers are a team that tasks can be assigned to
     # (taskboard/teams.py). A team member may assign tasks widely, so a
     # screen doesn't become one just by being listed here.
@@ -129,7 +132,12 @@ SCREENS: tuple[Screen, ...] = (
     Screen("srp_amounts", "ships", gate="srp.programs.manage"),
     Screen("freight_routes", "market", gate="freight.manage"),
     Screen("buyback", "market", gate="buyback.manage"),
-    Screen("lp_desk", "market", check="lp_desk"),
+    Screen(
+        "lp_desk",
+        "market",
+        check="lp_desk",
+        saves_with="industry.loyalty.settings",
+    ),
     Screen("market_hubs", "market", gate="market.manage"),
     Screen(
         "industry_settings",
@@ -150,10 +158,17 @@ SCREENS: tuple[Screen, ...] = (
     Screen("task_rules", "site", gate="tasks.manage"),
     Screen("weekly_dm", "site", gate="tasks.manage"),
     Screen("esi_health", "site", gate="esi_health.manage"),
+    Screen("assistants", "site", check="assistants"),
 )
 
+
 # Pages that ask the API instead of a site gate, by the check they ask.
+def _is_superuser(user) -> bool:
+    return user.is_superuser
+
+
 CHECKS = {
+    "assistants": _is_superuser,
     "lp_desk": can_manage_buyback,
 }
 
@@ -189,6 +204,16 @@ class GateEvaluator:
         if screen.check:
             return bool(CHECKS[screen.check](self.user))
         return self.allows(screen.gate)
+
+
+def save_feature(screen_key: str) -> Optional[str]:
+    """The feature the screen's save endpoints ask for. Opening a screen can
+    take less: the site's gates may still read the older permissions.
+    None where only superusers save."""
+    screen = next(row for row in SCREENS if row.key == screen_key)
+    if screen.saves_with:
+        return screen.saves_with
+    return GATES[screen.gate].feature if screen.gate else None
 
 
 def _signed_in(user) -> bool:

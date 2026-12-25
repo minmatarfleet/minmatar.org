@@ -39,7 +39,9 @@ def post_manage_ships_end(request, booking_id: int):
                 target,
                 [("haul_status", "on_board", "ended")],
             )
-            record_change(by, f"{target}: ended by hand")
+            record_change(
+                by, f"{target}: ended by hand", screen="freight_routes"
+            )
     except service.ShipsError as exc:
         return refused(exc)
     return 200, overview()

@@ -1,48 +1,15 @@
 ---
-/** The jump planner: one capital ship, one move (docs/universe/jump-planner.md). */
+/** The jump planner's own address, for links and Discord messages: it opens the tab on Universe with the same choice. */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { translatePath } = i18n(Astro.url)
 
 import { can, get_gates } from '@helpers/gates'
-import { JUMP_PLANNER_ID, load_jump_page, type JumpPage } from '@helpers/jump_planner'
+import { jump_tab_path } from '@helpers/jump_planner'
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
-const { auth_token } = get_request_user(Astro)
-if (!auth_token) return login_redirect(Astro)
+if (!get_request_user(Astro).auth_token) return login_redirect(Astro)
 if (!can(await get_gates(Astro), 'universe.structures')) return HTTP_403_Forbidden()
 
-let page: JumpPage | null = null
-let fetch_error: Error | null = null
-try {
-    page = await load_jump_page(auth_token, Astro.url.searchParams)
-} catch (error) {
-    fetch_error = error as Error
-}
-const title = t('jump_planner.page_title')
-
-import Viewport from '@layouts/Viewport.astro'
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import JumpPlanner from '@components/blocks/jump_planner/JumpPlanner.astro'
-import PageHeading from '@components/page/PageHeading.astro'
-import PageWide from '@components/page/PageWide.astro'
+return Astro.redirect(translatePath(jump_tab_path(Astro.url.searchParams.toString())))
 ---
-
-<Viewport title={title} meta_description={t('jump_planner.meta_description')}>
-    <PageWide
-        cover={{ image: '/images/intel-cover.jpg', image_990: '/images/intel-cover.jpg', overlay: true, scrollable: true }}
-        breadcrumbs={[
-            { page_title: t('universe.page_title'), accumulated_path: '/universe/' },
-            { page_title: title, accumulated_path: Astro.url.pathname },
-        ]}
-        breadcrumb_page_title={title}
-    >
-        <PageHeading slot="header" title={title} />
-        {page ?
-            <JumpPlanner page={page} /> :
-            <div id={JUMP_PLANNER_ID}>
-                <ErrorRefetch args={{ partial: `${translatePath('/partials/jump_planner_component/')}?${Astro.url.searchParams}`, error: fetch_error as Error, delay: 0, target: `#${JUMP_PLANNER_ID}` }} />
-            </div>
-        }
-    </PageWide>
-</Viewport>

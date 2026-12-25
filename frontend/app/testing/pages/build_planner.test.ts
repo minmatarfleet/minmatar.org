@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
 import {
-    build_help, build_ideas, build_invention, build_list, build_loss, build_own, build_profit, build_refining, build_sizes, plan_buy, plan_refine, plan_ship, plan_stock, saved_plans,
+    build_help, build_ideas, build_invention, build_list, build_loss, build_own, build_profit, build_reaction, build_refining, build_sizes, plan_buy, plan_refine, plan_ship, plan_stock, saved_plans,
 } from '../../rust/fixtures/features/industry'
 
 const mocks = vi.hoisted(() => ({
@@ -338,8 +338,52 @@ describe('a pasted list', () => {
     })
 })
 
+describe('where it sells and who hauls it', () => {
+    const PARTIAL = '/partials/build_profit_component/?type_id=22456'
+
+    test('are picked on the page and kept for the next item', async () => {
+        const response = await render(ProfitPartial, `${PARTIAL}&sell_in=jita_buy&hauler=me`)
+        expect(asked().settings).toMatchObject({ sell_in: 'jita_buy', freight: false })
+        const page = await response.text()
+        expect(tag(page, 'build-hauler-me')).toContain('checked')
+        expect(tag(page, 'build-hauler-alliance')).not.toContain('checked')
+    })
+
+    test('changing something else leaves them as they were', async () => {
+        const cookie = `build_settings=${encodeURIComponent(JSON.stringify({ sell_in: 'jita', freight: false }))}`
+        const container = await AstroContainer.create()
+        await container.renderToResponse(ProfitPartial, { request: new Request(`http://localhost${PARTIAL}`, { headers: { cookie } }) })
+        expect(asked().settings).toMatchObject({ sell_in: 'jita', freight: false })
+    })
+
+    test('every market shows its price and profit, and the usual one sends nothing', async () => {
+        const page = await html(PlannerPage, '/industry/planner/?type_id=22456')
+        for (const text of ['Jita sell', 'Jita buy', '48.1M each', '112M', '41M']) expect(page).toContain(text)
+        expect(tag(page, 'build-sell-staging')).toMatch(/value(=""|(?!=))/)
+        expect(tag(page, 'build-sell-staging')).toContain('checked')
+        expect(tag(page, 'build-sell-jita')).toContain('value="jita"')
+    })
+
+    test('a pilot\'s Jita outlasts a reaction, where it is the usual market', async () => {
+        mocks.profit.mockResolvedValue(build_reaction)
+        const container = await AstroContainer.create()
+        const at = async (cookie: string) => (await container.renderToResponse(ProfitPartial, { request: new Request(`http://localhost${PARTIAL}`, { headers: { cookie } }) })).text()
+        const picked = `build_settings=${encodeURIComponent(JSON.stringify({ sell_in: 'jita' }))}`
+        expect(tag(await at(picked), 'build-sell-jita')).toContain('value="jita"')
+        expect(tag(await at(''), 'build-sell-jita')).not.toContain('value="jita"')
+    })
+
+    test('a market that doesn\'t trade it can\'t be picked', async () => {
+        mocks.profit.mockResolvedValue(build_reaction)
+        const page = await html(PlannerPage, '/industry/planner/?type_id=33362')
+        expect(page).toContain('Not sold there')
+        expect(tag(page, 'build-sell-staging')).toContain('disabled')
+        expect(page).not.toContain('Sells in')
+    })
+})
+
 describe('the settings', () => {
-    const FORM = { query: 'type_id=644&quantity=3', sell_in: '', freight: 'none', buy_ore: 'on', max_job_hours: '', jita_percent: '0', refining_tax_percent: '' }
+    const FORM = { query: 'type_id=644&quantity=3', buy_ore: 'on', max_job_hours: '', jita_percent: '0', refining_tax_percent: '' }
 
     test('are kept and reload the same choice', async () => {
         const response = await post(SettingsPartial, '/partials/build_settings_component/', FORM)

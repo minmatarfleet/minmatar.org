@@ -15,6 +15,7 @@ const GROUPS = [
         { id: 'requirements', label: 'corporations.settings.requirements_section', partial: 'corporation_requirements_settings_component' },
     ] },
     { label: 'corporations.settings.group_recruiting', sections: [
+        { id: 'applications', label: 'corporations.takes_applications.section', partial: 'corporation_takes_applications_component' },
         { id: 'reddit', label: 'corporations.settings.reddit_section', partial: 'corporation_settings_component' },
         { id: 'forum', label: 'corporations.settings.forum_section', partial: 'corporation_forum_post_component' },
         { id: 'discord', label: 'corporations.settings.discord_section', partial: 'corporation_discord_component' },

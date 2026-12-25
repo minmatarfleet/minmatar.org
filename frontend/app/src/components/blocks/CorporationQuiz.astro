@@ -1,7 +1,7 @@
 ---
 /**
- * The corporation quiz's four questions (#3838). A tap answers one and opens
- * the next; the last opens the result, which gets the answers in its address.
+ * The corporation quiz's questions (#3838). A tap answers one and opens the
+ * next, and only experienced pilots are asked about alts and capitals; the last opens the result, which gets the answers in its address.
  * The address's hash says which question shows, so the browser's Back works,
  * and the answers stay in this tab until it closes.
  */
@@ -11,6 +11,7 @@ const { t, translatePath } = i18n(Astro.url)
 import {
     in_hours,
     QUIZ_ACTIVITIES,
+    QUIZ_CHARACTERS,
     QUIZ_EXPERIENCES,
     QUIZ_HOURS,
     QUIZ_QUESTIONS,
@@ -54,6 +55,12 @@ const quiz_state = `{
     via: ${JSON.stringify(via)},
     step: 0,
     answers: {},
+    asked(question) {
+        return question !== 'characters' || this.answers.experience === 'experienced'
+    },
+    get asked_questions() {
+        return this.questions.filter((question) => this.asked(question))
+    },
     init() {
         try {
             this.answers = JSON.parse(sessionStorage.getItem('corporation_quiz') ?? '{}') ?? {}
@@ -62,8 +69,9 @@ const quiz_state = `{
     },
     follow_hash() {
         const asked = Math.max(0, this.questions.indexOf(location.hash.slice(1)))
-        const unanswered = this.questions.findIndex((question) => !this.answers[question])
-        this.step = unanswered < 0 ? asked : Math.min(asked, unanswered)
+        const unanswered = this.questions.findIndex((question) => this.asked(question) && !this.answers[question])
+        const step = unanswered < 0 ? asked : Math.min(asked, unanswered)
+        this.step = this.asked(this.questions[step]) ? step : step + 1
     },
     open(step) {
         location.hash = this.questions[step]
@@ -78,11 +86,15 @@ const quiz_state = `{
         try {
             sessionStorage.setItem('corporation_quiz', JSON.stringify(this.answers))
         } catch (error) {}
-        const next = this.questions.indexOf(question) + 1
-        if (next < this.questions.length) return this.open(next)
-        const address = new URLSearchParams({ ...this.answers, offset: -new Date().getTimezoneOffset() })
+        const next = this.next_from(question, 1)
+        if (next) return this.open(this.questions.indexOf(next))
+        const answers = Object.fromEntries(this.asked_questions.map((asked) => [asked, this.answers[asked]]))
+        const address = new URLSearchParams({ ...answers, offset: -new Date().getTimezoneOffset() })
         if (this.via) address.set('via', this.via)
         this.finish(this.result_url + '?' + address)
+    },
+    next_from(question, by) {
+        return this.asked_questions[this.asked_questions.indexOf(question) + by]
     },
     finish(url) {
         location.href = url
@@ -101,7 +113,7 @@ const quiz_state = `{
             <CorporationQuizBack href={translatePath('/alliance/corporations/')} x-show="step === 0">
                 {t('corporations.list.page_title')}
             </CorporationQuizBack>
-            <CorporationQuizBack x-show="step > 0" x-cloak x-on:click="open(step - 1)">
+            <CorporationQuizBack x-show="step > 0" x-cloak x-on:click="open(questions.indexOf(next_from(questions[step], -1)))">
                 {t('corporations.quiz.back')}
             </CorporationQuizBack>
         </div>
@@ -109,12 +121,15 @@ const quiz_state = `{
             {QUIZ_QUESTIONS.map((question, index) =>
                 <li
                     data-done={index === 0 ? 'true' : 'false'}
+                    x-show={`asked('${question}')`}
+                    x-cloak={question === 'characters'}
                     x-bind:data-done={`String(step >= ${index})`}
                     x-bind:aria-current={`step === ${index} ? 'step' : null`}
                 >
-                    <span class="[ visually-hidden ]">
-                        {t('corporations.quiz.progress').replace('~STEP', String(index + 1)).replace('~TOTAL', String(QUIZ_QUESTIONS.length))}
-                    </span>
+                    <span
+                        class="[ visually-hidden ]"
+                        x-text={`${JSON.stringify(t('corporations.quiz.progress'))}.replace('~STEP', asked_questions.indexOf('${question}') + 1).replace('~TOTAL', asked_questions.length)`}
+                    />
                 </li>
             )}
         </ol>
@@ -161,7 +176,19 @@ const quiz_state = `{
         </div>
     </section>
 
-    <section x-show="step === 3" x-cloak aria-labelledby="quiz-size">
+    <section x-show="step === 3" x-cloak aria-labelledby="quiz-characters">
+        <h1 id="quiz-characters" tabindex="-1" x-ref="characters">{t('corporations.quiz.characters')}</h1>
+        <div class="[ answers thirds ]">
+            {QUIZ_CHARACTERS.map((answer) =>
+                <StylessButton class="[ answer ship tall ]" {...answer_button('characters', answer)}>
+                    <span class="[ picture ]"><img src={picture(answer)} alt="" loading="lazy" /></span>
+                    <span class="[ label ]">{t(`corporations.quiz.${answer}`)}</span>
+                </StylessButton>
+            )}
+        </div>
+    </section>
+
+    <section x-show="step === 4" x-cloak aria-labelledby="quiz-size">
         <h1 id="quiz-size" tabindex="-1" x-ref="size">{t('corporations.quiz.size')}</h1>
         <div class="[ answers halves ]">
             {(['small', 'big'] as const).map((answer) =>
@@ -196,7 +223,8 @@ const quiz_state = `{
 
     .progress {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
         gap: var(--space-3xs);
         margin: 0;
         padding: 0;

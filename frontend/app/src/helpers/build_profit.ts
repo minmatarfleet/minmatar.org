@@ -1,4 +1,4 @@
-import type { BuildImprovements, BuildItem, BuildLocation, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
+import type { BuildImprovements, BuildItem, BuildLocation, BuildMarketChoice, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
 import { settings_body, type BuildSettings } from '@helpers/build_settings'
 import { format_isk, LP_STORE_AMOUNT } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
@@ -242,6 +242,10 @@ export function cut_to_month(choice: BuildChoice, items: BuildItem[]): BuildChoi
 }
 
 export type SellSpeed = 'slow' | 'stuck'
+
+/** Amamake, Jita sell or Jita buy: names from EVE, the same in every language. */
+export const market_name = ({ key, system_name }: Pick<BuildMarketChoice, 'key' | 'system_name'>): string =>
+    key === 'jita_buy' ? 'Jita buy' : key === 'jita' ? 'Jita sell' : system_name ?? ''
 
 /** Over a month to sell is slow, over two is more than the market takes. */
 export const sell_speed = (days: number | null | undefined): SellSpeed | null =>

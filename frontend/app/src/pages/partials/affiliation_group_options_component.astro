@@ -1,0 +1,44 @@
+---
+/**
+ * Groups to add to an agreement (StandingGroupPicker). GET ?q=, three letters or more.
+ *
+ * no-error-refetch: the next letter typed searches again; the failure is a line in the list.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { IntelStandingResult } from '@dtypes/api.minmatar.org'
+import { find_groups } from '@helpers/api.minmatar.org/intel_standings'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { group_ref } from '@helpers/intel_standings'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100)
+let results: IntelStandingResult[] = []
+let message = t('intel.standings.find_nothing')
+if (query.length >= 3) {
+    try {
+        results = await find_groups(auth_token, query)
+    } catch (error) {
+        if ((error as Error).cause === 403) return HTTP_403_Forbidden()
+        message = t('intel.standings.failed')
+    }
+}
+---
+
+{results.length === 0
+    ? <li role="presentation"><p>{message}</p></li>
+    : results.map((group) => {
+        const icon = intel_entity_image(group.kind, group.id, 64)
+        return (
+            <li class="[ standing-groups__option ]" role="option" data-value={group_ref(group)} data-label={group.name} data-icon={icon}>
+                <img src={icon} alt="" width="32" height="32" />
+                <span>{group.name}</span>
+            </li>
+        )
+    })
+}

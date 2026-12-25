@@ -1,6 +1,6 @@
 # Build planner: profit, locations and saved plans
 
-`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, several items at once, who refines the ore, batch sizes that waste less, saved plans with their steps, and the pilot's own stock, blueprints and skills. Signed in, "Plan it" saves a plan (below). Signed out it opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job, refining tax and refining character. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
+`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, several items at once, who refines the ore, batch sizes that waste less, saved plans with their steps, and the pilot's own stock, blueprints and skills. Signed in, "Plan it" saves a plan (below). Signed out it opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job, refining tax and refining character. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it has its own Jita prices, so "sell in" doesn't go along, nor does the material price setting. That planner takes one item, so with several "Plan it" lists them.
 
 ## How the profit is worked out
 
@@ -8,12 +8,12 @@
 
 | Part | Source |
 |---|---|
-| Price | Lowest sell order at the market we restock (`market.helpers.restock.restock_location`), else its average sale in the last 28 days, less 5% (`SELLING_FEES_PERCENT`: sales tax and broker fees). Reactions, and items nobody trades there, sell in Jita. |
+| Price | Lowest sell order at the market we restock (`market.helpers.restock.restock_location`), else its average sale in the last 28 days, less fees. Reactions, and items nobody trades there, sell in Jita. A pilot can pick another market ("Where to sell", below). |
 | What is built | Only the parts that are cheaper to build there than to buy delivered (`_best_plan`). It drops the parts that lose money and plans again, at most four times. |
 | Materials | Jita sell. Minerals are bought as compressed ore where a refinery refines it, at the yield of whoever refines (below); if an ore has no price, the minerals are bought. What a pilot already has there costs nothing (below). |
 | Blueprint | The ME and TE the pilot typed, else the pilot's own blueprint (below). Otherwise the site's defaults (`default_blueprint_me_te_percent`), the invention that earns most for T2 and T3, and the LP and ISK of the copies for navy hulls. |
-| Freight | The route from Jita, else what the freight calculator charges for whole trips. An item that sells in Jita also pays for the way back. Moving a finished item from another system to the staging market is not counted. |
-| Sells in | The batch over the last four weeks of sales at the market. |
+| Freight | The route from Jita, else what the freight calculator charges for whole trips. An item that sells in Jita also pays for the way back. Nothing when the pilot hauls it (below). Moving a finished item from another system to the staging market is not counted. |
+| Sells in | The batch over the last four weeks of sales at the market. The page shows it for our own market only: the sales it counts in Jita are not the ones a batch of ours competes with. |
 
 Things without a price count as free and are named under the table (`unpriced`). A location that can't make the item, or has no cost index yet, is left out. Without a quantity the batch is ten runs (one for capital ships, a hundred for reactions).
 
@@ -27,13 +27,27 @@ The planner builds a part when that is cheaper than buying it delivered. A pilot
 
 Decryptors are compared at the picked location with the real cost of the parts there, best profit first; one without a price is left out. The comparison is only worked out when asked for (`with_inventions`, the Invention tab) and has its own cache. "Use my copies" builds from the pilot's copies at their ME and TE and counts no invention.
 
+### Where to sell, and who hauls
+
+Three cards under the figures compare the markets for the picked location (`sell_markets.py`, `markets` in the answer), each with its price for one and the profit of the whole batch:
+
+| Card | Price | Fees |
+| --- | --- | --- |
+| Amamake (`staging`) | As in the table above | 5% (`SELLING_FEES_PERCENT`: sales tax and broker fees) |
+| Jita sell (`jita`) | Lowest sell order in Jita | 5% |
+| Jita buy (`jita_buy`) | Highest buy order in Jita, today's: a large batch can sell through it | 3.37% (`BUY_ORDER_FEES_PERCENT`: sales tax only) |
+
+Each card also counts its own freight. A card is off when nothing in the list has a price there. With several items, one that Amamake doesn't trade counts at its Jita price. `usual` marks the market used when a pilot picks nothing; its card sends an empty `sell_in`, so changing something else on the page never pins a market.
+
+**Hauler** is "Alliance" (freight as above) or "Me", which counts no freight either way. Both choices are kept in the `build_settings` cookie and in a saved plan, and don't count in the number on "Settings".
+
 ### Your stock, blueprints and skills
 
 Signed in, the planner counts with what the pilot has, all from our own tables:
 
 - **Stock** (`own_stock.py`, `build_supplies.py`). Materials, finished parts, ore, datacores, decryptors and relics that lie in the location's system cost nothing, are not bought and pay no freight. A part that is all there is not built. Own ore is refined first and still pays the refining tax; ice and the ores the planner never buys (Arkonor, Bistot and the like) don't count. The item itself is never taken from stock, and several items don't use the same units twice. `stock_isk` is what the used stock costs in Jita.
-- **Where stock comes from.** The [character sync](../architecture/character-sync.md) already reads every character's assets each four hours; it keeps the industry materials that lie loose in a hangar or container in a system we build in (`CharacterStock`). Not what is fitted, in a ship's hold or in asset safety, and not corporation assets. A pasted list (`PastedStock`) replaces all of that and counts at every location, until the pilot empties it.
-- **Blueprints** (`own_blueprints.py`). The item is built from the pilot's best researched original, or from equal copies when they have enough for the batch, one job a copy (more when the longest job is set shorter than a copy's runs). An invented item then needs no invention, and a faction hull's copies cost nothing. For parts only originals count, because copies run out. Choosing "Invent" (`blueprint=invent`, `use_own: false`), a decryptor, or a typed ME or TE wins.
+- **Where stock comes from.** The [character sync](../architecture/character-sync.md) already reads every character's assets each four hours; it keeps the industry materials, and what open fitting orders need ([idle-assets.md](../idle-assets.md)), that lie loose in a hangar or container in a system we build in (`CharacterStock`). Not what is fitted, in a ship's hold or in asset safety, and not corporation assets. A pasted list (`PastedStock`) replaces all of that and counts at every location, until the pilot empties it.
+- **Blueprints** (`own_blueprints.py`). The item is built from the pilot's best researched original, or from equal copies when they have enough for the batch, one job a copy (more when the longest job is set shorter than a copy's runs). An invented item then needs no invention, while a faction hull's copies still count their LP and ISK: the pilot paid for them and could sell them. For parts only originals count, because copies run out. Choosing "Invent" (`blueprint=invent`, `use_own: false`), a decryptor, or a typed ME or TE wins.
 - **Skills.** The chance of an invention is that of the pilot's character who does it best; the best skills when none of them can. Who refines is below. Job times don't use skills, because the jobs are shared over characters.
 
 Two saved plans can count the same stock.
@@ -54,7 +68,7 @@ The header shows one hint: the better size, or "Get help refining" when a helper
 
 ### Settings
 
-They count for everything a pilot plans, so the site keeps them in the `build_settings` cookie (`src/helpers/build_settings.ts`): sell in Jita instead of the usual market, no freight, no compressed ore, the longest job, what materials cost next to Jita sell, the refining tax, and whether the pilot's stock counts. The blueprint's ME and TE are the item's own and stay in the page's address.
+They count for everything a pilot plans, so the site keeps them in the `build_settings` cookie (`src/helpers/build_settings.ts`): where to sell and who hauls (picked on the page, not in the dialog), no compressed ore, the longest job, what materials cost next to Jita sell, the refining tax, and whether the pilot's stock counts. The blueprint's ME and TE are the item's own and stay in the page's address.
 
 ### Several items
 

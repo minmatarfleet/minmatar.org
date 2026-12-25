@@ -1,0 +1,43 @@
+---
+/** POST offer, type (repeated) and id: the pilot sells the ticked ships. Comes back as the contracts to make, or the offer with what went wrong.
+ * no-error-refetch: a failed sale comes back as a line, and the page has the offer again when loaded. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { AssetHangar, AssetSaleContract } from '@dtypes/api.minmatar.org'
+import { accept_asset_offer, get_idle_assets } from '@helpers/api.minmatar.org/idle_assets'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'idle_assets.view')) return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+const offer_id = Number(form_text(form, 'offer'))
+const id = /^assets-offer-\d+$/.exec(form_text(form, 'id'))?.[0] ?? 'assets-offer'
+const failed = t('assets_page.sell_failed')
+let contracts: AssetSaleContract[] = []
+let hangar: AssetHangar | undefined
+let error: string | undefined
+try {
+    contracts = await accept_asset_offer(auth_token, offer_id, form.getAll('type').map(Number))
+} catch (caught) {
+    const why = error_text(caught, failed)
+    error = why === 'Not found' ? failed : why
+    hangar = (await get_idle_assets(auth_token).catch(() => null))?.hangars.find(({ offer }) => offer?.offer_id === offer_id)
+}
+
+import AssetsSale from '@components/blocks/idle_assets/AssetsSale.astro'
+import AssetsSell from '@components/blocks/idle_assets/AssetsSell.astro'
+---
+
+{contracts.length
+    ? <AssetsSale contracts={contracts} id={id} />
+    : hangar?.offer
+        ? <AssetsSell offer={hangar.offer} place={hangar.place.system_name ?? ''} id={id} error={error} />
+        : <p id={id} role="alert">{error ?? failed}</p>
+}

@@ -5,19 +5,22 @@ import type { IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.o
 interface Props {
     name:       string;
     url:        string;
+    /** The group's logo. */
+    picture:    string;
     standing:   IntelStandingValue | null;
     /** Open at this form, after "Save and add another". */
     open_at?:   IntelRecordKind;
 }
 
-const { name, url, standing, open_at } = Astro.props
+const { name, url, picture, standing, open_at } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import { get_type_render } from '@helpers/eve_image'
+import { get_alliance_logo, get_type_render } from '@helpers/eve_image'
 import { FORTIZAR, KEEPSTAR, RECORD_KINDS } from '@helpers/intel_standings'
 
+const FLEET_ALLIANCE = 99011978
 const ABADDON = 24692
 const pictures: Partial<Record<IntelRecordKind, number>> = { structure: FORTIZAR, staging: KEEPSTAR, ship_cache: ABADDON }
 
@@ -37,7 +40,9 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                     {RECORD_KINDS.map((kind) => (
                         <li>
                             <StylessButton type="button" class="[ standing-add__kind ]" x-on:click={`kind = '${kind}'`}>
-                                {pictures[kind]
+                                {kind === 'agreement'
+                                    ? <span class="[ standing-add__icon standing-add__icon--pair ]"><img src={get_alliance_logo(FLEET_ALLIANCE, 128)} alt="" width="56" height="56" loading="lazy" /><img src={picture} alt="" width="56" height="56" loading="lazy" /></span>
+                                    : pictures[kind]
                                     ? <img src={get_type_render(pictures[kind], 256)} alt="" width="256" height="144" loading="lazy" />
                                     : kind === 'contact'
                                         ? <img src="/images/no_pilot.jpg" alt="" width="256" height="144" loading="lazy" />
@@ -85,6 +90,17 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
             height: auto;
             aspect-ratio: 16 / 9;
             object-fit: cover;
+        }
+
+        :global(.standing-add__icon--pair) {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-2xs);
+        }
+
+        :global(.standing-add__icon--pair img) {
+            width: 3.5rem;
+            aspect-ratio: 1;
         }
 
         :global(strong) { padding: var(--space-2xs) var(--space-xs); }

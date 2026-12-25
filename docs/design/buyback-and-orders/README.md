@@ -25,6 +25,8 @@ portraits, stock and orders are made up.
 
 **Buyback, desktop.** Buy is three stat cards, the form, then the stock in one column for each category. History is stat cards,
 the filter, then Outstanding above Finished with the same columns, so both tables line up. Sell keeps its live content.
+Members and the buyback team see every trade on History. Anyone else signed in sees only their own, and a signed-out visitor sees
+the stat cards and a login button.
 
 **Industry order, desktop.** Items keeps the live breakdown. Coordinators is three equal cards with their buttons on one line at
 the foot. Loyalty Points is the need and the offers on the left, and the pilot's own offer on the right.

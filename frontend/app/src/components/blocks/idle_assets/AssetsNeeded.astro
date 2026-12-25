@@ -1,0 +1,111 @@
+---
+/** Items the pilot has that our open fitting orders still have to buy, and the contracts that sell them. */
+import type { NeededAsset, NeededAssetsContract } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    items:      NeededAsset[];
+    contracts:  NeededAssetsContract[];
+}
+
+const { items, contracts } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_type_icon } from '@helpers/eve_image'
+import { assets_isk, needed_contract_fields } from '@helpers/idle_assets'
+import { number_thousand_separator } from '@helpers/numbers'
+import { fill } from '@helpers/text'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import ContractFields from '@components/blocks/freight/ContractFields.astro'
+
+const total = assets_isk(items.reduce((sum, item) => sum + item.isk, 0))
+const columns = ['item', 'have', 'need', 'get'] as const
+---
+
+<section class="[ assets-needed ]" aria-labelledby="assets-needed">
+    <h2 id="assets-needed">{t('assets_page.needed')}</h2>
+    <DataGrid columns={[]} template="var(--assets_needed_columns)" min_width="0" variant="ledger" aria-labelledby="assets-needed">
+        <Fragment slot="header">
+            {columns.map((column, index) =>
+                <span role="columnheader" class:list={{ 'data-grid-numeric': index > 0, 'assets-needed__wide': index === 1 || index === 2 }}>{t(`assets_page.col.${column}`)}</span>
+            )}
+        </Fragment>
+        {items.map((item) =>
+            <div class="[ data-grid-row ]" role="row">
+                <span class="[ data-grid-media ]" role="cell">
+                    <img src={get_type_icon(item.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                    <span>
+                        <strong>{item.type_name}</strong>
+                        <small class="[ assets-needed__phone ]">{fill(t('assets_page.you_have'), { count: number_thousand_separator(item.have) })}</small>
+                    </span>
+                </span>
+                <span class="[ data-grid-numeric assets-needed__wide ]" role="cell">{number_thousand_separator(item.have)}</span>
+                <span class="[ data-grid-numeric assets-needed__wide ]" role="cell">{number_thousand_separator(item.need)}</span>
+                <strong class="[ data-grid-numeric ]" role="cell">{assets_isk(item.isk)}</strong>
+            </div>
+        )}
+    </DataGrid>
+    <div class="[ assets-needed__sell ]">
+        <DialogButton size="sm" color="transparent" max_width="36rem">
+            {fill(t(items.length === 1 ? 'assets_page.sell_one' : 'assets_page.sell_all'), { isk: total })}
+            <div slot="dialog" class="[ assets-needed__contracts ph-no-capture ]">
+                <h2>{contracts.length === 1
+                    ? fill(t('assets_page.contract.title'), { name: contracts[0].buyer_name })
+                    : fill(t('assets_page.contract.title_many'), { count: contracts.length })
+                }</h2>
+                {contracts.map((contract, index) =>
+                    <div>
+                        {contracts.length > 1 && <h3>{fill(t('assets_page.contract.from_to'), { from: contract.character_name, to: contract.buyer_name })}</h3>}
+                        <ContractFields fields={needed_contract_fields(contract, t)} id_prefix={`assets-contract-${index}`} />
+                    </div>
+                )}
+            </div>
+        </DialogButton>
+    </div>
+</section>
+
+<style lang="scss">
+    .assets-needed {
+        --assets_needed_columns: minmax(0, 1fr) 7rem 7rem 7rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .assets-needed__sell {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .assets-needed__contracts {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+
+        h3 {
+            font-size: var(--step-0);
+        }
+    }
+
+    .assets-needed__phone {
+        display: none;
+        color: var(--faded);
+    }
+
+    @media (max-width: 48rem) {
+        .assets-needed {
+            --assets_needed_columns: minmax(0, 1fr) auto;
+        }
+
+        .assets-needed__wide {
+            display: none;
+        }
+
+        .assets-needed__phone {
+            display: block;
+        }
+    }
+</style>

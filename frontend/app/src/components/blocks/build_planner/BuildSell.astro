@@ -1,0 +1,136 @@
+---
+/**
+ * Where everything is sold, with what each market earns at the picked location,
+ * and who hauls it. Both go with the header's form (`BUILD_FORM_ID`), and
+ * `build_profit_component` keeps them in the settings cookie. The usual market
+ * sends nothing unless it was picked by name, so a reaction after a ship still
+ * sells in Jita, and a pilot's Jita outlasts a reaction.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuildMarketChoice } from '@dtypes/api.minmatar.org'
+import { BUILD_FORM_ID, margin_text, market_name, short_isk } from '@helpers/build_profit'
+import type { BuildSettings } from '@helpers/build_settings'
+import { format_isk, SHORT_AMOUNT } from '@helpers/numbers'
+
+interface Props {
+    markets:    BuildMarketChoice[];
+    settings:   Pick<BuildSettings, 'sell_in' | 'freight'>;
+}
+
+const { markets, settings } = Astro.props
+
+const under = ({ key, can_sell, unit_price_isk, margin_percent }: BuildMarketChoice): string =>
+    !can_sell ? t(key === 'jita_buy' ? 'industry.planner.no_buyers' : 'industry.planner.not_sold_there') :
+    unit_price_isk ? t('industry.planner.each').replace('{isk}', format_isk(unit_price_isk, { format: SHORT_AMOUNT })) :
+    t('industry.planner.margin_amount').replace('{margin}', margin_text(margin_percent))
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+---
+
+<div class="[ build-sell ]">
+    <div class="[ build-sell__markets ]">
+        <span id="build-sell-in">{t('industry.planner.sell_in')}</span>
+        <div class="[ build-sell__cards ]" role="radiogroup" aria-labelledby="build-sell-in">
+            {markets.map((market) =>
+                <OptionCard
+                    class:list={[{ 'build-sell__card--off': !market.can_sell }]}
+                    name="sell_in"
+                    value={market.usual && settings.sell_in !== market.key ? '' : market.key}
+                    checked={market.picked}
+                    input_attributes={{ id: `build-sell-${market.key}`, form: BUILD_FORM_ID, disabled: !market.can_sell && !market.picked, 'data-build-choice': '' }}
+                >
+                    <span class="[ build-sell__market ]">
+                        <strong>{market_name(market)}</strong>
+                        <small>{under(market)}</small>
+                    </span>
+                    {market.can_sell && <strong class="[ build-sell__profit ]"><ProfitAmount margin_percent={market.margin_percent}>{short_isk(market.profit_isk)}</ProfitAmount></strong>}
+                </OptionCard>
+            )}
+        </div>
+    </div>
+    <div class="[ build-sell__hauler ]">
+        <span>{t('industry.planner.hauler')}</span>
+        <ChipGroup variant="segmented" aria_label={t('industry.planner.hauler')}>
+            {([['alliance', settings.freight], ['me', !settings.freight]] as const).map(([hauler, checked]) =>
+                <FilterChip
+                    type="radio"
+                    name="hauler"
+                    value={hauler}
+                    checked={checked}
+                    input_attributes={{ id: `build-hauler-${hauler}`, form: BUILD_FORM_ID, 'data-build-choice': '' }}
+                >{t(`industry.planner.hauler.${hauler}`)}</FilterChip>
+            )}
+        </ChipGroup>
+    </div>
+</div>
+
+<style lang="scss">
+    .build-sell {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: var(--space-s);
+        width: 100%;
+    }
+
+    .build-sell__markets,
+    .build-sell__hauler {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        color: var(--foreground);
+        font-size: var(--step--1);
+    }
+
+    .build-sell__markets {
+        flex: 1 1 36rem;
+        min-width: 0;
+    }
+
+    .build-sell__cards {
+        display: grid;
+        flex: 1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+    }
+
+    .build-sell__market {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .build-sell__profit {
+        font-size: var(--step-0);
+    }
+
+    :global(.build-sell__card--off) {
+        opacity: 0.5;
+    }
+
+    @media (max-width: 48rem) {
+        .build-sell__markets,
+        .build-sell__hauler {
+            flex: 1 1 100%;
+        }
+
+        .build-sell__cards {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .build-sell__hauler :global(.filter-chip) {
+            flex: 1;
+            justify-content: center;
+        }
+    }
+</style>

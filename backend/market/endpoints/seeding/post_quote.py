@@ -35,6 +35,6 @@ def post_seeding_quote(request, payload: SeedingQuoteRequest):
     if denied:
         return denied
     return 200, seeding_quote(
-        seeding_location_or_404(payload.market),
+        seeding_location_or_404(payload.market, request.user),
         [line.dict() for line in payload.lines],
     )

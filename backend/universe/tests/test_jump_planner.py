@@ -6,16 +6,16 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db.models import signals
 from django.db import connection
-from django.test.utils import CaptureQueriesContext
+from django.db.models import signals
 from django.test import SimpleTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
+from app.cache import cache_set
 from app.test import TestCase
 from app.testing import auth_headers
-from app.cache import cache_set
 from eveonline.client import NO_VALID_ESI_TOKEN, EsiResponse
 from eveonline.constants import AMARR_FACTION_ID, MINMATAR_FACTION_ID
 from eveonline.models import (
@@ -31,13 +31,21 @@ from freight.models import FreightBlockedStationType
 from structures.models import EveStructure
 from universe.jump import timers
 from universe.jump.docking import FORTIZAR, KEEPSTAR
-from universe.jump.plan import departure
-from universe.jump.starmap import Station
+from universe.jump.pilot import JumpSkills
+from universe.jump.plan import Planner, departure
+from universe.jump.starmap import (
+    LY_IN_METRES,
+    Ship,
+    StarMap,
+    Station,
+    System,
+)
 from universe.jump.warzone import closed_to_us
 from universe.tests.jump_sde import (
     BAD_STATION,
     FAR,
     GOAL,
+    GOOD_STATION,
     HEL,
     HIGH,
     HOME,
@@ -47,7 +55,7 @@ from universe.tests.jump_sde import (
     POCHVEN,
     RHEA,
     SIDE,
-    write_sde,
+    write_star_map,
 )
 
 ALLOW = "universe.endpoints.jump_planner.{}.can_use_feature"
@@ -142,13 +150,55 @@ class WarzoneTests(SimpleTestCase):
         self.assertEqual(closed_to_us(held, gates), {1})
 
 
+class StopChoiceTests(TestCase):
+    """Two systems 8 light years apart, with two that could be the stop."""
+
+    def _stop(self, *stations):
+        near = System(2, "Near", 0.1, 1, 4 * LY_IN_METRES, 0, 0)
+        detour = System(
+            3, "Detour", 0.1, 1, 4 * LY_IN_METRES, 5 * LY_IN_METRES, 0
+        )
+        universe = StarMap(
+            systems={
+                1: System(1, "From", 0.1, 1, 0, 0, 0),
+                2: near,
+                3: detour,
+                4: System(4, "To", 0.1, 1, 8 * LY_IN_METRES, 0, 0),
+            },
+            gates={},
+            stations={
+                system_id: [Station(system_id, "X I - Dock", GOOD_STATION)]
+                for system_id in stations
+            },
+            station_systems={},
+            ships={},
+        )
+        ship = Ship(NAGLFAR, "Naglfar", 485, 3.5, 3000, 17889, "", 1.0)
+        user = User.objects.create_user("chooser")
+        planner = Planner(universe, user, None, ship, JumpSkills())
+        route = planner.route(
+            universe.systems[1], universe.systems[4], 0, [], None
+        )
+        self.assertEqual(len(route.stops), 2)
+        return route.stops[0].system.name
+
+    def test_a_dock_is_worth_any_detour_with_as_many_jumps(self):
+        self.assertEqual(self._stop(3), "Detour")
+
+    def test_the_shortest_when_both_dock(self):
+        self.assertEqual(self._stop(2, 3), "Near")
+
+    def test_the_shortest_when_no_stop_docks(self):
+        self.assertEqual(self._stop(), "Near")
+
+
 class JumpPlannerTestCase(TestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.sde = override_settings(EVE_SDE_SQLITE_PATH=write_sde())
-        cls.sde.enable()
-        cls.addClassCleanup(cls.sde.disable)
+        cls.star_map = override_settings(JUMP_STAR_MAP_PATH=write_star_map())
+        cls.star_map.enable()
+        cls.addClassCleanup(cls.star_map.disable)
 
     def setUp(self):
         super().setUp()
@@ -264,7 +314,7 @@ class JumpShipsTests(JumpPlannerTestCase):
             self.assertEqual(self._get("ships").status_code, 403)
 
     def test_without_the_star_map(self):
-        with override_settings(EVE_SDE_SQLITE_PATH="/nowhere"):
+        with override_settings(JUMP_STAR_MAP_PATH="/nowhere"):
             self.assertEqual(self._get("ships").status_code, 503)
 
 

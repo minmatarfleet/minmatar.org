@@ -1,9 +1,9 @@
-import type { IntelFliesWith, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandings } from '@dtypes/api.minmatar.org'
+import type { IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandings } from '@dtypes/api.minmatar.org'
 
 // Every group, pilot and place here is invented.
 
 const group = (id: number, name: string, standing: IntelStandingGroup['standing'], stagings: string[] = [], structures = 0): IntelStandingGroup => ({
-    kind: 'alliance', id, name, standing, stagings, structures,
+    kind: 'alliance', id, name, standing, talking_about: '', agreements: [], stagings, structures,
 })
 
 const enemies = ['Glass Lantern', 'Copper Wake', 'Salt Wardens', 'Hollow Bell', 'Gravel Pact', 'Night Ferry', 'Tin Harvest', 'Grey Mile']
@@ -13,7 +13,8 @@ export const standings: IntelStandings = {
     campaign: null,
     groups: [
         group(101, 'Harbor Lights', 'friend', ['Amamake']),
-        group(102, 'Paper Wolves', 'frenemy'),
+        { ...group(102, 'Paper Wolves', 'frenemy'), agreements: [{ agreement: 'non_interference', until: null }, { agreement: 'non_aggression', until: '2026-12-27' }] },
+        { ...group(103, 'Quiet Orbit', 'developing', ['Tama']), talking_about: 'docking in Huola' },
         ...enemies.map((name, index) => group(110 + index, name, 'enemy', index === 0 ? ['Huola', 'Lamaa'] : [], index === 0 ? 72 : 0)),
     ],
 }
@@ -37,6 +38,12 @@ const record = (id: number, kind: IntelRecord['kind'], fields: Partial<IntelReco
     purpose: '',
     ships: [],
     text: '',
+    agreement: '',
+    blue: false,
+    until: null,
+    ended_on: null,
+    agreed_with: '',
+    groups: [],
     character_id: null,
     character_name: '',
     role: '',
@@ -59,14 +66,40 @@ const structure = (type_id: number, type_name: string, system_name: string, fiel
     record_id: null, type_id, type_name, system_name, place: '', state: '', timer: null, last_seen: '2026-12-22T10:00:00Z', audience: 'alliance', ...fields,
 })
 
+const kill = (killmail_id: number, at: string, type_id: number, type_name: string, place = ''): IntelRecommendation['proof'][number] => ({
+    at, type_id, type_name, place, killmail_id, other_kind: 'alliance', other_id: 116, other_name: 'Tin Harvest',
+})
+
+const likely = (key: string, reason: IntelRecommendation['reason'], system_name: string, fields: Partial<IntelRecommendation>): IntelRecommendation => ({
+    key, reason, system_name, kind: 'structure', type_id: null, type_name: '', places: [], count: 1, pilots: 0, days: 0, name: '', who: '', proof: [], ...fields,
+})
+
+const drill = { type_id: 81826, type_name: 'Metenox Moon Drill' }
+const recommendations: IntelRecommendation[] = [
+    likely('drill:1', 'drill_lost', 'Kourmonen', { ...drill, places: ['VII, moon 4'], proof: [kill(2, '2026-11-28T10:00:00Z', 81826, drill.type_name), kill(1, '2026-10-03T10:00:00Z', 81826, drill.type_name)] }),
+    likely('offices:1', 'offices_destroyed', 'Lamaa', {
+        type_id: 2233, type_name: 'Customs Office', places: ['I', 'III'], count: 2,
+        proof: [kill(4, '2026-12-09T11:00:00Z', 2233, 'Customs Office', 'I'), kill(3, '2026-12-09T10:00:00Z', 2233, 'Customs Office', 'III')],
+    }),
+    likely('staging:1', 'deaths', 'Kamela', { kind: 'staging', places: ['Their Fortizar'], pilots: 19, days: 14, proof: [kill(5, '2026-12-20T10:00:00Z', 587, 'Rifter')] }),
+    likely('cache:1', 'new_ship', 'Huola', { kind: 'ship_cache', pilots: 16, days: 9 }),
+    likely('timer:1', 'timer_owner', 'Lamaa', { type_id: 35833, type_name: 'Fortizar', places: ['Wax Works'], proof: [{ ...kill(0, '2026-12-14T10:00:00Z', 35833, 'Fortizar'), killmail_id: null }] }),
+    likely('scan:1', 'scan', 'Kamela', { type_id: 35832, type_name: 'Astrahus', places: ['Glass Lantern forward base'], name: 'Glass Lantern forward base', who: 'Tovi Karsk', proof: [{ ...kill(0, '2026-12-12T10:00:00Z', 35832, 'Astrahus'), killmail_id: null }] }),
+    likely('skyhook:1', 'skyhook_lost', 'Kourmonen', { type_id: 81080, type_name: 'Orbital Skyhook', places: ['III'], proof: [kill(6, '2026-12-02T10:00:00Z', 81080, 'Orbital Skyhook')] }),
+    likely('timer:2', 'timer_defended', 'Kamela', { type_id: 35832, type_name: 'Astrahus', pilots: 12, proof: [{ ...kill(0, '2026-11-14T10:00:00Z', 35832, 'Astrahus'), killmail_id: null }] }),
+    likely('bridge:1', 'holds', 'Lamaa', { type_id: 35841, type_name: 'Ansiblex Jump Gate' }),
+]
+
 export const enemy: IntelStandingGroupPage = {
     kind: 'alliance',
     id: 110,
     name: 'Glass Lantern',
     standing: 'enemy',
+    talking_about: '',
     can_edit: true,
     reading: false,
     main_alliance: '',
+    blue_warning: null,
     records: [
         record(1, 'staging', { system_id: 30003067, system_name: 'Huola', place: 'Their Fortizar', purpose: 'main', audience: 'fleet_commanders' }),
         record(2, 'staging', { system_id: 30003063, system_name: 'Lamaa', purpose: 'capitals' }),
@@ -81,22 +114,37 @@ export const enemy: IntelStandingGroupPage = {
         structure(2233, 'Customs Office', 'Lamaa', { record_id: 6, place: 'II' }),
     ],
     flies_with: [flies(120, 'Little Lantern', 'pet', true, 0.58), flies(121, 'Salt Wardens', 'ally', false, 0.34)],
+    fights_in: { days: 30, systems: [{ system_id: 30003067, name: 'Huola', kills: 1142 }, { system_id: 30003068, name: 'Kourmonen', kills: 88 }, { system_id: 30003063, name: 'Lamaa', kills: 1 }] },
+    recommendations: {
+        ready: true,
+        items: recommendations,
+        decided: [{ ...likely('drill:2', 'drill_lost', 'Lamaa', { ...drill, places: ['V, moon 1'] }), id: 7, verdict: 'confirmed' }],
+    },
 }
 
 export const enemy_for_a_pilot: IntelStandingGroupPage = {
     ...enemy,
     can_edit: false,
+    recommendations: null,
     records: enemy.records.filter((row) => row.audience === 'alliance'),
 }
+
+const harbor = { kind: 'alliance' as const, id: 101, name: 'Harbor Lights' }
 
 export const friend: IntelStandingGroupPage = {
     ...enemy,
     id: 101,
     name: 'Harbor Lights',
     standing: 'friend',
+    blue_warning: { state: 'not_blue', ended_on: null },
+    fights_in: null,
+    recommendations: { ready: true, items: [], decided: [] },
     structures: [],
     flies_with: [],
     records: [
+        record(11, 'agreement', { agreement: 'non_aggression', blue: true, text: 'We don\'t shoot them or their structures, anywhere.', agreed_with: 'Edda Tarn', groups: [harbor] }),
+        record(12, 'agreement', { agreement: 'non_interference', text: 'We stay out of each other\'s fights in Lamaa.', until: '2026-12-27', audience: 'diplomats', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves' }] }),
+        record(13, 'agreement', { agreement: 'other', text: 'They could dock at our Fortizar in Huola.', ended_on: '2026-11-30', groups: [harbor] }),
         record(7, 'contact', { character_id: 202, character_name: 'Edda Tarn', role: 'Their diplomat', our_character_name: 'Wick Tender', discord_name: 'eddatarn', discord_id: '1', audience: 'diplomats' }),
         record(8, 'staging', { system_id: 30002537, system_name: 'Amamake', purpose: 'main' }),
     ],
@@ -108,6 +156,8 @@ export const unread: IntelStandingGroupPage = {
     name: 'Broken Compass',
     standing: null,
     reading: true,
+    fights_in: null,
+    recommendations: { ready: false, items: [], decided: [] },
     records: [],
     structures: [],
     flies_with: [],

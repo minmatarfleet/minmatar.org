@@ -215,3 +215,64 @@ test('Edit targets is for a pilot who manages hubs', async ({ visit }) => {
     await row(member_page, 'Sensor Booster II').waitFor()
     assert.equal(await member_page.getByRole('link', { name: 'Edit targets' }).count(), 0)
 })
+
+test('a member switches from Amamake to Assah, and sees how many are wanted @phone', async ({ visit }) => {
+    for (const width of ['desktop', 'phone']) {
+        const { page } = await visit('member', `${PATH}contracts/`, { width, expect_status: 200 })
+        const markets = page.locator('.seeding-switches .chip-group').first()
+        assert.deepEqual(await markets.getByRole('link').allInnerTexts(), ['Amamake', 'Assah'])
+        await markets.getByRole('link', { name: 'Assah' }).click()
+        await page.waitForURL('**/market/ops/contracts/?market=staging')
+        await page.getByText('Assah needs more of these on contract.').waitFor()
+        await row(page, 'Arty Maelstrom').getByText('2 of 45 in stock').waitFor()
+        await no_sideways_scroll(page)
+
+        await page.goto(page.url().replace('contracts/', ''))
+        await row(page, 'Navy Cap Booster 3200').getByText('1,000 of 10,000 in stock').waitFor()
+        await row(page, 'Navy Cap Booster 3200').locator('.seeding-row__line').click()
+        await no_sideways_scroll(page)
+    }
+})
+
+test('a manager sets how many of a fit to keep, and sees how many are up', async ({ visit }) => {
+    const { page } = await visit('admin', `${PATH}hubs/?location_id=60015176`, { expect_status: 200 })
+    const first = page.locator('#hub-stock .manage-row').first()
+    // No amount for a fit that isn't kept.
+    await first.getByRole('switch').or(first.getByRole('checkbox')).first().waitFor({ state: 'attached' })
+    assert.equal(await first.getByRole('textbox').count(), 0)
+    await first.locator('label').first().click()
+    const amount = first.getByRole('textbox')
+    await amount.waitFor()
+    assert.equal(await amount.inputValue(), '1')
+    await amount.fill('45')
+    await amount.press('Tab')
+    await first.getByText('0 of 45 on contract').waitFor({ state: 'attached' })
+    assert.equal(await first.getByRole('textbox').inputValue(), '45')
+    await first.locator('label').first().click()
+    await first.getByText('Not tracked').first().waitFor({ state: 'attached' })
+})
+
+test('nobody outside the alliance learns of Assah', async ({ visit }) => {
+    for (const persona of ['anonymous', 'outsider']) {
+        const { page } = await visit(persona, `${PATH}?market=staging`, { expect_status: 200 })
+        await row(page, 'Heat Sink II').waitFor()
+        assert.equal(await page.locator('.seeding-switches .chip-group').count(), 1, 'only Basic or Advanced')
+        assert.doesNotMatch(await page.content(), /Assah/)
+    }
+})
+
+test('a manager sets how many of an item to keep @phone', async ({ visit }) => {
+    const { page } = await visit('admin', `${PATH}hubs/?location_id=60015176`, { width: 'phone', expect_status: 200 })
+    const amount = page.getByRole('textbox', { name: 'How many Navy Cap Booster 3200 to keep' })
+    await amount.fill('12,000')
+    await amount.press('Tab')
+    await page.getByRole('status').getByText('Saved').first().waitFor()
+    assert.equal(await amount.inputValue(), '12,000')
+    await amount.fill('lots')
+    await amount.press('Tab')
+    await page.getByText('Enter a whole number, 1 or more.').waitFor()
+    assert.equal(await amount.inputValue(), '12,000')
+    await amount.fill('10,000')
+    await amount.press('Tab')
+    await page.getByRole('status').getByText('Saved').first().waitFor()
+})

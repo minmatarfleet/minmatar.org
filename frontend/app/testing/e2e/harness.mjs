@@ -53,6 +53,15 @@ function page_probe() {
     }
 }
 
+/**
+ * The seeded deployment (Assah) puts a banner over the foot of every member's
+ * page, on top of the buttons there. Start as a pilot who has hidden it; the
+ * value is DeploymentBanner.astro's `signature` for that one location.
+ */
+function hide_deployment_banner() {
+    try { localStorage.setItem('deployment_banner_hidden', ':60015176') } catch {}
+}
+
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost'])
 
 function is_local(url) {
@@ -122,6 +131,7 @@ export function make_fixture({ browser, stack, shots_dir, shoot }) {
         }
         await context.route('**/*', serve_offsite)
         await context.addInitScript(page_probe)
+        await context.addInitScript(hide_deployment_banner)
 
         const page = await context.newPage()
         const page_url = new URL(path, stack.base_url).href

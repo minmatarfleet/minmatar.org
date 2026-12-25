@@ -562,7 +562,12 @@ def set_chief(
             _close_answered_offers(tribe, tribe_group, user, by, now)
         before = display_name(old) if old else "nobody"
         after = display_name(user) if user else "nobody"
-        record_audit(by, f"Chief of {label}: {before} -> {after}", "other")
+        record_audit(
+            by,
+            f"Chief of {label}: {before} -> {after}",
+            screen="tribe_group_settings" if tribe_group else "tribes",
+            tribe_group_id=tribe_group.pk if tribe_group else None,
+        )
     if tribe_group is None and user is not None:
         try:
             ensure_tribe_chiefs_have_group_memberships()

@@ -34,7 +34,7 @@ from recruitment.quiz import (
 
 # Anyone can ask, and every answer needs the same corporations.
 CANDIDATES = CachedRollup(
-    key="corporation_quiz_candidates:v1",
+    key="corporation_quiz_candidates:v2",
     ttl=5 * 60,
     lock_key="corporation_quiz_candidates:refreshing",
     lock_ttl=30,
@@ -120,6 +120,8 @@ def _compute_candidates() -> list[Candidate]:
                 corporation_id=corporation_id,
                 name=corporation.name,
                 academy=is_l3arn_corporation(corporation),
+                mines=corporation.activity_focus
+                == EveCorporation.ActivityFocus.MINING,
                 pilots=stats.get("human_count"),
                 kill_shares=_kill_shares(stats),
                 activity_pilots=stats.get("activity_pilots") or {},

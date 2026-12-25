@@ -1,11 +1,11 @@
 """post_from_doctrine"""
 
 from app.errors import ErrorResponse
-from audit.helpers import record_change
 from authentication import AuthBearer
 from django.db import transaction
 from eveonline.models import EveLocation
 from fittings.models import EveDoctrine, EveDoctrineFitting
+from manage_hub.changes import added
 from market.models import (
     EveMarketContractExpectation,
 )
@@ -46,7 +46,7 @@ def post_from_doctrine(
         for fitting_id in EveDoctrineFitting.objects.filter(
             doctrine=doctrine
         ).values_list("fitting_id", flat=True):
-            _, was_created = (
+            row, was_created = (
                 EveMarketContractExpectation.objects.get_or_create(
                     location=location,
                     fitting_id=fitting_id,
@@ -55,11 +55,12 @@ def post_from_doctrine(
             )
             if was_created:
                 created += 1
+                added(
+                    request.user,
+                    row,
+                    f"Contract expectation tracked from {doctrine.name}: "
+                    f"{row.fitting.name} at {location.location_name}",
+                )
             else:
                 existing += 1
-    record_change(
-        request.user,
-        f"Expectations set from doctrine {doctrine.name} at "
-        f"{location.location_name}: {created} added",
-    )
     return 200, FromDoctrineResponse(created=created, already_tracked=existing)

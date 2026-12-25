@@ -1,0 +1,38 @@
+---
+/** POST place and name: make a quiz link and show it to copy. A refusal goes above the form's button.
+ * no-error-refetch: the dialog keeps what was typed, to send again. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { NamedLink } from '@dtypes/api.minmatar.org'
+import { make_named_link } from '@helpers/api.minmatar.org/recruitment'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_text } from '@helpers/manage_forms'
+import { LINK_PLACES, LINKS_CHANGED } from '@helpers/quiz_links'
+import type { LinkPlace } from '@helpers/quiz_links'
+import { get_request_user } from '@helpers/request_user'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'applications.manage')) return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+const place = form_text(form, 'place') as LinkPlace
+let link: NamedLink | null = null
+let error: string = t('quiz_links.make_failed')
+if (LINK_PLACES.includes(place)) {
+    try {
+        link = await make_named_link(auth_token, { place, name: form_text(form, 'name') })
+    } catch (caught) {
+        error = error_text(caught, error)
+    }
+}
+if (link) Astro.response.headers.set('HX-Trigger', LINKS_CHANGED)
+else Astro.response.headers.set('HX-Retarget', '#quiz-link-error')
+
+import QuizLinkMade from '@components/blocks/quiz_links/QuizLinkMade.astro'
+---
+
+{link ? <QuizLinkMade link={link} /> : error}

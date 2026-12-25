@@ -20,7 +20,7 @@ const SHOWN = 5
 const decide = (row: IntelFliesWith, status: 'confirmed' | 'rejected') => ({
     'hx-post': url,
     'hx-target': '#standing-group',
-    'hx-swap': 'outerHTML',
+    'hx-swap': 'outerHTML settle:0ms',
     'hx-vals': JSON.stringify({ action: 'decide', affiliation_id: row.affiliation_id, status, error_id: 'flies-with-error' }),
 })
 

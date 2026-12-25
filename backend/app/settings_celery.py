@@ -33,6 +33,14 @@ CELERYBEAT_MARKET = [
         },
     ),
     (
+        "[Market] Follow sourcing claims",
+        {
+            "task": "market.tasks.follow_sourcing_claims",
+            "schedule": crontab(minute="4-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
         "[Market] Fetch Market Contracts",
         {
             "task": "market.tasks.fetch_eve_market_contracts",
@@ -214,6 +222,13 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
+        "[Community] Expire assistant requests",
+        {
+            "task": "manage_hub.tasks.expire_assistant_requests",
+            "schedule": crontab(minute=52),
+        },
+    ),
+    (
         "[Corporations] Sync freight delivery systems",
         {
             "task": "freight.tasks.sync_freight_systems",
@@ -332,6 +347,13 @@ CELERYBEAT_BUYBACK = [
 
 # Industry (order assignees' jobs from ESI + cost-index cache)
 CELERYBEAT_INDUSTRY = [
+    (
+        "[Assets] Rebuild When Hulls Were Last Used",
+        {
+            "task": "idle_assets.tasks.refresh_hull_uses_task",
+            "schedule": crontab(minute=50, hour="1-23/4"),
+        },
+    ),
     (
         "[Industry] Sync Jobs for Order Assignees",
         {
@@ -460,6 +482,13 @@ CELERYBEAT_TRIBES = [
         {
             "task": "tribes.tasks.ensure_tribe_chiefs_have_group_memberships",
             "schedule": crontab(minute=27, hour="*"),
+        },
+    ),
+    (
+        "[Tribes] Give every tribe and group its Discord role",
+        {
+            "task": "tribes.tasks.ensure_tribe_discord_roles",
+            "schedule": crontab(minute=33, hour="*"),
         },
     ),
     (
@@ -913,6 +942,22 @@ CELERYBEAT_INTEL = [
         {
             "task": "intel.tasks.sync_capital_intel",
             "schedule": schedule(timedelta(minutes=10)),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Intel] Read the kills of groups with a standing",
+        {
+            "task": "intel.tasks.read_standing_groups",
+            "schedule": schedule(timedelta(minutes=10)),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Intel] Read the alliance's contacts",
+        {
+            "task": "intel.tasks.read_alliance_contacts",
+            "schedule": schedule(timedelta(minutes=15)),
             "options": {"expire_seconds": 10 * 60},
         },
     ),

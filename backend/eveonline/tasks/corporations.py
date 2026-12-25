@@ -184,10 +184,7 @@ def update_corporation(corporation_id):
     )
     if directors[tuple(SCOPE_CORPORATION_MEMBERSHIP)] and (
         corporation.track_exits
-        or (
-            corporation.active
-            and corporation.type in ["alliance", "associate"]
-        )
+        or corporation.type in ["alliance", "associate"]
     ):
         refresh_corporation_members_and_roles(corporation_id)
     if directors[tuple(SCOPE_CORPORATION_CONTRACTS)]:

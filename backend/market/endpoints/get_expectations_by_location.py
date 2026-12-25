@@ -1,11 +1,12 @@
 from ninja import Router
 
 from market.endpoints.cache import get_cached
-from market.models import EveMarketContractExpectation
 from market.endpoints.schemas import (
     LocationExpectationsResponse,
     LocationFittingExpectationResponse,
 )
+from market.helpers.public_markets import public_market_ids
+from market.models import EveMarketContractExpectation
 
 router = Router(tags=["Market"])
 
@@ -33,6 +34,7 @@ def get_expectations_by_location(
             }
         location_map[location_id]["expectations"].append(expectation)
 
+    shown = public_market_ids(location_map)
     return [
         LocationExpectationsResponse(
             location_id=data["location"].location_id,
@@ -49,5 +51,6 @@ def get_expectations_by_location(
                 for e in data["expectations"]
             ],
         )
-        for _, data in sorted(location_map.items())
+        for location_id, data in sorted(location_map.items())
+        if location_id in shown
     ]

@@ -27,6 +27,10 @@ describe('the steps', () => {
 
     test('say what to do, one or more', () => {
         expect(stage_text(plan_buy, 0, t)).toBe('Buy 32 items in Jita')
+        const last = plan_buy.stages.length - 1
+        expect(stage_text(plan_buy, last, t)).toBe('Sell in Amamake')
+        const to_buyers = plan_buy.items.map((item) => ({ ...item, sells_in: 'Jita', market: 'jita_buy' as const }))
+        expect(stage_text({ ...plan_buy, items: to_buyers }, last, t)).toBe('Sell to buy orders in Jita')
         expect(stage_text(plan_all_stock, 0, t)).toBe('Nothing to buy')
         expect(stage_text(plan_ship, 1, t)).toBe('Ship to Amamake')
         expect(stage_text(plan_react, 4, t)).toBe('Start 22 reactions')

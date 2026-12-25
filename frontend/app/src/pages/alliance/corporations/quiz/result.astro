@@ -1,5 +1,5 @@
 ---
-/** The corporation quiz's result, for the four answers in the address. */
+/** The corporation quiz's result, for the answers in the address. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
@@ -17,20 +17,20 @@ const via = link_code(Astro.url.searchParams)
 const answers = quiz_answers(Astro.url.searchParams)
 if (!answers) return Astro.redirect(with_link_code(translatePath(QUIZ_PATH), via))
 
-const { activity, when, experience, size, offset } = answers
+const { activity, when, experience, characters, size, offset } = answers
 const region = quiz_region(when, offset)
 
 let match: QuizMatch | null = null
 let failed: Error | null = null
 try {
-    match = await get_quiz_match({ activity, region, experience, size })
+    match = await get_quiz_match({ activity, region, experience, characters, size })
 } catch (error) {
     failed = error
 }
 
 if (match)
     await record_quiz_result({
-        activity, when, region, experience, size,
+        activity, when, region, experience, characters, size,
         corporation_id: match.corporation.corporation_id,
         code: via,
         client_ip: (Astro.locals as any)?.clientIP ?? '',

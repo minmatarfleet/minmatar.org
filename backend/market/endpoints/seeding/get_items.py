@@ -2,6 +2,7 @@
 
 from ninja import Router, Schema
 
+from authentication import AuthLenient
 from market.endpoints.seeding.schemas import SeedingItem
 from market.helpers.seeding.items import rows_for_types, seeding_items
 from market.helpers.seeding.markets import (
@@ -25,12 +26,13 @@ class SeedingItemsResponse(Schema):
         "Every item our fits use, the most ISK sold in 30 days first. "
         "``item`` adds one more type by id, on the list or not."
     ),
+    auth=AuthLenient(),
     response=SeedingItemsResponse,
 )
 def get_seeding_items(
     request, market: MarketKey = MARKET_HOME, item: int | None = None
 ):
-    location = seeding_location_or_404(market)
+    location = seeding_location_or_404(market, request.user)
     payload = seeding_items(location)
     if item is None or any(row["type_id"] == item for row in payload["items"]):
         return payload

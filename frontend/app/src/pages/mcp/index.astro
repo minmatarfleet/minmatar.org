@@ -80,10 +80,20 @@ const GROUPS = (Object.keys(GROUP_TOOLS) as GroupKey[]).reduce((groups, key) => 
 
 const PERSONAS: { id: string, label: string, lead: string, groups: readonly GroupKey[] }[] = [
     { id: 'member', label: t('mcp.persona.member'), lead: t('mcp.persona.member.lead'), groups: PERSONA_GROUPS.member },
+    { id: 'chief', label: t('mcp.persona.chief'), lead: t('mcp.persona.chief.lead'), groups: PERSONA_GROUPS.chief },
+    { id: 'people', label: t('mcp.persona.people'), lead: t('mcp.persona.people.lead'), groups: PERSONA_GROUPS.people },
+    { id: 'recruiter', label: t('mcp.persona.recruiter'), lead: t('mcp.persona.recruiter.lead'), groups: PERSONA_GROUPS.recruiter },
     { id: 'director', label: t('mcp.persona.director'), lead: t('mcp.persona.director.lead'), groups: PERSONA_GROUPS.director },
     { id: 'executor', label: t('mcp.persona.executor'), lead: t('mcp.persona.executor.lead'), groups: PERSONA_GROUPS.executor },
     { id: 'proposer', label: t('mcp.persona.proposer'), lead: t('mcp.persona.proposer.lead'), groups: PERSONA_GROUPS.proposer },
     { id: 'readiness', label: t('mcp.persona.readiness'), lead: t('mcp.persona.readiness.lead'), groups: PERSONA_GROUPS.readiness },
+    { id: 'diplomat', label: t('mcp.persona.diplomat'), lead: t('mcp.persona.diplomat.lead'), groups: PERSONA_GROUPS.diplomat },
+    { id: 'recon', label: t('mcp.persona.recon'), lead: t('mcp.persona.recon.lead'), groups: PERSONA_GROUPS.recon },
+    { id: 'campaign', label: t('mcp.persona.campaign'), lead: t('mcp.persona.campaign.lead'), groups: PERSONA_GROUPS.campaign },
+    { id: 'pricing', label: t('mcp.persona.pricing'), lead: t('mcp.persona.pricing.lead'), groups: PERSONA_GROUPS.pricing },
+    { id: 'supply', label: t('mcp.persona.supply'), lead: t('mcp.persona.supply.lead'), groups: PERSONA_GROUPS.supply },
+    { id: 'market', label: t('mcp.persona.market'), lead: t('mcp.persona.market.lead'), groups: PERSONA_GROUPS.market },
+    { id: 'thinkspeak', label: t('mcp.persona.thinkspeak'), lead: t('mcp.persona.thinkspeak.lead'), groups: PERSONA_GROUPS.thinkspeak },
     { id: 'superuser', label: t('mcp.persona.superuser'), lead: t('mcp.persona.superuser.lead'), groups: PERSONA_GROUPS.superuser },
 ]
 

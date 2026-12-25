@@ -21,13 +21,23 @@ from recruitment.forum_posts import (
     remove_forum_post,
     save_forum_post,
 )
+from recruitment.named_links import (
+    LinkNameError,
+    make_named_link,
+    named_links,
+    rename_link,
+)
 from recruitment.quiz import Answers, match
 from recruitment.quiz_corporations import quiz_candidates
 from recruitment.quiz_results import record_quiz_result
 from recruitment.schemas import (
     CorporationForumPost,
     CorporationForumPostUpdate,
+    NamedLink,
+    NamedLinkRename,
+    NamedLinkRequest,
     QuizActivity,
+    QuizCharacters,
     QuizExperience,
     QuizMatch,
     QuizRegion,
@@ -177,6 +187,67 @@ def get_scout_outreach(request, days: int = 30):
     return outreach_stats(max(1, min(days, 365)))
 
 
+# Everyone who can open Corporation applications may make links and read what
+# came of them (decided on #3838): the whole alliance, not only recruiters.
+LINKS_FEATURE = "applications.manage"
+
+
+@router.get(
+    "/links",
+    response={200: List[NamedLink], 403: ErrorResponse},
+    auth=AuthBearer(),
+    summary="Named quiz links and what came of each, the most accepted "
+    "applications first",
+)
+def get_named_links(request):
+    denied = require_feature(request.user, LINKS_FEATURE)
+    if denied:
+        return denied
+    return named_links()
+
+
+@router.post(
+    "/links",
+    response={200: NamedLink, 400: ErrorResponse, 403: ErrorResponse},
+    auth=AuthBearer(),
+    summary="Make a quiz link for one place or one pilot",
+)
+def post_named_link(request, payload: NamedLinkRequest):
+    denied = require_feature(request.user, LINKS_FEATURE)
+    if denied:
+        return denied
+    try:
+        return make_named_link(
+            place=payload.place, name=payload.name, user=request.user
+        )
+    except LinkNameError as error:
+        return 400, ErrorResponse(detail=str(error))
+
+
+@router.patch(
+    "/links/{code}",
+    response={
+        200: NamedLink,
+        400: ErrorResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
+    auth=AuthBearer(),
+    summary="Rename a quiz link; its address stays the same",
+)
+def patch_named_link(request, code: str, payload: NamedLinkRename):
+    denied = require_feature(request.user, LINKS_FEATURE)
+    if denied:
+        return denied
+    try:
+        link = rename_link(code=code, name=payload.name)
+    except LinkNameError as error:
+        return 400, ErrorResponse(detail=str(error))
+    if link is None:
+        return 404, ErrorResponse(detail="Unknown link")
+    return link
+
+
 # The Astro server records scout link visits on behalf of the visitor, so it
 # sends the visitor's address in the body and proves who it is with the
 # secret both apps share.
@@ -214,7 +285,7 @@ def post_scout_click(request, payload: ScoutClickRequest):
 @router.get(
     "/quiz/match",
     response={200: QuizMatch, 404: ErrorResponse},
-    summary="The corporation that fits four answers best, a line for each "
+    summary="The corporation that fits the answers best, a line for each "
     "answer, and up to two others (public)",
 )
 def get_quiz_match(
@@ -223,8 +294,9 @@ def get_quiz_match(
     region: QuizRegion,
     experience: QuizExperience,
     size: QuizSize,
+    characters: QuizCharacters | None = None,
 ):
-    answers = Answers(activity, region, experience, size)
+    answers = Answers(activity, region, experience, size, characters)
     result = match(quiz_candidates(), answers)
     if result is None:
         return 404, ErrorResponse(detail="No corporation is recruiting")
@@ -241,9 +313,12 @@ def post_quiz_result(request, payload: QuizResultRequest):
     if not is_frontend_server(request):
         return 403, ErrorResponse(detail="Not permitted")
     record_quiz_result(
-        answers=payload.dict(
-            include={"activity", "when", "region", "experience", "size"}
-        ),
+        answers={
+            **payload.dict(
+                include={"activity", "when", "region", "experience", "size"}
+            ),
+            "characters": payload.characters or "",
+        },
         corporation_id=payload.corporation_id,
         code=payload.code,
         client_ip=payload.client_ip,
