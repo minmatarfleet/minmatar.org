@@ -1,7 +1,7 @@
 /** The list on every Assets tab: what the address picks, and how a group and its ships read (docs/idle-assets.md). */
 import type { AssetGroup, AssetReason, AssetsCharacter, AssetShip, AssetsOverview, IdleAssets, NeededItems } from '@dtypes/api.minmatar.org'
 import { get_assets_overview, get_idle_assets, get_needed_items } from '@helpers/api.minmatar.org/idle_assets'
-import { get_corporation_logo, get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
 import { used_date } from '@helpers/idle_assets'
 import { counted, fill } from '@helpers/text'
 
@@ -10,16 +10,10 @@ type Translate = (key: any) => string
 export const ASSETS_TABS = ['mine', 'corporation', 'alliance'] as const
 export type AssetsTab = typeof ASSETS_TABS[number]
 export const ASSET_REASONS = ['wrong_place', 'never_used', 'not_used_lately', 'cannot_fly', 'in_safety'] as const satisfies readonly AssetReason[]
-const GROUPS = {
-    mine: ['character', 'place', 'ship'],
-    corporation: ['pilot', 'place', 'ship'],
-    alliance: ['corporation', 'pilot', 'place', 'ship'],
-} as const
-export type AssetsGroupBy = typeof GROUPS[AssetsTab][number]
+export type AssetsGroupBy = 'character' | 'pilot' | 'corporation'
 
 export interface AssetsQuery {
     tab:            AssetsTab;
-    by:             AssetsGroupBy;
     reason?:        AssetReason;
     find:           string;
     /** One corporation of the alliance. */
@@ -28,18 +22,16 @@ export interface AssetsQuery {
     items?:         boolean;
 }
 
-/** What a list can be grouped by. Inside one corporation, not by corporation. */
-export const group_options = ({ tab, corporation }: Pick<AssetsQuery, 'tab' | 'corporation'>): AssetsGroupBy[] =>
-    GROUPS[tab].filter((by) => !(corporation && by === 'corporation'))
+/** What each line of a list is. The alliance's are corporations, until a search or one corporation asks for pilots. */
+export const grouped_by = ({ tab, find, corporation }: Pick<AssetsQuery, 'tab' | 'find' | 'corporation'>): AssetsGroupBy =>
+    tab === 'mine' ? 'character' : tab === 'alliance' && !corporation && !find ? 'corporation' : 'pilot'
 
 export const assets_tab = (value: string | null): AssetsTab => ASSETS_TABS.find((tab) => tab === value) ?? 'mine'
 
 export function read_assets_query(tab: AssetsTab, params: URLSearchParams): AssetsQuery {
     const corporation = tab === 'alliance' ? Number(params.get('corporation')) || undefined : undefined
-    const options = group_options({ tab, corporation })
     return {
         tab,
-        by: options.find((by) => by === params.get('by')) ?? options[0],
         reason: ASSET_REASONS.find((reason) => reason === params.get('reason')),
         find: (params.get('find') ?? '').trim().slice(0, 100),
         corporation,
@@ -48,11 +40,10 @@ export function read_assets_query(tab: AssetsTab, params: URLSearchParams): Asse
 }
 
 /** The address of a list, without what goes without saying. */
-export function assets_params({ tab, by, reason, find, corporation, items }: AssetsQuery): URLSearchParams {
+export function assets_params({ reason, find, corporation, items }: AssetsQuery): URLSearchParams {
     const params = new URLSearchParams()
     if (items) params.set('view', 'items')
     if (corporation) params.set('corporation', String(corporation))
-    if (by !== group_options({ tab, corporation })[0]) params.set('by', by)
     if (reason) params.set('reason', reason)
     if (find) params.set('find', find)
     return params
@@ -63,10 +54,10 @@ export function assets_path(query: AssetsQuery): string {
     return `/assets/${query.tab === 'mine' ? '' : `${query.tab}/`}${params ? `?${params}` : ''}`
 }
 
-/** The list with another reason, or none. The ships to bring on Mine have no search or groups to keep. */
+/** The list with another reason, or none. The ships to bring on Mine have no search to keep. */
 export const reason_path = (query: AssetsQuery, reason?: AssetReason): string =>
     assets_path(query.tab === 'mine' && [reason, query.reason].includes('wrong_place')
-        ? { ...query, reason, by: GROUPS.mine[0], find: '' }
+        ? { ...query, reason, find: '' }
         : { ...query, reason })
 
 /** The same list for a partial, which needs the tab too. */
@@ -114,25 +105,17 @@ const face = (character_id: number): AssetPicture => ({ src: get_player_icon(cha
 /** `corporations`: how many the list has, to say whose a pilot is.
  * A corporation's row leads to its pilots; the others open into their ships. */
 export function group_row(group: AssetGroup, query: AssetsQuery, t: Translate, corporations = 1): GroupRow {
-    const { key, name, detail, character_id, corporation_name } = group
-    if (query.by === 'corporation') return {
+    const { key, name, character_id, corporation_name } = group
+    if (grouped_by(query) === 'corporation') return {
         key,
         name: name || t('assets_page.no_corporation'),
         detail: counted(t, 'assets_page.pilots', group.pilots),
         picture: { src: get_corporation_logo(key, 64), face: false },
-        href: assets_path({ ...query, by: 'pilot', corporation: key }),
+        href: assets_path({ ...query, corporation: key }),
     }
-    if (query.by === 'place') return { key, name: name || t('assets_page.unknown_place'), detail }
-    if (query.by === 'ship') return { key, name, detail, picture: { src: get_type_icon(key, 64), face: false } }
     const characters = group.characters > 1 ? counted(t, 'assets_page.characters', group.characters) : ''
     const whose = query.tab !== 'mine' && corporations === 1 ? characters : corporation_name || characters
     return { key, name, detail: whose, picture: character_id ? face(character_id) : undefined }
-}
-
-/** Whose alt: nothing for a main, or when the pilot has none. */
-export function character_role(ship: Pick<AssetShip, 'character_id' | 'pilot_id' | 'pilot_name'>, t: Translate): string {
-    if (!ship.pilot_id || ship.pilot_id === ship.character_id) return ''
-    return fill(t('assets_page.alt_of'), { name: ship.pilot_name })
 }
 
 export interface ShipReason {
@@ -174,6 +157,6 @@ export function by_character(ships: AssetShip[], t: Translate): ShipSection[] {
     return [...sections.values()].sort((a, b) => Number(b.character_id === ships[0].pilot_id) - Number(a.character_id === ships[0].pilot_id))
 }
 
-/** Characters the list adds after those with ships: only on the whole list by character. */
-export const characters_without = (overview: AssetsOverview, { by, reason, find }: AssetsQuery): AssetsCharacter[] =>
-    by === 'character' && !reason && !find ? overview.others.filter((character) => !character.has_ships) : []
+/** Characters the list adds after those with ships: only on the whole list of Mine. */
+export const characters_without = (overview: AssetsOverview, { tab, reason, find }: AssetsQuery): AssetsCharacter[] =>
+    tab === 'mine' && !reason && !find ? overview.others.filter((character) => !character.has_ships) : []

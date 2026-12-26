@@ -13,7 +13,7 @@ const { overview, query } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { characters_without } from '@helpers/assets_overview'
+import { characters_without, grouped_by } from '@helpers/assets_overview'
 import { sneak_picture } from '@helpers/sneak'
 import { counted, fill } from '@helpers/text'
 
@@ -25,7 +25,8 @@ import AssetsNoShips from '@components/blocks/idle_assets/AssetsNoShips.astro'
 import '@components/blocks/idle_assets/AssetsPilots.astro'
 import '@components/blocks/idle_assets/AssetsShips.astro'
 
-const { by, find } = query
+const { find } = query
+const by = grouped_by(query)
 const found = overview.groups.length + overview.more
 const others = characters_without(overview, query)
 const label = t(`assets_page.by.${by}`)
@@ -38,7 +39,7 @@ const label = t(`assets_page.by.${by}`)
         : <DataGrid columns={[]} template="var(--assets_list_columns)" min_width="0" variant="ledger" aria-label={label}>
             <Fragment slot="header">
                 <span role="columnheader">{label}</span>
-                <span role="columnheader" class="[ assets-list__wide ]">{by !== 'ship' && t('assets_page.col.best')}</span>
+                <span role="columnheader" class="[ assets-list__wide ]">{t('assets_page.col.best')}</span>
                 <span role="columnheader" class="[ assets-list__wide ]">{t('assets_page.col.ships')}</span>
                 <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth_isk')}</span>
                 <span aria-hidden="true"></span>

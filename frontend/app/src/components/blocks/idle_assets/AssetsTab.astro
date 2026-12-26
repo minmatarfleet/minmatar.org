@@ -72,7 +72,7 @@ const bring = reason === 'wrong_place' && !find ? mine?.bring ?? [] : []
             </div>
             : <p class="[ assets-foot ]">
                 {t('assets_page.not_listed')}
-                <a href={translatePath(assets_path({ tab, by: tab === 'alliance' ? 'corporation' : 'pilot', find: '', items: true }))}>{t('assets_page.items_link')}</a>
+                <a href={translatePath(assets_path({ tab, find: '', items: true }))}>{t('assets_page.items_link')}</a>
             </p>
         }
     </AssetsRoot>

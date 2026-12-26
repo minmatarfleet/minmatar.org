@@ -997,7 +997,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Assets/AssetsOffer**: `frontend/app/rust/stories/features/assets/AssetsOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Contract It, Ready
 - **Assets/AssetsPilots**: `frontend/app/rust/stories/features/assets/AssetsPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Answers, Items, At Staging
 - **Assets/AssetsSettings**: `frontend/app/rust/stories/features/assets/AssetsSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Nobody, Not Found
-- **Assets/AssetsShips**: `frontend/app/rust/stories/features/assets/AssetsShips.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Only The Main, Who Has One, Place
+- **Assets/AssetsShips**: `frontend/app/rust/stories/features/assets/AssetsShips.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Only The Main, Mine
 - **Assets/AssetsTab**: `frontend/app/rust/stories/features/assets/AssetsTab.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Wrong Place, Alliance, One Corporation, Items, Unseen
 - **Assets/ExportsRun**: `frontend/app/rust/stories/features/assets/ExportsRun.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Nobody Yet, Over
 - **Assets/ExportsStations**: `frontend/app/rust/stories/features/assets/ExportsStations.stories.ts`, fixtures `frontend/app/rust/fixtures/features/idle_assets`. Scenarios: Default, Small Station, Empty

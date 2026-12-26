@@ -70,7 +70,7 @@ try {
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AssetsPilots from '@components/blocks/idle_assets/AssetsPilots.astro'
 
-const id = item ? `assets-pilots-item-${item}` : `assets-pilots-${query.by}-${key}`
+const id = item ? `assets-pilots-item-${item}` : `assets-pilots-${key}`
 const fields = Object.fromEntries(new URLSearchParams(again))
 delete fields.scope
 ---

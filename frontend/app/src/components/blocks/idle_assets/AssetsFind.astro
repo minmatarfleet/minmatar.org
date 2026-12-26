@@ -1,5 +1,5 @@
 ---
-/** Search and "Group by": both load the list again under them. Without scripts, Enter opens the page they describe. */
+/** One search over people, ships and places: it loads the list again under it. Without scripts, Enter opens the page it describes. */
 import type { AssetsQuery } from '@helpers/assets_overview'
 
 interface Props {
@@ -7,25 +7,22 @@ interface Props {
 }
 
 const { query } = Astro.props
-const { tab, by, reason, find, corporation } = query
+const { tab, reason, find, corporation } = query
 
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { assets_path, group_options } from '@helpers/assets_overview'
+import { assets_path } from '@helpers/assets_overview'
 
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import Input from '@components/blocks/Input.astro'
 
 const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
 ---
 
 <form
-    class="[ assets-find ]"
     role="search"
     method="get"
-    action={translatePath(assets_path({ tab, by: group_options({ tab })[0], find: '' }))}
+    action={translatePath(assets_path({ tab, find: '' }))}
     hx-get={translatePath('/partials/assets_groups_component/')}
     hx-trigger="input delay:300ms, submit"
     hx-target="#assets-list"
@@ -35,43 +32,5 @@ const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
     <input type="hidden" name="tab" value={tab} />
     {reason && <input type="hidden" name="reason" value={reason} />}
     {corporation && <input type="hidden" name="corporation" value={corporation} />}
-    <div class="[ assets-find__field ]">
-        <Input type="search" name="find" size="sm" value={find} maxlength="100" autocomplete="off" placeholder={label} aria-label={label} x-model="find" />
-    </div>
-    <ChipGroup variant="segmented" aria_label={t('assets_page.group_by')}>
-        {group_options(query).map((option) =>
-            <FilterChip type="radio" name="by" value={option} checked={option === by}>{t(`assets_page.by.${option}`)}</FilterChip>
-        )}
-    </ChipGroup>
+    <Input type="search" name="find" size="sm" value={find} maxlength="100" autocomplete="off" placeholder={label} aria-label={label} x-model="find" />
 </form>
-
-<style lang="scss">
-    .assets-find {
-        display: flex;
-        align-items: center;
-        gap: var(--space-xs);
-    }
-
-    .assets-find__field {
-        flex: 1;
-    }
-
-    @media (max-width: 48rem) {
-        .assets-find {
-            flex-direction: column;
-            align-items: stretch;
-            gap: var(--space-2xs);
-
-            :global(.chip-group) {
-                display: flex;
-                flex-wrap: nowrap;
-            }
-
-            :global(.filter-chip) {
-                flex: 1;
-                justify-content: center;
-                padding-inline: var(--space-3xs);
-            }
-        }
-    }
-</style>

@@ -11,7 +11,7 @@ export default {
         layout: 'fullscreen',
         docs: { description: { component: 'Whose idle ships or items they are, of an item or under an open line: a tick for each pilot to ask, the ask dialog, and what the asked ones answered.' } },
     },
-    args: { pilots: idle_pilots, scope: 'alliance', fields: { by: 'place', key: '1022167642190' }, stagings, id: 'assets-pilots-place-1022167642190' },
+    args: { pilots: idle_pilots, scope: 'alliance', fields: { key: '1022167642190' }, stagings, id: 'assets-pilots-place-1022167642190' },
 }
 
 export const Default = {

@@ -14,7 +14,7 @@ pilots to move or sell theirs, and lets haulers buy what is left and sell it in 
 | --- | --- | --- |
 | Assets > Mine | The pilot | Every ship over all of their characters, with what somebody waits for: an ask, items our orders need, a freighter pilot's offer |
 | Assets > Corporation | CEO and directors | Every ship of their members, by pilot |
-| Assets > Alliance | Executors | Every ship of the alliance, by corporation, pilot, place or ship |
+| Assets > Alliance | Executors | Every ship of the alliance, by corporation; a search lists the pilots |
 | Assets > gear | Superusers | Who the executors are |
 | Freight > Exports | Freighter pilots | Station totals without names, make an offer, then collect and sell |
 
@@ -23,8 +23,9 @@ The Assets pages were redesigned on 2026-12-24 (`mine.webp`, `wrong-place.webp`,
 says why. It replaces Idle and Everything; the freighter pilots' pages stay as they were. Ships only for now: items come later.
 
 On 2026-12-26 BearThatCares found the subheaders and extra lines clunky. Differences from those images since then (`mine-cleaned-up.webp`): the
-totals are a first tile, "All ships", instead of a heading; no "idle ships, by reason" line and no explanation in each tile; a name stands
-above the tiles only inside one corporation; the tables under the list have their name as the first column's. Don't bring them back.
+total is a first tile, "All ships", instead of a heading, and a tile shows only ISK ("the ship count isn't relevant"); no "idle ships, by reason" line and no explanation in each tile; a name stands
+above the tiles only inside one corporation; the tables under the list have their name as the first column's. The tabs to group by character, place
+or ship are gone, because one search covers all of them. Don't bring these back.
 
 An executor's ask arrives as a Discord message and on Mine, with three answers: move it, sell it, keep it. A pilot who accepts a hauler's
 offer gets every value to copy into the contract.

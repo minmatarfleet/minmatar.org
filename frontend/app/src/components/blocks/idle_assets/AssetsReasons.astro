@@ -1,5 +1,5 @@
 ---
-/** All ships, then a tile for each reason some are idle: each filters the list.
+/** What all ships are worth, then those idle for each reason: each tile filters the list.
  * A search or another "Group by" sends it again next to the list, so that its links keep up. */
 import type { AssetsOverview } from '@dtypes/api.minmatar.org'
 import type { AssetsQuery } from '@helpers/assets_overview'
@@ -17,7 +17,6 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { reason_path } from '@helpers/assets_overview'
 import { assets_isk } from '@helpers/idle_assets'
-import { number_thousand_separator } from '@helpers/numbers'
 
 const tiles = [
     { reason: undefined, name: t('assets_page.all_ships'), ships: overview.ships, worth: overview.worth },
@@ -47,8 +46,7 @@ const tiles = [
                     <li>
                         <Tag class:list={['[ assets-reason ]', { 'is-picked': picked, 'is-none': !ships }]} {...link}>
                             <span class="[ assets-reason__name ]">{name}</span>
-                            <strong class="[ assets-reason__count ]">{number_thousand_separator(ships)}</strong>
-                            {worth > 0 && <span class="[ assets-reason__worth ]">{assets_isk(worth)}</span>}
+                            <span class="[ assets-reason__worth ]"><strong>{assets_isk(worth)}</strong> ISK</span>
                         </Tag>
                     </li>
                 )
@@ -68,10 +66,8 @@ const tiles = [
     }
 
     .assets-reason {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-content: start;
-        align-items: baseline;
+        display: flex;
+        flex-direction: column;
         gap: var(--space-2xs);
         height: 100%;
         padding: var(--space-xs);
@@ -84,7 +80,7 @@ const tiles = [
             color: var(--faded);
         }
 
-        &:not(.is-none) :is(.assets-reason__name, .assets-reason__count) {
+        &:not(.is-none) :is(.assets-reason__name, strong) {
             color: var(--highlight);
         }
     }
@@ -103,20 +99,20 @@ const tiles = [
     }
 
     .assets-reason__name {
-        grid-column: 1 / -1;
         font-size: var(--step--1);
         font-weight: 600;
-    }
-
-    .assets-reason__count {
-        font-family: var(--heading-font);
-        font-size: var(--step-2);
-        line-height: 1;
     }
 
     .assets-reason__worth {
         font-size: var(--step--1);
-        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+
+        strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            font-weight: inherit;
+        }
     }
 
     @media (max-width: 60rem) {
