@@ -16,7 +16,7 @@ const TOOLS = contract.tools as Record<string, { gate: string, admin: boolean, a
 
 // The gates every member passes once the areas are switched on. Every alliance
 // pilot may schedule a fleet (fleets.create).
-const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'affiliations_viewer', 'timer_adder', 'structure_viewer', 'intel_sharer', 'fleet_scheduler', 'fleet_commander', 'campaign_joiner', 'gang_starter', 'class_pilot', 'post_writer']
+const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'affiliations_viewer', 'timer_adder', 'structure_viewer', 'intel_sharer', 'fleet_scheduler', 'fleet_commander', 'campaign_pilot', 'gang_starter', 'class_pilot', 'post_writer']
 
 // The gates each role passes (backend/agent_access/pilot.py, "Gates").
 const PASSES: Record<McpPersona, string[]> = {

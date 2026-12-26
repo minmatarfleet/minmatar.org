@@ -18,11 +18,11 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import FittingCheck from '@components/blocks/FittingCheck.astro'
 import FittingPilots from '@components/blocks/FittingPilots.astro'
+import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 import FittingSlots from '@components/blocks/FittingSlots.astro'
 import FittingSupply from '@components/blocks/FittingSupply.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
-import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
 
 interface Props {
     fitting:        Fitting;
@@ -52,10 +52,6 @@ const tabs = [
     ...(has_buy ? [{ id: 'buy', label: t('fitting_view.tab_buy') }] : []),
     ...(pilots ? [{ id: 'pilots', label: t('fitting_view.tab_pilots') }] : []),
 ]
-const plan_tabs = [
-    { id: 'minimum', label: t('fitting_view.minimum') },
-    { id: 'optimal', label: t('fitting_view.optimal') },
-]
 const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id: fitting.id })}`
 ---
 
@@ -68,20 +64,13 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     class:list={['[ fitting-details ]', { 'fitting-details--alone': !has_check && !has_buy && !pilots }]}
     x-on:resize.window="if (['buy', 'pilots'].includes(tab) && window.matchMedia('(min-width: 60.01rem)').matches) tab = 'fitting'"
 >
-    <div class="[ fitting-details__main ]">
+    <div class="[ fitting-details__main ]" data-tab={view} x-bind:data-tab="tab">
         <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
             <FittingSlots fitting_groups={fitting_groups} refits={fitting.refits} />
         </SectionTabPanel>
         <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
             {plan ? (
-                <SectionTabs tabs={plan_tabs} aria_label={t('fitting_view.plans')} id_prefix={`${id_prefix}-plan`} sync_hash={false} variant="compact">
-                    <SectionTabPanel id="minimum" id_prefix={`${id_prefix}-plan`} is_default>
-                        <SkillPlanTier tier={plan.minimum} kind="minimum" id={`${id_prefix}-minimum`} core_skillset={plan.core_skillset} />
-                    </SectionTabPanel>
-                    <SectionTabPanel id="optimal" id_prefix={`${id_prefix}-plan`}>
-                        <SkillPlanTier tier={plan.optimal} kind="optimal" id={`${id_prefix}-optimal`} core_skillset={plan.core_skillset} />
-                    </SectionTabPanel>
-                </SectionTabs>
+                <FittingSkillPlan plan={plan} />
             ) : is_structure ? (
                 <EmptyState title={t('fitting_view.structure_no_plan')} prominent />
             ) : (
@@ -194,6 +183,11 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
 
         .fitting-details__main {
             order: 2;
+
+            // Empty then, but still a flex item with a gap on each side.
+            &:is([data-tab='buy'], [data-tab='pilots']) {
+                display: none;
+            }
         }
 
         .fitting-details__tab {

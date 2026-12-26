@@ -12,6 +12,7 @@ import { get_item_icon } from '@helpers/eve_image'
 import { short_fit_name } from '@helpers/doctrine_groups'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import CopyPodButton from '@components/blocks/CopyPodButton.astro'
+import Tag from '@components/blocks/Tag.astro'
 
 interface Props {
     fitting_groups: FittingGroup[];
@@ -34,9 +35,10 @@ const closed = filled.filter(({ key = '' }) => CLOSED.includes(key))
             <h3>{SHORT.includes(key) ? t(t_key('fitting_view.slots_', key)) : name}</h3>
             <ul role="list">
                 {modules.map((module) =>
-                    <li>
+                    <li class:list={[{ 'fitting-slots__offline': module.offline }]}>
                         <img src={get_item_icon(module.id, 64)} alt="" width="40" height="40" loading="lazy" />
                         <span>{module.name}</span>
+                        {module.offline && <Tag text={t('fitting_view.offline')} variant="outline" text_color="var(--faded)" narrow />}
                         {(module.amount ?? 1) > 1 && <small>×{module.amount}</small>}
                     </li>
                 )}
@@ -105,7 +107,7 @@ const closed = filled.filter(({ key = '' }) => CLOSED.includes(key))
         color: var(--highlight);
         font-size: var(--step--1);
 
-        > span {
+        > span:first-of-type {
             flex: 1;
             min-width: 0;
         }
@@ -117,6 +119,19 @@ const closed = filled.filter(({ key = '' }) => CLOSED.includes(key))
 
     small {
         color: var(--fleet-yellow);
+    }
+
+    .fitting-slots__offline {
+        color: var(--faded);
+
+        img {
+            filter: grayscale(1);
+            opacity: 0.5;
+        }
+
+        small {
+            color: inherit;
+        }
     }
 
     details {

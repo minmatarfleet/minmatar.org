@@ -112,20 +112,6 @@ class UndisclosedTestCase(TestCase):
             )
             self.assertEqual(response.status_code, 404, path)
 
-    def test_members_can_enlist_by_public_key(self):
-        EveCharacter.objects.create(
-            character_id=42, character_name="Member", user=self.member
-        )
-        grant(self.member, "add_campaignenlistment")
-        response = self.client.post(
-            f"{BASE}/{self.campaign.public_key}/enlist",
-            data=json.dumps({}),
-            content_type="application/json",
-            **auth_headers(self.member),
-        )
-        self.assertNotEqual(response.status_code, 404)
-        self.assertNotIn(self.campaign.slug, response.content.decode())
-
     def test_manager_gets_the_full_detail(self):
         body = self._get(f"/{self.campaign.slug}", self.manager).json()
         self.assertEqual(body["name"], SECRET)

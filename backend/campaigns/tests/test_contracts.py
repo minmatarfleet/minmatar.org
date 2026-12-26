@@ -15,7 +15,6 @@ BASE = "/api/campaigns"
 
 # Bodies good enough to get past validation and reach the permission check.
 SAMPLE_BODIES = {
-    "/{slug}/enlist": {"source": "web"},
     "/{slug}/gangs": {"ships": "Rifters"},
     "/{slug}/systems/{system_id}/advantage": {
         "our_pct": 10.0,

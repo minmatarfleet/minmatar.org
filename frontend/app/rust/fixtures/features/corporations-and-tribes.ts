@@ -697,6 +697,8 @@ export const tribe_group_chief_seats: TribeGroup = {
     can_create_events: false,
     allow_alliance_posts: true,
     allow_open_fleets: false,
+    invite_only: false,
+    posts_enabled: true,
     fleets_enabled: true,
     events_enabled: true,
     effective_discord_channel_id: null,

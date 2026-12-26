@@ -798,9 +798,12 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
     ),
     "campaigns.enlist": FeatureDefinition(
         code="campaigns.enlist",
-        label="Enlist in campaigns",
+        label="Take part in campaigns",
         scope=FeatureScope.AFFILIATION,
-        description="Enlist in a campaign and have your activity counted.",
+        description=(
+            "Every campaign counts these pilots' activity, and they can "
+            "report a system's advantage."
+        ),
         legacy_permission="campaigns.add_campaignenlistment",
         default_affiliation_names=_aff("Alliance"),
     ),

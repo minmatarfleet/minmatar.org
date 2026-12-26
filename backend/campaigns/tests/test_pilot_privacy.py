@@ -21,7 +21,12 @@ from campaigns.models import (
     CampaignSiteCompletion,
 )
 from campaigns.services import awards, stats
-from campaigns.tests.helpers import auth_headers, enlist, grant, make_campaign
+from campaigns.tests.helpers import (
+    auth_headers,
+    make_pilot,
+    grant,
+    make_campaign,
+)
 from eveonline.models import EveCharacterFwLpPayout, EvePlayer
 from fleets.models import EveFleet
 
@@ -34,7 +39,7 @@ class PublicCampaignPilotNameTests(TestCase):
     def setUp(self):
         self.client = Client()
         self.campaign = make_campaign(visibility="public")
-        self.user, self.character = enlist(self.campaign, HANDLE, 8001)
+        self.user, self.character = make_pilot(HANDLE, 8001)
         self.character.character_name = "Main Pilot"
         self.character.save()
         EvePlayer.objects.create(
@@ -47,7 +52,7 @@ class PublicCampaignPilotNameTests(TestCase):
             "add_campaignevent",
         )
         # A pilot with no primary character must not fall back to a handle.
-        self.no_main, _ = enlist(self.campaign, NO_MAIN_HANDLE, 8002)
+        self.no_main, _ = make_pilot(NO_MAIN_HANDLE, 8002)
 
         week_start = campaign_week_start()
         for user, kills in ((self.user, 5), (self.no_main, 3)):
@@ -165,13 +170,13 @@ class EventTitleMigrationTests(TestCase):
             "campaigns.migrations.0031_pilot_names_in_event_titles"
         )
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, HANDLE, 8101)
+        self.user, self.character = make_pilot(HANDLE, 8101)
         self.character.character_name = "Main Pilot"
         self.character.save()
         EvePlayer.objects.create(
             user=self.user, nickname="x", primary_character=self.character
         )
-        self.no_main, _ = enlist(self.campaign, NO_MAIN_HANDLE, 8102)
+        self.no_main, _ = make_pilot(NO_MAIN_HANDLE, 8102)
 
         def event(kind, title, user, **payload):
             return CampaignEvent.objects.create(

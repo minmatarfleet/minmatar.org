@@ -7,7 +7,7 @@ from django.test import TestCase
 from campaigns.models import CampaignKillmail
 from campaigns.services import names
 from campaigns.tests.helpers import (
-    enlist,
+    make_pilot,
     make_campaign,
     make_feed_killmail,
 )
@@ -17,7 +17,7 @@ from campaigns.services.attribution import attribute_feed_killmail
 class VictimNameTests(TestCase):
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 5001)
+        self.user, self.character = make_pilot("pilot", 5001)
 
     def _make_kill(self, killmail_id, victim_id):
         feed_killmail = make_feed_killmail(

@@ -1,0 +1,49 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * A fit's skill plan, Minimum and Optimal. Signed in it is what the pilot has
+ * left to train, with the time that takes; the switch brings back the skills
+ * they have. Signed out it is the whole plan in skill points. Picking another
+ * character in FittingCheck sends it again out of band (`oob`).
+ */
+import type { FittingSkillPlan } from '@dtypes/api.minmatar.org'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
+import Switch from '@components/blocks/Switch.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+
+interface Props {
+    plan:   FittingSkillPlan;
+    oob?:   boolean;
+}
+
+const { plan, oob = false } = Astro.props
+const { pilot, core_skillset } = plan
+
+const id_prefix = `fitting-plan-${plan.fitting_id}`
+const TIERS = ['minimum', 'optimal'] as const
+const tabs = TIERS.map((id) => ({ id, label: t(`fitting_view.${id}`) }))
+// Optimal can be empty for everybody, not only for a pilot who has it all.
+const empty_title = (kind:typeof TIERS[number]) => t(plan[kind].skills.length === 0 ? 'fitting_view.optimal_done' : 'fitting_view.nothing_left')
+---
+
+<Flexblock id="fitting-skill-plan" x-data={`{ hide_trained: ${Boolean(pilot)} }`} hx-swap-oob={oob ? 'true' : undefined}>
+    {pilot && <Switch x-model="hide_trained" checked label={t('fitting_view.hide_trained').replace('{name}', pilot.name)} />}
+    <SectionTabs tabs={tabs} aria_label={t('fitting_view.plans')} id_prefix={id_prefix} sync_hash={false} variant="compact">
+        {TIERS.map((kind, index) => (
+            <SectionTabPanel id={kind} id_prefix={id_prefix} is_default={index === 0}>
+                {pilot &&
+                    <div x-show="hide_trained">
+                        <SkillPlanTier tier={pilot[kind]} kind={kind} id={`${id_prefix}-${kind}-left`} core_skillset={core_skillset} empty_title={empty_title(kind)} for_pilot />
+                    </div>
+                }
+                <div x-show="!hide_trained" style={pilot ? 'display: none' : undefined}>
+                    <SkillPlanTier tier={plan[kind]} kind={kind} id={`${id_prefix}-${kind}`} core_skillset={core_skillset} />
+                </div>
+            </SectionTabPanel>
+        ))}
+    </SectionTabs>
+</Flexblock>

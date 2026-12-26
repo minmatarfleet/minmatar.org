@@ -89,6 +89,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   month before you draw it, and look for a list someone has just cleaned up that you can reuse.
   *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
   the old table when the page beside it had a newer, better one.
+- **When the ask covers "all" of something, draw one of each kind.** Count where it is used, find the shared part behind it, and
+  draw the kinds that differ most (a yes or no, a form, a long form, a list, long text). List what the rule leaves alone.
+  *Why:* a hundred files open a modal, and twelve screens were enough for approval in the first round.
+- **A new frame draws attention to what is inside it.** When a design only changes the frame, look at each content in it on a phone,
+  and name what needs a design of its own when you share it.
+  *Why:* the only comment on the drawers was about the report inside one, which was cramped before and still was.
 - **Keep the canvas to what needs a review.** Take off anything shipped, approved or unchanged, and production screens the
   person has already seen.
   *Why:* the screens waiting for an answer were hard to find among the rest.
@@ -129,6 +135,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Apply a comment everywhere it is true.** A correction to one label, separator or size covers every place that has the
   same thing, on desktop and phone.
   *Why:* a dot was asked for between timezones on one line, and asked for again on the row below.
+- **Give a control one look on every size and every window.** When a phone board turns words into an icon, draw it on desktop in the
+  same round, and list each window that needs the same control, including any that lacks it today.
+  *Why:* "Open full page" became an icon on phones only. The one comment was to make it the standard, and the fittings window turned out
+  to have no such link at all.
 - **When something has to move, move it as it is.** A comment about where a block sits isn't about how it looks. Keep its
   pictures and layout in the new place, and only change what no longer fits.
   *Why:* picture cards asked to move above the tabs came back as a banner with three buttons. The buttons were "ugly", and the
@@ -173,6 +183,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   page instead.
   *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too. The freight calculator
   sat on the jump planner's canvas as "today", and only raised the question of why it was there.
+- **For a change across many pages, one row a page: today, then proposed.** Show both in the order a pilot meets them: on arrival,
+  scrolled, at the bottom. Put the rules in a row of their own at the top.
+  *Why:* boards sorted by state had to be sorted again by page before the change could be judged.
+- **Talk a site-wide pattern through before drawing it.** Bring outside design guidance for and against, say what you would do, and
+  let the person push back.
+  *Why:* the bottom bar's job was settled in one conversation, and its first drawing only needed details changed.
 - **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
   earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
@@ -206,6 +222,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   and shorten it until it stays on one line. Do the same with wording from a comment, and say what you shortened. The
   narrowest place can be a desktop column, not the phone.
   *Why:* a one-line note fitted at 390px and wrapped at 1440, where the field is half a card wide.
+- **Measure a shared part in every place that shows it.** Find each page that uses it, and any second page the site sends some
+  screens to.
+  *Why:* a fifth tab fitted on a fit's page and fell into "More" in the narrower viewer over the list. Very wide screens open a
+  third page for the same fit, with no tabs at all.
 - **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
   up, even when the live page already does it, and fix it on the board.
   *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
@@ -242,6 +262,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   canvas is on a sheet. Give the files short names.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
+- **Give the shared parts one issue and the pages that use them another.** The second lists every page as a checklist, by layout.
+  *Why:* a new standard was going into one issue. The parts can be built and checked long before the last page has moved.
 - **Write who sees each thing before you draw a page about other people.** For every list, name who can open it, what the server leaves
   out for them, whether the pilot can opt out, and what a total gives away when only a few pilots are in it. Do the same for each
   Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
@@ -305,6 +327,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Run a matching rule on every set of answers.** Before you draw a result, count how often each option comes first, and list
   the ones that never do and what they are missing. Show a miss on the result as plainly as a match.
   *Why:* in a quiz that picks a corporation, three could never win because their profiles were empty. No board would have shown it.
+  Run it again when a question changes from one answer to several. A fixed bar that worked for one answer passes everyone once
+  people pick more, so compare with the typical one instead: with several times of day picked, "30% of their kills" fitted every
+  corporation in 474 of 765 sets of answers.
 - **Use the pilot's own numbers, and never flatter them.** Where we hold their skills or stock, use those. A default that
   assumes the best case shows a profit they won't make.
   *Why:* the live planner assumes maximum refining skills, and nearly half of our builders are well below that.
@@ -373,6 +398,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the row for what decides.** Three numbers at most, in the full version too, and each one ranks the list. Amounts,
   quantities and costs go in the breakdown that opens on click.
   *Why:* the advanced version of a market list had ten columns, "death by columns", when only the simple one had been kept to three.
+- **A list of events is one row each: when, what, who.** Everything else opens on a click, on desktop too. "What" names the thing that
+  changed, not how many things did.
+  *Why:* a fit's change history was drawn with every module swap open on desktop, and closed rows only on the phone. The
+  reviewer asked for the rows. When the phone's board is the calmer one, start the desktop from it.
 - **Ask for an amount after the pick, not in the list.** The list is for choosing. The next step has the amount, filled in and
   editable, beside what it costs and earns.
   *Why:* a "Bring" column told every pilot the same number before they had picked anything.
@@ -401,11 +430,32 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Under a title there are only tabs.** The main button goes beside the title, search and switches on the first line of the list, and
   rare tools at the foot of the page. Another page of the same kind is a tab, not a button.
   *Why:* buttons, search and switches were squeezed around the tabs, in a different place on each page.
+- **Start from one of the five page layouts.** List, one thing, form, guide or menu page, with the spots and sizes in
+  `docs/design/page-layouts/README.md`. Say so when a page needs something they don't have.
+  *Why:* production had titles at three heights and header buttons at five, because every page placed its own.
+- **Tabs are quieter than the title, and start on its left edge.** Smaller type, grey until open, one line under them all.
+  *Why:* a large title over large gold tabs looked untidy even with every button in the right place.
+- **A page inside a section keeps the section's title.** The open tab says which page it is.
+  *Why:* Battle reports had its own title, so the heading changed and moved when the tab did.
+- **One bar at the bottom, and it never repeats a button on the screen.** It has the page's action once the title's button has
+  scrolled away. Unsaved changes and picked items take it over. News and rankings don't belong in it.
+  *Why:* five different strips shared that place, and the first drawing of one bar still showed the same red button twice.
+- **News is a small tab with a look of its own, not a banner or a plain box.** It lights up when there is something new and goes
+  quiet once opened.
+  *Why:* a red banner covered every page until it was hidden. The plain box that replaced it looked clunky.
+- **Name a button by what it does, with the same words on the page and in its form.** Create something new, add what is already in
+  EVE, submit what needs approval, save a change.
+  *Why:* "New report" opened a form that ended in "Build report".
+- **Break up a second row of buttons by who uses each one.** Under the tabs, write down who needs each button and how often it is
+  opened. What everyone needs is the page itself, what waits for an answer is a count on the tab, one person's settings are the
+  gear, and what a manager runs goes in Admin.
+  *Why:* five buttons sat under the Mentors tab, on three rows on a phone, and most pilots needed one of them. A nicer row would have
+  kept the problem. Giving each a home of its own was approved in the first round.
 - **An action in a row of tabs goes last and looks different.** Give it an outbound icon, and let it open the job at once.
   Don't put a page about the action behind the tab first.
   *Why:* Apply sat between two tabs, opened a page about applying, and had a second button in the header.
-- **No bar fixed to the end of a form.** The button comes after the last question. What is missing shows on the question itself:
-  an outline and one line that says what to do.
+- **A form's button comes after the last question.** The bottom bar may hold the same button while that one is out of view, and
+  never a count of what is left. What is missing shows on the question itself: an outline and one line that says what to do.
   *Why:* a bar that counted the answers left was questioned at first sight.
 - **Keep the same layout for the same job.** Members uses the same queue-and-review layout as Requests, with
   different filters, header buttons and tab names.
@@ -465,8 +515,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the phone screens repeated the desktop cards and panels and came back as "excessively busy".
 - **On a phone, open one group at a time.** The first starts open. Rare groups share a row, and the description goes last.
   *Why:* a doctrine with ten roles was 2,300px of cards on a phone. It is now about 1,000.
+- **Count a phone page in screens, and split a long one.** Past about three screens, a report becomes tabs that stay under the title,
+  and a guide or newsletter becomes closed rows, which double as its contents. Open with the answer. Name what you left out on phones.
+  *Why:* two reports were 23 and 15 screens long. As tabs of one or two screens they were approved in the first round.
 - **Cut off the last item of a row that slides.** A hard edge through a name shows there is more. A row that fits exactly looks
   finished.
+- **On a phone, every modal is a drawer from the bottom edge.** That covers confirmations, forms, long text and lists, and posts and
+  reports too. Use the sizes in `docs/design/phone-drawers/README.md`, and draw forms with the keyboard open.
+  *Why:* modals hung from the top, floated in the middle or filled the screen, depending on which component drew them.
 - **A panel on a phone keeps its button in view.** Draw it from the bottom edge over a dimmed page, with the title and the main button
   fixed and only the middle scrolling. Measure it at the height the browser leaves (about 393 x 695, and 360 x 560 for a small phone), not
   at the full 844.
@@ -523,8 +579,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Look at a new emblem for old meanings.** Check it against extremist and military symbols: a dark shape in a pale disc on red, or
   bent arms round a hub. Change it if someone could take it for one.
 - **Assume there can be several.** For each thing a page shows one of, ask whether there can be more. Draw two, and say what tells
-  them apart.
-  *Why:* a group's page had room for one staging. Many groups have one for capitals and another for the rest.
+  them apart. Ask the same about a question's answers, above all about habits.
+  *Why:* a group's page had room for one staging. Many groups have one for capitals and another for the rest. "When do you play?" took
+  one answer, and most pilots have several.
+- **Say whose time it is, on every time.** Show the pilot's own time and EVE time side by side, each with its name and the time it is
+  now. Write the pilot's in their own 12 or 24 hour style, and make EVE time quieter, not yellow, which reads as picked.
+  *Why:* the live quiz said "18:00 to 23:00" and turned it into EVE time behind the page. Most pilots convert times all day, so
+  nobody could tell which one it was.
+- **One question per list of choices.** Hours and days are two questions, so give each its own direction in a grid. Cover the
+  whole range with no gaps, and split a choice that holds two kinds of people.
+  *Why:* "Weekends" sat beside "Evenings", so a weekend evening was both. "Daytime" ran from 9 to 17, left out the early morning, and
+  mixed mornings with afternoons.
 - **Next to a person, show how to reach them.** Use the Discord name when we have it, and let it open a message.
   *Why:* contacts at other groups were drawn as a name and a role, which nobody can write to.
 - **Call a guess a recommendation.** Name it after what the reader does with it, and show the evidence behind it.
@@ -708,6 +773,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the state after an action.** For every button that changes something, draw what the page shows next:
   the confirmation, where the selection moves, what the other party sees.
   *Why:* the boards stopped at the dialog. The build found that nothing confirmed a decision and had to invent it.
+- **Draw each page while it loads.** Show the same boxes and headings, with bars only where fetched numbers will be. Check that
+  nothing moves when they arrive.
+  *Why:* the Market Report's boards had no loading state. The build filled in three plain blocks, and the page jumped.
 - **One rule behind every label.** When a list chip and a detail pane both say "qualified", they come from the same
   check, with the same inputs (here, where the hull is).
   *Why:* the first build's chip ignored location, so a pilot showed qualified in the list and "doesn't count" in

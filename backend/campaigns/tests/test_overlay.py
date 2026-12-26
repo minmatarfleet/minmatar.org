@@ -33,7 +33,7 @@ from campaigns.tests.helpers import (
     KAMELA,
     KOURMONEN,
     auth_headers,
-    enlist,
+    make_pilot,
     grant,
     make_campaign,
 )
@@ -58,7 +58,7 @@ class CampaignOverlayTests(TestCase):
             goal=SystemGoal.HOLD,
             priority=SystemPriority.HIGH,
         )
-        self.user, self.character = enlist(self.campaign, "pilot", 3001)
+        self.user, self.character = make_pilot("pilot", 3001)
         self.main = EveCharacter.objects.create(
             character_id=3002, character_name="Pilot Main", user=self.user
         )
@@ -106,14 +106,14 @@ class CampaignOverlayTests(TestCase):
         self.campaign.save()
         self.assertIsNone(self._get())
 
-    def test_the_pilots_own_campaign_wins_over_a_newer_one(self):
+    def test_the_newest_live_campaign_is_shown(self):
         make_campaign(
             slug="newer",
             short_code="NEW",
             name="Newer",
             start_at=self.now - timedelta(days=1),
         )
-        self.assertEqual(self._get()["slug"], self.campaign.slug)
+        self.assertEqual(self._get()["slug"], "newer")
 
     def test_complex_rows_are_victory_points_with_a_24h_move(self):
         self._snapshot(self.kamela, 25, 1620, AMARR)
@@ -274,7 +274,7 @@ class CampaignOverlayTests(TestCase):
         self._kill(1, 40, self.character.character_id)
         self._kill(2, 30, self.character.character_id)
         self._kill(3, 90, self.character.character_id)  # over an hour ago
-        _, fleet_character = enlist(self.campaign, "flyer", 4001)
+        _, fleet_character = make_pilot("flyer", 4001)
         self._fleet_member(fleet_character.character_id, 5)
 
         pilots = self._get()["active_pilots"]
@@ -322,7 +322,7 @@ class CampaignOverlayTests(TestCase):
         self.assertEqual(self._get()["active_pilots"], [])
 
     def test_a_fleet_that_ended_before_the_hour_is_not_activity(self):
-        _, flyer = enlist(self.campaign, "flyer", 4001)
+        _, flyer = make_pilot("flyer", 4001)
         # The member row still says "seen 5 minutes ago", but its fleet
         # instance closed two hours ago.
         self._fleet_member(flyer.character_id, 5, ended_ago=120)

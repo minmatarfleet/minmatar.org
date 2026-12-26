@@ -11,6 +11,9 @@
  * - The menu is a native <dialog>: focus moves in and back, Escape closes it.
  *   The dialog takes the focus itself, so opening it by touch doesn't draw a
  *   focus ring on the close button.
+ * - The sections shrink to fit the screen, down to a 44px tap target. When they
+ *   still don't fit, the last one showing is cut in half, so it's clear the
+ *   list scrolls.
  */
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -115,7 +118,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
             </a>
         </div>
 
-        <nav class="[ phone-menu__sections ]" aria-label={t('neocom.toggle')}>
+        <nav class="[ phone-menu__sections ]" aria-label={t('neocom.toggle')} style={`--section-count: ${sections.length}`}>
             {sections.map((section) =>
                 <a
                     class="[ phone-menu__section ]"
@@ -346,7 +349,8 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
         flex: 1 1 0;
         min-height: 0;
         overflow-y: auto;
-        padding-block: var(--space-s);
+        /* Rows are sized from the list's own height (cqh). */
+        container: phone-menu-sections / size;
     }
 
     .phone-menu__section,
@@ -371,15 +375,45 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
     }
 
     .phone-menu__section {
-        min-height: calc(var(--neocom-width) + var(--space-2xs));
+        /* Rows on screen when the list scrolls; the half is the row that peeks. */
+        --rows-showing: var(--section-count);
+
+        min-height: clamp(44px, max(100cqh / var(--section-count), 100cqh / var(--rows-showing)), var(--phone-bar-height));
         font-family: var(--heading-font);
         font-size: var(--step-2);
         line-height: 1;
         text-transform: uppercase;
     }
 
+    /* Each step is where one row fewer keeps 44px: 8, 6.5, 5.5 and 4.5 rows. */
+    @container phone-menu-sections (height < 352px) {
+        .phone-menu__section {
+            --rows-showing: 6.5;
+        }
+    }
+
+    @container phone-menu-sections (height < 286px) {
+        .phone-menu__section {
+            --rows-showing: 5.5;
+        }
+    }
+
+    @container phone-menu-sections (height < 242px) {
+        .phone-menu__section {
+            --rows-showing: 4.5;
+        }
+    }
+
+    @container phone-menu-sections (height < 198px) {
+        .phone-menu__section {
+            --rows-showing: 3.5;
+        }
+    }
+
     .phone-menu__icon {
         display: flex;
+        align-items: center;
+        justify-content: center;
         flex-shrink: 0;
         width: 34px;
         height: 34px;
@@ -396,9 +430,15 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
     }
 
     .phone-menu__row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex;
+        flex-wrap: wrap;
         border-block: 1px solid var(--border-color-hover);
+    }
+
+    /* Side by side while the names fit, so the sections keep the height. */
+    .phone-menu__row > .phone-menu__item {
+        flex: 1 1 0;
+        white-space: nowrap;
     }
 
     .phone-menu__item {

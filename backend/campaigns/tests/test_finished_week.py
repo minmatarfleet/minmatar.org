@@ -27,7 +27,7 @@ from campaigns.services import plan, stats
 from campaigns.tests.helpers import (
     KAMELA,
     auth_headers,
-    enlist,
+    make_pilot,
     grant,
     make_campaign,
 )
@@ -47,7 +47,7 @@ class FinishedCampaignWeekTests(TestCase):
             end_at=self.now - timedelta(days=14),
         )
         self.kamela = self.campaign.systems.get(solar_system_id=KAMELA)
-        self.user, _ = enlist(self.campaign, "pilot", 3001)
+        self.user, _ = make_pilot("pilot", 3001)
         grant(self.user, "view_campaign")
         self.last_week = campaign_last_week(self.campaign)
 

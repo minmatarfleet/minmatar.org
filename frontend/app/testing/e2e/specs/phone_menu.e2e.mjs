@@ -45,6 +45,51 @@ test('signed in, the phone menu has Tasks and Your account, and a leader has You
     assert.equal(await menu(page).getByRole('link', { name: 'Sign in' }).count(), 0)
 })
 
+/** The count beside Tasks arrives after the menu opens, and widens its row. */
+const tasks_count_loaded = (page) => menu(page).locator('.neocom-badge-slot[hx-trigger^="tasks-count-changed"]').waitFor({ state: 'attached' })
+
+/** The sections list: whether it scrolls, and how much of the row at its bottom edge shows (0 to 1). */
+const sections_view = (page) => page.locator('.phone-menu__sections').evaluate((list) => {
+    const edge = list.getBoundingClientRect().bottom
+    const rows = [...list.querySelectorAll('.phone-menu__section')].map((row) => row.getBoundingClientRect())
+    const cut = rows.find((row) => row.top < edge - 1 && row.bottom > edge + 1)
+    return {
+        scrolls: list.scrollHeight > list.clientHeight + 1,
+        smallest: Math.min(...rows.map((row) => row.height)),
+        cut_showing: cut ? (edge - cut.top) / cut.height : null,
+    }
+})
+
+// 393x745: the iPhone of the report, in Safari with its bars showing. 375x553: an iPhone SE in Safari.
+for (const [width, height] of [[393, 745], [375, 553]]) test(`every section of a leader's phone menu fits at ${width}x${height}`, async ({ visit }) => {
+    const { page } = await visit('admin', '/ships/', { width: 'phone', expect_status: 200 })
+    await page.setViewportSize({ width, height })
+    await open_menu(page)
+    await tasks_count_loaded(page)
+    // A two-digit count beside Tasks, whatever the seeded data gives.
+    await menu(page).locator('.neocom-badge-slot').evaluate((slot) => { slot.innerHTML = '<span class="neocom-badge">12</span>' })
+    const view = await sections_view(page)
+    assert.equal(view.scrolls, false, 'Universe is out of sight')
+    assert.ok(view.smallest >= 43.9, `a section is ${view.smallest}px high`)
+    const tops = await page.locator('.phone-menu__row > *').evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)))
+    assert.equal(new Set(tops).size, 1, 'Help, Tasks and Admin are not on one row')
+})
+
+test('when the phone menu has to scroll, the section at its bottom edge is cut in half', async ({ visit }) => {
+    const { page } = await visit('admin', '/ships/', { width: 'phone', expect_status: 200 })
+    await open_menu(page)
+    await tasks_count_loaded(page)
+    for (const height of [535, 510, 480, 460, 430, 400, 370]) {
+        await page.setViewportSize({ width: 390, height })
+        const view = await sections_view(page)
+        assert.equal(view.scrolls, true, `nothing to scroll at ${height}px`)
+        assert.ok(view.smallest >= 43.9, `a section is ${view.smallest}px high at ${height}px`)
+        assert.ok(view.cut_showing > 0.3 && view.cut_showing < 0.7, `${view.cut_showing} of the last row shows at ${height}px`)
+    }
+    await page.locator('.phone-menu__section').last().scrollIntoViewIfNeeded()
+    assert.ok(await menu(page).getByRole('link', { name: 'Universe' }).isVisible())
+})
+
 test('the phone menu is a dialog: focus moves in and back, Escape closes it, the page does not scroll', async ({ visit }) => {
     const { page } = await visit('member', '/ships/', { width: 'phone', expect_status: 200 })
     await open_menu(page)

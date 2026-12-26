@@ -12,14 +12,14 @@ Django admin. Exports ask `idle_assets.export` as well, which nobody has either;
 
 ## The list
 
-The same on each tab: a tile for each reason a ship is idle, a search (pilot, ship or place), "Group by", and lines that open into the ships. The address keeps
+The same on each tab: a tile with the worth of all ships and one for each reason ships are idle, one search (corporation, pilot, character, ship or place), and lines that open into the ships. The address keeps
 all of it, so a list can be sent to somebody who may see it. `backend/idle_assets/helpers/overview.py` works it out: every ship in the viewer's scope, then the filter, then the groups.
 
-| Tab | Grouped by |
+| Tab | A line is |
 | --- | --- |
-| Mine | Character, place or ship, over every character of the pilot, supercarriers and titans included. A character whose assets we can't read says so |
-| Corporation | Pilot, place or ship. A pilot's ships come under each of their characters |
-| Alliance | Corporation, pilot, place or ship. A corporation leads to its pilots |
+| Mine | A character of the pilot, supercarriers and titans included. A character whose assets we can't read says so |
+| Corporation | A pilot. Their ships come under each of their characters |
+| Alliance | A corporation, which leads to its pilots. A search lists the pilots of every corporation |
 
 A ship has one reason, the first that fits:
 

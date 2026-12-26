@@ -10,6 +10,7 @@ import {
     SEEDING_DETAIL_PARTIAL,
     days_text,
     markup_text,
+    mismatch_text,
     phone_line,
     seeding_isk,
     seeding_url,
@@ -94,6 +95,7 @@ const sort_values = {
                     {view === 'advanced' && <span x-show={picked} style="display: none">{t('seeding.picked.row')}</span>}
                 </small>
                 {row.wanted && <small>{fill(t('seeding.of_wanted'), { count: number_thousand_separator(row.listed), wanted: number_thousand_separator(row.wanted) })}</small>}
+                {row.mismatch && <small class="[ seeding-row__mismatch ]">{mismatch_text(t, row.mismatch)}</small>}
                 {row.on_the_way && <small>{fill(t('seeding.on_the_way'), { count: number_thousand_separator(row.on_the_way.quantity) })}</small>}
             </div>
         </div>
@@ -179,6 +181,10 @@ const sort_values = {
 
         small {
             color: var(--faded);
+        }
+
+        .seeding-row__mismatch {
+            color: var(--fleet-yellow);
         }
     }
 

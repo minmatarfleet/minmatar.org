@@ -6,6 +6,8 @@ interface Props {
     tribe_id:           number;
     group_id:           number;
     group_name:         string;
+    /** The group page has no invitations list: say the invites went out instead. */
+    on_group_page?:     boolean;
     [propName: string]: any;
 }
 
@@ -13,6 +15,7 @@ const {
     tribe_id,
     group_id,
     group_name,
+    on_group_page = false,
     ...attributes
 } = Astro.props
 
@@ -24,7 +27,7 @@ import { query_string } from '@helpers/string'
 const MAX_PICKS = 10
 const NOTE_MAX_LENGTH = 300
 
-const INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component?tribe_id=${tribe_id}&group_id=${group_id}`)
+const INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component?tribe_id=${tribe_id}&group_id=${group_id}${on_group_page ? '&ui=sent' : ''}`)
 const CANDIDATES_PARTIAL_URL = translatePath(`/partials/tribe_invitation_candidates_component?${query_string({ tribe_id, group_id, group_name })}`)
 const results_id = `invite-candidates-${group_id}`
 const remove_label = JSON.stringify(t('tribes.invite.remove_pick'))

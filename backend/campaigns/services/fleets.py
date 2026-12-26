@@ -11,8 +11,13 @@ import logging
 
 from django.db.models import Q
 
-from campaigns.helpers import CampaignRoster, day_bounds
-from campaigns.models import Campaign, CampaignKillmail
+from campaigns.helpers import CampaignPilots, day_bounds
+from campaigns.models import (
+    Campaign,
+    CampaignKillmail,
+    CampaignParticipantDay,
+)
+from eveonline.helpers.characters.identity import owner_user_ids
 from fleets.helpers.presence import member_window, was_present
 from fleets.models import EveFleetInstance, EveFleetInstanceMember
 
@@ -65,10 +70,7 @@ def attendance_for_day(campaign: Campaign, day) -> dict[int, dict]:
     differs from fleets.helpers.metrics.led_fleets.
     """
     start, end = day_bounds(day)
-    roster = CampaignRoster(campaign)
-    if not roster:
-        return {}
-
+    pilots = CampaignPilots()
     primary_system_ids = set(
         campaign.systems.filter(
             role="primary", retired_at__isnull=True
@@ -107,6 +109,13 @@ def attendance_for_day(campaign: Campaign, day) -> dict[int, dict]:
         .filter(Q(join_time__lt=end) | Q(created_at__lt=end))
         .select_related("eve_fleet_instance__eve_fleet")
     )
+    # A pilot who has left since keeps the fleets this day counted for them.
+    counted = set(
+        CampaignParticipantDay.objects.filter(
+            campaign=campaign, day=day, fleets_attended__gt=0
+        ).values_list("user_id", flat=True)
+    )
+    owners = owner_user_ids({member.character_id for member in members})
 
     for member in members:
         fleet = member.eve_fleet_instance.eve_fleet
@@ -115,11 +124,13 @@ def attendance_for_day(campaign: Campaign, day) -> dict[int, dict]:
             continue
 
         present_from, present_to = window
-        user = roster.user_for(member.character_id, present_from)
-        if user is None:
+        user_id = pilots.user_for(member.character_id)
+        if user_id is None and owners.get(member.character_id) in counted:
+            user_id = owners[member.character_id]
+        if user_id is None:
             continue
 
-        row = row_for(user.id)
+        row = row_for(user_id)
         row["attended"].add(fleet.id)
         if member.solar_system_id in primary_system_ids:
             row["attended_primary"].add(fleet.id)
@@ -151,32 +162,28 @@ def fleet_ids_by_user(campaign: Campaign, since=None) -> dict[int, set[int]]:
     """Every campaign fleet each pilot was in, optionally since a moment.
 
     For pooling pilots (a corporation's row), where thirty members in one
-    fleet is one fleet. A pilot counts for the fleet if one of their
-    characters counted for them at either end of its window.
+    fleet is one fleet. Only pilots the campaign has counted are in it, so
+    someone who has since left keeps their fleets.
     """
-    roster = CampaignRoster(campaign)
-    if not roster:
-        return {}
     members = EveFleetInstanceMember.objects.filter(
         eve_fleet_instance__eve_fleet__campaign=campaign
     )
     if since is not None:
         members = members.filter(updated_at__gte=since)
+    rows = list(
+        members.values_list("character_id", "eve_fleet_instance__eve_fleet_id")
+    )
+    counted = set(
+        CampaignParticipantDay.objects.filter(
+            campaign=campaign, fleets_attended__gt=0
+        ).values_list("user_id", flat=True)
+    )
+    owners = owner_user_ids({character_id for character_id, _ in rows})
     fleets: dict[int, set[int]] = {}
-    for row in members.values_list(
-        "character_id",
-        "eve_fleet_instance__eve_fleet_id",
-        "join_time",
-        "created_at",
-        "updated_at",
-    ):
-        character_id, fleet_id = row[0], row[1]
-        first_seen, last_seen = member_window(*row[2:])
-        user = roster.user_for(character_id, first_seen) or roster.user_for(
-            character_id, last_seen
-        )
-        if user is not None:
-            fleets.setdefault(user.id, set()).add(fleet_id)
+    for character_id, fleet_id in rows:
+        user_id = owners.get(character_id)
+        if user_id in counted:
+            fleets.setdefault(user_id, set()).add(fleet_id)
     return fleets
 
 

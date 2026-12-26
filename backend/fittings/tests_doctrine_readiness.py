@@ -12,8 +12,7 @@ from django.utils import timezone
 from app.test import TestCase
 from app.testing import auth_headers
 from applications.l3arn import L3ARN_CORPORATION_NAME
-from campaigns.models import CampaignEnlistment
-from campaigns.tests.helpers import make_campaign
+from campaigns.tests.helpers import make_campaign, make_coordinator
 from capabilities.models import (
     CharacterFittingReadiness,
     FittingRequirementSet,
@@ -412,13 +411,11 @@ class PlacesTests(DoctrineReadinessTestCase):
         self.away = self.make_doctrine("Sacs", self.forward)
         self.both = self.make_doctrine("Typhoons", self.home, self.forward)
 
-    def _enlist(self):
-        CampaignEnlistment.objects.create(
-            campaign=self.campaign, user=self.user, status="active"
-        )
+    def _join(self):
+        make_coordinator(self.campaign, self.user)
 
     def test_each_doctrine_is_under_one_place_the_deployment_first(self):
-        self._enlist()
+        self._join()
         nowhere = self.make_doctrine("Loose")
         self.assertEqual(
             self.listed(),
@@ -487,7 +484,7 @@ class PlacesTests(DoctrineReadinessTestCase):
             self.assertEqual(self.location_ids(self.both, signed_in), [HOME])
 
     def test_the_campaigns_members_get_the_deployments_location(self):
-        self._enlist()
+        self._join()
         self.assertEqual(self.location_ids(self.away), [FORWARD])
         self.assertEqual(self.location_ids(self.both), [HOME, FORWARD])
         self.assertEqual(self.location_ids(self.both, False), [HOME])
@@ -517,7 +514,7 @@ class PlacesTests(DoctrineReadinessTestCase):
             self.assertIsNone(body["to_name"])
             self.assertIsNone(body["to_location_id"])
             self.assertNotIn("Forward", str(body))
-        self._enlist()
+        self._join()
         self.assertEqual(self.readiness(self.both)["to_name"], "Forward")
 
     def test_nothing_deployed_is_one_place(self):

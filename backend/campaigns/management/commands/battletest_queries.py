@@ -1,7 +1,7 @@
 """Count the queries behind each campaign page.
 
 An N+1 does not fail a test, it just makes the page slower every time
-somebody enlists. This measures the hot paths and fails when a page costs
+a pilot joins. This measures the hot paths and fails when a page costs
 more queries than it should, so the regression shows up here rather than in
 production once the campaign is big.
 """
@@ -47,19 +47,15 @@ class Command(BaseCommand):
         if not campaign:
             raise CommandError("No campaign to measure.")
 
-        enlisted = campaign.enlistments.filter(status="active").count()
+        pilots = campaign.participant_stats.count()
         systems = campaign.systems.count()
         self.stdout.write(
-            f"{campaign.slug}: {enlisted} pilots, {systems} systems, "
+            f"{campaign.slug}: {pilots} pilots, {systems} systems, "
             f"{campaign.killmails.count()} mails\n"
         )
 
-        user = (
-            campaign.enlistments.filter(status="active")
-            .select_related("user")
-            .first()
-        )
-        user = user.user if user else None
+        stat = campaign.participant_stats.select_related("user").first()
+        user = stat.user if stat else None
 
         measurements = [
             ("index card", lambda: serializers.list_item(campaign, user)),

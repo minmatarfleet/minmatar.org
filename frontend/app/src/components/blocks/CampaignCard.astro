@@ -81,9 +81,6 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
         {!is_redacted && campaign.undisclosed &&
             <Tag text={t('campaigns.undisclosed')} variant='outline' />
         }
-        {campaign.is_enlisted &&
-            <Tag text={t('campaigns.enlisted_already')} color='green' />
-        }
     </FlexInline>
 
     <Flexblock gap='var(--space-2xs)'>

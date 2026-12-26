@@ -27,18 +27,9 @@ const rows = needed_item_rows(items, t)
 <AssetsRoot>
     {rows.length === 0
         ? <EmptyState title={t('assets_page.no_items')}><img slot="picture" {...sneak_picture('coffee')} /></EmptyState>
-        : <section class="[ assets-items ]" aria-labelledby="assets-items">
-            <h2 id="assets-items">{t('assets_page.buy_ours')}</h2>
-            <AssetsRows rows={rows} heading={t('assets_page.col.item')} label={t('assets_page.buy_ours')} scope={scope} />
+        : <section aria-label={t('assets_page.items_link')}>
+            <AssetsRows rows={rows} heading={t('assets_page.items_link')} label={t('assets_page.items_link')} scope={scope} />
         </section>
     }
     <div><Button size="sm" href={translatePath(`/assets/${scope}/`)}>{t('assets_page.back')}</Button></div>
 </AssetsRoot>
-
-<style lang="scss">
-    .assets-items {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-    }
-</style>

@@ -17,7 +17,6 @@ from campaigns.models import (
     CampaignAdvantageReading,
     CampaignCoordinator,
     CampaignDoctrine,
-    CampaignEnlistment,
     CampaignEvent,
     CampaignFitting,
     CampaignParty,
@@ -97,68 +96,34 @@ class CampaignCase(ChangeCase):
         return plan
 
 
-class JoinTest(CampaignCase):
-    def counting(self):
-        enlistment = CampaignEnlistment.objects.get(user=self.pilot)
-        return set(
-            enlistment.characters.filter(
-                included_until__isnull=True
-            ).values_list("character__character_name", flat=True)
-        )
+class ReportTest(CampaignCase):
+    REPORT = {
+        "slug": "push",
+        "report": "advantage",
+        "system": "Kamela",
+        "ours": 40,
+        "theirs": 12.5,
+    }
 
-    def test_joining_counts_every_character_of_the_pilot(self):
-        done = self.change("join_campaign", slug="push", action="join")
-        mine = set(
-            EveCharacter.objects.filter(user=self.pilot).values_list(
-                "character_name", flat=True
-            )
+    def test_a_report_is_the_pilots(self):
+        done = self.change("report_campaign_system", **self.REPORT)
+        reading = CampaignAdvantageReading.objects.get()
+        self.assertEqual(
+            (reading.reported_by, reading.our_pct, reading.enemy_pct),
+            (self.pilot, 40, 12.5),
         )
-        self.assertEqual(self.counting(), mine)
-        self.assertIn("First Pilot", done["now"])
+        self.assertEqual(done["now"], "reported: ours 40%, theirs 12.5%")
 
-    def test_a_preview_joins_nothing(self):
-        self.preview("join_campaign", slug="push", action="join")
-        self.assertFalse(CampaignEnlistment.objects.exists())
-
-    def test_leaving_and_joining_again_keeps_the_digest_hour(self):
-        CampaignEnlistment.objects.create(
-            campaign=self.push, user=self.pilot, digest_hour=7
+    def test_a_report_far_from_the_others_is_held_back(self):
+        CampaignAdvantageReading.objects.create(
+            campaign_system=self.kamela,
+            reported_by=User.objects.create(username="other"),
+            our_pct=95,
+            enemy_pct=0,
+            status="accepted",
         )
-        done = self.change("join_campaign", slug="push", action="leave")
-        self.assertEqual(done["now"], "not in the campaign")
-        self.refused(
-            "nothing to change", "join_campaign", slug="push", action="leave"
-        )
-        self.change("join_campaign", slug="push", action="join")
-        self.assertEqual(CampaignEnlistment.objects.get().digest_hour, 7)
-
-    def test_a_character_stops_counting_and_counts_again(self):
-        self.change("join_campaign", slug="push", action="join")
-        for action, counts in (
-            ("stop_counting", False),
-            ("count_character", True),
-        ):
-            self.change(
-                "join_campaign",
-                slug="push",
-                action=action,
-                character="First Pilot",
-            )
-            self.assertEqual("First Pilot" in self.counting(), counts)
-
-    def test_only_the_pilots_own_characters(self):
-        other = User.objects.create(username="other")
-        EveCharacter.objects.create(
-            character_id=9777, character_name="Not Mine", user=other
-        )
-        self.change("join_campaign", slug="push", action="join")
-        _, result = self.result(
-            "join_campaign",
-            slug="push",
-            action="stop_counting",
-            character="Not Mine",
-        )
-        self.assertTrue(result["isError"])
+        done = self.change("report_campaign_system", **self.REPORT)
+        self.assertIn("held back", done["now"])
 
     def test_a_hidden_campaign_answers_like_none(self):
         hidden = self.hidden()
@@ -170,50 +135,14 @@ class JoinTest(CampaignCase):
         )
         answers = {
             self.refused(
-                "the site said no", "join_campaign", slug=slug, action="join"
+                "the site said no",
+                "report_campaign_system",
+                **{**self.REPORT, "slug": slug},
             )
             for slug in ("quiet", hidden.public_key, "draft", "nothing")
         }
         self.assertEqual(len(answers), 1)
         self.assertIn(NOWHERE, answers.pop())
-
-
-class ReportTest(CampaignCase):
-    REPORT = {
-        "slug": "push",
-        "report": "advantage",
-        "system": "Kamela",
-        "ours": 40,
-        "theirs": 12.5,
-    }
-
-    def test_a_report_is_the_pilots(self):
-        self.change("join_campaign", slug="push", action="join")
-        done = self.change("report_campaign_system", **self.REPORT)
-        reading = CampaignAdvantageReading.objects.get()
-        self.assertEqual(
-            (reading.reported_by, reading.our_pct, reading.enemy_pct),
-            (self.pilot, 40, 12.5),
-        )
-        self.assertEqual(done["now"], "reported: ours 40%, theirs 12.5%")
-
-    def test_a_report_far_from_the_others_is_held_back(self):
-        self.change("join_campaign", slug="push", action="join")
-        CampaignAdvantageReading.objects.create(
-            campaign_system=self.kamela,
-            reported_by=User.objects.create(username="other"),
-            our_pct=95,
-            enemy_pct=0,
-            status="accepted",
-        )
-        done = self.change("report_campaign_system", **self.REPORT)
-        self.assertIn("held back", done["now"])
-
-    def test_only_pilots_of_the_campaign_report(self):
-        text = self.refused(
-            "the site said no", "report_campaign_system", **self.REPORT
-        )
-        self.assertIn("Join it first", text)
 
 
 class GangTest(CampaignCase):
@@ -226,7 +155,6 @@ class GangTest(CampaignCase):
     }
 
     def test_a_gang_is_told_to_the_campaign(self):
-        self.change("join_campaign", slug="push", action="join")
         self.approved("start_gang", **self.GANG)
         event = CampaignEvent.objects.get()
         self.assertEqual(
@@ -235,14 +163,9 @@ class GangTest(CampaignCase):
         )
 
     def test_a_system_that_isnt_the_campaigns_is_refused(self):
-        self.change("join_campaign", slug="push", action="join")
         with self.assertRaises(RuleRefused):
             self.approved("start_gang", **{**self.GANG, "system": "Huola"})
         self.assertFalse(CampaignEvent.objects.exists())
-
-    def test_only_pilots_of_the_campaign_start_one(self):
-        with self.assertRaises(SiteRefused):
-            self.approved("start_gang", **self.GANG)
 
 
 class DetailsTest(CampaignCase):
@@ -728,7 +651,6 @@ class ApprovalTest(CampaignCase):
         )
 
     def test_the_pilot_approves_their_own_gang(self):
-        self.change("join_campaign", slug="push", action="join")
         request = self.filed(
             "start_gang", slug="push", action="start", ships="Rifters"
         )

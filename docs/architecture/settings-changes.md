@@ -49,5 +49,5 @@ A change made with an assistant names it, who asked and who approved (`AuditEntr
   superuser, and `before_undo` / `after_undo` do what the screen does around its own save.
 
 Not undoable yet, and listed with a summary only: chiefs, ranks and tribe group configuration, a corporation's Discord
-(invite, roles, who may stay, followed fleets), the media channels, corrected structure timers, affiliation rules,
+(invite, roles, who may stay, followed fleets, forwarding rules), the media channels, corrected structure timers, affiliation rules,
 certificates given to pilots, creators' accounts, who a mentor is and whether a class is shown, doctrines and fittings (they have their own history) and Reddit.

@@ -220,6 +220,7 @@ if (show_host_row && fleet && !fetch_doctrines_error) {
         [ 'objective', fleet.objective ?? '' ],
         [ 'location_id', String(fleet_location?.location_id ?? '') ],
         [ 'audience_id', String(fleet_audience?.id ?? '') ],
+        [ 'campaign_id', String(fleet.campaign_id ?? '') ],
     ])
     ping_preview = await fetch_fleet_ping_preview(
         auth_token as string,

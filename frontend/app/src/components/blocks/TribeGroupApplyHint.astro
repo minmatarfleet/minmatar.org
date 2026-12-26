@@ -51,6 +51,7 @@ const apply_ui = tribe_group_apply_ui_state({
 const {
     can_show_apply,
     show_ineligible,
+    show_invite_only,
 } = apply_ui
 const ineligible_text = apply_ui.affiliation_names
     ? t('tribes.detail.apply_affiliation_required').replace(
@@ -94,6 +95,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 required_token_type={group.required_token_type}
             />
         )
+    }
+    {show_invite_only &&
+        <p class="[ tribe-group-apply-hint__ineligible ]">{t('tribes.detail.invite_only_hint')}</p>
     }
     {show_ineligible &&
         <p class="[ tribe-group-apply-hint__ineligible ]">{ineligible_text}</p>

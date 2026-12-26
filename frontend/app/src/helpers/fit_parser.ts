@@ -1,5 +1,6 @@
 import { get_module_props } from '@helpers/sde/modules'
 import { get_item_id, get_item_category } from '@helpers/sde/items'
+import { split_offline } from '@helpers/eft'
 
 import type { Module, ShipFitting, CargoItem } from '@dtypes/layout_components';
 import { get_ship_fitting_capabilities } from '@helpers/sde/ships'
@@ -42,9 +43,7 @@ export async function parse_eft_for_render(fitting_eft: string) {
 
     const lines = fitting_eft.split('\n')
     for (let i in lines) {
-        let line = lines[i]
-
-        line = line.trim()
+        const { line, offline } = split_offline(lines[i].trim())
 
         if (!section && line.startsWith('[') && line.endsWith(']')) {
             const ship_name = line.slice(1,-1).split(',')[0].trim()
@@ -135,13 +134,14 @@ export async function parse_eft_for_render(fitting_eft: string) {
                     ship_fitting[TRANSLATE[section]].push(
                         module
                         ?
-                        module
+                        { ...module, ...(offline && { offline }) }
                         :
                         {
                             id: await get_item_id(module_name),
                             name: module_name,
                             meta_name: 'Tech I',
                             slot_name: SHIP_SLOTS[section],
+                            ...(offline && { offline }),
                         }
                     )
                 }

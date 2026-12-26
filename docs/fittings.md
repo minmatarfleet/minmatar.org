@@ -99,8 +99,10 @@ every fit has one. Old links with `?tag=` or `?ship_type=` open that area, or se
 
 The `FittingView` and the fitting page show the same `FittingDetails`; each part that fails is left out and the fit still
 opens. Red is the button that works: Copy when it fits, "Copy with swaps" when only the swaps do. Picking another character
-asks `fitting_check_component` again, which sends the Copy buttons back with it.
+asks `fitting_check_component` again, which sends the Copy buttons and that character's skill plan back with it.
 
+- **For sale** counts contracts, and beside them the whole fits (hull, modules and cargo) the sell orders there cover, priced
+  at the cheapest orders for one. When an item is missing or short it is "2 of 14 items listed"; a market we don't track says so.
 - **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
   and drones they can't use yet don't count: those are the skill plan's.
 - **Swaps** are the fewest modules to change so it fits now, three kinds at most. A module may become what is recorded

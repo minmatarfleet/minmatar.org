@@ -11,7 +11,11 @@ from eveonline.models import EveCharacter, EveCorporation, EveLocation
 from fittings.forms import normalize_fitting_aliases
 from fittings.models import EveFitting
 
-from market.helpers.contract_match import strip_fitting_tag
+from market.helpers.contract_match import (
+    normalize_contract_items,
+    score_contract_against_fitting,
+    strip_fitting_tag,
+)
 from market.helpers.health_common import windowed_count
 from market.models import (
     EveMarketContract,
@@ -394,17 +398,59 @@ def _map_contract_status(esi_status: str) -> str:
     return "expired"
 
 
+def live_fitting_named(title: str | None) -> EveFitting | None:
+    """
+    The fit a contract is named after, as it is now, unless it was deleted.
+
+    fitting_cache lives as long as the worker, so the fit in it can be an old
+    version: contents are never scored against that one.
+    """
+    for _ in range(2):
+        fitting = get_fitting_for_contract(title or "")
+        if fitting is None:
+            return None
+        current = EveFitting.objects.filter(pk=fitting.pk).first()
+        if current is not None:
+            return current
+        # Deleted: another fit may have the name now.
+        fitting_cache.pop(title, None)
+    return None
+
+
+def _set_named_fitting(
+    contract: EveMarketContract, fitting: EveFitting | None
+) -> None:
+    """
+    Give a contract the fit its title names. Doesn't save.
+
+    Once its items were read, only a live fit replaces the one it has (the
+    title or an alias changed since), and the contents are scored again.
+    """
+    if not contract.items_fetched:
+        contract.fitting = fitting
+        return
+    if fitting is None or contract.fitting_id == fitting.pk:
+        return
+    fitting = live_fitting_named(contract.title)
+    if fitting is None or contract.fitting_id == fitting.pk:
+        return
+    contents = normalize_contract_items(
+        list(contract.items.values("type_id", "quantity", "is_included"))
+    )
+    score, _, _ = score_contract_against_fitting(contents, fitting)
+    contract.fitting = fitting
+    contract.match_score = score
+    contract.match_is_flagged = score < 1.0
+
+
 def create_or_update_contract_from_db_contract(
     db_contract, location: EveLocation
 ) -> bool:
     """
     Create or update EveMarketContract from an EveCharacterContract or
     EveCorporationContract. Stores item_exchange contracts at the location.
-    Title is a hint when it matches a known fitting (exact / alias / unique
-    tag-strip); items later assign or correct the fit.
-
-    Once items have been fetched and a content match frozen, fitting/match_score
-    are not overwritten from the contract title.
+    A title that names a known fitting (exact / alias / unique tag-strip)
+    decides the fit. Without one, items assign it once they are fetched.
     """
     if db_contract.type != EveMarketContract.esi_contract_type:
         logger.info(
@@ -443,8 +489,7 @@ def create_or_update_contract_from_db_contract(
     contract.issued_at = db_contract.date_issued
     contract.expires_at = db_contract.date_expired
     contract.completed_at = db_contract.date_completed
-    if not contract.items_fetched:
-        contract.fitting = fitting
+    _set_named_fitting(contract, fitting)
     contract.location = location
     contract.is_public = False
     contract.assignee_id = db_contract.assignee_id
@@ -481,8 +526,7 @@ def create_or_update_contract(esi_contract, location: EveLocation):
     contract.status = "outstanding"
     contract.issued_at = esi_contract.get("date_issued")
     contract.expires_at = esi_contract.get("date_expired")
-    if not contract.items_fetched:
-        contract.fitting = fitting
+    _set_named_fitting(contract, fitting)
     contract.location = location
     contract.is_public = True
     contract.issuer_external_id = esi_contract["issuer_id"]

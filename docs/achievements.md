@@ -18,7 +18,7 @@ top pilot. They show on `/account/` (the Achievements tab, and the three best in
 
 - **A deployment**: one day fought. A day counts when any of the pilot's characters, flying for the alliance or Associates,
   had a kill or a loss in the area or was in a fleet there. Days begin at 11:00 EVE. The ten pilots with the most days get
-  gold paper with their rank. This is not a campaign's "active days", which only covers enlisted pilots.
+  gold paper with their rank. This is not a campaign's "active days", which count any scored action.
 - **A fleet is in a deployment** when it is linked to the campaign, or when at least a tenth of its pilots were last seen in
   the area.
 - **A fleet role**: fleets flown in a ship of that role's guide (`frontend/app/src/data/fleet-roles/`). Damage is every other

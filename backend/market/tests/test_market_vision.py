@@ -41,7 +41,11 @@ from market.helpers.contract_match import (
     score_contract_against_fitting,
 )
 from market.helpers.contract_stock import outstanding_stock_q
-from market.helpers.contracts import create_or_update_contract_from_db_contract
+from market.helpers.contracts import (
+    create_or_update_contract_from_db_contract,
+    fitting_cache,
+    live_fitting_named,
+)
 from market.helpers.expectations_admin import (
     build_contract_expectation_rows,
     build_fitting_expectation_rows,
@@ -272,6 +276,7 @@ class BuyOrderSyncTestCase(TestCase):
 
 class ContractMatchTestCase(TestCase):
     def setUp(self):
+        fitting_cache.clear()
         self.fitting = EveFitting.objects.create(
             name="[FL33T] Sabre",
             eft_format="""[Sabre, [FL33T] Sabre]
@@ -367,7 +372,7 @@ Hail S x2000
         self.assertTrue(missing)
 
     def test_highest_percent_wins_close_fits(self):
-        """Items pick Active vs Buffer; title is only a tie-break."""
+        """A title that names no fit: the items pick Active over Buffer."""
         _make_typed_eve_type(37604, "Apostle", 6, "Ship")
         _make_typed_eve_type(2048, "Damage Control II", 7, "Module")
         _make_typed_eve_type(
@@ -402,7 +407,7 @@ Armor Energizing Charge x1000
         location = _make_location(location_id=9105)
         buffer_contract = EveMarketContract.objects.create(
             id=50007,
-            title="Buffer Apostle",
+            title="Apostle, cheap",
             price=1,
             issuer_external_id=1,
             status="outstanding",
@@ -410,7 +415,7 @@ Armor Energizing Charge x1000
             fitting=buffer,
             is_public=False,
         )
-        # Active hull modules under a Buffer title → items assign Active.
+        # The fit it had is only a tie-break: items assign Active.
         apply_content_match(
             buffer_contract,
             {37604: 1, 2048: 1, 41459: 1, 41490: 1000},
@@ -437,65 +442,134 @@ Armor Energizing Charge x1000
         self.assertEqual(active.id, active_contract.fitting_id)
         self.assertGreaterEqual(active_contract.match_score, MATCH_THRESHOLD)
 
-    def test_apply_content_match_clears_fitting_below_threshold(self):
-        location = _make_location(location_id=9101)
-        contract = EveMarketContract.objects.create(
-            id=50001,
-            title=self.fitting.name,
+    def _contract(self, number, title, location=None, **fields):
+        return EveMarketContract.objects.create(
+            id=number,
+            title=title,
             price=1,
             issuer_external_id=1,
             status="outstanding",
-            location=location,
-            fitting=self.fitting,
-            is_public=False,
+            location=location or _make_location(location_id=9101),
+            **{"is_public": False, **fields},
+        )
+
+    def test_contents_are_scored_against_the_fit_as_it_is_now(self):
+        """The worker remembers fits by title, also after one is edited."""
+        self.assertEqual(
+            live_fitting_named(self.fitting.name).pk, self.fitting.pk
+        )
+        EveFitting.objects.filter(pk=self.fitting.pk).update(
+            eft_format=f"[Sabre, {self.fitting.name}]\n"
+        )
+        contract = self._contract(50015, self.fitting.name)
+        apply_content_match(contract, {22456: 1})
+        self.assertEqual(contract.match_score, 1.0)
+
+    def _sync(self, contract, title):
+        """The hourly contract read finds the contract again."""
+        self.assertTrue(
+            create_or_update_contract_from_db_contract(
+                SimpleNamespace(
+                    contract_id=contract.id,
+                    type=EveMarketContract.esi_contract_type,
+                    start_location_id=contract.location.location_id,
+                    title=title,
+                    status="outstanding",
+                    price=1,
+                    issuer_id=1,
+                    date_issued=timezone.now(),
+                    date_expired=timezone.now() + timedelta(days=7),
+                    date_completed=None,
+                    assignee_id=None,
+                    acceptor_id=None,
+                ),
+                contract.location,
+            )
+        )
+        contract.refresh_from_db()
+
+    def _in_stock(self, contract):
+        return (
+            EveMarketContract.objects.filter(outstanding_stock_q())
+            .filter(pk=contract.pk)
+            .exists()
+        )
+
+    def test_a_contract_named_after_a_fit_counts_whatever_is_in_it(self):
+        contract = self._contract(
+            50001, self.fitting.name, fitting=self.fitting
+        )
+        apply_content_match(contract, {22456: 1})
+        contract.refresh_from_db()
+        self.assertEqual(contract.fitting_id, self.fitting.id)
+        self.assertLess(contract.match_score, MATCH_THRESHOLD)
+        self.assertTrue(contract.match_is_flagged)
+        self.assertTrue(self._in_stock(contract))
+
+    def test_a_named_contract_keeps_its_fit_when_another_matches_better(self):
+        """Its name decides, even with another fit's modules in it."""
+        twin = EveFitting.objects.create(
+            name="[FL33T] Sabre Twin",
+            eft_format="[Sabre, [FL33T] Sabre Twin]\nGyrostabilizer II\n",
+            ship_id=22456,
+        )
+        contract = self._contract(50011, twin.name, fitting=twin)
+        apply_content_match(contract, {22456: 1, 2605: 2, 2873: 5})
+        contract.refresh_from_db()
+        self.assertEqual(contract.fitting_id, twin.id)
+
+    def test_an_unnamed_contract_below_the_threshold_has_no_fit(self):
+        contract = self._contract(
+            50012, "cheap ship", fitting=self.fitting, is_public=True
         )
         apply_content_match(contract, {22456: 1})
         contract.refresh_from_db()
         self.assertIsNone(contract.fitting_id)
-        self.assertIsNotNone(contract.match_score)
         self.assertLess(contract.match_score, MATCH_THRESHOLD)
+        self.assertFalse(self._in_stock(contract))
 
-    def test_list_sync_does_not_overwrite_frozen_match(self):
-        location = _make_location(location_id=9102)
-        other = EveFitting.objects.create(
-            name="[FL33T] Sabre Frozen Sync",
-            eft_format=self.fitting.eft_format.replace(
-                "[FL33T] Sabre]", "[FL33T] Sabre Frozen Sync]", 1
-            ),
+    def test_a_contract_named_after_a_deleted_fit_goes_by_its_items(self):
+        gone = EveFitting.objects.create(
+            name="[FL33T] Old Sabre",
+            eft_format="[Sabre, [FL33T] Old Sabre]\n",
             ship_id=22456,
         )
-        contract = EveMarketContract.objects.create(
-            id=50002,
-            title=other.name,
-            price=1,
-            issuer_external_id=1,
-            status="outstanding",
-            location=location,
+        EveFitting.objects.filter(pk=gone.pk).update(deleted=timezone.now())
+        contract = self._contract(50013, gone.name, fitting_id=gone.pk)
+        apply_content_match(contract, {22456: 1, 2605: 2, 2873: 5})
+        contract.refresh_from_db()
+        self.assertEqual(contract.fitting_id, self.fitting.id)
+
+    def test_the_next_read_brings_back_a_rejected_contract(self):
+        """Its items were read when a low match still took its fit away."""
+        contract = self._contract(
+            50014,
+            self.fitting.name,
+            items_fetched=True,
+            match_score=0.4,
+        )
+        contract.items.create(type_id=22456, quantity=1)
+        self._sync(contract, self.fitting.name)
+        self.assertEqual(contract.fitting_id, self.fitting.id)
+        expected, _, _ = score_contract_against_fitting(
+            {22456: 1}, self.fitting
+        )
+        self.assertEqual(contract.match_score, expected)
+        self.assertTrue(contract.match_is_flagged)
+        self.assertTrue(self._in_stock(contract))
+
+    def test_the_next_read_keeps_what_the_items_said(self):
+        """A title that names no fit doesn't undo the fit its items gave."""
+        contract = self._contract(
+            50002,
+            "cheap ship",
             fitting=self.fitting,
-            is_public=False,
             items_fetched=True,
             match_score=0.95,
         )
-        db_contract = SimpleNamespace(
-            contract_id=50002,
-            type=EveMarketContract.esi_contract_type,
-            start_location_id=location.location_id,
-            title=other.name,
-            status="outstanding",
-            price=1,
-            issuer_id=1,
-            date_issued=timezone.now(),
-            date_expired=timezone.now() + timedelta(days=7),
-            date_completed=None,
-            assignee_id=None,
-            acceptor_id=None,
-        )
-        self.assertTrue(
-            create_or_update_contract_from_db_contract(db_contract, location)
-        )
-        contract.refresh_from_db()
-        self.assertEqual(self.fitting.id, contract.fitting_id)
-        self.assertEqual(0.95, contract.match_score)
+        self._sync(contract, "cheap ship")
+        self.assertEqual(contract.fitting_id, self.fitting.id)
+        self.assertEqual(contract.match_score, 0.95)
 
     def test_outstanding_stock_q_pending_and_verified(self):
         location = _make_location(location_id=9103)
@@ -527,7 +601,7 @@ Armor Energizing Charge x1000
             issuer_external_id=1,
             status="outstanding",
             location=location,
-            fitting=self.fitting,
+            fitting=None,
             items_fetched=True,
             match_score=0.5,
         )

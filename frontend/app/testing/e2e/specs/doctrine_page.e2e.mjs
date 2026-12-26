@@ -29,7 +29,7 @@ for (const width of ['desktop', 'phone']) {
         await card.getByRole('heading').click()
         const fit = page.getByRole('dialog', { name: 'AC Rifter' })
         await fit.getByRole('heading', { name: 'High', exact: true }).waitFor()
-        assert.ok(await fit.getByRole('button', { name: 'Copy', exact: true }).isVisible())
+        assert.ok(await fit.getByRole('button', { name: 'Copy fit', exact: true }).isVisible())
         await page.goBack()
         await fit.waitFor({ state: 'hidden' })
         assert.equal(page.url(), doctrine_url)

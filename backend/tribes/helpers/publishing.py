@@ -59,7 +59,9 @@ def can_manage(user, group: TribeGroup) -> bool:
 
 
 def group_feature_enabled(group: TribeGroup, kind: str) -> bool:
-    """Fleets and events can be switched off per group; posts always work."""
+    """Posts, fleets and events can each be switched off per group."""
+    if kind == KIND_POST:
+        return group.posts_enabled
     if kind == KIND_FLEET:
         return group.fleets_enabled
     if kind == KIND_EVENT:

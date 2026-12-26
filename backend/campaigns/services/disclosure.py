@@ -1,8 +1,8 @@
 """Who may see an undisclosed campaign, and what everyone else gets.
 
 An undisclosed campaign is for its managers and the coordinators they
-invite. Everyone else sees an Upcoming Campaign with its start time and an
-Enlist button: no name, no slug, no sides, no end date. The redaction is
+invite. Everyone else sees an Upcoming Campaign with its start time:
+no name, no slug, no sides, no end date. The redaction is
 done here, in the API, so nothing the page leaves out is still in the JSON.
 
 Pilots of an alliance or corporation on a campaign's Ally side read a

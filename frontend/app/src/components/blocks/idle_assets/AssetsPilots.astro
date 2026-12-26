@@ -47,14 +47,17 @@ const ticked = can_ask ? ticked_pilots(pilots, need, to[0]?.name) : []
 const shown = items ? PILOTS_SHOWN + 1 : 8
 const more = pilots.length - shown
 
-// Alpine writes these with the number of ticked pilots, so they come as whole sentences.
-const words = (name: 'assets_page.ask' | 'assets_page.ask_for', values = {}) =>
-    ({ one: fill(t(`${name}_one`), values), many: fill(t(name), values) })
+// Alpine writes these with what is ticked, so they come as whole sentences: how many ships, or how many pilots for how many items.
+// A pilot can have several rows, so rows are never counted as pilots.
+const title_key = items ? 'assets_page.ask' : 'assets_page.ask_ships'
+const words = (name: 'assets_page.ask' | 'assets_page.ask_for' | 'assets_page.ask_ships') => ({ one: t(`${name}_one`), many: t(name) })
 const labels = JSON.stringify({
-    button: words(items ? 'assets_page.ask_for' : 'assets_page.ask'),
-    none: t('assets_page.ask_none'),
-    title: words('assets_page.ask'),
+    button: words(items ? 'assets_page.ask_for' : title_key),
+    none: t(items ? 'assets_page.ask_none' : 'assets_page.ask_none_ships'),
+    title: words(title_key),
 })
+const ticked_rows = pilots.filter((pilot) => ticked.includes(pile_key(pilot)))
+const ticked_count = items ? new Set(ticked_rows.map(({ user_id }) => user_id)).size : ticked_rows.reduce((sum, { count }) => sum + count, 0)
 const units = JSON.stringify(Object.fromEntries(pilots.map((pilot) => [pile_key(pilot), pilot.count])))
 const place = (pilot: AssetPilot) => pilot.system_name ?? t('assets_page.unknown_place')
 const what = (pilot: AssetPilot) => items
@@ -71,10 +74,10 @@ const what = (pilot: AssetPilot) => items
         labels: ${labels},
         units: ${units},
         say(name) {
-            const count = this.picked.length
-            if (!count) return this.labels.none
+            if (!this.picked.length) return this.labels.none
             const total = this.picked.reduce((sum, key) => sum + this.units[key], 0)
-            return this.labels[name][count === 1 ? 'one' : 'many'].replace('{count}', count).replace('{units}', total.toLocaleString('en-US'))
+            const count = ${items} ? new Set(this.picked.map((key) => key.split(':')[0])).size : total
+            return this.labels[name][count === 1 ? 'one' : 'many'].replace('{count}', count.toLocaleString('en-US')).replace('{units}', total.toLocaleString('en-US'))
         },
     }`}
 >
@@ -111,7 +114,7 @@ const what = (pilot: AssetPilot) => items
         {left_out > 0 && !message && <p>{fill(t('assets_page.ask_more'), { count: number_thousand_separator(left_out) })}</p>}
         {can_ask &&
             <DialogButton color="fleet-red" size="sm" max_width="28rem" non_centered={false} x-bind:disabled="picked.length === 0">
-                <span x-text="say('button')">{ticked.length ? counted(t, 'assets_page.ask', ticked.length) : t('assets_page.ask_none')}</span>
+                <span x-text="say('button')">{ticked.length ? counted(t, title_key, ticked_count) : t(items ? 'assets_page.ask_none' : 'assets_page.ask_none_ships')}</span>
                 <form
                     slot="dialog"
                     class="[ assets-ask ph-no-capture ]"
@@ -121,7 +124,7 @@ const what = (pilot: AssetPilot) => items
                     hx-disabled-elt="find button[type=submit]"
                     x-on:htmx:before-on-load="close_dialog()"
                 >
-                    <h2 x-text="say('title')">{counted(t, 'assets_page.ask', ticked.length)}</h2>
+                    <h2 x-text="say('title')">{counted(t, title_key, ticked_count)}</h2>
                     <input type="hidden" name="scope" value={scope} />
                     {Object.entries(fields).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
                     <template x-for="key in picked"><input type="hidden" name="pilot" x-bind:value="key" /></template>

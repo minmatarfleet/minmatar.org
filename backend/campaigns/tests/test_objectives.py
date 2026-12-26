@@ -19,7 +19,7 @@ from campaigns.tests.helpers import (
     KAMELA,
     KOURMONEN,
     auth_headers,
-    enlist,
+    make_pilot,
     grant,
     make_campaign,
 )
@@ -36,7 +36,7 @@ class WeeklyRowsTests(TestCase):
         self.kamela = self.campaign.systems.get(solar_system_id=KAMELA)
         self.kourmonen = self._system(KOURMONEN, "Kourmonen", SystemGoal.HOLD)
         self.huola = self._system(HUOLA, "Huola", SystemGoal.TAKE)
-        self.user, _ = enlist(self.campaign, "pilot", 3001)
+        self.user, _ = make_pilot("pilot", 3001)
         grant(self.user, "view_campaign")
 
     def _system(self, solar_system_id, name, goal, priority="medium"):

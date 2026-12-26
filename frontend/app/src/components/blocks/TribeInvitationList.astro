@@ -62,7 +62,7 @@ import Tag from '@components/blocks/Tag.astro';
                     .replace('{name}', invitation.invited_by_name)
 
                 return (
-                    <div x-show="show_item($el)">
+                    <div>
                         <FlexInline gap='var(--space-2xs)' class="[ tribe-invitation ]">
                             <FixedFluid width='64px' class="[ basis-[380px] items-center! ]">
                                 <CharacterPicture
@@ -130,16 +130,11 @@ import Tag from '@components/blocks/Tag.astro';
                     </div>
                 )
             })}
-            <p class="[ no-result-text ]">{t('no_results')}</p>
         </RowList>
     </Flexblock>
 }
 
 <style lang="scss">
-    :not([style="display: none;"]) ~ .no-result-text {
-        display: none;
-    }
-
     .tribe-invitation__note {
         font-style: italic;
         color: var(--faded);

@@ -270,6 +270,7 @@ const has_token_requirement = Boolean((tribe_group?.required_token_type ?? '').t
 const has_any_requirements = has_qualification_requirements
     || has_membership_requirements
     || has_token_requirement
+    || Boolean(tribe_group?.invite_only)
 const breadcrumbs = [
     { page_title: t('alliance.page_title'), accumulated_path: translatePath('/alliance/') },
     { page_title: t('tribes.page_title'), accumulated_path: tribes_url },
@@ -352,6 +353,7 @@ const tribe_tab_ids = tribe_group_tab_ids({
     can_create_events: Boolean(tribe_group?.can_create_events),
     can_post: Boolean(tribe_group?.can_post),
     can_manage: show_chiefs,
+    posts_enabled: tribe_group?.posts_enabled ?? true,
     fleets_enabled: tribe_group?.fleets_enabled ?? true,
     events_enabled: tribe_group?.events_enabled ?? true,
 })
@@ -387,13 +389,16 @@ const shows_membership_action = apply_ui !== null && tribe_group_shows_membershi
     is_leader,
     can_apply: apply_ui.can_apply,
     has_open_membership: apply_ui.has_open_membership,
+    invite_only: Boolean(tribe_group?.invite_only),
 })
 const group_path = translatePath(`/alliance/tribes/${tribe_id}/${group_id}`)
 // Adds the mining scope (part of the Industry token) to the viewer's main.
 const grant_href = auth_token && mining_month?.you?.grant_character_id
     ? `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${group_path}#activity`))}&token_type=Industry&character_id=${mining_month.you.grant_character_id}${account_user_id_query(auth_token)}`
     : null
-const show_primary = Boolean(tribe_group) && (shows_membership_action || new_menu_items.length > 0)
+// Nobody applies to an invite-only group: whoever manages it invites instead.
+const show_invite = Boolean(tribe_group?.invite_only && tribe_group.is_active && tribe_group.can_manage)
+const show_primary = Boolean(tribe_group) && (show_invite || shows_membership_action || new_menu_items.length > 0)
 const chief_links = tribe_group ? tribe_group_chief_links({
     can_manage,
     can_manage_structure,
@@ -432,6 +437,7 @@ import TribeGroupApplyHint from '@components/blocks/TribeGroupApplyHint.astro'
 import TribeGroupTokenRequirement from '@components/blocks/TribeGroupTokenRequirement.astro'
 import TribeGroupMembershipRequirements from '@components/blocks/TribeGroupMembershipRequirements.astro'
 import GuidePostCard from '@components/blocks/GuidePostCard.astro'
+import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
 import TribeGroupNewMenu from '@components/blocks/TribeGroupNewMenu.astro'
 import TribeGroupFleets from '@components/blocks/TribeGroupFleets.astro'
 import TribeGroupEvents from '@components/blocks/TribeGroupEvents.astro'
@@ -502,11 +508,21 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                 }
                 <PageTitle>{page_title}</PageTitle>
                 {tribe_group && !tribe_group.is_active && <Tag text={t('tribes.structure.archived')} color="fleet-yellow" />}
+                {tribe_group?.invite_only && <Tag text={t('tribes.detail.invite_only')} variant="outline" />}
             </FlexInline>
 
             {show_primary && tribe_group &&
                 <PageActions class="[ tribe-group-primary ]">
                     <TribeGroupNewMenu group_name={tribe_group.name} items={new_menu_items} />
+                    {show_invite &&
+                        <ButtonInvitePilots
+                            variant="primary"
+                            tribe_id={tribe_id}
+                            group_id={group_id}
+                            group_name={tribe_group.name}
+                            on_group_page={true}
+                        />
+                    }
                     <TribeGroupActions
                         group={tribe_group}
                         tribe_id={tribe_id}
@@ -534,6 +550,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                 :
                 tribe_group &&
                     <div id="tribe-group-hub">
+                        {show_invite && <div id="tribe-invitations"></div>}
                         {!invitation && membership?.status === 'inactive' && membership.decided_at &&
                             <TribeGroupDeclined class="[ mb-[var(--space-l)] ]" membership={membership} />
                         }

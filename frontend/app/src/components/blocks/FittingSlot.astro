@@ -31,6 +31,7 @@ const stroke = ship_slot?.meta_name == 'Tech I' ? 'var(--tech-i)' :
 
 import { query_string } from '@helpers/string';
 
+import Tag from '@components/blocks/Tag.astro';
 import Tippy from '@components/blocks/Tippy.astro';
 import LowSlotEvEIcon from '@components/icons/LowSlotEvEIcon.astro';
 import MediumSlotEvEIcon from '@components/icons/MediumSlotEvEIcon.astro';
@@ -47,6 +48,7 @@ import RigSlotEveIcon from '@components/icons/RigSlotEveIcon.astro';
         class:list={[
             'fitting-slot',
             { 'empty': !ship_slot },
+            { 'offline': ship_slot?.offline },
             { 'tech-1': ship_slot?.meta_name == 'Tech I' },
             { 'tech-2': ship_slot?.meta_name == 'Tech II' },
             { 'tech-3': ship_slot?.meta_name == 'Tech III' },
@@ -66,6 +68,9 @@ import RigSlotEveIcon from '@components/icons/RigSlotEveIcon.astro';
                     <img loading="lazy" src={get_item_icon(ship_slot.id)} height="64" width="64" />
                 </picture>
             </Tippy>
+        }
+        {ship_slot?.offline &&
+            <div class="[ offline-badge ]"><Tag text={t('fitting_view.offline')} color="background" text_color="var(--highlight)" narrow /></div>
         }
         {!ship_slot && slot_type === 'Low Slots' &&
             <LowSlotEvEIcon />
@@ -200,5 +205,20 @@ import RigSlotEveIcon from '@components/icons/RigSlotEveIcon.astro';
         img {
             object-fit: none;
         }
+
+        &.offline img {
+            filter: grayscale(1);
+            opacity: 0.4;
+        }
+    }
+
+    .offline-badge {
+        position: absolute;
+        z-index: 1;
+        inset-inline: 0;
+        bottom: var(--space-3xs);
+        display: flex;
+        justify-content: center;
+        pointer-events: none;
     }
 </style>

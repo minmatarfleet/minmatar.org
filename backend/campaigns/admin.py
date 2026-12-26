@@ -34,9 +34,6 @@ from campaigns.models import (
     CampaignAward,
     CampaignComplexCompletion,
     CampaignDailyOrder,
-    CampaignEnlistment,
-    CampaignEnlistmentCharacter,
-    CampaignEnlistmentPeriod,
     CampaignEvent,
     CampaignFitting,
     CampaignKillmail,
@@ -151,7 +148,7 @@ class CampaignOverviewTab(AdminTab, admin.ModelAdmin):
         "overview_area_count",
         "overview_structure_count",
         "overview_party_count",
-        "overview_enlistment_count",
+        "overview_pilot_count",
         "overview_commander_order",
     )
     fieldsets = (
@@ -185,7 +182,7 @@ class CampaignOverviewTab(AdminTab, admin.ModelAdmin):
                     "overview_area_count",
                     "overview_structure_count",
                     "overview_party_count",
-                    "overview_enlistment_count",
+                    "overview_pilot_count",
                     "overview_commander_order",
                 ),
             },
@@ -223,11 +220,11 @@ class CampaignOverviewTab(AdminTab, admin.ModelAdmin):
             return 0
         return obj.parties.count()
 
-    @admin.display(description="Enlisted pilots")
-    def overview_enlistment_count(self, obj: Campaign) -> int:
+    @admin.display(description="Pilots counted")
+    def overview_pilot_count(self, obj: Campaign) -> int:
         if obj is None or not obj.pk:
             return 0
-        return obj.enlistments.count()
+        return obj.participant_stats.count()
 
     @admin.display(description="Commander's order")
     def overview_commander_order(self, obj: Campaign) -> str:
@@ -1100,88 +1097,6 @@ class CampaignOrderProgressAdmin(admin.ModelAdmin):
     list_display = ("order", "user", "progress", "completed_at")
     list_filter = ("order__kind",)
     raw_id_fields = ("order", "user")
-
-
-# --- Enlistment -------------------------------------------------------------
-
-
-class CampaignEnlistmentPeriodInline(admin.TabularInline):
-    model = CampaignEnlistmentPeriod
-    extra = 0
-
-
-class CampaignEnlistmentCharacterInline(admin.TabularInline):
-    model = CampaignEnlistmentCharacter
-    extra = 0
-    raw_id_fields = ("character",)
-    show_change_link = True
-
-
-@admin.register(CampaignEnlistment)
-class CampaignEnlistmentAdmin(admin.ModelAdmin):
-    list_display = ("user", "campaign", "status", "source", "created_at")
-    list_filter = ("campaign", "status", "source")
-    search_fields = ("user__username", "campaign__slug")
-    raw_id_fields = ("user", "campaign")
-    inlines = [
-        CampaignEnlistmentPeriodInline,
-        CampaignEnlistmentCharacterInline,
-    ]
-    fieldsets = (
-        (
-            None,
-            {
-                "fields": ("campaign", "user", "status", "source"),
-            },
-        ),
-        (
-            "Notifications",
-            {
-                "classes": ("collapse",),
-                "description": (
-                    "Stored preferences only: no campaign notification "
-                    "reads these yet."
-                ),
-                "fields": (
-                    "notify_gang_forming",
-                    "notify_standing_fleet",
-                    "notify_activity_nearby",
-                    "notify_fleets",
-                    "notify_thresholds",
-                    "notify_digest",
-                    "digest_hour",
-                ),
-            },
-        ),
-        (
-            "Timestamps",
-            {
-                "classes": ("collapse",),
-                "fields": ("created_at", "updated_at"),
-            },
-        ),
-    )
-    readonly_fields = ("created_at", "updated_at")
-
-
-@admin.register(CampaignEnlistmentCharacter)
-class CampaignEnlistmentCharacterAdmin(admin.ModelAdmin):
-    list_display = (
-        "character",
-        "enlistment",
-        "included_from",
-        "included_until",
-        "killmails_polled_at",
-    )
-    list_filter = ("enlistment__campaign",)
-    search_fields = ("character__character_name",)
-    raw_id_fields = ("enlistment", "character")
-
-
-@admin.register(CampaignEnlistmentPeriod)
-class CampaignEnlistmentPeriodAdmin(admin.ModelAdmin):
-    list_display = ("enlistment", "enlisted_at", "left_at")
-    raw_id_fields = ("enlistment",)
 
 
 # --- Activity (mostly read-only) --------------------------------------------

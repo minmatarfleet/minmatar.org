@@ -1,6 +1,6 @@
 ---
-/** Pilots to ask, and asking them. GET ?scope&item for an item our orders need, or ?tab&by&key with the list's search and reason
- * for the idle ships in one group; POST the same with pilot (repeated), to and note. The API looks every pilot, place and type up in
+/** Pilots to ask, and asking them. GET ?scope&item for an item our orders need, or ?tab&key with the list's search and reason
+ * for one pilot's idle ships; POST the same with pilot (repeated), to and note. The API looks every pilot, place and type up in
  * what the viewer may see. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -42,7 +42,7 @@ if (form) {
             note: form_text(form, 'note'),
         })
         message = [
-            asked || !skipped ? counted(t, 'assets_page.sent', asked) : '',
+            asked || !skipped ? t('assets_page.sent') : '',
             skipped ? counted(t, 'assets_page.skipped', skipped) : '',
         ].join(' ').trim()
     } catch (caught) {
@@ -70,7 +70,7 @@ try {
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AssetsPilots from '@components/blocks/idle_assets/AssetsPilots.astro'
 
-const id = item ? `assets-pilots-item-${item}` : `assets-pilots-${query.by}-${key}`
+const id = item ? `assets-pilots-item-${item}` : `assets-pilots-${key}`
 const fields = Object.fromEntries(new URLSearchParams(again))
 delete fields.scope
 ---

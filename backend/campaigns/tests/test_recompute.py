@@ -2,19 +2,21 @@
 
 import importlib
 from datetime import timedelta
+from io import StringIO
 
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils import timezone
 
 from campaigns.helpers import campaign_day, day_bounds
 from campaigns.models import (
     CampaignAward,
-    CampaignEnlistmentCharacter,
     CampaignComplexCompletion,
     CampaignKillmail,
     CampaignParticipantDay,
     CampaignParticipantStat,
     CampaignSiteCompletion,
+    CampaignStatus,
     CampaignSystemSnapshot,
     OperationalState,
     SiteKind,
@@ -22,7 +24,8 @@ from campaigns.models import (
 from campaigns.services import awards, sites, stats
 from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import (
-    enlist,
+    leave_alliance,
+    make_pilot,
     make_campaign,
     make_feed_killmail,
 )
@@ -44,7 +47,7 @@ recount_multibox_days = importlib.import_module(
 class RecomputeTests(TestCase):
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, _ = enlist(self.campaign, "pilot", 8001)
+        self.user, _ = make_pilot("pilot", 8001)
         self.today = campaign_day()
 
     def test_a_withdrawn_kill_takes_its_points_with_it(self):
@@ -71,15 +74,10 @@ class RecomputeTests(TestCase):
         self.assertFalse(row.active)
 
     def _add_alt(self, character_id):
-        alt = EveCharacter.objects.create(
+        EveCharacter.objects.create(
             character_id=character_id,
             character_name=f"Alt {character_id}",
             user=self.user,
-        )
-        CampaignEnlistmentCharacter.objects.create(
-            enlistment=self.campaign.enlistments.get(user=self.user),
-            character=alt,
-            included_from=self.campaign.start_at,
         )
 
     def _day_row(self):
@@ -117,7 +115,7 @@ class RecomputeTests(TestCase):
         self.assertEqual(stats.week_kills(self.campaign), 1)
 
     def test_the_week_counts_a_shared_kill_once(self):
-        enlist(self.campaign, "wingman", 8101)
+        make_pilot("wingman", 8101)
         attribute_feed_killmail(
             make_feed_killmail(
                 804, victim_character_id=9999, attacker_ids=[8001, 8101]
@@ -179,7 +177,7 @@ class UnconfirmedCodeTests(TestCase):
             confirmed=False
         )
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 8101)
+        self.user, self.character = make_pilot("pilot", 8101)
         self.system = self.campaign.systems.first()
 
     def _payout(self, event_code, amount, notification_id):
@@ -263,7 +261,7 @@ class ConfirmOctoberCodesTests(TestCase):
             event_code__in=[359, 373, 516]
         ).update(confirmed=False)
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 8301)
+        self.user, self.character = make_pilot("pilot", 8301)
         self.system = self.campaign.systems.first()
         # Older than the two days the stats task rebuilds on its own.
         self.moment = timezone.now() - timedelta(days=3)
@@ -329,8 +327,8 @@ class LatePayoutTests(TestCase):
     def setUp(self):
         sites.seed_event_codes()
         self.campaign = make_campaign()
-        self.user_one, self.char_one = enlist(self.campaign, "one", 8201)
-        self.user_two, self.char_two = enlist(self.campaign, "two", 8202)
+        self.user_one, self.char_one = make_pilot("one", 8201)
+        self.user_two, self.char_two = make_pilot("two", 8202)
         self.system = self.campaign.systems.first()
         self.moment = timezone.now() - timedelta(minutes=30)
 
@@ -395,8 +393,8 @@ class AwardTests(TestCase):
 
     def setUp(self):
         self.campaign = make_campaign()
-        self.hunter, _ = enlist(self.campaign, "hunter", 8301)
-        self.plexer, _ = enlist(self.campaign, "plexer", 8302)
+        self.hunter, _ = make_pilot("hunter", 8301)
+        self.plexer, _ = make_pilot("plexer", 8302)
         self.week_start = campaign_day() - timedelta(
             days=(campaign_day().weekday() - 3) % 7
         )
@@ -439,7 +437,7 @@ class ZeroOutTests(TestCase):
 
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, _ = enlist(self.campaign, "quartermaster", 8501)
+        self.user, _ = make_pilot("quartermaster", 8501)
         self.today = campaign_day()
 
     def test_every_counter_this_function_writes_is_cleared(self):
@@ -481,7 +479,7 @@ class MaterialisationOrderTests(TestCase):
 
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, _ = enlist(self.campaign, "nightly", 8601)
+        self.user, _ = make_pilot("nightly", 8601)
         self.today = campaign_day()
         self.days = [
             self.today - timedelta(days=offset) for offset in (2, 1, 0)
@@ -534,3 +532,49 @@ class MaterialisationOrderTests(TestCase):
 
         stats.materialise_recent(self.campaign, days=3)
         self.assertEqual(first_pass, self._points())
+
+
+class RecountTests(TestCase):
+    """``recount_campaign``: the whole campaign, for everyone who counts."""
+
+    def setUp(self):
+        self.campaign = make_campaign()
+        self.old = timezone.now() - timedelta(days=5)
+        make_feed_killmail(
+            990,
+            victim_character_id=9999,
+            attacker_ids=[8701],
+            killmail_time=self.old,
+        )
+        self.user, _ = make_pilot("late", 8701)
+
+    def _kills(self):
+        return CampaignParticipantDay.objects.filter(
+            campaign=self.campaign, user=self.user
+        ).values_list("day", "kills")
+
+    def test_kills_from_the_first_days_are_counted_once(self):
+        for _ in range(2):
+            call_command("recount_campaign", "test-push", stdout=StringIO())
+        self.assertEqual(list(self._kills()), [(campaign_day(self.old), 1)])
+
+    def test_a_pilot_who_left_keeps_what_was_counted(self):
+        call_command("recount_campaign", "test-push", stdout=StringIO())
+        leave_alliance(self.user)
+        call_command("recount_campaign", "test-push", stdout=StringIO())
+        self.assertEqual(list(self._kills()), [(campaign_day(self.old), 1)])
+
+    def test_a_kill_stays_a_kill_when_the_victim_joins_us(self):
+        call_command("recount_campaign", "test-push", stdout=StringIO())
+        victim, _ = make_pilot("former_enemy", 9999)
+        call_command("recount_campaign", "test-push", stdout=StringIO())
+        self.assertEqual(list(self._kills()), [(campaign_day(self.old), 1)])
+        self.assertFalse(
+            CampaignParticipantDay.objects.filter(user=victim).exists()
+        )
+
+    def test_a_finished_campaign_is_left_alone(self):
+        self.campaign.status = CampaignStatus.COMPLETED
+        self.campaign.save()
+        with self.assertRaises(CommandError):
+            call_command("recount_campaign", "test-push", stdout=StringIO())

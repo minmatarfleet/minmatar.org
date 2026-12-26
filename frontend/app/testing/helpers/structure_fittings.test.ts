@@ -89,8 +89,8 @@ describe('structure fit edge cases', () => {
     it('keeps an offline service module in the rack', async () => {
         const fitting = await parse_eft_for_render(hub('Standup Market Hub I /OFFLINE'))
 
-        // Same as a ship's offline module: kept in its rack under the pasted name.
-        expect(fitting?.service_slots?.map(module => module?.name)).toEqual(['Standup Market Hub I /OFFLINE'])
+        // Same as a ship's offline module: kept in its rack and marked offline.
+        expect(fitting?.service_slots).toEqual([expect.objectContaining({ id: MARKET_HUB, name: 'Standup Market Hub I', offline: true })])
     })
 
     it('keeps a rack that is entirely empty', async () => {

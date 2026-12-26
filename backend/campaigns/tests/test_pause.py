@@ -19,7 +19,7 @@ from campaigns.services import plan
 from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import (
     auth_headers,
-    enlist,
+    make_pilot,
     grant,
     make_campaign,
     make_feed_killmail,
@@ -72,7 +72,7 @@ class PauseSettingsTestCase(TestCase):
 class PausedCampaignTestCase(TestCase):
     def setUp(self):
         self.campaign = make_campaign(status=CampaignStatus.PAUSED)
-        enlist(self.campaign, "pilot", 4001)
+        make_pilot("pilot", 4001)
 
     def test_kills_still_count(self):
         mail = make_feed_killmail(
@@ -93,7 +93,7 @@ class PausedOverlayTestCase(TestCase):
     def test_paused_rows_read_paused(self):
         cache.clear()
         campaign = make_campaign(status=CampaignStatus.PAUSED)
-        user, _ = enlist(campaign, "pilot", 4001)
+        user, _ = make_pilot("pilot", 4001)
         grant(user, "view_campaign")
         CampaignSystemSnapshot.objects.create(
             campaign_system=campaign.systems.first(),
@@ -132,7 +132,7 @@ class OverlayCampaignListTestCase(TestCase):
         make_campaign(
             slug="draft-one", short_code="DRF", status=CampaignStatus.DRAFT
         )
-        user, _ = enlist(live, "pilot", 4002)
+        user, _ = make_pilot("pilot", 4002)
         grant(user, "view_campaign")
         body = Client().get(f"{BASE}/overlay", **auth_headers(user)).json()
         self.assertEqual(body["campaign"]["slug"], live.slug)

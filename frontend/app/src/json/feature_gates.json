@@ -26,6 +26,10 @@
             "feature": "campaigns.view",
             "legacy": { "perms": ["campaigns.view_campaign"], "superuser": true }
         },
+        "campaigns.enlist": {
+            "feature": "campaigns.enlist",
+            "legacy": { "perms": ["campaigns.add_campaignenlistment"], "superuser": true }
+        },
         "campaigns.create": {
             "feature": "campaigns.create",
             "legacy": { "perms": ["campaigns.add_campaign"], "superuser": true }

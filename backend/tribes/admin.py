@@ -178,6 +178,7 @@ class TribeGroupAdmin(ChannelForSuperusers, admin.ModelAdmin):
         "chief_names",
         "required_token_type",
         "require_off_trial",
+        "invite_only",
         "roster_hidden",
         "allowed_affiliation_names",
         "is_active",
@@ -187,6 +188,7 @@ class TribeGroupAdmin(ChannelForSuperusers, admin.ModelAdmin):
         "tribe",
         "required_token_type",
         "require_off_trial",
+        "invite_only",
         "roster_hidden",
         "allowed_affiliations",
     )

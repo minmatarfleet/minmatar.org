@@ -92,6 +92,10 @@ const more = ships.length - SHIPS_SHOWN
         color: var(--highlight);
     }
 
+    .assets-bring__line:nth-child(2) {
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
     .assets-bring__ship,
     .assets-bring__who,
     .assets-bring__way {
@@ -147,10 +151,6 @@ const more = ships.length - SHIPS_SHOWN
 
         .assets-bring__line {
             padding-block: var(--space-xs);
-        }
-
-        .assets-bring__line:nth-child(2) {
-            border-block-start: 1px solid var(--border-color-hover);
         }
 
         .assets-bring__worth {

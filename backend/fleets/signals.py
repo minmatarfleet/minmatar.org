@@ -6,8 +6,13 @@ from django.dispatch import receiver
 
 from eveonline.helpers.characters.mining import mining_ledger_read
 from eveonline.models import EveCharacter
+from fleets.helpers import audience_rules
 from fleets.helpers.ally_fleets import on_schedule_without_audience
-from fleets.models import EveFleet, EveFleetShipVolunteer
+from fleets.models import (
+    EveFleet,
+    EveFleetAudience,
+    EveFleetShipVolunteer,
+)
 from fleets.tasks import queue_fleet_schedule_refresh
 
 logger = logging.getLogger(__name__)
@@ -231,3 +236,13 @@ def fleet_mining_ledger_read(sender, character, read_at, **kwargs):
             "Could not stamp mining read for character %s",
             character.character_id,
         )
+
+
+@receiver(
+    signals.post_save,
+    sender=EveFleetAudience,
+    dispatch_uid="fleets_audience_forwarding_rule",
+)
+def audience_forwarding_rule(sender, instance, raw=False, **kwargs):
+    if not raw:
+        audience_rules.sync_audience(instance)
