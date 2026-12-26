@@ -28,13 +28,9 @@ import ActivityWeeklyBars from '@components/blocks/tribe_activity/ActivityWeekly
 import ActivityDoctrineGrid from '@components/blocks/tribe_activity/ActivityDoctrineGrid.astro'
 import ActivityFixedTickets from '@components/blocks/tribe_activity/ActivityFixedTickets.astro'
 import ActivityLatestWork from '@components/blocks/tribe_activity/ActivityLatestWork.astro'
-import ActivityTrophyCase from '@components/blocks/tribe_activity/ActivityTrophyCase.astro'
 import ActivityBiggestCatches from '@components/blocks/tribe_activity/ActivityBiggestCatches.astro'
-import ActivityBlock from '@components/blocks/tribe_activity/ActivityBlock.astro'
-import ActivityComingSoon from '@components/blocks/tribe_activity/ActivityComingSoon.astro'
 
 const has_data = Boolean(showcase && !showcase.manual)
-const show_board = has_data || Boolean(activity.coming_soon)
 const totals = has_data ? showcase?.totals ?? {} : {}
 const highlights = has_data ? showcase?.highlights ?? {} : {}
 const metrics = activity.metrics(t, totals, highlights)
@@ -42,7 +38,7 @@ const all_time = has_data && activity.all_time
     ? activity.all_time(t, highlights)
     : null
 const contributor_spec = activity.contributors?.(t)
-const show_lower = Boolean(activity.block || contributor_spec || activity.coming_soon)
+const show_lower = Boolean(activity.block || contributor_spec)
 // Lists that name pilots or quote tickets only reach roster viewers.
 const private_block_hidden = (activity.block === 'fixed' && !highlights.fixed)
 ---
@@ -54,7 +50,7 @@ const private_block_hidden = (activity.block === 'fixed' && !highlights.fixed)
             {has_data && <small>{t(showcase_period_key(showcase?.period))}</small>}
         </Flexblock>
 
-        {!show_board ?
+        {!has_data ?
             !showcase ?
                 <p>{t('tribes.showcase.unavailable')}</p>
                 :
@@ -94,23 +90,18 @@ const private_block_hidden = (activity.block === 'fixed' && !highlights.fixed)
                                 {activity.block === 'doctrine_grid' && <ActivityDoctrineGrid />}
                                 {activity.block === 'fixed' && <ActivityFixedTickets fixed={highlights.fixed ?? []} />}
                                 {activity.block === 'latest_work' && <ActivityLatestWork work={highlights.latest_work ?? []} />}
-                                {activity.block === 'trophy_case' && <ActivityTrophyCase />}
                                 {activity.block === 'catches' && <ActivityBiggestCatches catches={highlights.catches ?? []} />}
                             </>}
                             {all_time && <ActivityAllTime all_time={all_time} />}
                         </Flexblock>
 
                         <div>
-                            {contributor_spec ?
+                            {contributor_spec &&
                                 <ActivityContributors
                                     spec={contributor_spec}
                                     contributors={showcase?.contributors ?? []}
                                     can_see_names={can_see_names}
                                 />
-                                : activity.coming_soon &&
-                                    <ActivityBlock title={t('tribes.showcase.contributors')} muted>
-                                        <ActivityComingSoon />
-                                    </ActivityBlock>
                             }
                         </div>
                     </FluidFixed>
