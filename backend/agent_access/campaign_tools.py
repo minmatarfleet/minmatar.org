@@ -28,7 +28,7 @@ from .arguments import choice_of, need, text
 from .models import AgentArea
 from .rules import RIGHT_AWAY, Action, ChangeTool, Plan, one_match
 from .site_calls import SiteRefused
-from .trial import adding, tried
+from .trial import adding
 from .wording import amount, one_line, said
 
 SLUG = text("The campaign's slug, from the list section of get_campaign.", 64)
