@@ -8,7 +8,7 @@ const { t, translatePath } = i18n(Astro.url)
  * the module swaps that make it fit now. Signed out it is every skill at V.
  */
 import type { FittingCheck } from '@dtypes/api.minmatar.org'
-import { fitting_resource, fitting_verdict } from '@helpers/fitting_details'
+import { fitting_resource, fitting_verdict, training_time } from '@helpers/fitting_details'
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { login_url } from '@helpers/http_responses'
 import { SKILL_LEVEL_ROMAN } from '@helpers/skill_plan'
@@ -39,9 +39,6 @@ const [cpu, power] = bars
 const pilot = check.characters.find((character) => character.character_id === check.character_id)
 const others = check.characters.filter((character) => character !== pilot)
 const check_url = (character_id:number) => `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id, character_id })}`
-
-const days = check.training_days < 1 ? t('fitting_view.under_a_day') : t('fitting_view.days').replace('{days}', String(Math.ceil(check.training_days)))
-const days_text = Math.ceil(check.training_days) === 1 && check.training_days >= 1 ? t('fitting_view.one_day') : days
 
 const swap_count = check.swaps.reduce((sum, swap) => sum + swap.count, 0)
 const amount = (value:number, unit:string) => value > 0 ? `−${Math.round(value * 10) / 10} ${unit}` : ''
@@ -83,7 +80,7 @@ const saved = (swap:FittingCheck['swaps'][number]) =>
 
     {check.missing_skills.length > 0 &&
         <details class="[ fitting-check__more fitting-check__skills ]">
-            <summary><span>{t('fitting_view.missing_skills')}</span><small>{days_text}</small></summary>
+            <summary><span>{t('fitting_view.missing_skills')}</span><small>{training_time(check.training_days, t)}</small></summary>
             <ul role="list">
                 {check.missing_skills.map((skill) =>
                     <li><span>{skill.name}</span><span>{skill.have > 0 ? `${SKILL_LEVEL_ROMAN[skill.have]} → ` : ''}{SKILL_LEVEL_ROMAN[skill.need]}</span></li>

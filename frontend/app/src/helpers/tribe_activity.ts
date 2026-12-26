@@ -16,6 +16,7 @@ export type TribeActivityMetric = {
     label: string
     value: string
     hint?: string
+    /** One number we can't measure yet, on a group we otherwise track. */
     coming_soon?: boolean
 }
 
@@ -26,7 +27,6 @@ export type TribeActivityBlock =
     | 'doctrine_grid'
     | 'fixed'
     | 'latest_work'
-    | 'trophy_case'
     | 'catches'
 
 export type TribeActivityAllTime = {
@@ -54,8 +54,6 @@ export type TribeActivitySpec = {
         highlights: TribeShowcaseHighlights,
     ) => TribeActivityAllTime | null
     contributors?: (t: Translate) => TribeActivityContributors
-    /** Nothing stored to measure yet: render the coming-soon layout. */
-    coming_soon?: boolean
 }
 
 function total_number(totals: Totals, key: string): number {
@@ -120,6 +118,10 @@ function all_time_number(
     return Number(highlights.all_time?.[key] ?? 0)
 }
 
+/**
+ * Groups whose activity we track. A group missing here has no Activity tab:
+ * add it once there is something stored to measure.
+ */
 export const TRIBE_ACTIVITY_BY_CODE: Record<string, TribeActivitySpec> = {
     'supply.mining': {
         metrics: (t, totals) => [
@@ -376,91 +378,6 @@ export const TRIBE_ACTIVITY_BY_CODE: Record<string, TribeActivitySpec> = {
                 [values.videos, 'tribes.activity.thinkspeak.contributor_videos'],
             ]),
         }),
-    },
-    'pulse.tournaments': {
-        coming_soon: true,
-        metrics: (t) => [
-            soon(
-                t('tribes.activity.tournaments.matches'),
-                t('tribes.activity.tournaments.matches_hint'),
-            ),
-            soon(
-                t('tribes.activity.tournaments.record'),
-                t('tribes.activity.tournaments.record_hint'),
-            ),
-            soon(
-                t('tribes.activity.tournaments.best_finish'),
-                t('tribes.activity.tournaments.best_finish_hint'),
-            ),
-            soon(
-                t('tribes.activity.tournaments.pilots'),
-                t('tribes.activity.tournaments.pilots_hint'),
-            ),
-        ],
-        block: 'trophy_case',
-    },
-    'intel.scouts': {
-        coming_soon: true,
-        metrics: (t) => [
-            soon(
-                t('tribes.activity.recon.tasks'),
-                t('tribes.activity.recon.tasks_hint'),
-            ),
-            soon(
-                t('tribes.activity.recon.reports'),
-                t('tribes.activity.recon.reports_hint'),
-            ),
-            soon(
-                t('tribes.activity.recon.capitals'),
-                t('tribes.activity.recon.capitals_hint'),
-            ),
-            soon(
-                t('tribes.activity.recon.scouts'),
-                t('tribes.activity.recon.scouts_hint'),
-            ),
-        ],
-    },
-    'support.diplomacy': {
-        coming_soon: true,
-        metrics: (t) => [
-            soon(
-                t('tribes.activity.diplomacy.relations'),
-                t('tribes.activity.diplomacy.relations_hint'),
-            ),
-            soon(
-                t('tribes.activity.diplomacy.allies'),
-                t('tribes.activity.diplomacy.allies_hint'),
-            ),
-            soon(
-                t('tribes.activity.diplomacy.agreements'),
-                t('tribes.activity.diplomacy.agreements_hint'),
-            ),
-            soon(
-                t('tribes.activity.diplomacy.diplomats'),
-                t('tribes.activity.diplomacy.diplomats_hint'),
-            ),
-        ],
-    },
-    'support.structures': {
-        coming_soon: true,
-        metrics: (t) => [
-            soon(
-                t('tribes.activity.structures.held'),
-                t('tribes.activity.structures.held_hint'),
-            ),
-            soon(
-                t('tribes.activity.structures.timers'),
-                t('tribes.activity.structures.timers_hint'),
-            ),
-            soon(
-                t('tribes.activity.structures.fuel'),
-                t('tribes.activity.structures.fuel_hint'),
-            ),
-            soon(
-                t('tribes.activity.structures.lost'),
-                t('tribes.activity.structures.lost_hint'),
-            ),
-        ],
     },
     'pulse.fishermen': {
         metrics: (t, totals, highlights) => [

@@ -1,5 +1,6 @@
 import type { FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
+import type { useTranslations } from '@i18n/utils'
 import { strip_markdown } from '@helpers/string'
 import { get_fitting_check, get_fitting_pilots, get_fitting_skill_plan, get_fitting_supply } from '@helpers/api.minmatar.org/ships'
 
@@ -21,7 +22,7 @@ export async function load_fitting_details(fitting_id:number, token:ApiToken):Pr
         get_fitting_check(fitting_id, token, undefined, signal()),
         get_fitting_supply(fitting_id, token, signal()),
         token ? get_fitting_pilots(fitting_id, token, signal()) : null,
-        get_fitting_skill_plan(fitting_id),
+        get_fitting_skill_plan(fitting_id, token, undefined, signal()),
     ])
     const value = <T>(result:PromiseSettledResult<T>) => result.status === 'fulfilled' ? result.value : null
     return {
@@ -52,6 +53,13 @@ export function fitting_verdict(check:FittingCheck):'fits' | 'over' | 'skills' {
     if (check.fits) return 'fits'
     const over = fitting_resource(check.cpu_used, check.cpu_output).over + fitting_resource(check.power_used, check.power_output).over
     return !check.can_use && over === 0 ? 'skills' : 'over'
+}
+
+/** Training time in whole days, rounded up. */
+export function training_time(days:number, t:ReturnType<typeof useTranslations>):string {
+    if (days < 1) return t('fitting_view.under_a_day')
+    const whole = Math.ceil(days)
+    return whole === 1 ? t('fitting_view.one_day') : t('fitting_view.days').replace('{days}', String(whole))
 }
 
 const LEAD_LENGTH = 180

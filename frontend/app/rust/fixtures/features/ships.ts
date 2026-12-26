@@ -1,6 +1,6 @@
 // Fixtures for the Features/Ships stories: fittings, doctrines, skillsets, the Training tab and SRP killmail analysis.
 // Ship and module ids and names come from rust/fixtures/sde.json; pilots and corps from rust/stories/_controls.ts.
-import type { FittingCheck, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
+import type { FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
 import type {
     CargoItem,
     Damage,
@@ -830,6 +830,7 @@ const plan_skill = (skill_id: number, name: string, level: number, group: SkillP
 /** Minimum for an Exequror Navy Issue tackle fit: fly it, fit it, Magic 14 and support. */
 export const skill_plan_minimum: SkillPlanTierData = {
     days: 41.6,
+    sp: 2_246_400,
     skills: [
         plan_skill(3327, 'Spaceship Command', 3, 'fly'),
         plan_skill(3332, 'Gallente Cruiser', 3, 'fly'),
@@ -848,6 +849,7 @@ export const skill_plan_minimum: SkillPlanTierData = {
 /** The further levels worth training after Minimum. */
 export const skill_plan_optimal: SkillPlanTierData = {
     days: 96.2,
+    sp: 5_194_800,
     skills: [
         plan_skill(3332, 'Gallente Cruiser', 5, 'fly'),
         plan_skill(3423, 'Capacitor Emission Systems', 5, 'fit'),
@@ -858,7 +860,20 @@ export const skill_plan_optimal: SkillPlanTierData = {
 }
 
 /** Optimal adds nothing: Minimum already covers every level worth training. */
-export const skill_plan_empty: SkillPlanTierData = { days: 0, skills: [], eve_text: '' }
+export const skill_plan_empty: SkillPlanTierData = { days: 0, sp: 0, skills: [], eve_text: '' }
+
+export const fit_plan_signed_out: FittingSkillPlan = {
+    fitting_id: 1, fitting_name: '[FL33T] Exequror Navy Issue', ship_id: 29344, fleet_role: null, core_skillset: 'Magic 14',
+    minimum: skill_plan_minimum, optimal: skill_plan_optimal, pilot: null,
+}
+/** Bear has one skill of Minimum left, and all of Optimal. */
+export const fit_plan_pilot: FittingSkillPlan = {
+    ...fit_plan_signed_out,
+    pilot: {
+        character_id: 634915984, name: 'Bear', optimal: skill_plan_optimal,
+        minimum: { days: 3.9, sp: 210_745, skills: [plan_skill(3426, 'CPU Management', 5, 'core_skillset')], eve_text: 'CPU Management V' },
+    },
+}
 
 // The opened fit: short of CPU with this character, two swaps away from fitting.
 export const fit_check_over: FittingCheck = {

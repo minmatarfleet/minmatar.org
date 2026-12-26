@@ -51,8 +51,8 @@ hull in each role; the same hull can have a different fit in another role. A hul
 doctrine fit (primary first), and a hull with neither shows no buttons (`role_fits` in
 `frontend/app/src/helpers/fleet_role_ships.ts`).
 
-**View skill plan** reads `GET /api/fittings/{id}/skill-plan` (`backend/capabilities/skill_plan.py`), two tabs from a
-new character:
+**View skill plan** reads `GET /api/fittings/{id}/skill-plan` (`backend/capabilities/skill_plan.py`), two tabs, in
+skill points from no skills, and signed in what the pilot has left to train:
 
 - **Minimum**: the skills to sit in the hull ("Fly it") and fit every module ("Fit it"), the support skills the
   capability engine counts as core, and the alliance core skillset (the `EveSkillset` named "Magic 14").
