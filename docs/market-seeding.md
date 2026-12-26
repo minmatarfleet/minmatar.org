@@ -44,8 +44,10 @@ Each tracked fit or item has a `quantity` (`EveMarketContractExpectation`, `EveM
 while fewer are on contract, an item is to bring while fewer units are listed, whatever its sales, and the row says "12 of
 45 in stock". A contract named after a fit (its name or an alias) counts whatever is in it; when under 80% of the fit's hull
 and modules are inside, the fit's row warns "13 differ from the fit: 57% to 72% match". Only a contract whose name is no
-fit's goes by its contents, and it needs that 80%. Items asked for that no fit uses are listed too. The suggested amount stays a day of sales. Readiness and
-market health still only check that there is at least one.
+fit's goes by its contents, and it needs that 80%. Sales go by name too: the hourly read
+gives sold contracts the fit their title names (`name_finished_contracts`), so an alias added later counts past sales.
+Items asked for that no fit uses are listed too. The suggested amount stays a day of sales. Readiness and market health
+still only check that there is at least one.
 
 ## The numbers (`advice.py`)
 

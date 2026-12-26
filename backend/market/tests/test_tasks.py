@@ -19,7 +19,10 @@ from market.helpers import (
     update_completed_contracts,
     update_expired_contracts,
 )
-from market.helpers.contracts import fitting_cache
+from market.helpers.contracts import (
+    fitting_cache,
+    name_finished_contracts,
+)
 from market.models import EveMarketContract, EveMarketContractError
 from market.tasks import (
     fetch_eve_market_contracts,
@@ -168,8 +171,13 @@ class MarketTaskTestCase(TestCase):
             ],
         )
 
+        sold = self._sold(10000009, fitting.name)
+
         fetch_eve_market_contracts()
 
+        sold.refresh_from_db()
+        self.assertEqual(sold.fitting_id, fitting.id)
+        sold.delete()
         contracts = {c.id: c for c in EveMarketContract.objects.all()}
         self.assertEqual({10000001, 10000002}, set(contracts))
         self.assertEqual(fitting.id, contracts[10000001].fitting_id)
@@ -229,6 +237,65 @@ class MarketTaskTestCase(TestCase):
             EveFitting.objects.get(name="[FL33T] Active Apostle"),
             get_fitting_for_contract("Active Apostle"),
         )
+
+    def _sold(self, number, title, **fields):
+        return EveMarketContract.objects.create(
+            id=number,
+            title=title,
+            price=1,
+            issuer_external_id=1,
+            is_public=False,
+            **{"status": "finished", **fields},
+        )
+
+    def _fit(self, name, **fields):
+        return EveFitting.objects.create(
+            name=name,
+            eft_format=f"[Maelstrom, {name}]",
+            ship_id=24694,
+            **fields,
+        )
+
+    def test_a_name_added_after_the_sale_counts_past_sales(self):
+        arty = self._fit("[FL33T] Arty Maelstrom")
+        other = self._fit("[FL33T] Torpedo Typhoon")
+        by_alias = self._sold(1, "[FL33T] Maelstrom")
+        by_old_tag = self._sold(2, "[FLEET] Maelstrom")
+        by_name = self._sold(3, other.name)
+        self.assertEqual(name_finished_contracts(), 1)
+
+        EveFitting.objects.filter(pk=arty.pk).update(
+            aliases="[FL33T] Maelstrom"
+        )
+        self.assertEqual(name_finished_contracts(), 2)
+        self.assertEqual(name_finished_contracts(), 0)
+        for contract, fitting in (
+            (by_alias, arty),
+            (by_old_tag, arty),
+            (by_name, other),
+        ):
+            contract.refresh_from_db()
+            self.assertEqual(contract.fitting_id, fitting.pk)
+
+    def test_past_sales_a_name_does_not_settle_stay_as_they_are(self):
+        arty = self._fit("[FL33T] Arty Maelstrom", aliases="[FL33T] Mael")
+        self._fit("[NVY] Arty Maelstrom")
+        gone = self._fit("[FL33T] Old Maelstrom")
+        EveFitting.objects.filter(pk=gone.pk).update(deleted=timezone.now())
+        for number, title in enumerate(
+            # Blank, no fit's, two fits' without the tag, a deleted fit's.
+            ("", "srp", "Arty Maelstrom", gone.name)
+        ):
+            self._sold(number, title)
+        self._sold(10, "[FL33T] Mael", status="expired")
+        matched = self._sold(11, "[FL33T] Mael", fitting=gone)
+
+        self.assertEqual(name_finished_contracts(), 0)
+        self.assertFalse(
+            EveMarketContract.objects.filter(fitting=arty).exists()
+        )
+        matched.refresh_from_db()
+        self.assertEqual(matched.fitting_id, gone.pk)
 
     def test_update_completed_contracts(self):
         cutoff = timezone.now()
