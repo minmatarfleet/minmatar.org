@@ -144,21 +144,15 @@ const list_item = (over: Partial<CampaignListItem> & Pick<CampaignListItem, 'id'
     structures_remaining: 0,
     structures_destroyed: 0,
     next_timer_at: null,
-    enlisted: 412,
+    pilots: 412,
     kills: 1904,
     isk_destroyed: 128_400_000_000,
-    is_enlisted: false,
     ...over,
 })
 
 export const active_faction_warfare = list_item({
     id: 1, slug: 'amamake-defense', name: 'Amamake Defense',
     parties: [amarr_empire, ...allied_parties.slice(0, 1)],
-})
-export const active_enlisted = list_item({
-    id: 2, slug: 'auga-offensive', name: 'Auga Offensive', short_code: 'AUG',
-    tagline: 'Flip Auga before downtime and hold it through the weekend.',
-    is_enlisted: true,
 })
 export const active_strategic = list_item({
     id: 3, slug: 'snuffed-out-sovereignty', name: 'Operation Hostile Takeover', short_code: 'OHT',
@@ -173,26 +167,26 @@ export const upcoming_campaign = list_item({
     status: 'scheduled',
     tagline: 'Opens when the next warzone tick lands.',
     start_at: iso(5.5 * DAY), end_at: iso(33 * DAY),
-    enlisted: 0, kills: 0, isk_destroyed: 0,
+    pilots: 0, kills: 0, isk_destroyed: 0,
 })
 /** An undisclosed campaign as a member gets it: a start time and nothing else. */
 export const undisclosed_campaign = list_item({
     id: 0, slug: 'a1b2c3d4e5f6', name: 'Upcoming Campaign', short_code: '',
     undisclosed: true, kind: '', status: 'scheduled', tagline: '',
     start_at: iso(7 * DAY), end_at: iso(7 * DAY),
-    systems: [], parties: [], enlisted: 0, kills: 0, isk_destroyed: 0,
+    systems: [], parties: [], pilots: 0, kills: 0, isk_destroyed: 0,
 })
 export const launching_campaign = list_item({
     id: 5, slug: 'vard-pickets', name: 'Vard Pickets', short_code: 'VAR',
     status: 'draft',
     start_at: iso(-HOUR), end_at: iso(14 * DAY),
-    enlisted: 0, kills: 0, isk_destroyed: 0,
+    pilots: 0, kills: 0, isk_destroyed: 0,
 })
 export const completed_campaign = list_item({
     id: 6, slug: 'amamake-defense-october', name: 'Amamake Defense (October)', short_code: 'AMA',
     status: 'completed',
     start_at: iso(-60 * DAY), end_at: iso(-30 * DAY),
-    kills: 6120, isk_destroyed: 512_000_000_000, is_enlisted: true,
+    kills: 6120, isk_destroyed: 512_000_000_000,
 })
 export const long_name_campaign = list_item({
     id: 7, slug: 'long-named-campaign',
@@ -209,11 +203,11 @@ export const bare_campaign = list_item({
 })
 
 // ---------------------------------------------------------------------------
-// Campaign detail (CampaignEnlistBar)
+// Campaign detail
 // ---------------------------------------------------------------------------
 
 export const campaign_totals: CampaignTotals = {
-    enlisted: 412, kills: 1904, losses: 633, isk_destroyed: 128_400_000_000, isk_lost: 41_200_000_000,
+    pilots: 412, kills: 1904, losses: 633, isk_destroyed: 128_400_000_000, isk_lost: 41_200_000_000,
     complexes: 288, advantage_sites: 74, advantage_generated: 5120, structure_kills: 12, capital_kills: 2,
     structures_destroyed: 3, structures_remaining: 7, active_today: 96,
 }
@@ -229,7 +223,6 @@ export const campaign_detail = (over: Partial<CampaignDetail> = {}): CampaignDet
     systems: campaign_systems, areas: [], parties: [amarr_empire, minmatar_republic],
     structures: [], fittings: [],
     totals: campaign_totals,
-    is_enlisted: false, characters_included: 0, characters_tracked: 0,
     standing_fleet_up: false, standing_fleet_members: 0, standing_fleet_boss: null,
     // The faction_warfare preset (backend campaigns.models.FEATURE_PRESETS).
     features: {
@@ -298,10 +291,10 @@ export const corporation_rows: CampaignCorporationLeaderboardRow[] = [
 ]
 
 export const corporation_roster: CampaignRosterCorporation[] = [
-    { corporation_id: 98726134, corporation_name: 'Rattini Tribe', pilots: 63, active_pilots: 51, characters_included: 118, kills: 612, losses: 188, isk_destroyed: 41_300_000_000, complexes: 96, advantage_sites: 24, fleets_attended: 301, last_active_day: iso(-HOUR).slice(0, 10) },
-    { corporation_id: 98700004, corporation_name: 'Republic Fleet Auxiliary', pilots: 41, active_pilots: 29, characters_included: 74, kills: 388, losses: 121, isk_destroyed: 27_800_000_000, complexes: 71, advantage_sites: 18, fleets_attended: 214, last_active_day: iso(-DAY).slice(0, 10) },
-    { corporation_id: 98700020, corporation_name: 'Tribal Liberation Front Veterans', pilots: 28, active_pilots: 6, characters_included: 33, kills: 140, losses: 71, isk_destroyed: 9_100_000_000, complexes: 22, advantage_sites: 3, fleets_attended: 88, last_active_day: iso(-6 * DAY).slice(0, 10) },
-    { corporation_id: null, corporation_name: '', pilots: 2, active_pilots: 0, characters_included: 2, kills: 0, losses: 0, isk_destroyed: 0, complexes: 0, advantage_sites: 0, fleets_attended: 0, last_active_day: null },
+    { corporation_id: 98726134, corporation_name: 'Rattini Tribe', pilots: 63, active_pilots: 51, kills: 612, losses: 188, isk_destroyed: 41_300_000_000, complexes: 96, advantage_sites: 24, fleets_attended: 301, last_active_day: iso(-HOUR).slice(0, 10) },
+    { corporation_id: 98700004, corporation_name: 'Republic Fleet Auxiliary', pilots: 41, active_pilots: 29, kills: 388, losses: 121, isk_destroyed: 27_800_000_000, complexes: 71, advantage_sites: 18, fleets_attended: 214, last_active_day: iso(-DAY).slice(0, 10) },
+    { corporation_id: 98700020, corporation_name: 'Tribal Liberation Front Veterans', pilots: 28, active_pilots: 6, kills: 140, losses: 71, isk_destroyed: 9_100_000_000, complexes: 22, advantage_sites: 3, fleets_attended: 88, last_active_day: iso(-6 * DAY).slice(0, 10) },
+    { corporation_id: null, corporation_name: '', pilots: 2, active_pilots: 0, kills: 0, losses: 0, isk_destroyed: 0, complexes: 0, advantage_sites: 0, fleets_attended: 0, last_active_day: null },
 ]
 
 // ---------------------------------------------------------------------------
@@ -451,7 +444,7 @@ export const system_cards: Record<string, SystemCardInfo> = {
 // ---------------------------------------------------------------------------
 
 export const stat_bar_stats: CampaignStat[] = [
-    { label: 'Pilots', value: '412', title: 'Enlisted pilots' },
+    { label: 'Pilots', value: '412', title: 'Pilots who took part' },
     { label: 'Kills', value: '1,904' },
     { label: 'Losses', value: '633' },
     { label: 'ISK destroyed', value: '128.4b', title: '128,400,000,000 ISK' },

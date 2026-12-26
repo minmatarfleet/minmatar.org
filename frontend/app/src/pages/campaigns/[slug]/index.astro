@@ -1,5 +1,4 @@
 ---
-import { CAMPAIGN_INCLUDE_COOKIE, include_was_chosen } from '@helpers/campaign_include'
 import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
@@ -19,7 +18,6 @@ import type {
     CampaignKillmail,
     CampaignSite,
     CampaignRoster,
-    CampaignReadiness,
 } from '@dtypes/api.minmatar.org'
 import {
     get_campaign,
@@ -30,8 +28,6 @@ import {
     get_campaign_killmails,
     get_campaign_sites,
     get_campaign_roster,
-    get_campaign_readiness,
-    include_campaign_character,
 } from '@helpers/api.minmatar.org/campaigns'
 import { ACTIVITY_PAGE_SIZE, paginate } from '@helpers/fetching/campaigns'
 
@@ -49,7 +45,6 @@ import Countdown from '@components/blocks/Countdown.astro'
 import ContentViewer from '@components/blocks/ContentViewer.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import CampaignDetailBody from '@components/blocks/CampaignDetail.astro'
-import CampaignEnlistBar from '@components/blocks/CampaignEnlistBar.astro'
 import Tag from '@components/blocks/Tag.astro'
 import CampaignComingSoon from '@components/blocks/CampaignComingSoon.astro'
 
@@ -60,29 +55,6 @@ const gates = await get_gates(Astro)
 const can_view_campaigns = can(gates, 'campaigns.view')
 
 const slug = Astro.params.slug as string
-
-const token_error = Astro.url.searchParams.get('error')
-const token_error_message = token_error === 'wrong_character' || token_error === 'wrong_discord_account'
-    ? t(token_error)
-    : false
-
-// The You tab sends a character through the ESI sign-in and comes back here
-// with its id; including it now finishes the "Add to campaign" click.
-const include_id = parseInt(Astro.url.searchParams.get('include') ?? '')
-if (user && Number.isFinite(include_id) && include_id > 0) {
-    // Only a click on "Add to campaign" leaves the cookie; a bare link changes nothing.
-    const include_chosen = include_was_chosen(Astro.cookies.get(CAMPAIGN_INCLUDE_COOKIE)?.value, include_id)
-    Astro.cookies.delete(CAMPAIGN_INCLUDE_COOKIE, { path: '/' })
-    if (include_chosen) {
-        try {
-            await include_campaign_character(slug, auth_token as string, include_id)
-        } catch (error) {
-            console.log(`Could not include character ${include_id}: ${error.message}`)
-        }
-    }
-    const error_query = token_error ? `?error=${encodeURIComponent(token_error)}` : ''
-    return Astro.redirect(`${translatePath(`/campaigns/${slug}/`)}${error_query}#you`)
-}
 
 let campaign:CampaignDetail | null = null
 let fetch_campaign_error:Error | false = false
@@ -122,7 +94,6 @@ let corporation_board:CampaignCorporationLeaderboardRow[] = []
 let killmails:{ rows:CampaignKillmail[]; has_more:boolean } = { rows: [], has_more: false }
 let sites:{ rows:CampaignSite[]; has_more:boolean } = { rows: [], has_more: false }
 let roster:CampaignRoster | null = null
-let readiness:CampaignReadiness | null = null
 
 /** Sub-resources answer 403 without `campaigns.view`; each section degrades on its own. */
 if (campaign && !is_redacted) {
@@ -133,7 +104,6 @@ if (campaign && !is_redacted) {
         get_campaign_killmails(slug, auth_token as string, '', ACTIVITY_PAGE_SIZE + 1),
         get_campaign_sites(slug, auth_token as string, ACTIVITY_PAGE_SIZE + 1),
         get_campaign_roster(slug, auth_token as string),
-        get_campaign_readiness(auth_token as string),
         get_campaign_corporation_leaderboard(slug, auth_token as string, 'kills', 'week'),
     ])
 
@@ -143,12 +113,8 @@ if (campaign && !is_redacted) {
     killmails = paginate(results[3].status === 'fulfilled' ? results[3].value : [])
     sites = paginate(results[4].status === 'fulfilled' ? results[4].value : [])
     roster = results[5].status === 'fulfilled' ? results[5].value : null
-    readiness = results[6].status === 'fulfilled' ? results[6].value : null
-    corporation_board = results[7].status === 'fulfilled' ? results[7].value : []
+    corporation_board = results[6].status === 'fulfilled' ? results[6].value : []
 }
-
-/** Enlisting only makes sense while the campaign can still be joined; allies and coordinators from outside the alliance cannot enlist, and a role holder in the alliance enlists only once the campaign is disclosed. Strategic campaigns have no enlistment. */
-const show_enlist_bar = campaign !== null && campaign.kind !== 'strategic' && can_view_campaigns && !(is_coordinator && campaign.undisclosed) && !campaign.viewer_ally && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
 
 const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_component?slug=${slug}`)
 
@@ -256,8 +222,6 @@ const breadcrumbs = [
                 killmails={killmails}
                 sites={sites}
                 roster={roster}
-                readiness={readiness}
-                token_error={token_error_message}
                 can_manage={can_manage_campaign}
                 before_start={before_start}
                 can_view_campaigns={can_view_campaigns}
@@ -266,10 +230,6 @@ const breadcrumbs = [
     </PageWide>
 
     <ContentViewer />
-
-    {show_enlist_bar && campaign && user &&
-        <CampaignEnlistBar campaign={campaign} leaderboard={leaderboard} user_id={user.user_id} />
-    }
 
 </Viewport>
 

@@ -654,12 +654,6 @@
       "changes": true,
       "gate": "group_chief"
     },
-    "join_campaign": {
-      "admin": false,
-      "area": "campaigns",
-      "changes": true,
-      "gate": "campaign_joiner"
-    },
     "leave_or_remove_member": {
       "admin": false,
       "area": "tribes",
@@ -964,7 +958,7 @@
       "admin": false,
       "area": "campaigns",
       "changes": true,
-      "gate": "campaign_joiner"
+      "gate": "campaign_pilot"
     },
     "report_structure": {
       "admin": false,

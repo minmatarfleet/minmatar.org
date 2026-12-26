@@ -144,14 +144,13 @@ class CampaignListItem(Schema):
     structures_remaining: int = 0
     structures_destroyed: int = 0
     next_timer_at: datetime | None = None
-    enlisted: int = 0
+    pilots: int = 0
     kills: int = 0
     isk_destroyed: int = 0
-    is_enlisted: bool = False
 
 
 class CampaignTotals(Schema):
-    enlisted: int = 0
+    pilots: int = 0
     kills: int = 0
     losses: int = 0
     isk_destroyed: int = 0
@@ -240,9 +239,6 @@ class CampaignDetail(Schema):
     structures: list[CampaignStructureOut] = []
     fittings: list[CampaignFittingOut] = []
     totals: CampaignTotals
-    is_enlisted: bool = False
-    characters_included: int = 0
-    characters_tracked: int = 0
     standing_fleet_up: bool = False
     standing_fleet_members: int = 0
     standing_fleet_boss: str | None = None
@@ -713,8 +709,6 @@ class RosterRow(Schema):
     corporation_name: str = ""
     timezone: TimezoneTag = Field(default_factory=TimezoneTag)
     last_active_day: date | None = None
-    characters_included: int = 0
-    characters_tracked: int = 0
     kills: int = 0
     losses: int = 0
     isk_destroyed: int = 0
@@ -728,7 +722,6 @@ class RosterCorporation(Schema):
     corporation_name: str = ""
     pilots: int = 0
     active_pilots: int = 0
-    characters_included: int = 0
     kills: int = 0
     losses: int = 0
     isk_destroyed: int = 0
@@ -749,44 +742,6 @@ class Roster(Schema):
     corporations: list[RosterCorporation] = []
     coverage: list[dict] = []
     by_timezone: list[RosterTimezoneCount] = []
-
-
-class CharacterReadiness(Schema):
-    character_id: int
-    character_name: str
-    corporation_id: int | None = None
-    # Empty when the corporation isn't in our database yet.
-    corporation_name: str = ""
-    is_primary: bool = False
-    token_type: str = ""
-    counts_for: str = ""
-    state: str = "missing"
-    included: bool = True
-    action_url: str = ""
-    # Same test as the account page's "Needs refresh": scopes a new login
-    # would add, whether or not campaigns need them. Empty when up to date.
-    refresh_labels: list[str] = []
-    refresh_url: str = ""
-
-
-class ReadinessOut(Schema):
-    characters: list[CharacterReadiness] = []
-    tracked: int = 0
-    total: int = 0
-
-
-class EnlistRequest(Schema):
-    # The notify_* flags this used to accept are ignored: no campaign
-    # notification reads them yet. Stored values stay on the enlistment.
-    source: Literal["fleet_prompt", "gang_ping", "web", "admin"] = "web"
-    digest_hour: int = Field(default=18, ge=0, le=23)
-
-
-class EnlistResponse(Schema):
-    enlisted: bool
-    characters_included: int = 0
-    characters_missing_scopes: list[str] = []
-    token_chain_url: str = ""
 
 
 class AdvantageRequest(Schema):
@@ -1239,7 +1194,8 @@ class CampaignSideAllianceOut(Schema):
 
 class CampaignWarOut(Schema):
     """The war's totals by side, counted from the killfeed and battle
-    reports: every kill in the campaign's scope, enlisted pilot or not."""
+    reports: every kill in the campaign's scope, one of our pilots on it or not.
+    """
 
     isk_destroyed: int = 0
     isk_lost: int = 0

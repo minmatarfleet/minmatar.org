@@ -4,7 +4,12 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase
 
 from campaigns.models import CampaignRole, CampaignRoleKind, CampaignRoleMember
-from campaigns.tests.helpers import auth_headers, enlist, grant, make_campaign
+from campaigns.tests.helpers import (
+    auth_headers,
+    make_pilot,
+    grant,
+    make_campaign,
+)
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncPilotFeaturesCommand,
@@ -236,8 +241,8 @@ class CampaignPeopleTestCase(TestCase):
         self.assertFalse(member)
         self.assertEqual(groups, {"diplomat": ["Smooth Talker"]})
 
-    def test_enlisted_pilots_see_coordinators_and_fcs(self):
-        pilot, _ = enlist(self.campaign, "pilot", 9_100_001)
+    def test_alliance_pilots_see_coordinators_and_fcs(self):
+        pilot, _ = make_pilot("pilot", 9_100_001)
         grant(pilot, "view_campaign")
         member, groups = self._kinds(pilot)
         self.assertTrue(member)

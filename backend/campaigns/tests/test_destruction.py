@@ -18,7 +18,7 @@ from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.services.kill_scope import monitor_kill_scope
 from campaigns.tests.helpers import (
     auth_headers,
-    enlist,
+    make_pilot,
     grant,
     make_campaign,
     make_feed_killmail,
@@ -46,7 +46,7 @@ class KillScopeTestCase(TestCase):
             constellation_id=20000001,
             name="Example Constellation",
         )
-        enlist(self.campaign, "pilot", 3001)
+        make_pilot("pilot", 3001)
 
     def _kill(self, killmail_id, solar_system_id):
         return attribute_feed_killmail(

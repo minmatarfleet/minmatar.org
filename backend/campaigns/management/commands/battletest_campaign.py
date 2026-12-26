@@ -16,7 +16,6 @@ from django.db.models import Count, Q, Sum
 
 from campaigns.models import (
     Campaign,
-    CampaignEnlistmentCharacter,
     CampaignKillmail,
     CampaignKillmailParticipant,
     CampaignParticipantDay,
@@ -58,7 +57,6 @@ class Command(BaseCommand):
             failures += self._check_outcomes(campaign)
             failures += self._check_scoring_gate(campaign)
             failures += self._check_attribution(campaign)
-            failures += self._check_inclusion(campaign)
 
         self.stdout.write("")
         if failures:
@@ -170,7 +168,7 @@ class Command(BaseCommand):
         ).count()
         if orphan:
             failures.append(
-                f"{campaign.slug}: {orphan} enlisted participants with no user"
+                f"{campaign.slug}: {orphan} participants with no user"
             )
 
         pods = CampaignParticipantDay.objects.filter(campaign=campaign)
@@ -239,24 +237,6 @@ class Command(BaseCommand):
         if not failures:
             self._ok("every mail is in a campaign system and window")
         return failures
-
-    def _check_inclusion(self, campaign) -> list[str]:
-        """A character counts for at most one pilot at any moment."""
-        overlapping = (
-            CampaignEnlistmentCharacter.objects.filter(
-                enlistment__campaign=campaign, included_until__isnull=True
-            )
-            .values("character_id")
-            .annotate(n=Count("id"))
-            .filter(n__gt=1)
-        )
-        if overlapping:
-            return [
-                f"{campaign.slug}: {len(overlapping)} characters with more "
-                "than one open inclusion period"
-            ]
-        self._ok("no character is included twice at once")
-        return []
 
     def _check_recompute_is_stable(self, campaign) -> list[str]:
         """Recomputing must be a no-op. Anything else means drift."""

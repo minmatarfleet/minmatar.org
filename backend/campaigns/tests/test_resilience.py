@@ -5,6 +5,7 @@ arrive with fields missing, and the cache goes away. None of that may take
 a campaign's numbers with it.
 """
 
+from datetime import timedelta
 from unittest import mock
 
 import requests
@@ -22,13 +23,15 @@ from campaigns.tasks import (
 )
 from campaigns.tests.helpers import (
     KAMELA,
-    enlist,
+    make_pilot,
     make_campaign,
     make_feed_killmail,
 )
+from eveonline.helpers.killmail_text import dump_killmail_list
 from eveonline.models import (
     EveCharacter,
     EveCharacterFwLpPayout,
+    EveCharacterKillmail,
     EveCharacterNotification,
 )
 from feed.helpers.monitored_systems import invalidate_monitored_systems_cache
@@ -40,7 +43,7 @@ class PayoutParsingTests(TestCase):
 
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 9001)
+        self.user, self.character = make_pilot("pilot", 9001)
 
     def _store(self, text, notification_id=1, timestamp=None):
         return sites.store_payout(
@@ -108,7 +111,7 @@ class MalformedKillmailTests(TestCase):
 
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, _ = enlist(self.campaign, "pilot", 9101)
+        self.user, _ = make_pilot("pilot", 9101)
 
     def _raw(self, killmail_id, raw, zkb=None):
         return FeedKillmail.objects.create(
@@ -182,7 +185,7 @@ class PayoutProcessingTests(TestCase):
     def setUp(self):
         cache.clear()
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 9201)
+        self.user, self.character = make_pilot("pilot", 9201)
 
     def _stored(self, character, notification_id, kind, text=""):
         return EveCharacterNotification.objects.create(
@@ -240,68 +243,66 @@ class SnapshotFailureTests(TestCase):
             )
 
 
-class RecentKillmailPollTests(TestCase):
-    """ESI fills holes in the feed. Mails the feed already has are not fetched."""
+class SyncedKillmailTests(TestCase):
+    """Pilots' own killmails fill holes in the feed, with no ESI call."""
 
     def setUp(self):
         cache.clear()
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "hunter", 9401)
-
-    def test_missing_mails_are_ingested_and_known_ones_are_skipped(self):
-        make_feed_killmail(43, victim_character_id=9999, attacker_ids=[9401])
+        self.user, self.character = make_pilot("hunter", 9401)
         invalidate_monitored_systems_cache()
-        client = mock.Mock()
-        recent = mock.Mock()
-        recent.success.return_value = True
-        recent.response_code = 200
-        recent.response = None
-        recent.results.return_value = [
-            {"killmail_id": 42, "killmail_hash": "hash42"},
-            {"killmail_id": 43, "killmail_hash": "hash43"},
-        ]
-        detail = mock.Mock()
-        detail.success.return_value = True
-        detail.response_code = 200
-        detail.response = None
-        detail.results.return_value = {
-            "killmail_id": 42,
-            "killmail_time": timezone.now().isoformat(),
-            "solar_system_id": KAMELA,
-            "victim": {
-                "character_id": 9999,
-                "corporation_id": 98000002,
-                "ship_type_id": 587,
-            },
-            "attackers": [
-                {
-                    "character_id": 9401,
-                    "damage_done": 100,
-                    "final_blow": True,
-                }
-            ],
-        }
-        client.get_recent_killmails.return_value = recent
-        client.get_character_killmail.return_value = detail
 
-        with mock.patch("campaigns.tasks.EsiClient", return_value=client):
-            result = poll_campaign_recent_killmails()
+    def _synced(self, killmail_id, *, system=KAMELA, age=timedelta(hours=1)):
+        return EveCharacterKillmail.objects.create(
+            id=killmail_id,
+            character=self.character,
+            killmail_id=killmail_id,
+            killmail_hash=f"hash{killmail_id}",
+            solar_system_id=system,
+            ship_type_id=587,
+            killmail_time=timezone.now() - age,
+            victim_character_id=9999,
+            victim_corporation_id=98000002,
+            attackers=dump_killmail_list(
+                [
+                    {
+                        "character_id": 9401,
+                        "damage_done": 100,
+                        "final_blow": True,
+                    }
+                ]
+            ),
+            items="[]",
+        )
 
-        client.get_character_killmail.assert_called_once_with(42, "hash42")
-        self.assertEqual(result["fetched"], 1)
-        self.assertEqual(result["ingested"], 1)
+    def test_a_mail_the_feed_lacks_is_counted(self):
+        make_feed_killmail(43, victim_character_id=9999, attacker_ids=[9401])
+        self._synced(42)
+        self._synced(43)
+
+        self.assertEqual(poll_campaign_recent_killmails(), {"ingested": 1})
         mail = CampaignKillmail.objects.get(killmail_id=42)
         self.assertEqual(mail.first_seen_via, "esi")
         self.assertFalse(mail.on_zkillboard)
+        self.assertEqual(mail.participants.get().user, self.user)
+        self.assertEqual(poll_campaign_recent_killmails(), {"ingested": 0})
 
-    def test_downtime_skips_the_killmail_poll(self):
-        with mock.patch(
-            "campaigns.tasks.get_esi_downtime_countdown", return_value=60
-        ), mock.patch("campaigns.tasks.EsiClient") as esi:
-            result = poll_campaign_recent_killmails()
+    def test_a_mail_synced_days_late_lands_on_its_own_day(self):
+        age = timedelta(days=5)
+        self._synced(46, age=age)
 
-        esi.assert_not_called()
-        self.assertEqual(result["deferred"], 60)
+        self.assertEqual(poll_campaign_recent_killmails(), {"ingested": 1})
+        row = CampaignParticipantDay.objects.get(user=self.user)
+        self.assertEqual(
+            (row.day, row.kills), (campaign_day(timezone.now() - age), 1)
+        )
+
+    def test_mails_elsewhere_or_too_old_are_left_alone(self):
+        self._synced(44, system=30000142)
+        self._synced(45, age=timedelta(days=45))
+
+        self.assertEqual(poll_campaign_recent_killmails(), {"ingested": 0})
+        self.assertFalse(FeedKillmail.objects.exists())
 
 
 class CacheOutageTests(TestCase):
@@ -329,7 +330,7 @@ class ScoringUnderChaosTests(TestCase):
 
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 9301)
+        self.user, self.character = make_pilot("pilot", 9301)
         self.today = campaign_day()
 
     def test_a_day_of_nothing_but_losses_never_goes_negative(self):

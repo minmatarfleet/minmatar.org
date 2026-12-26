@@ -10043,16 +10043,6 @@
             "title": "Can Manage Content",
             "type": "boolean"
           },
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
-          "characters_tracked": {
-            "default": 0,
-            "title": "Characters Tracked",
-            "type": "integer"
-          },
           "commander_order_is_draft": {
             "default": true,
             "title": "Commander Order Is Draft",
@@ -10119,11 +10109,6 @@
           "id": {
             "title": "Id",
             "type": "integer"
-          },
-          "is_enlisted": {
-            "default": false,
-            "title": "Is Enlisted",
-            "type": "boolean"
           },
           "kind": {
             "default": "faction_warfare",
@@ -10862,19 +10847,9 @@
             "title": "End At",
             "type": "string"
           },
-          "enlisted": {
-            "default": 0,
-            "title": "Enlisted",
-            "type": "integer"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
-          },
-          "is_enlisted": {
-            "default": false,
-            "title": "Is Enlisted",
-            "type": "boolean"
           },
           "isk_destroyed": {
             "default": 0,
@@ -10914,6 +10889,11 @@
             },
             "title": "Parties",
             "type": "array"
+          },
+          "pilots": {
+            "default": 0,
+            "title": "Pilots",
+            "type": "integer"
           },
           "short_code": {
             "title": "Short Code",
@@ -13459,11 +13439,6 @@
             "title": "Complexes",
             "type": "integer"
           },
-          "enlisted": {
-            "default": 0,
-            "title": "Enlisted",
-            "type": "integer"
-          },
           "isk_destroyed": {
             "default": 0,
             "title": "Isk Destroyed",
@@ -13482,6 +13457,11 @@
           "losses": {
             "default": 0,
             "title": "Losses",
+            "type": "integer"
+          },
+          "pilots": {
+            "default": 0,
+            "title": "Pilots",
             "type": "integer"
           },
           "structure_kills": {
@@ -13504,7 +13484,7 @@
         "type": "object"
       },
       "CampaignWarOut": {
-        "description": "The war's totals by side, counted from the killfeed and battle\nreports: every kill in the campaign's scope, enlisted pilot or not.",
+        "description": "The war's totals by side, counted from the killfeed and battle\nreports: every kill in the campaign's scope, one of our pilots on it or not.",
         "properties": {
           "allies": {
             "default": [],
@@ -14486,83 +14466,6 @@
           "name"
         ],
         "title": "CharacterProducerRef",
-        "type": "object"
-      },
-      "CharacterReadiness": {
-        "properties": {
-          "action_url": {
-            "default": "",
-            "title": "Action Url",
-            "type": "string"
-          },
-          "character_id": {
-            "title": "Character Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "title": "Character Name",
-            "type": "string"
-          },
-          "corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Id"
-          },
-          "corporation_name": {
-            "default": "",
-            "title": "Corporation Name",
-            "type": "string"
-          },
-          "counts_for": {
-            "default": "",
-            "title": "Counts For",
-            "type": "string"
-          },
-          "included": {
-            "default": true,
-            "title": "Included",
-            "type": "boolean"
-          },
-          "is_primary": {
-            "default": false,
-            "title": "Is Primary",
-            "type": "boolean"
-          },
-          "refresh_labels": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Refresh Labels",
-            "type": "array"
-          },
-          "refresh_url": {
-            "default": "",
-            "title": "Refresh Url",
-            "type": "string"
-          },
-          "state": {
-            "default": "missing",
-            "title": "State",
-            "type": "string"
-          },
-          "token_type": {
-            "default": "",
-            "title": "Token Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "character_id",
-          "character_name"
-        ],
-        "title": "CharacterReadiness",
         "type": "object"
       },
       "CharacterRef": {
@@ -24784,61 +24687,6 @@
           }
         },
         "title": "DoneResponse",
-        "type": "object"
-      },
-      "EnlistRequest": {
-        "properties": {
-          "digest_hour": {
-            "default": 18,
-            "maximum": 23,
-            "minimum": 0,
-            "title": "Digest Hour",
-            "type": "integer"
-          },
-          "source": {
-            "default": "web",
-            "enum": [
-              "fleet_prompt",
-              "gang_ping",
-              "web",
-              "admin"
-            ],
-            "title": "Source",
-            "type": "string"
-          }
-        },
-        "title": "EnlistRequest",
-        "type": "object"
-      },
-      "EnlistResponse": {
-        "properties": {
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
-          "characters_missing_scopes": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Characters Missing Scopes",
-            "type": "array"
-          },
-          "enlisted": {
-            "title": "Enlisted",
-            "type": "boolean"
-          },
-          "token_chain_url": {
-            "default": "",
-            "title": "Token Chain Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "enlisted"
-        ],
-        "title": "EnlistResponse",
         "type": "object"
       },
       "EntityProfileResponse": {
@@ -66984,30 +66832,6 @@
         "title": "ReactionsResponse",
         "type": "object"
       },
-      "ReadinessOut": {
-        "properties": {
-          "characters": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/CharacterReadiness"
-            },
-            "title": "Characters",
-            "type": "array"
-          },
-          "total": {
-            "default": 0,
-            "title": "Total",
-            "type": "integer"
-          },
-          "tracked": {
-            "default": 0,
-            "title": "Tracked",
-            "type": "integer"
-          }
-        },
-        "title": "ReadinessOut",
-        "type": "object"
-      },
       "RecalculationChangeResponse": {
         "properties": {
           "character_id": {
@@ -71309,11 +71133,6 @@
             "title": "Advantage Sites",
             "type": "integer"
           },
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
           "complexes": {
             "default": 0,
             "title": "Complexes",
@@ -71393,16 +71212,6 @@
               }
             ],
             "title": "Character Id"
-          },
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
-          "characters_tracked": {
-            "default": 0,
-            "title": "Characters Tracked",
-            "type": "integer"
           },
           "complexes": {
             "default": 0,
@@ -93016,55 +92825,6 @@
         ]
       }
     },
-    "/api/campaigns/readiness": {
-      "get": {
-        "description": "Every character on one row, with the one action each of them needs.",
-        "operationId": "campaigns_endpoints_member_get_readiness",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "redirect_url",
-            "required": false,
-            "schema": {
-              "default": "/account/campaigns/",
-              "title": "Redirect Url",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReadinessOut"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Readiness",
-        "tags": [
-          "Campaigns"
-        ]
-      }
-    },
     "/api/campaigns/{slug}": {
       "get": {
         "operationId": "campaigns_endpoints_public_get_campaign",
@@ -93999,122 +93759,6 @@
           }
         ],
         "summary": "Post Campaign Battle Open Report",
-        "tags": [
-          "Campaigns"
-        ]
-      }
-    },
-    "/api/campaigns/{slug}/characters/{character_id}": {
-      "delete": {
-        "description": "Stop counting this character. History already attributed stays.",
-        "operationId": "campaigns_endpoints_member_exclude_character",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "character_id",
-            "required": true,
-            "schema": {
-              "title": "Character Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Exclude Character",
-        "tags": [
-          "Campaigns"
-        ]
-      },
-      "put": {
-        "description": "Count this character from now on.",
-        "operationId": "campaigns_endpoints_member_include_character",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "character_id",
-            "required": true,
-            "schema": {
-              "title": "Character Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Include Character",
         "tags": [
           "Campaigns"
         ]
@@ -95208,111 +94852,6 @@
         ]
       }
     },
-    "/api/campaigns/{slug}/enlist": {
-      "delete": {
-        "operationId": "campaigns_endpoints_member_leave",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Leave",
-        "tags": [
-          "Campaigns"
-        ]
-      },
-      "post": {
-        "description": "Enlist, and include every character that is not already excluded.",
-        "operationId": "campaigns_endpoints_member_enlist",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnlistRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnlistResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Enlist",
-        "tags": [
-          "Campaigns"
-        ]
-      }
-    },
     "/api/campaigns/{slug}/fittings": {
       "post": {
         "operationId": "campaigns_endpoints_post_fitting_add_fitting",
@@ -95573,7 +95112,7 @@
     },
     "/api/campaigns/{slug}/gangs": {
       "post": {
-        "description": "Four fields and a line. Anyone enlisted can start one.",
+        "description": "Four fields and a line. Anyone in the Alliance can start one.",
         "operationId": "campaigns_endpoints_member_form_gang",
         "parameters": [
           {
@@ -98140,7 +97679,7 @@
     },
     "/api/campaigns/{slug}/war": {
       "get": {
-        "description": "The war's totals by side: every kill in the campaign's scope and\nevery added battle report, enlisted pilot or not.",
+        "description": "The war's totals by side: every kill in the campaign's scope and\nevery added battle report, one of our pilots on it or not.",
         "operationId": "campaigns_endpoints_get_war_get_campaign_war",
         "parameters": [
           {

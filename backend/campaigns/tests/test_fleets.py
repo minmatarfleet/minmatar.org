@@ -23,7 +23,8 @@ from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import (
     auth_headers,
     KAMELA,
-    enlist,
+    leave_alliance,
+    make_pilot,
     make_campaign,
     make_feed_killmail,
 )
@@ -48,7 +49,7 @@ recount_rejoined_days = importlib.import_module(
 class FleetAttendanceTests(TestCase):
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 6001)
+        self.user, self.character = make_pilot("pilot", 6001)
         self.today = campaign_day()
         self.start, self.end = day_bounds(self.today)
 
@@ -130,7 +131,7 @@ class FleetAttendanceTests(TestCase):
 
     def test_joining_a_gang_completes_the_gang_order(self):
         order = self._gang_order()
-        fc_user, _ = enlist(self.campaign, "gang-fc", 6002)
+        fc_user, _ = make_pilot("gang-fc", 6002)
         gang = self._fleet(fleet_type="gang", created_by=fc_user)
         self._member(
             self._instance(gang), 6001, self.start + timedelta(minutes=10)
@@ -287,7 +288,7 @@ class FleetAttendanceTests(TestCase):
         self.assertTrue(row.standing_fleet_day)
 
     def test_fleet_ids_by_user_names_each_fleet_once_per_pilot(self):
-        mate, _ = enlist(self.campaign, "mate", 6002)
+        mate, _ = make_pilot("mate", 6002)
         fleet = self._fleet(fleet_type="strategic")
         instance = self._instance(fleet)
         for character_id in (6001, 6002):
@@ -295,13 +296,20 @@ class FleetAttendanceTests(TestCase):
                 instance, character_id, self.start + timedelta(minutes=5)
             )
 
+        # A pilot in the fleet who isn't ours is never counted.
+        self._member(instance, 6999, self.start + timedelta(minutes=5))
+        stats.materialise_days(self.campaign, [self.today])
+
+        # Leaving the Alliance later doesn't take the fleet away.
+        leave_alliance(mate)
+        stats.materialise_days(self.campaign, [self.today])
         self.assertEqual(
             fleets.fleet_ids_by_user(self.campaign),
             {self.user.id: {fleet.id}, mate.id: {fleet.id}},
         )
 
     def test_the_corporation_fleets_board_counts_a_shared_fleet_once(self):
-        mate, mate_character = enlist(self.campaign, "mate", 6002)
+        mate, mate_character = make_pilot("mate", 6002)
         for user, character in (
             (self.user, self.character),
             (mate, mate_character),
@@ -317,6 +325,7 @@ class FleetAttendanceTests(TestCase):
                 instance, character_id, self.start + timedelta(minutes=5)
             )
 
+        stats.materialise_days(self.campaign, [self.today])
         board = stats.corporation_leaderboard(
             self.campaign, metric="fleets", period="all"
         )
@@ -356,7 +365,7 @@ class FleetAttendanceTests(TestCase):
 class FleetKillmailLinkTests(TestCase):
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, _ = enlist(self.campaign, "pilot", 6101)
+        self.user, _ = make_pilot("pilot", 6101)
         self.today = campaign_day()
         self.start, _ = day_bounds(self.today)
 

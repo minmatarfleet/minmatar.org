@@ -1,7 +1,7 @@
 """Attribute killmails to campaigns.
 
-The zKill stream is the fast path but never the only one: a 48-hour sweep, a
-per-character recent-killmails poll and the LP kill-payout cross-check each
+The zKill stream is the fast path but never the only one: a 48-hour sweep,
+pilots' own synced killmails and the LP kill-payout cross-check each
 recover a mail the stream missed. Every campaign mail records which sources
 saw it and which saw it first.
 """
@@ -17,7 +17,7 @@ from django.utils import timezone
 from feed.helpers.capital_ships import is_capital_ship_type
 from feed.models import FeedKillmail
 
-from campaigns.helpers import CampaignRoster, counting_campaigns
+from campaigns.helpers import CampaignPilots, counting_campaigns
 from campaigns.models import (
     COUNTING_STATUSES,
     Campaign,
@@ -44,29 +44,31 @@ def attribute_feed_killmail(
 ) -> int:
     """Attribute one FeedKillmail row to every campaign that wants it.
 
-    ``rosters`` lets a caller processing many mails load each campaign's
-    roster once instead of once per mail. Returns how many campaigns the mail
+    ``rosters`` lets a caller processing many mails load the pilots who
+    count once instead of once per mail. Returns how many campaigns the mail
     landed in.
     """
     raw = feed_killmail.raw_killmail or {}
     zkb = feed_killmail.zkb_meta or {}
     moment = feed_killmail.killmail_time
     count = 0
+    pilots = None
 
     for campaign in counting_campaigns(
         feed_killmail.solar_system_id, moment, kill_scope=True
     ):
         _record_sides(campaign, feed_killmail, rosters)
-        roster = _roster_for(campaign, rosters)
-        if _attribute_one(campaign, feed_killmail, raw, zkb, source, roster):
+        if pilots is None:
+            pilots = _pilots_for(raw, rosters)
+        if _attribute_one(campaign, feed_killmail, raw, zkb, source, pilots):
             count += 1
     return count
 
 
 def _record_sides(campaign: Campaign, feed_killmail, cache: dict | None):
     """Score the mail by side for the war totals and battles
-    (``services/battles.py``). Every mail in scope counts there, enlisted
-    pilot or not. A failure here never stops enlisted attribution."""
+    (``services/battles.py``). Every mail in scope counts there, one of our
+    pilots on it or not. A failure here never stops attribution."""
     # pylint: disable-next=import-outside-toplevel
     from campaigns.services import battles
 
@@ -86,12 +88,19 @@ def _record_sides(campaign: Campaign, feed_killmail, cache: dict | None):
         )
 
 
-def _roster_for(campaign: Campaign, rosters: dict | None) -> CampaignRoster:
-    if rosters is None:
-        return CampaignRoster(campaign)
-    if campaign.id not in rosters:
-        rosters[campaign.id] = CampaignRoster(campaign)
-    return rosters[campaign.id]
+def _character_ids(raw: dict) -> list:
+    """Everyone on the mail, victim first."""
+    return [(raw.get("victim") or {}).get("character_id")] + [
+        attacker.get("character_id") for attacker in raw.get("attackers") or []
+    ]
+
+
+def _pilots_for(raw: dict, cache: dict | None) -> CampaignPilots:
+    if cache is None:
+        return CampaignPilots(_character_ids(raw))
+    if "pilots" not in cache:
+        cache["pilots"] = CampaignPilots()
+    return cache["pilots"]
 
 
 def _attribute_one(
@@ -100,36 +109,32 @@ def _attribute_one(
     raw: dict,
     zkb: dict,
     source: str,
-    roster: CampaignRoster,
+    pilots: CampaignPilots,
 ) -> bool:
     moment = feed_killmail.killmail_time
-    if not roster:
+    if not pilots:
         return False
 
     victim = raw.get("victim") or {}
     attackers = raw.get("attackers") or []
 
-    character_ids = [victim.get("character_id")] + [
-        attacker.get("character_id") for attacker in attackers
-    ]
-    included = roster.resolve(character_ids, moment)
+    included = pilots.resolve(_character_ids(raw))
     if not included:
         return False
 
     victim_character_id = victim.get("character_id")
-    victim_is_ours = victim_character_id in included
+    if victim_character_id in included and _counted_as_kill(
+        campaign, feed_killmail
+    ):
+        # An enemy who has joined us since: the kill stays a kill.
+        del included[victim_character_id]
     our_attackers = [
         a
         for a in attackers
         if a.get("character_id") and a.get("character_id") in included
     ]
 
-    if victim_is_ours and our_attackers:
-        outcome = KillmailOutcome.AWOX
-    elif victim_is_ours:
-        outcome = KillmailOutcome.LOSS
-    else:
-        outcome = KillmailOutcome.KILL
+    outcome = _outcome(victim_character_id in included, our_attackers)
 
     campaign_system = CampaignSystem.objects.filter(
         campaign=campaign,
@@ -212,7 +217,7 @@ def _attribute_one(
                 _mark_seen_on_zkillboard(mail, source, update_fields)
                 or changed
             )
-            # Re-resolve: characters move between users and pilots enlist
+            # Re-resolve: characters move between users and pilots join
             # mid-campaign, so a sweep can legitimately change the outcome.
             if mail.outcome != outcome or (
                 mail.enlisted_attacker_count != len(our_attackers)
@@ -257,6 +262,20 @@ def _attribute_one(
             structure_service.mark_destroyed(matched_structure, mail)
 
     return created
+
+
+def _outcome(victim_is_ours: bool, our_attackers: list) -> str:
+    if not victim_is_ours:
+        return KillmailOutcome.KILL
+    return KillmailOutcome.AWOX if our_attackers else KillmailOutcome.LOSS
+
+
+def _counted_as_kill(campaign: Campaign, feed_killmail) -> bool:
+    return CampaignKillmail.objects.filter(
+        campaign=campaign,
+        killmail_id=feed_killmail.killmail_id,
+        outcome=KillmailOutcome.KILL,
+    ).exists()
 
 
 def _mark_seen_on_zkillboard(mail, source: str, update_fields: list) -> bool:
@@ -320,7 +339,7 @@ def _write_participants(mail, victim: dict, attackers: list, included: dict):
         rows.append(
             {
                 "character_id": victim_character_id,
-                "user": included[victim_character_id],
+                "user_id": included[victim_character_id],
                 "enlisted": True,
                 "role": "victim",
                 "ship_type_id": victim.get("ship_type_id"),
@@ -335,7 +354,7 @@ def _write_participants(mail, victim: dict, attackers: list, included: dict):
         rows.append(
             {
                 "character_id": character_id,
-                "user": included[character_id],
+                "user_id": included[character_id],
                 "enlisted": True,
                 "role": "attacker",
                 "ship_type_id": attacker.get("ship_type_id"),
@@ -381,8 +400,8 @@ def sweep_recent(hours: int = 48) -> dict:
     """Re-attribute every feed killmail in campaign systems for a window.
 
     Cheap insurance against a mail that arrived while a campaign was being
-    created, a character that changed hands, or a pilot who enlisted after
-    the fight.
+    created, a character that changed hands, or a pilot who joined after the
+    fight.
     """
     since = timezone.now() - timedelta(hours=hours)
     campaigns = Campaign.objects.filter(status__in=COUNTING_STATUSES)

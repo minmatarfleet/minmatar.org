@@ -1248,26 +1248,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaigns/readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Readiness
-         * @description Every character on one row, with the one action each of them needs.
-         */
-        get: operations["campaigns_endpoints_member_get_readiness"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/campaigns/{slug}": {
         parameters: {
             query?: never;
@@ -1479,30 +1459,6 @@ export interface paths {
          */
         post: operations["campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/campaigns/{slug}/characters/{character_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Include Character
-         * @description Count this character from now on.
-         */
-        put: operations["campaigns_endpoints_member_include_character"];
-        post?: never;
-        /**
-         * Exclude Character
-         * @description Stop counting this character. History already attributed stays.
-         */
-        delete: operations["campaigns_endpoints_member_exclude_character"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1808,27 +1764,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaigns/{slug}/enlist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Enlist
-         * @description Enlist, and include every character that is not already excluded.
-         */
-        post: operations["campaigns_endpoints_member_enlist"];
-        /** Leave */
-        delete: operations["campaigns_endpoints_member_leave"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/campaigns/{slug}/fittings": {
         parameters: {
             query?: never;
@@ -1898,7 +1833,7 @@ export interface paths {
         put?: never;
         /**
          * Form Gang
-         * @description Four fields and a line. Anyone enlisted can start one.
+         * @description Four fields and a line. Anyone in the Alliance can start one.
          */
         post: operations["campaigns_endpoints_member_form_gang"];
         delete?: never;
@@ -2567,7 +2502,7 @@ export interface paths {
         /**
          * Get Campaign War
          * @description The war's totals by side: every kill in the campaign's scope and
-         *     every added battle report, enlisted pilot or not.
+         *     every added battle report, one of our pilots on it or not.
          */
         get: operations["campaigns_endpoints_get_war_get_campaign_war"];
         put?: never;
@@ -21636,16 +21571,6 @@ export interface components {
              */
             can_manage_content?: boolean;
             /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
-             * Characters Tracked
-             * @default 0
-             */
-            characters_tracked?: number;
-            /**
              * Commander Order Is Draft
              * @default true
              */
@@ -21700,11 +21625,6 @@ export interface components {
             fittings?: components["schemas"]["CampaignFittingOut"][];
             /** Id */
             id: number;
-            /**
-             * Is Enlisted
-             * @default false
-             */
-            is_enlisted?: boolean;
             /**
              * Kind
              * @default faction_warfare
@@ -22074,18 +21994,8 @@ export interface components {
              * Format: date-time
              */
             end_at: string;
-            /**
-             * Enlisted
-             * @default 0
-             */
-            enlisted?: number;
             /** Id */
             id: number;
-            /**
-             * Is Enlisted
-             * @default false
-             */
-            is_enlisted?: boolean;
             /**
              * Isk Destroyed
              * @default 0
@@ -22110,6 +22020,11 @@ export interface components {
              * @default []
              */
             parties?: components["schemas"]["CampaignPartyOut"][];
+            /**
+             * Pilots
+             * @default 0
+             */
+            pilots?: number;
             /** Short Code */
             short_code: string;
             /** Slug */
@@ -23279,11 +23194,6 @@ export interface components {
              */
             complexes?: number;
             /**
-             * Enlisted
-             * @default 0
-             */
-            enlisted?: number;
-            /**
              * Isk Destroyed
              * @default 0
              */
@@ -23304,6 +23214,11 @@ export interface components {
              */
             losses?: number;
             /**
+             * Pilots
+             * @default 0
+             */
+            pilots?: number;
+            /**
              * Structure Kills
              * @default 0
              */
@@ -23322,7 +23237,7 @@ export interface components {
         /**
          * CampaignWarOut
          * @description The war's totals by side, counted from the killfeed and battle
-         *     reports: every kill in the campaign's scope, enlisted pilot or not.
+         *     reports: every kill in the campaign's scope, one of our pilots on it or not.
          */
         CampaignWarOut: {
             /**
@@ -23765,60 +23680,6 @@ export interface components {
              * @default 0
              */
             total_value_isk?: number;
-        };
-        /** CharacterReadiness */
-        CharacterReadiness: {
-            /**
-             * Action Url
-             * @default
-             */
-            action_url?: string;
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-            /** Corporation Id */
-            corporation_id?: number | null;
-            /**
-             * Corporation Name
-             * @default
-             */
-            corporation_name?: string;
-            /**
-             * Counts For
-             * @default
-             */
-            counts_for?: string;
-            /**
-             * Included
-             * @default true
-             */
-            included?: boolean;
-            /**
-             * Is Primary
-             * @default false
-             */
-            is_primary?: boolean;
-            /**
-             * Refresh Labels
-             * @default []
-             */
-            refresh_labels?: string[];
-            /**
-             * Refresh Url
-             * @default
-             */
-            refresh_url?: string;
-            /**
-             * State
-             * @default missing
-             */
-            state?: string;
-            /**
-             * Token Type
-             * @default
-             */
-            token_type?: string;
         };
         /**
          * CharacterRef
@@ -27895,40 +27756,6 @@ export interface components {
              * @default true
              */
             ok?: boolean;
-        };
-        /** EnlistRequest */
-        EnlistRequest: {
-            /**
-             * Digest Hour
-             * @default 18
-             */
-            digest_hour?: number;
-            /**
-             * Source
-             * @default web
-             * @enum {string}
-             */
-            source?: "fleet_prompt" | "gang_ping" | "web" | "admin";
-        };
-        /** EnlistResponse */
-        EnlistResponse: {
-            /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
-             * Characters Missing Scopes
-             * @default []
-             */
-            characters_missing_scopes?: string[];
-            /** Enlisted */
-            enlisted: boolean;
-            /**
-             * Token Chain Url
-             * @default
-             */
-            token_chain_url?: string;
         };
         /** EntityProfileResponse */
         EntityProfileResponse: {
@@ -44274,24 +44101,6 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ReactionRowResponse"][];
         };
-        /** ReadinessOut */
-        ReadinessOut: {
-            /**
-             * Characters
-             * @default []
-             */
-            characters?: components["schemas"]["CharacterReadiness"][];
-            /**
-             * Total
-             * @default 0
-             */
-            total?: number;
-            /**
-             * Tracked
-             * @default 0
-             */
-            tracked?: number;
-        };
         /** RecalculationChangeResponse */
         RecalculationChangeResponse: {
             /**
@@ -46102,11 +45911,6 @@ export interface components {
              */
             advantage_sites?: number;
             /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
              * Complexes
              * @default 0
              */
@@ -46155,16 +45959,6 @@ export interface components {
             advantage_sites?: number;
             /** Character Id */
             character_id?: number | null;
-            /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
-             * Characters Tracked
-             * @default 0
-             */
-            characters_tracked?: number;
             /**
              * Complexes
              * @default 0
@@ -55869,37 +55663,6 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_member_get_readiness: {
-        parameters: {
-            query?: {
-                redirect_url?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadinessOut"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     campaigns_endpoints_public_get_campaign: {
         parameters: {
             query?: never;
@@ -56348,74 +56111,6 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    campaigns_endpoints_member_include_character: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                character_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    campaigns_endpoints_member_exclude_character: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                character_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -57169,74 +56864,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    campaigns_endpoints_member_enlist: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnlistRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnlistResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    campaigns_endpoints_member_leave: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
             };
         };
     };

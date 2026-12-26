@@ -107,7 +107,7 @@ def owned_day_counters() -> dict:
 
 
 def _add_killmails(campaign, rows: dict, start, end) -> None:
-    """Fold every mail an enlisted pilot was on into their day row.
+    """Fold every mail one of our pilots was on into their day row.
 
     A pilot counts once per mail however many of their characters were on
     it, so a multiboxer's eight alts on one kill are one kill, scored as one
@@ -753,7 +753,9 @@ def campaign_totals(campaign: Campaign) -> dict:
         )
 
     return {
-        "enlisted": campaign.enlistments.filter(status="active").count(),
+        "pilots": CampaignParticipantStat.objects.filter(
+            campaign=campaign, last_active_day__isnull=False
+        ).count(),
         "kills": kills.count(),
         "losses": losses.count(),
         "isk_destroyed": kills.aggregate(v=Sum("isk_value"))["v"] or 0,

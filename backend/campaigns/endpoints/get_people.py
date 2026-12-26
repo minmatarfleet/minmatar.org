@@ -2,7 +2,7 @@
 
 Diplomats are listed for anyone who may read the campaign. Coordinators and
 fleet commanders are listed only for the campaign's members: its managers,
-holders of one of its roles, and pilots enlisted in it.
+holders of one of its roles, and the Alliance, whose activity it counts.
 """
 
 from __future__ import annotations
@@ -13,9 +13,10 @@ from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage
 from campaigns.endpoints.public import _get, _may_read
-from campaigns.endpoints.serializers import is_enlisted
+from campaigns.helpers import TAKE_PART_FEATURE
 from campaigns.models import Campaign, CampaignRoleKind, CampaignRoleMember
 from campaigns.services import roles as role_service
+from groups.helpers.feature_access import can_use_feature
 
 PUBLIC_KINDS = (CampaignRoleKind.DIPLOMAT,)
 MEMBER_KINDS = (CampaignRoleKind.COORDINATOR, CampaignRoleKind.FC)
@@ -32,7 +33,7 @@ def is_member(user, campaign: Campaign) -> bool:
     return (
         _can_manage(user, campaign)
         or bool(role_service.kinds_for(user, campaign))
-        or is_enlisted(campaign, user)
+        or can_use_feature(user, TAKE_PART_FEATURE)
     )
 
 
