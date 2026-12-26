@@ -186,3 +186,7 @@ Symptoms seen when a quickstart step was skipped:
 | `[mobile] Port 8081 is being used by another process` | Something else holds Expo's port | Free port 8081, or ignore it — mobile is optional (only started with `--mobile`) and the rest of the stack still runs |
 
 To see which ports the stack wants: `8000` (Django), `4321` (frontend), `8081` (Expo), `3306` (MariaDB), `6379` (Redis).
+
+# Security
+
+Found a security problem? Report it privately: see [SECURITY.md](SECURITY.md), which also credits the people who have reported one.
