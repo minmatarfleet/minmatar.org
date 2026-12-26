@@ -1,0 +1,243 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CorporationObject } from '@dtypes/layout_components'
+
+import { query_string } from '@helpers/string';
+
+interface Props {
+    corporation:            CorporationObject;
+    picture_placement?:     'left' | 'right';
+}
+
+const {
+    corporation,
+    picture_placement = 'left',
+} = Astro.props
+
+const COGNAC_ID = 729045663
+const LEXER_ID = 185057989
+
+import { marked } from 'marked';
+import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
+
+import Flexblock from '@components/compositions/Flexblock.astro';
+
+import CorporationSlide from '@components/blocks/CorporationSlide.astro';
+import StylessButton from '@components/blocks/StylessButton.astro';
+---
+
+<CorporationSlide
+    id="redux-slide"
+    ceo_image='/images/corporations/redux/ceo.webp'
+    ceo_character_id={LEXER_ID}
+    corporation={corporation}
+    mirror_slide={picture_placement === 'right'}
+>
+    <StylessButton
+        class="[ co-ceo ]"
+        slot="coceo"
+        aria-label={t('corporations.list.meet_co_ceo').replace('~NAME', corporation.corporation_name)}
+        x-data={`{
+            show_character_modal() {
+                show_modal({
+                    partial: '${translatePath('/partials/character_modal_component/')}?${query_string({
+                        character_id: COGNAC_ID.toString(),
+                    })}',
+                })
+            }
+        }`}
+        x-on:click="show_character_modal()"
+    >
+        <img src="/images/corporations/redux/co-ceo.webp" alt="" />
+    </StylessButton>
+
+    <img slot="ships" class="[ crow ]" src="/images/corporations/redux/crow.webp" alt="" />
+    <img slot="ships" class="[ rokh ]" src="/images/corporations/redux/rokh.webp" alt="" />
+    <img slot="ships" class="[ retri ]" src="/images/corporations/redux/retri.webp" alt="" />
+
+    {corporation.introduction && <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction, { renderer }) as string)} />}
+</CorporationSlide>
+
+<style lang="scss">
+    .co-ceo {
+        z-index: 10;
+        position: relative;
+        cursor: pointer;
+        transform: scale(0.5);
+        opacity: 0;
+        height: 99%;
+        left: -10%;
+        filter: drop-shadow(0px 0px 0 black) drop-shadow(0px 0px 0 black) drop-shadow(0px 0px 0 black);
+
+        img {
+            mask-image: linear-gradient(to bottom, black 70%, transparent 95%);
+            width: auto;
+            height: 100%;
+        }
+
+        &:focus-visible {
+            outline: none;
+        }
+
+        &:focus-visible,
+        &:hover {
+            img {
+                filter: drop-shadow(0px 0px 3px var(--glow));
+            }
+        }
+    }
+
+    .crow {
+        position: absolute;
+        top: 14%;
+        left: -39%;
+        height: auto;
+        width: 53%;
+        z-index: 0;
+        transform: scale(0);
+    }
+
+    .rokh {
+        position: absolute;
+        top: 41%;
+        left: -20%;
+        width: 77%;
+        height: auto;
+        z-index: 2;
+        transform: scale(0);
+    }
+
+    .retri {
+        position: absolute;
+        top: 39%;
+        left: -12%;
+        width: 50%;
+        height: auto;
+        z-index: 2;
+        transform: scale(0);
+    }
+
+    @keyframes redux-crow {
+        0% {
+            transform: scale(0);
+            top: 36%;
+            left: -23%;
+        }
+
+        30% {
+            transform: scale(1);
+            top: 8%;
+            left: 48%;
+        }
+
+        100% {
+            transform: scale(1.03);
+            top: 5%;
+            left: 51%;
+        }
+    }
+
+    @keyframes redux-rokh {
+        0% {
+            transform: scale(0);
+            top: 30%;
+            left: -20%;
+        }
+
+        33% {
+            transform: scale(1);
+            top: 25%;
+            left: 40%;
+        }
+
+        100% {
+            transform: scale(1.04);
+            top: 25%;
+            left: 43%;
+        }
+    }
+
+    @keyframes redux-retri {
+        0% {
+            transform: scale(0);
+            left: -10%;
+            top: 20%;
+        }
+
+        36% {
+            transform: scale(1);
+            top: 53%;
+            left: 55%;
+        }
+
+        100% {
+            transform: scale(1.03);
+            top: 55%;
+            left: 58%;
+        }
+    }
+
+    @keyframes redux-co-ceo {
+        0% {
+            transform: scale(0.9);
+            opacity: 0;
+        }
+
+        20% {
+            opacity: 1;
+        }
+
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+</style>
+
+<style lang="scss" is:global>
+    // The CEO stands in front of the co-CEO, whose picture sets the width.
+    #redux-slide .ceo {
+        z-index: 11;
+        position: absolute;
+        left: 0;
+        top: 0;
+        animation-delay: 0.25s;
+    }
+
+    .swiper-slide-active {
+        #redux-slide .crow {
+            animation: redux-crow cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
+            animation-delay: 1.2s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+
+        #redux-slide .rokh {
+            animation: redux-rokh cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
+            animation-delay: 1.3s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+
+        #redux-slide .retri {
+            animation: redux-retri cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
+            animation-delay: 1.4s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+
+        #redux-slide .co-ceo {
+            animation: redux-co-ceo ease-out 3.2s;
+            animation-delay: 0.5s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
