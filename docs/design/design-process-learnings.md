@@ -419,6 +419,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Under a title there are only tabs.** The main button goes beside the title, search and switches on the first line of the list, and
   rare tools at the foot of the page. Another page of the same kind is a tab, not a button.
   *Why:* buttons, search and switches were squeezed around the tabs, in a different place on each page.
+- **Break up a second row of buttons by who uses each one.** Under the tabs, write down who needs each button and how often it is
+  opened. What everyone needs is the page itself, what waits for an answer is a count on the tab, one person's settings are the
+  gear, and what a manager runs goes in Admin.
+  *Why:* five buttons sat under the Mentors tab, on three rows on a phone, and most pilots needed one of them. A nicer row would have
+  kept the problem. Giving each a home of its own was approved in the first round.
 - **An action in a row of tabs goes last and looks different.** Give it an outbound icon, and let it open the job at once.
   Don't put a page about the action behind the tab first.
   *Why:* Apply sat between two tabs, opened a page about applying, and had a second button in the header.
