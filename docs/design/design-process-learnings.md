@@ -327,6 +327,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Run a matching rule on every set of answers.** Before you draw a result, count how often each option comes first, and list
   the ones that never do and what they are missing. Show a miss on the result as plainly as a match.
   *Why:* in a quiz that picks a corporation, three could never win because their profiles were empty. No board would have shown it.
+  Run it again when a question changes from one answer to several. A fixed bar that worked for one answer passes everyone once
+  people pick more, so compare with the typical one instead: with several times of day picked, "30% of their kills" fitted every
+  corporation in 474 of 765 sets of answers.
 - **Use the pilot's own numbers, and never flatter them.** Where we hold their skills or stock, use those. A default that
   assumes the best case shows a profit they won't make.
   *Why:* the live planner assumes maximum refining skills, and nearly half of our builders are well below that.
@@ -576,8 +579,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Look at a new emblem for old meanings.** Check it against extremist and military symbols: a dark shape in a pale disc on red, or
   bent arms round a hub. Change it if someone could take it for one.
 - **Assume there can be several.** For each thing a page shows one of, ask whether there can be more. Draw two, and say what tells
-  them apart.
-  *Why:* a group's page had room for one staging. Many groups have one for capitals and another for the rest.
+  them apart. Ask the same about a question's answers, above all about habits.
+  *Why:* a group's page had room for one staging. Many groups have one for capitals and another for the rest. "When do you play?" took
+  one answer, and most pilots have several.
+- **Say whose time it is, on every time.** Show the pilot's own time and EVE time side by side, each with its name and the time it is
+  now. Write the pilot's in their own 12 or 24 hour style, and make EVE time quieter, not yellow, which reads as picked.
+  *Why:* the live quiz said "18:00 to 23:00" and turned it into EVE time behind the page. Most pilots convert times all day, so
+  nobody could tell which one it was.
+- **One question per list of choices.** Hours and days are two questions, so give each its own direction in a grid. Cover the
+  whole range with no gaps, and split a choice that holds two kinds of people.
+  *Why:* "Weekends" sat beside "Evenings", so a weekend evening was both. "Daytime" ran from 9 to 17, left out the early morning, and
+  mixed mornings with afternoons.
 - **Next to a person, show how to reach them.** Use the Discord name when we have it, and let it open a message.
   *Why:* contacts at other groups were drawn as a name and a role, which nobody can write to.
 - **Call a guess a recommendation.** Name it after what the reader does with it, and show the evidence behind it.
