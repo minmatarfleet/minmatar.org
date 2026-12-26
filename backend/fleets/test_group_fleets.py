@@ -10,15 +10,17 @@ from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import make_token
-from discord.models import DiscordGuild
+from discord.models import DiscordChannelForwardingRule, DiscordGuild
 from eveonline.models import EveCorporation, EveLocation
+from fleets.channel_test_helpers import (
+    alliance_schedule_content,
+)
 from fleets.endpoints.helpers import (
     SILENT_MESSAGE_FLAG,
     send_discord_pre_ping,
 )
 from fleets.helpers.metrics import led_fleets
 from fleets.models import EveFleet, EveFleetAudience
-from fleets.tasks import update_fleet_schedule
 from fleets.tests import setup_fleet_reference_data
 from tribes.models import TribeGroup, TribeGroupCorporationFollow
 from tribes.models import TribeGroupChief
@@ -92,6 +94,16 @@ class GroupFleetTestBase(TestCase):
         }
         values.update(fields)
         return EveFleet.objects.create(**values)
+
+    def ruled_ping(self, fleet):
+        """(rule, payload) of the one ping a forwarding rule sent."""
+        with patch(
+            "fleets.helpers.start_ping_router.on_commit_enqueue"
+        ) as queue:
+            fleet.notify_discord()
+        queue.assert_called_once()
+        rule_id, payload, _ = queue.call_args.args[1]
+        return DiscordChannelForwardingRule.objects.get(pk=rule_id), payload
 
     def alliance_fleet(self, **fields) -> EveFleet:
         values = {
@@ -443,10 +455,10 @@ class GroupFleetStartPingTests(GroupFleetTestBase):
         queue.assert_not_called()
 
     def test_alliance_ping_unchanged(self, queue):
-        fleet = self.alliance_fleet()
-        fleet.notify_discord()
-        self.assertEqual(queue.call_args[0][0], 4242)
-        self.assertEqual(queue.call_args[1]["payload"]["content"], "@everyone")
+        rule, payload = self.ruled_ping(self.alliance_fleet())
+        self.assertEqual(rule.channel.channel_id, 4242)
+        self.assertEqual(payload["content"], "@everyone")
+        queue.assert_not_called()
 
     def test_ping_preview_matches_real_ping(self, queue):
         with patch(
@@ -506,41 +518,36 @@ class GroupFleetStartPingTests(GroupFleetTestBase):
 @override_settings(
     WEB_LINK_URL="https://my.minmatar.org", DISCORD_FLEET_EMOJIS={}
 )
-@patch("fleets.tasks.FLEET_SCHEDULE_CHANNEL_ID", 12345)
-@patch("fleets.tasks.discord_client")
 class GroupFleetScheduleTests(GroupFleetTestBase):
-    def schedule_content(self, discord_client):
-        discord_client.get_messages.return_value = []
-        discord_client.create_message.reset_mock()
-        update_fleet_schedule()
-        return discord_client.create_message.call_args[1]["payload"]["content"]
+    def schedule_content(self):
+        return alliance_schedule_content()
 
-    def test_message_identical_without_tribe_fleets(self, discord_client):
+    def test_message_identical_without_tribe_fleets(self):
         self.alliance_fleet()
-        before = self.schedule_content(discord_client)
+        before = self.schedule_content()
         # Members-only, closed or off-schedule group fleets change nothing.
         self.group_fleet()
         self.group_fleet(open_to_alliance=True, on_schedule=False)
         self.group_fleet(on_schedule=True)
-        self.assertEqual(self.schedule_content(discord_client), before)
+        self.assertEqual(self.schedule_content(), before)
         self.assertNotIn("Tribe fleets", before)
 
-    def test_empty_schedule_identical(self, discord_client):
-        before = self.schedule_content(discord_client)
+    def test_empty_schedule_identical(self):
+        before = self.schedule_content()
         self.group_fleet()
-        self.assertEqual(self.schedule_content(discord_client), before)
+        self.assertEqual(self.schedule_content(), before)
         self.assertEqual(
             before,
             "## Fleet Schedule\n- No upcoming fleets, go touch grass you nerd",
         )
 
-    def test_tribe_section(self, discord_client):
+    def test_tribe_section(self):
         self.alliance_fleet()
-        alliance_only = self.schedule_content(discord_client)
+        alliance_only = self.schedule_content()
         fleet = self.group_fleet(
             open_to_alliance=True, on_schedule=True, objective="Dread op"
         )
-        content = self.schedule_content(discord_client)
+        content = self.schedule_content()
         self.assertTrue(content.startswith(alliance_only))
         when = fleet.start_time.strftime("%Y-%m-%d %H:%M")
         stamp = int(fleet.start_time.timestamp())
@@ -550,21 +557,21 @@ class GroupFleetScheduleTests(GroupFleetTestBase):
         )
         self.assertEqual(
             content[len(alliance_only) :],
-            "\n### Tribe fleets\n"
+            "\n\n### Tribe fleets\n"
             f"-  {when} EVE (<t:{stamp}>) Casper · [Dreads](<{url}>) "
             "(Capitals) · Dread op\n"
             "-# Open to the alliance: message the FC or apply on the "
             "group's page.",
         )
 
-    def test_tribe_section_stays_under_discord_limit(self, discord_client):
+    def test_tribe_section_stays_under_discord_limit(self):
         for _ in range(40):
             self.group_fleet(
                 open_to_alliance=True,
                 on_schedule=True,
                 objective="A long objective " * 4,
             )
-        content = self.schedule_content(discord_client)
+        content = self.schedule_content()
         self.assertLessEqual(len(content), 2000)
         self.assertRegex(content, r"…and \d+ more\n-# Open to the alliance")
 
@@ -676,11 +683,10 @@ class GroupFleetForwardingTests(GroupFleetTestBase):
     @patch(FORWARD)
     @patch("fleets.models.queue_channel_message")
     def test_alliance_start_ping_unchanged(self, queue, enqueue):
-        self.alliance_fleet().notify_discord()
-        self.assertEqual(queue.call_args.args[0], 4242)
-        self.assertEqual(
-            queue.call_args.kwargs["payload"]["content"], "@everyone"
-        )
+        rule, payload = self.ruled_ping(self.alliance_fleet())
+        self.assertEqual(rule.channel.channel_id, 4242)
+        self.assertEqual(payload["content"], "@everyone")
+        queue.assert_not_called()
         enqueue.assert_not_called()
 
     def test_ping_preview_lists_corporations(self):

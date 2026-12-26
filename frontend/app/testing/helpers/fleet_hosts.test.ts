@@ -125,7 +125,7 @@ describe('ping_preview_request', () => {
             location_id: '60003760', audience_id: '2',
         }))).toEqual({
             type: 'strategic', description: 'Form up', objective: 'Timer',
-            location_id: 60003760, audience_id: 2, host_group_id: null, host_campaign_id: null,
+            location_id: 60003760, audience_id: 2, host_group_id: null, host_campaign_id: null, campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
             open_to_alliance: false,
         })
@@ -134,7 +134,7 @@ describe('ping_preview_request', () => {
     it('builds a group preview without an audience and never as Strategic', () => {
         expect(ping_preview_request(form({ host: '1', fleet_type: 'strategic', audience_id: '2' }))).toEqual({
             type: 'non_strategic', description: '', objective: null,
-            location_id: null, audience_id: null, host_group_id: 1, host_campaign_id: null,
+            location_id: null, audience_id: null, host_group_id: 1, host_campaign_id: null, campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
             open_to_alliance: false,
         })
@@ -145,6 +145,13 @@ describe('ping_preview_request', () => {
             .toMatchObject({ host_group_id: 1, open_to_alliance: true })
         expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'training', open_to_alliance: 'on' })))
             .toMatchObject({ host_group_id: null, open_to_alliance: false })
+    })
+
+    it('sends the campaign an alliance fleet counts towards, so its channels are listed', () => {
+        expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'strategic', campaign_id: '4' })).campaign_id).toBe(4)
+        expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'strategic', campaign_id: '-1' })).campaign_id).toBeNull()
+        expect(ping_preview_request(form({ host: '1', fleet_type: 'mining', campaign_id: '4' })).campaign_id).toBe(4)
+        expect(ping_preview_request(form({ host: 'campaign:7', campaign_id: '4' })).campaign_id).toBeNull()
     })
 
     it('treats a form without a Host row as an alliance fleet', () => {

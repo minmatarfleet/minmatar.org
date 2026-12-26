@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationForwardingRules, CorporationForwardingRuleUpdate, CorporationForwardingPauseUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -400,4 +400,32 @@ export async function remove_corporation_fleet_follow(access_token: string, corp
         `${API_ENDPOINT}/corporations/${corporation_id}/discord/fleet-follows/${tribe_group_id}`,
         'DELETE',
     )
+}
+
+async function forwarding_rule_request(access_token: string, corporation_id: number, path: string, method: string, body?: CorporationForwardingRuleUpdate | CorporationForwardingPauseUpdate) {
+    const endpoint = `${API_ENDPOINT}/corporations/${corporation_id}/discord/forwarding-rules${path}`
+    const response = await api_response(endpoint, { method, token: access_token, body, allow: [400, 403, 404] })
+    if (!response.ok) {
+        const detail = await response.json().then((json) => json.detail).catch(() => null)
+        throw new FleetFollowError(detail ?? `HTTP ${response.status}`)
+    }
+    return await response.json() as CorporationForwardingRules
+}
+
+/** Settings > Fleet pings: the channels that get the fleet schedule and start pings. */
+export async function get_corporation_forwarding_rules(access_token: string, corporation_id: number) {
+    return await forwarding_rule_request(access_token, corporation_id, '', 'GET')
+}
+
+export async function save_corporation_forwarding_rule(access_token: string, corporation_id: number, event: string, body: CorporationForwardingRuleUpdate) {
+    return await forwarding_rule_request(access_token, corporation_id, `/${event}`, 'PUT', body)
+}
+
+export async function remove_corporation_forwarding_rule(access_token: string, corporation_id: number, event: string) {
+    return await forwarding_rule_request(access_token, corporation_id, `/${event}`, 'DELETE')
+}
+
+/** Stop posting while someone who shouldn't can see a channel. */
+export async function save_corporation_channel_pause(access_token: string, corporation_id: number, body: CorporationForwardingPauseUpdate) {
+    return await forwarding_rule_request(access_token, corporation_id, '', 'PUT', body)
 }

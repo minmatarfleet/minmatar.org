@@ -246,6 +246,7 @@ if ((host_groups.length > 0 || host_campaigns.length > 0) && !fetch_doctrines_er
         [ 'fleet_type', selected_group ? 'non_strategic' : 'strategic' ],
         [ 'location_id', String(default_location?.location_id ?? '') ],
         [ 'audience_id', audiences.length === 1 ? String(audiences[0].id) : '' ],
+        [ 'campaign_id', String(default_campaign_id ?? '') ],
     ])
     ping_preview = await fetch_fleet_ping_preview(
         auth_token as string,

@@ -43,15 +43,18 @@ from campaigns.models import (
     CampaignRoleMember,
     CampaignStructure,
     CampaignSystem,
+    CampaignDiscordLink,
 )
 from campaigns.services import (
     battle_report_link,
     coordinators,
     deployments,
     discord_posts,
+    forwarding_rules,
     roles,
 )
 from campaigns.services import structures as structure_service
+from discord.forwarding.queue import TIMERBOARD, queue_boards
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter
 from fleets.helpers.ally_fleets import (
@@ -133,7 +136,10 @@ def campaign_fleet_discord(sender, instance: EveFleet, created, **kwargs):
     _refresh_boards(campaign_ids, discord_posts.SCHEDULE)
     started = instance.status == "active" and before.get("status") != "active"
     if started and instance.campaign_id:
-        discord_posts.announce_fleet(instance)
+        # pylint: disable-next=import-outside-toplevel
+        from fleets.helpers.start_ping_router import route_start_ping
+
+        route_start_ping(instance, campaign_only=True)
 
 
 @receiver(post_delete, sender=EveFleet, dispatch_uid="campaigns_fleet_deleted")
@@ -142,31 +148,17 @@ def campaign_fleet_deleted(sender, instance: EveFleet, **kwargs):
         _refresh_boards({instance.campaign_id}, discord_posts.SCHEDULE)
 
 
-def _timer_campaign_ids(timer) -> set:
-    ids = set(
-        CampaignStructure.objects.filter(timer_id=timer.pk).values_list(
-            "campaign_id", flat=True
-        )
-    )
-    ids.add(timer.campaign_id)
-    return ids
-
-
 @receiver(
     post_save, sender=EveStructureTimer, dispatch_uid="campaigns_timer_board"
 )
-def campaign_timer_saved(sender, instance, **kwargs):
-    _refresh_boards(_timer_campaign_ids(instance), discord_posts.TIMERS)
-
-
 @receiver(
     post_delete,
     sender=EveStructureTimer,
     dispatch_uid="campaigns_timer_board_deleted",
 )
-def campaign_timer_deleted(sender, instance, **kwargs):
-    # The recon row's link is cleared by now; the beat catches those.
-    _refresh_boards({instance.campaign_id}, discord_posts.TIMERS)
+def timer_changed(sender, instance, **kwargs):
+    """An alliance board shows every timer, so a campaign isn't needed."""
+    queue_boards(TIMERBOARD)
 
 
 @receiver(
@@ -330,3 +322,31 @@ def campaign_deployment(sender, instance: Campaign, **kwargs):
 )
 def theater_changed(sender, instance, **kwargs):
     _sync_deployment_after_commit(instance.campaign_id)
+
+
+@receiver(
+    post_save, sender=Campaign, dispatch_uid="campaigns_forwarding_rules"
+)
+def campaign_forwarding_rules(
+    sender, instance: Campaign, update_fields=None, **kwargs
+):
+    # A save of other fields may come from an instance read before the
+    # channels were last picked.
+    if forwarding_rules.saves_channels(
+        update_fields, forwarding_rules.CAMPAIGN_FIELDS
+    ):
+        forwarding_rules.sync_campaign(instance)
+
+
+@receiver(
+    post_save,
+    sender=CampaignDiscordLink,
+    dispatch_uid="campaigns_link_forwarding_rules",
+)
+def link_forwarding_rules(
+    sender, instance: CampaignDiscordLink, update_fields=None, **kwargs
+):
+    if forwarding_rules.saves_channels(
+        update_fields, forwarding_rules.LINK_FIELDS
+    ):
+        forwarding_rules.sync_link(instance)

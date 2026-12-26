@@ -44,7 +44,14 @@ from campaigns.models import (
     PartySide,
 )
 
-from discord.models import DiscordRole, DiscordUser
+from discord.forwarding.matching import Event, Owner
+from discord.models import (
+    DiscordChannel,
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+    DiscordRole,
+    DiscordUser,
+)
 from eveonline.helpers.characters import (
     set_primary_character,
     user_primary_character,
@@ -142,6 +149,10 @@ FITTER_CHARACTER_ID = 380200
 # The planner specs' order and its one item (#3531).
 ORDER_ID = 3531
 MEMBER_CHARACTER_ID = 123458
+# A corporation with the bot on its server, for Settings > Fleet pings.
+CHANNEL_CORPORATION_ID = 98000950
+CHANNEL_GUILD_ID = 900000000000000950
+CHANNEL_ID = 900000000000000951
 # A pilot from another alliance, invited to help run the campaign.
 COORDINATOR_CHARACTER_ID = 123459
 
@@ -329,6 +340,7 @@ class Command(BaseCommand):
         seed_industry_order(user_primary_character(admin))
         seed_capital_intel()
         seed_media()
+        seed_channel_posts()
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator, fc):
@@ -1234,6 +1246,32 @@ def seed_change_requests(submitter):
             submit_note="The guide was out of date.",
             submitted_via=source,
         )
+
+
+def seed_channel_posts():
+    """A corporation whose Discord has the bot and a schedule channel picked
+    (#3556), for Settings > Fleet pings. Discord is never reached, so the
+    picker offers only the channel already picked."""
+    corporation = EveCorporation.objects.create(
+        corporation_id=CHANNEL_CORPORATION_ID,
+        name="E2E Channel Posts",
+        discord_guild=DiscordGuild.objects.create(
+            guild_id=CHANNEL_GUILD_ID, name="E2E Channel Server"
+        ),
+        discord_bot_status=EveCorporation.DISCORD_BOT_OK,
+    )
+    channel = DiscordChannel.objects.create(
+        guild=corporation.discord_guild,
+        channel_id=CHANNEL_ID,
+        name="fleet-times",
+        channel_type="text",
+    )
+    DiscordChannelForwardingRule.objects.create(
+        channel=channel,
+        event=Event.FLEET_SCHEDULE,
+        owner=Owner.CORPORATION,
+        corporation=corporation,
+    )
 
 
 def seed_tribe_group():

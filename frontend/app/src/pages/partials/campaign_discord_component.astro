@@ -6,7 +6,7 @@
  * coordinator.
  */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -14,6 +14,7 @@ import { change_campaign, get_campaign_discord_links } from '@helpers/api.minmat
 import type { CampaignDiscordLink } from '@dtypes/api.minmatar.org'
 import { form_text } from '@helpers/manage_forms'
 import { query_string } from '@helpers/string'
+import { format_date_time } from '@helpers/date'
 import { DISCORD_CHANNEL_SLOTS, discord_channel_body, discord_channel_label_key, refusal_text } from '@helpers/campaign_manage'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -69,6 +70,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
     :
     <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
         <form class="[ campaign-discord manage-form ]" hx-post={PART_URL} hx-target="this" hx-swap="outerHTML">
+            <p class="[ campaign-discord__note ]">{t('campaigns.discord.alliance_server')}</p>
             {status === 'connected' && <p class="[ manage-saved ]">{t('campaigns.discord.connected')}</p>}
             {links.length === 0 ?
                 <EmptyState title={t('campaigns.coordinators.no_discord')} />
@@ -77,7 +79,16 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                     {links.map((link) =>
                         <li class="[ campaign-discord__row ]">
                             <input type="hidden" name="link_id" value={String(link.id)} />
-                            <span class="[ campaign-discord__name ]">{link.guild_name || link.guild_id}</span>
+                            <span class="[ campaign-discord__name ]">
+                                {link.guild_name || link.guild_id}
+                                <small class="[ campaign-discord__note ]">
+                                    {link.linked_by && `${t('campaigns.discord.linked_by').replace('{name}', link.linked_by)} · `}
+                                    {link.last_posted_at
+                                        ? t('campaigns.discord.last_post').replace('{time}', format_date_time(lang, link.last_posted_at))
+                                        : t('campaigns.discord.never_posted')}
+                                </small>
+                                {link.post_failed && <small class="[ manage-field__error ]">{t('campaigns.discord.post_failed')}</small>}
+                            </span>
                             {DISCORD_CHANNEL_SLOTS.map((slot) =>
                                 <ManageField label={t(discord_channel_label_key(slot))} for={`discord-${slot}-${link.id}`}>
                                     <Select id={`discord-${slot}-${link.id}`} size="sm" name={`link_${slot}_${link.id}`}>
@@ -135,7 +146,14 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
         }
     }
 
+    .campaign-discord__note {
+        color: var(--faded);
+        font-weight: 400;
+    }
+
     .campaign-discord__name {
+        display: flex;
+        flex-direction: column;
         flex: 1 1 12rem;
         color: var(--highlight);
         font-weight: 700;

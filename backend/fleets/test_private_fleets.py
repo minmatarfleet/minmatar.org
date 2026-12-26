@@ -15,6 +15,9 @@ from app.testing import make_token
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EveLocation
 from fittings.models import EveFitting
+from fleets.channel_test_helpers import (
+    alliance_schedule_content,
+)
 from fleets.helpers.private_fleet_discord import (
     answered_payload,
     invite_payload,
@@ -39,7 +42,6 @@ from fleets.tasks import (
     post_private_fleet_start_ping,
     send_fleet_invite_reminders,
     send_fleet_invite_wave,
-    update_fleet_schedule,
 )
 from fleets.tests import setup_fleet_reference_data
 from tribes.tests.publishing_fixtures import (
@@ -254,10 +256,7 @@ class VisibilityTests(PrivateFleetTestBase):
             EveFleet.objects.filter(alliance_fleets_q(), id=fleet.id).exists()
         )
 
-        with patch("fleets.tasks.discord_client") as client:
-            update_fleet_schedule()
-        message = str(client.update_message.call_args)
-        self.assertNotIn("Strategic", message)
+        self.assertNotIn("Strategic", alliance_schedule_content())
 
     def test_declassified_fleet_is_public(self):
         fleet = self.private_fleet(
@@ -599,9 +598,12 @@ class StartPingTests(PrivateFleetTestBase):
             "fleets.tasks.post_private_fleet_start_ping.apply_async"
         ) as ping, patch(
             "fleets.tasks.update_private_fleet_dms.apply_async"
-        ):
+        ), patch(
+            "discord.tasks.post_channel_ping.apply_async"
+        ) as ruled:
             fleet.notify_discord()
         channel.assert_not_called()
+        ruled.assert_not_called()
         ping.assert_called_once()
 
     def test_thread_ping_only_into_a_private_thread(self):

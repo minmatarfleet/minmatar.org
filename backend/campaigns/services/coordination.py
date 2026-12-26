@@ -136,6 +136,16 @@ def link_out(link, with_channels: bool = True) -> dict:
         "linked_by": _linker_name(link),
         "channels": channels or [],
         "channels_unavailable": channels is None,
+        **_post_state(link),
+    }
+
+
+def _post_state(link) -> dict:
+    rows = link.discord_forwarding_rules.all()
+    posted = [row.last_posted_at for row in rows if row.last_posted_at]
+    return {
+        "last_posted_at": max(posted, default=None),
+        "post_failed": any(row.last_error for row in rows),
     }
 
 
@@ -184,5 +194,10 @@ def coordination_out(campaign: Campaign, server_id: int | None = None) -> dict:
         "channels_unavailable": channels is None,
         "invite_url": connect_path(campaign, "ours"),
         "link_url": connect_path(campaign, "link"),
-        "links": [link_out(link) for link in campaign.discord_links.all()],
+        "links": [
+            link_out(link)
+            for link in campaign.discord_links.select_related(
+                "linked_by"
+            ).prefetch_related("discord_forwarding_rules")
+        ],
     }

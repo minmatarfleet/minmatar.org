@@ -10338,10 +10338,27 @@
             ],
             "title": "Intel Channel Id"
           },
+          "last_posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Posted At"
+          },
           "linked_by": {
             "default": "",
             "title": "Linked By",
             "type": "string"
+          },
+          "post_failed": {
+            "default": false,
+            "title": "Post Failed",
+            "type": "boolean"
           },
           "schedule_channel_id": {
             "anyOf": [
@@ -16355,6 +16372,24 @@
         "title": "CorporationCeoResponse",
         "type": "object"
       },
+      "CorporationChannelViewer": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "reason"
+        ],
+        "title": "CorporationChannelViewer",
+        "type": "object"
+      },
       "CorporationCommunitySummary": {
         "properties": {
           "humans": {
@@ -16932,6 +16967,155 @@
           }
         },
         "title": "CorporationForumPostUpdate",
+        "type": "object"
+      },
+      "CorporationForwardingPauseUpdate": {
+        "properties": {
+          "pause_exposed": {
+            "title": "Pause Exposed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pause_exposed"
+        ],
+        "title": "CorporationForwardingPauseUpdate",
+        "type": "object"
+      },
+      "CorporationForwardingRule": {
+        "description": "A channel registered for the fleet schedule or fleet pings.",
+        "properties": {
+          "channel_id": {
+            "title": "Channel Id",
+            "type": "string"
+          },
+          "channel_name": {
+            "title": "Channel Name",
+            "type": "string"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "exposed": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationChannelViewer"
+            },
+            "title": "Exposed",
+            "type": "array"
+          },
+          "last_error": {
+            "default": "",
+            "title": "Last Error",
+            "type": "string"
+          },
+          "last_posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Posted At"
+          },
+          "own_fleets_only": {
+            "title": "Own Fleets Only",
+            "type": "boolean"
+          },
+          "paused_reason": {
+            "default": "",
+            "title": "Paused Reason",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event",
+          "channel_id",
+          "channel_name",
+          "own_fleets_only",
+          "warnings",
+          "exposed"
+        ],
+        "title": "CorporationForwardingRule",
+        "type": "object"
+      },
+      "CorporationForwardingRuleUpdate": {
+        "properties": {
+          "channel_id": {
+            "title": "Channel Id",
+            "type": "string"
+          },
+          "own_fleets_only": {
+            "default": false,
+            "title": "Own Fleets Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "title": "CorporationForwardingRuleUpdate",
+        "type": "object"
+      },
+      "CorporationForwardingRules": {
+        "properties": {
+          "bot_ready": {
+            "title": "Bot Ready",
+            "type": "boolean"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/FleetFollowChannel"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "exposure_check_failed": {
+            "default": false,
+            "title": "Exposure Check Failed",
+            "type": "boolean"
+          },
+          "exposure_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure Checked At"
+          },
+          "pause_exposed": {
+            "default": false,
+            "title": "Pause Exposed",
+            "type": "boolean"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationForwardingRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bot_ready",
+          "channels",
+          "rules"
+        ],
+        "title": "CorporationForwardingRules",
         "type": "object"
       },
       "CorporationGroupOut": {
@@ -36152,6 +36336,17 @@
               }
             ],
             "title": "Audience Id"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
           },
           "description": {
             "default": "",
@@ -103417,6 +103612,292 @@
           }
         ],
         "summary": "Ask for a tribe group's fleet posts in a channel of this corporation's Discord (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_forwarding_rules_get_corporation_forwarding_rules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Channels this corporation registered for the fleet schedule and pings (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_channel_pause_put_corporation_channel_pause",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationForwardingPauseUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Pause posting while someone who shouldn't can see a channel (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules/{event}": {
+      "delete": {
+        "operationId": "eveonline_endpoints_corporations_delete_corporation_forwarding_rule_delete_corporation_forwarding_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event",
+            "required": true,
+            "schema": {
+              "title": "Event",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Stop posting the fleet schedule or fleet pings (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_forwarding_rule_put_corporation_forwarding_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event",
+            "required": true,
+            "schema": {
+              "title": "Event",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationForwardingRuleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Register a channel for the fleet schedule or fleet pings (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"

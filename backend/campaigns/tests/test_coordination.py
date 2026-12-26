@@ -4,12 +4,15 @@ import json
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from campaigns.models import CampaignDiscordLink
 from campaigns.services import coordination
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
-from discord.models import DiscordGuild
+from discord.models import DiscordChannelForwardingRule, DiscordGuild
 
 BASE = "/api/campaigns"
 OURS = 1
@@ -164,6 +167,32 @@ class CoordinationTestCase(TestCase):
         self.assertIsNone(self.campaign.coordination_guild_id)
         self.assertTrue(response.json()["is_default"])
 
+    def test_a_linked_server_shows_its_last_post_and_failures(self):
+        link = CampaignDiscordLink.objects.create(
+            campaign=self.campaign,
+            guild_id=OTHER,
+            guild_name="Allied",
+            timers_channel_id=10,
+            fleets_channel_id=11,
+        )
+        url = f"{BASE}/{self.campaign.slug}/discord-links"
+        headers = auth_headers(self.admin)
+
+        row = self.client.get(url, **headers).json()[0]
+
+        self.assertIsNone(row["last_posted_at"])
+        self.assertFalse(row["post_failed"])
+
+        rows = DiscordChannelForwardingRule.objects.filter(campaign_link=link)
+        posted = timezone.now()
+        rows.filter(event="timerboard").update(last_posted_at=posted)
+        rows.filter(event="fleet_ping").update(last_error="50013")
+
+        row = self.client.get(url, **headers).json()[0]
+
+        self.assertEqual(row["last_posted_at"][:19], posted.isoformat()[:19])
+        self.assertTrue(row["post_failed"])
+
     def test_unknown_server_is_refused(self):
         for server in ("333", "999"):
             response = self._put(self.admin, {"guild_id": server})
@@ -223,3 +252,21 @@ class CoordinationTestCase(TestCase):
             **auth_headers(self.director),
         )
         self.assertNotIn(str(OTHER), response.content.decode())
+
+    def test_linked_servers_cost_no_query_each(self):
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                self.client.get(self.url, **auth_headers(self.admin))
+            return len(queries)
+
+        CampaignDiscordLink.objects.create(
+            campaign=self.campaign, guild_id=OTHER, fleets_channel_id=11
+        )
+        one = count()
+        for number in (1, 2):
+            CampaignDiscordLink.objects.create(
+                campaign=self.campaign,
+                guild_id=OTHER + number,
+                fleets_channel_id=20 + number,
+            )
+        self.assertEqual(count(), one)

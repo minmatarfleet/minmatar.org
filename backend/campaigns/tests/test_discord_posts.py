@@ -11,7 +11,6 @@ from requests import HTTPError, Response
 
 from campaigns.models import (
     CampaignCoordinator,
-    CampaignDiscordBoard,
     CampaignDiscordLink,
     CampaignKind,
     CampaignParty,
@@ -21,7 +20,10 @@ from campaigns.models import (
 from campaigns.services import coordinators, discord_posts
 from campaigns.services import structures as structure_service
 from campaigns.tests.helpers import make_campaign
+from discord.models import DiscordBoard, DiscordChannelForwardingRule
+from discord.forwarding import boards
 from eveonline.models import EveCharacter
+from fleets.helpers.channel_board import schedule_payload
 from fleets.models import EveFleet
 from notifications.models import NotificationDelivery
 from structures.models import EveStructureTimer
@@ -69,9 +71,20 @@ class CampaignDiscordTestCase(TestCase):
         patcher = patch("discord.outbox.queue_channel_message")
         self.queue = patcher.start()
         self.addCleanup(patcher.stop)
+        # Registered channels are pinged by their own task; count those too.
+        registered = patch(
+            "fleets.helpers.start_ping_router.on_commit_enqueue",
+            side_effect=self._registered_ping,
+        )
+        registered.start()
+        self.addCleanup(registered.stop)
         refresh = patch("campaigns.services.discord_posts.queue_board_refresh")
         self.refresh = refresh.start()
         self.addCleanup(refresh.stop)
+
+    def _registered_ping(self, task, args, context):
+        row = DiscordChannelForwardingRule.objects.get(pk=args[0])
+        self.queue(row.channel.channel_id, payload=args[1])
 
     def _timer(self, hours=5, **fields):
         defaults = {
@@ -260,6 +273,15 @@ class BoardTestCase(TestCase):
         refresh.start()
         self.addCleanup(refresh.stop)
 
+    def _refresh(self):
+        boards.refresh_board(OURS_TIMERS, "timerboard", self.client)
+
+    def _schedule(self):
+        rows = DiscordChannelForwardingRule.objects.filter(
+            channel__channel_id=OURS_SCHEDULE, event="fleet_schedule"
+        )
+        return schedule_payload(list(rows))["content"]
+
     def test_timerboard_groups_friendly_and_other_and_hides_past(self):
         now = timezone.now()
         friendly = EveStructureTimer.objects.create(
@@ -299,13 +321,13 @@ class BoardTestCase(TestCase):
         self.assertNotIn("Enemy timers", content)
 
     def test_board_posts_once_then_edits_only_on_change(self):
-        discord_posts.refresh_board(self.campaign, "timers", self.client)
+        self._refresh()
         self.client.create_message.assert_called_once()
-        board = CampaignDiscordBoard.objects.get(kind="timers")
+        board = DiscordBoard.objects.get(event="timerboard")
         self.assertEqual(board.message_id, 900)
 
         self.client.reset_mock()
-        discord_posts.refresh_board(self.campaign, "timers", self.client)
+        self._refresh()
         self.client.update_message.assert_not_called()
         self.client.create_message.assert_not_called()
 
@@ -317,12 +339,12 @@ class BoardTestCase(TestCase):
             system_name="Kamela",
             campaign=self.campaign,
         )
-        discord_posts.refresh_board(self.campaign, "timers", self.client)
+        self._refresh()
         self.client.update_message.assert_called_once()
         self.assertEqual(self.client.update_message.call_args.args[1], 900)
 
     def test_deleted_board_message_is_posted_again(self):
-        discord_posts.refresh_board(self.campaign, "timers", self.client)
+        self._refresh()
         EveStructureTimer.objects.create(
             name="New timer",
             type="astrahus",
@@ -337,18 +359,18 @@ class BoardTestCase(TestCase):
         self.client.create_message.return_value.json.return_value = {
             "id": "901"
         }
-        discord_posts.refresh_board(self.campaign, "timers", self.client)
+        self._refresh()
         self.assertEqual(
-            CampaignDiscordBoard.objects.get(kind="timers").message_id, 901
+            DiscordBoard.objects.get(event="timerboard").message_id, 901
         )
 
     def test_unpicked_channel_loses_its_board(self):
-        discord_posts.refresh_board(self.campaign, "timers", self.client)
+        self._refresh()
         self.campaign.coordination_timers_channel_id = None
         self.campaign.save(update_fields=["coordination_timers_channel_id"])
-        discord_posts.refresh_board(self.campaign, "timers", self.client)
+        self._refresh()
         self.client.delete_message.assert_called_once_with(OURS_TIMERS, 900)
-        self.assertFalse(CampaignDiscordBoard.objects.exists())
+        self.assertFalse(DiscordBoard.objects.exists())
 
     def test_schedule_lists_campaign_formups_only(self):
         start = timezone.now() + timedelta(hours=4)
@@ -379,7 +401,7 @@ class BoardTestCase(TestCase):
             EveFleet.objects.create(
                 type="strategic", start_time=start, objective="Not ours"
             )
-        content = discord_posts.schedule(self.campaign)["content"]
+        content = self._schedule()
         self.assertTrue(content.startswith("## Fleet Schedule · Test Push"))
         self.assertIn("Hit the fort", content)
         self.assertIn(f"(<t:{int(start.timestamp())}>)", content)
@@ -388,7 +410,7 @@ class BoardTestCase(TestCase):
             self.assertNotIn(hidden, content)
 
     def test_empty_schedule_says_so(self):
-        content = discord_posts.schedule(self.campaign)["content"]
+        content = self._schedule()
         self.assertIn("No upcoming fleets", content)
 
     def test_long_board_fits_one_message(self):
