@@ -35,7 +35,7 @@ export interface SparklinePath {
 }
 
 export type CampaignTotalsLabelKey =
-    | 'campaigns.stat.enlisted'
+    | 'campaigns.stat.pilots'
     | 'campaigns.stat.kills'
     | 'campaigns.stat.losses'
     | 'campaigns.stat.isk_destroyed'
@@ -270,7 +270,6 @@ export type CampaignStatusChipKey =
     | 'campaigns.chip.holding'
 
 export type CampaignActionErrorKey =
-    | 'campaigns.not_enlisted_error'
     | 'campaigns.not_live_error'
     | 'campaigns.action_failed'
 
@@ -291,15 +290,11 @@ export const status_chip_color = (chip:CampaignStatusChip):TagColors => {
 }
 
 /**
- * Campaign mutations answer 403 `not_enlisted` and 409 `not scheduled/active`.
- * Both deserve their own message instead of the generic failure.
+ * Campaign mutations answer 409 once the campaign has ended, which deserves
+ * its own message instead of the generic failure.
  */
 export const campaign_action_error_key = (error:unknown):CampaignActionErrorKey => {
     const status = (error as { cause?: unknown })?.cause
-    const message = String((error as { message?: unknown })?.message ?? '')
-
-    if (status === 403 && message.includes('not_enlisted'))
-        return 'campaigns.not_enlisted_error'
 
     if (status === 409)
         return 'campaigns.not_live_error'
@@ -319,7 +314,7 @@ export const campaign_totals_stats = (
 ):CampaignTotalsStat[] => {
     if (kind === 'strategic') {
         return [
-            { label: t('campaigns.stat.enlisted'), value: String(totals.enlisted) },
+            { label: t('campaigns.stat.pilots'), value: String(totals.pilots) },
             { label: t('campaigns.stat.kills'), value: String(totals.kills) },
             { label: t('campaigns.stat.capital_kills'), value: String(totals.capital_kills) },
             { label: t('campaigns.stat.isk_destroyed'), value: format_isk(totals.isk_destroyed) },
@@ -328,7 +323,7 @@ export const campaign_totals_stats = (
     }
 
     return [
-        { label: t('campaigns.stat.enlisted'), value: String(totals.enlisted) },
+        { label: t('campaigns.stat.pilots'), value: String(totals.pilots) },
         { label: t('campaigns.stat.kills'), value: String(totals.kills) },
         { label: t('campaigns.stat.losses'), value: String(totals.losses) },
         { label: t('campaigns.stat.isk_destroyed'), value: format_isk(totals.isk_destroyed) },

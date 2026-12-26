@@ -1,7 +1,6 @@
 import { expect, within } from 'storybook/test'
 import CampaignCard from '@components/blocks/CampaignCard.astro'
 import {
-    active_enlisted,
     active_faction_warfare,
     active_strategic,
     bare_campaign,
@@ -22,8 +21,8 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The picture card for one campaign on the campaigns list (`/campaigns/`). It shows the kind (Faction Warfare or Strategic), an Enlisted tag when the pilot has joined, the run dates, the name and tagline. The whole card is the link, with a cue bottom right. An upcoming card also lists the sides; a live one leaves them to the campaign page.',
-                    'Scenarios: an active Faction Warfare campaign, one the pilot is enlisted in, a strategic campaign against Snuffed Out, an upcoming card (no link, a countdown instead of dates), a completed one (the past-campaign card: ISK destroyed and View report, like the campaign reports beside it), one past its end before it is marked completed, and edge cases with very long text and no tagline or sides.',
+                    'The picture card for one campaign on the campaigns list (`/campaigns/`). It shows the kind (Faction Warfare or Strategic), the run dates, the name and tagline. The whole card is the link, with a cue bottom right. An upcoming card also lists the sides; a live one leaves them to the campaign page.',
+                    'Scenarios: an active Faction Warfare campaign, a strategic campaign against Snuffed Out, an upcoming card (no link, a countdown instead of dates), a completed one (the past-campaign card: ISK destroyed and View report, like the campaign reports beside it), one past its end before it is marked completed, and edge cases with very long text and no tagline or sides.',
                 ].join('\n\n'),
             },
         },
@@ -40,7 +39,6 @@ export const Active = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Amamake Defense' })).toBeVisible()
         await expect(canvas.getByText('Faction Warfare')).toBeVisible()
-        await expect(canvas.queryByText('Enlisted')).toBeNull()
         await expect(canvas.getByText('Keep Amamake free and the complexes cycling.')).toBeVisible()
         // Live cards leave the sides to the campaign page.
         await expect(canvas.queryByText(/Against Amarr Empire/)).toBeNull()
@@ -50,16 +48,6 @@ export const Active = {
         await expect(canvas.getAllByRole('link')).toHaveLength(1)
         await expect(canvas.getByText('View campaign →')).toBeVisible()
         await expect(canvas.queryByText('Destroyed')).toBeNull()
-    },
-}
-
-export const Enlisted = {
-    args: { campaign: active_enlisted },
-    play: async ({ canvasElement }: Ctx) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: 'Auga Offensive' })).toBeVisible()
-        await expect(canvas.getByText('Enlisted')).toBeVisible()
-        await expect(canvas.getByRole('link')).toHaveAttribute('href', '/campaigns/auga-offensive/')
     },
 }
 
@@ -78,7 +66,7 @@ export const Upcoming = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Huola Recapture' })).toBeVisible()
         await expect(canvas.getByText(/Starts in \d+ Days? · /)).toBeVisible()
-        // The page counts down to the start and holds the Enlist bar.
+        // The page counts down to the start.
         // The whole card is the link, with a cue bottom right (#3226).
         await expect(canvas.getAllByRole('link')).toHaveLength(1)
         await expect(canvas.getByText('View campaign →')).toBeVisible()
@@ -109,7 +97,6 @@ export const Completed = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Amamake Defense (October)' })).toBeVisible()
-        await expect(canvas.getByText('Enlisted')).toBeVisible()
         // Finished: the past-campaign card, with what it destroyed and a report link.
         await expect(canvas.getByText('Destroyed')).toBeVisible()
         await expect(canvas.getByText(/^512,000,000,000\sISK$/)).toBeVisible()

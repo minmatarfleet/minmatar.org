@@ -1,8 +1,8 @@
 """Scheduled work for campaigns.
 
 Nothing here is the only path to a fact. The stream attributes kills as they
-land, the sweep re-attributes the last two days, the recent-killmails poll
-recovers a mail the stream missed, the payout pass finds site completions
+land, the sweep re-attributes the last two days, pilots' own killmails
+recover a mail the stream missed, the payout pass finds site completions
 and the cross-check confirms we did not miss a kill.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from django.db.models import F
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from app.celery import app
@@ -22,7 +22,6 @@ from campaigns.models import (
     BattleSource,
     Campaign,
     CampaignBattle,
-    CampaignEnlistmentCharacter,
     CampaignEvent,
     CampaignKillmail,
     CampaignStatus,
@@ -43,9 +42,13 @@ from campaigns.services import (
     snapshots,
     stats,
 )
-from eveonline.client import EsiClient
-from eveonline.models import EveCharacterFwLpPayout, EveCharacterNotification
-from eveonline.utils import get_esi_downtime_countdown
+from campaigns.services.kill_scope import kill_scope_system_ids
+from eveonline.helpers.killmail_text import parse_killmail_list
+from eveonline.models import (
+    EveCharacterFwLpPayout,
+    EveCharacterKillmail,
+    EveCharacterNotification,
+)
 from feed.helpers.ingest import upsert_feed_killmail_from_raw
 from feed.models import FeedKillmail
 
@@ -56,35 +59,13 @@ def _live_campaigns():
     return Campaign.objects.filter(status__in=COUNTING_STATUSES)
 
 
-def _included_character_rows(order_field: str):
-    """Active enlisted characters, least-recently polled first."""
-    return (
-        CampaignEnlistmentCharacter.objects.filter(
-            enlistment__status="active",
-            enlistment__campaign__status__in=COUNTING_STATUSES,
-            included_until__isnull=True,
-        )
-        .select_related("character")
-        .order_by(F(order_field).asc(nulls_first=True))
-    )
-
-
-def _defer_for_downtime(kind: str) -> dict | None:
-    """Skip an ESI poll that would run across the 11:00 UTC downtime."""
-    countdown = get_esi_downtime_countdown()
-    if countdown <= 0:
-        return None
-    logger.info("Skipping %s poll during ESI downtime (%ss)", kind, countdown)
-    return {"polled": 0, "stored": 0, "skipped": 0, "deferred": countdown}
-
-
 @app.task(exclusive=30 * 60)
 def sweep_campaign_killmails(hours: int = 4) -> dict:
     """Re-attribute recent feed killmails so nothing is lost.
 
     The frequent pass only needs to cover the stream's catch-up lag. The
     deep pass below covers the two days the plan asks for, where a character
-    changing hands or a late enlistment can still change an outcome.
+    changing hands or a pilot joining can still change an outcome.
     """
     try:
         deployments.sync_all_deployments()
@@ -192,7 +173,7 @@ def process_campaign_payouts() -> dict:
 
     ``eveonline.tasks.notifications`` fetches every character's
     notifications, so payouts are kept for every pilot with the scope, not
-    only those enlisted in a campaign. Attribution decides which count.
+    only those campaigns count. Attribution decides which count.
     """
     since = timezone.now() - PAYOUT_LOOKBACK
     rows = (
@@ -217,144 +198,59 @@ def process_campaign_payouts() -> dict:
     return {"stored": stored, **attributed}
 
 
-@app.task()
-def poll_campaign_recent_killmails(limit: int | None = None) -> dict:
-    """Fetch recent killmails for enlisted characters the feed does not have.
+# How far back each run looks for kills a pilot's own sync found and the feed
+# doesn't have. The deep sweep's window: older mails were tried already.
+SYNCED_KILL_LOOKBACK = timedelta(hours=48)
 
-    The stream is still the fast path. This poll only asks ESI for mails
-    missing from ``FeedKillmail``, then hands them to the same ingest path
-    the stream uses. Known ids are the cache; django-esi ETags stay off.
+
+@app.task(exclusive=30 * 60)
+def poll_campaign_recent_killmails() -> dict:
+    """Give the feed the kills only pilots' own killmails have.
+
+    zKillboard's stream is the fast path. The character sync stores every
+    pilot's recent killmails, so a mail nobody posted to zKillboard is taken
+    from there: no ESI call. The feed's ingest hands it to the campaigns.
     """
-    deferred = _defer_for_downtime("recent killmail")
-    if deferred is not None:
-        return deferred
+    system_ids: set[int] = set()
+    for campaign in _live_campaigns().prefetch_related("areas"):
+        system_ids |= kill_scope_system_ids(campaign)
+    if not system_ids:
+        return {"ingested": 0}
 
-    polled = 0
-    fetched = 0
-    ingested = 0
-    skipped = 0
-    seen: set[int] = set()
-
-    for row in _included_character_rows("killmails_polled_at").iterator():
-        character = row.character
-        if character.character_id in seen:
-            continue
-        if limit is not None and polled >= limit:
-            break
-        if character.esi_suspended or character.esi_deleted:
-            skipped += 1
-            continue
-        if not esi_gate.can_spend("char-killmail", character.character_id):
-            skipped += 1
-            continue
-
-        seen.add(character.character_id)
-        CampaignEnlistmentCharacter.objects.filter(character=character).update(
-            killmails_polled_at=timezone.now()
-        )
-
-        try:
-            response = EsiClient(character).get_recent_killmails()
-        except Exception:  # pragma: no cover - one bad row, not the batch
-            logger.exception(
-                "Recent killmail poll raised for %s", character.character_name
-            )
-            esi_gate.record_error()
-            continue
-
-        esi_gate.note_response(
-            "char-killmail", character.character_id, response
-        )
-        polled += 1
-        if not response.success():
-            logger.info(
-                "Recent killmail poll failed for %s: %s",
-                character.character_name,
-                response.error_text(),
-            )
-            continue
-
-        found = _ingest_missing_killmails(character, response.results() or [])
-        fetched += found["fetched"]
-        ingested += found["ingested"]
-        skipped += found["skipped"]
-
-    return {
-        "polled": polled,
-        "fetched": fetched,
-        "ingested": ingested,
-        "skipped": skipped,
-    }
-
-
-def _ingest_missing_killmails(character, entries: list) -> dict:
-    """Fetch ESI details for recent mails the feed has not stored yet."""
-    fetched = 0
-    ingested = 0
-    skipped = 0
-    for entry in entries:
-        killmail_id, killmail_hash = _recent_killmail_identity(entry)
-        if killmail_id is None:
-            continue
-        if FeedKillmail.objects.filter(killmail_id=killmail_id).exists():
-            continue
-        if not esi_gate.can_spend("killmail"):
-            skipped += 1
-            break
-        stored = _fetch_and_ingest_killmail(
-            character, killmail_id, killmail_hash
-        )
-        if stored is None:
-            continue
-        fetched += 1
-        if stored:
-            ingested += 1
-    return {"fetched": fetched, "ingested": ingested, "skipped": skipped}
-
-
-def _fetch_and_ingest_killmail(
-    character, killmail_id: int, killmail_hash: str
-):
-    """One public killmail fetch. None when the call failed, else ingested."""
-    try:
-        detail = EsiClient(character).get_character_killmail(
-            killmail_id, killmail_hash
-        )
-    except Exception:  # pragma: no cover
-        logger.exception(
-            "Killmail %s fetch raised for %s",
-            killmail_id,
-            character.character_name,
-        )
-        esi_gate.record_error()
-        return None
-
-    esi_gate.note_response("killmail", None, detail)
-    if not detail.success():
-        return None
-    raw = detail.results()
-    if not isinstance(raw, dict):
-        return None
-    raw = dict(raw)
-    raw.setdefault("killmail_id", killmail_id)
-    stored = upsert_feed_killmail_from_raw(
-        raw,
-        zkb_meta={"hash": killmail_hash},
-        source="esi",
+    known = FeedKillmail.objects.filter(killmail_id=OuterRef("killmail_id"))
+    mails = EveCharacterKillmail.objects.filter(
+        ~Exists(known),
+        solar_system_id__in=system_ids,
+        killmail_time__gte=timezone.now() - SYNCED_KILL_LOOKBACK,
     )
-    return stored is not None
+    ingested = 0
+    for mail in mails.iterator():
+        stored = upsert_feed_killmail_from_raw(
+            _raw_killmail(mail),
+            zkb_meta={"hash": mail.killmail_hash},
+            source="esi",
+        )
+        ingested += int(stored is not None)
+    return {"ingested": ingested}
 
 
-def _recent_killmail_identity(entry) -> tuple[int | None, str | None]:
-    if not isinstance(entry, dict):
-        return None, None
-    killmail_hash = entry.get("killmail_hash") or entry.get("hash")
-    if not killmail_hash:
-        return None, None
-    try:
-        return int(entry.get("killmail_id")), str(killmail_hash)
-    except (TypeError, ValueError):
-        return None, None
+def _raw_killmail(mail: EveCharacterKillmail) -> dict:
+    """The mail as ESI sent it, from the pilot's stored copy."""
+    victim = {
+        "ship_type_id": mail.ship_type_id,
+        "character_id": mail.victim_character_id,
+        "corporation_id": mail.victim_corporation_id,
+        "alliance_id": mail.victim_alliance_id,
+        "faction_id": mail.victim_faction_id,
+        "items": parse_killmail_list(mail.items),
+    }
+    return {
+        "killmail_id": mail.killmail_id,
+        "killmail_time": mail.killmail_time.isoformat(),
+        "solar_system_id": mail.solar_system_id,
+        "victim": {k: v for k, v in victim.items() if v is not None},
+        "attackers": parse_killmail_list(mail.attackers),
+    }
 
 
 def _apply_seeded_event_codes() -> None:
@@ -528,7 +424,6 @@ def campaign_health() -> dict:
             "killmails": mails.count(),
             "missing_from_zkillboard": missing_from_zkill,
             "sites": campaign.site_completions.count(),
-            "enlisted": campaign.enlistments.filter(status="active").count(),
             "active_today": campaign.participant_days.filter(
                 day=day, active=True
             ).count(),

@@ -25,7 +25,7 @@ from campaigns.constants import (
     SUPPRESSION_MULTIPLIER,
     TIER_TOLERANCE,
 )
-from campaigns.helpers import CampaignRoster, counting_campaigns
+from campaigns.helpers import CampaignPilots, counting_campaigns
 from campaigns.models import (
     CampaignComplexCompletion,
     CampaignSiteCompletion,
@@ -163,9 +163,8 @@ def payout_site_kind(code_kind: str, amount_lp: int) -> str:
 def attribute_payouts(payouts) -> dict:
     """Attribute stored payouts to campaigns, systems and pilots."""
     stats = {"attributed": 0, "skipped": 0, "unmapped": 0}
-    # Rosters are small and change rarely; building one per payout would be a
-    # query per row.
-    rosters: dict[int, CampaignRoster] = {}
+    # Loaded once: asking per payout would be a query per row.
+    pilots = CampaignPilots()
 
     for payout in payouts:
         if not payout.location_id:
@@ -183,12 +182,8 @@ def attribute_payouts(payouts) -> dict:
         for campaign in counting_campaigns(
             payout.location_id, payout.occurred_at
         ):
-            if campaign.id not in rosters:
-                rosters[campaign.id] = CampaignRoster(campaign)
-            user = rosters[campaign.id].user_for(
-                payout.character.character_id, payout.occurred_at
-            )
-            if user is None:
+            user_id = pilots.user_for(payout.character.character_id)
+            if user_id is None:
                 continue
             campaign_system = CampaignSystem.objects.filter(
                 campaign=campaign,
@@ -202,7 +197,7 @@ def attribute_payouts(payouts) -> dict:
                 payout=payout,
                 defaults={
                     "campaign": campaign,
-                    "user": user,
+                    "user_id": user_id,
                     "character_id": payout.character.character_id,
                     "campaign_system": campaign_system,
                     "occurred_at": payout.occurred_at,

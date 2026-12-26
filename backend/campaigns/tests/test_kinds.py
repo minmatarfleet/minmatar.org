@@ -23,7 +23,7 @@ from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import (
     KAMELA,
     auth_headers,
-    enlist,
+    make_pilot,
     make_campaign,
     make_feed_killmail,
 )
@@ -254,7 +254,7 @@ class StructureAttachTests(TestCase):
                 "is_active": True,
             },
         )
-        character = enlist(self.campaign, "fc", 9001)[1]
+        character = make_pilot("fc", 9001)[1]
 
         mail = make_feed_killmail(
             killmail_id=42,
@@ -298,7 +298,7 @@ class StructureAttachTests(TestCase):
                 "is_active": True,
             },
         )
-        character = enlist(self.campaign, "fc", 9001)[1]
+        character = make_pilot("fc", 9001)[1]
         mail = make_feed_killmail(
             killmail_id=43,
             solar_system_id=KAMELA,
@@ -342,7 +342,7 @@ class StructureAttachTests(TestCase):
                 "is_active": True,
             },
         )
-        character = enlist(self.campaign, "fc", 9001)[1]
+        character = make_pilot("fc", 9001)[1]
         mail = make_feed_killmail(
             killmail_id=44,
             solar_system_id=KAMELA,

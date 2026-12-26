@@ -11,7 +11,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The campaign People tab on `/campaigns/<slug>/`: who runs it, one group per role, each person with portrait, name and alliance. The API decides what a viewer gets: diplomats for anyone who can read the campaign, coordinators and fleet commanders only for its members (managers, role holders, enlisted pilots).',
+                    'The campaign People tab on `/campaigns/<slug>/`: who runs it, one group per role, each person with portrait, name and alliance. The API decides what a viewer gets: diplomats for anyone who can read the campaign, coordinators and fleet commanders only for its members (managers, role holders, Alliance pilots).',
                     'Scenarios: a member\'s view with all three groups, an outsider\'s view with diplomats only, and an empty group.',
                 ].join('\n\n'),
             },

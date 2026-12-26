@@ -69,12 +69,11 @@ def _flagged() -> list:
 
 
 def _in_campaign(user, campaign: Campaign) -> bool:
-    """Enlisted, or one of the campaign's managers or coordinators."""
-    if user is None:
-        return False
-    if disclosure.role(user, campaign) != disclosure.MEMBER:
-        return True
-    return campaign.enlistments.filter(user=user, status="active").exists()
+    """One of the campaign's managers or coordinators."""
+    return (
+        user is not None
+        and disclosure.role(user, campaign) != disclosure.MEMBER
+    )
 
 
 @dataclass(frozen=True)

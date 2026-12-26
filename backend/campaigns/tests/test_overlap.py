@@ -21,7 +21,7 @@ from campaigns.services import snapshots, stats
 from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import (
     KAMELA,
-    enlist,
+    make_pilot,
     make_campaign,
     make_feed_killmail,
 )
@@ -38,14 +38,7 @@ class OverlappingCampaignTests(TestCase):
         self.second.systems.update(goal=SystemGoal.HOLD)
 
         # One pilot, one character, flying for both.
-        self.both, self.character = enlist(self.first, "double", 9501)
-        enlistment = self.second.enlistments.create(
-            user=self.both, status="active"
-        )
-        enlistment.periods.create(enlisted_at=self.second.start_at)
-        enlistment.characters.create(
-            character=self.character, included_from=self.second.start_at
-        )
+        self.both, self.character = make_pilot("double", 9501)
 
     def test_one_kill_counts_once_in_each_campaign(self):
         feed_killmail = make_feed_killmail(
@@ -82,24 +75,6 @@ class OverlappingCampaignTests(TestCase):
         for row in rows:
             self.assertEqual(row.kills, 1)
             self.assertGreater(row.points, 0)
-
-    def test_leaving_one_campaign_does_not_touch_the_other(self):
-        enlistment = self.first.enlistments.get(user=self.both)
-        enlistment.status = "left"
-        enlistment.save()
-        enlistment.periods.update(left_at=timezone.now() - timedelta(hours=1))
-
-        feed_killmail = make_feed_killmail(
-            983, victim_character_id=9999, attacker_ids=[9501]
-        )
-        attribute_feed_killmail(feed_killmail)
-
-        self.assertFalse(
-            CampaignKillmail.objects.filter(campaign=self.first).exists()
-        )
-        self.assertTrue(
-            CampaignKillmail.objects.filter(campaign=self.second).exists()
-        )
 
     def test_a_feed_event_is_mirrored_into_both_timelines(self):
         FeedEvent.objects.create(

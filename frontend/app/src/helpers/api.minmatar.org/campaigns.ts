@@ -16,9 +16,6 @@ import type {
     CampaignKillmailOutcome,
     CampaignSite,
     CampaignRoster,
-    CampaignReadiness,
-    CampaignEnlistRequest,
-    CampaignEnlistResponse,
     CampaignAdvantageRequest,
     CampaignAdvantageResponse,
     CampaignStructure,
@@ -277,55 +274,6 @@ export async function get_campaign_roster(slug:string, access_token:string | fal
     return await api_request<CampaignRoster>(`${API_ENDPOINT}/${slug}/roster`, {
         token: access_token,
         error: 'Error fetching campaign roster',
-    })
-}
-
-export async function get_campaign_readiness(access_token:string) {
-    return await api_request<CampaignReadiness>(`${API_ENDPOINT}/readiness`, {
-        token: access_token,
-        error: 'Error fetching campaign character readiness',
-    })
-}
-
-export async function enlist_campaign(slug:string, access_token:string, options:CampaignEnlistRequest = {}) {
-    const body:CampaignEnlistRequest = {
-        source: 'web',
-        notify_gang_forming: true,
-        notify_standing_fleet: true,
-        notify_activity_nearby: false,
-        digest_hour: 18,
-        ...options,
-    }
-
-    return await api_request<CampaignEnlistResponse>(`${API_ENDPOINT}/${slug}/enlist`, {
-        method: 'POST',
-        token: access_token,
-        body: body,
-        error: 'Error fetching campaign enlistment',
-    })
-}
-
-export async function leave_campaign(slug:string, access_token:string) {
-    return await api_request<CampaignEnlistResponse>(`${API_ENDPOINT}/${slug}/enlist`, {
-        method: 'DELETE',
-        token: access_token,
-        error: 'Error fetching campaign enlistment',
-    })
-}
-
-export async function include_campaign_character(slug:string, access_token:string, character_id:number) {
-    return await api_request<unknown>(`${API_ENDPOINT}/${slug}/characters/${character_id}`, {
-        method: 'PUT',
-        token: access_token,
-        error: 'Error fetching campaign character',
-    })
-}
-
-export async function exclude_campaign_character(slug:string, access_token:string, character_id:number) {
-    return await api_request<unknown>(`${API_ENDPOINT}/${slug}/characters/${character_id}`, {
-        method: 'DELETE',
-        token: access_token,
-        error: 'Error fetching campaign character',
     })
 }
 

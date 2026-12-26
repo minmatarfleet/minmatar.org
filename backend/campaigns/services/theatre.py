@@ -2,7 +2,7 @@
 
 Both read ``CampaignSideKillmail``, the record of every kill in the
 campaign's scope (``services/battles.py``), so they count whether or not
-anyone enlisted.
+one of our pilots.
 
 - ``structure_losses``: the newest structures a Hostile lost, and whether
   our side was on the killmail ("us") or not ("third_party").

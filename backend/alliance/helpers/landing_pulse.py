@@ -317,7 +317,7 @@ def _site_payouts(start, end) -> list[tuple]:
     site a pilot was paid for in the window.
 
     Read from the LP payout notifications themselves, not from campaign
-    completions: those exist only for pilots enlisted in a live campaign, so
+    completions: those exist only while a campaign is live, so
     with no campaign running the warzone read as empty.
     """
     kinds = dict(

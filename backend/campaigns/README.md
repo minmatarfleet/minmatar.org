@@ -2,7 +2,8 @@
 
 Live campaigns over a set of theaters: Faction Warfare systems, structure
 recon, or both. A campaign is a named operation that runs for a month or two;
-everything an enlisted pilot does inside those theaters is counted.
+everything an Alliance pilot does inside those theaters is counted, on all of
+their characters. Nobody enlists.
 
 This file records what the code does today and is the reference for it.
 `docs/campaigns/fw-campaigns-plan.md` is the original plan, kept for its
@@ -15,7 +16,7 @@ reasoning; its header lists where the build went a different way.
 | `faction_warfare` | Contest, plexes, advantage, system cards | Listed FW systems; optional structures (e.g. Dal) |
 | `strategic` | Opponent header, structure recon + timers, capital/ship boards | Structures and the systems they pull in |
 
-Kinds are display presets. Matching is the same: an enlisted included character
+Kinds are display presets. Matching is the same: an Alliance pilot's character
 on a mail in a listed system, or on a mail that destroys a campaign structure.
 
 ## Admin
@@ -36,7 +37,7 @@ List actions on the campaign changelist:
 - **Draft commander's order from week plan** — fills the order text as draft
 - **Publish commander's order** — clears the draft flag so members see it live
 
-Week targets, arcs, enlistments and activity rows also have their own
+Week targets, arcs and activity rows also have their own
 changelists for deeper tweaks. Tagline, parties, commander's order and
 campaign fittings appear on the member-facing campaign pages; leave the
 order as draft until you publish it. Linking a structure timer to a campaign
@@ -46,7 +47,7 @@ in admin (or via the timer API) creates the recon row and grows the theater.
 
 `Campaign.undisclosed` keeps a campaign to its managers and the coordinators
 they invite (`campaigns/services/disclosure.py`). Everyone else gets an
-Upcoming Campaign: the start time and Enlist, nothing more, reached by
+Upcoming Campaign: the start time, nothing more, reached by
 `public_key` because the slug spells the name. The API does the redaction:
 the list, the detail, every sub-resource (404), the desktop overlay, fleet
 detail, corporation projects and the timers board. The migration that added
@@ -74,7 +75,7 @@ A deployment location (`EveLocation.deployment_active`) can serve a campaign
 the location admin). While the campaign is scheduled, active or paused, the
 deployment bar floating at the foot of every page names it with View campaign
 (`/api/structures/locations/stagings`, `campaigns`). The station itself goes
-only to alliance members and the campaign's members (enlisted, managers,
+only to alliance members and the campaign's members (managers,
 coordinators); everyone else gets the campaign without it. An undisclosed
 campaign is left off for anyone it is undisclosed to.
 
@@ -256,8 +257,8 @@ Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 | Structure recon / timers | `services.structures.attach_*` · `EveStructureTimer.campaign` | Attaching a structure adds its system to the theater. Timer create (API) and saving a timer with a campaign in Django admin both call `attach_timer`. |
 | Structure find-and-report week target | `plan.propose_week` · metric `structures_reported` | Strategic campaigns on ops systems (`is_fw_objective=False`) only; progress = structures created in that system this campaign week. |
 | Ops areas (constellation / region) | `CampaignArea` | Guidance only; never FW objectives; never pull kill attribution. |
-| Structure / capital flags | `services.attribution` + `STRUCTURE_TYPE_IDS` / `is_capital_ship_type` | Structure mails often have no victim character; enlisted attackers still count. |
-| Complexes, advantage sites, supply caches | `EveCharacterNotification` (stored by `eveonline.tasks.notifications`) → `services.sites` | FW only. Every character with the notifications scope is fetched every 10 minutes; `process_campaign_payouts` parses new payouts every 10 minutes, for every pilot, and attribution keeps the enlisted ones. |
+| Structure / capital flags | `services.attribution` + `STRUCTURE_TYPE_IDS` / `is_capital_ship_type` | Structure mails often have no victim character; our attackers still count. |
+| Complexes, advantage sites, supply caches | `EveCharacterNotification` (stored by `eveonline.tasks.notifications`) → `services.sites` | FW only. Every character with the notifications scope is fetched every 10 minutes; `process_campaign_payouts` parses new payouts every 10 minutes, for every pilot, and attribution keeps the Alliance's. |
 | Contested percent, victory points | public ESI FW systems feed → `services.snapshots` | FW systems; strategic campaigns skip when they have no systems. |
 | Advantage | `services.advantage` | Exact from payouts; crowd-read absolute value. |
 | Fleets | `services.fleets` | A fleet counts once someone sets `campaign` on it. |
@@ -265,13 +266,20 @@ Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 | Awards | `services.awards` | Three awards when a campaign ends: Top Scorer (points), Plexer (complexes) and Ever Present (days fought, as on the pilots' stamps, not `active_days`). The weekly ones are now alliance-wide, outside campaigns: [docs/achievements.md](../../docs/achievements.md). |
 | Corporation projects | ESI corp projects (`eveonline.helpers.corporations.projects`, twice an hour) · `CampaignProject` | A CEO or director attaches an active project of their corporation to a scheduled or active campaign (`endpoints/projects.py`), with no approval. Display only: projects do not score. |
 
-| War by side and battles | zKill stream → `feed.helpers.ingest` → `services.attribution` → `services.battles` | Every killmail in the campaign's kill scope, enlisted pilot or not, is copied to `CampaignSideKillmail` and scored by the side of its parties (`CampaignParty`): `destroyed` when an ally-side pilot killed something not ours, `lost` when an ally-side ship died to anyone else, `other` otherwise (third parties, friendly fire). After each sweep, `rebuild_feed_battles` groups the last 48 hours into `CampaignBattle` rows: kills in one constellation with no gap over 30 minutes. A mail stays in our battle only when an ally's mail in the same system is within 30 minutes of it; the rest of that constellation's kills are cut into their own runs, so a brawl hours later, or a third party fighting next door, is its own battle (`third_party` when it passes the 5v5 rule, `near_battle` pointing at our battle it overlapped). Each mail keeps who stood where (`victim_character_id`, `attacker_character_ids`, `ally_character_ids`), and `split_sides` finds the two sides from them: co-attackers fly together, allies fly together, a victim is on the other side from its attackers. A row is `kind=battle` with 5 or more pilots on each side (`BATTLE_MIN_SIDE`), else `kind=kills`; `our_pilot_count`/`their_pilot_count` say how many. `npsi` marks a battle whose side was mostly pilots outside the ally parties (an NPSI fleet with a few of ours in it). A third party's 5v5 or bigger in the kill scope, in systems no ally fought in, is kept too, marked `third_party`; its smaller fights are dropped. Report battles are always `battle` and never `third_party`. Mails recorded before participants were kept fall back to the old rule (3 kills) until backfilled. `GET /{slug}/war` counts only `battle` rows that are not third party; `GET /{slug}/battles` lists them (`services.battle_views.BattleFilters`): `kind=kills` for the smaller fights, `show=ours|third_party|all` (`third_party=true` still means `all`), `size` (by ISK we destroyed: 1B+, 10B+, 50B+, `BATTLE_SIZE_TIERS`), `with_alliance` (repeatable), `system`, `day` (EVE day), `npsi`, `report`, `multi_system`, `sort=newest|isk|pilots`, and `limit`/`offset` paging (a full page means there may be more). Each row has `battle_report_slug`, its /brs report once someone has opened it (`POST /{slug}/battles/{id}/report` makes it: [docs/fleets/battle-reports.md](../../docs/fleets/battle-reports.md)); the website's "View ›" links there, and the tab no longer links br.evetools or shows Mixed sides and Sides unknown, which the report's named sides replace. `GET /{slug}/battles/stats` takes the same filters and returns the totals, the four largest battles, ISK per EVE day (ours and third parties') and each filter option's count with the other filters applied. Each battle carries `isk_ours` (what our side destroyed), `size`, `mixed_sides` (a third party's pilot or an enemy on our side, or allies killing each other), `allied_count`, `undisclosed_phase` (before `start_at`), `sides_known` (every mail has its pilots) and `near_battle`. br.evetools' related page covers one system around one hour, so each battle lists its `systems` (when the fighting started and ended there, ISK destroyed and ISK we destroyed there, our alliances on those mails, and `links`, one per hour it reached); `brtools_url` is the hour it started. Systems without names are loaded from ESI (`tasks.load_battle_systems`, behind `esi_budget`). `seed_campaign_battles` adds a battle for each case the tab draws differently to a local campaign. `rebuild_campaign_battles <slug>` covers a longer window (the feed keeps 30 days), backfills the participants of older mails (`battles.backfill_participants`: the feed while it still has the raw mail, else ESI by hash, paced at 80 reads a minute and stopped when `esi_budget` has no room (`docs/architecture/external-limits.md`); `--no-esi` skips ESI) and regroups all of the campaign's battles; `rebuild_campaign_battles --all` does that for every counting campaign and every campaign with side killmails, to reclassify history. |
+| War by side and battles | zKill stream → `feed.helpers.ingest` → `services.attribution` → `services.battles` | Every killmail in the campaign's kill scope, one of our pilots on it or not, is copied to `CampaignSideKillmail` and scored by the side of its parties (`CampaignParty`): `destroyed` when an ally-side pilot killed something not ours, `lost` when an ally-side ship died to anyone else, `other` otherwise (third parties, friendly fire). After each sweep, `rebuild_feed_battles` groups the last 48 hours into `CampaignBattle` rows: kills in one constellation with no gap over 30 minutes. A mail stays in our battle only when an ally's mail in the same system is within 30 minutes of it; the rest of that constellation's kills are cut into their own runs, so a brawl hours later, or a third party fighting next door, is its own battle (`third_party` when it passes the 5v5 rule, `near_battle` pointing at our battle it overlapped). Each mail keeps who stood where (`victim_character_id`, `attacker_character_ids`, `ally_character_ids`), and `split_sides` finds the two sides from them: co-attackers fly together, allies fly together, a victim is on the other side from its attackers. A row is `kind=battle` with 5 or more pilots on each side (`BATTLE_MIN_SIDE`), else `kind=kills`; `our_pilot_count`/`their_pilot_count` say how many. `npsi` marks a battle whose side was mostly pilots outside the ally parties (an NPSI fleet with a few of ours in it). A third party's 5v5 or bigger in the kill scope, in systems no ally fought in, is kept too, marked `third_party`; its smaller fights are dropped. Report battles are always `battle` and never `third_party`. Mails recorded before participants were kept fall back to the old rule (3 kills) until backfilled. `GET /{slug}/war` counts only `battle` rows that are not third party; `GET /{slug}/battles` lists them (`services.battle_views.BattleFilters`): `kind=kills` for the smaller fights, `show=ours|third_party|all` (`third_party=true` still means `all`), `size` (by ISK we destroyed: 1B+, 10B+, 50B+, `BATTLE_SIZE_TIERS`), `with_alliance` (repeatable), `system`, `day` (EVE day), `npsi`, `report`, `multi_system`, `sort=newest|isk|pilots`, and `limit`/`offset` paging (a full page means there may be more). Each row has `battle_report_slug`, its /brs report once someone has opened it (`POST /{slug}/battles/{id}/report` makes it: [docs/fleets/battle-reports.md](../../docs/fleets/battle-reports.md)); the website's "View ›" links there, and the tab no longer links br.evetools or shows Mixed sides and Sides unknown, which the report's named sides replace. `GET /{slug}/battles/stats` takes the same filters and returns the totals, the four largest battles, ISK per EVE day (ours and third parties') and each filter option's count with the other filters applied. Each battle carries `isk_ours` (what our side destroyed), `size`, `mixed_sides` (a third party's pilot or an enemy on our side, or allies killing each other), `allied_count`, `undisclosed_phase` (before `start_at`), `sides_known` (every mail has its pilots) and `near_battle`. br.evetools' related page covers one system around one hour, so each battle lists its `systems` (when the fighting started and ended there, ISK destroyed and ISK we destroyed there, our alliances on those mails, and `links`, one per hour it reached); `brtools_url` is the hour it started. Systems without names are loaded from ESI (`tasks.load_battle_systems`, behind `esi_budget`). `seed_campaign_battles` adds a battle for each case the tab draws differently to a local campaign. `rebuild_campaign_battles <slug>` covers a longer window (the feed keeps 30 days), backfills the participants of older mails (`battles.backfill_participants`: the feed while it still has the raw mail, else ESI by hash, paced at 80 reads a minute and stopped when `esi_budget` has no room (`docs/architecture/external-limits.md`); `--no-esi` skips ESI) and regroups all of the campaign's battles; `rebuild_campaign_battles --all` does that for every counting campaign and every campaign with side killmails, to reclassify history. |
 | Battle reports | `POST /{slug}/battles/reports` → `tasks.import_campaign_battle_report` → `services.battle_reports` | Managers, Coordinators and FCs (the `battles` area) add a br.evetools or zKillboard related link. The task reads the systems and time (from a related link's URL, or the br.evetools page preview), pulls those systems' kills in that window from zKillboard into the feed (`feed.helpers.zkill_backfill.backfill_system_window`) and records them for the report's battle, so they count even outside the campaign's systems or dates. It then backfills those mails' participants and recounts the battle's sides (a report whose mails have no pilots says Sides unknown); `rebuild_campaign_battles` recounts every report battle the same way. Kills in the report's systems that no ally fought in leave the battle (those only the report brought in are deleted). A battle within zKill's 7-day `pastSeconds` reach is read from that list; an older one from zKill's monthly listing for the month(s) it falls in. A br.evetools page that can't be read leaves the report `needs_link`; zKillboard not answering, a month too long to page, or an import that raises leaves it `unavailable` (adding the link again retries); no kills in the window leaves it `failed`. The Battles row says which. Removing a report (Remove on its Battles row, `DELETE /{slug}/battles/{id}`) takes back the kills only it brought in. |
 
 How the feed records killmails and hands them to campaigns: [docs/architecture/feed-and-rollups.md](../../docs/architecture/feed-and-rollups.md).
 
 ## Counting rules
 
+- **Every Alliance pilot counts, on every character.** `helpers.CampaignPilots`
+  resolves the characters of everyone given the `campaigns.enlist` feature
+  (people on leave and alumni are not). Someone who leaves later keeps what was
+  already counted. Pilots used to enlist and pick characters; the three
+  `CampaignEnlistment*` tables are no longer read or written and are dropped in
+  a later release ([deploys](../../docs/architecture/deploys.md)). The roster
+  and the Pilots totals list only pilots who did something in the campaign.
 - **A kill counts once per pilot.** `services.stats._add_killmails` folds a
   pilot's characters on one mail into one kill and scores it with the number
   of distinct pilots on the mail, so a multiboxer's alts don't multiply a
@@ -315,9 +323,10 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
 
 ## Deliberate limits
 
-- **No backfill.** A campaign is created before it starts, and attribution
-  only counts a character while it was included. `seed_campaign_dev` breaks
-  this rule on purpose and is development only.
+- **No automatic backfill.** A campaign is created before it starts, and the
+  sweeps look back 48 hours. `recount_campaign <slug>` counts a running
+  campaign again from its first day, from the killmails and payouts already
+  stored; it changes past weekly boards, so run it on purpose.
 - **Unconfirmed event codes never score.** The calibration table
   (`EVENT_CODE_SEED` in `constants.py`, confirmed by migration
   `0025_confirm_complex_and_advantage_codes`) has 371, 516, 359, 373 and 367
@@ -353,9 +362,10 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   in through `can_view_campaign` (`frontend/app/src/helpers/campaign_access.ts`).
   While the campaign is undisclosed they get nothing: only managers and
   coordinators see it.
-- **Being in the alliance is not being in the campaign.** Reporting
-  advantage, taking the standing fleet and forming a gang all require an
-  active enlistment in that campaign, and are refused once it has ended.
+- **Being in the alliance is being in the campaign.** Reporting advantage,
+  taking the standing fleet and forming a gang need the `campaigns.enlist`
+  feature ("Take part in campaigns") and nothing else, and are refused once
+  the campaign has ended. On an undisclosed campaign they answer 404.
 - **Entity matching is theater-scoped.** Opponents label boards; they do not
   alone pull every CVA mail in New Eden into the campaign.
 
@@ -415,6 +425,7 @@ The table is also in the Django admin, but prefer the command: editing
 
 ```bash
 pipenv run python manage.py migrate
+pipenv run python manage.py recount_campaign <slug>          # count a running campaign again from its first day
 pipenv run python manage.py seed_campaign_dev --reset      # dev data from the local feed
 pipenv run python manage.py seed_campaign_battles --reset   # the Battles tab's review battles, after it
 pipenv run python manage.py test campaigns --settings=app.settings_test

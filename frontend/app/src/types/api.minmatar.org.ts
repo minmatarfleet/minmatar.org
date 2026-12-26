@@ -2348,14 +2348,13 @@ export interface CampaignListItem {
     structures_remaining:   number;
     structures_destroyed:   number;
     next_timer_at:          string | null;
-    enlisted:               number;
+    pilots:                 number;
     kills:                  number;
     isk_destroyed:          number;
-    is_enlisted:            boolean;
 }
 
 export interface CampaignTotals {
-    enlisted:               number;
+    pilots:                 number;
     kills:                  number;
     losses:                 number;
     isk_destroyed:          number;
@@ -2408,9 +2407,6 @@ export interface CampaignDetail {
     structures:                 CampaignStructure[];
     fittings:                   CampaignFitting[];
     totals:                     CampaignTotals;
-    is_enlisted:                boolean;
-    characters_included:        number;
-    characters_tracked:         number;
     standing_fleet_up:          boolean;
     standing_fleet_members:     number;
     standing_fleet_boss:        string | null;
@@ -2574,8 +2570,6 @@ export interface CampaignRosterPilot {
     corporation_name:       string;
     timezone:               TimezoneTag;
     last_active_day:        string | null;
-    characters_included:    number;
-    characters_tracked:     number;
     kills:                  number;
     losses:                 number;
     isk_destroyed:          number;
@@ -2591,7 +2585,6 @@ export interface CampaignRosterCorporation {
     pilots:                 number;
     /** Pilots active in the last 7 days. */
     active_pilots:          number;
-    characters_included:    number;
     kills:                  number;
     losses:                 number;
     isk_destroyed:          number;
@@ -2613,29 +2606,6 @@ export interface CampaignRoster {
     coverage:       CampaignCoverageHour[];
     /** Pilots per timezone bracket in bracket order; bracket null is No TZ yet. */
     by_timezone:    { bracket: string | null; pilots: number }[];
-}
-
-export type CampaignReadinessCharacter = Omit<ApiResponse<'CharacterReadiness'>, 'state'> & {
-    state:              CampaignCharacterState;
-}
-
-export type CampaignReadiness = Omit<ApiResponse<'ReadinessOut'>, 'characters'> & {
-    characters: CampaignReadinessCharacter[];
-}
-
-export interface CampaignEnlistRequest {
-    source?:                    string;
-    notify_gang_forming?:       boolean;
-    notify_standing_fleet?:     boolean;
-    notify_activity_nearby?:    boolean;
-    digest_hour?:               number;
-}
-
-export interface CampaignEnlistResponse {
-    enlisted:                   boolean;
-    characters_included:        number;
-    characters_missing_scopes:  string[];
-    token_chain_url:            string;
 }
 
 export interface CampaignAdvantageRequest {

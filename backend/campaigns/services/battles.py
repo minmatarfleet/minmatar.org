@@ -1,11 +1,11 @@
 """Score a campaign's killfeed by side and group it into battles.
 
-``CampaignKillmail`` only holds mails an enlisted pilot is on. This module
+``CampaignKillmail`` only holds mails one of our pilots is on. This module
 keeps a second, wider record beside it: every killmail in the campaign's
 kill scope (``services/kill_scope.py``), scored by the side of each party on
 it (``CampaignParty``: ally, enemy, third party). That is what the war's
 totals and the Battles tab read, so the coalition's fights count whether or
-not anyone enlisted.
+not our pilots were on them.
 
 - ``record_feed_killmail`` runs from the feed's ingest hook
   (``attribution.attribute_feed_killmail``) and the sweeps.

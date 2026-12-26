@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
 
@@ -19,8 +20,9 @@ from campaigns.services.attribution import (
     attribute_feed_killmail,
     sweep_recent,
 )
+from eveonline.models import EveCharacter
 from campaigns.tests.helpers import (
-    enlist,
+    make_pilot,
     make_campaign,
     make_feed_killmail,
 )
@@ -31,9 +33,9 @@ AMAMAKE = 30002537
 class AttributionTests(TestCase):
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 1001)
+        self.user, self.character = make_pilot("pilot", 1001)
 
-    def test_kill_by_enlisted_character_is_a_kill(self):
+    def test_kill_by_our_pilot_is_a_kill(self):
         feed_killmail = make_feed_killmail(
             1, victim_character_id=9999, attacker_ids=[1001]
         )
@@ -44,7 +46,7 @@ class AttributionTests(TestCase):
         self.assertEqual(mail.enlisted_attacker_count, 1)
         self.assertEqual(mail.participants.count(), 1)
 
-    def test_loss_of_an_enlisted_character_is_a_loss(self):
+    def test_loss_of_our_pilot_is_a_loss(self):
         feed_killmail = make_feed_killmail(
             2, victim_character_id=1001, attacker_ids=[9999]
         )
@@ -53,8 +55,8 @@ class AttributionTests(TestCase):
         mail = CampaignKillmail.objects.get(campaign=self.campaign)
         self.assertEqual(mail.outcome, KillmailOutcome.LOSS)
 
-    def test_enlisted_on_both_sides_is_an_awox(self):
-        enlist(self.campaign, "traitor", 1002)
+    def test_our_pilots_on_both_sides_is_an_awox(self):
+        make_pilot("traitor", 1002)
         feed_killmail = make_feed_killmail(
             3, victim_character_id=1001, attacker_ids=[1002]
         )
@@ -79,34 +81,29 @@ class AttributionTests(TestCase):
         )
         self.assertEqual(attribute_feed_killmail(feed_killmail), 0)
 
-    def test_kill_before_the_pilot_enlisted_does_not_count(self):
-        """Attribution starts at enlistment. There is no backfill."""
-        _, _ = enlist(
-            self.campaign,
-            "latecomer",
-            1003,
-            enlisted_at=timezone.now() - timedelta(hours=1),
-            included_from=timezone.now() - timedelta(hours=1),
+    def test_a_pilot_outside_the_alliance_does_not_count(self):
+        user = User.objects.create(username="militia")
+        EveCharacter.objects.create(
+            character_id=1003, character_name="Militia", user=user
         )
         feed_killmail = make_feed_killmail(
-            6,
-            victim_character_id=9999,
-            attacker_ids=[1003],
-            killmail_time=timezone.now() - timedelta(days=3),
+            6, victim_character_id=9999, attacker_ids=[1003]
         )
         self.assertEqual(attribute_feed_killmail(feed_killmail), 0)
+        self.assertEqual(attribute_feed_killmail(feed_killmail, rosters={}), 0)
 
-    def test_kill_after_a_character_is_excluded_does_not_count(self):
-        enlist(
-            self.campaign,
-            "parked",
-            1004,
-            included_until=timezone.now() - timedelta(hours=2),
+    def test_every_character_of_an_alliance_pilot_counts(self):
+        """Nobody signs up: a new character counts from its first kill."""
+        EveCharacter.objects.create(
+            character_id=1004, character_name="Alt", user=self.user
         )
-        feed_killmail = make_feed_killmail(
-            7, victim_character_id=9999, attacker_ids=[1004]
-        )
-        self.assertEqual(attribute_feed_killmail(feed_killmail), 0)
+        for killmail_id, rosters in ((7, None), (71, {})):
+            feed_killmail = make_feed_killmail(
+                killmail_id, victim_character_id=9999, attacker_ids=[1004]
+            )
+            self.assertEqual(
+                attribute_feed_killmail(feed_killmail, rosters=rosters), 1
+            )
 
     def test_draft_campaigns_do_not_attribute(self):
         self.campaign.status = CampaignStatus.DRAFT
@@ -175,7 +172,7 @@ class OpsTheaterAttributionTests(TestCase):
         self.system.is_fw_objective = False
         self.system.goal = SystemGoal.NONE
         self.system.save(update_fields=["is_fw_objective", "goal"])
-        self.user, self.character = enlist(self.campaign, "scout", 2001)
+        self.user, self.character = make_pilot("scout", 2001)
 
     def test_ship_kill_in_ops_theater_without_structure_is_ignored(self):
         feed_killmail = make_feed_killmail(

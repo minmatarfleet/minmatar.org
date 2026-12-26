@@ -63,7 +63,7 @@ export const Empty = {
     args: { corporations: [] },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('Nobody enlisted yet.')).toBeVisible()
+        await expect(canvas.getByText('Nobody has done anything here yet.')).toBeVisible()
         await expect(canvas.queryByRole('row')).toBeNull()
     },
 }

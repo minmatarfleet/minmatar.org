@@ -1,7 +1,7 @@
 """Turn a pilot's day of activity into points.
 
 Two rules shape every weight. This is a fleet alliance, so kill points scale
-down with the number of enlisted pilots on the mail and a lone hunter is not
+down with the number of our pilots on the mail and a lone hunter is not
 out-earned by a blob. And a day never goes negative, so a bad night never
 punishes someone for undocking.
 """
