@@ -30,7 +30,7 @@ const delay = parseInt(params.get('delay') ?? '0') || 0
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AssetsShips from '@components/blocks/idle_assets/AssetsShips.astro'
 
-const id = `assets-ships-${query.by}-${key}`
+const id = `assets-ships-${key}`
 ---
 
 {ships && <AssetsShips ships={ships} query={query} group={key} />}

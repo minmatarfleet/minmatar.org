@@ -19,6 +19,32 @@
         }
     }
 
+    /* A small table on Mine looks like the list above it. */
+    .assets-boxed {
+        .data-grid-head {
+            padding-inline: var(--space-xs);
+            border-block-end: 0;
+            color: var(--faded);
+
+            /* The first column's name is the table's: it wraps on a phone. */
+            > :first-child {
+                min-width: 0;
+                white-space: normal;
+            }
+        }
+
+        .data-grid-row:not(.data-grid-head) {
+            padding-inline: var(--space-xs);
+            border: 1px solid var(--border-color-hover);
+            border-block-start-width: 0;
+            background-color: var(--component-background);
+        }
+
+        .data-grid-head + .data-grid-row.data-grid-row {
+            border-block-start-width: 1px;
+        }
+    }
+
     .assets-more {
         align-self: flex-start;
         color: var(--fleet-yellow);
