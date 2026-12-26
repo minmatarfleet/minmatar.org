@@ -36,8 +36,9 @@ panel on the doctrine edit page.
 ## What pilots see
 
 An opened fit (the `FittingView` and the fitting page, `FittingDetails`) shows the fit's Minimum and Optimal plans to
-everyone, from `GET /api/fittings/{id}/skill-plan`, and whether it fits with one of the pilot's own characters
-(`docs/fittings.md`, "What an opened fit answers").
+everyone, from `GET /api/fittings/{id}/skill-plan`: the total skill points signed out, and signed in what the pilot's
+character has left to train and how long that takes, with a switch that brings back the skills they have. It also shows whether it fits with
+one of the pilot's own characters (`docs/fittings.md`, "What an opened fit answers").
 
 `GET /api/learning/skill-plans/fittings/{id}` gives a signed-in pilot their own characters against the plan. A character
 the engine has not rated yet is "not rated", not unable.

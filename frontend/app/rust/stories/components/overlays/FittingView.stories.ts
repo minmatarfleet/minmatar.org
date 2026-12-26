@@ -84,7 +84,7 @@ export const LoadsThePlan = {
     parameters: {
         htmx: {
             '/partials/fitting_view_component': {
-                body: '<div class="fitting-view-content" data-view="skills"><p>42 days from a new character</p></div>',
+                body: '<div class="fitting-view-content" data-view="skills"><p>2,246,400 SP</p></div>',
                 delay: 200,
             },
         },

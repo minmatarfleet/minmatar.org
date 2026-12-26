@@ -1,11 +1,12 @@
 """Fitting skill plans (Minimum / Optimal) and the fleet role hook."""
 
+from django.contrib.auth.models import User
 from django.core.cache import cache
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
 from capabilities import services
-from capabilities.engine.requirements import Requirements, Row
+from capabilities.engine.requirements import SP_TOTAL, Requirements, Row
 from capabilities.models import FittingRequirementSet
 from capabilities.skill_plan import (
     GROUP_CORE_SKILLSET,
@@ -19,7 +20,7 @@ from capabilities.tests.helpers import (
     fixture_sde,
     store_fixture_snapshot,
 )
-from eveonline.models import EveSkillset
+from eveonline.models import EveCharacter, EveCharacterSkill, EveSkillset
 from fittings.fleet_role import FleetRole
 from fittings.forms import EveFittingAdminForm
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
@@ -204,6 +205,105 @@ class FittingSkillPlanEndpointTestCase(TestCase):
             self.assertEqual(404, response.status_code, response.content)
         response = self.client.get(f"/api/fittings/{ship.id}/skill-plan")
         self.assertEqual(200, response.status_code, response.content)
+
+    def _character(self, user, character_id, name, levels):
+        character = EveCharacter.objects.create(
+            character_id=character_id, character_name=name, user=user
+        )
+        EveCharacterSkill.objects.bulk_create(
+            EveCharacterSkill(
+                character=character,
+                skill_id=skill,
+                skill_name=str(skill),
+                skill_level=level,
+                skill_points=0,
+            )
+            for skill, level in levels.items()
+        )
+        return character
+
+    def _plan(self, fitting, signed_in=True, query=""):
+        headers = (
+            {"HTTP_AUTHORIZATION": f"Bearer {self.token}"} if signed_in else {}
+        )
+        response = self.client.get(
+            f"/api/fittings/{fitting.id}/skill-plan{query}", **headers
+        )
+        self.assertEqual(200, response.status_code, response.content)
+        return response.json()
+
+    def test_sp_is_the_whole_plan_and_signed_out_has_no_pilot(self):
+        data = self._plan(make_fit("mjfg_bifrost", BIFROST), signed_in=False)
+        self.assertEqual(
+            sum(
+                SP_TOTAL[s["level"]] * SDE.skill_rank(s["skill_id"])
+                for s in data["minimum"]["skills"]
+            ),
+            data["minimum"]["sp"],
+        )
+        self.assertGreater(data["optimal"]["sp"], 0)
+        self.assertIsNone(data["pilot"])
+
+    def test_pilot_plan_leaves_out_trained_skills(self):
+        fitting = make_fit("mjfg_bifrost", BIFROST)
+        whole = self._plan(fitting, signed_in=False)
+        first, partly = [
+            s for s in whole["minimum"]["skills"] if s["level"] > 1
+        ][:2]
+        self._character(
+            self.user,
+            7001,
+            "Trained Some",
+            {first["skill_id"]: 5, partly["skill_id"]: partly["level"] - 1},
+        )
+        data = self._plan(fitting)
+        pilot = data["pilot"]
+        self.assertEqual("Trained Some", pilot["name"])
+        left = {s["skill_id"]: s for s in pilot["minimum"]["skills"]}
+        self.assertNotIn(first["skill_id"], left)
+        self.assertEqual(partly, left[partly["skill_id"]])
+        done = SP_TOTAL[first["level"]] * SDE.skill_rank(
+            first["skill_id"]
+        ) + SP_TOTAL[partly["level"] - 1] * SDE.skill_rank(partly["skill_id"])
+        self.assertEqual(whole["minimum"]["sp"] - done, pilot["minimum"]["sp"])
+        self.assertLess(pilot["minimum"]["days"], whole["minimum"]["days"])
+        self.assertNotIn(f"{first['name']} I\n", pilot["minimum"]["eve_text"])
+        # The whole plan stays the same for everybody.
+        self.assertEqual(whole["minimum"], data["minimum"])
+
+    def test_pilot_with_everything_has_nothing_left(self):
+        fitting = make_fit("mjfg_bifrost", BIFROST)
+        whole = self._plan(fitting, signed_in=False)
+        self._character(
+            self.user,
+            7001,
+            "Trained All",
+            {
+                s["skill_id"]: 5
+                for tier in ("minimum", "optimal")
+                for s in whole[tier]["skills"]
+            },
+        )
+        pilot = self._plan(fitting)["pilot"]
+        for tier in ("minimum", "optimal"):
+            self.assertEqual([], pilot[tier]["skills"])
+            self.assertEqual(0, pilot[tier]["sp"])
+
+    def test_another_character_can_be_picked_but_only_your_own(self):
+        fitting = make_fit("mjfg_bifrost", BIFROST)
+        skill = next(iter(SDE.required_skills(BIFROST)))
+        self._character(self.user, 7001, "Alpha", {skill: 1})
+        self._character(self.user, 7002, "Beta", {skill: 1})
+        stranger = User.objects.create(username="stranger")
+        self._character(stranger, 7003, "Stranger", {skill: 5})
+        for asked, name in ((7002, "Beta"), (7003, "Alpha")):
+            data = self._plan(fitting, query=f"?character_id={asked}")
+            self.assertEqual(name, data["pilot"]["name"])
+
+    def test_a_pilot_without_known_skills_gets_the_whole_plan(self):
+        self._character(self.user, 7001, "Unread", {})
+        data = self._plan(make_fit("mjfg_bifrost", BIFROST))
+        self.assertIsNone(data["pilot"])
 
     def test_not_found(self):
         response = self.client.get("/api/fittings/999999/skill-plan")

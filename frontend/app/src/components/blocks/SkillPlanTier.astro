@@ -1,14 +1,18 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { lang, t } = i18n(Astro.url)
 
 /**
- * One tier of a fit's skill plan (Minimum or Optimal): the days it takes,
- * each skill once at the level the plan takes it to, grouped by why it is
- * there (fly it, fit it, core skills, support), and "Copy to EVE" with every
- * level in an order EVE's skill queue accepts. Shown in the FittingView.
+ * One tier of a fit's skill plan (Minimum or Optimal): the skill points it
+ * takes, each skill once at the level the plan takes it to, grouped by why it
+ * is there (fly it, fit it, core skills, support), and "Copy skill plan" with
+ * every level in an order EVE's skill queue accepts. For a pilot's own
+ * remaining plan (`for_pilot`) it also says how long it trains. Shown by
+ * FittingSkillPlan.
  */
 import type { SkillPlanSkill, SkillPlanTier as Tier } from '@dtypes/api.minmatar.org'
+import { training_time } from '@helpers/fitting_details'
+import { number_thousand_separator } from '@helpers/numbers'
 import { SKILL_LEVEL_ROMAN } from '@helpers/skill_plan'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -16,16 +20,20 @@ import Grid from '@components/compositions/Grid.astro'
 
 interface Props {
     tier:               Tier;
-    /** `minimum` or `optimal`: the days line and the copy button's id. */
+    /** `minimum` or `optimal`: the skill points line. */
     kind:               'minimum' | 'optimal';
     /** Unique per page, for the copy button. */
     id:                 string;
     /** The core skillset's name (Magic 14) for its group heading. */
     core_skillset?:     string | null;
+    /** The tier is what one pilot has left to train, so its time is theirs. */
+    for_pilot?:         boolean;
+    /** What it says when there is nothing to train. */
+    empty_title?:       string;
     [propName: string]: any;
 }
 
-const { tier, kind, id, core_skillset, ...attributes } = Astro.props
+const { tier, kind, id, core_skillset, for_pilot = false, empty_title = t('fitting_view.optimal_done'), ...attributes } = Astro.props
 delete attributes.class
 
 const GROUP_ORDER: SkillPlanSkill['group'][] = ['fly', 'fit', 'core_skillset', 'support', 'prerequisite']
@@ -37,13 +45,13 @@ const groups = GROUP_ORDER
     }))
     .filter((group) => group.skills.length > 0)
 
-const days = Math.max(1, Math.ceil(tier.days)).toString()
-const summary = t(kind === 'minimum' ? 'fitting_view.minimum_days' : 'fitting_view.optimal_days').replace('{days}', days)
+const sp = t(kind === 'minimum' ? 'fitting_view.minimum_sp' : 'fitting_view.optimal_sp').replace('{sp}', number_thousand_separator(tier.sp, lang))
+const summary = for_pilot ? `${sp}, ${training_time(tier.days, t).toLowerCase()}` : sp
 ---
 
 <div class:list={['[ skill-plan-tier ]', Astro.props.class]} {...attributes}>
     {tier.skills.length === 0 ? (
-        <EmptyState title={t('fitting_view.optimal_done')} />
+        <EmptyState title={empty_title} />
     ) : (
         <>
             <div class="[ skill-plan-tier__head ]">

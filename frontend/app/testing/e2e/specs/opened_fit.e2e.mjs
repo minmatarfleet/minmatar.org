@@ -42,6 +42,21 @@ test('another character is checked in place, and Copy turns red', async ({ visit
     assert.equal(await page.locator('#fitting-copy-header button').first().evaluate((el) => el.dataset.variant), 'primary')
 }, SDE)
 
+test('the skill plan is the pilot’s own, with the whole plan behind a switch', async ({ visit }) => {
+    const { page } = await open_page(visit, 'fitter')
+    await page.getByRole('tab', { name: 'Skill plan' }).click()
+    const plan = page.locator('#fitting-skill-plan')
+    const whole = plan.getByText(/^[\d,]+ SP$/)
+    assert.equal(await whole.isVisible(), false)
+    await plan.getByText('Hide skills Fitter Main has').click()
+    await whole.waitFor()
+    await page.getByRole('button', { name: 'Fitter Main, pick another character' }).click()
+    await page.getByRole('button', { name: 'Fitter Alt', exact: true }).click()
+    await plan.getByText('Hide skills Fitter Alt has').waitFor()
+    await plan.getByText('Nothing left to train').first().waitFor()
+    assert.equal(await page.getByRole('tab', { name: 'Skill plan' }).getAttribute('aria-selected'), 'true')
+}, SDE)
+
 test('on a phone Buy and Pilots are tabs', async ({ visit }) => {
     const { page } = await open_page(visit, 'fitter', { width: 'phone' })
     const supply = page.getByRole('region', { name: 'Buy it' })
@@ -81,6 +96,15 @@ test('the viewer on a phone keeps Copy in reach and goes back', async ({ visit }
     assert.ok(box.y + box.height <= page.viewportSize().height, 'the bar is below the screen')
     await dialog.getByRole('button', { name: 'Back' }).click()
     await dialog.waitFor({ state: 'hidden' })
+}, SDE)
+
+test('signed out the skill plan is skill points only', async ({ visit }) => {
+    const { page } = await open_page(visit, 'anonymous', { width: 'phone' })
+    await page.getByRole('tab', { name: 'Skill plan' }).click()
+    const plan = page.locator('#fitting-skill-plan')
+    await plan.getByText(/^[\d,]+ SP$/).waitFor()
+    await plan.getByRole('button', { name: 'Copy skill plan' }).waitFor()
+    assert.doesNotMatch(await plan.innerText(), /days|Hide skills/)
 }, SDE)
 
 test('signed out it is every skill at V, with no pilots', async ({ visit }) => {

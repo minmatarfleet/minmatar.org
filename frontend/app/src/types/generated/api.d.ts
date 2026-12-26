@@ -4914,7 +4914,7 @@ export interface paths {
         };
         /**
          * Skill plan for a fitting
-         * @description Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from a new character.
+         * @description Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from no skills. Signed in, `pilot` is what one of your characters (`character_id`, the main when left out) still has to train.
          */
         get: operations["fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan"];
         put?: never;
@@ -30587,7 +30587,7 @@ export interface components {
         };
         /**
          * FittingSkillPlanResponse
-         * @description A fit's skill plan from a new character.
+         * @description A fit's skill plan from no skills, and what a pilot has left of it.
          */
         FittingSkillPlanResponse: {
             /** Core Skillset */
@@ -30599,6 +30599,7 @@ export interface components {
             fleet_role?: components["schemas"]["FleetRole"] | null;
             minimum: components["schemas"]["SkillPlanTier"];
             optimal: components["schemas"]["SkillPlanTier"];
+            pilot?: components["schemas"]["PilotSkillPlan"] | null;
             /** Ship Id */
             ship_id: number;
         };
@@ -41443,6 +41444,18 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /**
+         * PilotSkillPlan
+         * @description What is left of the plan for one of the viewer's characters.
+         */
+        PilotSkillPlan: {
+            /** Character Id */
+            character_id: number;
+            minimum: components["schemas"]["SkillPlanTier"];
+            /** Name */
+            name: string;
+            optimal: components["schemas"]["SkillPlanTier"];
+        };
         /** PlaceShipOrder */
         PlaceShipOrder: {
             /** Destination Id */
@@ -48131,6 +48144,8 @@ export interface components {
             eve_text: string;
             /** Skills */
             skills: components["schemas"]["SkillPlanSkill"][];
+            /** Sp */
+            sp: number;
         };
         /** SourcingClaimant */
         SourcingClaimant: {
@@ -65227,7 +65242,9 @@ export interface operations {
     };
     fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan: {
         parameters: {
-            query?: never;
+            query?: {
+                character_id?: number | null;
+            };
             header?: never;
             path: {
                 fitting_id: number;
