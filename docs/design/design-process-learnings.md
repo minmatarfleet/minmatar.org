@@ -183,6 +183,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   page instead.
   *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too. The freight calculator
   sat on the jump planner's canvas as "today", and only raised the question of why it was there.
+- **For a change across many pages, one row a page: today, then proposed.** Show both in the order a pilot meets them: on arrival,
+  scrolled, at the bottom. Put the rules in a row of their own at the top.
+  *Why:* boards sorted by state had to be sorted again by page before the change could be judged.
+- **Talk a site-wide pattern through before drawing it.** Bring outside design guidance for and against, say what you would do, and
+  let the person push back.
+  *Why:* the bottom bar's job was settled in one conversation, and its first drawing only needed details changed.
 - **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
   earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
@@ -256,6 +262,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   canvas is on a sheet. Give the files short names.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
+- **Give the shared parts one issue and the pages that use them another.** The second lists every page as a checklist, by layout.
+  *Why:* a new standard was going into one issue. The parts can be built and checked long before the last page has moved.
 - **Write who sees each thing before you draw a page about other people.** For every list, name who can open it, what the server leaves
   out for them, whether the pilot can opt out, and what a total gives away when only a few pilots are in it. Do the same for each
   Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
@@ -419,6 +427,22 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Under a title there are only tabs.** The main button goes beside the title, search and switches on the first line of the list, and
   rare tools at the foot of the page. Another page of the same kind is a tab, not a button.
   *Why:* buttons, search and switches were squeezed around the tabs, in a different place on each page.
+- **Start from one of the five page layouts.** List, one thing, form, guide or menu page, with the spots and sizes in
+  `docs/design/page-layouts/README.md`. Say so when a page needs something they don't have.
+  *Why:* production had titles at three heights and header buttons at five, because every page placed its own.
+- **Tabs are quieter than the title, and start on its left edge.** Smaller type, grey until open, one line under them all.
+  *Why:* a large title over large gold tabs looked untidy even with every button in the right place.
+- **A page inside a section keeps the section's title.** The open tab says which page it is.
+  *Why:* Battle reports had its own title, so the heading changed and moved when the tab did.
+- **One bar at the bottom, and it never repeats a button on the screen.** It has the page's action once the title's button has
+  scrolled away. Unsaved changes and picked items take it over. News and rankings don't belong in it.
+  *Why:* five different strips shared that place, and the first drawing of one bar still showed the same red button twice.
+- **News is a small tab with a look of its own, not a banner or a plain box.** It lights up when there is something new and goes
+  quiet once opened.
+  *Why:* a red banner covered every page until it was hidden. The plain box that replaced it looked clunky.
+- **Name a button by what it does, with the same words on the page and in its form.** Create something new, add what is already in
+  EVE, submit what needs approval, save a change.
+  *Why:* "New report" opened a form that ended in "Build report".
 - **Break up a second row of buttons by who uses each one.** Under the tabs, write down who needs each button and how often it is
   opened. What everyone needs is the page itself, what waits for an answer is a count on the tab, one person's settings are the
   gear, and what a manager runs goes in Admin.
@@ -427,8 +451,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **An action in a row of tabs goes last and looks different.** Give it an outbound icon, and let it open the job at once.
   Don't put a page about the action behind the tab first.
   *Why:* Apply sat between two tabs, opened a page about applying, and had a second button in the header.
-- **No bar fixed to the end of a form.** The button comes after the last question. What is missing shows on the question itself:
-  an outline and one line that says what to do.
+- **A form's button comes after the last question.** The bottom bar may hold the same button while that one is out of view, and
+  never a count of what is left. What is missing shows on the question itself: an outline and one line that says what to do.
   *Why:* a bar that counted the answers left was questioned at first sight.
 - **Keep the same layout for the same job.** Members uses the same queue-and-review layout as Requests, with
   different filters, header buttons and tab names.
