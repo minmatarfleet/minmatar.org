@@ -33810,6 +33810,10 @@ export interface components {
             events_enabled?: boolean | null;
             /** Fleets Enabled */
             fleets_enabled?: boolean | null;
+            /** Invite Only */
+            invite_only?: boolean | null;
+            /** Posts Enabled */
+            posts_enabled?: boolean | null;
             /** Require Off Trial */
             require_off_trial?: boolean | null;
             /** Required Token Type */
@@ -33844,6 +33848,16 @@ export interface components {
              * @default true
              */
             fleets_enabled?: boolean;
+            /**
+             * Invite Only
+             * @default false
+             */
+            invite_only?: boolean;
+            /**
+             * Posts Enabled
+             * @default true
+             */
+            posts_enabled?: boolean;
             /**
              * Require Off Trial
              * @default false
@@ -51353,6 +51367,11 @@ export interface components {
             has_volunteered?: boolean;
             /** Id */
             id: number;
+            /**
+             * Invite Only
+             * @default false
+             */
+            invite_only?: boolean;
             /** Is Active */
             is_active: boolean;
             /**
@@ -51367,6 +51386,11 @@ export interface components {
             member_count?: number;
             /** Name */
             name: string;
+            /**
+             * Posts Enabled
+             * @default true
+             */
+            posts_enabled?: boolean;
             /**
              * Ranks
              * @default []

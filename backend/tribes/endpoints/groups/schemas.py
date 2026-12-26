@@ -101,6 +101,9 @@ class TribeGroupSchema(BaseModel):
     required_token_type: Optional[str] = None
     require_off_trial: bool = False
     allowed_affiliations: List[AffiliationRefSchema] = []
+    # Nobody applies: people who manage the group invite pilots instead.
+    invite_only: bool = False
+    # Always False while the group is invite only.
     can_apply: bool = False
     can_manage: bool = False
     roster_hidden: bool = False
@@ -112,6 +115,7 @@ class TribeGroupSchema(BaseModel):
     can_create_events: bool = False
     allow_alliance_posts: bool = True
     allow_open_fleets: bool = False
+    posts_enabled: bool = True
     fleets_enabled: bool = True
     events_enabled: bool = True
     # A string: Discord ids don't fit a JavaScript number.

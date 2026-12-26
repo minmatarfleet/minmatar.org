@@ -40105,6 +40105,28 @@
             ],
             "title": "Fleets Enabled"
           },
+          "invite_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Only"
+          },
+          "posts_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posts Enabled"
+          },
           "require_off_trial": {
             "anyOf": [
               {
@@ -40171,6 +40193,16 @@
           "fleets_enabled": {
             "default": true,
             "title": "Fleets Enabled",
+            "type": "boolean"
+          },
+          "invite_only": {
+            "default": false,
+            "title": "Invite Only",
+            "type": "boolean"
+          },
+          "posts_enabled": {
+            "default": true,
+            "title": "Posts Enabled",
             "type": "boolean"
           },
           "require_off_trial": {
@@ -84646,6 +84678,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "invite_only": {
+            "default": false,
+            "title": "Invite Only",
+            "type": "boolean"
+          },
           "is_active": {
             "title": "Is Active",
             "type": "boolean"
@@ -84663,6 +84700,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "posts_enabled": {
+            "default": true,
+            "title": "Posts Enabled",
+            "type": "boolean"
           },
           "ranks": {
             "default": [],

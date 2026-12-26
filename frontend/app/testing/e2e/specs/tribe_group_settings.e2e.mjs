@@ -106,3 +106,65 @@ test('saving how many chiefs a group wants opens that many seats', async ({ visi
     // Leave the group as the other specs expect it.
     await page.request.post(CHIEFS_PARTIAL, { headers, form: { chief_target: target } })
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`an invite-only group with nothing to publish shows Invite members instead of New and Apply @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', GROUP, { width, expect_status: 200 })
+        const shots = process.env.E2E_SHOTS ?? '/tmp'
+        const headers = { 'HX-Request': 'true', Origin: new URL(page.url()).origin }
+        const save = async (form) => {
+            const saved = await page.request.post('/partials/tribe_group_settings_component/?section=rules&tribe_id=901&group_id=902', { headers, form })
+            assert.equal(saved.status(), 200)
+            return saved.text()
+        }
+        const usual = { posts_enabled: 'on', fleets_enabled: 'on', events_enabled: 'on', allow_alliance_posts: 'on' }
+        // A kept rule would be lost here: the seeded group has none.
+        const before = await (await page.request.get('/partials/tribe_group_settings_component/?section=rules&tribe_id=901&group_id=902', { headers })).text()
+        assert.doesNotMatch(before.match(/<input[^>]*name="invite_only"[^>]*>/)[0], /checked/)
+        const invite = page.getByRole('button', { name: 'Invite members' })
+        const new_menu = page.locator('.tribe-group-new-menu').first()
+        assert.equal(await invite.count(), 0)
+        assert.equal(await new_menu.isVisible(), true)
+        try {
+            assert.match(await save({ invite_only: 'on' }), /Saved\./)
+            await page.reload()
+            await invite.waitFor()
+            assert.equal(await new_menu.count(), 0)
+            assert.equal(await page.locator('#tribe-group-tab-posts').count(), 0)
+            if (width === 'desktop') {
+                const box = await invite.boundingBox()
+                const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+                assert.ok(box.x > title.x + title.width, 'Invite members is right of the title')
+            }
+            await page.screenshot({ path: `${shots}/tribe-invite-only-${width}.png` })
+            await invite.click()
+            await page.getByRole('heading', { name: /Invite pilots to/ }).waitFor()
+            await page.waitForTimeout(400)
+            await page.screenshot({ path: `${shots}/tribe-invite-only-dialog-${width}.png` })
+            await page.locator('#invite-search-902').pressSequentially('Vessa')
+            await page.locator('.invite-candidate--pick').first().click()
+            await page.getByRole('button', { name: 'Send invites' }).click()
+            await page.getByText('Invites sent.').waitFor()
+            await page.screenshot({ path: `${shots}/tribe-invite-only-sent-${width}.png` })
+            await page.getByRole('link', { name: 'See invitations' }).click()
+            await page.getByText('Vessa Korder').first().waitFor()
+            // Take it back, so the next run can invite the same pilot.
+            const list = await page.request.get('/partials/tribe_group_invitations_component/?tribe_id=901&group_id=902', { headers })
+            const id = (await list.text()).match(/invitation_id=(\d+)/)?.[1]
+            assert.ok(id, 'the invitation can be withdrawn')
+            await page.request.delete(`/partials/tribe_group_invitations_component/?tribe_id=901&group_id=902&invitation_id=${id}`, { headers })
+
+            const other = await visit('fc', GROUP, { width, expect_status: 200 })
+            assert.equal(await other.page.getByRole('button', { name: 'Invite members' }).count(), 0)
+            assert.equal(await other.page.getByRole('button', { name: 'Apply' }).count(), 0)
+            await other.page.goto(new URL(`${GROUP}#requirements`, page.url()).toString())
+            await other.page.getByText('Ask a chief for an invite.').waitFor()
+            await other.page.screenshot({ path: `${shots}/tribe-invite-only-pilot-${width}.png` })
+            const guest = await visit('anonymous', GROUP, { width, expect_status: 200 })
+            assert.equal(await guest.page.getByText('Log in to apply').count(), 0)
+        } finally {
+            // Leave the group as the other specs expect it.
+            await save(usual)
+        }
+    })
+}

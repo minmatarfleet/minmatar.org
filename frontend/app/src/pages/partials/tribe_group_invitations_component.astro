@@ -23,6 +23,10 @@ import {
     withdraw_group_invitation,
 } from '@helpers/api.minmatar.org/tribes'
 
+// Sent from the group page, which has no invitations list to refresh.
+const sent_ui = Astro.url.searchParams.get('ui') === 'sent'
+const members_url = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members?tab=invitations`)
+
 let alert: Alert | false = false
 
 if (Astro.request.method === 'POST') {
@@ -51,7 +55,7 @@ if (Astro.request.method === 'DELETE') {
 let invitations: TribeInvitation[] = []
 let fetch_error: Error | false = false
 
-try {
+if (!sent_ui) try {
     invitations = await get_group_invitations(auth_token, tribe_id, group_id)
 } catch (error) {
     fetch_error = error
@@ -67,7 +71,13 @@ import TribeInvitationList from '@components/blocks/TribeInvitationList.astro'
 {alert && <ShowAlert alert={alert} />}
 
 <div id="tribe-invitations">
-    {fetch_error ?
+    {sent_ui ?
+        (!alert && Astro.request.method === 'POST' &&
+            <p class="[ mb-[var(--space-m)]! ]" role="status">
+                {t('tribes.invite.sent')} <a href={members_url}>{t('tribes.invite.see_invitations')}</a>
+            </p>
+        )
+        : fetch_error ?
         <ErrorRefetch
             args={{
                 partial: INVITATIONS_PARTIAL_URL,
