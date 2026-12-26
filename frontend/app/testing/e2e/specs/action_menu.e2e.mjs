@@ -6,7 +6,7 @@ import { assert, test } from '../harness.mjs'
 
 test('a short menu label keeps its arrow beside it', async ({ visit }) => {
     const { page } = await visit('admin', '/industry/loyalty/desk/', { expect_status: 200 })
-    const trigger = page.locator('.action-menu > button[data-appearance="plain"]:has(.action-menu__label)').filter({ hasText: 'Actions', visible: true }).first().elementHandle()
+    const trigger = await page.locator('.action-menu > button[data-appearance="plain"]:has(.action-menu__label)').filter({ hasText: 'Actions', visible: true }).first().elementHandle()
     for (const label of ['Bear', 'Al', 'A long pilot name']) {
         const boxes = await trigger.evaluate((button, text) => {
             const span = button.querySelector('.action-menu__label')
