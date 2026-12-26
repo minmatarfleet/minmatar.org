@@ -118,6 +118,18 @@ export const Variants = {
     },
 }
 
+export const ShortLabel = {
+    name: 'A short label keeps its arrow beside it',
+    args: { label: 'Bear' },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const trigger = within(canvasElement).getByRole('button', { name: 'Bear' })
+        const label = within(trigger).getByText('Bear').getBoundingClientRect()
+        const arrow = (trigger.querySelector('svg') as SVGElement).getBoundingClientRect()
+        await expect(arrow.top).toBeLessThan(label.bottom)
+        await expect(arrow.left).toBeGreaterThanOrEqual(label.right)
+    },
+}
+
 export const ConfirmItem = {
     name: 'Two-step confirm',
     args: {
