@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-/** Where a fit is for sale on contract and from how much, and what SRP pays for it. */
+/** Where a fit is for sale, on contract and in parts on the market, from how much, and what SRP pays for it. */
 import type { FittingSupplyPlace } from '@dtypes/api.minmatar.org'
 import { format_isk_shorthand } from '@helpers/isk_shorthand'
 
@@ -14,21 +14,51 @@ interface Props {
 const { supply, srp_amount = 0 } = Astro.props
 
 const isk = (amount:number) => `${format_isk_shorthand(amount)} ISK`
+
+/** What the market row says when it holds no whole fit. */
+function market_note(market:FittingSupplyPlace['market']):string {
+    if (!market) return t('fitting_view.market_untracked')
+    if (market.items_listed === 0) return t('fitting_view.none_for_sale')
+    return t('fitting_view.items_listed').replace('{listed}', String(market.items_listed)).replace('{total}', String(market.items_total))
+}
+
+const sources = ({ for_sale, lowest_price, market }:FittingSupplyPlace) => [
+    {
+        label: t('fitting_view.contracts'),
+        href: for_sale > 0 ? translatePath('/market/contracts/') : null,
+        count: for_sale,
+        price: lowest_price,
+        note: t('fitting_view.none_for_sale'),
+    },
+    {
+        label: t('fitting_view.market_orders'),
+        href: null,
+        count: market?.for_sale ?? 0,
+        price: market?.lowest_price,
+        note: market_note(market),
+    },
+]
 ---
 
 <section class="[ fitting-panel fitting-supply ]" aria-label={t('fitting_view.buy')}>
-    <header class="[ fitting-panel__head ]">
-        <h3>{t('fitting_view.buy')}</h3>
-        {supply.some((place) => place.for_sale > 0) && <a href={translatePath('/market/contracts/')}>{t('fitting_view.contracts')}</a>}
-    </header>
+    <h3>{t('fitting_view.buy')}</h3>
     <ul role="list">
         {supply.map((place) =>
-            <li>
-                <span><b>{place.name}</b><small>{place.kind === 'home' ? t('fitting_view.staging') : t('fitting_view.deployment')}</small></span>
-                {place.for_sale > 0 ?
-                    <span><b>{t('fitting_view.for_sale').replace('{count}', String(place.for_sale))}</b>{place.lowest_price && <small>{t('fitting_view.from_price').replace('{price}', isk(place.lowest_price))}</small>}</span> :
-                    <small>{t('fitting_view.none_for_sale')}</small>
-                }
+            <li class="[ fitting-supply__place ]">
+                <p><b>{place.name}</b> <small>{place.kind === 'home' ? t('fitting_view.staging') : t('fitting_view.deployment')}</small></p>
+                <dl>
+                    {sources(place).map(({ label, href, count, price, note }) =>
+                        <div>
+                            <dt>{href ? <a href={href}>{label}</a> : label}</dt>
+                            <dd>
+                                {count > 0 ?
+                                    <><b>{t('fitting_view.for_sale').replace('{count}', count.toLocaleString('en'))}</b>{price && <small>{t('fitting_view.from_price').replace('{price}', isk(price))}</small>}</> :
+                                    <small>{note}</small>
+                                }
+                            </dd>
+                        </div>
+                    )}
+                </dl>
             </li>
         )}
         {srp_amount > 0 &&
@@ -44,23 +74,44 @@ const isk = (amount:number) => `${format_isk_shorthand(amount)} ISK`
         list-style: none;
     }
 
-    li {
+    li,
+    dl > div {
         display: flex;
-        align-items: center;
+        align-items: baseline;
         justify-content: space-between;
         gap: var(--space-s);
+    }
+
+    li {
         padding-block: var(--space-2xs);
         border-top: 1px solid var(--border-color);
         font-size: var(--step--1);
 
-        > span {
-            display: flex;
-            flex-direction: column;
+        &:first-child {
+            border-top: none;
         }
+    }
 
-        > :last-child {
-            text-align: right;
-        }
+    .fitting-supply__place {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-3xs);
+    }
+
+    p,
+    dl,
+    dd {
+        margin: 0;
+        font-size: inherit;
+    }
+
+    dd {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: flex-end;
+        column-gap: var(--space-2xs);
+        text-align: right;
     }
 
     b {
