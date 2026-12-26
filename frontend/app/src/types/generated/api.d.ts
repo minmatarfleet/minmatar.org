@@ -15852,6 +15852,24 @@ export interface paths {
         patch: operations["tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank"];
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/mining-goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This and next month's goal (chiefs) */
+        get: operations["tribes_endpoints_groups_get_mining_goal_get_mining_goals"];
+        /** Confirm or change a month's goal (chiefs) */
+        put: operations["tribes_endpoints_groups_put_mining_goal_put_mining_goal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/publishing": {
         parameters: {
             query?: never;
@@ -16628,6 +16646,23 @@ export interface paths {
          * @description Each required hull on the account with its location, each required skill per applied character, the account's characters, activity against their corp over 90 days, their trial (requests) or their activity in the group (members), and their history in the group.
          */
         get: operations["tribes_endpoints_memberships_get_membership_review_get_membership_review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/groups/{group_id}/mining-month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Mining group's month: goal and totals for all, names for roster viewers. */
+        get: operations["tribes_endpoints_groups_get_mining_month_get_mining_month"];
         put?: never;
         post?: never;
         delete?: never;
@@ -33598,6 +33633,13 @@ export interface components {
             community: components["schemas"]["GivebackCommunitySchema"];
             personal: components["schemas"]["GivebackPersonalSchema"];
         };
+        /** GoalIn */
+        GoalIn: {
+            /** M3 */
+            m3: number;
+            /** Month */
+            month: string;
+        };
         /** GoalPatchRequest */
         GoalPatchRequest: {
             /**
@@ -33637,6 +33679,34 @@ export interface components {
             target: string;
             /** Unlocked */
             unlocked: boolean;
+        };
+        /** GoalSchema */
+        GoalSchema: {
+            /** Goal M3 */
+            goal_m3?: number | null;
+            /** Month */
+            month: string;
+            /** Proposed M3 */
+            proposed_m3?: number | null;
+            /**
+             * Reasoning
+             * @default
+             */
+            reasoning?: string;
+            /** Status */
+            status?: string | null;
+        };
+        /** GoalSetSchema */
+        GoalSetSchema: {
+            /** M3 */
+            m3: number;
+            /** Status */
+            status: string;
+        };
+        /** GoalsSchema */
+        GoalsSchema: {
+            /** Goals */
+            goals: components["schemas"]["GoalSchema"][];
         };
         /** GrantIn */
         GrantIn: {
@@ -39089,6 +39159,125 @@ export interface components {
             mentors: components["schemas"]["MentorPersonSchema"][];
             /** Waiting */
             waiting: number;
+        };
+        /** MiningFirstFleetRowSchema */
+        MiningFirstFleetRowSchema: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Name */
+            name: string;
+            /** User Id */
+            user_id: number;
+            /** Value */
+            value: string;
+        };
+        /** MiningFleetSchema */
+        MiningFleetSchema: {
+            /** Fc Name */
+            fc_name: string;
+            /** Id */
+            id: number;
+            /** Start Time */
+            start_time: string;
+        };
+        /**
+         * MiningGoalSchema
+         * @description The month's goal in force; ``status`` is "confirmed" or "proposed".
+         */
+        MiningGoalSchema: {
+            /** M3 */
+            m3: number;
+            /** Status */
+            status: string;
+        };
+        /** MiningListsSchema */
+        MiningListsSchema: {
+            /** Buyback */
+            buyback?: components["schemas"]["MiningRowSchema"][] | null;
+            /** First Fleet */
+            first_fleet: components["schemas"]["MiningFirstFleetRowSchema"][];
+            /** Fleets Led */
+            fleets_led: components["schemas"]["MiningRowSchema"][];
+            /** Improved */
+            improved: components["schemas"]["MiningRowSchema"][];
+            /** Mined */
+            mined: components["schemas"]["MiningRowSchema"][];
+        };
+        /** MiningMonthSchema */
+        MiningMonthSchema: {
+            /** As Of */
+            as_of?: string | null;
+            goal?: components["schemas"]["MiningGoalSchema"] | null;
+            lists?: components["schemas"]["MiningListsSchema"] | null;
+            /** Month */
+            month: string;
+            next_fleet?: components["schemas"]["MiningFleetSchema"] | null;
+            /**
+             * Same Days Previous M3
+             * @default 0
+             */
+            same_days_previous_m3?: number;
+            /**
+             * Total M3
+             * @default 0
+             */
+            total_m3?: number;
+            /**
+             * Warming
+             * @default false
+             */
+            warming?: boolean;
+            you?: components["schemas"]["MiningYouSchema"] | null;
+        };
+        /** MiningPlacesSchema */
+        MiningPlacesSchema: {
+            /** Buyback */
+            buyback?: number | null;
+            /** Fleets Led */
+            fleets_led?: number | null;
+            /** Mined */
+            mined?: number | null;
+        };
+        /** MiningRowSchema */
+        MiningRowSchema: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Name */
+            name: string;
+            /** User Id */
+            user_id: number;
+            /** Value */
+            value: number;
+        };
+        /** MiningYouSchema */
+        MiningYouSchema: {
+            /** Buyback M3 */
+            buyback_m3: number;
+            /** Character Id */
+            character_id?: number | null;
+            /** Characters Counted */
+            characters_counted: number;
+            /** Characters Total */
+            characters_total: number;
+            /** Fleets Joined */
+            fleets_joined: number;
+            /** Fleets Led */
+            fleets_led: number;
+            /** Grant Character Id */
+            grant_character_id?: number | null;
+            /** Has Mining Access */
+            has_mining_access: boolean;
+            /** Mined M3 */
+            mined_m3: number;
+            places: components["schemas"]["MiningPlacesSchema"];
+            /** Previous M3 */
+            previous_m3: number;
+            /** Previous Same Days M3 */
+            previous_same_days_m3: number;
+            /** Uncounted Names */
+            uncounted_names: string[];
+            /** User Id */
+            user_id: number;
         };
         /** MissingSignupPilot */
         MissingSignupPilot: {
@@ -92744,6 +92933,99 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_groups_get_mining_goal_get_mining_goals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalsSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_groups_put_mining_goal_put_mining_goal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalSetSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_publishing_get_group_publishing_get_group_publishing: {
         parameters: {
             query?: never;
@@ -95652,6 +95934,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_groups_get_mining_month_get_mining_month: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiningMonthSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

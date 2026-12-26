@@ -68,7 +68,7 @@ def ore_m3(
     return quantity * float(eve_type.volume)
 
 
-def _scoped_owners(characters, owners) -> set[int]:
+def scoped_owners(characters, owners) -> set[int]:
     scoped = set(
         EveCharacter.objects.filter(
             character_id__in=[c.character_id for c in characters],
@@ -142,7 +142,7 @@ def mining_facts(
         if owner not in last_fleet or join_time > last_fleet[owner]:
             last_fleet[owner] = join_time
 
-    scoped = _scoped_owners(characters, owners)
+    scoped = scoped_owners(characters, owners)
     facts = {}
     for character_id in ids:
         owner = owners[character_id]

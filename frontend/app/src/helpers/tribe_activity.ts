@@ -121,26 +121,8 @@ function all_time_number(
 }
 
 export const TRIBE_ACTIVITY_BY_CODE: Record<string, TribeActivitySpec> = {
-    'supply.mining': {
-        metrics: (t, totals) => [
-            {
-                label: t('tribes.activity.mining.miner_count'),
-                value: String(total_number(totals, 'miner_count')),
-            },
-            {
-                label: t('tribes.activity.mining.total_volume_m3'),
-                value: `${format_volume_m3(total_number(totals, 'total_volume_m3'))} m³`,
-            },
-            {
-                label: t('tribes.activity.mining.total_isk_ore_market_estimate'),
-                value: `${format_isk(total_number(totals, 'total_isk_ore_market_estimate'))} ISK`,
-            },
-            {
-                label: t('tribes.activity.mining.avg_isk_per_character'),
-                value: `${format_isk(total_number(totals, 'avg_isk_per_character'))} ISK`,
-            },
-        ],
-    },
+    // The Activity tab is MiningMonth, not these cards.
+    'supply.mining': { metrics: () => [] },
     'supply.freighters': {
         metrics: (t, totals) => [
             {

@@ -7,6 +7,7 @@ import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@help
 import { query_string } from '@helpers/string'
 import { requirements_section, type RequirementsSection } from '@helpers/fetching/tribe_group_requirements_section'
 import { ranks_section, type RanksSection } from '@helpers/fetching/tribe_group_ranks_section'
+import { goal_section, type GoalSection } from '@helpers/fetching/tribe_group_goal_section'
 import { external_guild_section, type ExternalGuildSection } from '@helpers/fetching/tribe_group_external_guild_section'
 import { config_section, CONFIG_SECTIONS, type ConfigSection } from '@helpers/fetching/tribe_group_config_section'
 import { get_gates, can } from '@helpers/gates'
@@ -58,6 +59,7 @@ const can_configure = can(gates, 'tribes.configure')
 let configuration: ConfigSection | null = null
 let requirements: RequirementsSection | null = null
 let ranks: RanksSection | null = null
+let goals: GoalSection | null = null
 let external: ExternalGuildSection | null = null
 let chief_group: TribeGroup | null = null
 let chief_error: Error | null = null
@@ -76,6 +78,9 @@ if (CONFIG_SECTIONS.includes(section as ConfigSection['name'])) {
 } else if (section === 'ranks') {
     ranks = await ranks_section(auth_token, group_id, Astro.request, params, t)
     if (ranks.bad_request) return HTTP_400_Bad_Request()
+} else if (section === 'goal') {
+    goals = await goal_section(auth_token, group_id, Astro.request, params, t)
+    if (goals.bad_request) return HTTP_400_Bad_Request()
 } else if (section === 'external_guild') {
     external = await external_guild_section(auth_token, group_id, Astro.request, params, t)
     if (external.bad_request) return HTTP_400_Bad_Request()
@@ -126,7 +131,7 @@ let group_name = ''
 let channels: DiscordChannelUI[] | null = null
 let roster: { character_id: number, character_name: string }[] = []
 
-if (!configuration && section !== 'requirements' && section !== 'ranks' && section !== 'external_guild' && section !== 'chiefs') try {
+if (!configuration && section !== 'requirements' && section !== 'ranks' && section !== 'goal' && section !== 'external_guild' && section !== 'chiefs') try {
     const [group, loaded_tribe, loaded_settings] = await Promise.all([
         get_tribe_group(tribe_id, group_id, auth_token),
         get_tribe(tribe_id),
@@ -154,6 +159,7 @@ if (!configuration && section !== 'requirements' && section !== 'ranks' && secti
 import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
 import TribeGroupRequirementsEditor from '@components/blocks/TribeGroupRequirementsEditor.astro'
 import TribeGroupRanksEditor from '@components/blocks/TribeGroupRanksEditor.astro'
+import TribeGroupGoalSettings from '@components/blocks/TribeGroupGoalSettings.astro'
 import TribeGroupExternalGuildSettings from '@components/blocks/TribeGroupExternalGuildSettings.astro'
 import TribeGroupExternalGuildPickers from '@components/blocks/TribeGroupExternalGuildPickers.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -200,6 +206,11 @@ import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
         <ErrorRefetch args={{ partial: SECTION_URL, error: ranks.error, delay: 0 }} />
         :
         <TribeGroupRanksEditor data={ranks.data} partial_url={SECTION_URL} status={ranks.status} can_configure={can_configure} />
+) : goals ? (
+    goals.error || !goals.data ?
+        <ErrorRefetch args={{ partial: SECTION_URL, error: goals.error ?? new Error(t('tribes.settings.load_error')), delay: 0 }} />
+        :
+        <TribeGroupGoalSettings data={goals.data} partial_url={SECTION_URL} status={goals.status} />
 ) : requirements ? (
     requirements.error || !requirements.data ?
         <ErrorRefetch args={{ partial: SECTION_URL, error: requirements.error, delay: 0 }} />

@@ -11,7 +11,7 @@ import { get_user_profile } from '@helpers/permissions'
 import { chief_notice_count, has_visible_open_seat, open_chief_seats } from '@helpers/tribe_chiefs'
 import { TRIBE_GROUP_SECTION_LABELS, tribe_group_section_partial, tribe_group_settings_nav } from '@helpers/tribe_group_settings'
 import { get_gates, can } from '@helpers/gates'
-import { HTTP_400_Bad_Request, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { HTTP_400_Bad_Request, HTTP_404_Not_Found, login_url } from '@helpers/http_responses'
 import { strip_markdown } from '@helpers/string'
 import { tribe_group_cover } from '@helpers/tribe_covers'
 import { getGuidesByTribeGroupCode } from '@/data/guides'
@@ -25,6 +25,7 @@ import type {
     Tribe,
     TribeGroup,
     TribeMembership,
+    MiningMonth,
     SummaryCharacter,
     TribeAvailableCharacter,
     TribeGroupRosterEntry,
@@ -44,6 +45,8 @@ import {
     get_membership_characters_available,
     get_tribe_group_roster,
     get_tribe_group_showcase,
+    get_mining_month,
+    get_mining_goals,
     get_tribe_group_about,
     get_group_events,
     get_discord_channels,
@@ -56,6 +59,10 @@ import { open_invitation_for_group } from '@helpers/tribe_invitations'
 import { find_group_tribe_id, moved_group_path } from '@helpers/tribe_group_home'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
 import { TRIBE_ACTIVITY_BY_CODE } from '@helpers/tribe_activity'
+import { MINING_GROUP_CODE } from '@helpers/mining_month'
+import { eve_day } from '@helpers/date'
+import { get_public_api_url, get_app_url } from '@helpers/env'
+import { account_user_id_query } from '@helpers/account_user_query'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
 import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 import {
@@ -93,6 +100,15 @@ const membership_by_group = new Map<number, TribeMembership | null>()
 let roster: TribeGroupRosterEntry[] | null = null
 let showcase: TribeGroupShowcase | null = null
 let group_about: TribeGroupAboutData | null = null
+// The Mining group's Activity tab is its own month view; ?month= picks last month.
+let mining_month: MiningMonth | null = null
+let unconfirmed_month: string | null = null
+const today = eve_day(new Date())
+const last_month = new Date(`${today.slice(0, 7)}-01T00:00:00Z`)
+last_month.setUTCMonth(last_month.getUTCMonth() - 1)
+const mining_months = [eve_day(last_month).slice(0, 7), today.slice(0, 7)]
+const asked_month = Astro.url.searchParams.get('month')
+const shown_month = asked_month && mining_months.includes(asked_month) ? asked_month : mining_months[1]
 let guides: GuideMeta[] = []
 let posts: PostTileUI[] = []
 let fleets: FleetItem[] = []
@@ -107,9 +123,15 @@ try {
     tribe = await get_tribe(tribe_id, auth_token)
     tribe_group = await get_tribe_group(tribe_id, group_id, auth_token)
 
-    showcase = tribe_group?.code && tribe_group.code in TRIBE_ACTIVITY_BY_CODE
-        ? await get_tribe_group_showcase(tribe_id, group_id, auth_token).catch(() => null)
-        : null
+    if (tribe_group?.code === MINING_GROUP_CODE) {
+        mining_month = await get_mining_month(tribe_id, group_id, shown_month, auth_token).catch(() => null)
+        // Chiefs are reminded while next month's proposal is unanswered.
+        if (auth_token && tribe_group.can_manage)
+            unconfirmed_month = await get_mining_goals(auth_token, group_id)
+                .then((found) => found.goals.find((goal) => goal.status === 'proposed' && goal.month > mining_months[1])?.month ?? null)
+                .catch(() => null)
+    } else if (tribe_group?.code && tribe_group.code in TRIBE_ACTIVITY_BY_CODE)
+        showcase = await get_tribe_group_showcase(tribe_id, group_id, auth_token).catch(() => null)
 
     guides = getGuidesByTribeGroupCode(tribe_group.code)
     const post_href = (post_id: number) => translatePath(`/alliance/propaganda/${post_id}`)
@@ -301,6 +323,7 @@ const settings_groups: SettingsNavGroup[] = tribe_group_settings_nav({
     can_manage_structure,
     can_configure,
     can_seat_chiefs: Boolean(tribe_group?.can_set_chief || tribe_group?.can_appoint_chief),
+    has_goal: tribe_group?.code === MINING_GROUP_CODE,
 }).map((group) => ({
     label: t(`tribes.settings.nav.${group.id}`),
     items: group.sections.map((section) => ({
@@ -365,6 +388,11 @@ const shows_membership_action = apply_ui !== null && tribe_group_shows_membershi
     can_apply: apply_ui.can_apply,
     has_open_membership: apply_ui.has_open_membership,
 })
+const group_path = translatePath(`/alliance/tribes/${tribe_id}/${group_id}`)
+// Adds the mining scope (part of the Industry token) to the viewer's main.
+const grant_href = auth_token && mining_month?.you?.grant_character_id
+    ? `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${group_path}#activity`))}&token_type=Industry&character_id=${mining_month.you.grant_character_id}${account_user_id_query(auth_token)}`
+    : null
 const show_primary = Boolean(tribe_group) && (shows_membership_action || new_menu_items.length > 0)
 const chief_links = tribe_group ? tribe_group_chief_links({
     can_manage,
@@ -394,6 +422,7 @@ import TribalGroupRequirements from '@components/blocks/TribalGroupRequirements.
 import Carousel from '@components/blocks/Carousel.astro'
 import NotificationBadge from '@components/blocks/NotificationBadge.astro'
 import TribeGroupActivity from '@components/blocks/TribeGroupActivity.astro'
+import MiningMonthTab from '@components/blocks/tribe_activity/MiningMonth.astro'
 import TribeGroupAbout from '@components/blocks/tribe_about/TribeGroupAbout.astro'
 import TribeGroupMembersGallery from '@components/blocks/TribeGroupMembersGallery.astro'
 import FleetCommandersList from '@components/blocks/FleetCommandersList.astro'
@@ -650,11 +679,24 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
                             {activity &&
                                 <SectionTabPanel id="activity" id_prefix="tribe-group" is_default={default_tribe_tab === 'activity'}>
-                                    <TribeGroupActivity
-                                        activity={activity}
-                                        showcase={showcase}
-                                        can_see_names={can_see_roster}
-                                    />
+                                    {tribe_group.code === MINING_GROUP_CODE ?
+                                        <MiningMonthTab
+                                            data={mining_month && { ...mining_month, month: shown_month }}
+                                            months={mining_months}
+                                            page_path={group_path}
+                                            today={today}
+                                            login_href={is_auth ? null : login_url(Astro)}
+                                            grant_href={grant_href}
+                                            unconfirmed_month={unconfirmed_month}
+                                            review_href={`${group_path}?section=goal#chiefs`}
+                                        />
+                                        :
+                                        <TribeGroupActivity
+                                            activity={activity}
+                                            showcase={showcase}
+                                            can_see_names={can_see_roster}
+                                        />
+                                    }
                                 </SectionTabPanel>
                             }
 

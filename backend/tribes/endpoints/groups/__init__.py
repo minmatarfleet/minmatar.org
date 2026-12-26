@@ -8,6 +8,10 @@ from tribes.endpoints.groups import (
     patch_tribe_group,
     post_tribe_group,
 )
+from tribes.endpoints.groups.get_mining_month import (
+    router as get_mining_month_router,
+)
+from tribes.endpoints.groups import get_mining_goal, put_mining_goal
 from tribes.endpoints.groups.get_tribe_group_about import (
     router as get_tribe_group_about_router,
 )
@@ -48,5 +52,17 @@ router.add_router("", get_tribe_group_growth_router)
 router.add_router("", get_tribe_group_showcase_router)
 router.add_router("", get_tribe_group_about_router)
 router.add_router("", get_tribe_group_report_router)
+router.add_router("", get_mining_month_router)
+# These share a path, so they go on one router: ninja answers 405 when a
+# second router repeats a path with another method.
+mining_goal_router = Router(tags=["Tribes - Groups"])
+for endpoint, view in (
+    (get_mining_goal, get_mining_goal.get_mining_goals),
+    (put_mining_goal, put_mining_goal.put_mining_goal),
+):
+    getattr(mining_goal_router, endpoint.METHOD)(
+        endpoint.PATH, **endpoint.ROUTE_SPEC
+    )(view)
+router.add_router("", mining_goal_router)
 
 __all__ = ["router"]

@@ -478,3 +478,43 @@ TRIBE_MEMBERSHIP_DECLINED = register(
         supports_topic_subscription=False,
     )
 )
+
+
+TRIBE_GOAL_PROPOSED_KEY = "tribes.goal_proposed"
+
+
+def render_goal_proposed(ctx: dict) -> dict:
+    title = f"{ctx['month']} {ctx['group_name']} goal: {ctx['goal']} m³"
+    body = f"{ctx['reasoning']} Confirm it or change it."
+    url = ctx.get("url") or ""
+    payload = {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_message": f"**{title}**\n{body}",
+    }
+    if url:
+        payload["discord_components"] = link_button_components("Review", url)
+    return payload
+
+
+TRIBE_GOAL_PROPOSED = register(
+    NotificationType(
+        key=TRIBE_GOAL_PROPOSED_KEY,
+        feature="tribes",
+        label="Monthly goal to confirm",
+        description=(
+            "Ping me when a goal is proposed for a tribe group I lead."
+        ),
+        channels=(
+            NotificationChannel.DISCORD,
+            NotificationChannel.WEB,
+        ),
+        defaults={
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.WEB: False,
+        },
+        render=render_goal_proposed,
+        supports_topic_subscription=False,
+    )
+)
