@@ -39,7 +39,8 @@ const tiles = [
                 const picked = query.reason === reason
                 const Tag = ships > 0 ? 'a' : 'div'
                 const link = ships > 0 ? {
-                    href: translatePath(reason_path(query, reason)),
+                    // All ships means all: it clears the search too.
+                    href: translatePath(reason_path(reason ? query : { ...query, find: '' }, reason)),
                     'aria-current': picked ? 'true' as const : undefined,
                 } : {}
                 return (

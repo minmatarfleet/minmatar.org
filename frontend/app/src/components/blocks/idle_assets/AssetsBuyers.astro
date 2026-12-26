@@ -23,9 +23,10 @@ const PICTURES = 4
 ---
 
 <section class="[ assets-buyers assets-boxed ]" aria-labelledby="assets-buyers">
+    <h2 id="assets-buyers" class="[ visually-hidden ]">{t('assets_page.offers')}</h2>
     <DataGrid columns={[]} template="var(--assets_buyers_columns)" min_width="0" variant="ledger" aria-labelledby="assets-buyers">
         <Fragment slot="header">
-            <span role="columnheader" id="assets-buyers">{t('assets_page.offers')}</span>
+            <span role="columnheader">{t('assets_page.offers')}</span>
             <span role="columnheader" class="[ assets-buyers__wide ]">{t('assets_page.col.ships')}</span>
             <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth')}</span>
             <span role="columnheader" class="[ data-grid-numeric assets-buyers__wide ]">{t('assets_page.col.offer')}</span>
@@ -50,7 +51,7 @@ const PICTURES = 4
 
 <style lang="scss">
     .assets-buyers {
-        --assets_buyers_columns: minmax(0, 1.2fr) minmax(0, 1fr) 7rem 15rem;
+        --assets_buyers_columns: minmax(0, 1.2fr) minmax(0, 1fr) 8.5rem 15rem;
         display: flex;
         flex-direction: column;
         gap: var(--space-xs);
