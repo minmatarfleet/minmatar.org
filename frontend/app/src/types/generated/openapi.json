@@ -31880,7 +31880,7 @@
         "type": "object"
       },
       "FittingSkillPlanResponse": {
-        "description": "A fit's skill plan from a new character.",
+        "description": "A fit's skill plan from no skills, and what a pilot has left of it.",
         "properties": {
           "core_skillset": {
             "anyOf": [
@@ -31916,6 +31916,16 @@
           },
           "optimal": {
             "$ref": "#/components/schemas/SkillPlanTier"
+          },
+          "pilot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotSkillPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "ship_id": {
             "title": "Ship Id",
@@ -60038,6 +60048,33 @@
         "title": "PilotSchema",
         "type": "object"
       },
+      "PilotSkillPlan": {
+        "description": "What is left of the plan for one of the viewer's characters.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "minimum": {
+            "$ref": "#/components/schemas/SkillPlanTier"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "optimal": {
+            "$ref": "#/components/schemas/SkillPlanTier"
+          }
+        },
+        "required": [
+          "character_id",
+          "name",
+          "minimum",
+          "optimal"
+        ],
+        "title": "PilotSkillPlan",
+        "type": "object"
+      },
       "PlaceShipOrder": {
         "properties": {
           "destination_id": {
@@ -76727,10 +76764,15 @@
             },
             "title": "Skills",
             "type": "array"
+          },
+          "sp": {
+            "title": "Sp",
+            "type": "integer"
           }
         },
         "required": [
           "days",
+          "sp",
           "skills",
           "eve_text"
         ],
@@ -107326,7 +107368,7 @@
     },
     "/api/fittings/{fitting_id}/skill-plan": {
       "get": {
-        "description": "Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from a new character.",
+        "description": "Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from no skills. Signed in, `pilot` is what one of your characters (`character_id`, the main when left out) still has to train.",
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan",
         "parameters": [
           {
@@ -107336,6 +107378,22 @@
             "schema": {
               "title": "Fitting Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "character_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Character Id"
             }
           }
         ],
@@ -107361,6 +107419,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Skill plan for a fitting",
         "tags": [
           "Ships"

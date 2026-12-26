@@ -919,7 +919,7 @@ export interface Fitting {
     style:              ApiResponse<'FittingResponse'>['style'];
 }
 
-/** A fit's Minimum and Optimal skill plans from a new character. */
+/** A fit's Minimum and Optimal skill plans from no skills, and what is left of them for the viewer's character (`pilot`). */
 export type FittingSkillPlan = ApiResponse<'FittingSkillPlanResponse'>
 export type SkillPlanTier = ApiResponse<'SkillPlanTier'>
 export type SkillPlanSkill = ApiResponse<'SkillPlanSkill'>

@@ -670,6 +670,8 @@ is the levels past Minimum up to each row's `optimal_level`. Both are ordered by
 queue text. A doctrine fit reads its current `FittingRequirementSet`; any other fit runs `compute()` with no doctrine
 roles and no Proven pilots and is cached (keyed on the fit's version, the set, the SDE build and the skillset), never
 stored, so readiness and the Training tab only ever see doctrine fits.
+Signed in, the answer's `pilot` is the same two tiers less what one of the viewer's characters has trained (`pilot_plan`),
+with the skill points inside a level counted; it is worked out per request and never cached.
 
 ## Appendix: per-fitting readiness (players)
 

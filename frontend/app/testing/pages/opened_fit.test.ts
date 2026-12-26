@@ -4,7 +4,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
-import { fit_check_fits, fit_check_over, fit_supply, hull_pilots } from '../../rust/fixtures/features/ships'
+import { fit_check_fits, fit_check_over, fit_plan_pilot, fit_plan_signed_out, fit_supply, hull_pilots } from '../../rust/fixtures/features/ships'
 
 const api = vi.hoisted(() => ({ check: vi.fn(), supply: vi.fn(), pilots: vi.fn(), plan: vi.fn(), description: { value: 'Armor brawler.' } }))
 vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
@@ -22,7 +22,8 @@ vi.mock('@helpers/sde/ships', async (original) => ({
     get_ship_info: async () => ({ name: 'Guardian', is_structure: false }),
 }))
 
-import { fitting_lead, fitting_resource, fitting_verdict } from '@helpers/fitting_details'
+import { fitting_lead, fitting_resource, fitting_verdict, training_time } from '@helpers/fitting_details'
+import { useTranslations } from '@i18n/utils'
 import CheckPartial from '@/pages/partials/fitting_check_component.astro'
 import FittingViewPartial from '@/pages/partials/fitting_view_component.astro'
 
@@ -72,6 +73,44 @@ describe('the opened fit', () => {
     })
 })
 
+describe('the skill plan', () => {
+    test('signed out it is the skill points, with no training time', async () => {
+        api.plan.mockResolvedValue(fit_plan_signed_out)
+        const html = await open(FittingViewPartial, 'fitting_id=21&view=skills', false)
+        expect(html).toContain('>2,246,400 SP<')
+        expect(html).toContain('>5,194,800 more SP after Minimum<')
+        expect(html).not.toContain('Hide skills')
+        expect(html).not.toMatch(/SP, \d+ days/)
+    })
+
+    test('signed in it is what the pilot has left, with the whole plan behind a switch', async () => {
+        api.plan.mockResolvedValue(fit_plan_pilot)
+        const html = await open(FittingViewPartial, 'fitting_id=21&view=skills')
+        expect(api.plan.mock.calls[0].slice(0, 3)).toEqual([21, TOKEN, undefined])
+        for (const text of ['Hide skills Bear has', '>210,745 SP, 4 days<', '>2,246,400 SP<']) expect(html).toContain(text)
+    })
+
+    test('each copy button says what it copies', async () => {
+        api.plan.mockResolvedValue(fit_plan_pilot)
+        const html = await open(FittingViewPartial, 'fitting_id=21&view=skills')
+        const labels = [...html.matchAll(/x-text="button_text"[^>]*>([^<]*)</g)].map((match) => match[1])
+        expect(labels).toContain('Copy fit')
+        expect(labels).toContain('Copy skill plan')
+        expect(labels).not.toContain('Copy')
+    })
+
+    test('another character brings their own plan, and one that fails leaves the check', async () => {
+        api.plan.mockResolvedValue(fit_plan_pilot)
+        const html = await open(CheckPartial, 'fitting_id=21&character_id=634915984')
+        expect(api.plan.mock.calls[0].slice(0, 3)).toEqual([21, TOKEN, 634915984])
+        expect(html).toMatch(/id="fitting-skill-plan"[^>]*hx-swap-oob="true"/)
+        api.plan.mockRejectedValue(new Error('down'))
+        const without = await open(CheckPartial, 'fitting_id=21&character_id=634915984')
+        expect(without).toContain('It doesn’t fit')
+        expect(without).not.toContain('fitting-skill-plan')
+    })
+})
+
 describe('the check for another character', () => {
     test('asks for that character, and Copy turns red when it fits', async () => {
         api.check.mockResolvedValue({ ...fit_check_fits, character_id: 2112625428 })
@@ -98,6 +137,11 @@ describe('the rules', () => {
     test('missing skills and nothing over is its own answer', () => {
         expect(fitting_verdict({ ...fit_check_over, can_use: false })).toBe('over')
         expect(fitting_verdict({ ...fit_check_fits, fits: false, can_use: false })).toBe('skills')
+    })
+
+    test('training time is in whole days', () => {
+        const t = useTranslations('en')
+        expect([0.4, 1, 1.2, 15].map((days) => training_time(days, t))).toEqual(['Under a day', '1 day', '2 days', '15 days'])
     })
 
     test('one short paragraph is the lead', async () => {

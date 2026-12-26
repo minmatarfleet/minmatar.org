@@ -103,6 +103,15 @@ def _pick(characters, skills, character_id) -> EveCharacter | None:
     )
 
 
+def viewer_character(user, character_id: int | None) -> EveCharacter | None:
+    """The character an opened fit is about, the same one ``fit_check`` uses."""
+    characters = viewer_characters(user)
+    if not characters:
+        return None
+    skills = skill_maps([c.pk for c in characters])
+    return _pick(characters, skills, character_id)
+
+
 def fit_check(fitting: EveFitting, user, character_id: int | None) -> dict:
     characters = viewer_characters(user)
     skills = skill_maps([c.pk for c in characters]) if characters else {}

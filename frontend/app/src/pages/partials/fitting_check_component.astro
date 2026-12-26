@@ -2,10 +2,11 @@
 /**
  * The "It fits" panel of an opened fit again, for another of the pilot's
  * characters (`character_id`) or after it failed to load. The Copy buttons
- * outside it follow out of band: which one is red depends on the answer.
+ * outside it follow out of band (which one is red depends on the answer), and
+ * so does the skill plan, less what that character has trained.
  */
-import type { Fitting, FittingCheck as Check } from '@dtypes/api.minmatar.org'
-import { get_fitting_by_id, get_fitting_check } from '@helpers/api.minmatar.org/ships'
+import type { Fitting, FittingCheck as Check, FittingSkillPlan as Plan } from '@dtypes/api.minmatar.org'
+import { get_fitting_by_id, get_fitting_check, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
@@ -25,9 +26,15 @@ const delay = parseInt(params.get('delay') ?? '0') || 0
 
 let fitting:Fitting | null = null
 let check:Check | null = null
+let plan:Plan | null = null
 let fetch_error:Error | null = null
 try {
-    [fitting, check] = await Promise.all([get_fitting_by_id(fitting_id), get_fitting_check(fitting_id, auth_token, character_id)])
+    [fitting, check, plan] = await Promise.all([
+        get_fitting_by_id(fitting_id),
+        get_fitting_check(fitting_id, auth_token, character_id),
+        // The check answers without it.
+        get_fitting_skill_plan(fitting_id, auth_token, character_id, AbortSignal.timeout(4000)).catch(() => null),
+    ])
 } catch (error) {
     fetch_error = error as Error
 }
@@ -35,6 +42,7 @@ try {
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import FittingCheck from '@components/blocks/FittingCheck.astro'
 import FittingCopy from '@components/blocks/FittingCopy.astro'
+import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 ---
 
 {fetch_error || !fitting || !check ? (
@@ -46,5 +54,6 @@ import FittingCopy from '@components/blocks/FittingCopy.astro'
         }
         <FittingCopy place="header" eft={fitting.eft_format} check={check} oob />
         <FittingCopy place="bar" eft={fitting.eft_format} check={check} oob />
+        {plan && <FittingSkillPlan plan={plan} oob />}
     </>
 )}
