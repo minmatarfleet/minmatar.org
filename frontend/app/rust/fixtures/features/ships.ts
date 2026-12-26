@@ -897,8 +897,8 @@ export const fit_check_skills: FittingCheck = {
 }
 
 export const fit_supply: FittingSupplyPlace[] = [
-    { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000 },
-    { location_id: 2, name: 'Forward base', kind: 'deployed', for_sale: 0, lowest_price: null },
+    { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000, market: { for_sale: 14, lowest_price: 29_400_000, items_listed: 14, items_total: 14 } },
+    { location_id: 2, name: 'Forward base', kind: 'deployed', for_sale: 0, lowest_price: null, market: { for_sale: 0, lowest_price: null, items_listed: 2, items_total: 14 } },
 ]
 export const hull_pilots: HullPilot[] = [
     { character_id: 634915984, name: 'Senna Vakir', kills: 62, losses: 11 },

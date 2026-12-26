@@ -31711,6 +31711,40 @@
         "title": "FittingFlyStatus",
         "type": "object"
       },
+      "FittingMarketSupply": {
+        "properties": {
+          "for_sale": {
+            "title": "For Sale",
+            "type": "integer"
+          },
+          "items_listed": {
+            "title": "Items Listed",
+            "type": "integer"
+          },
+          "items_total": {
+            "title": "Items Total",
+            "type": "integer"
+          },
+          "lowest_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Price"
+          }
+        },
+        "required": [
+          "for_sale",
+          "items_listed",
+          "items_total"
+        ],
+        "title": "FittingMarketSupply",
+        "type": "object"
+      },
       "FittingProposalBody": {
         "description": "Propose a NEW fitting. The name comes from the EFT header unless set.",
         "properties": {
@@ -31970,6 +32004,16 @@
               }
             ],
             "title": "Lowest Price"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FittingMarketSupply"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "title": "Name",
@@ -107520,7 +107564,7 @@
     },
     "/api/fittings/{fitting_id}/supply": {
       "get": {
-        "description": "Contracts for the fitting in the home staging, and in the deployments the viewer may know about.",
+        "description": "Contracts for the fitting, and how many the sell orders cover, in the home staging and in the deployments the viewer may know about.",
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_supply_get_fitting_supply",
         "parameters": [
           {

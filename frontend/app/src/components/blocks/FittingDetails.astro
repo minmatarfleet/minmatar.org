@@ -64,7 +64,7 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     class:list={['[ fitting-details ]', { 'fitting-details--alone': !has_check && !has_buy && !pilots }]}
     x-on:resize.window="if (['buy', 'pilots'].includes(tab) && window.matchMedia('(min-width: 60.01rem)').matches) tab = 'fitting'"
 >
-    <div class="[ fitting-details__main ]">
+    <div class="[ fitting-details__main ]" data-tab={view} x-bind:data-tab="tab">
         <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
             <FittingSlots fitting_groups={fitting_groups} refits={fitting.refits} />
         </SectionTabPanel>
@@ -183,6 +183,11 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
 
         .fitting-details__main {
             order: 2;
+
+            // Empty then, but still a flex item with a gap on each side.
+            &:is([data-tab='buy'], [data-tab='pilots']) {
+                display: none;
+            }
         }
 
         .fitting-details__tab {
