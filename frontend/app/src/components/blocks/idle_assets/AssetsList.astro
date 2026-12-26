@@ -33,7 +33,7 @@ const label = t(`assets_page.by.${by}`)
 ---
 
 <div id="assets-list" class="[ assets-list ]">
-    {find && found > 0 && <p role="status" class="[ visually-hidden ]">{counted(t, `assets_page.matches.${by}`, found, { find })}</p>}
+    {find && found > 0 && <p role="status" class="[ visually-hidden ]">{counted(t, by === 'character' ? 'assets_page.matches.character' : 'assets_page.matches.pilot', found, { find })}</p>}
     {found + others.length === 0
         ? <EmptyState title={find ? fill(t('assets_page.nothing_matches'), { find }) : t('assets_page.nothing_here')}><img slot="picture" {...sneak_picture('coffee')} /></EmptyState>
         : <DataGrid columns={[]} template="var(--assets_list_columns)" min_width="0" variant="ledger" aria-label={label}>
