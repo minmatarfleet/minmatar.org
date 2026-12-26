@@ -22,7 +22,7 @@ export const Pilot = {
         await expect(view.getByText('2,246,400 SP')).not.toBeVisible()
         await userEvent.click(view.getByRole('checkbox', { name: 'Hide skills Bear has' }))
         await waitFor(() => expect(view.getByText('2,246,400 SP')).toBeVisible())
-        await expect(view.getByText('210,745 SP, 4 days')).not.toBeVisible()
+        await waitFor(() => expect(view.getByText('210,745 SP, 4 days')).not.toBeVisible())
     },
 }
 
