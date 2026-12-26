@@ -20,7 +20,7 @@ export default {
         editing: { control: 'boolean', description: 'The pilot has an order already.' },
         error: { control: 'text' },
     },
-    args: { quote: seeding_quote, haul: 'freight', market: 'home', editing: false },
+    args: { quote: seeding_quote, haul: 'freight', market: 'staging', editing: false },
 }
 
 export const Default = {

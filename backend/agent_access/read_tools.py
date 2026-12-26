@@ -757,7 +757,7 @@ READ_TOOLS = (
         {
             "location_id": LOCATION,
             "market": _choice(
-                "Which market to bring to. home by default.",
+                "Which market to bring to: staging (default) or deployment.",
                 "home",
                 "staging",
             ),

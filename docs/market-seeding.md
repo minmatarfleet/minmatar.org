@@ -14,7 +14,7 @@ Components are in `frontend/app/src/components/blocks/market_seeding/`, with the
 | --- | --- |
 | `view=advanced` | Every item with filters and exact numbers. Basic is the default |
 | `item=<type id>` | With Advanced: finds the item, also one no fit uses, and opens it. The report links here |
-| `market=staging` | The deployment. The switch only shows while there is one, to pilots who may know where |
+| `market=deployment` | The deployment. The switch only shows while there is one, to pilots who may know where |
 
 What is ticked lives in the browser until the order is saved. A pilot who already has an order gets the new picks added to
 it. Signed-out visitors see the lists, without the ticks and the orders. An order that uses alliance freight links to
@@ -22,13 +22,14 @@ it. Signed-out visitors see the lists, without the ticks and the orders. An orde
 
 ## Which market
 
-The switch names the two systems, home and the deployment ("Amamake", "Assah"). The names come from the locations set
-as staging and deployment, so the next deployment needs no code change.
+The switch names the two systems, our staging and the deployment ("Amamake", "Assah"). The names come from the locations
+set as staging and deployment, so when either one moves the pages follow without a code change.
 
-`market=home` is the home staging. `market=staging` is the location with `deployment_active`: it answers 404 until that
-location is also `market_active` (tracked), which "Add a hub" on `/market/ops/hubs/` turns on. Only a viewer who may know
+`market=staging`, the default, is the location with `staging_active`. `market=deployment` is the location with
+`deployment_active`: it answers 404 until that location is also `market_active` (tracked), which "Add a hub" on
+`/market/ops/hubs/` turns on. Only a viewer who may know
 where we are deployed (`structures/stagings.py`: the alliance and the campaign's members) gets it. For everyone else it
-is a 404 and the switch isn't there. The caches hold no viewer's answer, only the market's. `market=home` never falls
+is a 404 and the switch isn't there. The caches hold no viewer's answer, only the market's. `market=staging` never falls
 back to the deployment.
 
 The other market endpoints that need no sign-in answer only for markets a signed-out visitor may be told about, and for

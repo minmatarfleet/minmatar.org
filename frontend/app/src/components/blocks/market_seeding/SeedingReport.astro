@@ -88,7 +88,7 @@ const width = (value: number, most: number) => `width: ${(value / most * 100).to
                 {report.top_items.map((item) => (
                     <li>
                         <img src={get_item_icon(item.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
-                        <a href={seeding_url(translatePath('/market/ops/'), { view: 'advanced', item: item.type_id, market: monthly ? 'home' : 'staging' })}>{item.item_name}</a>
+                        <a href={seeding_url(translatePath('/market/ops/'), { view: 'advanced', item: item.type_id, market: monthly ? 'staging' : 'deployment' })}>{item.item_name}</a>
                         <b>{isk(item.isk)}</b>
                         <i style={width(item.isk, highest.item)}></i>
                     </li>

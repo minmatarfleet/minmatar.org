@@ -41,7 +41,7 @@ const every_row = seeding_url(translatePath(SEEDING_PATHS[kind]), { market: para
 ---
 
 <div class="[ seeding-tab ]">
-    {own_first && <SeedingOrders orders={shown_orders} partial={partial} freight_link={params.market === 'home'} error={error} />}
+    {own_first && <SeedingOrders orders={shown_orders} partial={partial} freight_link={params.market === 'staging'} error={error} />}
     {list.length > 0 ?
         <SeedingList
             kind={kind}
@@ -62,7 +62,9 @@ const every_row = seeding_url(translatePath(SEEDING_PATHS[kind]), { market: para
             {params.view === 'basic' && <a slot="action" class="[ seeding-link ]" href={every_row}>{t(`seeding.${kind}.see_all`)}</a>}
         </EmptyState>
     }
-    {!own_first && (shown_orders.length > 0 || error) && <SeedingOrders orders={shown_orders} partial={partial} freight_link={params.market === 'home'} error={error} />}
+    {/* Basic leaves out what is well stocked. */}
+    {list.length > 0 && params.view === 'basic' && <a class="[ seeding-link seeding-tab__all ]" href={every_row}>{t(`seeding.${kind}.see_all`)}</a>}
+    {!own_first && (shown_orders.length > 0 || error) && <SeedingOrders orders={shown_orders} partial={partial} freight_link={params.market === 'staging'} error={error} />}
 </div>
 
 <style lang="scss">
@@ -70,5 +72,9 @@ const every_row = seeding_url(translatePath(SEEDING_PATHS[kind]), { market: para
         display: flex;
         flex-direction: column;
         gap: var(--space-l);
+    }
+
+    .seeding-tab__all {
+        align-self: flex-start;
     }
 </style>

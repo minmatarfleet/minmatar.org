@@ -7,7 +7,7 @@ from authentication import AuthLenient
 from market.endpoints.seeding.schemas import Chance, SeedingFit
 from market.helpers.seeding.fits import seeding_fit_detail
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -50,7 +50,9 @@ class SeedingFitDetail(SeedingFit):
     auth=AuthLenient(),
     response=SeedingFitDetail,
 )
-def get_seeding_fit(request, fitting_id: int, market: MarketKey = MARKET_HOME):
+def get_seeding_fit(
+    request, fitting_id: int, market: MarketKey = MARKET_STAGING
+):
     location = seeding_location_or_404(market, request.user)
     detail = seeding_fit_detail(location, fitting_id)
     if detail is None:

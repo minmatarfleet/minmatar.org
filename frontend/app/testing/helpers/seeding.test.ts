@@ -27,16 +27,16 @@ const order = (over: object = {}) => ({
 
 describe('seeding links', () => {
     it('leaves the defaults out of a link', () => {
-        expect(seeding_url('/market/ops/', { market: 'home', view: 'basic', item: 0 })).toBe('/market/ops/')
-        expect(seeding_url('/market/ops/', { market: 'staging', view: 'advanced' }, { item: 5 }))
-            .toBe('/market/ops/?market=staging&view=advanced&item=5')
+        expect(seeding_url('/market/ops/', { market: 'staging', view: 'basic', item: 0 })).toBe('/market/ops/')
+        expect(seeding_url('/market/ops/', { market: 'deployment', view: 'advanced' }, { item: 5 }))
+            .toBe('/market/ops/?market=deployment&view=advanced&item=5')
     })
 
     it('reads a link, and falls back for anything it does not know', () => {
-        expect(read_seeding_params(new URLSearchParams('market=staging&view=advanced&item=519')))
-            .toEqual({ market: 'staging', view: 'advanced', item: 519 })
+        expect(read_seeding_params(new URLSearchParams('market=deployment&view=advanced&item=519')))
+            .toEqual({ market: 'deployment', view: 'advanced', item: 519 })
         expect(read_seeding_params(new URLSearchParams('market=jita&view=x&item=abc')))
-            .toEqual({ market: 'home', view: 'basic', item: 0 })
+            .toEqual({ market: 'staging', view: 'basic', item: 0 })
     })
 })
 
@@ -169,8 +169,8 @@ describe('seeding rows', () => {
     })
 
     it('names a market by its system, and says what it is when there is none', () => {
-        expect(market_name(t, { key: 'staging', name: 'Assah', tracked: true })).toBe('Assah')
-        expect(market_name(t, { key: 'staging', name: '', tracked: true })).toBe('Deployment')
-        expect(market_name(t, { key: 'home', name: '', tracked: true })).toBe('Amamake')
+        expect(market_name(t, { key: 'deployment', name: 'Assah', tracked: true })).toBe('Assah')
+        expect(market_name(t, { key: 'deployment', name: '', tracked: true })).toBe('Deployment')
+        expect(market_name(t, { key: 'staging', name: '', tracked: true })).toBe('Staging')
     })
 })

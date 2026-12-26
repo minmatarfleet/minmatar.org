@@ -26,7 +26,7 @@ import SeedingReport from '@components/blocks/market_seeding/SeedingReport.astro
 ---
 
 {report ?
-    <SeedingReport report={report} monthly={market === 'home'} /> :
+    <SeedingReport report={report} monthly={market === 'staging'} /> :
     <ErrorRefetch args={{
         partial: translatePath(seeding_url(SEEDING_PARTIALS.report, { market })),
         error: fetching_error || new Error(''),
