@@ -3,10 +3,8 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import User
-from django.db import connection
 from django.db.models import signals
 from django.test import Client, TestCase
-from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 import factory
