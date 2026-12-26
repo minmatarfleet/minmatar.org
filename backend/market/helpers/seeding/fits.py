@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import Counter, defaultdict
 from datetime import timedelta
 from statistics import median
@@ -15,7 +16,10 @@ from eveonline.models import EveLocation
 from fittings.models import EveDoctrineFitting, EveFitting
 from industry.helpers.freight_costs import eve_type_volume_m3
 from market.helpers.contract_match import fitting_type_quantities_bulk
-from market.helpers.contract_stock import outstanding_stock_q
+from market.helpers.contract_stock import (
+    MATCH_THRESHOLD,
+    outstanding_stock_q,
+)
 from market.helpers.entity_resolution import entity_name_by_id
 from market.helpers.health_common import (
     VOLUME_DAYS_7,
@@ -31,7 +35,7 @@ CACHE_SECONDS = 5 * 60
 COMPUTE_LOCK_SECONDS = 60
 
 FITS = CachedRollup(
-    key="market:seeding_fits:v2:{location_id}",
+    key="market:seeding_fits:v3:{location_id}",
     ttl=CACHE_SECONDS,
     lock_key="market:seeding_fits:computing:{location_id}",
     lock_ttl=COMPUTE_LOCK_SECONDS,
@@ -107,6 +111,21 @@ def _parts(
     ]
 
 
+def _mismatch(scores: list[float]) -> dict:
+    """The contracts named after a fit with too little of it in them."""
+    # Rounded down, so none reads as the match that is enough.
+    low = sorted(
+        math.floor(round(score * 100, 6))
+        for score in scores
+        if score < MATCH_THRESHOLD
+    )
+    return {
+        "mismatched": len(low),
+        "match_low": low[0] if low else None,
+        "match_high": low[-1] if low else None,
+    }
+
+
 def _fit_row(fitting, *, wanted, prices_up, sales, jita_cost) -> dict:
     sold_30d = _within(sales, VOLUME_DAYS_30)
     sold_90d = len(_within(sales, VOLUME_DAYS_90))
@@ -146,10 +165,14 @@ def build_seeding_fits(location: EveLocation) -> dict:
         ).values_list("fitting_id", "quantity")
     )
     prices_up = defaultdict(list)
-    for fitting_id, price in on_contract(location).values_list(
-        "fitting_id", "price"
+    scores = defaultdict(list)
+    for fitting_id, price, score in on_contract(location).values_list(
+        "fitting_id", "price", "match_score"
     ):
         prices_up[fitting_id].append(float(price))
+        # None: the site hasn't read what is in it yet.
+        if score is not None:
+            scores[fitting_id].append(score)
     sales = _finished_sales(location)
 
     fittings = list(
@@ -173,6 +196,7 @@ def build_seeding_fits(location: EveLocation) -> dict:
             sales=sales.get(fitting.id, []),
             jita_cost=_jita_cost(contents, jita),
         )
+        row.update(_mismatch(scores.get(fitting.id, [])))
         row["doctrines"] = doctrines.get(fitting.id, [])
         row["volume_m3"] = sum(
             quantity * eve_type_volume_m3(types[type_id])

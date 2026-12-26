@@ -927,7 +927,8 @@ def seed_market_restock(pilot: User):
     EveMarketContractExpectation.objects.create(
         location=deployment, fitting=wanted, quantity=45
     )
-    for number in (9_100_001, 9_100_002):
+    # One is an older version of the fit.
+    for number, match_score in ((9_100_001, 1), (9_100_002, 0.57)):
         EveMarketContract.objects.create(
             id=number,
             status="outstanding",
@@ -936,7 +937,7 @@ def seed_market_restock(pilot: User):
             issuer_external_id=1,
             location=deployment,
             fitting=wanted,
-            match_score=1,
+            match_score=match_score,
         )
     EveMarketItemExpectation.objects.create(
         location=deployment, item_id=41490, quantity=10_000

@@ -477,6 +477,36 @@ class SeedingFitsTestCase(SeedingFixtures):
         (row,) = self._fits()
         self.assertFalse(row["missing"])
 
+    def test_a_contract_that_differs_from_its_fit_counts_with_a_warning(self):
+        self._expect(self.fit, 5)
+        for number, score in (
+            (1, 1.0),
+            (2, 0.8),
+            (3, 0.7999),
+            (4, 0.57),
+            # Not read yet.
+            (5, None),
+        ):
+            self._contract(
+                self.fit, number, status="outstanding", match_score=score
+            )
+        (row,) = self._fits()
+        self.assertEqual((row["listed"], row["missing"]), (5, False))
+        self.assertEqual(
+            (row["mismatched"], row["match_low"], row["match_high"]),
+            (2, 57, 79),
+        )
+        detail = self.client.get(f"{BASE_URL}/fits/{self.fit.id}").json()
+        self.assertEqual((detail["listed"], detail["mismatched"]), (5, 2))
+
+    def test_contracts_that_match_their_fit_have_no_warning(self):
+        self._contract(self.fit, 1, status="outstanding", match_score=0.97)
+        (row,) = self._fits()
+        self.assertEqual(
+            (row["mismatched"], row["match_low"], row["match_high"]),
+            (0, None, None),
+        )
+
     def test_a_fit_nobody_asked_for_is_not_missing(self):
         self._sold(1, 2, 14_000)
         (row,) = self._fits()

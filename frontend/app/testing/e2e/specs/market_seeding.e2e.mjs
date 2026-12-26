@@ -251,6 +251,7 @@ test('a member switches from Amamake to Assah, and sees how many are wanted @pho
         await page.waitForURL('**/market/ops/contracts/?market=staging')
         await page.getByText('Assah needs more of these on contract.').waitFor()
         await row(page, 'Arty Maelstrom').getByText('2 of 45 in stock').waitFor()
+        await row(page, 'Arty Maelstrom').getByText('1 differs from the fit: 57% match').waitFor()
         await no_sideways_scroll(page)
 
         await page.goto(page.url().replace('contracts/', ''))

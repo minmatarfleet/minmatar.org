@@ -331,8 +331,8 @@ class SupplyEndpointTestCase(OpenedFitTestCase):
         self.sell(33)
         self.sell(0)
         self.sell(1, status="finished")
-        # Its items were read, and they aren't this fit.
-        self.sell(2, items_fetched=True, match_score=0.1)
+        # Named after the fit, so it counts however little of it is inside.
+        self.sell(50, items_fetched=True, match_score=0.1)
         self.assertEqual(
             self.get("supply"),
             [
@@ -340,7 +340,7 @@ class SupplyEndpointTestCase(OpenedFitTestCase):
                     "location_id": HOME,
                     "name": "Amamake",
                     "kind": "home",
-                    "for_sale": 3,
+                    "for_sale": 4,
                     "lowest_price": 33.0,
                 }
             ],

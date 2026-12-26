@@ -17,9 +17,13 @@ from market.helpers.contract_match import (
     is_match_accepted,
     match_contract_to_fitting,
     normalize_contract_items,
+    score_contract_against_fitting,
     valid_contract_item_rows,
 )
-from market.helpers.contracts import record_unmatched_market_contract
+from market.helpers.contracts import (
+    live_fitting_named,
+    record_unmatched_market_contract,
+)
 from market.models import EveMarketContract, EveMarketContractItem
 
 logger = logging.getLogger(__name__)
@@ -53,15 +57,30 @@ def apply_content_match(
     contract: EveMarketContract, contract_items: dict[int, int]
 ):
     """
-    Assign the best hull/module match from contract items.
+    Score a contract's contents, and find its fit when its name doesn't.
 
-    Title is only a tie-break (preferred_fitting). Wrong or truncated names
-    still match when contents cover a catalog fit at MATCH_THRESHOLD.
-    Freeze via items_fetched.
+    A contract named after a live fit is that fit, however little of it is in
+    there: the score is then only a warning. Any other contract is the fit its
+    contents cover best, from MATCH_THRESHOLD up. Freeze via items_fetched.
     """
-    named = contract.fitting
+    named = live_fitting_named(contract.title)
+    if named is not None:
+        score, missing, extra = score_contract_against_fitting(
+            contract_items, named
+        )
+        contract.fitting = named
+        contract.match_score = score
+        contract.match_is_flagged = score < 1.0
+        contract.save(
+            update_fields=["fitting", "match_score", "match_is_flagged"]
+        )
+        return named, score, missing, extra
+
+    preferred = contract.fitting
+    if preferred is not None and preferred.deleted is not None:
+        preferred = None
     candidates = fittings_for_contract_items(
-        contract_items, preferred_fitting=named
+        contract_items, preferred_fitting=preferred
     )
     if not candidates:
         contract.fitting = None
@@ -73,7 +92,7 @@ def apply_content_match(
         return None, 0.0, [], []
 
     best, score, missing, extra = match_contract_to_fitting(
-        contract_items, candidates, preferred_fitting=named
+        contract_items, candidates, preferred_fitting=preferred
     )
     accepted = is_match_accepted(score)
     contract.match_score = score

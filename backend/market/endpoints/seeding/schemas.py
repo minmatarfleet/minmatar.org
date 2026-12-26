@@ -41,6 +41,11 @@ class SeedingFit(Schema):
     wanted: int | None = None
     # Fewer on contract than wanted.
     missing: bool
+    # On contract under the fit's name, with under 80% of its hull and modules
+    # inside: how many, and the lowest and highest match in percent.
+    mismatched: int
+    match_low: int | None = None
+    match_high: int | None = None
 
 
 class SeedingLine(Schema):
