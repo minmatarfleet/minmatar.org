@@ -26,7 +26,7 @@ const line = (page, name) => page.locator('#assets-list').getByRole('button', { 
 for (const width of ['desktop', 'phone']) {
     test(`Assets: every ship over all my characters (${width})`, async ({ visit }) => {
         const { page } = await visit('hoarder', MINE, { width })
-        await page.getByRole('heading', { name: /^\d+ ships, / }).waitFor()
+        await page.getByRole('link', { name: /^All ships/ }).waitFor()
         await page.locator('#assets-list').getByText('Hoarder Scout').waitFor()
         await line(page, /^Hoarder Alt/).click()
         const ships = page.locator('#assets-list')
@@ -70,7 +70,7 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await bring.getByRole('link', { name: 'Plan the jump' }).count(), 2)
         await shot(page, `${width}-wrong-place`)
         await fits(page)
-        await page.getByRole('link', { name: 'Show all ships' }).click()
+        await page.getByRole('link', { name: /^All ships/ }).click()
         await line(page, /^Hoarder Pilot/).waitFor()
     })
 

@@ -25,6 +25,14 @@ export const Default = {
     },
 }
 
+/** All on the main: the line above already names them. */
+export const OnlyTheMain = {
+    args: { ships: { ships: pilot_ships.slice(1), more: 0, askable: 1 } },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(within(canvasElement).queryByText('Mira Tash')).toBeNull()
+    },
+}
+
 /** Under a ship, each row is a person. */
 export const WhoHasOne = {
     args: { ships: { ships: hull_ships, more: 40, askable: 0 }, query: { tab: 'alliance', by: 'ship', find: '' } },

@@ -124,15 +124,15 @@ export function group_row(group: AssetGroup, query: AssetsQuery, t: Translate, c
     }
     if (query.by === 'place') return { key, name: name || t('assets_page.unknown_place'), detail }
     if (query.by === 'ship') return { key, name, detail, picture: { src: get_type_icon(key, 64), face: false } }
-    const characters = counted(t, 'assets_page.characters', group.characters)
+    const characters = group.characters > 1 ? counted(t, 'assets_page.characters', group.characters) : ''
     const whose = query.tab !== 'mine' && corporations === 1 ? characters : corporation_name || characters
     return { key, name, detail: whose, picture: character_id ? face(character_id) : undefined }
 }
 
-/** "Main", or whose alt: nothing when the pilot has no main. */
+/** Whose alt: nothing for a main, or when the pilot has none. */
 export function character_role(ship: Pick<AssetShip, 'character_id' | 'pilot_id' | 'pilot_name'>, t: Translate): string {
-    if (!ship.pilot_id) return ''
-    return ship.pilot_id === ship.character_id ? t('assets_page.main') : fill(t('assets_page.alt_of'), { name: ship.pilot_name })
+    if (!ship.pilot_id || ship.pilot_id === ship.character_id) return ''
+    return fill(t('assets_page.alt_of'), { name: ship.pilot_name })
 }
 
 export interface ShipReason {
@@ -147,7 +147,7 @@ export function ship_reason({ reason, last_used }: Pick<AssetShip, 'reason' | 'l
     if (!reason) return { reason: '', used: date ? fill(t('assets_page.used'), { date }) : '' }
     return {
         reason: t(`assets_page.reason.${reason}`),
-        used: date ? fill(t('assets_page.last_used'), { date }) : t(reason === 'never_used' ? 'assets_page.reason.never_used_text_short' : 'assets_page.never_used'),
+        used: date ? fill(t('assets_page.last_used'), { date }) : reason === 'never_used' ? '' : t('assets_page.never_used'),
     }
 }
 

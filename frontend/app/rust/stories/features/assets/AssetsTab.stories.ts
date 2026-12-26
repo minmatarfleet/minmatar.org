@@ -19,7 +19,7 @@ export default {
 export const Default = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: '46 ships, 9.4B ISK' })).toBeInTheDocument()
+        await expect(canvas.getByRole('link', { name: /All ships\s*46\s*9\.4B/ })).toHaveAttribute('aria-current', 'true')
         await expect(canvas.getByRole('link', { name: /Wrong place/ })).toHaveAttribute('href', '/assets/?reason=wrong_place')
         // Nothing in asset safety, so nothing to open.
         await expect(canvas.queryByRole('link', { name: /Asset safety/ })).toBeNull()
@@ -36,7 +36,7 @@ export const WrongPlace = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: 'Plan the jump' })).toHaveAttribute('href', expect.stringContaining('/universe/jump-planner/'))
         await expect(canvas.getAllByRole('link', { name: 'Haul it' })).toHaveLength(2)
-        await expect(canvas.getByRole('link', { name: 'Show all ships' })).toHaveAttribute('href', '/assets/')
+        await expect(canvas.getByRole('link', { name: /All ships/ })).toHaveAttribute('href', '/assets/')
     },
 }
 
@@ -46,6 +46,16 @@ export const Alliance = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: /Rattini Tribe/ })).toHaveAttribute('href', '/assets/alliance/?corporation=98681714')
         await expect(canvas.getByRole('radio', { name: 'Ship' })).toBeInTheDocument()
+    },
+}
+
+/** Opened from Alliance: whose ships these are, and the way back. */
+export const OneCorporation = {
+    args: { assets: { query: { tab: 'alliance', by: 'pilot', find: '', corporation: 98681714 }, overview: { ...my_overview, corporation_id: 98681714, corporation_name: 'Rattini Tribe' } } },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('heading', { name: 'Rattini Tribe' })).toBeInTheDocument()
+        await expect(canvas.getByRole('link', { name: 'All corporations' })).toHaveAttribute('href', '/assets/alliance/')
     },
 }
 

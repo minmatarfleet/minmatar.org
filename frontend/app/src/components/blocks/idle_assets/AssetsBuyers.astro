@@ -22,11 +22,10 @@ import AssetsOffer from '@components/blocks/idle_assets/AssetsOffer.astro'
 const PICTURES = 4
 ---
 
-<section class="[ assets-buyers ]" aria-labelledby="assets-buyers">
-    <h2 id="assets-buyers">{t('assets_page.offers')}</h2>
+<section class="[ assets-buyers assets-boxed ]" aria-labelledby="assets-buyers">
     <DataGrid columns={[]} template="var(--assets_buyers_columns)" min_width="0" variant="ledger" aria-labelledby="assets-buyers">
         <Fragment slot="header">
-            <span role="columnheader">{t('assets_page.col.where')}</span>
+            <span role="columnheader" id="assets-buyers">{t('assets_page.offers')}</span>
             <span role="columnheader" class="[ assets-buyers__wide ]">{t('assets_page.col.ships')}</span>
             <span role="columnheader" class="[ data-grid-numeric ]">{t('assets_page.col.worth')}</span>
             <span role="columnheader" class="[ data-grid-numeric assets-buyers__wide ]">{t('assets_page.col.offer')}</span>

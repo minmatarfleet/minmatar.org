@@ -89,7 +89,7 @@ export const needed_item_rows = ({ items }: NeededItems, t: Translate): OpenRow[
         name: item.type_name,
         detail: fill(t('assets_page.need_count'), { count: units(item.need) }),
         cells: [
-            { label: t('assets_page.col.orders_need'), value: units(item.need) },
+            { label: t('assets_page.col.need'), value: units(item.need) },
             { label: t('assets_page.col.pilots_have'), value: units(item.have), phone: t('assets_page.held'), main: true },
             { label: t('assets_page.col.worth'), value: assets_isk(item.worth) },
         ],

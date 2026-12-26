@@ -38,7 +38,6 @@ const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
     <div class="[ assets-find__field ]">
         <Input type="search" name="find" size="sm" value={find} maxlength="100" autocomplete="off" placeholder={label} aria-label={label} x-model="find" />
     </div>
-    <span aria-hidden="true">{t('assets_page.group_by')}</span>
     <ChipGroup variant="segmented" aria_label={t('assets_page.group_by')}>
         {group_options(query).map((option) =>
             <FilterChip type="radio" name="by" value={option} checked={option === by}>{t(`assets_page.by.${option}`)}</FilterChip>
@@ -51,12 +50,6 @@ const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
         display: flex;
         align-items: center;
         gap: var(--space-xs);
-
-        > span {
-            font-size: var(--step--1);
-            color: var(--faded);
-            white-space: nowrap;
-        }
     }
 
     .assets-find__field {
@@ -68,10 +61,6 @@ const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
             flex-direction: column;
             align-items: stretch;
             gap: var(--space-2xs);
-
-            > span {
-                display: none;
-            }
 
             :global(.chip-group) {
                 display: flex;

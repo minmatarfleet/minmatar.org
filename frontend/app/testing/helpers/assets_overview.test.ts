@@ -96,12 +96,13 @@ test('other lines open, with a face for a person', () => {
 
 test('a pilot’s line names the corporation only where there are more', () => {
     const [mira] = my_overview.groups
-    expect(group_row(mira, read('corporation'), t).detail).toBe('1 character')
+    expect(group_row(mira, read('corporation'), t).detail).toBe('')
+    expect(group_row({ ...mira, characters: 3 }, read('corporation'), t).detail).toBe('3 characters')
     expect(group_row(mira, read('corporation'), t, 2).detail).toBe('Rattini Tribe')
 })
 
 test('whose a character is', () => {
-    expect(hull_ships.map((ship) => character_role(ship, t))).toEqual(['Main', 'Teo Harrow’s alt'])
+    expect(hull_ships.map((ship) => character_role(ship, t))).toEqual(['', 'Teo Harrow’s alt'])
     expect(character_role({ ...hull_ships[0], pilot_id: 0 }, t)).toBe('')
 })
 
@@ -114,7 +115,7 @@ test('why a ship is idle, and when it was used', () => {
     expect(say('wrong_place', '2026-03-04')).toEqual(['Wrong place', 'Last used Mar 4'])
     expect(say('wrong_place', null)).toEqual(['Wrong place', 'Never used'])
     expect(say('not_used_lately', '2019-03-04')[1]).toBe('Last used Mar 4, 2019')
-    expect(say('never_used', null)).toEqual(['Never used', 'No fleet or kill'])
+    expect(say('never_used', null)).toEqual(['Never used', ''])
     expect(say(null, '2026-12-19')).toEqual(['', 'Used Dec 19'])
     expect(say(null, null)).toEqual(['', ''])
 })

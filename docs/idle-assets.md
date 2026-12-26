@@ -12,7 +12,7 @@ Django admin. Exports ask `idle_assets.export` as well, which nobody has either;
 
 ## The list
 
-The same on each tab: a tile for each reason a ship is idle, a search (pilot, ship or place), "Group by", and lines that open into the ships. The address keeps
+The same on each tab: a tile for all ships and one for each reason a ship is idle, a search (pilot, ship or place), "Group by", and lines that open into the ships. The address keeps
 all of it, so a list can be sent to somebody who may see it. `backend/idle_assets/helpers/overview.py` works it out: every ship in the viewer's scope, then the filter, then the groups.
 
 | Tab | Grouped by |

@@ -22,10 +22,14 @@ The Assets pages were redesigned on 2026-12-24 (`mine.webp`, `wrong-place.webp`,
 `assets-phones.webp`): the first design (`pilots.webp`, `organizers.webp`) showed only idle ships, and it was hard to tell what each one was and whose. Now every tab is the same list, and an idle ship
 says why. It replaces Idle and Everything; the freighter pilots' pages stay as they were. Ships only for now: items come later.
 
+On 2026-12-26 BearThatCares found the subheaders and extra lines clunky. Differences from those images since then (`mine-cleaned-up.webp`): the
+totals are a first tile, "All ships", instead of a heading; no "idle ships, by reason" line and no explanation in each tile; a name stands
+above the tiles only inside one corporation; the tables under the list have their name as the first column's. Don't bring them back.
+
 An executor's ask arrives as a Discord message and on Mine, with three answers: move it, sell it, keep it. A pilot who accepts a hauler's
 offer gets every value to copy into the contract.
 
-**Phone.** The reasons are rows, and lines are closed with an arrow. Tables keep the name, one number and a short second line.
+**Phone.** The tiles are two to a row, and lines are closed with an arrow. Tables keep the name, one number and a short second line.
 
 ## Hidden until we say so
 

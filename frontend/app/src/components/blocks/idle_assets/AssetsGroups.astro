@@ -123,9 +123,13 @@ const { auth_token } = get_request_user(Astro)
         color: var(--faded);
     }
 
+    /* One row of pictures: what doesn't fit is left out, not laid over the count. */
     .assets-group__best {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--space-3xs);
+        height: var(--space-l);
+        overflow: hidden;
 
         img {
             width: var(--space-l);

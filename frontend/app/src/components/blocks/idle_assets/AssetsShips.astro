@@ -28,7 +28,9 @@ const { by, tab } = query
 const alliance = tab !== 'mine' && (new Set(ships.map(({ corporation_id }) => corporation_id)).size > 1 || (tab === 'alliance' && !query.corporation))
 /** The line is the ship, so each row is a person. */
 const people = by === 'ship'
-const sections: Pick<ShipSection, 'ships' | 'name' | 'role' | 'character_id'>[] = by === 'pilot' ? by_character(ships, t) : [{ character_id: 0, name: '', role: '', ships }]
+const whole = [{ character_id: 0, name: '', role: '', ships }]
+/** A pilot's characters each get a heading, unless all of it is on their main: the line above names that one. */
+const sections: Pick<ShipSection, 'ships' | 'name' | 'role' | 'character_id'>[] = by === 'pilot' && ships.some((ship) => ship.character_id !== ship.pilot_id) ? by_character(ships, t) : whole
 const place = (ship: AssetShip) => ship.place.system_name ?? t('assets_page.unknown_place')
 const whose = (ship: AssetShip) => [character_role(ship, t), alliance ? ship.corporation_name : ''].filter(Boolean).join(', ')
 const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
@@ -71,7 +73,7 @@ const later = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
                     }
                 </div>
                 <div role="cell" class:list={['[ assets-ship__reason ]', { 'is-used': !reason }]}>
-                    {reason && <strong>{reason}<span class="[ assets-list__phone ]">, {later(used)}</span></strong>}
+                    {reason && <strong>{reason}{used && <span class="[ assets-list__phone ]">, {later(used)}</span>}</strong>}
                     <small class="[ assets-list__wide ]">{used}</small>
                 </div>
                 {people && alliance
