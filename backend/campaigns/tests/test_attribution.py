@@ -1,6 +1,5 @@
 """Attribution is the one thing that must never lose a kill."""
 
-
 from django.contrib.auth.models import User
 from django.test import TestCase
 
@@ -18,12 +17,12 @@ from campaigns.services.attribution import (
     attribute_feed_killmail,
     sweep_recent,
 )
-from eveonline.models import EveCharacter
 from campaigns.tests.helpers import (
-    make_pilot,
     make_campaign,
     make_feed_killmail,
+    make_pilot,
 )
+from eveonline.models import EveCharacter
 
 AMAMAKE = 30002537
 

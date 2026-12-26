@@ -10,7 +10,6 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 import factory
-from esi.models import Scope, Token
 
 from campaigns.models import (
     CampaignEvent,
@@ -38,12 +37,6 @@ from campaigns.tests.helpers import (
     make_feed_killmail,
 )
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
-from eveonline.endpoints.characters._helpers import build_character_response
-from eveonline.scopes import (
-    BASIC_SCOPES,
-    CAMPAIGN_SCOPES,
-    FACTION_WARFARE_SCOPES,
-)
 from fittings.models import EveFitting
 from fleets.models import EveFleet
 
