@@ -16,7 +16,7 @@ import type {
     ShipsToAsk,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
-import type { AssetsQuery } from '@helpers/assets_overview'
+import { grouped_by, type AssetsQuery } from '@helpers/assets_overview'
 
 const ASSETS = `${import.meta.env.API_URL}/api/idle-assets`
 
@@ -31,8 +31,9 @@ export const get_assets_access = (token: string) => api_request<AssetsAccess>(`$
 
 export type AssetsScope = 'corporation' | 'alliance'
 
-function list_params({ by, reason, find, corporation }: AssetsQuery, extra: Record<string, number> = {}): string {
-    const params = new URLSearchParams({ by })
+function list_params(query: AssetsQuery, extra: Record<string, number> = {}): string {
+    const { reason, find, corporation } = query
+    const params = new URLSearchParams({ by: grouped_by(query) })
     if (reason) params.set('reason', reason)
     if (find) params.set('find', find)
     if (corporation) params.set('corporation_id', String(corporation))

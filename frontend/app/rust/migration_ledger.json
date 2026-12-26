@@ -260,14 +260,6 @@
     "batch": "w7-empty-1"
   },
   {
-    "file": "src/components/blocks/CampaignEnlistBar.astro",
-    "selector": ".empty-state",
-    "path": "converge",
-    "pattern": "empty-state",
-    "note": "Was a --faded <small> at the browser small size; now the library's faded --step--1 <p>.",
-    "batch": "w7-empty-1"
-  },
-  {
     "file": "src/components/blocks/LoyaltyOrderBook.astro",
     "selector": ".empty-state",
     "path": "converge",

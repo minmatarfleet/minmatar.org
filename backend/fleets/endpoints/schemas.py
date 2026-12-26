@@ -248,6 +248,9 @@ class FleetPingPreviewRequest(BaseModel):
     host_group_id: Optional[int] = None
     # An allied fleet: the campaign's ally_fleet_audience, not audience_id.
     host_campaign_id: Optional[int] = None
+    # The campaign the fleet counts towards: its forwarding rules get the
+    # ping too.
+    campaign_id: Optional[int] = None
     voice_option_id: Optional[int] = None
     voice_channel_id: Optional[str] = None
     mumble_open: bool = False

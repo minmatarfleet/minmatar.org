@@ -1,4 +1,4 @@
-"""A fitting's skill plan from a new character: Minimum and Optimal.
+"""A fitting's skill plan: Minimum and Optimal, from no skills or a pilot's.
 
 Minimum is what a pilot needs to fly the fit in a fleet: the skills to sit
 in the hull and fit every module (required and fit levels), the support
@@ -10,6 +10,8 @@ Doctrine fits read their stored requirement set, which carries the doctrine
 team's overrides and the Proven pilots' levels. Any other fit (a Fleet Roles
 guide's standard fit that no doctrine flies) is computed from the SDE
 snapshot on demand and cached.
+
+``pilot_plan`` is the same two tiers less what one character has trained.
 """
 
 from __future__ import annotations
@@ -24,12 +26,12 @@ from capabilities.engine import plan as plan_mod
 from capabilities.engine.fit import parse_fit
 from capabilities.engine.requirements import Requirements, compute
 from capabilities.models import CapabilitySkill
-from eveonline.models import EveSkillset
+from eveonline.models import EveCharacterSkill, EveSkillset
 from fittings.models import EveFitting
 
 CORE_SKILLSET_NAME = "Magic 14"
 CACHE_SECONDS = 6 * 60 * 60
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 
 GROUP_FLY = "fly"
 GROUP_FIT = "fit"
@@ -136,6 +138,7 @@ def _tier(steps, names, groups) -> dict:
         final[step.skill] = step.level
     return {
         "days": plan_mod.total_days(steps),
+        "sp": plan_mod.total_sp(steps),
         "skills": [
             {
                 "skill_id": skill,
@@ -176,20 +179,64 @@ def build_plan(
 
     minimum = {s: lv for s, lv in minimum.items() if lv > 0}
     optimal = {s: lv for s, lv in optimal.items() if lv > 0}
-    minimum_steps = plan_mod.plan(minimum, {}, ranks, prereqs)
-    done = {(step.skill, step.level) for step in minimum_steps}
-    optimal_steps = [
-        step
-        for step in plan_mod.plan(optimal, {}, ranks, prereqs)
-        if (step.skill, step.level) not in done
-    ]
 
     def groups(skill):
         return _group(skill, fly, req, core_skillset)
 
+    return _tiers(minimum, optimal, ranks, prereqs, names, groups)
+
+
+def _tiers(
+    minimum, optimal, ranks, prereqs, names, groups, levels=None, sp=None
+) -> dict:
+    """Both tiers past the trained ``levels``; Optimal is only what Minimum
+    leaves out."""
+    levels = levels or {}
+    minimum_steps = plan_mod.plan(minimum, levels, ranks, prereqs, sp)
+    done = {(step.skill, step.level) for step in minimum_steps}
+    optimal_steps = [
+        step
+        for step in plan_mod.plan(optimal, levels, ranks, prereqs, sp)
+        if (step.skill, step.level) not in done
+    ]
     return {
         "minimum": _tier(minimum_steps, names, groups),
         "optimal": _tier(optimal_steps, names, groups),
+    }
+
+
+def pilot_plan(plan: dict, character) -> dict:
+    """What is left of a fit's plan (``fitting_skill_plan``) for a character:
+    trained levels are out, and skill points inside a level count."""
+    ranks, prereqs, names, _ = _skill_info()
+    minimum = {s["skill_id"]: s["level"] for s in plan["minimum"]["skills"]}
+    further = {s["skill_id"]: s["level"] for s in plan["optimal"]["skills"]}
+    group = {
+        s["skill_id"]: s["group"]
+        for tier in (plan["optimal"], plan["minimum"])
+        for s in tier["skills"]
+    }
+    levels: dict[int, int] = {}
+    points: dict[int, int] = {}
+    for skill, level, sp in EveCharacterSkill.objects.filter(
+        character=character
+    ).values_list("skill_id", "skill_level", "skill_points"):
+        if level >= levels.get(skill, 0):
+            levels[skill] = level
+            points[skill] = sp
+    return {
+        "character_id": character.character_id,
+        "name": character.character_name,
+        **_tiers(
+            minimum,
+            {**minimum, **further},
+            ranks,
+            prereqs,
+            names,
+            lambda skill: group.get(skill, GROUP_PREREQUISITE),
+            levels,
+            points,
+        ),
     }
 
 

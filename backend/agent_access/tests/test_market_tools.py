@@ -8,6 +8,7 @@ from agent_access.models import AgentChange, AgentPilotCall
 from agent_access.tests.test_affiliation_tools import AffiliationCase
 from agent_access.tests.test_change_tools import ChangeCase
 from audit.models import AuditEntry
+from buyback.tests.helpers import ensure_type
 from eveonline.models import EveLocation
 from fittings.models import EveDoctrine, EveFitting
 from groups.helpers.feature_access import clear_feature_cache
@@ -17,6 +18,7 @@ from groups.management.commands.sync_pilot_features import (
 from market.models import (
     EveMarketContractExpectation,
     EveMarketFittingExpectation,
+    EveMarketItemExpectation,
 )
 
 TOOL = "change_market_tracking"
@@ -99,6 +101,7 @@ class ReadTrackingTest(TrackingCase):
                     "fitting_id": self.rifter.pk,
                     "fitting_name": "Rifter",
                     "current": 0,
+                    "quantity": 1,
                 }
             ],
         )
@@ -155,6 +158,92 @@ class ChangeTrackingTest(TrackingCase):
             AgentChange.objects.get(status="saved").old,
             {"tracked": sorted([self.rifter.pk, self.burst.pk])},
         )
+
+    def test_how_many_to_keep_is_set_changed_and_kept(self):
+        def amounts():
+            return dict(
+                EveMarketContractExpectation.objects.values_list(
+                    "fitting_id", "quantity"
+                )
+            )
+
+        self.keep(EveMarketContractExpectation, self.rifter)
+        args = {
+            **self.args(),
+            "track": f"{self.rifter.pk}:45, {self.slasher.pk}:5",
+        }
+        preview = self.preview(TOOL, **args)
+        self.assertEqual(preview["changes"][0]["keep"], 45)
+        self.assertEqual(preview["adds"][0]["keep"], 5)
+        self.change(TOOL, **args)
+        self.assertEqual(amounts(), {self.rifter.pk: 45, self.slasher.pk: 5})
+        rows = self.section("tracked")["contracts"]
+        self.assertEqual({row["quantity"] for row in rows}, {45, 5})
+
+        # An id alone keeps the amount that is set.
+        self.refused(
+            "nothing to change", TOOL, **self.args(track=[self.rifter])
+        )
+        self.assertEqual(amounts()[self.rifter.pk], 45)
+
+    def test_an_amount_that_moved_since_the_preview_is_refused(self):
+        self.keep(EveMarketContractExpectation, self.rifter)
+        args = {**self.args(), "track": f"{self.rifter.pk}:45"}
+        confirmed = self.confirmed(self.preview(TOOL, **args))
+        EveMarketContractExpectation.objects.update(quantity=10)
+        self.refused("know the current value", TOOL, **args, **confirmed)
+        self.assertEqual(
+            EveMarketContractExpectation.objects.get().quantity, 10
+        )
+
+    def test_items_are_tracked_by_type_id_with_amounts(self):
+        group = {
+            "group_id": 916,
+            "group_name": "Supplies",
+            "category_id": 8,
+            "category_name": "Charge",
+        }
+        paste = ensure_type(type_id=28668, name="Nanite Repair Paste", **group)
+        ozone = ensure_type(type_id=16273, name="Liquid Ozone", **group)
+
+        def amounts():
+            return dict(
+                EveMarketItemExpectation.objects.filter(
+                    location=self.hub
+                ).values_list("item_id", "quantity")
+            )
+
+        args = {**self.args("items"), "track": f"{paste.id}:60000, {ozone.id}"}
+        preview = self.preview(TOOL, **args)
+        self.assertIn(
+            {
+                "type_id": paste.id,
+                "item_name": "Nanite Repair Paste",
+                "keep": 60000,
+            },
+            preview["adds"],
+        )
+        self.assertEqual(amounts(), {})
+        self.change(TOOL, **args)
+        self.assertEqual(amounts(), {paste.id: 60000, ozone.id: 1})
+
+        self.change(
+            TOOL,
+            **{
+                **self.args("items"),
+                "track": f"{ozone.id}:500000",
+                "untrack": str(paste.id),
+            },
+        )
+        self.assertEqual(amounts(), {ozone.id: 500000})
+        # Two added, one amount changed, one removed: each can be undone.
+        self.assertEqual(AuditEntry.objects.filter(user=self.pilot).count(), 4)
+
+        # Going back to one says so in the preview.
+        preview = self.preview(
+            TOOL, **{**self.args("items"), "track": f"{ozone.id}:1"}
+        )
+        self.assertEqual(preview["changes"][0]["keep"], 1)
 
     def test_market_tracking_is_its_own_list(self):
         self.change(TOOL, **self.args("market", [self.burst, self.probe]))
@@ -229,11 +318,11 @@ class ChangeTrackingTest(TrackingCase):
     def test_arguments_that_do_not_fit(self):
         many = ",".join(str(i) for i in range(1, 52))
         for change, words in (
-            ({}, "no fitting ids"),
+            ({}, "no ids"),
             ({"track": "Rifter"}, "Rifter"),
             ({"track": "987654"}, "987654"),
             ({"track": "9" * 30}, "9" * 30),
-            ({"track": many}, "51 fits"),
+            ({"track": many}, "51 ids"),
             (
                 {
                     "track": str(self.rifter.pk),
@@ -241,6 +330,18 @@ class ChangeTrackingTest(TrackingCase):
                 },
                 "both",
             ),
+            ({"track": f"{self.rifter.pk}:0"}, "An amount is 1 to"),
+            ({"track": f"{self.rifter.pk}:x"}, "or 12:45"),
+            (
+                {"track": f"{self.rifter.pk}:2, {self.rifter.pk}:3"},
+                "two amounts",
+            ),
+            ({"untrack": f"{self.rifter.pk}:2"}, "without an amount"),
+            (
+                {"list": "market", "track": f"{self.burst.pk}:2"},
+                "no amounts",
+            ),
+            ({"list": "items", "track": "987654"}, "No item has"),
             ({"location_id": 5, "track": str(self.rifter.pk)}, "no hub"),
         ):
             with self.subTest(change=change):

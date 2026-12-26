@@ -153,6 +153,40 @@ class ConfigurationTestCase(TestCase):
             AuditEntry.objects.filter(summary__contains="Fishermen").exists()
         )
 
+    def test_superuser_makes_a_group_invite_only_with_posts_off(self):
+        response = self._call(
+            "patch",
+            f"/groups/{self.group.pk}/rules",
+            self.root,
+            {"invite_only": True, "posts_enabled": False},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()["invite_only"])
+        self.assertFalse(response.json()["posts_enabled"])
+        change = TribeConfigChange.objects.get(action="rules")
+        self.assertEqual(change.before["invite_only"], False)
+        self.assertEqual(change.after["invite_only"], True)
+        # Publishing as the group is off for its chief too.
+        group = self._call(
+            "get",
+            f"/{self.group.tribe_id}/groups/{self.group.pk}",
+            self.chief,
+        ).json()
+        self.assertTrue(group["can_manage"])
+        self.assertFalse(group["can_post"])
+        self.assertTrue(group["can_schedule_fleets"])
+
+    def test_chief_cannot_make_the_group_invite_only(self):
+        response = self._call(
+            "patch",
+            f"/groups/{self.group.pk}/rules",
+            self.chief,
+            {"invite_only": True},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.group.refresh_from_db()
+        self.assertFalse(self.group.invite_only)
+
     def test_rules_refuse_chiefs_members_anonymous_and_bad_input(self):
         path = f"/groups/{self.group.pk}/rules"
         body = {"require_off_trial": True}

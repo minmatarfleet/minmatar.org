@@ -471,6 +471,8 @@ export interface Module {
     meta_name:      MetaGroupType;
     module_type:    string;
     slot_name:      string;
+    /** Fitted but not running ("/offline" in EFT). */
+    offline?:       boolean;
 }
 
 export interface ShipFittingCapabilities {
@@ -490,6 +492,8 @@ export interface CargoItem {
     id:         number;
     name:       string;
     amount?:    number;
+    /** A fitted module that isn't running ("/offline" in EFT). */
+    offline?:   boolean;
 }
 
 export interface ShipFitting {

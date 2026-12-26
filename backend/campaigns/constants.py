@@ -245,12 +245,12 @@ ADVANTAGE_DELTA_BY_SITE_KIND = {
 # --- Scoring ---------------------------------------------------------------
 DEFAULT_SCORING: dict = {
     "kill_base": 10,
-    "kill_scale_cap": 5,  # points scale with min(1, cap / enlisted on mail)
+    "kill_scale_cap": 5,  # points scale with min(1, cap / our pilots on mail)
     "final_blow_bonus": 5,
     "solo_bonus": 10,
     "fleet_kill_bonus": 5,
     "gang_kill_bonus": 5,
-    # Enlisted pilots on the mail (2..max), not every attacker; tunable per
+    # Our pilots on the mail (2..max), not every attacker; tunable per
     # campaign, defaulting to the alliance-wide small-gang size.
     "gang_size_max": SMALL_GANG_MAX_ATTACKERS,
     "loss_penalty": -3,

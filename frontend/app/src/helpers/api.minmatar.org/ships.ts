@@ -15,9 +15,11 @@ export async function get_fitting_by_id(id:number) {
     })
 }
 
-/** Minimum and Optimal skill plans for a fit; 404 (thrown) when it can't be rated yet. */
-export async function get_fitting_skill_plan(id:number) {
-    return await api_request<FittingSkillPlan>(`${API_ENDPOINT}/${id}/skill-plan`, {
+/** Minimum and Optimal skill plans for a fit, and what one of the viewer's characters (the main when left out) has left of them; 404 (thrown) when it can't be rated yet. */
+export async function get_fitting_skill_plan(id:number, token?:ApiToken, character_id?:number, signal?:AbortSignal) {
+    return await api_request<FittingSkillPlan>(`${API_ENDPOINT}/${id}/skill-plan${character_id ? `?character_id=${character_id}` : ''}`, {
+        token,
+        signal,
         error: 'Error fetching skill plan',
     })
 }

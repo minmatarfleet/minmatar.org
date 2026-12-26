@@ -26,7 +26,8 @@ from app.celery import app
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
-from discord.client import DiscordClient, discord_error_code
+from discord.client import DiscordClient
+from discord.delivery import delivery_error
 from notifications.models import NotificationChannel, NotificationDelivery
 from notifications.types.tribes import (
     TRIBE_CHIEF_VOLUNTEERED_KEY,
@@ -405,20 +406,6 @@ def update_chief_volunteer_dm(volunteer_id: int):
             )
 
 
-# Discord JSON error codes a forwarded post records on its follow.
-_DELIVERY_ERRORS = {
-    10003: "unknown_channel",
-    50001: "missing_access",
-    50013: "missing_permissions",
-}
-
-
-def _delivery_error(exc: Exception) -> str:
-    response = getattr(exc, "response", None)
-    code = discord_error_code(exc) if response is not None else None
-    return _DELIVERY_ERRORS.get(code, "error")
-
-
 @app.task(expires=60 * 60)
 def post_forwarded_fleet_message(
     follow_id: int, payload: dict, context: str = ""
@@ -442,7 +429,7 @@ def post_forwarded_fleet_message(
             channel_id=follow.channel_id, payload=payload
         )
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        error = _delivery_error(exc)
+        error = delivery_error(exc)
         logger.warning(
             "Forwarded fleet post to corporation %s failed: %s (%s)",
             follow.corporation_id,

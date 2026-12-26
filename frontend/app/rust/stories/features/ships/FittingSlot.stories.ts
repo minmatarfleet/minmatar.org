@@ -1,7 +1,7 @@
 import { expect, userEvent, within } from 'storybook/test'
 import FittingSlot from '@components/blocks/FittingSlot.astro'
 import type { PlayArgs } from './_helpers'
-import { autocannon_t2, autocannon_faction, autocannon_officer, fitting_slot_empty } from '../../../fixtures/features/ships'
+import { autocannon_t2, autocannon_faction, autocannon_officer, command_burst_offline, fitting_slot_empty } from '../../../fixtures/features/ships'
 
 const TOOLTIP_PARTIAL = '/partials/module_tooltip_component'
 
@@ -12,7 +12,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'One slot in the fitting picture on `/ships/fittings/render/` and in the custom fitting builder: an octagon holding the module icon, ringed in the colour of its meta group (Tech II, faction, officer and so on). An empty slot shows the placeholder for its slot type.',
+                    'One slot in the fitting picture on `/ships/fittings/render/` and in the custom fitting builder: an octagon holding the module icon, ringed in the colour of its meta group (Tech II, faction, officer and so on). An empty slot shows the placeholder for its slot type. A module fitted offline is greyed out with an Offline badge.',
                     'Hovering a module loads its tooltip from `/partials/module_tooltip_component` through Tippy. In Rust that partial is mocked with a stand-in that echoes the module name; the tooltip story is tagged `browser` because the request needs htmx.',
                 ].join('\n\n'),
             },
@@ -49,6 +49,15 @@ export const OfficerModule = {
     play: async ({ canvasElement }: PlayArgs) => {
         await expect(canvasElement.querySelector('.fitting-slot')).toHaveClass('officer')
         await expect(canvasElement.querySelector('img')?.getAttribute('src')).toContain('85010')
+    },
+}
+
+export const OfflineModule = {
+    args: { ship_slot: command_burst_offline },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(canvasElement.querySelector('.fitting-slot')).toHaveClass('offline')
+        await expect(within(canvasElement).getByText('Offline')).toBeVisible()
+        await expect(canvasElement.querySelector('img')?.getAttribute('src')).toContain('43556')
     },
 }
 

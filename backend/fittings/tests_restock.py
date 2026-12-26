@@ -17,8 +17,7 @@ from eveuniverse.models import (
 )
 
 from app.test import TestCase
-from campaigns.models import CampaignEnlistment
-from campaigns.tests.helpers import make_campaign
+from campaigns.tests.helpers import make_campaign, make_coordinator
 from eveonline.client import EsiResponse
 from eveonline.helpers.characters import update_character_assets
 from eveonline.models import EveCharacter, EveCharacterSyncState
@@ -651,11 +650,7 @@ class RestockTestCase(TestCase):
         self.assertIsNone(self.task(self.ship(1, {DRONE: 0})))
         self.forward.deployment_campaign = make_campaign(status="active")
         self.forward.save()
-        CampaignEnlistment.objects.create(
-            campaign=self.forward.deployment_campaign,
-            user=self.user,
-            status="active",
-        )
+        make_coordinator(self.forward.deployment_campaign, self.user)
         cache.clear()
         self.assertIsNotNone(self.task(self.ship(1, {DRONE: 0})))
 
@@ -665,7 +660,5 @@ class RestockTestCase(TestCase):
         self.forward.save()
         cache.clear()
         self.assertIsNone(self.task(self.ship(1, {PASTE: 0})))
-        CampaignEnlistment.objects.create(
-            campaign=campaign, user=self.user, status="active"
-        )
+        make_coordinator(campaign, self.user)
         self.assertIsNotNone(self.task(self.ship(1, {PASTE: 0})))

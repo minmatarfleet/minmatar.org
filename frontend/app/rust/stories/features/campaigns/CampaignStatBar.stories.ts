@@ -56,7 +56,7 @@ export const SingleStat = {
 export const LongLabelsAndValues = {
     args: {
         stats: [
-            { label: 'ISK destroyed this campaign across all enlisted pilots', value: '1,284,000,000,000,000' },
+            { label: 'ISK destroyed this campaign across all Alliance pilots', value: '1,284,000,000,000,000' },
             { label: 'Strategic structure kills', value: '12' },
             { label: 'Capital hulls killed', value: '2' },
         ],

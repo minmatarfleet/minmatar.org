@@ -459,8 +459,8 @@ def intel_record_keeper(principal: Principal) -> bool:
     return keeps_blocs(principal.user) or tracks_capitals(principal.user)
 
 
-def campaign_joiner(principal: Principal) -> bool:
-    """Joins campaigns on the site (`campaigns.enlist`): the Alliance."""
+def campaign_pilot(principal: Principal) -> bool:
+    """Whose activity campaigns count (`campaigns.enlist`): the Alliance."""
     return can_use_feature(principal.user, "campaigns.enlist")
 
 
@@ -743,8 +743,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "share_intel": intel_sharer,
     "work_intel_task": scouting_pilot,
     "change_intel_records": intel_record_keeper,
-    "join_campaign": campaign_joiner,
-    "report_campaign_system": campaign_joiner,
+    "report_campaign_system": campaign_pilot,
     "start_gang": gang_starter,
     "change_campaign_details": campaign_manager,
     "change_campaign_plan": campaign_manager,

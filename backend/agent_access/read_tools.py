@@ -251,7 +251,9 @@ def lp_store(loyalty_point_id: int) -> int:
 
 
 def _stock(data: dict, tracked: bool) -> dict:
-    """A hub's fits by list, under the names change_market_tracking takes."""
+    """A hub's fits by list, under the names change_market_tracking takes.
+    A tracked contract says how many to keep (`quantity`)."""
+    amount = ("quantity",) if tracked else ()
     return {
         name: [
             {key: row[key] for key in ("fitting_id", "fitting_name", *more)}
@@ -259,7 +261,7 @@ def _stock(data: dict, tracked: bool) -> dict:
             if row["tracked"] is tracked
         ]
         for name, rows, more in (
-            ("contracts", "contracts", ("current",)),
+            ("contracts", "contracts", ("current", *amount)),
             ("market", "fittings", ()),
         )
     }

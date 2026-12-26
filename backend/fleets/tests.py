@@ -29,9 +29,16 @@ from eveonline.models import (
 )
 from eveonline.helpers.characters import set_primary_character
 from discord.models import DiscordUser
+from discord.forwarding.queue import REFRESH_DELAY_SECONDS
+from discord.tasks import refresh_board
 
 # from groups.models import Team
 # from groups.helpers import TECH_TEAM
+from fleets.channel_test_helpers import (
+    ALLIANCE_SCHEDULE_CHANNEL,
+    register_alliance_schedule,
+    alliance_schedule_content,
+)
 from fleets.models import (
     EveFleet,
     EveFleetAudience,
@@ -51,9 +58,7 @@ from fleets.helpers.fleet_location import backfill_missing_fleet_locations
 from fleets.motd import get_motd
 from fleets.notifications import get_fleet_discord_notification
 from fleets.tasks import (
-    SCHEDULE_REFRESH_DELAY_SECONDS,
     get_fleet_emoji,
-    update_fleet_schedule,
     update_fleet_instances,
 )
 from fittings.models import EveDoctrine
@@ -259,31 +264,23 @@ class FleetSignalsTestCase(TestCase):
         instance.effective_audience = instance.audience
         return instance
 
-    @patch("fleets.tasks.discord_client")
-    def test_update_fleet_schedule_on_save(self, discord_mock):
+    @patch("discord.tasks.refresh_board.apply_async")
+    def test_update_fleet_schedule_on_save(self, queued):
+        register_alliance_schedule()
         instance = self._schedule_fleet_mock(on_schedule=False)
-
         with self.captureOnCommitCallbacks(execute=True) as callbacks:
             update_fleet_schedule_on_save(None, instance, False)
-
         # Should not be called when add_to_schedule is False
         self.assertEqual([], callbacks)
-        discord_mock.get_messages.assert_not_called()
 
         instance = self._schedule_fleet_mock(on_schedule=True)
-        discord_mock.get_messages.return_value = []
-
         with self.captureOnCommitCallbacks(execute=False) as callbacks:
             update_fleet_schedule_on_save(None, instance, False)
-
         # The save only queues the refresh; a worker talks to Discord.
-        discord_mock.get_messages.assert_not_called()
+        queued.assert_not_called()
         for callback in callbacks:
             callback()
-
-        # Should be called when add_to_schedule is True
-        discord_mock.get_messages.assert_called_once()
-        discord_mock.create_message.assert_called_once()
+        queued.assert_called_once()
 
     @patch("fleets.tasks.discord_client")
     def test_private_fleet_save_skips_schedule_refresh(self, discord_mock):
@@ -296,16 +293,19 @@ class FleetSignalsTestCase(TestCase):
         self.assertEqual([], callbacks)
         discord_mock.get_messages.assert_not_called()
 
-    @patch("fleets.tasks.discord_client")
-    def test_update_fleet_schedule_on_delete(self, discord_mock):
+    @patch("discord.tasks.refresh_board.apply_async")
+    def test_update_fleet_schedule_on_delete(self, queued):
         instance = self._schedule_fleet_mock(on_schedule=True)
-        discord_mock.get_messages.return_value = []
+        register_alliance_schedule()
 
         with self.captureOnCommitCallbacks(execute=True):
             update_fleet_schedule_on_delete(None, instance)
 
-        discord_mock.get_messages.assert_called_once()
-        discord_mock.create_message.assert_called_once()
+        queued.assert_called_once()
+        self.assertEqual(
+            (ALLIANCE_SCHEDULE_CHANNEL, "fleet_schedule"),
+            queued.call_args.kwargs["args"],
+        )
 
     @patch("celery.app.task.Task.apply_async")
     def test_saves_share_one_queued_schedule_refresh(self, apply_async):
@@ -316,7 +316,10 @@ class FleetSignalsTestCase(TestCase):
         eager = celery_app.conf.task_always_eager
         celery_app.conf.task_always_eager = False
         self.addCleanup(setattr, celery_app.conf, "task_always_eager", eager)
-        lock_key = update_fleet_schedule.queued_key((), {})
+        register_alliance_schedule()
+        lock_key = refresh_board.queued_key(
+            (ALLIANCE_SCHEDULE_CHANNEL, "fleet_schedule"), {}
+        )
         cache.delete(lock_key)
         self.addCleanup(cache.delete, lock_key)
 
@@ -326,7 +329,7 @@ class FleetSignalsTestCase(TestCase):
 
         apply_async.assert_called_once()
         self.assertEqual(
-            SCHEDULE_REFRESH_DELAY_SECONDS,
+            REFRESH_DELAY_SECONDS,
             apply_async.call_args.kwargs["countdown"],
         )
 
@@ -998,7 +1001,7 @@ class FleetRouterTestCase(TestCase):
         fleet.refresh_from_db()
         self.assertEqual(fleet.location_id, staging.location_id)
 
-    @patch("discord.outbox.DiscordClient")
+    @patch("discord.tasks.discord")
     @patch_fleet_esi
     def test_start_fleet_endpoint(self, discord_mock, esi_mock):
         char_id = setup_fc(self.user)
@@ -1031,12 +1034,12 @@ class FleetRouterTestCase(TestCase):
 
         # Starting the fleet queues the audience ping; a worker posts it,
         # so a slow Discord can neither delay nor fail the start.
-        discord_mock.assert_not_called()
+        discord_mock.create_message.assert_not_called()
         for callback in callbacks:
             callback()
-        discord_mock.return_value.create_message.assert_called_once()
-        call = discord_mock.return_value.create_message.call_args
-        self.assertEqual(4242, call.kwargs["channel_id"])
+        discord_mock.create_message.assert_called_once()
+        call = discord_mock.create_message.call_args
+        self.assertEqual(4242, call.args[0])
         self.assertEqual(
             "INCOMING PING TRANSMISSION...",
             call.kwargs["payload"]["embeds"][0]["title"],
@@ -1457,13 +1460,14 @@ class FleetTaskTests(TestCase):
     """Tests of the Fleet background tasks."""
 
     @factory.django.mute_signals(signals.pre_save, signals.post_save)
-    @patch("fleets.tasks.settings")
-    def test_update_fleet_schedule_task(self, settings_mock):
+    @override_settings(
+        DISCORD_FLEET_EMOJIS={
+            "training": {"name": "training", "id": 999999},
+        }
+    )
+    def test_alliance_schedule_message(self):
         setup_fleet_reference_data()
-        make_test_fleet(
-            "Test fleet 1", self.user
-        )  # pylint: disable=unused-variable
-
+        make_test_fleet("Test fleet 1", self.user)
         fc = EveCharacter.objects.create(
             character_id=1234,
             character_name="Mr FC",
@@ -1471,53 +1475,12 @@ class FleetTaskTests(TestCase):
         )
         set_primary_character(self.user, fc)
 
-        DiscordUser.objects.create(
-            id=1,
-            discord_tag="MrFC",
-            user=self.user,
-        )
+        content = alliance_schedule_content()
 
-        # Mock settings
-        settings_mock.DISCORD_FLEET_SCHEDULE_CHANNEL_ID = 12345
-        settings_mock.DISCORD_FLEET_EMOJIS = {
-            "training": {"name": "training", "id": 999999},
-        }
-
-        # Patch the module-level constant that was set at import time
-        with patch("fleets.tasks.FLEET_SCHEDULE_CHANNEL_ID", 12345):
-            with patch("fleets.tasks.discord_client") as discord_mock:
-                # Mock get_messages to return some messages
-                discord_mock.get_messages.return_value = [
-                    {"id": "123"},
-                    {"id": "456"},
-                ]
-
-                update_fleet_schedule()
-
-                # Verify Discord API calls
-                discord_mock.get_messages.assert_called_once_with(12345)
-                discord_mock.create_message.assert_called_once()
-                # delete_message should be called for each message
-                self.assertEqual(discord_mock.delete_message.call_count, 2)
-
-                # Verify the message payload
-                call_args = discord_mock.create_message.call_args
-                self.assertEqual(call_args[0][0], 12345)  # channel_id
-                payload = call_args[1]["payload"]
-
-                # Verify message structure
-                self.assertIn("content", payload)
-                self.assertIn("components", payload)
-                content = payload["content"]
-
-                # Verify message starts with header
-                self.assertTrue(content.startswith("## Fleet Schedule"))
-                # Verify location grouping
-                self.assertIn("**Test Location**", content)
-                # Verify FC character name is included
-                self.assertIn("Mr FC", content)
-                # Verify emoji is included (if set)
-                self.assertIn("<:training:999999>", content)
+        self.assertTrue(content.startswith("## Fleet Schedule"))
+        self.assertIn("**Test Location**", content)
+        self.assertIn("Mr FC", content)
+        self.assertIn("<:training:999999>", content)
 
     @factory.django.mute_signals(signals.pre_save, signals.post_save)
     @patch("discord.outbox.DiscordClient")

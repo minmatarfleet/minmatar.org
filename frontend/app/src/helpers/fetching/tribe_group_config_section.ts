@@ -61,6 +61,8 @@ export function rules_patch(form: FormValues): TribeGroupRulesPatch {
         required_token_type: String(form.get('required_token_type') ?? '').trim(),
         require_off_trial: form.get('require_off_trial') === 'on',
         allowed_affiliation_ids: ids(form.getAll('allowed_affiliation_ids')),
+        invite_only: form.get('invite_only') === 'on',
+        posts_enabled: form.get('posts_enabled') === 'on',
         fleets_enabled: form.get('fleets_enabled') === 'on',
         events_enabled: form.get('events_enabled') === 'on',
         allow_open_fleets: form.get('allow_open_fleets') === 'on',

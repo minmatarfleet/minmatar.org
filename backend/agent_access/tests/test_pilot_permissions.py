@@ -131,8 +131,7 @@ AREA_TOOLS = frozenset(
         # intel.standings is too.
         "get_affiliations",
         "get_campaign",
-        # Every pilot of the Alliance, in campaigns they joined.
-        "join_campaign",
+        # Every pilot of the Alliance.
         "report_campaign_system",
         "start_gang",
         "get_learning",

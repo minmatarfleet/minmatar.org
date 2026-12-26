@@ -39,6 +39,7 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SeedingPicksBar from '@components/blocks/market_seeding/SeedingPicksBar.astro'
+import SeedingReportSkeleton from '@components/blocks/market_seeding/SeedingReportSkeleton.astro'
 import SeedingSkeleton from '@components/blocks/market_seeding/SeedingSkeleton.astro'
 
 interface Props {
@@ -148,7 +149,7 @@ const x_data = `{
         <div class="[ compensate-bottom-bar ]">
             {market.tracked ?
                 <LazyPartial id={SEEDING_SLOT} url={partial}>
-                    <SeedingSkeleton report={tab === 'report'} />
+                    {tab === 'report' ? <SeedingReportSkeleton monthly={market.key === 'home'} /> : <SeedingSkeleton />}
                 </LazyPartial> :
                 <EmptyState
                     prominent={true}

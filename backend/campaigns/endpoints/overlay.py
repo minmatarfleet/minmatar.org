@@ -18,6 +18,7 @@ from datetime import timedelta
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from campaigns.helpers import CampaignPilots
 from campaigns.models import (
     ADVANTAGE_SITE_KINDS,
     Campaign,
@@ -31,7 +32,6 @@ from campaigns.models import (
 )
 from campaigns.services import disclosure, objectives, plan, timers
 from eveonline.helpers.characters.identity import (
-    owner_user_ids,
     primary_refs_for_users,
 )
 from eveonline.helpers.corporations.safe_cache import (
@@ -83,12 +83,9 @@ def _live(user):
 
 
 def pick_campaign(user) -> Campaign | None:
-    """The live campaign the pilot is enlisted in, else the newest live one."""
+    """The newest running campaign the pilot may see, else a paused one."""
     live = _live(user)
-    enlisted = live.filter(
-        enlistments__user=user, enlistments__status="active"
-    ).first()
-    return enlisted or live.first()
+    return live.exclude(status=CampaignStatus.PAUSED).first() or live.first()
 
 
 def overlay(campaign: Campaign) -> dict:
@@ -266,7 +263,7 @@ class _Activity:
 
 
 def active_pilots(campaign: Campaign) -> list[dict]:
-    """Enlisted pilots who did something for the campaign in the last hour.
+    """Pilots who did something for the campaign in the last hour.
 
     A kill or loss in a campaign system, a site capture, or being seen in a
     campaign fleet all count. Each pilot shows as their primary character,
@@ -360,18 +357,13 @@ def active_pilots(campaign: Campaign) -> list[dict]:
 
 
 def _note_fleet_members(campaign, since, by_solar_system, note) -> None:
-    """Enlisted pilots seen in a campaign fleet. The fleet poller rewrites
+    """Our pilots seen in a campaign fleet. The fleet poller rewrites
     each member row every pass, so ``updated_at`` is when they were last
     seen in it.
 
     Member rows are never deleted, so fleets that ended before the window
     are ruled out first rather than walking every member they ever had.
     """
-    enlisted = set(
-        campaign.enlistments.filter(status="active").values_list(
-            "user_id", flat=True
-        )
-    )
     members = list(
         EveFleetInstanceMember.objects.filter(
             Q(eve_fleet_instance__end_time__isnull=True)
@@ -382,10 +374,10 @@ def _note_fleet_members(campaign, since, by_solar_system, note) -> None:
             "character_id", "character_name", "updated_at", "solar_system_id"
         )
     )
-    owners = owner_user_ids(member[0] for member in members)
+    pilots = CampaignPilots([member[0] for member in members])
     for character_id, character_name, at, system_id in members:
-        user_id = owners.get(character_id)
-        if user_id in enlisted:
+        user_id = pilots.user_for(character_id)
+        if user_id is not None:
             note(
                 user_id,
                 at,

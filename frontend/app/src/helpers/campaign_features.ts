@@ -26,7 +26,6 @@ export type CampaignTab =
     | 'activity'
     | 'pilots'
     | 'projects'
-    | 'you'
     | 'discord'
     | 'roles'
     | 'settings'
@@ -51,8 +50,6 @@ export interface CampaignTabsOptions {
     has_roles?:     boolean;
     /** Links their own Discord server (Coordinator, IT, invited coordinator): the Discord tab. */
     can_link_discord?: boolean;
-    /** Reads the campaign only as an ally: no enlisting, so no You tab. */
-    is_ally?:       boolean;
     /** Outside the alliance and the campaign (signed out included): Overview and Battles only. */
     is_public?:     boolean;
 }
@@ -60,7 +57,7 @@ export interface CampaignTabsOptions {
 /** Every tab in the order a campaign shows them. */
 const TAB_ORDER: CampaignTab[] = [
     'overview', 'structures', 'timers', 'systems', 'fleets', 'people', 'battles',
-    'activity', 'pilots', 'projects', 'you', 'roles', 'discord', 'settings',
+    'activity', 'pilots', 'projects', 'roles', 'discord', 'settings',
 ]
 
 /** What everyone sees, signed out included: Overview, and Battles once the campaign has them. */
@@ -69,7 +66,7 @@ function public_tabs(features: CampaignFeatures, before_start: boolean): Campaig
 }
 
 /** The tabs a member (or ally) reads the campaign with. */
-function member_tabs({ kind, features, has_systems, can_manage, before_start = false, has_roles = false, is_ally = false }: CampaignTabsOptions): CampaignTab[] {
+function member_tabs({ kind, features, has_systems, can_manage, before_start = false, has_roles = false }: CampaignTabsOptions): CampaignTab[] {
     const is_strategic = kind === 'strategic'
     const tabs: CampaignTab[] = ['overview']
     if (features.structures) tabs.push('structures')
@@ -84,8 +81,6 @@ function member_tabs({ kind, features, has_systems, can_manage, before_start = f
         if (features.pilots) tabs.push('pilots')
     }
     if (features.projects) tabs.push('projects')
-    // The You tab is enlistment; strategic campaigns have none.
-    if (!before_start && !is_ally && !is_strategic) tabs.push('you')
     if (has_roles && !can_manage) tabs.push('roles')
     if (can_manage) tabs.push('settings')
     return tabs

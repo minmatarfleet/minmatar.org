@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import logging
 
-from discord.client import DiscordClient
+from discord.client import RequestDiscordClient
+from discord.permissions import ADMINISTRATOR, channel_permissions
 from eveonline.helpers.corporations.discord_bot import (
     EMBED_LINKS,
     INVITE_CHANNEL_TYPES,
@@ -32,11 +33,8 @@ __all__ = [
     "save_follow",
 ]
 
-ADMINISTRATOR = 1 << 3
-ALL_PERMISSIONS = (1 << 53) - 1
 # Only Alliance and Associate corporations can follow a group.
 ELIGIBLE_TYPES = ("alliance", "associate")
-MEMBER_OVERWRITE = 1
 
 
 class FollowError(Exception):
@@ -53,46 +51,6 @@ def bot_ready(corporation: EveCorporation) -> bool:
     )
 
 
-def channel_permissions(
-    *,
-    guild_id: int,
-    user_id: int,
-    roles: list[dict],
-    member_role_ids: list,
-    overwrites: list[dict],
-) -> int:
-    """A member's permissions in a channel, the way Discord computes them:
-    @everyone and the member's roles, then the channel's @everyone, role
-    and member overwrites. Administrator means everything."""
-    by_id = {int(role["id"]): int(role["permissions"]) for role in roles}
-    member_roles = {int(role_id) for role_id in member_role_ids}
-    perms = by_id.get(guild_id, 0)
-    for role_id in member_roles:
-        perms |= by_id.get(role_id, 0)
-    if perms & ADMINISTRATOR:
-        return ALL_PERMISSIONS
-    by_target = {int(o["id"]): o for o in overwrites}
-
-    def apply(allow: int, deny: int) -> None:
-        nonlocal perms
-        perms = (perms & ~deny) | allow
-
-    everyone = by_target.get(guild_id)
-    if everyone:
-        apply(int(everyone["allow"]), int(everyone["deny"]))
-    allow = deny = 0
-    for role_id in member_roles:
-        overwrite = by_target.get(role_id)
-        if overwrite and overwrite.get("type") != MEMBER_OVERWRITE:
-            allow |= int(overwrite["allow"])
-            deny |= int(overwrite["deny"])
-    apply(allow, deny)
-    member = by_target.get(user_id)
-    if member and member.get("type") == MEMBER_OVERWRITE:
-        apply(int(member["allow"]), int(member["deny"]))
-    return perms
-
-
 def follow_warnings(perms: int | None) -> list[str]:
     """What the bot lacks for fleet posts; [] when unknown or all there."""
     if perms is None or perms & ADMINISTRATOR:
@@ -107,7 +65,7 @@ def follow_warnings(perms: int | None) -> list[str]:
     return warnings
 
 
-class _GuildView:
+class GuildView:
     """The bot's view of the corporation's server, fetched once."""
 
     def __init__(self, guild_id: int):
@@ -115,7 +73,7 @@ class _GuildView:
         self.channels: dict[int, dict] = {}
         self._perms = None
         try:
-            client = DiscordClient(guild_id=guild_id)
+            client = RequestDiscordClient(guild_id)
             raw = client.get_guild_channels_raw(guild_id)
             self.channels = {
                 int(c["id"]): c
@@ -150,7 +108,7 @@ class _GuildView:
         )
 
 
-def _warnings(view: _GuildView | None, follow) -> list[str]:
+def _warnings(view: GuildView | None, follow) -> list[str]:
     """What stops the follow's posts arriving: the channel is gone, or the
     bot lacks a permission there. Nothing when Discord didn't answer."""
     if view is None or not view.reachable:
@@ -174,7 +132,7 @@ def _followable_groups():
 
 
 def fleet_follows_response(
-    corporation: EveCorporation, view: _GuildView | None = None
+    corporation: EveCorporation, view: GuildView | None = None
 ) -> dict:
     """The Settings tab's Fleet pings section."""
     # pylint: disable-next=import-outside-toplevel
@@ -182,7 +140,7 @@ def fleet_follows_response(
 
     ready = bot_ready(corporation)
     if ready and view is None:
-        view = _GuildView(corporation.discord_guild.guild_id)
+        view = GuildView(corporation.discord_guild.guild_id)
     channels = view.channels.values() if ready and view else []
     follows = TribeGroupCorporationFollow.objects.filter(
         corporation=corporation
@@ -240,7 +198,7 @@ def save_follow(
     group = _followable_groups().filter(pk=tribe_group_id).first()
     if group is None:
         raise FollowError("unknown_group", status=404)
-    view = _GuildView(corporation.discord_guild.guild_id)
+    view = GuildView(corporation.discord_guild.guild_id)
     if not view.reachable:
         raise FollowError("discord_unreachable")
     try:

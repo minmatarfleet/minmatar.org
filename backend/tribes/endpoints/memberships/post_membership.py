@@ -76,6 +76,9 @@ def _notify_chief_of_new_request(membership):
             )
 
 
+INVITE_ONLY_DETAIL = (
+    "This group is invite only. Its chiefs invite pilots to join."
+)
 REAPPLY_WAIT = timedelta(hours=1)
 
 PATH = "/{tribe_id}/groups/{group_id}/memberships"
@@ -99,6 +102,9 @@ def post_membership(
     denied = require_feature(request.user, "tribes.apply", tribe_group=tg)
     if denied:
         return denied
+
+    if tg.invite_only:
+        return 400, {"detail": INVITE_ONLY_DETAIL}
 
     if application_blocked_by_trial(request.user, tg):
         return 400, {"detail": OFF_TRIAL_REQUIRED_DETAIL}

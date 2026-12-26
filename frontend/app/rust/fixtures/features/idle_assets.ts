@@ -254,8 +254,3 @@ export const pilot_ships: AssetShip[] = [
     ship({}),
     ship({ ...RIFTER, group_name: 'Frigate', place: UNREADABLE, count: 4, last_used: '2026-12-19', reason: null, worth: 4 * MILLION }),
 ]
-/** One hull's, over two corporations. */
-export const hull_ships: AssetShip[] = [
-    ship({}),
-    ship({ ...FOSFO, character_id: 2112625431, character_name: 'Teo Hauls', pilot_id: 2112625433, pilot_name: 'Teo Harrow', place: HEK, last_used: null, reason: 'never_used' }),
-]

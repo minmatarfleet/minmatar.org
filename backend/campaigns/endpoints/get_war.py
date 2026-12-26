@@ -18,7 +18,7 @@ from campaigns.services import battle_views
 )
 def get_campaign_war(request, slug: str):
     """The war's totals by side: every kill in the campaign's scope and
-    every added battle report, enlisted pilot or not."""
+    every added battle report, one of our pilots on it or not."""
     campaign = _get(request, slug)
     denied = _may_read_public(request, campaign)
     if denied:

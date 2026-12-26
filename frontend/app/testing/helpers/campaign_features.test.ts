@@ -29,7 +29,7 @@ describe('campaign tabs', () => {
 
     it('keeps the tabs an existing faction warfare campaign shows today', () => {
         expect(campaign_tabs({ kind: 'faction_warfare', features: ALL_TODAY, has_systems: true, can_manage: false }))
-            .toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects', 'you'])
+            .toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects'])
     })
 
     it('keeps the tabs an existing strategic campaign shows today', () => {
@@ -110,7 +110,7 @@ describe('campaign roles tab', () => {
 
     it('keeps the member tabs for an alliance member who holds a campaign role', () => {
         const fc = campaign_tabs({ kind: 'faction_warfare', features: ALL_TODAY, has_systems: true, can_manage: false, coordinator_scopes: ['structures', 'timers', 'fleets', 'fittings'], reads_as_member: true, has_roles: true })
-        expect(fc).toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects', 'you', 'roles'])
+        expect(fc).toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects', 'roles'])
     })
 
     it('adds Roles and Discord to the member tabs of a role holder in the alliance', () => {
@@ -123,18 +123,12 @@ describe('campaign roles tab', () => {
     })
 })
 
-describe('campaign ally view', () => {
+describe('campaign You tab', () => {
     const features = { structures: true, timers: false, fleets: false, theater: false, destruction: false, pilots: false, projects: false }
 
-    it('has no You tab for a pilot who reads the campaign only as an ally', () => {
-        expect(campaign_tabs({ kind: 'faction_warfare', features: features as never, has_systems: false, can_manage: false, is_ally: true }))
-            .not.toContain('you')
-        expect(campaign_tabs({ kind: 'faction_warfare', features: features as never, has_systems: false, can_manage: false }))
-            .toContain('you')
-    })
-
-    it('has no You tab on a strategic campaign, which has no enlistment', () => {
-        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false }))
-            .not.toContain('you')
+    it('has no You tab on either kind: nobody enlists, so there is nothing to manage', () => {
+        for (const kind of ['faction_warfare', 'strategic'] as const)
+            expect(campaign_tabs({ kind, features: features as never, has_systems: false, can_manage: false }))
+                .not.toContain('you')
     })
 })

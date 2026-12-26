@@ -18,13 +18,17 @@ from campaigns.models import (
     COUNTING_STATUSES,
     DAY_BOUNDARY_HOUR,
     Campaign,
-    CampaignEnlistmentCharacter,
-    CampaignEnlistmentPeriod,
     CampaignStatus,
     CampaignSystemArc,
     SystemGoal,
 )
+from eveonline.models import EveCharacter
 from feed.models import FeedMonitoredSystem
+from groups.helpers.feature_access import pilots_given_feature
+
+# Who counts in campaigns, and may report from one. The code predates
+# counting everyone: pilots used to enlist per campaign.
+TAKE_PART_FEATURE = "campaigns.enlist"
 
 
 def campaign_day(moment: datetime | None = None) -> date:
@@ -157,87 +161,47 @@ def counting_campaigns(
     return Campaign.objects.filter(id__in=ids)
 
 
-class CampaignRoster:
-    """Who counts for a campaign, loaded once and answered in memory.
+class CampaignPilots:
+    """Whose activity counts: every character of every pilot who may take
+    part in campaigns (``campaigns.enlist``, the Alliance). Nobody signs up.
 
-    Attribution runs per killmail, so asking the database which characters
-    were included at that instant would be one query per mail. The roster is
-    small, so we load it once and evaluate the inclusion and enlistment
-    periods in Python.
+    Attribution runs per killmail, so a sweep loads this once and asks it in
+    memory. For one mail, pass its ``character_ids`` and only those load.
     """
 
-    def __init__(self, campaign: Campaign):
-        self.campaign = campaign
-        self._characters: dict[int, list[tuple]] = {}
-        self._periods: dict[int, list[tuple]] = {}
-        self._load()
-
-    def _load(self):
-        rows = CampaignEnlistmentCharacter.objects.filter(
-            enlistment__campaign=self.campaign,
-            enlistment__status="active",
-        ).select_related("character", "enlistment__user")
-
-        for row in rows:
-            self._characters.setdefault(row.character.character_id, []).append(
-                (
-                    row.included_from,
-                    row.included_until,
-                    row.enlistment_id,
-                    row.enlistment.user,
-                )
+    def __init__(self, character_ids=None):
+        characters = EveCharacter.objects.filter(
+            user__isnull=False, esi_deleted=False
+        )
+        among = None
+        if character_ids is not None:
+            characters = characters.filter(
+                character_id__in=[pk for pk in character_ids if pk]
             )
+            among = set(characters.values_list("user_id", flat=True))
+            if not among:
+                self._users: dict[int, int] = {}
+                return
+        self._users = dict(
+            characters.filter(
+                user_id__in=pilots_given_feature(TAKE_PART_FEATURE, among)
+            ).values_list("character_id", "user_id")
+        )
 
-        for (
-            enlistment_id,
-            enlisted_at,
-            left_at,
-        ) in CampaignEnlistmentPeriod.objects.filter(
-            enlistment__campaign=self.campaign,
-            enlistment__status="active",
-        ).values_list(
-            "enlistment_id", "enlisted_at", "left_at"
-        ):
-            self._periods.setdefault(enlistment_id, []).append(
-                (enlisted_at, left_at)
-            )
+    def user_for(self, character_id: int | None) -> int | None:
+        """The id of the pilot this character counts for, or None."""
+        return self._users.get(character_id)
 
-    def user_for(self, character_id: int, moment: datetime):
-        """The pilot this character counted for at that moment, or None."""
-        for (
-            included_from,
-            included_until,
-            enlistment_id,
-            user,
-        ) in self._characters.get(character_id, []):
-            if moment < included_from:
-                continue
-            if included_until is not None and moment >= included_until:
-                continue
-            for opened_at, closed_at in self._periods.get(enlistment_id, []):
-                if opened_at <= moment and (
-                    closed_at is None or closed_at > moment
-                ):
-                    return user
-        return None
-
-    def resolve(self, character_ids, moment: datetime) -> dict:
-        """``{character_id: user}`` for the characters on one killmail."""
-        result = {}
-        for character_id in character_ids:
-            if not character_id:
-                continue
-            user = self.user_for(character_id, moment)
-            if user is not None:
-                result[character_id] = user
-        return result
-
-    def character_ids(self) -> list[int]:
-        """Every character this campaign has ever counted."""
-        return list(self._characters)
+    def resolve(self, character_ids) -> dict[int, int]:
+        """``{character_id: user_id}`` for the characters on one killmail."""
+        return {
+            character_id: self._users[character_id]
+            for character_id in character_ids
+            if character_id in self._users
+        }
 
     def __bool__(self) -> bool:
-        return bool(self._characters)
+        return bool(self._users)
 
 
 def resolve_attachable_campaign(campaign_id, user=None):

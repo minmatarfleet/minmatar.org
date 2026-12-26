@@ -70,6 +70,15 @@ delete attributes.class
         white-space: nowrap;
     }
 
+    /* A label shorter than the gap and arrow would push the arrow to a second line. */
+    .action-menu > button > .fluid-fixed {
+        flex-wrap: nowrap;
+
+        > :first-child {
+            min-width: 0;
+        }
+    }
+
     .action-menu__list {
         display: flex;
         flex-direction: column;

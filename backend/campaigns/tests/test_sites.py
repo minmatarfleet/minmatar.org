@@ -13,7 +13,7 @@ from campaigns.services.sites import (
     parse_payout_text,
     seed_event_codes,
 )
-from campaigns.tests.helpers import enlist, make_campaign
+from campaigns.tests.helpers import make_pilot, make_campaign
 from eveonline.models import EveCharacterFwLpPayout, FwPayoutEventCode
 
 # Migration modules are named with a number, which is not a valid import.
@@ -58,7 +58,7 @@ class ClassificationTests(TestCase):
     def setUp(self):
         seed_event_codes()
         self.campaign = make_campaign()
-        _, self.character = enlist(self.campaign, "pilot", 2001)
+        _, self.character = make_pilot("pilot", 2001)
 
     def _payout(self, event_code, amount, notification_id=1):
         return EveCharacterFwLpPayout.objects.create(

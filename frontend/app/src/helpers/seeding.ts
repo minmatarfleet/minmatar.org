@@ -167,6 +167,15 @@ export function phone_line(t: Translate, row: SeedingRow, with_days: boolean): s
     return parts.filter((part) => part !== null).join(', ')
 }
 
+/** "13 differ from the fit: 57% to 72% match", or null when none does. */
+export function mismatch_text(t: Translate, mismatch: SeedingRow['mismatch']): string | null {
+    if (!mismatch)
+        return null
+    const { count, low, high } = mismatch
+    const match = low === high ? `${low}%` : fill(t('seeding.mismatch_range'), { low, high })
+    return fill(t(count === 1 ? 'seeding.mismatch_one' : 'seeding.mismatch'), { count: number_thousand_separator(count), match })
+}
+
 /** "2 days left", counting a started day as a day. */
 export const time_left = (t: Translate, expires_at: string, now: number = Date.now()): string =>
     counted(t, 'seeding.orders.days_left', Math.max(1, Math.ceil((new Date(expires_at).getTime() - now) / 86_400_000)))
@@ -183,6 +192,8 @@ export interface SeedingRow {
     listed:     number
     /** How many we want here, when that is more than just having some. */
     wanted:     number | null
+    /** Contracts with this fit's name and too little of it inside, and their match in percent. */
+    mismatch:   { count: number, low: number, high: number } | null
     days_left:  number | null
     /** What the stock filters look for. */
     states:     string[]
@@ -218,6 +229,7 @@ export function item_row(item: SeedingItem): SeedingRow {
         markup: item.markup_30d ?? null,
         listed: item.listed,
         wanted: amount_wanted(item.wanted),
+        mismatch: null,
         days_left: days,
         states,
         type: item.item_type,
@@ -237,6 +249,7 @@ export function fit_row(fit: SeedingFit): SeedingRow {
         markup: fit.markup_30d ?? null,
         listed: fit.listed,
         wanted: amount_wanted(fit.wanted),
+        mismatch: fit.mismatched ? { count: fit.mismatched, low: fit.match_low ?? 0, high: fit.match_high ?? 0 } : null,
         days_left: fit.days_left ?? null,
         states: [fit.listed > 0 && 'on_contract', fit.missing && 'missing'].filter((state) => state !== false),
         type: '',

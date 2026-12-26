@@ -1,6 +1,6 @@
 // Fixtures for the Features/Ships stories: fittings, doctrines, skillsets, the Training tab and SRP killmail analysis.
 // Ship and module ids and names come from rust/fixtures/sde.json; pilots and corps from rust/stories/_controls.ts.
-import type { FittingCheck, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
+import type { FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
 import type {
     CargoItem,
     Damage,
@@ -413,6 +413,19 @@ export const rifter_ship_fitting: ShipFitting = {
     cargohold: [{ id: 2889, name: '200mm AutoCannon II', amount: 1 }],
 }
 
+/** A links ship: three bursts run, the rest are fitted offline to swap to. */
+export const vulture_fit_groups: FittingGroup[] = [
+    {
+        key: 'high',
+        name: 'High Slots',
+        modules: [
+            { id: 43555, name: 'Shield Command Burst II', amount: 3 },
+            { id: 43554, name: 'Information Command Burst II', amount: 2, offline: true },
+            { id: 43556, name: 'Skirmish Command Burst II', amount: 2, offline: true },
+        ],
+    },
+]
+
 /** The Fit block's groups: a named list of modules per slot kind, including amounts and a skipped empty group. */
 export const rifter_fit_groups: FittingGroup[] = [
     {
@@ -802,6 +815,9 @@ export const skill_spt_v = { skill_name: 'Small Projectile Turret', skill_level:
 export const skill_gunnery_iv = { skill_name: 'Gunnery', skill_level: 4 }
 export const skill_logi_i = { skill_name: 'Logistics Cruisers', skill_level: 1 }
 
+/** Fitted but not running: "/offline" in the fit's EFT. */
+export const command_burst_offline: Module = { ...module(43556, 'Skirmish Command Burst II', 'Tech II', 'Command Burst', 'High Slots'), offline: true }
+
 /** An unfilled slot: FittingCustom pushes null for it, and FittingSlot draws the slot-type placeholder instead of a module. */
 export const fitting_slot_empty = null
 
@@ -814,6 +830,7 @@ const plan_skill = (skill_id: number, name: string, level: number, group: SkillP
 /** Minimum for an Exequror Navy Issue tackle fit: fly it, fit it, Magic 14 and support. */
 export const skill_plan_minimum: SkillPlanTierData = {
     days: 41.6,
+    sp: 2_246_400,
     skills: [
         plan_skill(3327, 'Spaceship Command', 3, 'fly'),
         plan_skill(3332, 'Gallente Cruiser', 3, 'fly'),
@@ -832,6 +849,7 @@ export const skill_plan_minimum: SkillPlanTierData = {
 /** The further levels worth training after Minimum. */
 export const skill_plan_optimal: SkillPlanTierData = {
     days: 96.2,
+    sp: 5_194_800,
     skills: [
         plan_skill(3332, 'Gallente Cruiser', 5, 'fly'),
         plan_skill(3423, 'Capacitor Emission Systems', 5, 'fit'),
@@ -842,7 +860,20 @@ export const skill_plan_optimal: SkillPlanTierData = {
 }
 
 /** Optimal adds nothing: Minimum already covers every level worth training. */
-export const skill_plan_empty: SkillPlanTierData = { days: 0, skills: [], eve_text: '' }
+export const skill_plan_empty: SkillPlanTierData = { days: 0, sp: 0, skills: [], eve_text: '' }
+
+export const fit_plan_signed_out: FittingSkillPlan = {
+    fitting_id: 1, fitting_name: '[FL33T] Exequror Navy Issue', ship_id: 29344, fleet_role: null, core_skillset: 'Magic 14',
+    minimum: skill_plan_minimum, optimal: skill_plan_optimal, pilot: null,
+}
+/** Bear has one skill of Minimum left, and all of Optimal. */
+export const fit_plan_pilot: FittingSkillPlan = {
+    ...fit_plan_signed_out,
+    pilot: {
+        character_id: 634915984, name: 'Bear', optimal: skill_plan_optimal,
+        minimum: { days: 3.9, sp: 210_745, skills: [plan_skill(3426, 'CPU Management', 5, 'core_skillset')], eve_text: 'CPU Management V' },
+    },
+}
 
 // The opened fit: short of CPU with this character, two swaps away from fitting.
 export const fit_check_over: FittingCheck = {
@@ -866,8 +897,8 @@ export const fit_check_skills: FittingCheck = {
 }
 
 export const fit_supply: FittingSupplyPlace[] = [
-    { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000 },
-    { location_id: 2, name: 'Forward base', kind: 'deployed', for_sale: 0, lowest_price: null },
+    { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000, market: { for_sale: 14, lowest_price: 29_400_000, items_listed: 14, items_total: 14 } },
+    { location_id: 2, name: 'Forward base', kind: 'deployed', for_sale: 0, lowest_price: null, market: { for_sale: 0, lowest_price: null, items_listed: 2, items_total: 14 } },
 ]
 export const hull_pilots: HullPilot[] = [
     { character_id: 634915984, name: 'Senna Vakir', kills: 62, losses: 11 },

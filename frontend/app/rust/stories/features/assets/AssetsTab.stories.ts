@@ -4,14 +4,14 @@ import { alliance_overview, idle_assets, my_overview, needed_items, nothing_idle
 
 type Ctx = { canvasElement: HTMLElement }
 
-const mine = { tab: 'mine' as const, by: 'character' as const, find: '' }
+const mine = { tab: 'mine' as const, find: '' }
 
 export default {
     title: 'Features/Assets/AssetsTab',
     component: AssetsTab,
     parameters: {
         layout: 'fullscreen',
-        docs: { description: { component: 'One Assets tab: every ship of the pilot, their corporation or the alliance, why some are idle, and the list grouped by who, where or what.' } },
+        docs: { description: { component: 'One Assets tab: every ship of the pilot, their corporation or the alliance, why some are idle, and the list of who has them, with one search.' } },
     },
     args: { assets: { query: mine, overview: my_overview, mine: { ...idle_assets, hangars: [offered_hangar] } } },
 }
@@ -19,11 +19,11 @@ export default {
 export const Default = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: '46 ships, 9.4B ISK' })).toBeInTheDocument()
+        await expect(canvas.getByRole('link', { name: /^All ships\s*9\.4B ISK$/ })).toHaveAttribute('aria-current', 'true')
         await expect(canvas.getByRole('link', { name: /Wrong place/ })).toHaveAttribute('href', '/assets/?reason=wrong_place')
         // Nothing in asset safety, so nothing to open.
         await expect(canvas.queryByRole('link', { name: /Asset safety/ })).toBeNull()
-        await expect(canvas.getByRole('radio', { name: 'Character' })).toBeChecked()
+        await expect(canvas.getByRole('searchbox', { name: 'Find a character, ship or place' })).toBeInTheDocument()
         await expect(canvas.getByText('Mira Scouts')).toBeInTheDocument()
         await expect(canvas.getByText('Mira Trades')).toBeInTheDocument()
     },
@@ -36,22 +36,31 @@ export const WrongPlace = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: 'Plan the jump' })).toHaveAttribute('href', expect.stringContaining('/universe/jump-planner/'))
         await expect(canvas.getAllByRole('link', { name: 'Haul it' })).toHaveLength(2)
-        await expect(canvas.getByRole('link', { name: 'Show all ships' })).toHaveAttribute('href', '/assets/')
+        await expect(canvas.getByRole('link', { name: /All ships/ })).toHaveAttribute('href', '/assets/')
     },
 }
 
 export const Alliance = {
-    args: { assets: { query: { tab: 'alliance', by: 'corporation', find: '' }, overview: alliance_overview } },
+    args: { assets: { query: { tab: 'alliance', find: '' }, overview: alliance_overview } },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: /Rattini Tribe/ })).toHaveAttribute('href', '/assets/alliance/?corporation=98681714')
-        await expect(canvas.getByRole('radio', { name: 'Ship' })).toBeInTheDocument()
+    },
+}
+
+/** Opened from Alliance: whose ships these are, and the way back. */
+export const OneCorporation = {
+    args: { assets: { query: { tab: 'alliance', find: '', corporation: 98681714 }, overview: { ...my_overview, corporation_id: 98681714, corporation_name: 'Rattini Tribe' } } },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('heading', { name: 'Rattini Tribe' })).toBeInTheDocument()
+        await expect(canvas.getByRole('link', { name: 'All corporations' })).toHaveAttribute('href', '/assets/alliance/')
     },
 }
 
 /** The other list on Corporation and Alliance. */
 export const Items = {
-    args: { assets: { query: { tab: 'alliance', by: 'corporation', find: '', items: true }, items: needed_items } },
+    args: { assets: { query: { tab: 'alliance', find: '', items: true }, items: needed_items } },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByText('Mega Pulse Laser II')).toBeInTheDocument()
     },

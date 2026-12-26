@@ -1248,26 +1248,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaigns/readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Readiness
-         * @description Every character on one row, with the one action each of them needs.
-         */
-        get: operations["campaigns_endpoints_member_get_readiness"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/campaigns/{slug}": {
         parameters: {
             query?: never;
@@ -1479,30 +1459,6 @@ export interface paths {
          */
         post: operations["campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/campaigns/{slug}/characters/{character_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Include Character
-         * @description Count this character from now on.
-         */
-        put: operations["campaigns_endpoints_member_include_character"];
-        post?: never;
-        /**
-         * Exclude Character
-         * @description Stop counting this character. History already attributed stays.
-         */
-        delete: operations["campaigns_endpoints_member_exclude_character"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1808,27 +1764,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaigns/{slug}/enlist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Enlist
-         * @description Enlist, and include every character that is not already excluded.
-         */
-        post: operations["campaigns_endpoints_member_enlist"];
-        /** Leave */
-        delete: operations["campaigns_endpoints_member_leave"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/campaigns/{slug}/fittings": {
         parameters: {
             query?: never;
@@ -1898,7 +1833,7 @@ export interface paths {
         put?: never;
         /**
          * Form Gang
-         * @description Four fields and a line. Anyone enlisted can start one.
+         * @description Four fields and a line. Anyone in the Alliance can start one.
          */
         post: operations["campaigns_endpoints_member_form_gang"];
         delete?: never;
@@ -2567,7 +2502,7 @@ export interface paths {
         /**
          * Get Campaign War
          * @description The war's totals by side: every kill in the campaign's scope and
-         *     every added battle report, enlisted pilot or not.
+         *     every added battle report, one of our pilots on it or not.
          */
         get: operations["campaigns_endpoints_get_war_get_campaign_war"];
         put?: never;
@@ -3980,6 +3915,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Channels this corporation registered for the fleet schedule and pings (CEO and directors) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_forwarding_rules_get_corporation_forwarding_rules"];
+        /** Pause posting while someone who shouldn't can see a channel (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_channel_pause_put_corporation_channel_pause"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules/{event}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register a channel for the fleet schedule or fleet pings (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_forwarding_rule_put_corporation_forwarding_rule"];
+        post?: never;
+        /** Stop posting the fleet schedule or fleet pings (CEO and directors) */
+        delete: operations["eveonline_endpoints_corporations_delete_corporation_forwarding_rule_delete_corporation_forwarding_rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/discord/invites": {
         parameters: {
             query?: never;
@@ -4949,7 +4920,7 @@ export interface paths {
         };
         /**
          * Skill plan for a fitting
-         * @description Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from a new character.
+         * @description Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from no skills. Signed in, `pilot` is what one of your characters (`character_id`, the main when left out) still has to train.
          */
         get: operations["fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan"];
         put?: never;
@@ -4989,7 +4960,7 @@ export interface paths {
         };
         /**
          * Where a fitting is for sale
-         * @description Contracts for the fitting in the home staging, and in the deployments the viewer may know about.
+         * @description Contracts for the fitting, and how many the sell orders cover, in the home staging and in the deployments the viewer may know about.
          */
         get: operations["fittings_endpoints_eve_fittings_get_fitting_supply_get_fitting_supply"];
         put?: never;
@@ -21635,16 +21606,6 @@ export interface components {
              */
             can_manage_content?: boolean;
             /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
-             * Characters Tracked
-             * @default 0
-             */
-            characters_tracked?: number;
-            /**
              * Commander Order Is Draft
              * @default true
              */
@@ -21699,11 +21660,6 @@ export interface components {
             fittings?: components["schemas"]["CampaignFittingOut"][];
             /** Id */
             id: number;
-            /**
-             * Is Enlisted
-             * @default false
-             */
-            is_enlisted?: boolean;
             /**
              * Kind
              * @default faction_warfare
@@ -21828,11 +21784,18 @@ export interface components {
             id: number;
             /** Intel Channel Id */
             intel_channel_id?: string | null;
+            /** Last Posted At */
+            last_posted_at?: string | null;
             /**
              * Linked By
              * @default
              */
             linked_by?: string;
+            /**
+             * Post Failed
+             * @default false
+             */
+            post_failed?: boolean;
             /** Schedule Channel Id */
             schedule_channel_id?: string | null;
             /** Timers Channel Id */
@@ -22066,18 +22029,8 @@ export interface components {
              * Format: date-time
              */
             end_at: string;
-            /**
-             * Enlisted
-             * @default 0
-             */
-            enlisted?: number;
             /** Id */
             id: number;
-            /**
-             * Is Enlisted
-             * @default false
-             */
-            is_enlisted?: boolean;
             /**
              * Isk Destroyed
              * @default 0
@@ -22102,6 +22055,11 @@ export interface components {
              * @default []
              */
             parties?: components["schemas"]["CampaignPartyOut"][];
+            /**
+             * Pilots
+             * @default 0
+             */
+            pilots?: number;
             /** Short Code */
             short_code: string;
             /** Slug */
@@ -23271,11 +23229,6 @@ export interface components {
              */
             complexes?: number;
             /**
-             * Enlisted
-             * @default 0
-             */
-            enlisted?: number;
-            /**
              * Isk Destroyed
              * @default 0
              */
@@ -23296,6 +23249,11 @@ export interface components {
              */
             losses?: number;
             /**
+             * Pilots
+             * @default 0
+             */
+            pilots?: number;
+            /**
              * Structure Kills
              * @default 0
              */
@@ -23314,7 +23272,7 @@ export interface components {
         /**
          * CampaignWarOut
          * @description The war's totals by side, counted from the killfeed and battle
-         *     reports: every kill in the campaign's scope, enlisted pilot or not.
+         *     reports: every kill in the campaign's scope, one of our pilots on it or not.
          */
         CampaignWarOut: {
             /**
@@ -23757,60 +23715,6 @@ export interface components {
              * @default 0
              */
             total_value_isk?: number;
-        };
-        /** CharacterReadiness */
-        CharacterReadiness: {
-            /**
-             * Action Url
-             * @default
-             */
-            action_url?: string;
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-            /** Corporation Id */
-            corporation_id?: number | null;
-            /**
-             * Corporation Name
-             * @default
-             */
-            corporation_name?: string;
-            /**
-             * Counts For
-             * @default
-             */
-            counts_for?: string;
-            /**
-             * Included
-             * @default true
-             */
-            included?: boolean;
-            /**
-             * Is Primary
-             * @default false
-             */
-            is_primary?: boolean;
-            /**
-             * Refresh Labels
-             * @default []
-             */
-            refresh_labels?: string[];
-            /**
-             * Refresh Url
-             * @default
-             */
-            refresh_url?: string;
-            /**
-             * State
-             * @default missing
-             */
-            state?: string;
-            /**
-             * Token Type
-             * @default
-             */
-            token_type?: string;
         };
         /**
          * CharacterRef
@@ -24545,6 +24449,13 @@ export interface components {
             /** Character Name */
             character_name: string;
         };
+        /** CorporationChannelViewer */
+        CorporationChannelViewer: {
+            /** Reason */
+            reason: string;
+            /** Username */
+            username: string;
+        };
         /** CorporationCommunitySummary */
         CorporationCommunitySummary: {
             /**
@@ -24878,6 +24789,72 @@ export interface components {
              * @default
              */
             url?: string;
+        };
+        /** CorporationForwardingPauseUpdate */
+        CorporationForwardingPauseUpdate: {
+            /** Pause Exposed */
+            pause_exposed: boolean;
+        };
+        /**
+         * CorporationForwardingRule
+         * @description A channel registered for the fleet schedule or fleet pings.
+         */
+        CorporationForwardingRule: {
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Name */
+            channel_name: string;
+            /** Event */
+            event: string;
+            /** Exposed */
+            exposed: components["schemas"]["CorporationChannelViewer"][];
+            /**
+             * Last Error
+             * @default
+             */
+            last_error?: string;
+            /** Last Posted At */
+            last_posted_at?: string | null;
+            /** Own Fleets Only */
+            own_fleets_only: boolean;
+            /**
+             * Paused Reason
+             * @default
+             */
+            paused_reason?: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** CorporationForwardingRuleUpdate */
+        CorporationForwardingRuleUpdate: {
+            /** Channel Id */
+            channel_id: string;
+            /**
+             * Own Fleets Only
+             * @default false
+             */
+            own_fleets_only?: boolean;
+        };
+        /** CorporationForwardingRules */
+        CorporationForwardingRules: {
+            /** Bot Ready */
+            bot_ready: boolean;
+            /** Channels */
+            channels: components["schemas"]["FleetFollowChannel"][];
+            /**
+             * Exposure Check Failed
+             * @default false
+             */
+            exposure_check_failed?: boolean;
+            /** Exposure Checked At */
+            exposure_checked_at?: string | null;
+            /**
+             * Pause Exposed
+             * @default false
+             */
+            pause_exposed?: boolean;
+            /** Rules */
+            rules: components["schemas"]["CorporationForwardingRule"][];
         };
         /** CorporationGroupOut */
         CorporationGroupOut: {
@@ -27917,40 +27894,6 @@ export interface components {
              */
             ok?: boolean;
         };
-        /** EnlistRequest */
-        EnlistRequest: {
-            /**
-             * Digest Hour
-             * @default 18
-             */
-            digest_hour?: number;
-            /**
-             * Source
-             * @default web
-             * @enum {string}
-             */
-            source?: "fleet_prompt" | "gang_ping" | "web" | "admin";
-        };
-        /** EnlistResponse */
-        EnlistResponse: {
-            /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
-             * Characters Missing Scopes
-             * @default []
-             */
-            characters_missing_scopes?: string[];
-            /** Enlisted */
-            enlisted: boolean;
-            /**
-             * Token Chain Url
-             * @default
-             */
-            token_chain_url?: string;
-        };
         /** EntityProfileResponse */
         EntityProfileResponse: {
             /** Affiliations */
@@ -30636,6 +30579,17 @@ export interface components {
              */
             srp_amount?: number;
         };
+        /** FittingMarketSupply */
+        FittingMarketSupply: {
+            /** For Sale */
+            for_sale: number;
+            /** Items Listed */
+            items_listed: number;
+            /** Items Total */
+            items_total: number;
+            /** Lowest Price */
+            lowest_price?: number | null;
+        };
         /**
          * FittingProposalBody
          * @description Propose a NEW fitting. The name comes from the EFT header unless set.
@@ -30713,7 +30667,7 @@ export interface components {
         };
         /**
          * FittingSkillPlanResponse
-         * @description A fit's skill plan from a new character.
+         * @description A fit's skill plan from no skills, and what a pilot has left of it.
          */
         FittingSkillPlanResponse: {
             /** Core Skillset */
@@ -30725,6 +30679,7 @@ export interface components {
             fleet_role?: components["schemas"]["FleetRole"] | null;
             minimum: components["schemas"]["SkillPlanTier"];
             optimal: components["schemas"]["SkillPlanTier"];
+            pilot?: components["schemas"]["PilotSkillPlan"] | null;
             /** Ship Id */
             ship_id: number;
         };
@@ -30741,6 +30696,7 @@ export interface components {
             location_id: number;
             /** Lowest Price */
             lowest_price?: number | null;
+            market?: components["schemas"]["FittingMarketSupply"] | null;
             /** Name */
             name: string;
         };
@@ -32400,6 +32356,8 @@ export interface components {
         FleetPingPreviewRequest: {
             /** Audience Id */
             audience_id?: number | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
             /**
              * Description
              * @default
@@ -33935,6 +33893,10 @@ export interface components {
             events_enabled?: boolean | null;
             /** Fleets Enabled */
             fleets_enabled?: boolean | null;
+            /** Invite Only */
+            invite_only?: boolean | null;
+            /** Posts Enabled */
+            posts_enabled?: boolean | null;
             /** Require Off Trial */
             require_off_trial?: boolean | null;
             /** Required Token Type */
@@ -33969,6 +33931,16 @@ export interface components {
              * @default true
              */
             fleets_enabled?: boolean;
+            /**
+             * Invite Only
+             * @default false
+             */
+            invite_only?: boolean;
+            /**
+             * Posts Enabled
+             * @default true
+             */
+            posts_enabled?: boolean;
             /**
              * Require Off Trial
              * @default false
@@ -41568,6 +41540,18 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /**
+         * PilotSkillPlan
+         * @description What is left of the plan for one of the viewer's characters.
+         */
+        PilotSkillPlan: {
+            /** Character Id */
+            character_id: number;
+            minimum: components["schemas"]["SkillPlanTier"];
+            /** Name */
+            name: string;
+            optimal: components["schemas"]["SkillPlanTier"];
+        };
         /** PlaceShipOrder */
         PlaceShipOrder: {
             /** Destination Id */
@@ -44268,24 +44252,6 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ReactionRowResponse"][];
         };
-        /** ReadinessOut */
-        ReadinessOut: {
-            /**
-             * Characters
-             * @default []
-             */
-            characters?: components["schemas"]["CharacterReadiness"][];
-            /**
-             * Total
-             * @default 0
-             */
-            total?: number;
-            /**
-             * Tracked
-             * @default 0
-             */
-            tracked?: number;
-        };
         /** RecalculationChangeResponse */
         RecalculationChangeResponse: {
             /**
@@ -46096,11 +46062,6 @@ export interface components {
              */
             advantage_sites?: number;
             /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
              * Complexes
              * @default 0
              */
@@ -46149,16 +46110,6 @@ export interface components {
             advantage_sites?: number;
             /** Character Id */
             character_id?: number | null;
-            /**
-             * Characters Included
-             * @default 0
-             */
-            characters_included?: number;
-            /**
-             * Characters Tracked
-             * @default 0
-             */
-            characters_tracked?: number;
             /**
              * Complexes
              * @default 0
@@ -47055,6 +47006,12 @@ export interface components {
             listed: number;
             /** Markup 30D */
             markup_30d?: number | null;
+            /** Match High */
+            match_high?: number | null;
+            /** Match Low */
+            match_low?: number | null;
+            /** Mismatched */
+            mismatched: number;
             /** Missing */
             missing: boolean;
             /** Ship Id */
@@ -47091,6 +47048,12 @@ export interface components {
             location_name: string;
             /** Markup 30D */
             markup_30d?: number | null;
+            /** Match High */
+            match_high?: number | null;
+            /** Match Low */
+            match_low?: number | null;
+            /** Mismatched */
+            mismatched: number;
             /** Missing */
             missing: boolean;
             /** Parts */
@@ -48244,6 +48207,8 @@ export interface components {
             eve_text: string;
             /** Skills */
             skills: components["schemas"]["SkillPlanSkill"][];
+            /** Sp */
+            sp: number;
         };
         /** SourcingClaimant */
         SourcingClaimant: {
@@ -51466,6 +51431,11 @@ export interface components {
             has_volunteered?: boolean;
             /** Id */
             id: number;
+            /**
+             * Invite Only
+             * @default false
+             */
+            invite_only?: boolean;
             /** Is Active */
             is_active: boolean;
             /**
@@ -51480,6 +51450,11 @@ export interface components {
             member_count?: number;
             /** Name */
             name: string;
+            /**
+             * Posts Enabled
+             * @default true
+             */
+            posts_enabled?: boolean;
             /**
              * Ranks
              * @default []
@@ -55849,37 +55824,6 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_member_get_readiness: {
-        parameters: {
-            query?: {
-                redirect_url?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadinessOut"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     campaigns_endpoints_public_get_campaign: {
         parameters: {
             query?: never;
@@ -56328,74 +56272,6 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    campaigns_endpoints_member_include_character: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                character_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    campaigns_endpoints_member_exclude_character: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                character_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -57149,74 +57025,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    campaigns_endpoints_member_enlist: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnlistRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnlistResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    campaigns_endpoints_member_leave: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
             };
         };
     };
@@ -62722,6 +62530,194 @@ export interface operations {
             };
         };
     };
+    eveonline_endpoints_corporations_get_corporation_forwarding_rules_get_corporation_forwarding_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_channel_pause_put_corporation_channel_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationForwardingPauseUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_forwarding_rule_put_corporation_forwarding_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                event: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationForwardingRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_delete_corporation_forwarding_rule_delete_corporation_forwarding_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                event: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     eveonline_endpoints_corporations_get_corporation_discord_invites_get_corporation_discord_invites: {
         parameters: {
             query?: never;
@@ -65482,7 +65478,9 @@ export interface operations {
     };
     fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan: {
         parameters: {
-            query?: never;
+            query?: {
+                character_id?: number | null;
+            };
             header?: never;
             path: {
                 fitting_id: number;

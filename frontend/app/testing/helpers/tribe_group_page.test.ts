@@ -55,6 +55,10 @@ describe('tribe group tabs', () => {
         expect(tribe_group_tab_ids({ ...nothing, can_post: true })).toContain('posts')
     })
 
+    it('hides Posts when the group switched posts off, even with old posts', () => {
+        expect(tribe_group_tab_ids({ ...nothing, post_count: 3, can_post: true, posts_enabled: false })).not.toContain('posts')
+    })
+
     it('shows content tabs to outsiders and never Chiefs', () => {
         const tabs = tribe_group_tab_ids({ ...nothing, fleet_count: 2, post_count: 3 })
         expect(tabs).toEqual(['requirements', 'members', 'fleets', 'posts'])

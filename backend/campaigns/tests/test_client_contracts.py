@@ -27,7 +27,12 @@ from campaigns.models import (
     SystemGoal,
     SystemPriority,
 )
-from campaigns.tests.helpers import auth_headers, enlist, grant, make_campaign
+from campaigns.tests.helpers import (
+    auth_headers,
+    make_pilot,
+    grant,
+    make_campaign,
+)
 from eveonline.models import EveCharacter, EvePlayer
 from structures.models import EveStructureTimer
 
@@ -66,7 +71,7 @@ class CampaignContractTests(TestCase):
         self.campaign = make_campaign(
             id=7101, slug="contract-push", name="Push"
         )
-        self.user, character = enlist(self.campaign, "pilot", 3001)
+        self.user, character = make_pilot("pilot", 3001)
         main = EveCharacter.objects.create(
             character_id=3002, character_name="Pilot Main", user=self.user
         )
@@ -250,7 +255,7 @@ class CampaignContractTests(TestCase):
         }
 
     def _seed_structure_campaign(self):
-        """A second live campaign, strategic, with no weekly progress: the
+        """An older live campaign, strategic, with no weekly progress: the
         window's switcher shows its totals and next timers."""
         campaign = make_campaign(
             id=7102,
@@ -258,7 +263,7 @@ class CampaignContractTests(TestCase):
             short_code="CST",
             name="Structures",
             kind=CampaignKind.STRATEGIC,
-            start_at=self.now - timedelta(days=2),
+            start_at=self.now - timedelta(days=9),
         )
         CampaignStructure.objects.create(
             campaign=campaign,

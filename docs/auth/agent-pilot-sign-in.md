@@ -148,16 +148,15 @@ intel and campaign tools below are **right away** unless the table says who appr
 | `structures` | `share_intel` | shares a D-scan or Local list. For `intel.report` |
 | `structures` | `work_intel_task` | a fleet's scouting requests: ask, take back, take, hand back, report. For Recon and Fleet Commanders (`scouting_pilot`) |
 | `structures` | `change_intel_records` | a bloc's name and notes, a wrong link, who is looked into next, tracked alliances. For the intel team; Recon and Fleet Commanders the last one |
-| `campaigns` | `join_campaign` | joins or leaves, and which of the pilot's own characters count. For `campaigns.enlist` |
-| `campaigns` | `report_campaign_system` | one reading of each side's advantage in a system. For pilots in the campaign |
-| `campaigns` | `start_gang` | the pilot approves: a gang the campaign's page tells about. For pilots in the campaign with `campaigns.form_gang` |
+| `campaigns` | `report_campaign_system` | one reading of each side's advantage in a system. For `campaigns.enlist` |
+| `campaigns` | `start_gang` | the pilot approves: a gang the campaign's page tells about. For `campaigns.enlist` with `campaigns.form_gang` |
 | `campaigns` | `change_campaign_details`, `change_campaign_plan` | name, description, dates; systems, structures, timers, ships, posts, week targets. For the campaign's managers |
 | `campaigns` | `write_commander_order`, `publish_commander_order` | drafts the order; the pilot approves publishing it. For the campaign's managers |
 | `campaigns` | `change_campaign_people`, `change_campaign_status` | superusers approve: coordinators and role members; a new campaign, going live, pausing, closing, hiding. For the campaign's managers |
 | `freight` | `change_freight` | needs approval: one value of a route or of the freeform prices. For the Freighters chiefs (`freight.manage`) |
 | `srp` | `change_srp_amount` | needs approval: what SRP pays for one ship. For whoever sets amounts on the site (`srp.programs.manage`) |
 | `freight` | `change_buyback` | needs approval: one buyback rate, or whether buyback takes an item. For the Mining group (`buyback.manage`); its chiefs approve |
-| `market` | `change_market_tracking` | which fits a hub tracks on contract, or on the market |
+| `market` | `change_market_tracking` | which fits a hub tracks on contract or on the market, which items, and how many contracts and items to keep |
 | `market` | `change_lp_price` | needs approval: what we pay or ask for one LP, and whether we buy or sell it. For the Loyalty Points group (`industry.loyalty.settings`); its chiefs approve |
 | `market` | `change_market_order` | the pilot's own fitting buy orders: fits, swaps, splits, pasted stock and prices |
 | `industry` | `take_industry_work` | a job on an order, or an offer of materials, blueprints or LP, for one of the pilot's characters |
@@ -324,11 +323,12 @@ picked by name or id from the main server's text channels, the list its Discord 
 `create_channel` and `set_channel_permissions` do that, for a superuser's admin sign-in. A channel those tools make is in the list at
 once; one made on Discord can take 10 minutes.
 
-**Market tracking** (`market_tools.py`). One call starts and stops tracking up to 50 fits at one hub, in one list (`contracts` or
-`market`), and counts as one change. The preview names what it adds, removes and leaves alone, and points out a fit the hub's
-settings page doesn't offer (`check_first`). It is saved through the site's own endpoint once for each fit, in one transaction, so all
-are saved or none, and each has its line and its Undo under Admin, Changes. Items kept in stock, a whole doctrine at once, and adding or
-removing a hub stay on the site.
+**Market tracking** (`market_tools.py`). One call starts and stops tracking up to 50 fits or items at one hub, in one list
+(`contracts`, `market` or `items`), and counts as one change. For `contracts` and `items`, `343:45` says how many to keep; an id alone
+keeps the amount that is set, or 1. Items go by EVE type id. The preview names what it adds, changes, removes and leaves alone, and
+points out a fit the hub's settings page doesn't offer (`check_first`). It is saved through the site's own endpoint once for each row,
+in one transaction, so all are saved or none, and each has its line and its Undo under Admin, Changes. A whole doctrine at once, and
+adding or removing a hub, stay on the site.
 
 **Settings, read** (`settings_read.py`). `find_settings` and `get_settings` are for whoever can open a settings screen on the site.
 Each section calls that screen's own endpoint, so it answers only what the site would. A screen counts under its own area
