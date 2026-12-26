@@ -15,21 +15,13 @@ const NEW_GROUPS = [
     'pulse.readiness',
     'pulse.technology',
     'pulse.thinkspeak',
-    'pulse.tournaments',
     'pulse.fishermen',
 ]
 
 describe('tribe activity specs', () => {
-    it('shows the Support groups as coming soon, with what each will measure', () => {
-        for (const code of ['intel.scouts', 'support.diplomacy', 'support.structures']) {
-            const spec = TRIBE_ACTIVITY_BY_CODE[code]
-            expect(spec?.coming_soon, code).toBe(true)
-            const metrics = spec.metrics(t, {}, {})
-            expect(metrics, code).toHaveLength(4)
-            expect(metrics.every((m) => m.coming_soon && m.label && m.hint), code).toBe(true)
-        }
-        expect(TRIBE_ACTIVITY_BY_CODE['intel.scouts'].metrics(t, {}, {})[0].label)
-            .toBe('Intel tasks answered')
+    it('has no Activity tab for groups whose activity is not tracked', () => {
+        for (const code of ['intel.scouts', 'pulse.tournaments', 'support.diplomacy', 'support.structures'])
+            expect(TRIBE_ACTIVITY_BY_CODE, code).not.toHaveProperty([code])
     })
 
     it('gives every new group four labelled cards and a block', () => {
@@ -49,9 +41,7 @@ describe('tribe activity specs', () => {
             .map((m) => m.label)
 
         expect(soon('pulse.readiness')).toEqual(['Doctrine-ready pilots', 'Newly ready'])
-        expect(soon('pulse.tournaments')).toHaveLength(4)
-        expect(TRIBE_ACTIVITY_BY_CODE['pulse.tournaments'].coming_soon).toBe(true)
-        for (const code of NEW_GROUPS.filter((c) => !['pulse.readiness', 'pulse.tournaments'].includes(c)))
+        for (const code of NEW_GROUPS.filter((c) => c !== 'pulse.readiness'))
             expect(soon(code), code).toEqual([])
     })
 

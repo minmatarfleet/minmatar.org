@@ -369,6 +369,9 @@ Group page `/alliance/tribes/<tribe_id>/<group_id>/`, tab order: About,
 Requirements, Guides, Activity, Members, Fleets, Events, Posts (was
 Propaganda; `#propaganda` aliases to `#posts`), Settings (managers only).
 A tab shows only when it has something or the viewer can add to it.
+Activity shows only for groups we track (`TRIBE_ACTIVITY_BY_CODE` in
+`frontend/app/src/helpers/tribe_activity.ts`): Recon, for one, has no tab until
+there is something to measure.
 A "New" menu (post, fleet, event) shows for anyone with a `can_*` flag.
 
 | Page | URL |
