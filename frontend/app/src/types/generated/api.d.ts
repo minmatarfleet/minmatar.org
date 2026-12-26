@@ -46918,6 +46918,12 @@ export interface components {
             listed: number;
             /** Markup 30D */
             markup_30d?: number | null;
+            /** Match High */
+            match_high?: number | null;
+            /** Match Low */
+            match_low?: number | null;
+            /** Mismatched */
+            mismatched: number;
             /** Missing */
             missing: boolean;
             /** Ship Id */
@@ -46954,6 +46960,12 @@ export interface components {
             location_name: string;
             /** Markup 30D */
             markup_30d?: number | null;
+            /** Match High */
+            match_high?: number | null;
+            /** Match Low */
+            match_low?: number | null;
+            /** Mismatched */
+            mismatched: number;
             /** Missing */
             missing: boolean;
             /** Parts */

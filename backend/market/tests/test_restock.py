@@ -261,7 +261,7 @@ class RestockTestCase(RestockFixtures):
         for fit in (slasher, vexor, vigil, listed, mismatched):
             self._expect(fit)
         self._contract(listed, 1, status="outstanding", match_score=0.9)
-        # Contents that don't match the fit don't count as stock.
+        # Named after the fit, so it counts though its contents differ.
         self._contract(
             mismatched,
             2,
@@ -287,7 +287,6 @@ class RestockTestCase(RestockFixtures):
             [
                 ("Pointrunner Vexor", 2),
                 ("Tackle Slasher", 1),
-                ("Mismatched Rifter", 0),
                 ("Vigil", 0),
             ],
         )

@@ -73358,6 +73358,32 @@
             ],
             "title": "Markup 30D"
           },
+          "match_high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match High"
+          },
+          "match_low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Low"
+          },
+          "mismatched": {
+            "title": "Mismatched",
+            "type": "integer"
+          },
           "missing": {
             "title": "Missing",
             "type": "boolean"
@@ -73390,7 +73416,8 @@
           "isk_30d",
           "sold_30d",
           "listed",
-          "missing"
+          "missing",
+          "mismatched"
         ],
         "title": "SeedingFit",
         "type": "object"
@@ -73477,6 +73504,32 @@
             ],
             "title": "Markup 30D"
           },
+          "match_high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match High"
+          },
+          "match_low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Low"
+          },
+          "mismatched": {
+            "title": "Mismatched",
+            "type": "integer"
+          },
           "missing": {
             "title": "Missing",
             "type": "boolean"
@@ -73547,6 +73600,7 @@
           "sold_30d",
           "listed",
           "missing",
+          "mismatched",
           "location_name",
           "sold_7d",
           "sold_90d",

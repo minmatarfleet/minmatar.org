@@ -37,6 +37,9 @@ const fit = (fitting_id: number, fitting_name: string, ship_id: number, facts: P
     days_left: 0,
     wanted: 1,
     missing: true,
+    mismatched: 0,
+    match_low: null,
+    match_high: null,
     ...facts,
 })
 

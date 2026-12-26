@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SeedingFit, SeedingItem, SeedingOrder } from '@dtypes/api.minmatar.org'
 import { ui } from '@i18n/ui'
 import {
-    days_text, encode_lines, fit_row, item_row, line_key, market_name, markup_text, merge_lines, orders_for_tab,
+    days_text, encode_lines, fit_row, item_row, line_key, market_name, markup_text, merge_lines, mismatch_text, orders_for_tab,
     parse_lines, phone_line, plain_number, read_order_form, read_seeding_params, rows_with_orders, seeding_number,
     seeding_url, time_left,
 } from '@helpers/seeding'
@@ -123,6 +123,14 @@ describe('seeding rows', () => {
         expect(fit_row(fit({ sold_30d: 0 })).folded).toBe(true)
         expect(fit_row(fit()).states).toEqual(['missing'])
         expect(fit_row(fit({ listed: 2, missing: false })).states).toEqual(['on_contract'])
+    })
+
+    it('warns about contracts with too little of their fit in them', () => {
+        const text = (over: Partial<SeedingFit>) => mismatch_text(t, fit_row(fit(over)).mismatch)
+        expect(text({ mismatched: 13, match_low: 57, match_high: 72 })).toBe('13 differ from the fit: 57% to 72% match')
+        expect(text({ mismatched: 1, match_low: 57, match_high: 57 })).toBe('1 differs from the fit: 57% match')
+        expect(text({ mismatched: 0, match_low: null, match_high: null })).toBeNull()
+        expect(mismatch_text(t, item_row(item()).mismatch)).toBeNull()
     })
 
     it('shows an amount wanted only when it is more than one', () => {
