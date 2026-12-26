@@ -187,14 +187,16 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
   (`coordinator_scopes`): `structures` for structure intel, `timers` for
   timer intel and the timerboard, `fleets` for the schedule and pings. Its
   ping links to the campaign page, ours to the fleet page.
-- Private fleets, standing fleets and gangs never show or ping.
+- Private fleets never show or ping. Standing fleets and gangs ping when
+  they start, but are never on a schedule.
 - Completed and archived campaigns post nothing and keep their last boards.
-- Board messages are stored in `CampaignDiscordBoard`; an unchanged board
-  is not edited, a deleted message is posted again, and a channel that is
-  no longer picked loses its message.
-- Single posts go through `discord.outbox` after commit; boards refresh in
-  `tasks.refresh_campaign_board` (fast lane) and the 15-minute
-  `refresh_campaign_boards` beat.
+- The picked channels are mirrored into forwarding rules
+  ([docs/notifications/channel-forwarding.md](../../docs/notifications/channel-forwarding.md)).
+  `timers` and `schedule` are channel boards: one message per channel, also
+  when several campaigns or the alliance use it. A draft campaign posts to its
+  coordination server only.
+- Intel goes through `discord.outbox` after commit; pings are routed by
+  `fleets/helpers/start_ping_router.py`.
 - Dev seed commands attach structures with `announce=False`.
 
 ### Reporting from Discord

@@ -151,6 +151,8 @@ DISCORD_TECHNOLOGY_TEAM_CHANNEL_ID = env_int(
 DISCORD_APPLICATION_CHANNEL_ID = env_int(
     "DISCORD_APPLICATION_CHANNEL_ID", 1097522187952467989
 )
+# Copied once into a forwarding rule by discord migration 0035, and read by
+# nothing else: change the rule in Django admin instead (#3556).
 DISCORD_FLEET_SCHEDULE_CHANNEL_ID = env_int(
     "DISCORD_FLEET_SCHEDULE_CHANNEL_ID", 1174169403873558658
 )

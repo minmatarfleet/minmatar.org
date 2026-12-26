@@ -266,6 +266,8 @@ class Campaign(models.Model):
     discord_channel_id = models.BigIntegerField(null=True, blank=True)
     # Coordination Discord (admins only): the server the campaign is run
     # from, ours unless set, and its timers and fleet pings channels.
+    # The four channels are copied into forwarding rules on save, which is
+    # what posting reads; they go once nothing edits them here (#3556).
     coordination_guild_id = models.BigIntegerField(null=True, blank=True)
     coordination_timers_channel_id = models.BigIntegerField(
         null=True, blank=True
@@ -1122,6 +1124,7 @@ class CampaignDiscordLink(models.Model):
     )
     guild_id = models.BigIntegerField()
     guild_name = models.CharField(max_length=255, blank=True, default="")
+    # Copied into forwarding rules on save, as on Campaign (#3556).
     timers_channel_id = models.BigIntegerField(null=True, blank=True)
     fleets_channel_id = models.BigIntegerField(null=True, blank=True)
     intel_channel_id = models.BigIntegerField(null=True, blank=True)

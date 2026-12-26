@@ -15,6 +15,11 @@ from django.db.models import F
 from django.utils import timezone
 
 from app.celery import app
+from discord.forwarding.queue import (
+    SCHEDULE,
+    TIMERBOARD,
+    queue_boards,
+)
 from campaigns.helpers import campaign_day
 from campaigns.models import (
     COUNTING_STATUSES,
@@ -538,33 +543,35 @@ def campaign_health() -> dict:
     return report
 
 
-@app.task(expires=10 * 60)
-def refresh_campaign_board(campaign_id: int, kind: str) -> int:
-    """Edit one campaign's timerboard or fleet schedule messages in Discord
-    (``services.discord_posts``). Unchanged boards are left alone."""
-    # pylint: disable-next=import-outside-toplevel
-    from campaigns.services import discord_posts
+# The kinds the previous release queues, as board events.
+BOARD_EVENTS = {"schedule": SCHEDULE, "timers": TIMERBOARD}
 
-    campaign = Campaign.objects.filter(id=campaign_id).first()
-    if campaign is None or kind not in discord_posts.BUILDERS:
-        return 0
-    return discord_posts.refresh_board(campaign, kind)
+
+@app.task(expires=10 * 60)
+def refresh_campaign_board(campaign_id: int, kind: str) -> None:
+    """Refresh the channel boards of one kind.
+
+    Both kinds are channel boards now. The name stays because the previous
+    release still queues it while a deploy rolls out.
+    """
+    del campaign_id  # A channel's message covers every campaign on it.
+    queue_boards(BOARD_EVENTS[kind])
 
 
 @app.task(expires=15 * 60)
-def refresh_campaign_boards() -> int:
-    """Keep every campaign board current as timers and fleets pass."""
+def refresh_campaign_boards() -> None:
+    """Keep every channel board current as timers and fleets pass."""
     # pylint: disable-next=import-outside-toplevel
-    from campaigns.services import discord_posts
+    from campaigns.services import forwarding_rules
 
-    changed = 0
-    for campaign in Campaign.objects.filter(
-        status__in=discord_posts.POSTING_STATUSES
-    ):
-        for kind in discord_posts.BUILDERS:
-            if discord_posts.has_board(campaign, kind):
-                changed += discord_posts.refresh_board(campaign, kind)
-    return changed
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers import audience_rules
+
+    forwarding_rules.sync_all()
+    audience_rules.sync_all()
+    for event in BOARD_EVENTS.values():
+        # One task per board: a busy one retries without stopping the rest.
+        queue_boards(event)
 
 
 @app.task(expires=10 * 60, exclusive=10 * 60)
