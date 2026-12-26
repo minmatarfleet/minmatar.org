@@ -553,7 +553,7 @@ A row-actions dropdown: a `Dropdown` whose panel lists `ActionMenuItem` children
 - Import: `import ActionMenu from '@components/blocks/ActionMenu.astro'`
 - Props: `label?: string = t('actions')`, `hover?: 'tint' | 'fill' = 'tint'`, `fit_trigger?: boolean = false`, `trigger_label?: string`
 - Slots: `default`
-- Stories (7): `frontend/app/rust/stories/components/navigation/ActionMenu.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-actionmenu--docs: Default, Escape closes the menu, Button Trigger, Item variants and status line, Two-step confirm, Submit item and fill hover, Fit Trigger
+- Stories (8): `frontend/app/rust/stories/components/navigation/ActionMenu.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-actionmenu--docs: Default, Escape closes the menu, Button Trigger, Item variants and status line, A short label keeps its arrow beside it, Two-step confirm, Submit item and fill hover, Fit Trigger
 
 ### ActionMenuItem
 
