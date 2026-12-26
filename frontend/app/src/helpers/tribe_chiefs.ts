@@ -33,7 +33,8 @@ export function help_wanted_props(tribe: Tribe, group: TribeGroup | null = null)
         has_volunteered: seat.has_volunteered,
         can_appoint: seat.can_appoint_chief,
         // The tribe seat sends no apply flag; the backend still checks it.
-        can_volunteer: group ? group.can_apply === true : true,
+        // Members of an invite-only group can't apply but may volunteer.
+        can_volunteer: group ? group.can_apply === true || group.can_volunteer_chief === true : true,
     }
 }
 

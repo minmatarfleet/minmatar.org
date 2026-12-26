@@ -70,7 +70,7 @@ const auth_redirect = login_url(Astro)
 
 // The page's one primary action (#3619): log in, apply, withdraw or the
 // pilot's own membership. Chiefs manage the group from the page foot.
-const show_actions = tribe_group_shows_membership_action({ is_auth, is_leader, can_apply, has_open_membership })
+const show_actions = tribe_group_shows_membership_action({ is_auth, is_leader, can_apply, has_open_membership, invite_only: Boolean(group.invite_only) })
 
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'

@@ -50,6 +50,7 @@ const {
     can_apply,
     blocked_by_trial,
     affiliation_names,
+    show_invite_only,
 } = apply_ui
 const ineligible_text = affiliation_names
     ? t('tribes.detail.apply_affiliation_required').replace(
@@ -69,6 +70,8 @@ import ButtonConfirm from '@components/blocks/ButtonConfirm.astro';
 
 <div id={id}>
     {
+        show_invite_only ?
+            <small>{t('tribes.detail.invite_only_hint')}</small> :
         !is_auth ?
             <ButtonAuth
                 color='green'

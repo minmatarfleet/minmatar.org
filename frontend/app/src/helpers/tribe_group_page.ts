@@ -58,7 +58,8 @@ export interface TribeGroupTabInput {
     can_post:           boolean;
     /** Sees the Chiefs tab: manages the group, or sets or appoints its chief. */
     can_manage:         boolean;
-    /** Groups can switch fleets and events off; absent means on. */
+    /** Groups can switch posts, fleets and events off; absent means on. */
+    posts_enabled?:     boolean;
     fleets_enabled?:    boolean;
     events_enabled?:    boolean;
 }
@@ -77,7 +78,7 @@ export function tribe_group_tab_ids(input: TribeGroupTabInput): TribeGroupTab[] 
         members: true,
         fleets: (input.fleets_enabled ?? true) && (input.fleet_count > 0 || input.can_schedule_fleets),
         events: (input.events_enabled ?? true) && (input.event_count > 0 || input.can_create_events),
-        posts: input.post_count > 0 || input.can_post,
+        posts: (input.posts_enabled ?? true) && (input.post_count > 0 || input.can_post),
         chiefs: input.can_manage,
     }
     return TRIBE_GROUP_TABS.filter((tab) => shown[tab])

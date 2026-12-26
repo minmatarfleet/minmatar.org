@@ -11,6 +11,8 @@ export type TribeGroupApplyUiState = {
     reapply_after: string | null
     can_show_apply: boolean
     show_ineligible: boolean
+    /** Nobody applies here; show why to pilots who aren't in the group. */
+    show_invite_only: boolean
     affiliation_names: string
 }
 
@@ -29,10 +31,12 @@ export function tribe_group_apply_ui_state(args: {
     const is_approved = membership?.status === 'active'
     const is_pending = membership?.status === 'pending'
     const has_open_membership = is_pending || is_approved
+    const invite_only = Boolean(group.invite_only)
     const can_apply = Boolean(group.can_apply)
     const blocked_by_trial = Boolean(group.require_off_trial) && user_on_trial
     const can_show_apply =
-        (!is_auth || (can_apply && !blocked_by_trial))
+        !invite_only
+        && (!is_auth || (can_apply && !blocked_by_trial))
         && !is_leader
         && !is_pending
         && !is_approved
@@ -44,7 +48,13 @@ export function tribe_group_apply_ui_state(args: {
         : null
     const show_ineligible =
         is_auth
+        && !invite_only
         && !can_apply
+        && !is_leader
+        && !is_pending
+        && !is_approved
+    const show_invite_only =
+        invite_only
         && !is_leader
         && !is_pending
         && !is_approved
@@ -59,22 +69,25 @@ export function tribe_group_apply_ui_state(args: {
         reapply_after,
         can_show_apply,
         show_ineligible,
+        show_invite_only,
         affiliation_names: tribe_group_affiliation_names(group),
     }
 }
 
 /**
  * Whether the group page shows the pilot's membership action (log in, apply,
- * withdraw or membership) as its primary. Chiefs never apply to their own group.
+ * withdraw or membership) as its primary. Chiefs never apply to their own group,
+ * and nobody applies to an invite-only one.
  */
 export function tribe_group_shows_membership_action(args: {
     is_auth: boolean
     is_leader: boolean
     can_apply: boolean
     has_open_membership: boolean
+    invite_only?: boolean
 }): boolean {
-    const { is_auth, is_leader, can_apply, has_open_membership } = args
-    return !is_leader && (!is_auth || can_apply || has_open_membership)
+    const { is_auth, is_leader, can_apply, has_open_membership, invite_only = false } = args
+    return !is_leader && ((!is_auth && !invite_only) || can_apply || has_open_membership)
 }
 
 export type TribeGroupChiefLink = 'manage_membership' | 'rename' | 'archive' | 'restore'

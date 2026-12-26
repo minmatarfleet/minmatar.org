@@ -78,6 +78,14 @@ class TribeGroup(models.Model):
             "active) before they can apply."
         ),
     )
+    invite_only = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=(
+            "On: pilots can't apply. They join when someone who manages the "
+            "group invites them."
+        ),
+    )
     roster_hidden = models.BooleanField(
         default=False,
         help_text=(
@@ -137,6 +145,14 @@ class TribeGroup(models.Model):
     allow_alliance_posts = models.BooleanField(
         default=True,
         help_text="Off: every post published as the group is members only.",
+    )
+    posts_enabled = models.BooleanField(
+        default=True,
+        db_default=True,
+        help_text=(
+            "Off: the group has no Posts tab and nobody can post as the "
+            "group. Posts already published stay in the news."
+        ),
     )
     fleets_enabled = models.BooleanField(
         default=True,

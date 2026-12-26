@@ -6,9 +6,9 @@ import type { TribeGroupConfig } from '@dtypes/api.minmatar.org'
 
 /**
  * Settings tab, join rules and switches (superusers, tribes.configure): the
- * ESI token a pilot needs, whether trial pilots may apply, which
- * affiliations may apply, and the group's fleets, events, open fleets,
- * alliance posts and Hide members switches.
+ * whether pilots join only by invite, the ESI token a pilot needs, whether
+ * trial pilots may apply, which affiliations may apply, and the group's
+ * posts, fleets, events, open fleets, alliance posts and Hide members switches.
  */
 interface Props {
     config:         TribeGroupConfig;
@@ -41,6 +41,7 @@ import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 
 const switches = [
+    { name: 'posts_enabled', checked: rules.posts_enabled, title: t('tribes.settings.posts_enabled'), help: t('tribes.settings.posts_enabled_help') },
     { name: 'fleets_enabled', checked: rules.fleets_enabled, title: t('tribes.settings.fleets_enabled'), help: t('tribes.settings.fleets_enabled_help') },
     { name: 'events_enabled', checked: rules.events_enabled, title: t('tribes.settings.events_enabled'), help: t('tribes.settings.events_enabled_help') },
     { name: 'allow_alliance_posts', checked: rules.allow_alliance_posts, title: t('tribes.settings.allow_posts'), help: t('tribes.settings.allow_posts_help').replaceAll('{group}', '') },
@@ -63,6 +64,9 @@ const switches = [
         <h2 id="tribe-settings-rules-title">{t('tribes.rules.title')}</h2>
 
         <SettingsGroup title={t('tribes.rules.who')}>
+            <SettingRow title={t('tribes.rules.invite_only')} description={t('tribes.rules.invite_only_help')} for="tribe-rules-invite-only">
+                <Switch id="tribe-rules-invite-only" name="invite_only" checked={rules.invite_only} />
+            </SettingRow>
             <SettingRow title={t('tribes.rules.token')} description={t('tribes.rules.token_help')} for="tribe-rules-token">
                 <Select id="tribe-rules-token" name="required_token_type" size="sm">
                     <option value="" selected={!rules.required_token_type}>{t('tribes.rules.token_none')}</option>

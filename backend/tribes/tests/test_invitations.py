@@ -486,3 +486,51 @@ class InvitationTestCase(TestCase):
             "You declined the invite to Dreads",
             kwargs["payload"]["embeds"][0]["title"],
         )
+
+    # An invite-only group takes no applications, only invites.
+
+    def _apply(self):
+        return self.client.post(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}/memberships",
+            data={"character_ids": [self.pilot_char.character_id]},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.pilot_token}",
+        )
+
+    def _group(self):
+        return self.client.get(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}",
+            HTTP_AUTHORIZATION=f"Bearer {self.pilot_token}",
+        ).json()
+
+    def test_nobody_applies_to_an_invite_only_group(self):
+        self.assertTrue(self._group()["can_apply"])
+        self.group.invite_only = True
+        self.group.save()
+        group = self._group()
+        self.assertFalse(group["can_apply"])
+        self.assertTrue(group["invite_only"])
+        response = self._apply()
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("invite only", response.json()["detail"])
+        self.assertFalse(
+            TribeGroupMembership.objects.filter(user=self.pilot).exists()
+        )
+
+    def test_an_invited_pilot_joins_an_invite_only_group(self):
+        self.group.invite_only = True
+        self.group.save()
+        invited = self._invite([self.pilot.pk])
+        self.assertEqual(invited.status_code, 200, invited.content)
+        with self.captureOnCommitCallbacks(execute=True):
+            joined = self.client.post(
+                f"{BASE_URL}/invitations/{invited.json()[0]['id']}/accept",
+                data={"character_ids": [self.pilot_char.character_id]},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.pilot_token}",
+            )
+        self.assertEqual(joined.status_code, 200, joined.content)
+        self.assertEqual(
+            TribeGroupMembership.objects.get(user=self.pilot).status,
+            TribeGroupMembership.STATUS_ACTIVE,
+        )
