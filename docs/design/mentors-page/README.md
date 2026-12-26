@@ -1,6 +1,6 @@
 # Mentors page: what changed, and how it is built up
 
-Status: approved design, not built yet ([#ISSUE](https://github.com/minmatarfleet/minmatar.org/issues/ISSUE)). The screens are
+Status: approved design, not built yet ([#4002](https://github.com/minmatarfleet/minmatar.org/issues/4002)). The screens are
 the images in this folder, with made-up pilots and numbers. They are captures of a prototype on the site's own code.
 
 It was approved in the first round. The ask was "something better than these buttons": five buttons under the tabs, on three
