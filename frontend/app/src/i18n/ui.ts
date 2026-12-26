@@ -6234,6 +6234,7 @@ export const ui = {
         'corporations.list.on_trial': 'On trial',
         'corporations.list.associates_text': 'Minmatar Fleet Associates is a collection of small, medium, and large corporations focused on supplying the relentless war machine of the Minmatar Fleet. These organizations typically specialize in industry, resource collection, and logistics.',
         'corporations.list.meet_pilot': 'Show the CEO of ~NAME',
+        'corporations.list.meet_co_ceo': 'Show the co-CEO of ~NAME',
         'corporations.quiz.take': 'Take the quiz',
         'corporations.quiz.title': 'Corporation quiz',
         'corporations.quiz.meta_description': 'Answer four questions and find the Minmatar Fleet corporation that fits how and when you play EVE Online.',

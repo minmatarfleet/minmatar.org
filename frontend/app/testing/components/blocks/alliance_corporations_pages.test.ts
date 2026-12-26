@@ -153,6 +153,29 @@ describe("corporations carousel", () => {
     expect(slide).toContain('href="/alliance/corporations/brand-new-corp/"');
   });
 
+  test("draws Redux. with its own art, and its headline as safe markdown", async () => {
+    const redux = {
+      ...corporation(98530454, "Redux."),
+      introduction: "Come for the **losses**<script>alert(1)</script>",
+    };
+    const html = await render(CorporationsSlider, { corporations: [redux] });
+    expect(html).not.toContain("/images/corporations/fleet/ceos.png");
+    for (const art of ["ceo", "co-ceo", "crow", "rokh", "retri"]) {
+      expect(html).toContain(`/images/corporations/redux/${art}.webp`);
+    }
+    // LEXER is the CEO, Cognac the co-CEO.
+    expect(html).toMatch(/aria-label="Show the CEO of Redux\."[^>]*character_id=185057989/);
+    expect(html).toMatch(/aria-label="Show the co-CEO of Redux\."[^>]*character_id=729045663/);
+    expect(html).toContain("<strong>losses</strong>");
+    expect(html).not.toContain("alert(1)");
+  });
+
+  test("leaves the text out when Redux. has no headline", async () => {
+    const html = await render(CorporationsSlider, { corporations: [corporation(98530454, "Redux.")] });
+    expect(html).toContain("/images/corporations/redux/ceo.webp");
+    expect(html).not.toContain("Reship!");
+  });
+
   test("shows the tagline under the name, the timezones under the logo, and no pilot counts", async () => {
     const html = await render(CorporationsSlider, {
       corporations: [
