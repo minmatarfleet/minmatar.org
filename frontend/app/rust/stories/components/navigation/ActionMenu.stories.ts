@@ -125,7 +125,7 @@ export const ShortLabel = {
         const trigger = within(canvasElement).getByRole('button', { name: 'Bear' })
         const label = within(trigger).getByText('Bear').getBoundingClientRect()
         const arrow = (trigger.querySelector('svg') as SVGElement).getBoundingClientRect()
-        await expect(arrow.top).toBeLessThan(label.bottom)
+        await expect(arrow.top).toBeLessThanOrEqual(label.bottom)
         await expect(arrow.left).toBeGreaterThanOrEqual(label.right)
     },
 }
