@@ -900,3 +900,61 @@ class AffiliationImpact(Schema):
     trials_starting: int
     trials_ending: int
     leave_ending: int
+
+
+class CorporationDiscordInvitePerson(Schema):
+    """One person with a character in the corporation (#3639)."""
+
+    user_id: int
+    name: str
+    has_discord: bool
+    on_server: bool
+    switched_off: bool
+    last_invited_at: Optional[datetime] = None
+    # waiting, sending, delivered, failed or joined
+    last_status: Optional[str] = None
+    can_resend_at: Optional[datetime] = None
+    # Why this person can't be invited now, or null when they can.
+    skip_reason: Optional[str] = None
+
+
+class CorporationDiscordInvites(Schema):
+    """Settings › Discord server › Invite missing members."""
+
+    # not_connected, unavailable or ready
+    state: str
+    server_name: Optional[str] = None
+    # The DM's title names the corporation; its text names the sender:
+    # "Name, CEO" or "Name, director", as the person viewing.
+    corporation_name: str
+    sender: str
+    members: int = 0
+    on_server: int = 0
+    unregistered: int = 0
+    list_read_at: Optional[datetime] = None
+    note_max_length: int
+    invite_every_days: int
+    max_per_send: int
+    # Missing with Discord linked, then those without Discord linked.
+    missing: List[CorporationDiscordInvitePerson] = []
+    without_discord: List[CorporationDiscordInvitePerson] = []
+
+
+class CorporationDiscordInvitesRequest(Schema):
+    user_ids: List[int]
+    note: str = ""
+
+
+class CorporationDiscordInviteSkip(Schema):
+    user_id: int
+    reason: str
+
+
+class CorporationDiscordInvitesSent(Schema):
+    sent: List[int]
+    skipped: List[CorporationDiscordInviteSkip]
+    minutes: int
+
+
+class CorporationDiscordInvitesRefresh(Schema):
+    queued: bool

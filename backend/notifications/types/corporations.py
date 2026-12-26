@@ -74,3 +74,59 @@ DISCORD_MEMBERS = register(
         supports_topic_subscription=False,
     )
 )
+
+
+DISCORD_INVITE_KEY = "corporations.discord_invite"
+
+
+def corporation_page_url(corporation) -> str:
+    """The corporation's page, which links its live Discord invite. The DM
+    points here, never at an invite code: the bot's invite rotates and the
+    old one expires within days (#3639)."""
+    # pylint: disable-next=import-outside-toplevel
+    from eveonline.helpers.corporations.slugs import corporation_slug
+
+    slug = corporation_slug(corporation.name)
+    return site_url(f"/alliance/corporations/{slug}/")
+
+
+def render_discord_invite(ctx: dict) -> dict:
+    """The bot DM inviting a member to their corporation's Discord: who
+    asked, the optional note, Join server and Mark as read."""
+    corporation = ctx.get("corporation") or "your corporation"
+    sender = ctx.get("sender") or "Your CEO"
+    note = (ctx.get("note") or "").strip()
+    url = ctx.get("url") or ""
+    title = f"Join the {corporation} Discord"
+    body = f"{sender} invited you to the corporation’s server."
+    lines = [body]
+    if note:
+        # Every line quoted, so the note can't pass as the bot's own text.
+        lines.extend(f"> {line}".rstrip() for line in note.splitlines())
+    lines.append(
+        "You can switch these messages off in your notification settings."
+    )
+    return {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_message": "\n".join(lines),
+        "discord_link": {"label": "Join server", "url": url},
+    }
+
+
+DISCORD_INVITE = register(
+    NotificationType(
+        key=DISCORD_INVITE_KEY,
+        feature="corporations",
+        label="Invites to my corporation’s Discord",
+        description=(
+            "When your CEO or a director invites you to the corporation's "
+            "Discord server."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_discord_invite,
+        supports_topic_subscription=False,
+    )
+)

@@ -66,6 +66,10 @@ Rules:
 - **Associates tickets** (`backend/applications/associate_tickets.py`) take 3 calls to open (thread, CEO added, message) and at most 3 per step after that. A handful a week.
 - **Publishing #news posts** (#3654): one channel post per approved story, sent by `publish_due` through the outbox
   at the story's time, never edited. With no #news channel set it isn't sent, and approvers are told once.
+- **Corporation server member lists** (#3639, `backend/discord/guild_members.py`): every 30 minutes, and on a CEO's
+  Refresh (at most once per server every 5 minutes), each server a corporation connected the bot to is read in pages of
+  1,000 members, about one call per server. A send of invites to missing members is a paced DM fan-out, at most 200
+  pilots, about a minute per 40.
 - **Role changes are per member.** Syncing a role across 1,000 members is 1,000 calls; run it as a paced task, never in a request.
 
 ## zKillboard

@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationDiscordInvites, CorporationDiscordInvitesSent, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -313,6 +313,41 @@ export async function refresh_corporation_discord_roles(access_token: string, co
         throw new DiscordRoleError(body.detail ?? 'invalid')
     }
     return await response.json() as CorporationDiscordSettings
+}
+
+/** A send the server refused; ``code`` names why (#3639). */
+export class DiscordMemberInviteError extends Error {}
+
+/** Who isn't on the corporation's Discord, and the invites sent to them. */
+export async function get_corporation_discord_invites(access_token: string, corporation_id: number) {
+    return await api_request<CorporationDiscordInvites>(`${API_ENDPOINT}/corporations/${corporation_id}/discord/invites`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** Have the bot DM the picked people a link to the server. */
+export async function send_corporation_discord_invites(access_token: string, corporation_id: number, user_ids: number[], note: string) {
+    const response = await api_response(
+        `${API_ENDPOINT}/corporations/${corporation_id}/discord/invites`,
+        { method: 'POST', token: access_token, body: { user_ids, note }, allow: [400] },
+    )
+    if (response.status === 400) {
+        const body = await response.json().catch(() => ({}))
+        throw new DiscordMemberInviteError(body.detail ?? 'invalid')
+    }
+    return await response.json() as CorporationDiscordInvitesSent
+}
+
+/** Queue a fresh read of who is on the server; false when it was read too recently. */
+export async function refresh_corporation_discord_invites(access_token: string, corporation_id: number) {
+    const response = await api_response(
+        `${API_ENDPOINT}/corporations/${corporation_id}/discord/invites/refresh`,
+        { method: 'POST', token: access_token, allow: [400] },
+    )
+    // A 400 is a disconnected bot: the page reads the list again and says so.
+    if (response.status === 400) return true
+    return (await response.json() as { queued: boolean }).queued
 }
 
 async function discord_member_request(access_token: string, endpoint: string, method: string, body?: unknown) {

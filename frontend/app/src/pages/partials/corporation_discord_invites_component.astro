@@ -1,0 +1,408 @@
+---
+// Settings › Discord server › Invite missing members (#3639): who has a
+// character in the corporation but isn't on its Discord, and a bot DM with
+// a link to join. Review shows the exact message before anything is sent.
+import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { CorporationDiscordInvitePerson, CorporationDiscordInvites, CorporationDiscordInvitesSent } from '@dtypes/api.minmatar.org'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import {
+    DiscordMemberInviteError,
+    get_corporation_discord_invites,
+    refresh_corporation_discord_invites,
+    send_corporation_discord_invites,
+} from '@helpers/api.minmatar.org/corporations'
+import {
+    invite_error_key,
+    invite_row_status,
+    list_age,
+    invite_status_key,
+    parse_invite_form,
+} from '@helpers/corporations/discord_invites'
+import type { UiKey } from '@helpers/corporations/discord_invites'
+import { query_string } from '@helpers/string'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Grid from '@components/compositions/Grid.astro'
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StatCard from '@components/blocks/StatCard.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+
+const ROOT_ID = 'corporation-discord-invites'
+const NOTE_ID = 'corp-discord-invite-note'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+if (!corporation_id) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath(`/partials/corporation_discord_invites_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
+const BOT_CONNECT_URL = translatePath(`/redirects/discord_bot_connect_init?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
+const UNREGISTERED_URL = translatePath('/alliance/corporations/members/unregistered/')
+
+type View = 'list' | 'confirm' | 'sent' | 'refreshing'
+let view: View = 'list'
+let picked: number[] = []
+let note = ''
+let sent: CorporationDiscordInvitesSent | null = null
+let error_key: UiKey | null = null
+let read_too_soon = false
+
+if (Astro.request.method === 'POST') {
+    const form = parse_invite_form(await Astro.request.formData())
+    picked = form.user_ids
+    note = form.note
+    try {
+        if (form.action === 'refresh') {
+            if (await refresh_corporation_discord_invites(auth_token, corporation_id)) view = 'refreshing'
+            else read_too_soon = true
+        } else if (form.action === 'review') {
+            view = picked.length ? 'confirm' : 'list'
+            if (!picked.length) error_key = invite_error_key('nobody_picked')
+        } else if (form.action === 'send') {
+            sent = await send_corporation_discord_invites(auth_token, corporation_id, picked, note)
+            view = 'sent'
+        }
+    } catch (error) {
+        if (!(error instanceof DiscordMemberInviteError)) throw error
+        error_key = invite_error_key(error.message)
+    }
+}
+
+let data: CorporationDiscordInvites | null = null
+let fetch_error: Error | false = false
+try {
+    data = await get_corporation_discord_invites(auth_token, corporation_id)
+} catch (error) {
+    fetch_error = error
+}
+if (!fetch_error && data === null) return HTTP_403_Forbidden()
+
+const by_id = new Map<number, CorporationDiscordInvitePerson>(
+    data ? [...data.missing, ...data.without_discord].map((person) => [person.user_id, person]) : [],
+)
+const can_pick = (person: CorporationDiscordInvitePerson) => person.skip_reason === null
+// Only pilots who can be invited now: the confirm step never names someone
+// the server would skip.
+const picked_people = picked.map((id) => by_id.get(id)).filter((p): p is CorporationDiscordInvitePerson => !!p && can_pick(p))
+const sent_people = (sent?.sent ?? []).map((id) => by_id.get(id)).filter((p): p is CorporationDiscordInvitePerson => !!p)
+if (view === 'confirm' && picked_people.length === 0) {
+    view = 'list'
+    error_key = invite_error_key('nobody_picked')
+}
+const max_per_send = data?.max_per_send ?? 200
+if (view === 'confirm' && picked_people.length > max_per_send) {
+    view = 'list'
+    error_key = invite_error_key('too_many')
+}
+picked = view === 'confirm' ? picked_people.map((p) => p.user_id) : picked
+const pickable = data ? data.missing.filter(can_pick).map((p) => p.user_id) : []
+const default_picked = pickable.slice(0, max_per_send)
+const initially_picked = view === 'list' && picked.length ? picked : default_picked
+const now = new Date()
+const server = data?.server_name ?? t('corporations.discord_invites.your_server')
+const names = picked_people.map((p) => p.name)
+const list_names = new Intl.ListFormat(lang, { type: 'conjunction' }).format(names)
+---
+
+<div id={ROOT_ID} class="[ corp-invites ]">
+    <ComponentBlock>
+        {fetch_error ?
+            <ErrorRefetch args={{ partial: PARTIAL_URL, target: `#${ROOT_ID}`, error: fetch_error, delay: 0 }} />
+
+        : data!.state === 'not_connected' ?
+            <Flexblock gap="var(--space-s)">
+                <h3>{t('corporations.discord_invites.not_connected_title')}</h3>
+                <p>{t('corporations.discord_invites.not_connected_body')}</p>
+                <FlexInline>
+                    <Button href={BOT_CONNECT_URL} size="sm">{t('corporations.discord_invites.connect')}</Button>
+                </FlexInline>
+            </Flexblock>
+
+        : view === 'refreshing' ?
+            <div
+                hx-get={PARTIAL_URL}
+                hx-trigger="load delay:20s"
+                hx-target={`#${ROOT_ID}`}
+                hx-swap="outerHTML"
+            >
+                <Flexblock gap="var(--space-s)">
+                    <h3>{t('corporations.discord_invites.title')}</h3>
+                    <p role="status">{t('corporations.discord_invites.refreshing')}</p>
+                </Flexblock>
+            </div>
+
+        : data!.state === 'unavailable' ?
+            <Flexblock gap="var(--space-s)">
+                <h3>{t('corporations.discord_invites.unavailable_title')}</h3>
+                <p>{t('corporations.discord_invites.unavailable_body')}</p>
+                {read_too_soon && <p role="status">{t('corporations.discord_invites.refresh_later')}</p>}
+                <form hx-post={PARTIAL_URL} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
+                    <Button type="submit" name="action" value="refresh" size="sm" off_disable={true}>
+                        {t('corporations.discord_invites.try_again')}
+                    </Button>
+                </form>
+            </Flexblock>
+
+        : view === 'sent' && sent ?
+            <Flexblock gap="var(--space-s)">
+                <h3>{t('corporations.discord_invites.sent_title')}</h3>
+                <p role="status">
+                    {t('corporations.discord_invites.sent_body').replace('{minutes}', String(sent.minutes))}
+                </p>
+                <ul class="[ corp-invites__results ]" role="list">
+                    {sent_people.map((person) =>
+                        <li>
+                            <b>{person.name}</b>
+                            <small>{t(invite_status_key(person.last_status))}</small>
+                        </li>
+                    )}
+                </ul>
+                {sent.skipped.length > 0 &&
+                    <small class="[ corp-invites__muted ]">
+                        {t('corporations.discord_invites.skipped').replace('{count}', String(sent.skipped.length))}
+                    </small>
+                }
+                <form hx-get={PARTIAL_URL} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
+                    <Button type="submit" size="sm">{t('corporations.discord_invites.check_status')}</Button>
+                </form>
+            </Flexblock>
+
+        : view === 'confirm' ?
+            <form hx-post={PARTIAL_URL} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
+                {picked.map((id) => <input type="hidden" name="user_ids" value={id} />)}
+                <input type="hidden" name="note" value={note} />
+                <Grid min_item_width="16rem" row_gap="var(--space-m)" column_gap="var(--space-m)">
+                    <Flexblock gap="var(--space-s)">
+                        <h3>
+                            {t('corporations.discord_invites.confirm_title').replace('{count}', String(picked_people.length))}
+                        </h3>
+                        <p>
+                            {t('corporations.discord_invites.confirm_body')
+                                .replace('{names}', list_names)
+                                .replace('{days}', String(data!.invite_every_days))}
+                        </p>
+                        <FlexInline gap="var(--space-xs)">
+                            <Button type="submit" name="action" value="back" size="sm" off_disable={true}>
+                                {t('corporations.discord_invites.cancel')}
+                            </Button>
+                            <Button variant="primary" type="submit" name="action" value="send" size="sm" off_disable={true}>
+                                {t('corporations.discord_invites.send').replace('{count}', String(picked_people.length))}
+                            </Button>
+                        </FlexInline>
+                    </Flexblock>
+                    <figure class="[ corp-invites__preview ]" aria-label={t('corporations.discord_invites.preview_label')}>
+                        <small class="[ corp-invites__muted ]">{t('corporations.discord_invites.preview_author')}</small>
+                        <b>{t('corporations.discord_invites.dm_title').replace('{corporation}', data!.corporation_name)}</b>
+                        <p>{t('corporations.discord_invites.dm_body').replace('{sender}', data!.sender)}</p>
+                        {note && <blockquote>{note}</blockquote>}
+                        <small class="[ corp-invites__muted ]">{t('corporations.discord_invites.dm_footer')}</small>
+                        <FlexInline gap="var(--space-2xs)" aria-hidden="true">
+                            <span class="[ corp-invites__fake-button ]">{t('corporations.discord_invites.dm_join')}</span>
+                            <span class="[ corp-invites__fake-button ]">{t('corporations.discord_invites.dm_read')}</span>
+                        </FlexInline>
+                    </figure>
+                </Grid>
+            </form>
+
+        : data!.missing.length === 0 ?
+            <EmptyState
+                title={t('corporations.discord_invites.nobody_title')}
+                hint={data!.without_discord.length > 0
+                    ? `${t('corporations.discord_invites.nobody_body')} ${t('corporations.discord_invites.nobody_unlinked').replace('{count}', String(data!.without_discord.length))}`
+                    : t('corporations.discord_invites.nobody_body')}
+            />
+
+        :
+            <form
+                hx-post={PARTIAL_URL}
+                hx-target={`#${ROOT_ID}`}
+                hx-swap="outerHTML"
+                x-data={JSON.stringify({ picked: initially_picked.length, note: note, show_unlinked: false })}
+            >
+                <Flexblock gap="var(--space-s)">
+                    <h3>{t('corporations.discord_invites.title')}</h3>
+                    <p>{t('corporations.discord_invites.lead').replace('{server}', server)}</p>
+                    {error_key && <p class="[ corp-invites__error ]" role="alert">{t(error_key).replace('{max}', String(error_key.endsWith('too_many') ? (data?.max_per_send ?? 200) : (data?.note_max_length ?? 300)))}</p>}
+
+                    <Grid min_item_width="8rem" row_gap="var(--space-2xs)" column_gap="var(--space-2xs)">
+                        <StatCard variant="cell" value={data!.members} label={t('corporations.discord_invites.stat_members')} />
+                        <StatCard variant="cell" value={data!.on_server} label={t('corporations.discord_invites.stat_on_server')} />
+                        <StatCard variant="cell" value={data!.missing.length} label={t('corporations.discord_invites.stat_missing')} />
+                        <StatCard variant="cell" value={data!.without_discord.length} label={t('corporations.discord_invites.stat_unlinked')} />
+                    </Grid>
+                    {data!.list_read_at &&
+                        <FlexInline gap="var(--space-xs)">
+                            <small class="[ corp-invites__muted ]">{t('corporations.discord_invites.list_read').replace('{when}', list_age(data!.list_read_at, new Date(), lang))}</small>
+                            <Button variant="tertiary" type="submit" name="action" value="refresh" size="sm" off_disable={true}>
+                                {t('corporations.discord_invites.read_again')}
+                            </Button>
+                        </FlexInline>
+                    }
+
+                    {read_too_soon && <small role="status">{t('corporations.discord_invites.refresh_later')}</small>}
+                    {pickable.length > max_per_send &&
+                        <small class="[ corp-invites__muted ]">{t('corporations.discord_invites.send_limit').replace('{max}', String(max_per_send))}</small>
+                    }
+
+                    <ul class="[ corp-invites__list ]" role="list">
+                        {data!.missing.map((person) => {
+                            const status = invite_row_status(person, now, lang)
+                            return (
+                                <li class:list={['[ corp-invites__row ]', { 'is-off': !can_pick(person) }]}>
+                                    <RadioCheckInput
+                                        type="checkbox"
+                                        name="user_ids"
+                                        value={person.user_id}
+                                        checked={can_pick(person) && initially_picked.includes(person.user_id)}
+                                        disabled={!can_pick(person)}
+                                        x-on:change="picked += $event.target.checked ? 1 : -1"
+                                    >
+                                        <b>{person.name}</b>
+                                    </RadioCheckInput>
+                                    <small class="[ corp-invites__muted ]">{t(status.key).replace('{when}', status.when).replace('{after}', status.after)}</small>
+                                </li>
+                            )
+                        })}
+                    </ul>
+
+                    <small class="[ corp-invites__muted ]">
+                        {data!.without_discord.length > 0 &&
+                            <>
+                                {t('corporations.discord_invites.unlinked_note')}{' '}
+                                <StylessButton type="button" class="[ corp-invites__link ]" x-on:click="show_unlinked = !show_unlinked" x-bind:aria-expanded="show_unlinked" aria-expanded="false">
+                                    {t('corporations.discord_invites.show_unlinked').replace('{count}', String(data!.without_discord.length))}
+                                </StylessButton>.{' '}
+                            </>
+                        }
+                        {data!.unregistered > 0 &&
+                            <>
+                                {t('corporations.discord_invites.unregistered').replace('{count}', String(data!.unregistered))}{' '}
+                                <a href={UNREGISTERED_URL}>{t('corporations.discord_invites.see_unregistered')}</a>
+                            </>
+                        }
+                    </small>
+                    {data!.without_discord.length > 0 &&
+                        <ul class="[ corp-invites__unlinked ]" role="list" x-show="show_unlinked" x-cloak>
+                            {data!.without_discord.map((person) => <li>{person.name}</li>)}
+                        </ul>
+                    }
+
+                    <label for={NOTE_ID}><b>{t('corporations.discord_invites.note_label')}</b></label>
+                    <Textarea
+                        id={NOTE_ID}
+                        name="note"
+                        rows="3"
+                        maxlength={data!.note_max_length}
+                        x-model="note"
+                    >{note}</Textarea>
+                    <small class="[ corp-invites__muted ]" aria-live="polite">
+                        <span x-text="note.length">{note.length}</span> / {data!.note_max_length}
+                    </small>
+
+                    <FlexInline justification="flex-end">
+                        <Button type="submit" name="action" value="review" size="sm" x-bind:disabled="picked < 1" off_disable={true}>
+                            <span x-text={`${JSON.stringify(t('corporations.discord_invites.review'))}.replace('{count}', picked)`}>
+                                {t('corporations.discord_invites.review').replace('{count}', String(initially_picked.length))}
+                            </span>
+                        </Button>
+                    </FlexInline>
+                </Flexblock>
+            </form>
+        }
+    </ComponentBlock>
+</div>
+
+<style lang="scss">
+    .corp-invites__muted {
+        color: var(--faded);
+    }
+
+    .corp-invites__error {
+        color: var(--fleet-red);
+    }
+
+    .corp-invites__list,
+    .corp-invites__results,
+    .corp-invites__unlinked {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .corp-invites__list {
+        border: solid 1px var(--border-color);
+    }
+
+    .corp-invites__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        padding: var(--space-2xs) var(--space-s);
+
+        & + & {
+            border-top: solid 1px var(--border-color);
+        }
+
+        &.is-off {
+            opacity: 0.6;
+        }
+
+        @media (max-width: 30em) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .corp-invites__results li {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding-block: var(--space-2xs);
+        border-top: solid 1px var(--border-color);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .corp-invites__link {
+        color: var(--fleet-red);
+        text-decoration: underline;
+    }
+
+    .corp-invites__preview {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: var(--space-s);
+        background-color: var(--surface-sunken);
+        border: solid 1px var(--border-color);
+
+        blockquote {
+            margin: 0;
+            padding: var(--space-2xs) var(--space-xs);
+            border: solid 1px var(--border-color);
+        }
+    }
+
+    .corp-invites__fake-button {
+        padding: var(--space-3xs) var(--space-xs);
+        background-color: var(--component-background);
+        border: solid 1px var(--border-color);
+    }
+</style>
