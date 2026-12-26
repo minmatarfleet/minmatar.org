@@ -48,7 +48,7 @@ beforeEach(() => {
 describe('the opened fit', () => {
     test('answers whether it fits, where to buy it and who flies it', async () => {
         const html = await open(FittingViewPartial, 'fitting_id=21')
-        for (const text of ['It doesn’t fit', '16.5 over', '22 for sale', 'Senna Vakir', 'Armor brawler.']) expect(html).toContain(text)
+        for (const text of ['It doesn’t fit', '16.5 over', '22 for sale', '14 for sale', 'from 29.4M ISK', '2 of 14 items listed', 'Senna Vakir', 'Armor brawler.']) expect(html).toContain(text)
     })
 
     test('opens when every other part fails, and offers the check again', async () => {
