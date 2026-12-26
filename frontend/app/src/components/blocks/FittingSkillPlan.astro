@@ -13,6 +13,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
 import Switch from '@components/blocks/Switch.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
 
 interface Props {
     plan:   FittingSkillPlan;
@@ -29,7 +30,7 @@ const tabs = TIERS.map((id) => ({ id, label: t(`fitting_view.${id}`) }))
 const empty_title = (kind:typeof TIERS[number]) => t(plan[kind].skills.length === 0 ? 'fitting_view.optimal_done' : 'fitting_view.nothing_left')
 ---
 
-<div id="fitting-skill-plan" class="[ fitting-skill-plan ]" x-data={`{ hide_trained: ${Boolean(pilot)} }`} hx-swap-oob={oob ? 'true' : undefined}>
+<Flexblock id="fitting-skill-plan" x-data={`{ hide_trained: ${Boolean(pilot)} }`} hx-swap-oob={oob ? 'true' : undefined}>
     {pilot && <Switch x-model="hide_trained" checked label={t('fitting_view.hide_trained').replace('{name}', pilot.name)} />}
     <SectionTabs tabs={tabs} aria_label={t('fitting_view.plans')} id_prefix={id_prefix} sync_hash={false} variant="compact">
         {TIERS.map((kind, index) => (
@@ -45,12 +46,4 @@ const empty_title = (kind:typeof TIERS[number]) => t(plan[kind].skills.length ==
             </SectionTabPanel>
         ))}
     </SectionTabs>
-</div>
-
-<style lang="scss">
-    .fitting-skill-plan {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-    }
-</style>
+</Flexblock>
