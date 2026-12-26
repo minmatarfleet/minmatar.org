@@ -9,7 +9,7 @@ and the cross-check confirms we did not miss a kill.
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
@@ -199,8 +199,9 @@ def process_campaign_payouts() -> dict:
 
 
 # How far back each run looks for kills a pilot's own sync found and the feed
-# doesn't have. The deep sweep's window: older mails were tried already.
-SYNCED_KILL_LOOKBACK = timedelta(hours=48)
+# doesn't have. A character added late, or whose token was down, brings its
+# older kills with it. Well inside how long the feed keeps its mails.
+SYNCED_KILL_LOOKBACK = timedelta(days=30)
 
 
 @app.task(exclusive=30 * 60)
@@ -211,27 +212,49 @@ def poll_campaign_recent_killmails() -> dict:
     pilot's recent killmails, so a mail nobody posted to zKillboard is taken
     from there: no ESI call. The feed's ingest hands it to the campaigns.
     """
+    campaigns = list(_live_campaigns().prefetch_related("areas"))
     system_ids: set[int] = set()
-    for campaign in _live_campaigns().prefetch_related("areas"):
+    for campaign in campaigns:
         system_ids |= kill_scope_system_ids(campaign)
-    if not system_ids:
-        return {"ingested": 0}
+    times = ingest_synced_killmails(
+        system_ids, timezone.now() - SYNCED_KILL_LOOKBACK
+    )
+    # materialise_campaign_stats rebuilds today and yesterday; an older kill
+    # needs its own day counted again.
+    yesterday = campaign_day() - timedelta(days=1)
+    for campaign in campaigns:
+        days = {
+            campaign_day(at)
+            for at in times
+            if at >= campaign.start_at and campaign_day(at) < yesterday
+        }
+        stats.materialise_days(campaign, days)
+    return {"ingested": len(times)}
 
+
+def ingest_synced_killmails(system_ids: set[int], since: datetime) -> list:
+    """Put pilots' own killmails the feed lacks into it. Returns their times."""
+    if not system_ids:
+        return []
     known = FeedKillmail.objects.filter(killmail_id=OuterRef("killmail_id"))
     mails = EveCharacterKillmail.objects.filter(
         ~Exists(known),
         solar_system_id__in=system_ids,
-        killmail_time__gte=timezone.now() - SYNCED_KILL_LOOKBACK,
+        killmail_time__gte=since,
     )
-    ingested = 0
+    ingested = {}
     for mail in mails.iterator():
+        # Two pilots on one kill each have their own copy of it.
+        if mail.killmail_id in ingested:
+            continue
         stored = upsert_feed_killmail_from_raw(
             _raw_killmail(mail),
             zkb_meta={"hash": mail.killmail_hash},
             source="esi",
         )
-        ingested += int(stored is not None)
-    return {"ingested": ingested}
+        if stored is not None:
+            ingested[mail.killmail_id] = mail.killmail_time
+    return list(ingested.values())
 
 
 def _raw_killmail(mail: EveCharacterKillmail) -> dict:
@@ -270,7 +293,7 @@ def attribute_new_payouts(hours: int = 72) -> dict:
         occurred_at__gte=since, campaignsitecompletion__isnull=True
     ).select_related("character")
     result = sites.attribute_payouts(payouts)
-    result.update(sites.build_complex_completions(since_hours=6))
+    result.update(sites.build_complex_completions(since_hours=hours))
     return result
 
 

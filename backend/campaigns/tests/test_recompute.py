@@ -564,6 +564,15 @@ class RecountTests(TestCase):
         call_command("recount_campaign", "test-push", stdout=StringIO())
         self.assertEqual(list(self._kills()), [(campaign_day(self.old), 1)])
 
+    def test_a_kill_stays_a_kill_when_the_victim_joins_us(self):
+        call_command("recount_campaign", "test-push", stdout=StringIO())
+        victim, _ = make_pilot("former_enemy", 9999)
+        call_command("recount_campaign", "test-push", stdout=StringIO())
+        self.assertEqual(list(self._kills()), [(campaign_day(self.old), 1)])
+        self.assertFalse(
+            CampaignParticipantDay.objects.filter(user=victim).exists()
+        )
+
     def test_a_finished_campaign_is_left_alone(self):
         self.campaign.status = CampaignStatus.COMPLETED
         self.campaign.save()

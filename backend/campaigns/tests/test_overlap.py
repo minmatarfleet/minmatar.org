@@ -4,7 +4,6 @@ The plan allows it, so a kill in Kamela has to count for both without either
 stealing from the other or double-counting inside one.
 """
 
-from datetime import timedelta
 
 from django.test import TestCase
 from django.utils import timezone

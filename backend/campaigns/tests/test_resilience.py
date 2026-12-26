@@ -287,9 +287,19 @@ class SyncedKillmailTests(TestCase):
         self.assertEqual(mail.participants.get().user, self.user)
         self.assertEqual(poll_campaign_recent_killmails(), {"ingested": 0})
 
+    def test_a_mail_synced_days_late_lands_on_its_own_day(self):
+        age = timedelta(days=5)
+        self._synced(46, age=age)
+
+        self.assertEqual(poll_campaign_recent_killmails(), {"ingested": 1})
+        row = CampaignParticipantDay.objects.get(user=self.user)
+        self.assertEqual(
+            (row.day, row.kills), (campaign_day(timezone.now() - age), 1)
+        )
+
     def test_mails_elsewhere_or_too_old_are_left_alone(self):
         self._synced(44, system=30000142)
-        self._synced(45, age=timedelta(days=5))
+        self._synced(45, age=timedelta(days=45))
 
         self.assertEqual(poll_campaign_recent_killmails(), {"ingested": 0})
         self.assertFalse(FeedKillmail.objects.exists())

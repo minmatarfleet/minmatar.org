@@ -19,7 +19,11 @@ from django.utils import timezone
 from campaigns.helpers import campaign_clock, campaign_day
 from campaigns.models import COUNTING_STATUSES, Campaign
 from campaigns.services import attribution, fleets, stats
-from campaigns.tasks import attribute_new_payouts
+from campaigns.services.kill_scope import kill_scope_system_ids
+from campaigns.tasks import (
+    attribute_new_payouts,
+    ingest_synced_killmails,
+)
 
 
 class Command(BaseCommand):
@@ -41,6 +45,9 @@ class Command(BaseCommand):
 
         since_start = timezone.now() - campaign.start_at
         hours = max(1, math.ceil(since_start / timedelta(hours=1)))
+        ingest_synced_killmails(
+            kill_scope_system_ids(campaign), campaign.start_at
+        )
         swept = attribution.sweep_campaign(campaign, hours=hours)
         attribute_new_payouts(hours=hours)
 

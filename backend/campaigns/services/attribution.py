@@ -1,7 +1,7 @@
 """Attribute killmails to campaigns.
 
-The zKill stream is the fast path but never the only one: a 48-hour sweep, a
-per-character recent-killmails poll and the LP kill-payout cross-check each
+The zKill stream is the fast path but never the only one: a 48-hour sweep,
+pilots' own synced killmails and the LP kill-payout cross-check each
 recover a mail the stream missed. Every campaign mail records which sources
 saw it and which saw it first.
 """
@@ -123,19 +123,18 @@ def _attribute_one(
         return False
 
     victim_character_id = victim.get("character_id")
-    victim_is_ours = victim_character_id in included
+    if victim_character_id in included and _counted_as_kill(
+        campaign, feed_killmail
+    ):
+        # An enemy who has joined us since: the kill stays a kill.
+        del included[victim_character_id]
     our_attackers = [
         a
         for a in attackers
         if a.get("character_id") and a.get("character_id") in included
     ]
 
-    if victim_is_ours and our_attackers:
-        outcome = KillmailOutcome.AWOX
-    elif victim_is_ours:
-        outcome = KillmailOutcome.LOSS
-    else:
-        outcome = KillmailOutcome.KILL
+    outcome = _outcome(victim_character_id in included, our_attackers)
 
     campaign_system = CampaignSystem.objects.filter(
         campaign=campaign,
@@ -263,6 +262,20 @@ def _attribute_one(
             structure_service.mark_destroyed(matched_structure, mail)
 
     return created
+
+
+def _outcome(victim_is_ours: bool, our_attackers: list) -> str:
+    if not victim_is_ours:
+        return KillmailOutcome.KILL
+    return KillmailOutcome.AWOX if our_attackers else KillmailOutcome.LOSS
+
+
+def _counted_as_kill(campaign: Campaign, feed_killmail) -> bool:
+    return CampaignKillmail.objects.filter(
+        campaign=campaign,
+        killmail_id=feed_killmail.killmail_id,
+        outcome=KillmailOutcome.KILL,
+    ).exists()
 
 
 def _mark_seen_on_zkillboard(mail, source: str, update_fields: list) -> bool:
