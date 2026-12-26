@@ -1,6 +1,6 @@
 # "When do you play?": what changed, and what it builds on
 
-Status: approved design, to build in #ISSUE. It changes one step of [the corporation quiz](../corporation-quiz/README.md) and one
+Status: approved design, to build in [#4010](https://github.com/minmatarfleet/minmatar.org/issues/4010). It changes one step of [the corporation quiz](../corporation-quiz/README.md) and one
 line of its result. The screens are the images in this folder. The percentages on the result are made up. Sizes are measured on
 the boards, in pixels: use the nearest token, not the number.
 
